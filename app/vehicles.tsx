@@ -19,6 +19,7 @@ import FuelSheet, { type FuelPrefill } from '@/components/vehicles/FuelSheet';
 import DeadlineSheet from '@/components/vehicles/DeadlineSheet';
 import WorkSheet from '@/components/vehicles/WorkSheet';
 import VehicleInfoSheet from '@/components/vehicles/VehicleInfoSheet';
+import { DatePill, InputPill } from '@/components/vehicles/Pills';
 import { serviceBook } from '@/utils/serviceBook';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel, isOthersMoney } from '@/utils/payer';
@@ -144,7 +145,7 @@ export default function VehiclesScreen() {
     if (!isCar || !stats || !summary) return null;
     return {
       tl: { v: stats.odometer != null ? pl(stats.odometer) : '—', u: 'km', l: stats.kmThisMonth != null ? `przebieg · +${pl(stats.kmThisMonth)} w mies.` : 'przebieg' },
-      tr: { v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l/100', l: stats.consumption != null ? `spalanie${stats.mainFuel ? ` · ${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]}` : ''}` : 'spalanie · po 2 tankowaniach' },
+      tr: { v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l/100', l: stats.consumption != null ? `spalanie${stats.mainFuel ? ` · ${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]}` : ''}` : 'spalanie' },
       bl: { v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł', l: 'na 100 km' },
       br: { v: money(summary.thisMonth), u: 'zł', l: year && year.total > 0 ? `ten mies. · rok ${zl(year.total)}` : 'w tym miesiącu' },
     };
@@ -374,6 +375,7 @@ export default function VehiclesScreen() {
                             </View>
                             <Text style={s.logSub} numberOfLines={1}>{ddmm(it.date)}.{it.date.slice(0, 4)}{it.odometerKm != null ? ` · ${pl(it.odometerKm)} km` : ''}</Text>
                             {it.lines.length > 0 && <Text style={s.bookLines} numberOfLines={2}>{it.lines.join(' · ')}</Text>}
+                            {it.beforeOwned && <Text style={s.bookBefore}>przed zakupem · poprzedni właściciel (poza sumami)</Text>}
                             {it.payer && it.payer !== 'me' && <Text style={s.bookPayer} numberOfLines={2}>zapłacił: {payerLabel(it.payer, people)}{isOthersMoney({ payer: it.payer }) ? ' (poza Twoimi wydatkami)' : ''}</Text>}
                           </View>
                         </TouchableOpacity>
@@ -522,6 +524,31 @@ export default function VehiclesScreen() {
               </>
             )}
 
+            {/* Od kiedy moje (2026-11-29): średnie i koszty od zakupu, historia sprzed — "przed zakupem" */}
+            {vehicleHasFuel(viewing.kind) && (
+              <>
+                <Text style={[s.label, s.spaced]}>Moje od</Text>
+                <View style={s.ownRow}>
+                  {viewing.ownedSince ? (
+                    <DatePill label="Data zakupu" pre="od" value={viewing.ownedSince} onChange={(d) => updateVehicle(viewing.id, { ownedSince: d })} flex />
+                  ) : (
+                    <TouchableOpacity style={s.ownAdd} onPress={() => { haptic.tap(); updateVehicle(viewing.id, { ownedSince: todayISO() }); }} accessibilityLabel="Ustaw datę zakupu">
+                      <Plus size={13} color={colors.text.secondary} />
+                      <Text style={s.ownAddTxt}>data zakupu</Text>
+                    </TouchableOpacity>
+                  )}
+                  <InputPill pre="przy" suf="km" value={viewing.ownedKm ? String(viewing.ownedKm) : ''} numeric flex label="Przebieg przy zakupie" placeholder="przebieg"
+                    onChange={(t) => { const n = Math.round(parseFloat(t.replace(/\s/g, '').replace(',', '.'))); updateVehicle(viewing.id, { ownedKm: n > 0 ? n : undefined, ...(n > 0 && !viewing.ownedSince ? { ownedSince: todayISO() } : {}) }); }} />
+                </View>
+                <Text style={s.hint}>Średnie km/mies. i koszty liczę od tej daty. Wpisy serwisu sprzed niej zostają w książce jako historia poprzedniego właściciela.</Text>
+                {viewing.ownedSince && (
+                  <TouchableOpacity onPress={() => { haptic.tap(); updateVehicle(viewing.id, { ownedSince: undefined, ownedKm: undefined }); }} style={{ marginTop: spacing[1] }}>
+                    <Text style={s.moreLink}>Wyczyść datę zakupu</Text>
+                  </TouchableOpacity>
+                )}
+              </>
+            )}
+
             <Text style={[s.label, s.spaced]}>Rodzaj</Text>
             <View style={s.kindRow}>
               {KIND_OPTIONS.map((k) => (
@@ -642,6 +669,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dlSub: { fontSize: 10.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   dlBar: { height: 3, borderRadius: 2, backgroundColor: c.border.default, overflow: 'hidden', marginTop: 4 },
   dlFill: { height: 3, borderRadius: 2 },
+  ownRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
+  ownAdd: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default },
+  ownAddTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   bookActs: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   bookChip: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border.default },
   bookChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
@@ -652,6 +682,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   bookIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.primary },
   bookTop: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   bookCost: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  bookBefore: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 3 },
   bookPayer: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginTop: 3 },
   bookLines: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 3 },
   expHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },

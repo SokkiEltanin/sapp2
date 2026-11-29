@@ -1510,6 +1510,10 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   ≤45 dni przed 1. dniem, inaczej tylko odczyty z miesiąca albo brak — wcześniej przerwa sprzed pół roku liczyła się
   jako „ten miesiąc”), średnio km/mies. (cała wpisana historia), spalanie, wydatki miesiąca (podarowane przekreślone),
   wszystkie odczyty licznika ze źródłem (`odometerReadings` → `source`/`label`; ręczny odczyt do usunięcia).
+- **Moje od** (2026-11-29): `Vehicle.ownedSince` + `ownedKm` (Pojazdy → Edytuj → „Moje od”). Przebieg przy zakupie
+  jest odczytem licznika (`odometerReadings` source 'buy'); `ownReadings` = odczyty od zakupu → `vehicleStats`
+  (km/mies., km w miesiącu), `kmPerMonthOf` (termin oleju z km), `costPerKm`. Książka: wpisy sprzed zakupu
+  `beforeOwned` („przed zakupem · poprzedni właściciel”, poza sumami roku). Okno „Skąd te liczby” o tym mówi.
 - **Kto zapłacił** (2026-11-29, user: „akumulator płacił wcześniejszy właściciel — dodać osobę albo podarowane, i móc
   usuwać”): `Expense.payer` = 'me' | 'partner' | 'gift' | id osoby (`store/peopleStore.ts`, sync w dokumencie `prefs`).
   `utils/payer.ts` (`BUILTIN_PAYERS`, `payerLabel`, `isOthersMoney`). Wybór: `components/finances/PayerPicker.tsx`

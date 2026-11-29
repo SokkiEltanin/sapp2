@@ -2,7 +2,7 @@ import { THRESHOLDS } from './thresholds';
 import type { Expense } from '@/types/finances';
 import type { Vehicle, VehicleMaintenance, VehicleKind, OdometerReading } from '@/types/vehicles';
 import { addMonthsClipped } from '@/utils/dateMath';
-import { odometerReadings } from '@/utils/vehicleDeadlines';
+import { odometerReadings, ownReadings } from '@/utils/vehicleDeadlines';
 import { isOthersMoney } from '@/utils/payer';
 
 // Port z sapp (src/utils/vehicleMatch.ts) — adaptowane do sapp2 (bez `Expense.
@@ -208,11 +208,12 @@ export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[]): { l
 // Koszt/km — PIERWSZY i OSTATNI odczyt (nie każda kolejna para — stabilniejsza
 // "średnia od kiedy zacząłem śledzić"), licznik złożony z `fuelLog`'s odometerKm +
 // samodzielnego `odometerLog` (ULEPSZENIE vs sapp: tam tylko jedna lista).
-export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'>, expenses: Expense[], mainId?: string): CostPerKm | null {
+export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'ownedSince'>>, expenses: Expense[], mainId?: string): CostPerKm | null {
+  const since = v.ownedSince?.slice(0, 10) ?? '';
   const combined: OdometerReading[] = [
     ...(v.odometerLog ?? []),
     ...(v.fuelLog ?? []).map((f) => ({ id: f.id, date: f.date, km: f.odometerKm })),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  ].filter((r) => r.date.slice(0, 10) >= since).sort((a, b) => a.date.localeCompare(b.date)); // od zakupu
   if (combined.length < 2) return null;
   const first = combined[0], last = combined[combined.length - 1];
   const kmDelta = last.km - first.km;
@@ -282,7 +283,7 @@ export interface VehicleStats {
 const dayDiff = (a: string, b: string) => Math.round((new Date(`${b.slice(0, 10)}T12:00:00`).getTime() - new Date(`${a.slice(0, 10)}T12:00:00`).getTime()) / 86400000);
 
 export function vehicleStats(
-  v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'maintenance'>>,
+  v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'maintenance' | 'ownedSince' | 'ownedKm'>>,
   expenses: Expense[],
   mainId?: string,
   now: Date = new Date(),
@@ -290,13 +291,14 @@ export function vehicleStats(
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const monthStart = `${today.slice(0, 7)}-01`;
   const readings = odometerReadings(v); // + przebieg z wpisów serwisu (przegląd, olej…)
+  const own = ownReadings(v);           // od zakupu (Vehicle.ownedSince) — średnie i km w miesiącu
   const odometer = readings.length ? Math.max(...readings.map((r) => r.km)) : null;
 
-  const kmThisMonth = kmThisMonthInfo(readings, now).km;
+  const kmThisMonth = kmThisMonthInfo(own, now).km;
 
   let kmPerMonth: number | null = null;
-  if (readings.length >= 2) {
-    const first = readings[0], last = readings[readings.length - 1];
+  if (own.length >= 2) {
+    const first = own[0], last = own[own.length - 1];
     const days = dayDiff(first.date, last.date);
     if (days >= 14 && last.km > first.km) kmPerMonth = ((last.km - first.km) / days) * 30.44;
   }

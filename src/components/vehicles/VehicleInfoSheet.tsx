@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Gauge, Fuel, Wrench, Trash2 } from 'lucide-react-native';
+import { Gauge, Fuel, Wrench, Trash2, Key } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { offerUndo } from '@/services/undo';
-import { odometerReadings, type OdoReading } from '@/utils/vehicleDeadlines';
+import { odometerReadings, ownReadings, type OdoReading } from '@/utils/vehicleDeadlines';
 import { kmThisMonthInfo, type VehicleStats, type VehicleSummary } from '@/utils/vehicleMatch';
 import { isOthersMoney, payerLabel } from '@/utils/payer';
 import { FUEL_TYPE_LABEL, type FuelType, type Vehicle } from '@/types/vehicles';
@@ -22,7 +22,7 @@ import { zl } from '@/utils/money';
 
 const dmy = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}`;
 const km = (n: number) => `${Math.round(n).toLocaleString('pl-PL')} km`;
-const ICON = { odo: Gauge, fuel: Fuel, maint: Wrench } as const;
+const ICON = { odo: Gauge, fuel: Fuel, maint: Wrench, buy: Key } as const;
 
 export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClose }: {
   vehicle: Vehicle | null; stats: VehicleStats | null; summary: VehicleSummary | null; open: boolean; onClose: () => void;
@@ -30,9 +30,11 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
   const s = makeS();
   const people = usePeopleStore((st) => st.people);
   const readings = useMemo(() => (vehicle ? odometerReadings(vehicle) : []), [vehicle]);
-  const month = useMemo(() => kmThisMonthInfo(readings), [readings]);
+  const own = useMemo(() => (vehicle ? ownReadings(vehicle) : []), [vehicle]);
+  const month = useMemo(() => kmThisMonthInfo(own), [own]);
   const top = readings.length ? readings.reduce((a, b) => (b.km > a.km ? b : a)) : null;
-  const first = readings[0], last = readings[readings.length - 1];
+  const first = own[0], last = own[own.length - 1];
+  const since = vehicle?.ownedSince?.slice(0, 10);
   const ym = new Date().toISOString().slice(0, 7);
   const monthExp = (summary?.expenses ?? []).filter((e) => (e.date ?? '').slice(0, 7) === ym);
 
@@ -50,6 +52,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
     <AppBottomSheet visible={open && !!vehicle} onClose={onClose}>
       <Text style={s.title}>Skąd te liczby · {vehicle?.name}</Text>
 
+      {since ? <Text style={s.hint}>Twoje od {dmy(since)}{vehicle?.ownedKm ? ` (przebieg przy zakupie ${km(vehicle.ownedKm)})` : ''}. Średnie i km w miesiącu liczę od tej daty.</Text> : null}
       <Text style={s.h}>Przebieg</Text>
       <Text style={s.p}>{top ? `${km(top.km)} — najwyższy odczyt: ${dmy(top.date)}, ${top.label.toLowerCase()}.` : 'Brak odczytów licznika. Wpisz przez „Licznik”, tankowanie albo przy pracy przy aucie.'}</Text>
 
@@ -59,7 +62,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
       <Text style={s.h}>Średnio na miesiąc</Text>
       <Text style={s.p}>
         {stats?.kmPerMonth != null && first && last
-          ? `${km(stats.kmPerMonth)}/mies. — od pierwszego odczytu (${ref(first)}) do ostatniego (${ref(last)}). Liczy całą wpisaną historię, także sprzed zakupu auta.`
+          ? `${km(stats.kmPerMonth)}/mies. — od pierwszego odczytu (${ref(first)}) do ostatniego (${ref(last)}). ${since ? `Liczę od zakupu (${dmy(since)}).` : 'Liczy całą wpisaną historię, także sprzed zakupu — ustaw „Moje od” w edycji auta.'}`
           : 'Potrzeba dwóch odczytów oddalonych o co najmniej 2 tygodnie.'}
       </Text>
 
@@ -88,7 +91,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
             <Icon size={13} color={colors.text.muted} />
             <Text style={s.odoDate}>{dmy(r.date)}</Text>
             <Text style={s.odoKm}>{km(r.km)}</Text>
-            <Text style={s.odoSrc} numberOfLines={1}>{r.label}</Text>
+            <Text style={[s.odoSrc, since && r.date < since && s.dim]} numberOfLines={1}>{r.label}{since && r.date < since ? ' · przed zakupem' : ''}</Text>
             {r.source === 'odo' && (
               <TouchableOpacity onPress={() => delOdo(r)} hitSlop={8} accessibilityLabel="Usuń odczyt">
                 <Trash2 size={13} color={colors.text.muted} />

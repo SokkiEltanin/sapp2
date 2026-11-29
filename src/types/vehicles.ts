@@ -121,6 +121,11 @@ export interface Vehicle {
   // Połysk lakieru 0..1 (2026-11-29, user: "poziom matowienia / metaliku"): 0 = mat, 0.5 = satyna, 1 = metalik.
   // Brak = mat (tak było dotąd). W appce = przezroczystość warstwy odblasków (assets/car/octavia-spec.webp).
   gloss?: number;
+  // Od kiedy pojazd jest usera (2026-11-29, user: po "+2857 km w miesiącu" z historii poprzedniego właściciela):
+  // średnie km/mies., koszt na km i termin oleju z km liczą się od tej daty; wpisy serwisu sprzed niej są
+  // w książce serwisowej jako "przed zakupem" (poza sumami). `ownedKm` = przebieg przy zakupie (odczyt licznika).
+  ownedSince?: string;
+  ownedKm?: number;
   isMainCar?: boolean;          // ten samochód łapie generyczne "wygląda na paliwo" wydatki
   fuelTypes?: FuelType[];       // co pije (kreator) — puste/undefined dla roweru
   maintenance: VehicleMaintenance[];

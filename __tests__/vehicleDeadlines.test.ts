@@ -168,3 +168,30 @@ describe('km w tym miesiącu', () => {
     expect(kmThisMonthInfo([r('2026-05-20', 275179), r('2026-11-05', 277900), r('2026-11-23', 278036)], now).km).toBe(136);
   });
 });
+
+import { ownReadings } from '@/utils/vehicleDeadlines';
+import { serviceBook } from '@/utils/serviceBook';
+
+describe('Moje od (data zakupu)', () => {
+  const car = {
+    id: 'c', kind: 'car' as const, tag: 'c', odometerLog: [], ownedSince: '2026-11-20', ownedKm: 277900,
+    fuelLog: [fl('2026-12-20', 279100)],
+    maintenance: [
+      { id: 'p', label: 'Przegląd techniczny', kind: 'przeglad', date: '2026-05-20', dueDate: '2027-05-20', odometerKm: 275179, cost: 160 },
+      { id: 'a', label: 'Akumulator', date: '2026-11-23', odometerKm: 278036, cost: 390 },
+    ] as VehicleMaintenance[],
+  };
+  test('przebieg przy zakupie jest odczytem; średnie tylko od zakupu', () => {
+    expect(ownReadings(car).map((r) => r.km)).toEqual([277900, 278036, 279100]);
+    const st = vehicleStats(car, [], undefined, new Date(2026, 11, 28));
+    expect(Math.round((st.kmPerMonth ?? 0) / 10)).toBe(122); // 1200 km / 30 dni ≈ 1218/mies.
+    expect(st.kmThisMonth).toBe(1064); // 279100 − 278036 (ostatni odczyt przed grudniem ≤45 dni)
+  });
+  test('książka: wpis sprzed zakupu oznaczony i poza sumą roku', () => {
+    const book = serviceBook(car);
+    const items = book[0].items;
+    expect(items.find((i) => i.id === 'p')?.beforeOwned).toBe(true);
+    expect(items.find((i) => i.id === 'a')?.beforeOwned).toBe(false);
+    expect(book[0].service).toBe(390);
+  });
+});

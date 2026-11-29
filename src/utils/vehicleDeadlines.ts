@@ -31,7 +31,7 @@ const days = (a: Date, b: Date) => Math.round((a.getTime() - b.getTime()) / 8640
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
-type OdoSource = Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'maintenance'>>;
+type OdoSource = Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'maintenance' | 'ownedSince' | 'ownedKm'>>;
 /**
  * Wszystkie odczyty licznika pojazdu, od najstarszych: ręczne, z tankowań i z wpisów serwisu z przebiegiem
  * (przegląd, olej, praca przy aucie — 2026-11-29, user: "przy przeglądzie licznik, ile na nim było").
@@ -40,7 +40,7 @@ type OdoSource = Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'maintenance'
 export interface OdoReading {
   date: string; km: number;
   /** skąd odczyt (okno "Skąd te liczby" w Pojazdach): ręczny licznik, tankowanie albo wpis serwisu */
-  source: 'odo' | 'fuel' | 'maint';
+  source: 'odo' | 'fuel' | 'maint' | 'buy';
   label: string; id: string;
 }
 export function odometerReadings(v: OdoSource): OdoReading[] {
@@ -49,16 +49,23 @@ export function odometerReadings(v: OdoSource): OdoReading[] {
     ...(v.fuelLog ?? []).map((f) => ({ date: f.date.slice(0, 10), km: f.odometerKm, source: 'fuel' as const, label: 'Tankowanie', id: f.id })),
     ...(v.maintenance ?? []).filter((m) => m.odometerKm != null && m.odometerKm > 0)
       .map((m) => ({ date: m.date.slice(0, 10), km: m.odometerKm as number, source: 'maint' as const, label: m.label, id: m.id })),
+    ...(v.ownedSince && v.ownedKm ? [{ date: v.ownedSince.slice(0, 10), km: v.ownedKm, source: 'buy' as const, label: 'Przebieg przy zakupie', id: 'buy' }] : []),
   ].filter((r) => r.km > 0).sort((a, b) => a.date.localeCompare(b.date) || a.km - b.km);
 }
 const readings = odometerReadings;
+/** Odczyty od zakupu (`ownedSince`) — do średnich i tempa jazdy usera (bez jazdy poprzedniego właściciela). */
+export function ownReadings(v: OdoSource): OdoReading[] {
+  const r = odometerReadings(v);
+  const since = v.ownedSince?.slice(0, 10);
+  return since ? r.filter((x) => x.date >= since) : r;
+}
 export function odometerOf(v: OdoSource): number | null {
   const r = readings(v);
   return r.length ? Math.max(...r.map((x) => x.km)) : null;
 }
 /** Średnio km/miesiąc z całej historii licznika (≥14 dni) — jak vehicleStats.kmPerMonth. */
 export function kmPerMonthOf(v: OdoSource): number | null {
-  const r = readings(v);
+  const r = ownReadings(v);
   if (r.length < 2) return null;
   const first = r[0], last = r[r.length - 1];
   const d = days(parse(last.date), parse(first.date));

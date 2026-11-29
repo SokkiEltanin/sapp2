@@ -15,6 +15,7 @@ export interface BookItem {
   cost?: number;
   lines: string[];           // szczegóły (krótkie frazy)
   payer?: string;            // kto zapłacił (z wydatku), gdy nie ja — utils/payer.ts
+  beforeOwned?: boolean;     // sprzed zakupu (Vehicle.ownedSince) — historia poprzedniego właściciela, poza sumami
   entry?: VehicleMaintenance;
 }
 export interface BookYear { year: string; service: number; fuel: number; items: BookItem[] }
@@ -39,11 +40,12 @@ export function maintLines(m: VehicleMaintenance): string[] {
 }
 
 /** `payerOf` = płatnik wydatku po id (podarowane / inna osoba nie wchodzą do sum roku, ale zostają w książce). */
-export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'>, opts: { withFuel?: boolean; payerOf?: (expenseId: string) => string | undefined } = {}): BookYear[] {
+export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'> & Partial<Pick<Vehicle, 'ownedSince'>>, opts: { withFuel?: boolean; payerOf?: (expenseId: string) => string | undefined } = {}): BookYear[] {
   const items: BookItem[] = (v.maintenance ?? []).map((m) => ({
     id: m.id, type: 'maint' as const, date: m.date.slice(0, 10), title: m.label, kind: maintKindOf(m),
     odometerKm: m.odometerKm, cost: m.cost, lines: maintLines(m), entry: m,
     payer: m.expenseId ? opts.payerOf?.(m.expenseId) : undefined,
+    beforeOwned: !!v.ownedSince && m.date.slice(0, 10) < v.ownedSince.slice(0, 10),
   }));
   if (opts.withFuel) {
     for (const f of v.fuelLog ?? []) {
@@ -62,7 +64,7 @@ export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'>, opts: {
     let g = years[years.length - 1];
     if (!g || g.year !== y) { g = { year: y, service: 0, fuel: 0, items: [] }; years.push(g); }
     g.items.push(it);
-    if (it.cost && !(it.payer && it.payer !== 'me' && it.payer !== 'partner')) { if (it.type === 'fuel') g.fuel += it.cost; else g.service += it.cost; }
+    if (it.cost && !it.beforeOwned && !(it.payer && it.payer !== 'me' && it.payer !== 'partner')) { if (it.type === 'fuel') g.fuel += it.cost; else g.service += it.cost; }
   }
   return years;
 }
