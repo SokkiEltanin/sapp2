@@ -3,6 +3,7 @@ import { todayISO, ymd } from '@/utils/date';
 import type { PaymentMethod, FvOverride } from '@/types/finances';
 
 import { makeS } from './addExpenseStyles';
+import { haptic } from '@/utils/haptics';
 
 // Drobne kawałki formularza wydatku (wydzielone z AddExpenseModal, 2026-11-25, bez zmian działania).
 export type Panel = 'paste' | 'fv' | 'cat' | 'food' | 'paid' | 'income' | 'note' | 'tags';
@@ -48,7 +49,7 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = Object.fromEntries(P
 export function Pill({ label, value, set, on, onPress }: { label?: string; value: string; set?: boolean; on?: boolean; onPress: () => void }) {
   const s = makeS();
   return (
-    <TouchableOpacity style={[s.pill, set && s.pillSet, on && s.pillOn]} onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity style={[s.pill, set && s.pillSet, on && s.pillOn]} onPress={() => { haptic.tap(); onPress?.(); }} activeOpacity={0.7}>
       <Text style={[s.pillTxt, set && s.pillTxtSet, on && s.pillTxtOn]} numberOfLines={1}>
         {label ? <Text style={[s.pillLab, on && s.pillTxtOn]}>{label}: </Text> : null}{value}
       </Text>

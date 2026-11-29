@@ -446,11 +446,11 @@ export default function AddExpenseModal({
       </Text>
       <View style={s.headerActions}>
         {editingExpense && (
-          <TouchableOpacity onPress={handleDelete} hitSlop={8} style={s.closeBtn} accessibilityLabel="Usuń wydatek">
+          <TouchableOpacity onPress={() => { haptic.tap(); handleDelete(); }} hitSlop={8} style={s.closeBtn} accessibilityLabel="Usuń wydatek">
             <Trash2 size={16} color={colors.accent.red} />
           </TouchableOpacity>
         )}
-        <TouchableOpacity onPress={handleClose} hitSlop={8} style={s.closeBtn}>
+        <TouchableOpacity onPress={() => { haptic.tap(); handleClose(); }} hitSlop={8} style={s.closeBtn}>
           <X size={18} color={colors.text.secondary} />
         </TouchableOpacity>
       </View>
@@ -468,10 +468,10 @@ export default function AddExpenseModal({
             Ta płatność już jest{duplicateOf.bankMatched ? ' (z powiadomienia banku)' : ''}: {duplicateOf.storeName || duplicateOf.note || 'Wydatek'} · {duplicateOf.amount.toFixed(2)} zł · {duplicateOf.date.slice(0, 10)}{duplicateOf.date.length > 10 ? ` ${duplicateOf.date.slice(11, 16)}` : ''}. Połączyć z nią ten {items.length > 0 ? 'paragon' : 'wpis'}?
           </Text>
           <View style={s.dupWarningActions}>
-            <TouchableOpacity style={s.dupWarningBtnSecondary} onPress={() => handleSave('separate')} activeOpacity={0.7}>
+            <TouchableOpacity style={s.dupWarningBtnSecondary} onPress={() => { haptic.tap(); handleSave('separate'); }} activeOpacity={0.7}>
               <Text style={s.dupWarningBtnSecondaryLabel}>Zapisz osobno</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={s.dupWarningBtnPrimary} onPress={() => handleSave('merge')} activeOpacity={0.7}>
+            <TouchableOpacity style={s.dupWarningBtnPrimary} onPress={() => { haptic.tap(); handleSave('merge'); }} activeOpacity={0.7}>
               <Text style={s.dupWarningBtnPrimaryLabel}>Połącz</Text>
             </TouchableOpacity>
           </View>
@@ -482,7 +482,7 @@ export default function AddExpenseModal({
           <Text style={s.footerLabel}>{own ? (type === 'expense' ? 'Przelew własny · wychodzący' : 'Przelew własny · przychodzący') : type === 'expense' ? 'Wydatek' : 'Przychód'}</Text>
           <Text style={s.footerAmount}>{zl(amount)}</Text>
         </View>
-        <TouchableOpacity style={[s.saveBtn, !canSave && s.btnDisabled]} onPress={() => handleSave()} disabled={!canSave} activeOpacity={0.7}>
+        <TouchableOpacity style={[s.saveBtn, !canSave && s.btnDisabled]} onPress={() => { haptic.tap(); handleSave(); }} disabled={!canSave} activeOpacity={0.7}>
           <Text style={s.saveLabel}>{editingExpense ? 'Zaktualizuj' : 'Zapisz'}</Text>
         </TouchableOpacity>
       </View>
@@ -504,7 +504,7 @@ export default function AddExpenseModal({
       <View style={s.typeRow}>
         <TouchableOpacity
           style={[s.typeChip, !own && type === 'expense' && s.typeChipActive]}
-          onPress={() => { setType('expense'); setOwn(false); }}
+          onPress={() => { haptic.tap(); setType('expense'); setOwn(false); }}
           activeOpacity={0.7}
         >
           <Receipt size={14} color={!own && type === 'expense' ? colors.bg.primary : colors.text.muted} />
@@ -512,7 +512,7 @@ export default function AddExpenseModal({
         </TouchableOpacity>
         <TouchableOpacity
           style={[s.typeChip, !own && type === 'income' && s.typeChipActive]}
-          onPress={() => { setType('income'); setOwn(false); }}
+          onPress={() => { haptic.tap(); setType('income'); setOwn(false); }}
           activeOpacity={0.7}
         >
           <Banknote size={14} color={!own && type === 'income' ? colors.bg.primary : colors.text.muted} />
@@ -659,7 +659,7 @@ export default function AddExpenseModal({
                 autoFocus
                 textAlignVertical="top"
               />
-              <TouchableOpacity style={[s.parseBtn, !pasteText.trim() && s.btnDisabled]} onPress={handleParse} disabled={!pasteText.trim()} activeOpacity={0.7}>
+              <TouchableOpacity style={[s.parseBtn, !pasteText.trim() && s.btnDisabled]} onPress={() => { haptic.tap(); handleParse(); }} disabled={!pasteText.trim()} activeOpacity={0.7}>
                 <ClipboardPaste size={14} color={colors.bg.primary} />
                 <Text style={s.parseBtnLabel}>Rozpoznaj paragon</Text>
               </TouchableOpacity>
@@ -687,7 +687,7 @@ export default function AddExpenseModal({
                 ? <Text style={s.savingsText}>zniżki −{zl(savings.amount)}</Text>
                 : <Text style={s.savingsNone}>bez zniżek</Text>}
               {receiptDisc === null ? (
-                <TouchableOpacity onPress={() => setReceiptDisc('')} hitSlop={6} accessibilityLabel="Rabat na cały paragon">
+                <TouchableOpacity onPress={() => { haptic.tap(); setReceiptDisc(''); }} hitSlop={6} accessibilityLabel="Rabat na cały paragon">
                   <Text style={s.savingsBtn}>+ rabat na paragon</Text>
                 </TouchableOpacity>
               ) : (

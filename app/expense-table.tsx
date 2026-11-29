@@ -77,7 +77,7 @@ export default function ExpenseTableScreen() {
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={10} accessibilityLabel="Wróć">
+        <TouchableOpacity onPress={() => { haptic.tap(); router.back(); }} hitSlop={10} accessibilityLabel="Wróć">
           <ChevronLeft size={22} color={colors.text.primary} />
         </TouchableOpacity>
         <Text style={s.title}>Tabela wydatków</Text>

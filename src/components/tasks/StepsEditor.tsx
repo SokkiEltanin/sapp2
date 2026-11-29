@@ -88,7 +88,7 @@ export default function StepsEditor({ steps, onChange, accent, placeholder = 'Do
               <TouchableOpacity onPress={() => remove(st.id)} hitSlop={8} style={s.del} accessibilityLabel={`Usuń krok ${st.title}`}>
                 <X size={14} color={colors.text.muted} />
               </TouchableOpacity>
-              <Text onPress={editable ? () => startEdit(st) : undefined} suppressHighlighting
+              <Text onPress={editable ? () => { haptic.tap(); startEdit(st); } : undefined} suppressHighlighting
                 style={[s.title, st.done && s.titleDone, st.id === firstOpen && s.titleNext]} numberOfLines={2}>{st.title}</Text>
             </>
           )}

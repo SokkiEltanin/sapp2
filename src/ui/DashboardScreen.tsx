@@ -15,6 +15,7 @@ import type { WeatherToneKey } from '@/utils/weather';
 import { C, T, F } from './theme';
 import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, splitTag } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
+import { haptic } from '@/utils/haptics';
 
 /**
  * Wzorcowy Dashboard 1:1 z app-design.html.
@@ -293,7 +294,7 @@ export function DashboardScreen(d: DashData) {
                   <View style={st.lampsL} pointerEvents="none" accessibilityLabel={d.car.lampsText}>
                     <CarLamps lamps={d.car.lamps} />
                   </View>
-                  <Pressable style={st.fuelBtn} onPress={() => d.onOpen('fuel')} hitSlop={8} accessibilityLabel="Zatankuj">
+                  <Pressable style={({ pressed }) => [st.fuelBtn, pressed && st.fuelBtnOn]} onPress={() => { haptic.tap(); d.onOpen('fuel'); }} hitSlop={8} accessibilityLabel="Zatankuj">
                     <Fuel size={15} color={C.hi} />
                   </Pressable>
                 </>
@@ -543,6 +544,7 @@ const st = StyleSheet.create({
     position: 'absolute', right: 12, top: '50%', marginTop: -16, width: 32, height: 32, borderRadius: 16,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: C.line,
   },
+  fuelBtnOn: { backgroundColor: 'rgba(255,255,255,0.22)', transform: [{ scale: 0.9 }] },
   carEmpty: { position: 'absolute', left: 14, right: 14, bottom: 12, textAlign: 'center' },
   carBig: { fontFamily: 'Inter_800ExtraBold', fontSize: 15, lineHeight: 18, letterSpacing: -0.3, color: C.hi, fontVariant: ['tabular-nums'], includeFontPadding: false },
   carUnit: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0, color: C.mut },

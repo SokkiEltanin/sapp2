@@ -383,7 +383,7 @@ export default function FinancesScreen() {
         <Tile span={4}>
           <TouchableOpacity
             style={s.capRow}
-            onPress={() => setTransactionsOpen(true)}
+            onPress={() => { haptic.tap(); setTransactionsOpen(true); }}
             activeOpacity={0.6}
             disabled={expenses.length === 0}
           >
@@ -497,7 +497,7 @@ export default function FinancesScreen() {
             <Text style={s.editCurrency}>zł</Text>
           </View>
           <View style={s.editActions}>
-            <TouchableOpacity onPress={() => setEditingBalance(false)} style={s.editCancelBtn}>
+            <TouchableOpacity onPress={() => { haptic.tap(); setEditingBalance(false); }} style={s.editCancelBtn}>
               <Text style={s.editCancelLabel}>Anuluj</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={saveBalance} style={s.editSaveBtn}>

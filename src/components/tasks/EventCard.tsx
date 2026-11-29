@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import type { CalendarEvent } from '@/types/calendar';
+import { haptic } from '@/utils/haptics';
 
 // Kafelek wydarzenia — port wyglądu z `sapp` (src/app/(tabs)/calendar.tsx `eventRow`/
 // `m.eventRow`, 1:1 layout), na wyraźną prośbę usera (2026-10-30: "pamiętasz jak był
@@ -13,7 +14,7 @@ export default function EventCard({ event, onPress }: { event: CalendarEvent; on
   const s = makeS();
   const hasTime = !!(event.startTime || event.endTime);
   return (
-    <TouchableOpacity style={s.row} onPress={onPress} disabled={!onPress} activeOpacity={0.75}>
+    <TouchableOpacity style={s.row} onPress={() => { haptic.tap(); onPress?.(); }} disabled={!onPress} activeOpacity={0.75}>
       <View style={[s.colorBar, { backgroundColor: event.color ?? colors.text.secondary }]} />
       <View style={s.time}>
         {hasTime ? (

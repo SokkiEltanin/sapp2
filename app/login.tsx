@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { signInWithGoogle } from '@/services/googleAuth';
+import { haptic } from '@/utils/haptics';
 
 // Jedyna droga do appki (2026-10-28, user: "wymagaj logowania Google od razu") —
 // bramka w app/_layout.tsx (useAuthGate) przekierowuje tu KAŻDEGO niezalogowanego
@@ -47,7 +48,7 @@ export default function LoginScreen() {
         <Text style={s.title}>Sapp</Text>
         <Text style={s.subtitle}>Zaloguj się kontem Google, żeby zacząć.</Text>
 
-        <TouchableOpacity style={s.button} onPress={handlePress} disabled={loading} activeOpacity={0.8}>
+        <TouchableOpacity style={s.button} onPress={() => { haptic.tap(); handlePress(); }} disabled={loading} activeOpacity={0.8}>
           {loading ? (
             <ActivityIndicator color={colors.bg.primary} />
           ) : (

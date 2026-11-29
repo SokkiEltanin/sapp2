@@ -182,7 +182,7 @@ function RecordsView({ data }: { data: Partial<Record<RecordKey, Rec>> }) {
                   <View style={[s.recIcon, { backgroundColor: ui.color + '22' }]}><Icon size={13} color={ui.color} /></View>
                   <Text style={s.recLabel} numberOfLines={2}>{wide ? def.label : ui.short}</Text>
                   {wide ? (
-                    <TouchableOpacity hitSlop={10} accessibilityLabel="Zamknij" onPress={() => { setOpen(null); setEdit(null); }}>
+                    <TouchableOpacity hitSlop={10} accessibilityLabel="Zamknij" onPress={() => { haptic.tap(); setOpen(null); setEdit(null); }}>
                       <X size={15} color={colors.text.muted} />
                     </TouchableOpacity>
                   ) : best ? (
@@ -289,18 +289,18 @@ function RecordEditor({ def, initial, hasManual, onSave, onCancel }: { def: Reco
         <Text style={s.edUnit}>{isSleep ? 'h' : def.unit}</Text>
       </View>
       <View style={s.edRow}>
-        <TouchableOpacity style={s.dateBtn} onPress={pickDate}>
+        <TouchableOpacity style={s.dateBtn} onPress={() => { haptic.tap(); pickDate(); }}>
           <CalendarDays size={14} color={colors.text.secondary} />
           <Text style={s.dateTxt}>{fmtDate(date)}</Text>
         </TouchableOpacity>
       </View>
       <TextInput value={note} onChangeText={setNote} placeholder="notatka, np. Kraków pieszo" placeholderTextColor={colors.text.muted} style={[s.input, { minWidth: 0 }]} />
       <View style={s.edRow}>
-        {hasManual && <TouchableOpacity onPress={() => onSave(null)}><Text style={s.edDel}>Usuń ręczny wpis</Text></TouchableOpacity>}
+        {hasManual && <TouchableOpacity onPress={() => { haptic.tap(); onSave(null); }}><Text style={s.edDel}>Usuń ręczny wpis</Text></TouchableOpacity>}
         <View style={{ flex: 1 }} />
-        <TouchableOpacity style={s.icon} onPress={onCancel} accessibilityLabel="Anuluj"><X size={15} color={colors.text.secondary} /></TouchableOpacity>
+        <TouchableOpacity style={s.icon} onPress={() => { haptic.tap(); onCancel?.(); }} accessibilityLabel="Anuluj"><X size={15} color={colors.text.secondary} /></TouchableOpacity>
         <TouchableOpacity style={[s.saveBtn, !(num > 0) && { opacity: 0.4 }]} disabled={!(num > 0)}
-          onPress={() => onSave({ value: isSleep ? Math.round(num * 60) : num, date, note: note.trim() || undefined })}>
+          onPress={() => { haptic.tap(); onSave({ value: isSleep ? Math.round(num * 60) : num, date, note: note.trim() || undefined }); }}>
           <Text style={s.saveTxt}>Zapisz</Text>
         </TouchableOpacity>
       </View>

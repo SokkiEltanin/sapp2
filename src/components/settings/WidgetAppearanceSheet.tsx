@@ -129,11 +129,11 @@ export default function WidgetAppearanceSheet({ visible, onClose, widget }: { vi
 
       <Text style={s.label}>Tło (krycie)</Text>
       <View style={s.opRow}>
-        <TouchableOpacity style={s.stepBtn} onPress={() => step(-5)} accessibilityLabel="Bardziej przezroczyste">
+        <TouchableOpacity style={s.stepBtn} onPress={() => { haptic.tap(); step(-5); }} accessibilityLabel="Bardziej przezroczyste">
           <Minus size={16} color={colors.text.secondary} />
         </TouchableOpacity>
         <Text style={s.opVal}>{bgOpacity === 0 ? 'przezroczyste' : `${bgOpacity}%`}</Text>
-        <TouchableOpacity style={s.stepBtn} onPress={() => step(5)} accessibilityLabel="Mniej przezroczyste">
+        <TouchableOpacity style={s.stepBtn} onPress={() => { haptic.tap(); step(5); }} accessibilityLabel="Mniej przezroczyste">
           <Plus size={16} color={colors.text.secondary} />
         </TouchableOpacity>
       </View>

@@ -86,11 +86,11 @@ export default function MerchantTemplateSheet({ target, onClose, onSaved }: {
           <Text style={[s.ghostLabel, { color: colors.accent.red }]}>Usuń szablon</Text>
         </TouchableOpacity>
       ) : (
-        <TouchableOpacity style={s.ghostBtn} onPress={onClose} activeOpacity={0.8}>
+        <TouchableOpacity style={s.ghostBtn} onPress={() => { haptic.tap(); onClose?.(); }} activeOpacity={0.8}>
           <Text style={s.ghostLabel}>Anuluj</Text>
         </TouchableOpacity>
       )}
-      <TouchableOpacity style={[s.saveBtn, busy && { opacity: 0.5 }]} onPress={save} activeOpacity={0.8} disabled={busy}>
+      <TouchableOpacity style={[s.saveBtn, busy && { opacity: 0.5 }]} onPress={() => { haptic.tap(); save(); }} activeOpacity={0.8} disabled={busy}>
         <Check size={15} color={colors.bg.primary} />
         <Text style={s.saveLabel}>{target?.existing ? 'Zapisz zmiany' : 'Zapisz szablon'}</Text>
       </TouchableOpacity>

@@ -41,7 +41,7 @@ export default function ErrorLogSheet({ visible, onClose, header }: { visible: b
       {entries.length === 0 ? (
         <Text style={s.empty}>Pusto — od ostatniego czyszczenia nic się nie wywaliło.</Text>
       ) : entries.map((e, i) => (
-        <TouchableOpacity key={`${e.t}-${i}`} style={s.row} activeOpacity={0.7} onPress={() => setOpen(open === i ? null : i)}>
+        <TouchableOpacity key={`${e.t}-${i}`} style={s.row} activeOpacity={0.7} onPress={() => { haptic.tap(); setOpen(open === i ? null : i); }}>
           <View style={s.rowHead}>
             <Text style={s.where}>{e.where}{e.n && e.n > 1 ? ` ×${e.n}` : ''}</Text>
             <Text style={s.time}>{entryTime(e.t)}</Text>

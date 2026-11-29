@@ -396,7 +396,7 @@ export default function VehiclesScreen() {
                       const Icon = it.type === 'fuel' ? Fuel : it.kind ? DL_ICON[it.kind] : Wrench;
                       return (
                         <TouchableOpacity key={it.id} style={s.bookItem} activeOpacity={it.entry ? 0.7 : 1} disabled={!it.entry}
-                          onPress={() => it.entry && openEntry(it.entry)} accessibilityLabel={`${it.title} ${ddmm(it.date)}`}>
+                          onPress={() => { haptic.tap(); it.entry && openEntry(it.entry); }} accessibilityLabel={`${it.title} ${ddmm(it.date)}`}>
                           <View style={s.bookIcon}><Icon size={14} color={it.type === 'fuel' ? colors.text.muted : colors.text.secondary} /></View>
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <View style={s.bookTop}>
@@ -538,7 +538,7 @@ export default function VehiclesScreen() {
 
             <View style={[s.swatchRow, s.spaced]}>
               {SWATCHES.map((c) => (
-                <TouchableOpacity key={c} style={[s.swatch, { backgroundColor: c }, viewing.color === c && s.swatchOn]} onPress={() => updateVehicle(viewing.id, { color: c })} activeOpacity={0.8} />
+                <TouchableOpacity key={c} style={[s.swatch, { backgroundColor: c }, viewing.color === c && s.swatchOn]} onPress={() => { haptic.tap(); updateVehicle(viewing.id, { color: c }); }} activeOpacity={0.8} />
               ))}
             </View>
 
@@ -586,7 +586,7 @@ export default function VehiclesScreen() {
                 <TouchableOpacity
                   key={k}
                   style={[s.kindChip, viewing.kind === k && s.kindChipOn]}
-                  onPress={() => updateVehicle(viewing.id, { kind: k, ...(vehicleHasFuel(k) ? {} : { fuelTypes: undefined, isMainCar: false }) })}
+                  onPress={() => { haptic.tap(); updateVehicle(viewing.id, { kind: k, ...(vehicleHasFuel(k) ? {} : { fuelTypes: undefined, isMainCar: false }) }); }}
                   activeOpacity={0.8}
                 >
                   <Text style={[s.kindChipLabel, viewing.kind === k && s.kindChipLabelOn]}>{VEHICLE_KIND_LABEL[k]}</Text>
@@ -602,7 +602,7 @@ export default function VehiclesScreen() {
                     const on = (viewing.fuelTypes ?? []).includes(f);
                     return (
                       <TouchableOpacity key={f} style={[s.kindChip, on && s.kindChipOn]} activeOpacity={0.8}
-                        onPress={() => {
+                        onPress={() => { haptic.tap();
                           const cur = new Set(viewing.fuelTypes ?? []);
                           if (cur.has(f)) cur.delete(f); else cur.add(f);
                           updateVehicle(viewing.id, { fuelTypes: [...cur] });
@@ -622,7 +622,7 @@ export default function VehiclesScreen() {
 
             <View style={[s.rowBetween, s.spaced]}>
               {viewing.kind === 'car' ? (
-                <TouchableOpacity style={[s.pillBtn, viewing.id === mainId && s.pillBtnOn]} onPress={() => setMainCar(viewing.id)} activeOpacity={0.8} disabled={viewing.id === mainId}>
+                <TouchableOpacity style={[s.pillBtn, viewing.id === mainId && s.pillBtnOn]} onPress={() => { haptic.tap(); setMainCar(viewing.id); }} activeOpacity={0.8} disabled={viewing.id === mainId}>
                   <Star size={13} color={viewing.id === mainId ? colors.bg.primary : colors.text.secondary} />
                   <Text style={[s.pillLabel, viewing.id === mainId && s.pillLabelOn]}>{viewing.id === mainId ? 'Główny (łapie paliwo)' : 'Ustaw jako główny'}</Text>
                 </TouchableOpacity>
@@ -662,7 +662,7 @@ function DeadlineCell({ d, onPress }: { d: VehicleDeadline; onPress: () => void 
     : d.kind === 'olej' && d.entry.odometerKm != null && d.entry.intervalKm ? `do ${pl(d.entry.odometerKm + d.entry.intervalKm)} km`
     : due ? `${d.kind === 'olej' ? 'ok.' : 'do'} ${ddmm(due)}.${due.slice(2, 4)}` : '';
   return (
-    <TouchableOpacity style={[s.dlCell, d.tone === 'late' && s.dlCellLate]} onPress={onPress} activeOpacity={0.8} accessibilityLabel={`${MAINT_KIND_SHORT[d.kind]}: ${deadlineText(d)}`}>
+    <TouchableOpacity style={[s.dlCell, d.tone === 'late' && s.dlCellLate]} onPress={() => { haptic.tap(); onPress?.(); }} activeOpacity={0.8} accessibilityLabel={`${MAINT_KIND_SHORT[d.kind]}: ${deadlineText(d)}`}>
       <View style={s.iconLabel}>
         <Icon size={13} color={d.entry ? col : colors.text.muted} />
         <Text style={s.dlName} numberOfLines={1}>{MAINT_KIND_SHORT[d.kind]}</Text>

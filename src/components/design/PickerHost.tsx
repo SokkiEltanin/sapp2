@@ -89,14 +89,14 @@ export default function PickerHost() {
           ) : (
             <>
               <View style={s.monthRow}>
-                <TouchableOpacity style={s.navBtn} onPress={() => (pickYM ? shiftYear(-1) : shiftMonth(-1))} hitSlop={8} accessibilityLabel={pickYM ? 'Poprzedni rok' : 'Poprzedni miesiąc'}>
+                <TouchableOpacity style={s.navBtn} onPress={() => { haptic.tap(); (pickYM ? shiftYear(-1) : shiftMonth(-1)); }} hitSlop={8} accessibilityLabel={pickYM ? 'Poprzedni rok' : 'Poprzedni miesiąc'}>
                   <ChevronLeft size={20} color={colors.text.primary} />
                 </TouchableOpacity>
                 <TouchableOpacity style={s.monthBtn} onPress={toggleYM} hitSlop={6} accessibilityLabel="Wybierz rok i miesiąc">
                   <Text style={s.month}>{pickYM ? view.y : `${MONTHS[view.m]} ${view.y}`}</Text>
                   <ChevronDown size={15} color={colors.text.secondary} style={pickYM ? { transform: [{ rotate: '180deg' }] } : undefined} />
                 </TouchableOpacity>
-                <TouchableOpacity style={s.navBtn} onPress={() => (pickYM ? shiftYear(1) : shiftMonth(1))} hitSlop={8} accessibilityLabel={pickYM ? 'Następny rok' : 'Następny miesiąc'}>
+                <TouchableOpacity style={s.navBtn} onPress={() => { haptic.tap(); (pickYM ? shiftYear(1) : shiftMonth(1)); }} hitSlop={8} accessibilityLabel={pickYM ? 'Następny rok' : 'Następny miesiąc'}>
                   <ChevronRight size={20} color={colors.text.primary} />
                 </TouchableOpacity>
               </View>
@@ -127,7 +127,7 @@ export default function PickerHost() {
                           const isToday = date.toDateString() === today.toDateString();
                           const allowed = dayAllowed(date, req.minimumDate, req.maximumDate);
                           return (
-                            <TouchableOpacity key={ci} disabled={!allowed} onPress={() => setDay(d)} style={[s.day, { width: cell, height: cell - 4 }]}>
+                            <TouchableOpacity key={ci} disabled={!allowed} onPress={() => { haptic.tap(); setDay(d); }} style={[s.day, { width: cell, height: cell - 4 }]}>
                               <View style={[s.dayDot, { width: cell - 8, height: cell - 8, borderRadius: (cell - 8) / 2 }, on && s.on, !on && isToday && s.todayRing]}>
                                 <Text style={[s.dayTxt, on && s.onTxt, !allowed && { color: colors.border.default }]}>{d}</Text>
                               </View>

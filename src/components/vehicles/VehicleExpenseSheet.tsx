@@ -76,7 +76,7 @@ export default function VehicleExpenseSheet({ expense, vehicle, vehicles, mainId
           <Text style={s.label}>To było na… (odepnie od pojazdu)</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
             {cats.map((c) => (
-              <TouchableOpacity key={c.tag} style={s.chip} onPress={() => toCategory(c.tag, c.label)}>
+              <TouchableOpacity key={c.tag} style={s.chip} onPress={() => { haptic.tap(); toCategory(c.tag, c.label); }}>
                 <View style={[s.dot, { backgroundColor: c.color }]} />
                 <Text style={s.chipTxt}>{c.label}</Text>
               </TouchableOpacity>
@@ -88,7 +88,7 @@ export default function VehicleExpenseSheet({ expense, vehicle, vehicles, mainId
               <Text style={s.label}>Inny pojazd</Text>
               <View style={[s.chips, { flexWrap: 'wrap' }]}>
                 {others.map((v) => (
-                  <TouchableOpacity key={v.id} style={s.chip} onPress={() => toVehicle(v)}>
+                  <TouchableOpacity key={v.id} style={s.chip} onPress={() => { haptic.tap(); toVehicle(v); }}>
                     <View style={[s.dot, { backgroundColor: v.color }]} />
                     <Text style={s.chipTxt}>{v.name}</Text>
                   </TouchableOpacity>

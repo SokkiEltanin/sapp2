@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useUndoStore, runUndo } from '@/services/undo';
+import { haptic } from '@/utils/haptics';
 
 // Pasek "Cofnij" nad nawigacją — patrz services/undo.ts.
 export function UndoToast() {
@@ -13,7 +14,7 @@ export function UndoToast() {
     <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + 156 }]}>
       <View style={s.bar}>
         <Text style={s.txt} numberOfLines={1}>{label}</Text>
-        <TouchableOpacity onPress={runUndo} hitSlop={10} accessibilityRole="button">
+        <TouchableOpacity onPress={() => { haptic.tap(); runUndo(); }} hitSlop={10} accessibilityRole="button">
           <Text style={s.btn}>Cofnij</Text>
         </TouchableOpacity>
       </View>

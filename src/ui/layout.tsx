@@ -163,7 +163,7 @@ export function Cap({ l, r, onR }: { l: string; r?: string | number; onR?: () =>
     <View style={st.cap}>
       <Text style={T.cap} numberOfLines={1}>{l}</Text>
       {r != null ? (
-        <Text style={[T.capR, onR && { color: C.txt }]} onPress={onR} numberOfLines={1}>{String(r)}</Text>
+        <Text style={[T.capR, onR && { color: C.txt }]} onPress={onR && (() => { haptic.tap(); onR(); })} numberOfLines={1}>{String(r)}</Text>
       ) : null}
     </View>
   );

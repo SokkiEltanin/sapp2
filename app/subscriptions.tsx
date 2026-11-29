@@ -335,10 +335,10 @@ export default function SubscriptionsScreen() {
         header={<Text style={s.sheetTitle}>{editing ? 'Edytuj opłatę' : 'Nowa stała opłata'}</Text>}
         footer={(
             <View style={s.rowBetween}>
-              <TouchableOpacity style={s.cancelBtn} onPress={() => setFormOpen(false)} activeOpacity={0.8}>
+              <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); setFormOpen(false); }} activeOpacity={0.8}>
                 <Text style={s.cancelBtnLabel}>Odrzuć</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[s.addBtn, { flex: 1 }, !canSave && s.btnDisabled]} onPress={save} disabled={!canSave} activeOpacity={0.8}>
+              <TouchableOpacity style={[s.addBtn, { flex: 1 }, !canSave && s.btnDisabled]} onPress={() => { haptic.tap(); save(); }} disabled={!canSave} activeOpacity={0.8}>
                 <Check size={16} color={colors.bg.primary} />
                 <Text style={s.addBtnLabel}>{editing ? 'Zapisz zmiany' : 'Dodaj'}</Text>
               </TouchableOpacity>
@@ -358,7 +358,7 @@ export default function SubscriptionsScreen() {
             <Text style={[s.label, s.labelSpaced]}>Cykl</Text>
             <View style={s.pillRow}>
               {CYCLES.map((c) => (
-                <TouchableOpacity key={c} style={[s.pill, form.billingCycle === c && s.pillOn]} onPress={() => setF('billingCycle', c)} activeOpacity={0.8}>
+                <TouchableOpacity key={c} style={[s.pill, form.billingCycle === c && s.pillOn]} onPress={() => { haptic.tap(); setF('billingCycle', c); }} activeOpacity={0.8}>
                   <Text style={[s.pillLabel, form.billingCycle === c && s.pillLabelOn]}>{CYCLE_LABEL[c]}</Text>
                 </TouchableOpacity>
               ))}
@@ -392,7 +392,7 @@ export default function SubscriptionsScreen() {
                 </View>
                 <View style={s.pillRow}>
                   {DURATION_OPTS.filter((d) => d > 0).map((d) => (
-                    <TouchableOpacity key={d} style={[s.pillSm, durMonths === d && s.pillOn]} onPress={() => setF('durationMonths', String(d))} activeOpacity={0.8}>
+                    <TouchableOpacity key={d} style={[s.pillSm, durMonths === d && s.pillOn]} onPress={() => { haptic.tap(); setF('durationMonths', String(d)); }} activeOpacity={0.8}>
                       <Text style={[s.pillLabel, durMonths === d && s.pillLabelOn]}>{d}</Text>
                     </TouchableOpacity>
                   ))}
@@ -417,7 +417,7 @@ export default function SubscriptionsScreen() {
             <Text style={[s.label, s.labelSpaced]}>Przypomnienie</Text>
             <View style={s.pillRow}>
               {REMINDER_OPTS.map((r) => (
-                <TouchableOpacity key={r} style={[s.pill, form.reminderDaysBefore === r && s.pillOn]} onPress={() => setF('reminderDaysBefore', r)} activeOpacity={0.8}>
+                <TouchableOpacity key={r} style={[s.pill, form.reminderDaysBefore === r && s.pillOn]} onPress={() => { haptic.tap(); setF('reminderDaysBefore', r); }} activeOpacity={0.8}>
                   <Text style={[s.pillLabel, form.reminderDaysBefore === r && s.pillLabelOn]}>{r === 0 ? 'Brak' : r === 1 ? 'Dzień przed' : `${r} dni przed`}</Text>
                 </TouchableOpacity>
               ))}
@@ -449,17 +449,17 @@ function DetectedRow({ bill, s, onAdd, onDismiss }: {
       <View style={[s.itemIcon, { backgroundColor: colors.bg.elevated }]}>
         <Icon size={16} color={colors.text.secondary} />
       </View>
-      <TouchableOpacity style={s.itemBody} onPress={() => onAdd(bill)} activeOpacity={0.7}>
+      <TouchableOpacity style={s.itemBody} onPress={() => { haptic.tap(); onAdd(bill); }} activeOpacity={0.7}>
         <Text style={s.itemName} numberOfLines={1}>{bill.name}</Text>
         <Text style={s.itemSub} numberOfLines={1}>ostatnio {zl(bill.lastAmount)} · {toDisplayDate(bill.lastDate).slice(0, 5)}{bill.months > 1 ? ` · ${bill.months} mies.` : ''}</Text>
         <Text style={s.itemSub} numberOfLines={1}>następna ≈ {toDisplayDate(due).slice(0, 5)} · {nextLabel(days)}</Text>
       </TouchableOpacity>
       <View style={s.detectedActions}>
-        <TouchableOpacity onPress={() => onAdd(bill)} style={s.detectedAdd} activeOpacity={0.8}>
+        <TouchableOpacity onPress={() => { haptic.tap(); onAdd(bill); }} style={s.detectedAdd} activeOpacity={0.8}>
           <Plus size={13} color={colors.bg.primary} />
           <Text style={s.detectedAddLabel}>Dodaj</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => onDismiss(bill.tag)} style={s.iconBtn} hitSlop={6}>
+        <TouchableOpacity onPress={() => { haptic.tap(); onDismiss(bill.tag); }} style={s.iconBtn} hitSlop={6}>
           <X size={14} color={colors.text.muted} />
         </TouchableOpacity>
       </View>
@@ -483,7 +483,7 @@ function SubRow({ sub, s, onEdit, onDelete, onToggle }: {
       <View style={[s.itemIcon, { backgroundColor: color + '18' }]}>
         {Icon ? <Icon size={16} color={sub.active ? color : colors.text.muted} /> : <Bell size={14} color={sub.active ? color : colors.text.muted} />}
       </View>
-      <TouchableOpacity style={s.itemBody} onPress={() => onEdit(sub)} activeOpacity={0.7}>
+      <TouchableOpacity style={s.itemBody} onPress={() => { haptic.tap(); onEdit(sub); }} activeOpacity={0.7}>
         <Text style={[s.itemName, !sub.active && { color: colors.text.muted }]} numberOfLines={1}>{sub.name}</Text>
         <Text style={s.itemSub} numberOfLines={1}>
           {fx ? (
@@ -500,7 +500,7 @@ function SubRow({ sub, s, onEdit, onDelete, onToggle }: {
           <TouchableOpacity onPress={() => { haptic.tap(); onToggle(sub.id); }} style={s.iconBtn} hitSlop={6}>
             {sub.active ? <BellOff size={14} color={colors.text.muted} /> : <Check size={14} color={colors.accent.green} />}
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => onEdit(sub)} style={s.iconBtn} hitSlop={6}>
+          <TouchableOpacity onPress={() => { haptic.tap(); onEdit(sub); }} style={s.iconBtn} hitSlop={6}>
             <Edit2 size={13} color={colors.text.muted} />
           </TouchableOpacity>
           <TouchableOpacity onPress={() => { haptic.medium(); onDelete(sub.id); }} style={s.iconBtn} hitSlop={6}>

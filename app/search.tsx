@@ -68,7 +68,7 @@ export default function SearchScreen() {
           <Search size={16} color={colors.text.muted} />
           <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Szukaj: sklep, produkt, notatka, kwota…" placeholderTextColor={colors.text.muted}
             style={s.input} autoCorrect={false} returnKeyType="search" />
-          {q ? <TouchableOpacity onPress={() => setQ('')} hitSlop={8} accessibilityLabel="Wyczyść"><X size={16} color={colors.text.muted} /></TouchableOpacity> : null}
+          {q ? <TouchableOpacity onPress={() => { haptic.tap(); setQ(''); }} hitSlop={8} accessibilityLabel="Wyczyść"><X size={16} color={colors.text.muted} /></TouchableOpacity> : null}
         </View>
       </View>
 

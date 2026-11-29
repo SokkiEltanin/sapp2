@@ -1120,6 +1120,11 @@ banku... plus szablony wyłapywań")
    dodający Pressable/TouchableOpacity powinien iść PRZEZ `Tile`/`Item`/`Toggle`/
    `ChipRow` gdy pasuje, zamiast dopisywać własny `haptic.tap()` ręcznie — to
    jedyny sposób żeby to się nie rozjechało znowu.
+   **Audyt 2026-11-29** (user: „kafel tankowania — żebym czuł, że się kliknął”): ok. 100 przycisków bez wibracji
+   (przycisk paliwa na kaflu auta, „wstecz” — teraz w `services/nav.ts goBack`, `Pill` w formularzu wydatku, `Cap`
+   z linkiem po prawej, strzałki i dni w kalendarzu `PickerHost`, chipy, zapisz/anuluj w arkuszach). `haptics.ts`
+   pomija drugi `tap` w ciągu 90 ms (przycisk + funkcja, którą woła, nie dają dubla), więc `haptic.tap()` dopisuj
+   śmiało. Sprawdzenie: skrypt szukający `onPress=` bez `haptic` w handlerze (lub w funkcji o tej nazwie w pliku).
 7. **Historia, cofnięcie, szablony — ZROBIONE (2026-11-01, user: "mam nadzieję że
    zrobiłeś w zatwierdzeniu historię żebym mógł cofnąć albo stworzyć szablon z
    wyłapanych")** — zamyka ostatni gap z Fazy 2.5. Patrz

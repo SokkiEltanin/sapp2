@@ -78,7 +78,7 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
         )}
         <Pill value={note.trim() ? `„${note.trim()}”` : '+ notatka'} set={!!note.trim()} on={panel === 'note'} onPress={() => togglePanel('note')} />
         {tags.map((t) => (
-          <TouchableOpacity key={t} style={s.tagRemoveChip} onPress={() => removeTag(t)} activeOpacity={0.7} accessibilityLabel={`Usuń tag ${t}`}>
+          <TouchableOpacity key={t} style={s.tagRemoveChip} onPress={() => { haptic.tap(); removeTag(t); }} activeOpacity={0.7} accessibilityLabel={`Usuń tag ${t}`}>
             <Text style={s.tagRemoveLabel}>{t}</Text>
             <X size={10} color={colors.bg.primary} />
           </TouchableOpacity>
@@ -98,11 +98,11 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
 
       {panel === 'food' && foodWhole && (
         <View style={[s.panel, s.chips]}>
-          <TouchableOpacity style={[s.chip, !foodSubcat && s.chipActive]} onPress={() => { setFoodSubcat(undefined); setPanel(null); }} activeOpacity={0.7}>
+          <TouchableOpacity style={[s.chip, !foodSubcat && s.chipActive]} onPress={() => { haptic.tap(); setFoodSubcat(undefined); setPanel(null); }} activeOpacity={0.7}>
             <Text style={[s.chipLabel, !foodSubcat && s.chipLabelActive]}>{mealGuess ? 'Auto' : 'Inne'}</Text>
           </TouchableOpacity>
           {[...FOOD_SUBCATS.filter((f) => f.tag === 'fast food' || f.tag === 'dania gotowe'), ...FOOD_SUBCATS.filter((f) => f.tag !== 'fast food' && f.tag !== 'dania gotowe')].map((opt) => (
-            <TouchableOpacity key={opt.tag} style={[s.chip, foodSubcat === opt.tag && { backgroundColor: opt.color }]} onPress={() => { setFoodSubcat(opt.tag); setPanel(null); }} activeOpacity={0.7}>
+            <TouchableOpacity key={opt.tag} style={[s.chip, foodSubcat === opt.tag && { backgroundColor: opt.color }]} onPress={() => { haptic.tap(); setFoodSubcat(opt.tag); setPanel(null); }} activeOpacity={0.7}>
               <Text style={[s.chipLabel, foodSubcat === opt.tag && s.chipLabelActive]}>{opt.label}</Text>
             </TouchableOpacity>
           ))}
@@ -112,11 +112,11 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
       {panel === 'cat' && type === 'expense' && !own && !foodWhole && (
         <View style={s.panel}>
           <View style={s.chips}>
-            <TouchableOpacity style={[s.chip, !expenseCategory && s.chipActive]} onPress={() => setExpenseCategory(undefined)} activeOpacity={0.7}>
+            <TouchableOpacity style={[s.chip, !expenseCategory && s.chipActive]} onPress={() => { haptic.tap(); setExpenseCategory(undefined); }} activeOpacity={0.7}>
               <Text style={[s.chipLabel, !expenseCategory && s.chipLabelActive]}>Brak</Text>
             </TouchableOpacity>
             {EXPENSE_CATEGORIES.map((opt) => (
-              <TouchableOpacity key={opt.tag} style={[s.chip, expenseCategory === opt.tag && { backgroundColor: opt.color }]} onPress={() => setExpenseCategory(opt.tag)} activeOpacity={0.7}>
+              <TouchableOpacity key={opt.tag} style={[s.chip, expenseCategory === opt.tag && { backgroundColor: opt.color }]} onPress={() => { haptic.tap(); setExpenseCategory(opt.tag); }} activeOpacity={0.7}>
                 <Text style={[s.chipLabel, expenseCategory === opt.tag && s.chipLabelActive]}>{opt.label}</Text>
               </TouchableOpacity>
             ))}
@@ -126,7 +126,7 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
           {expenseCategory && ruleMatch.length >= 2 && (
             <TouchableOpacity
               style={[s.chip, s.ruleChip, ruleSaved === `${ruleMatch}|${expenseCategory}` && s.chipActive]}
-              onPress={() => {
+              onPress={() => { haptic.tap();
                 useCategoryRulesStore.getState().add({ field: 'store', match: ruleMatch, kind: 'var', tag: expenseCategory });
                 setRuleSaved(`${ruleMatch}|${expenseCategory}`);
               }}
@@ -143,11 +143,11 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
       {/* Kategoria przychodu (2026-11-14) — brak wyboru = zgadywana z opisu/tagów. */}
       {panel === 'income' && type === 'income' && !own && (
         <View style={[s.panel, s.chips]}>
-          <TouchableOpacity style={[s.chip, !incomeCategory && s.chipActive]} onPress={() => { setIncomeCategory(undefined); setPanel(null); }} activeOpacity={0.7}>
+          <TouchableOpacity style={[s.chip, !incomeCategory && s.chipActive]} onPress={() => { haptic.tap(); setIncomeCategory(undefined); setPanel(null); }} activeOpacity={0.7}>
             <Text style={[s.chipLabel, !incomeCategory && s.chipLabelActive]}>Auto</Text>
           </TouchableOpacity>
           {INCOME_CATS.map((c) => (
-            <TouchableOpacity key={c.tag} style={[s.chip, incomeCategory === c.tag && { backgroundColor: c.color, borderColor: c.color }]} onPress={() => { setIncomeCategory(c.tag); setPanel(null); }} activeOpacity={0.7}>
+            <TouchableOpacity key={c.tag} style={[s.chip, incomeCategory === c.tag && { backgroundColor: c.color, borderColor: c.color }]} onPress={() => { haptic.tap(); setIncomeCategory(c.tag); setPanel(null); }} activeOpacity={0.7}>
               <Text style={[s.chipLabel, incomeCategory === c.tag && s.chipLabelActive]}>{c.label}</Text>
             </TouchableOpacity>
           ))}
@@ -163,7 +163,7 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
           <Text style={[s.subLabel, s.subLabelGap]}>Czym</Text>
           <View style={s.chips}>
             {PAYMENT_CHOICES.map((opt) => (
-              <TouchableOpacity key={opt.key} style={[s.chip, paymentMethod === opt.key && s.chipActive]} onPress={() => setPaymentMethod(opt.key)} activeOpacity={0.7}>
+              <TouchableOpacity key={opt.key} style={[s.chip, paymentMethod === opt.key && s.chipActive]} onPress={() => { haptic.tap(); setPaymentMethod(opt.key); }} activeOpacity={0.7}>
                 <Text style={[s.chipLabel, paymentMethod === opt.key && s.chipLabelActive]}>{opt.label}</Text>
               </TouchableOpacity>
             ))}
@@ -199,14 +199,14 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
               returnKeyType="done"
               autoFocus
             />
-            <TouchableOpacity style={s.tagAddBtn} onPress={addTag} activeOpacity={0.7} accessibilityLabel="Dodaj tag">
+            <TouchableOpacity style={s.tagAddBtn} onPress={() => { haptic.tap(); addTag(); }} activeOpacity={0.7} accessibilityLabel="Dodaj tag">
               <Plus size={14} color={colors.bg.primary} />
             </TouchableOpacity>
           </View>
           {tagSuggestions.length > 0 && (
             <View style={s.chips}>
               {tagSuggestions.map((t) => (
-                <TouchableOpacity key={t} style={s.chip} onPress={() => addSuggestedTag(t)} activeOpacity={0.7}>
+                <TouchableOpacity key={t} style={s.chip} onPress={() => { haptic.tap(); addSuggestedTag(t); }} activeOpacity={0.7}>
                   <Text style={s.chipLabel}>+ {t}</Text>
                 </TouchableOpacity>
               ))}

@@ -303,7 +303,7 @@ export default function AddTaskCard({
                 if (tagEdit) { if (tag.trim() === t) setTag(''); removeTaskTag(t); return; }
                 haptic.tap(); setTag(tag.trim() === t ? '' : t);
               }}
-              onLongPress={() => { if (tag.trim() === t) setTag(''); removeTaskTag(t); }}
+              onLongPress={() => { haptic.medium(); if (tag.trim() === t) setTag(''); removeTaskTag(t); }}
               delayLongPress={450}
               activeOpacity={0.7}
               accessibilityHint="Przytrzymaj, by usunąć tag ze wszystkich zadań"

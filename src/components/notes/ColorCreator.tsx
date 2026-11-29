@@ -74,7 +74,7 @@ export default function ColorCreator({ visible, initial, onClose, onPick }: {
         <Pressable style={[s.card, { width: cardW }]} onPress={() => {}}>
           <View style={s.head}>
             <Text style={s.title}>{editing ? 'Edytuj kolor' : 'Nowy kolor'}</Text>
-            <TouchableOpacity onPress={onClose} style={s.close} accessibilityLabel="Zamknij"><X size={16} color={colors.text.primary} /></TouchableOpacity>
+            <TouchableOpacity onPress={() => { haptic.tap(); onClose?.(); }} style={s.close} accessibilityLabel="Zamknij"><X size={16} color={colors.text.primary} /></TouchableOpacity>
           </View>
 
           <View style={s.previewRow}>

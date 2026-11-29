@@ -117,7 +117,7 @@ export default function BankReview() {
           <ChevronLeft size={22} color={colors.text.primary} />
         </TouchableOpacity>
         <Text style={s.title}>Płatności z banku</Text>
-        <TouchableOpacity onPress={() => router.push('/bank-history' as any)} style={s.backBtn} hitSlop={8}>
+        <TouchableOpacity onPress={() => { haptic.tap(); router.push('/bank-history' as any); }} style={s.backBtn} hitSlop={8}>
           <History size={20} color={colors.text.primary} />
         </TouchableOpacity>
       </View>

@@ -633,7 +633,7 @@ export default function SettingsScreen() {
   const openSection = sections.find((sec) => sec.id === openSectionId) ?? null;
   const renderLog = () => (log.length > 0 ? (
     <View style={s.logBox}>
-      <TouchableOpacity style={s.logCopyBtn} onPress={copyLog} activeOpacity={0.7}>
+      <TouchableOpacity style={s.logCopyBtn} onPress={() => { haptic.tap(); copyLog(); }} activeOpacity={0.7}>
         <Copy size={13} color={colors.text.muted} />
         <Text style={s.logCopyLabel}>Kopiuj log</Text>
       </TouchableOpacity>
@@ -695,7 +695,7 @@ export default function SettingsScreen() {
       return <View key={item.key} style={[s.item, sub && s.itemSub, !isLast && s.itemDivider]}>{inner}</View>;
     }
     return (
-      <TouchableOpacity key={item.key} style={[s.item, sub && s.itemSub, !isLast && s.itemDivider]} onPress={() => handlers[item.key]?.()} activeOpacity={0.7}>
+      <TouchableOpacity key={item.key} style={[s.item, sub && s.itemSub, !isLast && s.itemDivider]} onPress={() => { haptic.tap(); handlers[item.key]?.(); }} activeOpacity={0.7}>
         {inner}
       </TouchableOpacity>
     );
@@ -704,7 +704,7 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
       <View style={s.header}>
-        <TouchableOpacity onPress={handleBack} style={s.backBtn}><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity onPress={() => { haptic.tap(); handleBack(); }} style={s.backBtn}><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
         <Text style={s.title}>{headerTitle}</Text>
         <View style={{ width: 40 }} />
       </View>
@@ -719,7 +719,7 @@ export default function SettingsScreen() {
           style={s.searchInput}
         />
         {query.length > 0 && (
-          <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
+          <TouchableOpacity onPress={() => { haptic.tap(); setQuery(''); }} hitSlop={8}>
             <X size={15} color={colors.text.muted} />
           </TouchableOpacity>
         )}
@@ -752,7 +752,7 @@ export default function SettingsScreen() {
                     <TouchableOpacity
                       key={sec.id}
                       style={[s.item, i < arr.length - 1 && s.itemDivider]}
-                      onPress={() => setOpenSectionId(sec.id)}
+                      onPress={() => { haptic.tap(); setOpenSectionId(sec.id); }}
                       activeOpacity={0.7}
                     >
                       <View style={s.itemIcon}><SecIcon size={16} color={colors.text.secondary} /></View>
@@ -797,10 +797,10 @@ export default function SettingsScreen() {
             <Text style={s.restoreText}>Zastąpi dane na tym telefonie. Obecne dane zostaną zapisane w pliku sapp2-przed-przywroceniem.json, na wszelki wypadek.</Text>
             {restoreError && <Text style={s.restoreError}>Nie udało się: {restoreError}</Text>}
             <View style={s.restoreActions}>
-              <TouchableOpacity style={s.restoreCancel} onPress={() => { setRestoreMeta(null); setFilePick(null); }} disabled={restoring} activeOpacity={0.7}>
+              <TouchableOpacity style={s.restoreCancel} onPress={() => { haptic.tap(); setRestoreMeta(null); setFilePick(null); }} disabled={restoring} activeOpacity={0.7}>
                 <Text style={s.restoreCancelLabel}>Anuluj</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[s.restoreConfirm, restoring && { opacity: 0.5 }]} onPress={confirmRestore} disabled={restoring} activeOpacity={0.7}>
+              <TouchableOpacity style={[s.restoreConfirm, restoring && { opacity: 0.5 }]} onPress={() => { haptic.tap(); confirmRestore(); }} disabled={restoring} activeOpacity={0.7}>
                 <Text style={s.restoreConfirmLabel}>{restoring ? 'Przywracam…' : 'Przywróć'}</Text>
               </TouchableOpacity>
             </View>

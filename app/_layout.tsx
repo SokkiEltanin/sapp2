@@ -79,6 +79,7 @@ import type { ErrorBoundaryProps } from 'expo-router';
 installErrorLog();
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { UndoToast } from '@/components/UndoToast';
+import { haptic } from '@/utils/haptics';
 
 // ŚWIADOMIE bez importu @react-native-google-signin/google-signin tutaj — to natywny
 // moduł, Expo Go go nie ma, a import na poziomie modułu (nie wołanie funkcji) wywaliłby
@@ -96,7 +97,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       <Text style={{ color: colors.text.primary, fontSize: 18, fontFamily: 'Inter_900Black' }}>Coś się wywaliło</Text>
       <Text style={{ color: colors.text.muted, fontSize: 13, textAlign: 'center' }} numberOfLines={4}>{error.message}</Text>
       <Text style={{ color: colors.text.muted, fontSize: 11, textAlign: 'center' }}>Zapisane w Ustawienia → Diagnostyka → Dziennik błędów. Dane są bezpieczne.</Text>
-      <TouchableOpacity onPress={retry} style={{ backgroundColor: colors.text.primary, borderRadius: 16, paddingHorizontal: 22, paddingVertical: 12 }}>
+      <TouchableOpacity onPress={() => { haptic.tap(); retry(); }} style={{ backgroundColor: colors.text.primary, borderRadius: 16, paddingHorizontal: 22, paddingVertical: 12 }}>
         <Text style={{ color: colors.bg.primary, fontFamily: 'Inter_800ExtraBold' }}>Spróbuj ponownie</Text>
       </TouchableOpacity>
     </View>

@@ -8,6 +8,7 @@ import Segmented from '@/components/design/Segmented';
 import { monthPace, yearPace, monthlySeries, seasonCompare, PACE_LABEL, type PaceKey, type MonthPace } from '@/utils/monthPace';
 import { zl, money } from '@/utils/money';
 import type { Expense } from '@/types/finances';
+import { haptic } from '@/utils/haptics';
 
 // Postęp miesiąca w Daily (2026-11-16, user: "porównuje pierwsze dni miesięcy
 // ostatnich do pierwszych dni tego... wydatki, słodycze... prąd: czy się zwiększa
@@ -162,7 +163,7 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
         ) : <Text style={s.note}>Brak rachunków za prąd. Appka rozpoznaje je po nazwie (PGE, Tauron, Energa, Enea, „prąd”).</Text>}
       </SheetCard>
       {onOpenCards && (
-        <TouchableOpacity style={s.cardsBtn} onPress={onOpenCards} accessibilityLabel="Karty miesięcy i rekordy">
+        <TouchableOpacity style={s.cardsBtn} onPress={() => { haptic.tap(); onOpenCards?.(); }} accessibilityLabel="Karty miesięcy i rekordy">
           <Text style={s.cardsBtnTxt}>Karty miesięcy i rekordy ›</Text>
         </TouchableOpacity>
       )}

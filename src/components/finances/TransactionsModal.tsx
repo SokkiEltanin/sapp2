@@ -139,7 +139,7 @@ export default function TransactionsModal({
           autoCorrect={false}
         />
         {f.query.length > 0 && (
-          <TouchableOpacity onPress={() => set({ query: '' })} hitSlop={8}><X size={14} color={colors.text.muted} /></TouchableOpacity>
+          <TouchableOpacity onPress={() => { haptic.tap(); set({ query: '' }); }} hitSlop={8}><X size={14} color={colors.text.muted} /></TouchableOpacity>
         )}
       </View>
 

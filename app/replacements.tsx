@@ -138,7 +138,7 @@ export default function ReplacementsScreen() {
             else replaced(r.item.id, today);
           };
           return (
-            <TouchableOpacity key={r.key} style={s.row} onPress={onPress} activeOpacity={0.8}>
+            <TouchableOpacity key={r.key} style={s.row} onPress={() => { haptic.tap(); onPress?.(); }} activeOpacity={0.8}>
               <View style={s.rowTop}>
                 <View style={s.icon}>
                   {r.kind === 'car'

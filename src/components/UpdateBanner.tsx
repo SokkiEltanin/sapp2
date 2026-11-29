@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Download, RefreshCw, X } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useAppUpdateStore, applyOtaUpdate } from '@/services/appUpdate';
+import { haptic } from '@/utils/haptics';
 
 // Mały pasek na górze nad każdym ekranem — tylko gdy jest co zrobić. OTA ma
 // pierwszeństwo (szybsze: restart zamiast instalacji APK).
@@ -21,13 +22,13 @@ export function UpdateBanner() {
   return (
     <View pointerEvents="box-none" style={[s.wrap, { top: insets.top + 6 }]}>
       <View style={s.pill}>
-        <TouchableOpacity onPress={onPress} style={s.main} accessibilityRole="button">
+        <TouchableOpacity onPress={() => { haptic.tap(); onPress?.(); }} style={s.main} accessibilityRole="button">
           {ota ? <RefreshCw size={14} color="#000" /> : <Download size={14} color="#000" />}
           <Text style={s.txt} numberOfLines={1}>
             {ota ? 'Aktualizacja gotowa · Uruchom ponownie' : `Nowy APK #${apk!.build} · Pobierz`}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => useAppUpdateStore.setState({ dismissed: true })} hitSlop={10} accessibilityLabel="Ukryj">
+        <TouchableOpacity onPress={() => { haptic.tap(); useAppUpdateStore.setState({ dismissed: true }); }} hitSlop={10} accessibilityLabel="Ukryj">
           <X size={14} color="#000" />
         </TouchableOpacity>
       </View>

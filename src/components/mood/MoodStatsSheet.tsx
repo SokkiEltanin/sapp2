@@ -93,9 +93,9 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, expens
           <SheetCard title="Rok w pikselach"
             right={years.length > 1 ? (
               <View style={s.yearNav}>
-                <TouchableOpacity hitSlop={8} disabled={year <= years[0]} onPress={() => setYear((y) => y - 1)}><ChevronLeft size={16} color={year <= years[0] ? colors.text.muted : colors.text.primary} /></TouchableOpacity>
+                <TouchableOpacity hitSlop={8} disabled={year <= years[0]} onPress={() => { haptic.tap(); setYear((y) => y - 1); }}><ChevronLeft size={16} color={year <= years[0] ? colors.text.muted : colors.text.primary} /></TouchableOpacity>
                 <Text style={s.capR}>{year}</Text>
-                <TouchableOpacity hitSlop={8} disabled={year >= years[years.length - 1]} onPress={() => setYear((y) => y + 1)}><ChevronRight size={16} color={year >= years[years.length - 1] ? colors.text.muted : colors.text.primary} /></TouchableOpacity>
+                <TouchableOpacity hitSlop={8} disabled={year >= years[years.length - 1]} onPress={() => { haptic.tap(); setYear((y) => y + 1); }}><ChevronRight size={16} color={year >= years[years.length - 1] ? colors.text.muted : colors.text.primary} /></TouchableOpacity>
               </View>
             ) : <Text style={s.capR}>{year}</Text>}>
             <View onLayout={(e: LayoutChangeEvent) => setGridW(e.nativeEvent.layout.width)} style={s.grid}>
@@ -143,7 +143,7 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, expens
           {goods.length > 0 && (
             <SheetCard title="Dobre rzeczy" right={<Text style={s.capR}>{goods.length} zapisanych{goodStreak(goodItems, todayISO()) >= 2 ? ` · ${goodStreak(goodItems, todayISO())} dni z rzędu` : ''}</Text>}>
               {goods.slice(0, 6).map((g) => (
-                <TouchableOpacity key={g.id} style={s.goodRow} activeOpacity={0.7} onPress={() => onGood?.(g.date)}>
+                <TouchableOpacity key={g.id} style={s.goodRow} activeOpacity={0.7} onPress={() => { haptic.tap(); onGood?.(g.date); }}>
                   <Text style={s.goodDate}>{new Date(`${g.date}T12:00:00`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}</Text>
                   <View style={[s.goodDot, { backgroundColor: days.get(g.date) ? moodColor(days.get(g.date)!.mood) : colors.text.muted }]} />
                   <Text style={s.goodTxt} numberOfLines={2}>{g.text}</Text>

@@ -56,12 +56,18 @@ const I = Haptics.ImpactFeedbackStyle;
 const TAP: Record<HapticStrength, Haptics.ImpactFeedbackStyle> = { light: I.Light, medium: I.Medium, strong: I.Heavy };
 const MEDIUM: Record<HapticStrength, Haptics.ImpactFeedbackStyle> = { light: I.Medium, medium: I.Heavy, strong: I.Heavy };
 
+// Bez dubla (2026-11-29, user: "posprawdzaj wibracje w wielu miejscach"): przycisk i funkcja, którą woła, mogą
+// oba wołać haptic — drugi `tap` w ciągu 90 ms jest pomijany, więc można dopisywać `haptic.tap()` bez obaw.
+let lastAt = 0;
+const fresh = () => { const now = Date.now(); const ok2 = now - lastAt > 90; lastAt = now; return ok2; };
+const mark = () => { lastAt = Date.now(); return true; };
+
 export const haptic = {
-  tap: () => ok() && Haptics.impactAsync(TAP[strength]),
+  tap: () => ok() && fresh() && Haptics.impactAsync(TAP[strength]),
   // Ząbek kółka wyboru (WheelColumn) — najlżejszy, niezależnie od siły.
   tick: () => ok() && Haptics.selectionAsync(),
-  medium: () => ok() && Haptics.impactAsync(MEDIUM[strength]),
-  success: () => ok() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-  error: () => ok() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
-  warn: () => ok() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+  medium: () => ok() && mark() && Haptics.impactAsync(MEDIUM[strength]),
+  success: () => ok() && mark() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  error: () => ok() && mark() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+  warn: () => ok() && mark() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
 };

@@ -131,7 +131,7 @@ export default function ImportSappScreen() {
         <View style={s.card}>
           <Text style={s.label}>Eksport sapp</Text>
           <View style={s.pasteActions}>
-            <TouchableOpacity onPress={pickFile} style={s.pasteBtn} activeOpacity={0.8} disabled={importing}>
+            <TouchableOpacity onPress={() => { haptic.tap(); pickFile(); }} style={s.pasteBtn} activeOpacity={0.8} disabled={importing}>
               <FileJson size={13} color={colors.text.secondary} />
               <Text style={s.pasteBtnLabel}>Wybierz plik</Text>
             </TouchableOpacity>
@@ -166,7 +166,7 @@ export default function ImportSappScreen() {
 
           <TouchableOpacity
             style={[s.importBtn, (!hasPayload || importing) && s.importBtnDisabled]}
-            onPress={runImport}
+            onPress={() => { haptic.tap(); runImport(); }}
             disabled={!hasPayload || importing}
             activeOpacity={0.8}
           >

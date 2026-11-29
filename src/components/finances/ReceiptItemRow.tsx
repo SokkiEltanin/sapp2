@@ -139,7 +139,7 @@ export default function ReceiptItemRow({
           placeholder="Nazwa produktu"
           placeholderTextColor={colors.text.muted}
         />
-        <TouchableOpacity onPress={onDelete} hitSlop={8}>
+        <TouchableOpacity onPress={() => { haptic.tap(); onDelete?.(); }} hitSlop={8}>
           <Trash2 size={16} color={colors.text.muted} />
         </TouchableOpacity>
         {onToggle && (
@@ -150,7 +150,7 @@ export default function ReceiptItemRow({
       </View>
 
       {nameSuggestion && (
-        <TouchableOpacity style={s.suggestionRow} onPress={acceptSuggestion} activeOpacity={0.7}>
+        <TouchableOpacity style={s.suggestionRow} onPress={() => { haptic.tap(); acceptSuggestion(); }} activeOpacity={0.7}>
           <Text style={s.suggestionText}>Czy to: <Text style={s.suggestionName}>{nameSuggestion}</Text>?</Text>
         </TouchableOpacity>
       )}
@@ -188,21 +188,21 @@ export default function ReceiptItemRow({
 
       <View style={s.metaLine}>
         {item.kind !== 'deposit' && (
-          <TouchableOpacity style={s.tagChip} onPress={() => setTagPickerOpen((v) => !v)} activeOpacity={0.7}>
+          <TouchableOpacity style={s.tagChip} onPress={() => { haptic.tap(); setTagPickerOpen((v) => !v); }} activeOpacity={0.7}>
             <TagIcon size={10} color={meta?.color ?? colors.text.muted} />
             <Text style={[s.tagChipLabel, meta && { color: meta.color }]}>{meta?.label ?? 'Nie-jedzenie'}</Text>
           </TouchableOpacity>
         )}
         {discountInput === null ? (
           item.kind !== 'deposit' && (hasDiscount ? (
-            <TouchableOpacity style={s.discChip} onPress={() => setDiscountInput(String(item.discount).replace('.', ','))} activeOpacity={0.7} accessibilityLabel="Zmień zniżkę">
+            <TouchableOpacity style={s.discChip} onPress={() => { haptic.tap(); setDiscountInput(String(item.discount).replace('.', ',')); }} activeOpacity={0.7} accessibilityLabel="Zmień zniżkę">
               <Percent size={10} color={colors.accent.green} />
               <Text style={s.discChipLabel}>−{zl(item.discount!)}</Text>
               <Text style={s.discWas}>{grossPrice(item).toFixed(2).replace('.', ',')}</Text>
               {item.promotion ? <Text style={s.discPromo} numberOfLines={1}>{item.promotion}</Text> : null}
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity style={s.addDiscChip} onPress={() => setDiscountInput('')} activeOpacity={0.7} accessibilityLabel="Dodaj zniżkę">
+            <TouchableOpacity style={s.addDiscChip} onPress={() => { haptic.tap(); setDiscountInput(''); }} activeOpacity={0.7} accessibilityLabel="Dodaj zniżkę">
               <Percent size={10} color={colors.text.secondary} />
               <Text style={s.addDiscountLabel}>Zniżka</Text>
               {item.promotion ? <Text style={s.discPromo} numberOfLines={1}>{item.promotion}</Text> : null}

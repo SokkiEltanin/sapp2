@@ -33,7 +33,7 @@ export default function TaskSearchSheet({ visible, onClose, onEdit, knownTags }:
   const restore = (t: Task) => { haptic.success(); useCalendarStore.getState().updateTask(t.id, { status: 'pending', updatedAt: new Date().toISOString() }); };
 
   const chip = (on: boolean, label: string, onPress: () => void, key: string, onLongPress?: () => void) => (
-    <TouchableOpacity key={key} style={[s.chip, on && s.chipOn]} onPress={onPress} onLongPress={onLongPress} delayLongPress={450}>
+    <TouchableOpacity key={key} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.tap(); onPress(); }} onLongPress={onLongPress && (() => { haptic.medium(); onLongPress(); })} delayLongPress={450}>
       <Text style={[s.chipLabel, on && s.chipLabelOn]}>{label}</Text>
     </TouchableOpacity>
   );
@@ -57,7 +57,7 @@ export default function TaskSearchSheet({ visible, onClose, onEdit, knownTags }:
       <View style={s.summary}>
         <Text style={s.count}>{list.length} {plural(list.length, 'zadanie', 'zadania', 'zadań')}</Text>
         {taskFilterCount(f) > 0 && (
-          <TouchableOpacity onPress={() => set(EMPTY_TASK_FILTER)} hitSlop={8}><Text style={s.reset}>wyczyść</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => { haptic.tap(); set(EMPTY_TASK_FILTER); }} hitSlop={8}><Text style={s.reset}>wyczyść</Text></TouchableOpacity>
         )}
       </View>
 

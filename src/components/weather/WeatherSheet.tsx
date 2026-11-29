@@ -233,7 +233,7 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
       {!cur && !loading && !error && !(gpsDenied && !location) && <Text style={s.note}>Pobieram pogodę…</Text>}
 
       {/* Lokalizacja */}
-      <TouchableOpacity style={s.locRow} onPress={() => setPickOpen((v) => !v)} activeOpacity={0.7}>
+      <TouchableOpacity style={s.locRow} onPress={() => { haptic.tap(); setPickOpen((v) => !v); }} activeOpacity={0.7}>
         <Text style={s.section}>Lokalizacja</Text>
         <Text style={s.locNow} numberOfLines={1}>{location ? `${location.mode === 'gps' ? 'GPS · ' : ''}${location.name}` : 'nie ustawiona'} · zmień</Text>
       </TouchableOpacity>

@@ -120,7 +120,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
     <>
       <View style={s.header}>
         <Text style={s.title}>Produkty</Text>
-        <TouchableOpacity onPress={onClose} hitSlop={8} style={s.closeBtn}>
+        <TouchableOpacity onPress={() => { haptic.tap(); onClose?.(); }} hitSlop={8} style={s.closeBtn}>
           <X size={18} color={colors.text.secondary} />
         </TouchableOpacity>
       </View>
@@ -142,7 +142,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
     <AppBottomSheet visible={visible} onClose={onClose} header={header}>
       {duplicates.length > 0 && (
         <View style={s.dupeSection}>
-          <TouchableOpacity style={s.dupeHeader} onPress={() => setDuplicatesOpen((v) => !v)} activeOpacity={0.7}>
+          <TouchableOpacity style={s.dupeHeader} onPress={() => { haptic.tap(); setDuplicatesOpen((v) => !v); }} activeOpacity={0.7}>
             <GitMerge size={14} color={colors.text.bright} />
             <Text style={s.dupeHeaderLabel}>Możliwe duplikaty ({duplicates.length})</Text>
             {duplicatesOpen ? <ChevronUp size={14} color={colors.text.muted} /> : <ChevronDown size={14} color={colors.text.muted} />}
@@ -169,7 +169,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
           <Text style={s.topTitle}>Najwięcej kupujesz · średnio na miesiąc</Text>
           {top.map((t) => (
             <TouchableOpacity key={t.groupKey} style={s.topRow} activeOpacity={0.7}
-              onPress={() => { const e = catalog.find((c) => c.groupKey === t.groupKey); if (e) { setSearch(e.label); openEdit(e); } }}>
+              onPress={() => { haptic.tap(); const e = catalog.find((c) => c.groupKey === t.groupKey); if (e) { setSearch(e.label); openEdit(e); } }}>
               <Text style={s.topName} numberOfLines={1}>{labelOf.get(t.groupKey) ?? t.groupKey}</Text>
               <Text style={s.topVal}>{fmtKg(t.kgPerMonth, t.liquid)}</Text>
             </TouchableOpacity>
@@ -187,7 +187,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
           const expanded = expandedKey === entry.groupKey;
           return (
             <View key={entry.groupKey} style={s.card}>
-              <TouchableOpacity style={s.cardRow} onPress={() => openEdit(entry)} activeOpacity={0.7}>
+              <TouchableOpacity style={s.cardRow} onPress={() => { haptic.tap(); openEdit(entry); }} activeOpacity={0.7}>
                 <View style={s.cardInfo}>
                   <Text style={s.cardLabel} numberOfLines={1}>{entry.label}</Text>
                   <Text style={s.cardStats}>
@@ -237,7 +237,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
                   <Text style={s.editLabel}>Nazwa</Text>
                   <View style={s.editNameRow}>
                     <TextInput value={editName} onChangeText={setEditName} style={s.editNameInput} />
-                    <TouchableOpacity style={s.editSaveBtn} onPress={() => saveName(entry)}>
+                    <TouchableOpacity style={s.editSaveBtn} onPress={() => { haptic.tap(); saveName(entry); }}>
                       <Text style={s.editSaveLabel}>Zapisz</Text>
                     </TouchableOpacity>
                   </View>
@@ -246,7 +246,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
                   <View style={s.pickerWrap}>
                     <TouchableOpacity
                       style={[s.pickerChip, !entry.foodSubcat && s.pickerChipActive]}
-                      onPress={() => setSubcat(entry, undefined)}
+                      onPress={() => { haptic.tap(); setSubcat(entry, undefined); }}
                     >
                       <Text style={s.pickerChipLabel}>Brak</Text>
                     </TouchableOpacity>
@@ -254,7 +254,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
                       <TouchableOpacity
                         key={sc.tag}
                         style={[s.pickerChip, entry.foodSubcat === sc.tag && { backgroundColor: sc.color }]}
-                        onPress={() => setSubcat(entry, sc.tag)}
+                        onPress={() => { haptic.tap(); setSubcat(entry, sc.tag); }}
                       >
                         <Text style={[s.pickerChipLabel, entry.foodSubcat === sc.tag && s.pickerChipLabelActive]}>{sc.label}</Text>
                       </TouchableOpacity>

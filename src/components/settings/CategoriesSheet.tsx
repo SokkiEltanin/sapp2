@@ -72,7 +72,7 @@ export default function CategoriesSheet({ visible, onClose }: { visible: boolean
           const isDel = deleting === c.tag;
           return (
             <View key={c.tag} style={s.rowWrap}>
-              <TouchableOpacity style={s.row} onPress={() => (isEdit ? setEditing(null) : startEdit(c))} activeOpacity={0.7}>
+              <TouchableOpacity style={s.row} onPress={() => { haptic.tap(); (isEdit ? setEditing(null) : startEdit(c)); }} activeOpacity={0.7}>
                 <View style={[s.dot, { backgroundColor: c.color }]} />
                 <Text style={s.name} numberOfLines={1}>{c.label}</Text>
                 {c.defaultLabel && c.defaultLabel !== c.label && <Text style={s.was} numberOfLines={1}>({c.defaultLabel})</Text>}
@@ -114,7 +114,7 @@ export default function CategoriesSheet({ visible, onClose }: { visible: boolean
                       <Text style={s.moveLabel}>bez kategorii</Text>
                     </TouchableOpacity>
                   </View>
-                  <TouchableOpacity onPress={() => setDeleting(null)}><Text style={s.cancel}>anuluj</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => { haptic.tap(); setDeleting(null); }}><Text style={s.cancel}>anuluj</Text></TouchableOpacity>
                 </View>
               )}
             </View>

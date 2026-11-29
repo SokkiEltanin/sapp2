@@ -259,7 +259,7 @@ export default function WorkScreen() {
                 <CheckCircle2 size={13} color={viewing.id === activeEmployerId ? colors.bg.primary : colors.text.secondary} />
                 <Text style={[s.pillLabel, viewing.id === activeEmployerId && s.pillLabelOn]}>{viewing.id === activeEmployerId ? 'Aktywny' : 'Ustaw jako aktywny'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={s.pillBtn} onPress={() => toggleEmployerHidden(viewing.id)} activeOpacity={0.8}>
+              <TouchableOpacity style={s.pillBtn} onPress={() => { haptic.tap(); toggleEmployerHidden(viewing.id); }} activeOpacity={0.8}>
                 {viewing.hidden ? <EyeOff size={13} color={colors.text.muted} /> : <Eye size={13} color={colors.text.secondary} />}
                 <Text style={s.pillLabel}>{viewing.hidden ? 'Ukryty w sumach' : 'Liczony w sumach'}</Text>
               </TouchableOpacity>
@@ -290,7 +290,7 @@ export default function WorkScreen() {
               </View>
             )}
 
-            <TouchableOpacity style={[s.summaryRow, s.spaced]} onPress={() => setOverridesOpen((v) => !v)} activeOpacity={0.7}>
+            <TouchableOpacity style={[s.summaryRow, s.spaced]} onPress={() => { haptic.tap(); setOverridesOpen((v) => !v); }} activeOpacity={0.7}>
               <Text style={s.label}>Nadpisania (opcjonalne)</Text>
               {overridesOpen ? <ChevronUp size={16} color={colors.text.muted} /> : <ChevronDown size={16} color={colors.text.muted} />}
             </TouchableOpacity>
