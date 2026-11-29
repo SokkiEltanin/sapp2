@@ -43,6 +43,17 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-11-29 — Auto 3D na Dashboardzie, notatka na kaflu Ciekawostki, widget pogody z odczuwalną.** NOWE APK
+(widget); reszta działa też z OTA.
+- [ ] Dashboard: kafel auta (Octavia) zamiast notatki — przeciągnięcie palcem obraca auto (nie przewija i nie otwiera),
+  stuknięcie otwiera Pojazdy, raz na start appki auto robi jeden obrót. Przebieg, spalanie średnio i w tym miesiącu
+  zgodne z ekranem Pojazdy.
+- [ ] Kolor auta w modelu jest kremowo-biały — jeśli Twoja Octavia ma inny kolor, przerenderować arkusz
+  (`scripts/car-render/README.md`).
+- [ ] Daily: przełącznik ciekawostka/notatka; po „Przeczytane” w oknie ciekawostki kafel pokazuje notatkę, następnego
+  dnia (nowa ciekawostka) znowu ciekawostkę. Lista w notatce odhacza się z kafla.
+- [ ] Widget pogody: duża liczba = odczuwalna, obok „termometr X° · max / min”.
+
 **2026-11-27 — Deszcz w scenie pogody zależny od realnego natężenia** (OTA). `utils/weather.ts` `precipIntensity`
 (mm/h z bieżącej i prognozy na tę godzinę, skala log) → `WeatherScene intensity`: liczba kropli 5–26, długość smugi,
 tempo, bliższe/dalsze krople, rozpryski od ~1 mm/h. Kafel Dashboardu i karta „teraz” w oknie pogody.

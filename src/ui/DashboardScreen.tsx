@@ -4,13 +4,10 @@ import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
 import { visibleSections, type DashSection } from '@/utils/dashboardLayout';
 import React from 'react';
 import { View, Text, StyleSheet, Platform, Image } from 'react-native';
-import { ListTodo, CalendarClock, Waypoints, MapPin, StickyNote, Smartphone, Watch, Zap, Laptop, LockOpen, Thermometer } from 'lucide-react-native';
+import { ListTodo, CalendarClock, Waypoints, MapPin, Smartphone, Watch, Zap, Laptop, LockOpen, Thermometer } from 'lucide-react-native';
 import { fmtShort, fmtDur } from '@/utils/screenTime';
 import { batteryTone, ageLabel } from '@/utils/deviceBattery';
-import NotePreview from '@/components/notes/NotePreview';
-import NotePage from '@/components/notes/NotePage';
-import { noteTitle } from '@/utils/notes';
-import type { Note } from '@/types/notes';
+import CarSpin, { carRecentlyDragged } from '@/components/vehicles/CarSpin';
 import { LinearGradient } from 'expo-linear-gradient';
 import WeatherScene, { SKY } from '@/components/weather/WeatherScene';
 import type { WeatherToneKey } from '@/utils/weather';
@@ -46,11 +43,10 @@ export type DashData = {
     top: { p: string; l: string; m: number; icon?: string; color: string }[];
     remoteAt?: number | null;                   // komputer: kiedy telefon wysłał
   };
-  // Przypięta notatka (2026-11-14, user: listy wydatków tu "nie chcę" → notatka:
-  // tekst / lista z odhaczaniem / rysunek S-Pen). `null` = brak przypiętej.
-  note: Note | null;
-  notesCount: number;
-  onNoteToggle: (noteId: string, itemId: string) => void;
+  // Auto (2026-11-29, user: "zamiast kafelka notatek model 3D mojego auta z przebiegiem i średnim
+  // spalaniem ogólnie i w tym miesiącu"). Notatka przeszła na kafel Ciekawostki w Daily.
+  // `null` = brak samochodu w Pojazdach.
+  car: { name: string; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null } | null;
   // "Bezpieczne wydatki" ZASTĄPIONE "Odliczaniem" (2026-11-09, user: "ten
   // kafelek po prawej finansów ostatnich na dashboardzie, ten PLN per dzień"
   // — DOKŁADNIE ten kafel, nie Finanse's "Najbliższa opłata" jak pierwotnie
@@ -66,6 +62,15 @@ export type DashData = {
   onOpen: (what: string, id?: string) => void; // otwiera bottom sheet
 };
 
+
+/** 187420 → "187 420" (bez Intl — Hermes na Androidzie). */
+function fmtInt(n: number): string {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+}
+/** spalanie l/100 km: "6,4" albo "—" */
+function fmtL(v: number | null): string {
+  return v == null || !Number.isFinite(v) ? '—' : v.toFixed(1).replace('.', ',');
+}
 
 // KIEDY (konkretna pora, nie odstęp) — pod dużym odliczaniem (2026-11-11), więc
 // "za 3h" dublowałoby liczbę wyżej: "dziś 18:00" / "jutro 07:00" / "śr. 08:00" /
@@ -244,21 +249,29 @@ export function DashboardScreen(d: DashData) {
     </>,
     note: <>
           <Row flex={1}>
-            <Tile span={3} onPress={() => d.onOpen(d.note ? 'note' : 'noteNew', d.note?.id)} style={{ overflow: 'hidden' }}>
-              <Cap l={d.note ? noteTitle(d.note) : 'Notatka'} r={d.notesCount > 0 ? `wszystkie ${d.notesCount}` : undefined} onR={() => d.onOpen('notes')} />
-              {d.note ? (
-                <View style={{ flex: 1, marginTop: 6 }}>
-                  {/* Tekst/rysunek = pomniejszona strona 1:1 (linia "widoczne na Dashboardzie"
-                      w edytorze); lista — odhaczana z podglądu. */}
-                  {d.note.kind === 'list'
-                    ? <NotePreview note={d.note} maxLines={7} compact onToggle={(itemId) => d.onNoteToggle(d.note!.id, itemId)} />
-                    : <NotePage note={d.note} />}
+            <Tile span={3} onPress={() => { if (!carRecentlyDragged()) d.onOpen('car'); }} style={{ overflow: 'hidden' }} accessibilityLabel={d.car ? `Auto ${d.car.name}` : 'Auto — dodaj w Pojazdach'}>
+              <Cap l={d.car?.name ?? 'Auto'} r={d.car?.kmMonth ? `+${fmtInt(d.car.kmMonth)} km w tym mies.` : undefined} />
+              {/* model 3D jako 24 gotowe widoki, przeciągnij palcem, by obrócić (components/vehicles/CarSpin.tsx) */}
+              <View style={{ flex: 1, marginHorizontal: -8 }}>
+                <CarSpin onTap={() => d.onOpen('car')} />
+              </View>
+              {d.car ? (
+                <View style={st.carStats}>
+                  <View style={{ flex: 1.3 }}>
+                    <Text style={st.carBig} numberOfLines={1}>{d.car.odometer != null ? fmtInt(d.car.odometer) : '—'}<Text style={st.carUnit}> km</Text></Text>
+                    <Text style={T.unit} numberOfLines={1}>przebieg</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={st.carBig} numberOfLines={1}>{fmtL(d.car.cons)}<Text style={st.carUnit}> l</Text></Text>
+                    <Text style={T.unit} numberOfLines={1}>średnio</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={st.carBig} numberOfLines={1}>{fmtL(d.car.consMonth)}<Text style={st.carUnit}> l</Text></Text>
+                    <Text style={T.unit} numberOfLines={1}>ten miesiąc</Text>
+                  </View>
                 </View>
               ) : (
-                <View style={st.noteEmpty}>
-                  <StickyNote size={18} color={C.dim} />
-                  <Text style={[T.small, { textAlign: 'center' }]}>Stuknij, żeby napisać.{'\n'}Pinezka w notatce przypina ją tutaj.</Text>
-                </View>
+                <Text style={[T.small, { textAlign: 'center' }]}>Dodaj auto w Pojazdach — tu będzie przebieg i spalanie</Text>
               )}
             </Tile>
             <Tile onPress={() => d.onOpen('countdown')} style={{ paddingHorizontal: 10 }}>
@@ -475,7 +488,9 @@ const st = StyleSheet.create({
   nextNum: { color: '#000', paddingRight: 34 },
   nextWhen: { color: 'rgba(0,0,0,.55)' },
   nextTitle: { fontFamily: F.xb, fontSize: 12.5, lineHeight: 15, letterSpacing: 0.2, color: '#000' },
-  noteEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  carStats: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  carBig: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, lineHeight: 20, letterSpacing: -0.4, color: C.hi, fontVariant: ['tabular-nums'], includeFontPadding: false },
+  carUnit: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0, color: C.mut },
   scEmpty: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   scMain: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, marginTop: 6 },
   scLeft: { flex: 1, minWidth: 0 },

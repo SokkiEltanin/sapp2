@@ -8,7 +8,8 @@ export const DASH_SECTIONS: { id: DashSection; label: string; hint: string }[] =
   { id: 'factWeather', label: 'Baterie i pogoda', hint: 'bateria telefonu i zegarka + pogoda teraz' },
   // 2026-11-22, user: "zamiast #JedzeniePerMiesiąc statystyki użycia aplikacji, włączenia telefonu".
   { id: 'screen', label: 'Czas z telefonem', hint: 'czas w appkach, odblokowania, tydzień' },
-  { id: 'note', label: 'Notatka i odliczanie', hint: 'przypięta notatka + odliczanie do eventu' },
+  // id zostaje 'note' (zapisane układy), od 2026-11-29 to kafel auta — notatka jest na kaflu Ciekawostki w Daily.
+  { id: 'note', label: 'Auto i odliczanie', hint: 'Twoje auto (przebieg, spalanie) + odliczanie do eventu' },
   { id: 'upcoming', label: 'Najbliższe eventy', hint: 'kalendarz, terminy zadań, opłaty' },
   { id: 'food', label: '#JedzeniePerMiesiąc', hint: 'wydatki na jedzenie, 6 miesięcy (domyślnie ukryte)' },
 ];

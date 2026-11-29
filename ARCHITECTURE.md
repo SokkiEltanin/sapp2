@@ -798,6 +798,14 @@ wyżej.
 Nowa ciekawostka: dopisz id → motyw w `ART_BY_FACT` (test `__tests__/factArt.test.ts` pilnuje), nowy motyw = funkcja
 `@motif` w generatorze + `python3 scripts/gen-fact-art.py`.
 
+**Auto na Dashboardzie + notatka na kaflu Ciekawostki (2026-11-29):** rząd Dashboardu `note` (id bez zmian,
+zapisane układy) = kafel auta + odliczanie. Auto: `components/vehicles/CarSpin.tsx` pokazuje 24 widoki z
+`assets/car/octavia-sheet.webp` (wyrenderowane z modelu .glb, `scripts/car-render/`), przeciągnięcie = obrót,
+stuknięcie = Pojazdy, jeden obrót na start sesji; liczby z `vehicleStats` (przebieg, `consumption`,
+`consumptionThisMonth`, `kmThisMonth`) dla głównego auta. Przypięta notatka jest teraz w Daily na kaflu
+Ciekawostki: przełącznik ciekawostka/notatka; „Przeczytane” w FactSheet → `store/factTileStore.ts` `readId` →
+kafel domyślnie pokazuje notatkę, aż przyjdzie nowa ciekawostka. Widget pogody: duża = odczuwalna (`feels`).
+
 ## FINANSE [GE]
 
 **Pliki formularza wydatku (podział 2026-11-25, bez zmian działania):** `AddExpenseModal.tsx`

@@ -11,10 +11,16 @@ import { FACT_LIST } from '@/utils/factsData';
 import { useFactsStore } from '@/store/factsStore';
 import FactSheet from '@/components/daily/FactSheet';
 import FactIcon from '@/components/daily/FactIcon';
+import { useFactTileStore } from '@/store/factTileStore';
+import { useNotesStore } from '@/store/notesStore';
+import NotePreview from '@/components/notes/NotePreview';
+import NotePage from '@/components/notes/NotePage';
+import { noteTitle } from '@/utils/notes';
+import { openNote, openNewNote } from '@/services/notesNav';
 import CollectionSheet, { useCollectionData } from '@/components/daily/CollectionSheet';
 import { useCollectionStore } from '@/store/collectionStore';
 import { haptic } from '@/utils/haptics';
-import { Check, BarChart3 } from 'lucide-react-native';
+import { Check, BarChart3, StickyNote } from 'lucide-react-native';
 import { C, T, S, R } from '@/ui/theme';
 import MoodModal from '@/components/mood/MoodModal';
 import MoodStatsSheet from '@/components/mood/MoodStatsSheet';
@@ -85,6 +91,20 @@ export default function DailyScreen() {
   const closeColl = () => { if (coll.highlight) useCollectionStore.getState().markSeen(coll.highlight); setColl({ open: false, highlight: null }); };
   const fact = useFactsStore((st) => (st.cur ? FACT_BY_ID[st.cur.id] ?? null : null));
   const factSeen = useFactsStore((st) => st.seen.length);
+  // Ciekawostka albo notatka na jednym kaflu (2026-11-29): po "Przeczytane" domyślnie notatka, aż przyjdzie
+  // nowa ciekawostka; ręczny wybór (przełącznik) obowiązuje dla bieżącej ciekawostki.
+  const pinnedNote = useNotesStore((st) => st.notes.find((n) => n.pinned) ?? null);
+  const notesCount = useNotesStore((st) => st.notes.length);
+  const readFactId = useFactTileStore((st) => st.readId);
+  const [modeFor, setModeFor] = useState<{ id: string | null; mode: 'fact' | 'note' } | null>(null);
+  const autoMode: 'fact' | 'note' = fact && readFactId === fact.id ? 'note' : 'fact';
+  const tileMode = modeFor && modeFor.id === (fact?.id ?? null) ? modeFor.mode : autoMode;
+  const onFactTilePress = () => {
+    haptic.tap();
+    if (tileMode === 'fact') setFactOpen(true);
+    else if (pinnedNote) openNote(pinnedNote.id);
+    else openNewNote('text', true);
+  };
   const expenses = useExpensesStore((st) => st.expenses);
   const [bodyOpen, setBodyOpen] = useState(false);
   const today = todayISO();
@@ -179,20 +199,58 @@ export default function DailyScreen() {
 
       {/* CIEKAWOSTKA (2026-11-16; 2.0: "temat max 3 słowa, treść zachęcająca jako skrót,
           po kliknięciu rozszerzone info", "znam to", "każda tylko raz", ta sama na tel i komp).
-          Jedna na dzień — utils/facts.ts + store/factsStore.ts; tap → FactSheet. */}
+          Jedna na dzień — utils/facts.ts + store/factsStore.ts; tap → FactSheet.
+          Od 2026-11-29 ten sam kafel pokazuje też przypiętą notatkę (z Dashboardu przeszło tam auto):
+          przełącznik w nagłówku; po "Przeczytane" w oknie ciekawostki domyślnie notatka, aż przyjdzie nowa. */}
       <Row flex={1}>
-        <Tile span={4} onPress={() => { haptic.tap(); setFactOpen(true); }} style={st.factTile}>
-          <Cap l={fact ? `Ciekawostka · ${CAT_LABEL[fact.cat]}` : 'Ciekawostka'} r={`${factSeen}/${FACT_LIST.length}`} />
-          <View style={st.factBody}>
-            <View style={st.factHead}>
-              {fact && <FactIcon fact={fact} px={3} />}
-              <FitText style={[st.factTopic, { flex: 1 }]} numberOfLines={2} minimumFontScale={0.7}>{fact ? fact.topic : 'Wszystko przeczytane'}</FitText>
+        <Tile span={4} onPress={onFactTilePress} style={st.factTile}
+          accessibilityLabel={tileMode === 'note' ? (pinnedNote ? `Notatka ${noteTitle(pinnedNote)}` : 'Nowa notatka') : 'Ciekawostka'}>
+          <View style={st.factCap}>
+            <Text style={[T.cap, { flex: 1 }]} numberOfLines={1}>
+              {tileMode === 'note'
+                ? (pinnedNote ? noteTitle(pinnedNote) : 'Notatka')
+                : (fact ? `Ciekawostka · ${CAT_LABEL[fact.cat]}` : 'Ciekawostka')}
+            </Text>
+            <View style={st.modeSwitch}>
+              {(['fact', 'note'] as const).map((m) => (
+                <Pressable key={m} hitSlop={6} onPress={() => { haptic.tap(); setModeFor({ id: fact?.id ?? null, mode: m }); }}
+                  style={[st.modeBtn, tileMode === m && st.modeBtnOn]} accessibilityLabel={m === 'fact' ? 'Pokaż ciekawostkę' : 'Pokaż notatkę'}>
+                  <Text style={[st.modeTxt, tileMode === m && st.modeTxtOn]}>{m === 'fact' ? 'ciekawostka' : 'notatka'}</Text>
+                </Pressable>
+              ))}
             </View>
-            <Text style={st.factTeaser} numberOfLines={5}>{fact ? fact.teaser : 'Dotknij, żeby wybrać inne dziedziny albo zacząć od nowa.'}</Text>
           </View>
+          {tileMode === 'note' ? (
+            pinnedNote ? (
+              <View style={{ flex: 1, marginTop: 2 }}>
+                {pinnedNote.kind === 'list'
+                  ? <NotePreview note={pinnedNote} maxLines={9} compact onToggle={(itemId) => { haptic.tap(); useNotesStore.getState().toggleItem(pinnedNote.id, itemId); }} />
+                  : <NotePage note={pinnedNote} />}
+              </View>
+            ) : (
+              <View style={st.noteEmpty}>
+                <StickyNote size={18} color={C.dim} />
+                <Text style={[T.small, { textAlign: 'center' }]}>Stuknij, żeby napisać.{'\n'}Pinezka w notatce przypina ją tutaj.</Text>
+              </View>
+            )
+          ) : (
+            <View style={st.factBody}>
+              <View style={st.factHead}>
+                {fact && <FactIcon fact={fact} px={3} />}
+                <FitText style={[st.factTopic, { flex: 1 }]} numberOfLines={2} minimumFontScale={0.7}>{fact ? fact.topic : 'Wszystko przeczytane'}</FitText>
+              </View>
+              <Text style={st.factTeaser} numberOfLines={5}>{fact ? fact.teaser : 'Dotknij, żeby wybrać inne dziedziny albo zacząć od nowa.'}</Text>
+            </View>
+          )}
           <View style={st.factFoot}>
-            <Text style={[T.small, { flex: 1 }]}>{fact ? 'dotknij, by czytać dalej' : ''}</Text>
-            {fact && (
+            {tileMode === 'note' ? (
+              <Text style={[T.small, { flex: 1 }]} onPress={() => { haptic.tap(); router.push('/notes' as any); }} numberOfLines={1}>
+                {notesCount > 0 ? `wszystkie notatki (${notesCount}) ›` : ''}
+              </Text>
+            ) : (
+              <Text style={[T.small, { flex: 1 }]} numberOfLines={1}>{fact ? `${factSeen}/${FACT_LIST.length} · dotknij, by czytać dalej` : `${factSeen}/${FACT_LIST.length}`}</Text>
+            )}
+            {tileMode === 'fact' && fact && (
               <TouchableOpacity onPress={() => { haptic.tap(); knowTap(() => useFactsStore.getState().knowIt(today)); }} style={[st.factKnow, knowArmed && st.factKnowArmed]} hitSlop={8} accessibilityLabel={knowArmed ? 'Na pewno? Stuknij jeszcze raz' : 'Znam to — pokaż następną'}>
                 <Check size={13} color={knowArmed ? C.hi : C.mut} />
                 <Text style={[st.factKnowTxt, knowArmed && { color: C.hi }]}>{knowArmed ? 'Na pewno? Stuknij' : 'Znam to'}</Text>
@@ -304,6 +362,13 @@ const st = StyleSheet.create({
   factTopic: { fontSize: 30, lineHeight: 35, fontFamily: 'Inter_900Black', letterSpacing: -0.5, color: C.hi },
   factTeaser: { fontSize: 15, lineHeight: 22, fontFamily: 'Inter_600SemiBold', color: C.txt },
   factFoot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  factCap: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4 },
+  modeSwitch: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: R.chip, backgroundColor: C.in2 },
+  modeBtn: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.chip },
+  modeBtnOn: { backgroundColor: C.tile },
+  modeTxt: { fontSize: 10, fontFamily: 'Inter_700Bold', color: C.dim },
+  modeTxtOn: { color: C.hi },
+  noteEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   factKnow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: R.chip, borderWidth: 1, borderColor: C.line },
   factKnowArmed: { borderColor: C.hi, backgroundColor: C.in2 },
   factKnowTxt: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: C.mut },

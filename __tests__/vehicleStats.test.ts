@@ -38,6 +38,13 @@ describe('vehicleStats', () => {
     expect(st.fuelPer100km).toBeCloseTo(10 * ((120 + 124 + 150) / 130));
   });
 
+  test('spalanie w tym miesiącu: tylko odcinki zakończone tankowaniem w listopadzie', () => {
+    expect(st.consumptionThisMonth).toBeCloseTo(10); // f3: 50 l / 500 km
+    const v2 = car({ fuelLog: [...v.fuelLog, fill({ id: 'f4', date: '2026-11-10', odometerKm: 101400, liters: 40, amount: 120 })] });
+    expect(vehicleStats(v2, [], 'a3', now).consumptionThisMonth).toBeCloseTo((50 + 40) / 1000 * 100);
+    expect(vehicleStats(v, [], 'a3', new Date(2026, 11, 3)).consumptionThisMonth).toBeNull(); // grudzień: brak tankowań
+  });
+
   test('wiersze tankowań: najnowsze pierwsze, odcinkowe spalanie', () => {
     expect(st.fills.map((f) => f.id)).toEqual(['f3', 'f2', 'f1']);
     expect(st.fills[0].kmSincePrev).toBe(500);

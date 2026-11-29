@@ -255,6 +255,7 @@ export interface VehicleStats {
   kmThisMonth: number | null;
   kmPerMonth: number | null;      // średnio, z całego okresu śledzenia (≥14 dni)
   consumption: number | null;     // l/100km, główne paliwo (najczęściej tankowane)
+  consumptionThisMonth: number | null; // l/100km z tankowań w tym miesiącu (główne paliwo)
   mainFuel: string | null;
   avgPricePerLiter: number | null; // z ostatnich 3 tankowań
   costPer100km: number | null;    // wszystkie wydatki pojazdu / km × 100
@@ -316,6 +317,11 @@ export function vehicleStats(
   const mainFuel = Object.entries(typeCount).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   const consumption = mainFuel ? avgFuelConsumption(v, mainFuel) : null;
 
+  // Spalanie w tym miesiącu (2026-11-29, kafel auta na Dashboardzie): odcinki zakończone tankowaniem w tym miesiącu.
+  const monthRows = fills.filter((f) => f.fuelType === mainFuel && f.date.slice(0, 10) >= monthStart && f.kmSincePrev);
+  const mKm = monthRows.reduce((s, f) => s + (f.kmSincePrev ?? 0), 0);
+  const consumptionThisMonth = mKm > 0 ? (monthRows.reduce((s, f) => s + f.liters, 0) / mKm) * 100 : null;
+
   const recentMain = fills.filter((f) => f.fuelType === mainFuel && f.pricePerLiter != null).slice(0, 3);
   const avgPricePerLiter = recentMain.length
     ? recentMain.reduce((s, f) => s + f.amount, 0) / recentMain.reduce((s, f) => s + f.liters, 0)
@@ -326,7 +332,7 @@ export function vehicleStats(
   const fuelPer100km = consumption != null && avgPricePerLiter != null ? (consumption * avgPricePerLiter) : null;
   const lastFillDaysAgo = fills.length ? dayDiff(fills[0].date, today) : null;
 
-  return { odometer, kmThisMonth, kmPerMonth, consumption, mainFuel, avgPricePerLiter, costPer100km, fuelPer100km, lastFillDaysAgo, fills };
+  return { odometer, kmThisMonth, kmPerMonth, consumption, consumptionThisMonth, mainFuel, avgPricePerLiter, costPer100km, fuelPer100km, lastFillDaysAgo, fills };
 }
 
 // Wydatki "na paliwo" tego pojazdu BEZ wpisu tankowania (np. złapane

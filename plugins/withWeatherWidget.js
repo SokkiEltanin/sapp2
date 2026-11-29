@@ -274,7 +274,7 @@ ${iconCases}
       val lon = old.getDouble("lon")
       val url = URL(String.format(Locale.US,
         "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&timezone=auto&forecast_days=2" +
-        "&current=temperature_2m,weather_code,is_day" +
+        "&current=temperature_2m,apparent_temperature,weather_code,is_day" +
         "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day" +
         "&daily=temperature_2m_max,temperature_2m_min", lat, lon))
       val conn = url.openConnection() as HttpURLConnection
@@ -340,6 +340,7 @@ ${iconCases}
         .put("place", place).put("lat", lat).put("lon", lon)
         .put("fetchedAt", System.currentTimeMillis())
         .put("temp", fmtTemp(cur.optDouble("temperature_2m", 0.0)))
+        .put("feels", fmtTemp(cur.optDouble("apparent_temperature", cur.optDouble("temperature_2m", 0.0))))
         .put("label", labelFor(code, isDay))
         .put("icon", iconFor(code, isDay))
         .put("color", colorFor(code, isDay))
@@ -423,9 +424,10 @@ ${iconCases}
       v.setTextViewText(R.id.wx_place, snap.optString("place").uppercase(Locale.getDefault()))
       val at = snap.optLong("fetchedAt", 0L)
       v.setTextViewText(R.id.wx_updated, if (at > 0) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at)) else "")
-      v.setTextViewText(R.id.wx_temp, snap.optString("temp"))
+      // duża = odczuwalna (stary zapis bez "feels" → termometr); obok: termometr + zakres dnia
+      v.setTextViewText(R.id.wx_temp, if (snap.has("feels")) snap.optString("feels") else snap.optString("temp"))
       v.setTextViewText(R.id.wx_label, snap.optString("label"))
-      v.setTextViewText(R.id.wx_hilo, "\${snap.optString("hi")} / \${snap.optString("lo")}")
+      v.setTextViewText(R.id.wx_hilo, (if (snap.has("feels")) "termometr " + snap.optString("temp") + " · " else "") + snap.optString("hi") + " / " + snap.optString("lo"))
       v.setTextViewText(R.id.wx_line, snap.optString("line"))
       v.setTextColor(R.id.wx_line, Color.parseColor(if (snap.optBoolean("rain", false)) "#6C9EFF" else "#A7ADBD"))
       v.setImageViewResource(R.id.wx_icon, iconRes(snap.optString("icon")))

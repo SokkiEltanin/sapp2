@@ -7,7 +7,7 @@ import { weatherCodeInfo, rainSummary, fmtTemp, weatherColor, type WeatherData }
 export interface WeatherWidgetHour { t: string; icon: string; temp: string; pop: string; color: string }
 export interface WeatherWidgetSnapshot {
   place: string; lat: number; lon: number; fetchedAt: number;
-  temp: string; label: string; icon: string; color: string; hi: string; lo: string;
+  temp: string; feels: string; label: string; icon: string; color: string; hi: string; lo: string;
   line: string; rain: boolean; hours: WeatherWidgetHour[];
 }
 
@@ -37,7 +37,8 @@ export function buildWeatherWidgetSnapshot(w: WeatherData, lat: number, lon: num
   }
   return {
     place: w.place, lat, lon, fetchedAt: w.fetchedAt,
-    temp: fmtTemp(w.current.temp), label: info.label, icon: widgetIconName(info.icon), color: readableOnDark(weatherColor(w.current.code, w.current.isDay)),
+    // duża liczba na widgecie = odczuwalna (2026-11-29, jak kafel Dashboardu); `temp` = termometr, mniejszy obok
+    temp: fmtTemp(w.current.temp), feels: fmtTemp(w.current.feels), label: info.label, icon: widgetIconName(info.icon), color: readableOnDark(weatherColor(w.current.code, w.current.isDay)),
     hi: today ? fmtTemp(today.max) : '', lo: today ? fmtTemp(today.min) : '',
     line, rain: !!line && !line.startsWith('bez'), hours,
   };

@@ -12,6 +12,7 @@ import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { useConfirmTap } from '@/hooks/useConfirmTap';
 import FactIcon from './FactIcon';
+import { useFactTileStore } from '@/store/factTileStore';
 import { Pix } from '@/components/design/pixelAnim';
 import { artFor } from '@/utils/factArt';
 
@@ -65,7 +66,8 @@ export default function FactSheet({ visible, onClose }: { visible: boolean; onCl
         <Check size={15} color={knowArmed ? colors.text.bright : colors.text.secondary} />
         <Text style={[s.ghostTxt, knowArmed && { color: colors.text.bright }]}>{knowArmed ? 'Na pewno? Stuknij jeszcze raz' : 'Znam to — następna'}</Text>
       </TouchableOpacity>
-      <TouchableOpacity style={s.ok} onPress={() => { haptic.success(); onClose(); }}>
+      {/* "Przeczytane" (2026-11-29): kafel w Daily pokaże teraz notatkę, aż przyjdzie nowa ciekawostka. */}
+      <TouchableOpacity style={s.ok} onPress={() => { haptic.success(); if (cur) useFactTileStore.getState().markRead(cur.id); onClose(); }}>
         <Text style={s.okTxt}>Przeczytane</Text>
       </TouchableOpacity>
     </View>

@@ -37,7 +37,8 @@ import { countdownParts, formatCountdown } from '@/utils/countdown';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { upcomingPayments } from '@/utils/recurringBills';
 import type { PendingFx } from '@/utils/fx';
-import { useNotesStore } from '@/store/notesStore';
+import { useVehiclesStore } from '@/store/vehiclesStore';
+import { vehicleStats, mainCarId } from '@/utils/vehicleMatch';
 import { useDeviceBatteries } from '@/hooks/useDeviceBatteries';
 import { useThresholdsStore } from '@/store/thresholdsStore';
 import { openNote, openNewNote } from '@/services/notesNav';
@@ -293,9 +294,17 @@ export default function Dashboard() {
 
   // "Najbliższa wymiana" (2026-11-13): serwis pojazdów + wymiany domowe (filtry,
   // końcówki szczoteczki…) — wygrywa bliższy termin.
-  // Przypięta notatka zamiast listy wydatków (2026-11-14).
-  const pinnedNote = useNotesStore((st) => st.notes.find((n) => n.pinned) ?? null);
-  const notesCount = useNotesStore((st) => st.notes.length);
+  // Auto zamiast przypiętej notatki (2026-11-29; notatka jest teraz na kaflu Ciekawostki w Daily):
+  // główny samochód (albo pierwszy), przebieg i spalanie z utils/vehicleMatch.ts vehicleStats.
+  const vehicles = useVehiclesStore((st) => st.vehicles);
+  const car = useMemo(() => {
+    const cars = vehicles.filter((v) => v.kind === 'car');
+    const mainId = mainCarId(vehicles);
+    const v = cars.find((x) => x.id === mainId) ?? cars[0];
+    if (!v) return null;
+    const s = vehicleStats(v, expenses, mainId);
+    return { name: v.name, odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth };
+  }, [vehicles, expenses]);
   // Lewy górny kafel = wzorce zachowań (2026-11-22, user: "zamiast WYMIAN na Dashboardzie dać te
   // zależności"). Wymiany zostają w Finansach (przycisk) i w wyszukiwarce.
   const { insights, coverage: insCoverage } = useInsights();
@@ -347,9 +356,7 @@ export default function Dashboard() {
     foodMonths: foodMonths.map((m) => ({ label: m.label, value: m.value })),
     screen,
     insight: insightTile,
-    note: pinnedNote,
-    notesCount: notesCount,
-    onNoteToggle: (noteId, itemId) => { haptic.tap(); useNotesStore.getState().toggleItem(noteId, itemId); },
+    car,
     countdown,
     upcoming: upcomingTimeline.map((x) => ({
       id: x.key,
@@ -370,6 +377,7 @@ export default function Dashboard() {
       else if (what === 'note' && id) openNote(id);
       else if (what === 'noteNew') openNewNote('text', true);
       else if (what === 'notes') router.push('/notes' as any);
+      else if (what === 'car') router.push('/vehicles' as any);
       else if (what === 'countdown') setCountdownPickerOpen(true);
       else if (what === 'next') { if (upcomingEvent) setNextOpen(true); else router.push('/tasks'); }
       else if (what === 'replacements') router.push('/replacements' as any);
