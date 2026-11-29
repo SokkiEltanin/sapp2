@@ -11,7 +11,7 @@ import { cleanMoodEntries } from '@/utils/moodClean';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useReplacementsStore } from '@/store/replacementsStore';
-import { useVehiclesStore } from '@/store/vehiclesStore';
+import { useVehiclesStore, cleanVehicles } from '@/store/vehiclesStore';
 import { useWorkStore } from '@/store/workStore';
 import { useHealthStore } from '@/store/healthStore';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
@@ -93,7 +93,8 @@ const bindings: Binding<any>[] = [
   listBinding('sync_expenses', S(useExpensesStore), 'expenses'),
   listBinding('sync_subscriptions', S(useSubscriptionsStore), 'subscriptions'),
   listBinding('sync_replacements', S(useReplacementsStore), 'items'),
-  listBinding('sync_vehicles', S(useVehiclesStore), 'vehicles'),
+  // Bez zdublowanych wpisów serwisu (store/vehiclesStore.ts cleanVehicles, 2026-11-29).
+  listBinding('sync_vehicles', S(useVehiclesStore), 'vehicles', (xs) => cleanVehicles(xs as never) as never),
   listBinding('sync_employers', S(useWorkStore), 'employers'),
   listBinding('sync_budgets', S(useBudgetsStore), 'budgets'),
   listBinding('sync_notes', S(useNotesStore), 'notes'),

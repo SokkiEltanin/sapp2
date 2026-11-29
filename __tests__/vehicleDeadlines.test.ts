@@ -113,3 +113,24 @@ describe('bez dubli z bankiem', () => {
     expect(findLinkableExpense([other], { amount: 210, date: '2026-11-28', linked: new Set() })?.id).toBe('b2');
   });
 });
+
+import { dedupeMaintenance } from '@/utils/vehicleDeadlines';
+
+describe('zdublowane wpisy serwisu', () => {
+  test('ten sam rodzaj i dzień = jeden wpis, najpełniejszy, z uzupełnionymi polami', () => {
+    const list: VehicleMaintenance[] = [
+      { id: 'a', label: 'Wymiana oleju', kind: 'olej', date: '2026-11-29', intervalMonths: 24 },
+      { id: 'b', label: 'Wymiana oleju', kind: 'olej', date: '2026-11-29', intervalMonths: 24, parts: ['Filtr oleju', 'Filtr kabinowy'] },
+      { id: 'c', label: 'Wymiana oleju', date: '2026-11-29T10:00:00', odometerKm: 278036 },
+      { id: 'd', label: 'Wymiana oleju', kind: 'olej', date: '2025-09-29' },
+      { id: 'e', label: 'Klocki hamulcowe', date: '2026-11-29' },
+    ];
+    const out = dedupeMaintenance(list);
+    expect(out.map((m) => m.id)).toEqual(['b', 'd', 'e']);
+    expect(out[0]).toMatchObject({ parts: ['Filtr oleju', 'Filtr kabinowy'], odometerKm: 278036, intervalMonths: 24 });
+  });
+  test('bez dubli — ta sama tablica', () => {
+    const list: VehicleMaintenance[] = [{ id: 'a', label: 'OC', kind: 'oc', date: '2025-12-11' }, { id: 'b', label: 'OC', kind: 'oc', date: '2026-12-11' }];
+    expect(dedupeMaintenance(list)).toBe(list);
+  });
+});

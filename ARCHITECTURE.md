@@ -1485,6 +1485,10 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   zapisywał drugi wpis). „Usuń ten wpis” w trybie poprawki (z „Cofnij”). Zmiana „od”/„zrobiony” przesuwa „do” o ten
   sam okres co dotąd (też w poprawce — wcześniej „do” zostawało stare i poprawiony przegląd dalej był po terminie),
   chyba że „do” zmieniono ręcznie w tym oknie.
+- Bez dubli wpisów (user: „usuwanie wpisu oleju nie działa” — kilka identycznych wpisów z tego samego dnia, usunięcie
+  jednego odsłaniało następny): `dedupeMaintenance` (ten sam rodzaj/nazwa + dzień = jeden, najpełniejszy) przy
+  wczytaniu store'a (`persist.merge`), przy danych z chmury (`cloudSync` clean → `cleanVehicles`) i przy poprawce;
+  `logMaintenance` z tym samym rodzajem i dniem poprawia istniejący wpis zamiast dodawać drugi.
 - Kalendarz (`components/design/PickerHost.tsx`, cała appka): zawsze 6 rzędów (karta nie skacze), strzałki 44 px,
   stuknięcie „miesiąc rok” = widok roku (‹ 2025 ›) i 12 miesięcy; rok w nagłówku, gdy inny niż bieżący.
 - Każdy wydatek z tankowania/serwisu dostaje tag pojazdu i `vehicleId` (drugie auto nie wpada głównemu przez

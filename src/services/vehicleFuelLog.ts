@@ -1,7 +1,7 @@
 import { useExpensesStore } from '@/store/expensesStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { FUEL_TYPE_LABEL, type FuelType, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
-import { maintKindOf } from '@/utils/vehicleDeadlines';
+import { maintKindOf, sameMaintDay } from '@/utils/vehicleDeadlines';
 import { offerUndo } from '@/services/undo';
 import { zl } from '@/utils/money';
 
@@ -150,6 +150,9 @@ export function logMaintenance(
 ): void {
   const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
   if (!vehicle) return;
+  // Ten sam rodzaj i dzień już jest (np. drugie "Zapisz") → poprawka tamtego, nie drugi wpis.
+  const same = vehicle.maintenance.find((m) => sameMaintDay(m, entry));
+  if (same) { editMaintenance(vehicleId, same.id, entry, money); return; }
   const costPart = money?.cost && money.cost > 0 ? attachCost(vehicle, entry, money.cost, money.linkExpenseId) : {};
   useVehiclesStore.getState().addMaintenance(vehicleId, { ...entry, ...costPart });
 }

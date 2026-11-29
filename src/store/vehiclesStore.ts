@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Vehicle, VehicleMaintenance, FuelLog, OdometerReading } from '@/types/vehicles';
 import { safeStorage } from '@/services/safeStorage';
+import { dedupeMaintenance } from '@/utils/vehicleDeadlines';
 
 function genId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -25,6 +26,18 @@ interface VehiclesState {
 
   addOdometerReading: (vehicleId: string, entry: Omit<OdometerReading, 'id'>) => void;
   deleteOdometerReading: (vehicleId: string, entryId: string) => void;
+}
+
+/** Pojazdy bez zdublowanych wpisów serwisu — też dla danych z chmury (services/cloudSync.ts). */
+export function cleanVehicles(vs: Vehicle[]): Vehicle[] {
+  let changed = false;
+  const out = vs.map((v) => {
+    const m = dedupeMaintenance(v.maintenance ?? []);
+    if (m === v.maintenance) return v;
+    changed = true;
+    return { ...v, maintenance: m, updatedAt: Date.now() };
+  });
+  return changed ? out : vs;
 }
 
 // Offline-first AsyncStorage, ten sam wzorzec co workStore.ts/moodStore.ts — bez
@@ -62,7 +75,7 @@ export const useVehiclesStore = create<VehiclesState>()(
       },
       updateMaintenance: (vehicleId, entryId, patch) => set((s) => ({
         vehicles: s.vehicles.map((v) => (v.id === vehicleId
-          ? { ...v, maintenance: v.maintenance.map((m) => (m.id === entryId ? { ...m, ...patch } : m)), updatedAt: Date.now() }
+          ? { ...v, maintenance: dedupeMaintenance(v.maintenance.map((m) => (m.id === entryId ? { ...m, ...patch } : m))), updatedAt: Date.now() }
           : v)),
       })),
       deleteMaintenance: (vehicleId, entryId) => set((s) => ({
@@ -97,6 +110,13 @@ export const useVehiclesStore = create<VehiclesState>()(
           : v)),
       })),
     }),
-    { name: 'vehicles-storage', storage: createJSONStorage(() => safeStorage) },
+    {
+      name: 'vehicles-storage', storage: createJSONStorage(() => safeStorage),
+      // Zdublowane wpisy serwisu (ten sam rodzaj + dzień) scalane przy wczytaniu (utils/vehicleDeadlines.ts).
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<VehiclesState>;
+        return { ...current, ...p, vehicles: cleanVehicles(p.vehicles ?? current.vehicles) };
+      },
+    },
   ),
 );

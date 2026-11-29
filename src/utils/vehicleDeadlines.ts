@@ -211,3 +211,38 @@ export function lastPartDate(v: Pick<Vehicle, 'maintenance'>, part: string, exce
   return best;
 }
 
+// ── Bez zdublowanych wpisów (2026-11-29, user: "usuwanie wpisu oleju nie działa") ─────────────────
+// Kilka razy "Zapisz" w trybie nowego wpisu dawało kilka identycznych wpisów z tą samą datą — usunięcie
+// jednego odsłaniało następny taki sam. Ten sam rodzaj (albo nazwa) + ten sam dzień = jeden wpis:
+// zostaje najpełniejszy (koszt, części, olej, przebieg…), brakujące pola uzupełnia z pozostałych.
+const maintKey = (m: Pick<VehicleMaintenance, 'label' | 'kind' | 'date'>) => `${maintKindOf(m) ?? m.label.trim().toLowerCase()}|${m.date.slice(0, 10)}`;
+const richness = (m: VehicleMaintenance) =>
+  (m.expenseId ? 8 : 0) + (m.cost ? 4 : 0) + (m.parts?.length ?? 0) + (m.oil ? 2 : 0) + (m.filter ? 2 : 0) + (m.odometerKm != null ? 1 : 0) + (m.dueDate ? 1 : 0);
+
+export function sameMaintDay(a: Pick<VehicleMaintenance, 'label' | 'kind' | 'date'>, b: Pick<VehicleMaintenance, 'label' | 'kind' | 'date'>): boolean {
+  return maintKey(a) === maintKey(b);
+}
+
+export function dedupeMaintenance(list: VehicleMaintenance[]): VehicleMaintenance[] {
+  const groups = new Map<string, VehicleMaintenance[]>();
+  for (const m of list) {
+    const k = maintKey(m);
+    const g = groups.get(k);
+    if (g) g.push(m); else groups.set(k, [m]);
+  }
+  if (groups.size === list.length) return list; // nic do scalenia — ta sama tablica (bez zbędnych zapisów)
+  const out: VehicleMaintenance[] = [];
+  for (const g of groups.values()) {
+    if (g.length === 1) { out.push(g[0]); continue; }
+    const sorted = [...g].sort((a, b) => richness(b) - richness(a));
+    let merged: VehicleMaintenance = sorted[0];
+    for (const o of sorted.slice(1)) {
+      for (const [k, val] of Object.entries(o) as [keyof VehicleMaintenance, unknown][]) {
+        if (merged[k] === undefined && val !== undefined && k !== 'expenseId' && k !== 'linkedExisting') merged = { ...merged, [k]: val };
+      }
+    }
+    out.push(merged);
+  }
+  return out;
+}
+

@@ -65,6 +65,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   olej nie „resetuje się” przy ponownym otwarciu. User ma błędny wpis oleju 29.11.2026 → usunąć „Usuń ten wpis”.
 - [ ] Kafel auta (2026-11-29): kontrolki po lewej (olej / klucz-przegląd / OC, pomarańczowe ≤30 dni, czerwone po
   terminie), tankowanie po prawej. Połysk lakieru (Mat / Satyna / Metalik) w Pojazdy → Edytuj — sprawdzić na telefonie.
+- [ ] Usuwanie wpisu oleju (2026-11-29): duplikaty z tego samego dnia scalane automatycznie — sprawdzić u usera, że
+  po aktualizacji zostaje 1 wpis z 29.11.2026 i jego usunięcie przywraca 29.09.2025.
+- [ ] `__tests__/cloudBackup.test.ts` nie startuje (jest nie parsuje `react-native` z services/errorLog.ts) — było przed
+  zmianami w Pojazdach; naprawić mock albo transformIgnorePatterns.
 - [ ] Propozycja czeka na odpowiedź usera: „Książka serwisowa” (oś czasu kafelków po latach + formularz „Praca przy
   aucie” z przebiegiem, kosztem, opisem, warsztatem, częściami i przypomnieniem).
 - [ ] Tankowanie z kafla auta (okrągły przycisk na dole): po płatności kartą na stacji formularz pokazuje „Z banku: …
