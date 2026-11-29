@@ -21,6 +21,8 @@ export interface HealthDaySnapshot {
   sleepStages?: SleepStageSpan[];
   sleepStartMs?: number | null;
   sleepEndMs?: number | null;
+  // Kroki na godziny 0–23 (2026-11-29, okno kroków w Daily; utils/stepsStats.ts stepsHourlyOf). Brak w starych.
+  stepsHourly?: number[];
 }
 
 export type SleepStageKind = 'deep' | 'light' | 'rem' | 'awake';

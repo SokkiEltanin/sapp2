@@ -19,14 +19,16 @@ async function syncNow(): Promise<void> {
     if (!res.ok) return;
     const snap = await readHealthDay(new Date());
     setToday(snap);
-    // Poprzednie 6 dni (tydzień snu/kroków w Daily) — tylko brakujące albo bez
-    // przebiegu faz; przeszłe dni się nie zmieniają, więc czytane raz.
+    // Poprzednie dni — tylko brakujące albo niepełne; przeszłe dni się nie zmieniają, więc czytane raz.
+    // 6 dni: tydzień snu (z fazami) i kroków; od 2026-11-29 do 29 dni (30 dni kroków w oknie kroków) i kroki
+    // godzinowe (`stepsHourly`) — stare snapshoty bez nich czytane ponownie raz.
     const { history, setDay } = useHealthStore.getState();
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= 29; i++) {
       const d = new Date(); d.setDate(d.getDate() - i);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const have = history[key];
-      if (have && (have.sleepStages || have.sleepMinutes == null)) continue;
+      const sleepOk = i > 6 || have?.sleepStages || have?.sleepMinutes == null;
+      if (have && sleepOk && have.stepsHourly) continue;
       try { setDay(await readHealthDay(d)); } catch { /* pomiń dzień */ }
     }
   })().finally(() => { inFlight = null; });

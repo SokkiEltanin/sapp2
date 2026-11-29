@@ -9,6 +9,7 @@ export interface Profile {
   name: string;
   birthDate: string | null;  // YYYY-MM-DD
   heightCm: number | null;
+  stepsGoal?: number | null; // cel kroków dziennie (2026-11-29, okno kroków); brak = DEFAULT_STEPS_GOAL
 }
 interface ProfileState extends Profile {
   t: number;
@@ -18,9 +19,9 @@ interface ProfileState extends Profile {
 export const useProfileStore = create<ProfileState>()(
   persist(
     (set) => ({
-      name: '', birthDate: null, heightCm: null, t: 0,
+      name: '', birthDate: null, heightCm: null, stepsGoal: null, t: 0,
       setProfile: (p) => set({ ...p, t: Date.now() }),
     }),
-    { name: 'profile-v1', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ name: s.name, birthDate: s.birthDate, heightCm: s.heightCm, t: s.t }) },
+    { name: 'profile-v1', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ name: s.name, birthDate: s.birthDate, heightCm: s.heightCm, stepsGoal: s.stepsGoal, t: s.t }) },
   ),
 );

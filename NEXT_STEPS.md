@@ -72,6 +72,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
 - [ ] Kto zapłacił (2026-11-29): akumulator → „+ osoba: Poprzedni właściciel”; sprawdzić, że nie liczy się do
   wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
+- [ ] Kroki w Daily (2026-11-29): po pierwszym otwarciu appki na telefonie dociągnie 30 dni i godziny. Sprawdzić
+  przeciąganie palcem po słupkach (dni i godziny), cel (stuknij kapsułkę „cel”), czy suma kroków z dnia się zgadza
+  z Samsung Health (czytanie wszystkich stron mogło ją podnieść).
 - [ ] Wibracje (2026-11-29): przejść po appce — paliwo na kaflu auta, wstecz, pigułki formularza, kalendarz,
   chipy; nic nie powinno wibrować podwójnie.
 - [ ] Zadania: wieczorna zachęta o 20:00 (2026-11-29) — w dzień bez odhaczonego zadania przychodzi „Seria N dni —

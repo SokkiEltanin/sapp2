@@ -1649,8 +1649,15 @@ wydarzenia z wybranych tagów `[UR]`/`[JD]` + zadania z `scheduledDate`/deadline
 dzień, skrót jutra; tagi w `store/dayPlanStore.ts`, wybór w `components/daily/
 DayPlanTagsSheet.tsx`), Kroki (`components/health/BodySheet.tsx`: waga ręczna w
 `healthStore.manualWeights`, tętno, woda), Humor (kropki 7 dni). Health Connect:
-`healthStore.history` (30 dni), `useHealthSync` dociąga 6 dni wstecz; test
+`healthStore.history` (30 dni), `useHealthSync` dociąga 29 dni wstecz (sen z fazami: 6); test
 wszystkich typów: `app/health-debug.tsx` (Ustawienia → Połączenia).
+**Kroki — okno** (2026-11-29, user: „ładniej, lepsze wykresy, klikalne”): `components/health/StepsPanel.tsx` na
+górze BodySheet. Wybrany dzień (liczba, pierścień % celu, ≈ km z wzrostu, ≈ min marszu, cel do zmiany — presety
+6/8/10/12 tys. albo własny → `profileStore.stepsGoal`, sync w `prefs`), wykres 7 / 30 dni (stuknij albo przeciągnij —
+responder na rzędzie, dzieci `pointerEvents="none"`, `haptic.tick` przy zmianie dnia; linia celu, zielone = cel),
+godziny wybranego dnia (`HealthDaySnapshot.stepsHourly`, liczone w `utils/stepsStats.ts stepsHourlyOf` z rekordów
+jednego źródła; też przeciąganie), kapsułki średnio / najlepszy (stuknij = pokaż) / dni z celem / seria. Kafel w
+Daily: „N% celu”, zielone słupki = cel. `healthConnectService.read` czyta kolejne strony (>1000 rekordów/dzień).
 
 **Synchronizacja między urządzeniami** (2026-11-13, user: telefon + komputer;
 "synchronizacja danych, wydatków i w ogóle, żeby był podgląd"): local-first —

@@ -1,6 +1,7 @@
 import type { HealthConnectResult } from '@/types/health';
 import type { SleepStageSpan, HealthDaySnapshot } from '@/types/health';
 import { pickSleepSource } from '@/utils/sleepStats';
+import { stepsHourlyOf } from '@/utils/stepsStats';
 
 // Health Connect — natywny moduł (`react-native-health-connect`, patrz
 // `plugins/withHealthConnectQueries.js`), niedostępny w Expo Go. Ten sam wzorzec
@@ -134,9 +135,18 @@ function stepsBySourceMax(recs: any[]): number {
   return bySrc.size ? Math.max(...bySrc.values()) : 0;
 }
 
+// Kolejne strony (2026-11-29): zegarek zapisuje kroki co minutę — dzień to ponad 1000 rekordów, a jedna strona
+// Health Connect ma ich najwyżej 1000; bez stron część kroków ginęła.
 async function read(lib: NonNullable<Awaited<ReturnType<typeof mod>>>, recordType: string, filter: any): Promise<any[]> {
-  const res = await lib.readRecords(recordType as any, { timeRangeFilter: filter });
-  return Array.isArray((res as any)?.records) ? (res as any).records : [];
+  const out: any[] = [];
+  let pageToken: string | undefined;
+  for (let i = 0; i < 10; i++) {
+    const res: any = await lib.readRecords(recordType as any, { timeRangeFilter: filter, ...(pageToken ? { pageToken } : {}) } as any);
+    if (Array.isArray(res?.records)) out.push(...res.records);
+    pageToken = typeof res?.pageToken === 'string' && res.pageToken ? res.pageToken : undefined;
+    if (!pageToken) break;
+  }
+  return out;
 }
 
 // Czyta snapshot JEDNEGO dnia. Zakłada że `ensureHealthConnect()` już zwrócił
@@ -154,7 +164,12 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
   const dayKey = localKey(date);
 
   let steps: number | null = null;
-  try { steps = stepsBySourceMax(await read(lib, 'Steps', filter)); } catch { /* brak danych/uprawnień */ }
+  let stepsHourly: number[] | undefined;
+  try {
+    const recs = await read(lib, 'Steps', filter);
+    steps = stepsBySourceMax(recs);
+    stepsHourly = stepsHourlyOf(recs) ?? new Array(24).fill(0);
+  } catch { stepsHourly = []; /* brak danych/uprawnień — [] = "czytane", nie czytaj w kółko */ }
 
   let sleepMinutes: number | null = null, sleepDeepMin: number | null = null, sleepRemMin: number | null = null;
   let sleepLightMin: number | null = null, sleepAwakeMin: number | null = null;
@@ -220,7 +235,7 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
 
   return {
     date: dayKey, steps, sleepMinutes, sleepDeepMin, sleepRemMin, sleepLightMin, sleepAwakeMin, sleepFrom, sleepTo,
-    weightKg, restingHeartRate, hydrationMl, sleepStages, sleepStartMs, sleepEndMs,
+    weightKg, restingHeartRate, hydrationMl, sleepStages, sleepStartMs, sleepEndMs, stepsHourly,
   };
 }
 

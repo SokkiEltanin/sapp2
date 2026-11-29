@@ -37,6 +37,8 @@ import { todayISO } from '@/utils/date';
 import { useMoodStore } from '@/store/moodStore';
 import { useHealthStore } from '@/store/healthStore';
 import { useHealthSync } from '@/hooks/useHealthSync';
+import { useProfileStore } from '@/store/profileStore';
+import { DEFAULT_STEPS_GOAL } from '@/utils/stepsStats';
 import { sleepSummary, sleepWeek, vsAverage, fmtDur, PHASE_META, PHASE_COLOR, PHASE_ORDER } from '@/utils/sleepStats';
 
 // Daily (przebudowa 2026-11-13, user: "zostawiamy sen, humor, kroki; głównie
@@ -45,7 +47,8 @@ import { sleepSummary, sleepWeek, vsAverage, fmtDur, PHASE_META, PHASE_COLOR, PH
 //   1. SEN — kompaktowo: czas, okno, wydajność, fazy. Tap → SleepSheet
 //      (hipnogram, normy faz, 7 nocy, średnie godziny, dług snu).
 //   2. CIEKAWOSTKA (flex, od 2026-11-16 zamiast planu dnia) + MIESIĄC DO DZIŚ.
-//   3. KROKI (tap → BodySheet: waga, tętno, woda) | HUMOR (kropki tygodnia).
+//   3. KROKI (tap → BodySheet: StepsPanel z wykresami do stukania, waga, tętno, woda; zielony słupek = cel)
+//      | HUMOR (kropki tygodnia).
 // USUNIĘTE (user): wykres 7 dni humoru, trening/streaki, kafle Waga/Woda/Tętno,
 // podsumowanie dnia i "zależności sen↔humor" (świadomie odrzucone).
 const WD = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
@@ -131,7 +134,9 @@ export default function DailyScreen() {
       return { key: k, label: WD[d.getDay()], steps: snap?.steps ?? null };
     });
   }, [history, health]);
-  const maxSteps = Math.max(1, ...stepsWeek.map((x) => x.steps ?? 0));
+  const stepsGoalRaw = useProfileStore((st) => st.stepsGoal);
+  const stepsGoal = stepsGoalRaw && stepsGoalRaw > 0 ? stepsGoalRaw : DEFAULT_STEPS_GOAL;
+  const maxSteps = Math.max(1, stepsGoal, ...stepsWeek.map((x) => x.steps ?? 0));
   const stepsToday = health?.date === today ? health.steps : null;
 
   // Tylko wpisy z liczbami (2026-11-25, user: "dodałem humor i kafel zrobił się pusty, szary"): jeden
@@ -272,13 +277,13 @@ export default function DailyScreen() {
 
       <Row>
         <Tile span={2} onPress={() => setBodyOpen(true)}>
-          <Cap l="Kroki" r="więcej" />
+          <Cap l="Kroki" r={stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
           <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString('pl-PL') : '0'}</FitText>
           <View style={st.stepsBars}>
             {stepsWeek.map((x, i) => (
               <View key={x.key} style={st.stepCol}>
                 {x.steps != null
-                  ? <View style={[st.stepBar, { height: `${Math.max(8, (x.steps / maxSteps) * 100)}%` }, i === 6 && { backgroundColor: C.hi }]} />
+                  ? <View style={[st.stepBar, { height: `${Math.max(8, (x.steps / maxSteps) * 100)}%` }, i === 6 && { backgroundColor: C.hi }, x.steps >= stepsGoal && { backgroundColor: C.ok }]} />
                   : <View style={st.dotEmpty} />}
               </View>
             ))}

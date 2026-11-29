@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useProfileStore } from '@/store/profileStore';
 import { bmi, bmiLabel, ageOn } from '@/utils/profile';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
@@ -10,12 +10,12 @@ import { useHealthStore } from '@/store/healthStore';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { offerUndo } from '@/services/undo';
+import StepsPanel from './StepsPanel';
 
 // Kroki i ciało (2026-11-13, user: "po kliknięciu w kafelek z krokami... na górze
 // kroki, niżej waga, będzie można wprowadzić, i ewentualnie inne z zegarka rzeczy,
 // ale drugorzędne"). Waga: ręczne wpisy (healthStore.manualWeights) + ostatni
-// odczyt z Health Connect — pokazujemy nowszy.
-const WD = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
+// odczyt z Health Connect — pokazujemy nowszy. Od 2026-11-29 kroki = StepsPanel (wykresy do stukania).
 const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const pl = (n: number, d = 0) => n.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -27,21 +27,6 @@ export default function BodySheet({ visible, onClose }: { visible: boolean; onCl
   const addWeight = useHealthStore((st) => st.addWeight);
   const removeWeight = useHealthStore((st) => st.removeWeight);
   const [kg, setKg] = useState('');
-
-  const week = useMemo(() => {
-    const out: { key: string; label: string; steps: number | null }[] = [];
-    const now = new Date();
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-      const k = keyOf(d);
-      const snap = k === today?.date ? today : history[k];
-      out.push({ key: k, label: WD[d.getDay()], steps: snap?.steps ?? null });
-    }
-    return out;
-  }, [history, today]);
-  const withSteps = week.filter((w) => w.steps != null) as { key: string; label: string; steps: number }[];
-  const avgSteps = withSteps.length ? Math.round(withSteps.reduce((a, w) => a + w.steps, 0) / withSteps.length) : null;
-  const maxSteps = Math.max(1, ...withSteps.map((w) => w.steps));
 
   const sortedManual = [...manual].sort((a, b) => b.at.localeCompare(a.at));
   const lastManual = sortedManual[0] ?? null;
@@ -70,20 +55,7 @@ export default function BodySheet({ visible, onClose }: { visible: boolean; onCl
         <Text style={s.title}>Kroki i ciało</Text>
       </View>
 
-      <Text style={s.big}>{today?.steps != null ? pl(today.steps) : '—'}</Text>
-      <Text style={s.sub}>kroków dziś{avgSteps != null ? ` · średnio ${pl(avgSteps)} / dzień w tym tygodniu` : ''}</Text>
-      <View style={s.weekRow}>
-        {week.map((w, i) => (
-          <View key={w.key} style={s.weekCol}>
-            <View style={s.weekBox}>
-              {w.steps != null ? (
-                <View style={[s.weekBar, { height: `${Math.max(4, (w.steps / maxSteps) * 100)}%` }, i === 6 && s.weekBarToday]} />
-              ) : <View style={s.weekNone} />}
-            </View>
-            <Text style={[s.weekDay, i === 6 && { color: colors.text.primary }]}>{w.label}</Text>
-          </View>
-        ))}
-      </View>
+      <StepsPanel />
 
       <Text style={s.section}>Waga</Text>
       <View style={s.weightRow}>
@@ -124,15 +96,6 @@ export default function BodySheet({ visible, onClose }: { visible: boolean; onCl
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
-  big: { fontSize: 40, lineHeight: 46, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1.2, marginTop: spacing[3] },
-  sub: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  weekRow: { flexDirection: 'row', gap: 6, height: 80, marginTop: spacing[3] },
-  weekCol: { flex: 1, alignItems: 'center', gap: 4 },
-  weekBox: { flex: 1, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
-  weekBar: { width: '70%', borderRadius: 4, backgroundColor: c.text.muted },
-  weekBarToday: { backgroundColor: c.text.bright },
-  weekNone: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.border.default },
-  weekDay: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
   section: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[5], marginBottom: spacing[2] },
   bmi: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: 4 },
   weightRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
