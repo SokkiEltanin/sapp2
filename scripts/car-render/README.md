@@ -1,17 +1,18 @@
-# Auto na Dashboardzie: arkusz klatek z modelu 3D
+# Auto na Dashboardzie: arkusze klatek z modelu 3D
 
-Kafel auta (`src/components/vehicles/CarSpin.tsx`) nie renderuje 3D w appce (to by lagowało i wymagało natywnego
-modułu). Pokazuje 24 gotowe widoki co 15° z jednego obrazka `assets/car/octavia.webp` (6×4 klatek po 480×240,
-przezroczyste tło, ~215 KB) — telefon tylko przesuwa obrazek, więc realistyczny wygląd nic nie kosztuje.
+Kafel auta (`src/components/vehicles/CarSpin.tsx`) nie renderuje 3D w appce (lagowałoby i wymagało natywnego
+modułu). Pokazuje 24 gotowe widoki co 15° (arkusze 6×4 klatek po 480×240, przezroczyste tło).
 
-Wygląd (2026-11-29, user: "mam ciemny bardzo niebieski, realistyczny"): `index.html` = three.js, lakier podmieniony
-na ciemnoniebieski metalik z bezbarwnym (`paint`, domyślnie #1d2631; kremowy lakier z brudem z tekstury → kolor),
-szyby przyciemniane (także te namalowane w teksturze), kołpaki srebrnoszare, światła/grill/tablica z tekstury,
-miękki cień pod autem, odbicia z RoomEnvironment.
+Kolor lakieru wybiera user (Pojazdy → Edytuj → Lakier, `Vehicle.paint`), więc auto to 3 warstwy:
+- `assets/car/octavia-rest.webp`  — wszystko poza lakierem: szyby, koła, światła, grill, tablica, cień,
+- `assets/car/octavia-mask.webp`  — kształt lakieru (biały); w appce `tintColor` = kolor usera,
+- `assets/car/octavia-shade.webp` — matowe cieniowanie lakieru (czarny z przezroczystością) na wierzchu.
+Razem ~570 KB. Lakier matowy (2026-11-29, user: "bardziej matowy, nie świecący"), bez brudu z tekstury.
 
-Nowe auto albo kolor:
+Odtworzenie / inny model:
 1. Wrzuć model jako `scripts/car-render/model.glb` (glTF binarny; nie commitujemy).
 2. `cd scripts/car-render && npm i three@0.170.0 && node serve.js &`
-3. Kolor: parametr `paint` w adresie w `sheet.js`. `node sheet.js` nadpisuje `assets/car/octavia.webp`.
+3. `node sheet.js` — nadpisuje 3 arkusze w `assets/car/`. Parametry cieniowania (`scale`, `gamma`, `gain`) w adresie.
+   Lakier rozpoznawany z tekstury modelu (kremowe piksele) — dla innego modelu trzeba poprawić warunek `cream`.
 
 Klatka 0 = przód do kamery, kolejne obracają auto w prawo; widok startowy na kaflu = klatka 3 (45°).

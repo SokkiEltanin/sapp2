@@ -47,6 +47,11 @@ export default function WorkScreen() {
   const allEvents = useMemo(() => [...events, ...gcalEvents], [events, gcalEvents]);
 
   const [viewingId, setViewingId] = useState<string | null>(activeEmployerId ?? employers[0]?.id ?? null);
+  // Aktywny pracodawca pierwszy na liście (2026-11-29, user: "aktywna praca domyślnie pierwsza, priorytet").
+  const orderedEmployers = useMemo(
+    () => [...employers].sort((a, b) => (a.id === activeEmployerId ? -1 : b.id === activeEmployerId ? 1 : 0)),
+    [employers, activeEmployerId],
+  );
   const [editOpen, setEditOpen] = useState(false);
   const [overridesOpen, setOverridesOpen] = useState(false);
   const viewing = employers.find((e) => e.id === viewingId) ?? null;
@@ -119,7 +124,7 @@ export default function WorkScreen() {
 
       {employers.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.empRow} style={{ flexGrow: 0, flexShrink: 0 }}>
-          {employers.map((e) => (
+          {orderedEmployers.map((e) => (
             <TouchableOpacity
               key={e.id}
               style={[s.empChip, e.id === viewingId && s.empChipOn, e.hidden && s.empChipHidden]}

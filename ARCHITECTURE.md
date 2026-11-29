@@ -800,7 +800,7 @@ Nowa ciekawostka: dopisz id → motyw w `ART_BY_FACT` (test `__tests__/factArt.t
 
 **Auto na Dashboardzie + notatka na kaflu Ciekawostki (2026-11-29):** rząd Dashboardu `note` (id bez zmian,
 zapisane układy) = kafel auta + odliczanie. Auto: `components/vehicles/CarSpin.tsx` pokazuje 24 widoki z
-`assets/car/octavia.webp` (realistyczny render z modelu .glb w kolorze auta usera, `scripts/car-render/`), przeciągnięcie = obrót,
+3 warstwy z `assets/car/` (reszta auta + maska lakieru barwiona `tintColor` na `Vehicle.paint` + matowe cieniowanie; `scripts/car-render/`), lakier wybierany w Pojazdy → Edytuj z podglądem, przeciągnięcie = obrót,
 stuknięcie = Pojazdy, jeden obrót na start sesji; liczby z `vehicleStats` (przebieg, `consumption`,
 `consumptionThisMonth`, `kmThisMonth`) dla głównego auta, w czterech rogach kafla. Przypięta notatka jest teraz w Daily na kaflu
 Ciekawostki: przełącznik ciekawostka/notatka; „Przeczytane” w FactSheet → `store/factTileStore.ts` `readId` →

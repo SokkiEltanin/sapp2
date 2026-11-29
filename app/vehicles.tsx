@@ -24,7 +24,8 @@ import {
   mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses,
   maintenancePresets, maintenanceDueMonths, maintenanceDueLabel,
 } from '@/utils/vehicleMatch';
-import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, type VehicleKind, type FuelType, type Vehicle } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle } from '@/types/vehicles';
+import CarSpin from '@/components/vehicles/CarSpin';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { zl, money } from '@/utils/money';
@@ -68,9 +69,15 @@ export default function VehiclesScreen() {
 
   // ?id= — wejście z Wymian (stuknięcie w serwis konkretnego pojazdu).
   const { id: paramId } = useLocalSearchParams<{ id?: string }>();
-  const [viewingId, setViewingId] = useState<string | null>((paramId && vehicles.some((v) => v.id === paramId) ? paramId : null) ?? vehicles[0]?.id ?? null);
-  const viewing = vehicles.find((v) => v.id === viewingId) ?? null;
   const mainId = useMemo(() => mainCarId(vehicles), [vehicles]);
+  // Kolejność (2026-11-29, user: "auto pierwsze domyślnie, inne pojazdy dalej"): główne auto, inne samochody,
+  // potem reszta — i to auto jest otwarte na starcie.
+  const ordered = useMemo(() => {
+    const rank = (v: Vehicle) => (v.id === mainId ? 0 : v.kind === 'car' ? 1 : 2);
+    return [...vehicles].sort((a, b) => rank(a) - rank(b));
+  }, [vehicles, mainId]);
+  const [viewingId, setViewingId] = useState<string | null>((paramId && vehicles.some((v) => v.id === paramId) ? paramId : null) ?? ordered[0]?.id ?? null);
+  const viewing = vehicles.find((v) => v.id === viewingId) ?? null;
 
   const [editOpen, setEditOpen] = useState(false);
   const [fuelFor, setFuelFor] = useState<{ vehicle: Vehicle; prefill?: FuelPrefill } | null>(null);
@@ -150,7 +157,7 @@ export default function VehiclesScreen() {
 
       {vehicles.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow} style={s.chipScroll}>
-          {vehicles.map((v) => (
+          {ordered.map((v) => (
             <TouchableOpacity
               key={v.id}
               style={[s.vehChip, v.id === viewingId && s.vehChipOn]}
@@ -395,6 +402,27 @@ export default function VehiclesScreen() {
               ))}
             </View>
 
+            {/* Lakier auta na Dashboardzie (2026-11-29, user: "wybór koloru w Pojazdach z podglądem") */}
+            {viewing.kind === 'car' && (
+              <>
+                <Text style={[s.label, s.spaced]}>Lakier · {CAR_PAINTS.find((p) => p.c === (viewing.paint ?? DEFAULT_CAR_PAINT))?.l ?? 'własny'}</Text>
+                <View style={s.paintPreview}>
+                  <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} />
+                </View>
+                <View style={s.paintRow}>
+                  {CAR_PAINTS.map((p) => {
+                    const on = (viewing.paint ?? DEFAULT_CAR_PAINT) === p.c;
+                    return (
+                      <TouchableOpacity key={p.c} style={[s.paintSwatch, on && s.paintSwatchOn]} onPress={() => { haptic.tap(); updateVehicle(viewing.id, { paint: p.c }); }}
+                        activeOpacity={0.8} accessibilityLabel={`Lakier ${p.l}`}>
+                        <View style={[s.paintDot, { backgroundColor: p.c }]} />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </>
+            )}
+
             <Text style={[s.label, s.spaced]}>Rodzaj</Text>
             <View style={s.kindRow}>
               {KIND_OPTIONS.map((k) => (
@@ -515,6 +543,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   swatchRow: { flexDirection: 'row', gap: spacing[2] },
   swatch: { width: 26, height: 26, borderRadius: 13 },
   swatchOn: { borderWidth: 2, borderColor: c.text.primary },
+  paintPreview: { height: 130, marginTop: spacing[2], borderRadius: radius.md, backgroundColor: c.bg.primary, overflow: 'hidden' },
+  paintRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
+  paintSwatch: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  paintSwatchOn: { borderColor: c.text.primary },
+  paintDot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
 
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   spaced: { marginTop: spacing[3] },

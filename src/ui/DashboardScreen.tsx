@@ -46,7 +46,7 @@ export type DashData = {
   // Auto (2026-11-29, user: "zamiast kafelka notatek model 3D mojego auta z przebiegiem i średnim
   // spalaniem ogólnie i w tym miesiącu"). Notatka przeszła na kafel Ciekawostki w Daily.
   // `null` = brak samochodu w Pojazdach.
-  car: { name: string; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null } | null;
+  car: { name: string; paint?: string; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null } | null;
   // "Bezpieczne wydatki" ZASTĄPIONE "Odliczaniem" (2026-11-09, user: "ten
   // kafelek po prawej finansów ostatnich na dashboardzie, ten PLN per dzień"
   // — DOKŁADNIE ten kafel, nie Finanse's "Najbliższa opłata" jak pierwotnie
@@ -254,7 +254,7 @@ export function DashboardScreen(d: DashData) {
                   Pojazdy), dane w rogach (2026-11-29, user: "informacje w każdym rogu"): lewy górny przebieg,
                   prawy górny spalanie średnio, lewy dolny km w tym miesiącu, prawy dolny spalanie w tym miesiącu. */}
               <View style={st.carStage}>
-                <CarSpin onTap={() => d.onOpen('car')} />
+                <CarSpin onTap={() => d.onOpen('car')} paint={d.car?.paint} />
               </View>
               <Text style={st.carName} numberOfLines={1}>{d.car?.name ?? 'Auto'}</Text>
               {d.car ? (

@@ -303,7 +303,7 @@ export default function Dashboard() {
     const v = cars.find((x) => x.id === mainId) ?? cars[0];
     if (!v) return null;
     const s = vehicleStats(v, expenses, mainId);
-    return { name: v.name, odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth };
+    return { name: v.name, paint: v.paint, odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth };
   }, [vehicles, expenses]);
   // Lewy górny kafel = wzorce zachowań (2026-11-22, user: "zamiast WYMIAN na Dashboardzie dać te
   // zależności"). Wymiany zostają w Finansach (przycisk) i w wyszukiwarce.

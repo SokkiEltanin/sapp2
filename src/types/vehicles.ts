@@ -31,6 +31,23 @@ export const VEHICLE_KIND_LABEL: Record<VehicleKind, string> = {
 
 // Kind-aware: tylko pojazdy spalinowe/elektryczne mają sens z "co pije" (kreator
 // pokazuje ten krok TYLKO dla tych rodzajów — rower pomija go całkiem).
+// Lakiery do wyboru (2026-11-29). Kolor bazowy — appka dokłada matowe cieniowanie, więc na kaflu auto jest ciemniejsze.
+export const DEFAULT_CAR_PAINT = '#4a5059';
+export const CAR_PAINTS: { c: string; l: string }[] = [
+  { c: '#4a5059', l: 'Grafit' },
+  { c: '#2b2f35', l: 'Ciemnoszary' },
+  { c: '#15171a', l: 'Czarny' },
+  { c: '#8e959d', l: 'Srebrny' },
+  { c: '#c9ccd0', l: 'Jasnosrebrny' },
+  { c: '#e6e6e3', l: 'Biały' },
+  { c: '#2c3d57', l: 'Granatowy' },
+  { c: '#3d5c7d', l: 'Niebieski' },
+  { c: '#5e1f25', l: 'Bordowy' },
+  { c: '#a32b2b', l: 'Czerwony' },
+  { c: '#2f4a3a', l: 'Butelkowa zieleń' },
+  { c: '#6e6253', l: 'Beż' },
+];
+
 export function vehicleHasFuel(kind: VehicleKind): boolean {
   return kind === 'car' || kind === 'motorcycle' || kind === 'scooter';
 }
@@ -72,6 +89,9 @@ export interface Vehicle {
   kind: VehicleKind;
   tag: string;                 // znormalizowany tag auto-dopasowujący wydatki (np. "rower")
   color: string;                // hex, do chipów/akcentów UI
+  // Kolor lakieru auta na Dashboardzie i w podglądzie (2026-11-29, user: "wybór koloru w Pojazdach") — osobno od
+  // `color` (chipy UI muszą być jasne na ciemnym tle, a lakier bywa czarny). Brak = DEFAULT_CAR_PAINT.
+  paint?: string;
   isMainCar?: boolean;          // ten samochód łapie generyczne "wygląda na paliwo" wydatki
   fuelTypes?: FuelType[];       // co pije (kreator) — puste/undefined dla roweru
   maintenance: VehicleMaintenance[];

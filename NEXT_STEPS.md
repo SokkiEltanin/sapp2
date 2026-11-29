@@ -48,8 +48,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - [ ] Dashboard: kafel auta (Octavia) zamiast notatki — przeciągnięcie palcem obraca auto (nie przewija i nie otwiera),
   stuknięcie otwiera Pojazdy, raz na start appki auto robi jeden obrót. Przebieg, spalanie średnio i w tym miesiącu
   zgodne z ekranem Pojazdy.
-- [ ] Auto: realistyczny render w ciemnoniebieskim metaliku (jak na zdjęciu), dane w czterech rogach kafla. Czy kolor
-  pasuje i czy tekst w rogach nie nachodzi na auto.
+- [ ] Auto: realistyczny, matowy, domyślnie grafit; lakier do wyboru w Pojazdy → Edytuj (12 kolorów, podgląd na żywo).
+  Sprawdzić na telefonie, czy barwienie (tintColor) działa jak w przeglądarce i czy przeciąganie w podglądzie nie przewija okna.
+- [ ] Pojazdy: główne auto pierwsze i otwarte na starcie; Praca: aktywny pracodawca pierwszy.
 - [ ] Daily: przełącznik ciekawostka/notatka; po „Przeczytane” w oknie ciekawostki kafel pokazuje notatkę, następnego
   dnia (nowa ciekawostka) znowu ciekawostkę. Lista w notatce odhacza się z kafla.
 - [ ] Widget pogody: duża liczba = odczuwalna, obok „termometr X° · max / min”.
