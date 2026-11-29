@@ -97,10 +97,17 @@ export default function TasksScreen() {
     return () => clearTimeout(t);
   }, [justDone]);
 
-  // Tagi posortowane po częstości użycia — szybki wybór w formularzu.
+  // Tagi posortowane po częstości użycia — szybki wybór w formularzu. Tylko z zadań w toku i zrobionych w
+  // ostatnich 30 dniach (2026-11-29, user: "tagi naliczają się w nieskończoność") — stare same znikają z
+  // podpowiedzi (zostają na zadaniach w historii); usuwanie ręczne: AddTaskCard "Usuń tagi".
   const knownTags = useMemo(() => {
+    const cutoff = new Date(Date.now() - 30 * 86400000).toISOString();
     const counts = new Map<string, number>();
-    for (const t of tasks) if (t.status !== 'deleted') for (const tag of t.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    for (const t of tasks) {
+      if (t.status === 'deleted') continue;
+      if (t.status === 'done' && (t.completedAt ?? t.updatedAt ?? '') < cutoff) continue;
+      for (const tag of t.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([tag]) => tag);
   }, [tasks]);
 

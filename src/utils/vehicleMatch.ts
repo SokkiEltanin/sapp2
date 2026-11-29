@@ -3,6 +3,7 @@ import type { Expense } from '@/types/finances';
 import type { Vehicle, VehicleMaintenance, VehicleKind, OdometerReading } from '@/types/vehicles';
 import { addMonthsClipped } from '@/utils/dateMath';
 import { odometerReadings } from '@/utils/vehicleDeadlines';
+import { isOthersMoney } from '@/utils/payer';
 
 // Port z sapp (src/utils/vehicleMatch.ts) — adaptowane do sapp2 (bez `Expense.
 // vehicleId`/`category` — patrz komentarz w src/types/vehicles.ts). `addMonths`
@@ -111,6 +112,7 @@ export function summarizeVehicle(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expens
   const mine = expenses.filter((e) => expenseMatchesVehicle(e, v, mainId));
   let total = 0, fuel = 0, other = 0, thisMonth = 0;
   for (const e of mine) {
+    if (isOthersMoney(e)) continue; // podarowane / zapłacił ktoś inny — widać na liście, nie w kosztach
     total += e.amount;
     if (looksLikeFuel(e)) fuel += e.amount; else other += e.amount;
     if ((e.date ?? '').slice(0, 7) === ym) thisMonth += e.amount;
@@ -137,6 +139,7 @@ export function vehicleYearSummary(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expe
 
   let total = 0, fuel = 0, other = 0, count = 0, prevTotal = 0, hasPrevData = false;
   for (const e of mine) {
+    if (isOthersMoney(e)) continue;
     const d = (e.date ?? '').slice(0, 10);
     if (d >= curStartStr && d <= nowStr) {
       total += e.amount; count++;
@@ -215,7 +218,7 @@ export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | '
   const kmDelta = last.km - first.km;
   if (kmDelta <= 0) return null;
   const spendDelta = expenses
-    .filter((e) => expenseMatchesVehicle(e, v, mainId) && e.date >= first.date && e.date <= last.date)
+    .filter((e) => expenseMatchesVehicle(e, v, mainId) && !isOthersMoney(e) && e.date >= first.date && e.date <= last.date)
     .reduce((s, e) => s + e.amount, 0);
   return { value: spendDelta / kmDelta, kmDelta, spendDelta, fromDate: first.date, toDate: last.date };
 }

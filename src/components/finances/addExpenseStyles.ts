@@ -76,6 +76,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   pillTxtSet: { color: c.text.bright },
   pillTxtOn: { color: c.bg.primary },
   pillLab: { fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  payerHint: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 6 },
   datePill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 38, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
   datePillLabel: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
 

@@ -9,7 +9,10 @@ import { haptic } from '@/utils/haptics';
 import type { PaymentMethod, FvOverride } from '@/types/finances';
 
 import { makeS } from './addExpenseStyles';
-import { Pill, FV_CHOICES, PAYMENT_CHOICES, PAYMENT_LABEL, PAYER_CHOICES, type Panel } from './addExpenseParts';
+import { Pill, FV_CHOICES, PAYMENT_CHOICES, PAYMENT_LABEL, type Panel } from './addExpenseParts';
+import PayerPicker from './PayerPicker';
+import { usePeopleStore } from '@/store/peopleStore';
+import { payerLabel, isOthersMoney } from '@/utils/payer';
 
 // Szczegóły wydatku: rząd pigułek + JEDEN otwarty panel pod spodem (wydzielone z AddExpenseModal,
 // 2026-11-25, bez zmian działania). Stan trzyma formularz — tu tylko widok i przełączniki.
@@ -34,8 +37,8 @@ export type ExpenseDetailsProps = {
   note: string;
   setNote: (v: string) => void;
   storeName: string;
-  payer: 'me' | 'partner';
-  setPayer: (v: 'me' | 'partner') => void;
+  payer: string;
+  setPayer: (v: string) => void;
   paymentMethod: PaymentMethod;
   setPaymentMethod: (v: PaymentMethod) => void;
   ruleMatch: string;
@@ -50,6 +53,7 @@ export type ExpenseDetailsProps = {
 
 export default function ExpenseDetails(p: ExpenseDetailsProps) {
   const s = makeS();
+  const people = usePeopleStore((st) => st.people);
   const { type, own, panel, setPanel, togglePanel, fvChoice, setFvChoice, foodWhole, foodSubcat, setFoodSubcat, mealGuess, expenseCategory, setExpenseCategory, incomeCategory, setIncomeCategory, tags, removeTag, note, setNote, storeName, payer, setPayer, paymentMethod, setPaymentMethod, ruleMatch, ruleSaved, setRuleSaved, tagInput, setTagInput, addTag, tagSuggestions, addSuggestedTag } = p;
   return (
     <>
@@ -70,7 +74,7 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
           <Pill label="Kategoria" value={INCOME_META[incomeCategory ?? '']?.label ?? `auto · ${INCOME_META[incomeCategoryOf({ type: 'income', tags, note, storeName })].label}`} set={!!incomeCategory} on={panel === 'income'} onPress={() => togglePanel('income')} />
         )}
         {type === 'expense' && !own && (
-          <Pill value={`${PAYER_CHOICES.find((p) => p.key === payer)?.label} · ${PAYMENT_LABEL[paymentMethod]}`} set={payer !== 'me' || paymentMethod !== 'card'} on={panel === 'paid'} onPress={() => togglePanel('paid')} />
+          <Pill value={`${payerLabel(payer, people)} · ${PAYMENT_LABEL[paymentMethod]}`} set={payer !== 'me' || paymentMethod !== 'card'} on={panel === 'paid'} onPress={() => togglePanel('paid')} />
         )}
         <Pill value={note.trim() ? `„${note.trim()}”` : '+ notatka'} set={!!note.trim()} on={panel === 'note'} onPress={() => togglePanel('note')} />
         {tags.map((t) => (
@@ -153,13 +157,9 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
       {panel === 'paid' && type === 'expense' && !own && (
         <View style={s.panel}>
           <Text style={s.subLabel}>Kto płacił</Text>
-          <View style={s.chips}>
-            {PAYER_CHOICES.map((opt) => (
-              <TouchableOpacity key={opt.key} style={[s.chip, payer === opt.key && s.chipActive]} onPress={() => setPayer(opt.key)} activeOpacity={0.7}>
-                <Text style={[s.chipLabel, payer === opt.key && s.chipLabelActive]}>{opt.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {/* + Podarowane i własne osoby (2026-11-29) — nie liczą się do moich wydatków ani salda */}
+          <PayerPicker value={payer} onChange={setPayer} />
+          {isOthersMoney({ payer }) && <Text style={s.payerHint}>Zostaje w historii, ale nie liczy się do Twoich wydatków ani salda.</Text>}
           <Text style={[s.subLabel, s.subLabelGap]}>Czym</Text>
           <View style={s.chips}>
             {PAYMENT_CHOICES.map((opt) => (

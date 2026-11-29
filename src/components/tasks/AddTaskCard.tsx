@@ -2,6 +2,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import { removeTaskTag } from '@/services/taskTags';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { openPicker } from '@/services/picker';
+import { X, Check, Trash2 } from 'lucide-react-native';
 import StepsEditor from './StepsEditor';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
 import { colors } from '@/theme/colors';
@@ -206,7 +207,10 @@ export default function AddTaskCard({
     onClose();
   };
 
-  const tagSuggestions = knownTags.slice(0, 6);
+  // Tryb usuwania tagów (2026-11-29, user: "móc usuwać tagi — naliczają się w nieskończoność"): widoczny przycisk
+  // zamiast ukrytego przytrzymania; pokazuje wszystkie tagi z × (usuwa ze wszystkich zadań, z "Cofnij").
+  const [tagEdit, setTagEdit] = useState(false);
+  const tagSuggestions = tagEdit ? knownTags : knownTags.slice(0, 6);
 
   const pickCustomDeadline = () => {
     haptic.tap();
@@ -295,15 +299,24 @@ export default function AddTaskCard({
             <TouchableOpacity
               key={t}
               style={[s.tagChip, tag.trim() === t && s.chipActive]}
-              onPress={() => { haptic.tap(); setTag(tag.trim() === t ? '' : t); }}
+              onPress={() => {
+                if (tagEdit) { if (tag.trim() === t) setTag(''); removeTaskTag(t); return; }
+                haptic.tap(); setTag(tag.trim() === t ? '' : t);
+              }}
               onLongPress={() => { if (tag.trim() === t) setTag(''); removeTaskTag(t); }}
               delayLongPress={450}
               activeOpacity={0.7}
               accessibilityHint="Przytrzymaj, by usunąć tag ze wszystkich zadań"
             >
               <Text style={[s.chipLabel, tag.trim() === t && s.chipLabelActive]}>#{t}</Text>
+              {tagEdit && <X size={11} color={tag.trim() === t ? colors.bg.primary : colors.accent.red} />}
             </TouchableOpacity>
           ))}
+          <TouchableOpacity style={[s.tagChip, s.tagEditChip, tagEdit && s.tagEditOn]} onPress={() => { haptic.tap(); setTagEdit((x) => !x); }}
+            accessibilityLabel={tagEdit ? 'Gotowe' : 'Usuń tagi'} activeOpacity={0.7}>
+            {tagEdit ? <Check size={11} color={colors.bg.primary} /> : <Trash2 size={11} color={colors.text.muted} />}
+            <Text style={[s.chipLabel, tagEdit && s.chipLabelActive]}>{tagEdit ? 'gotowe' : 'usuń tagi'}</Text>
+          </TouchableOpacity>
         </View>
       )}
       <Text style={s.sectionLabel}>Termin</Text>
@@ -389,7 +402,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
     backgroundColor: c.bg.elevated, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  tagChip: { paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: c.bg.elevated },
+  tagChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: c.bg.elevated },
+  tagEditChip: { borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default, backgroundColor: 'transparent' },
+  tagEditOn: { backgroundColor: c.accent.red, borderColor: c.accent.red, borderStyle: 'solid' },
   sectionLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
   chip: { paddingHorizontal: spacing[2], paddingVertical: 5, borderRadius: radius.sm, backgroundColor: c.bg.elevated },
   chipActive: { backgroundColor: c.text.bright },

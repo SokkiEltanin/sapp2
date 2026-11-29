@@ -40,10 +40,7 @@ export const PAYMENT_CHOICES: { key: PaymentMethod; label: string }[] = [
   { key: 'transfer', label: 'Przelew' },
 ];
 export const PAYMENT_LABEL: Record<PaymentMethod, string> = Object.fromEntries(PAYMENT_CHOICES.map((p) => [p.key, p.label])) as Record<PaymentMethod, string>;
-export const PAYER_CHOICES: { key: 'me' | 'partner'; label: string }[] = [
-  { key: 'me', label: 'Ja' },
-  { key: 'partner', label: 'Olesia' },
-];
+// Kto płacił: utils/payer.ts BUILTIN_PAYERS + osoby (store/peopleStore.ts), wybór w PayerPicker.tsx.
 
 
 /** Pigułka szczegółu: `label` przygaszony + wartość; `set` = wartość inna niż domyślna (jaśniej),

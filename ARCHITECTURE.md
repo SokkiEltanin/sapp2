@@ -1504,6 +1504,13 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   w oknie przeglądu (`odometerKm`), ostrzeżenie, gdy nie pasuje do innych odczytów. Przebieg z KAŻDEGO wpisu serwisu
   liczy się do historii licznika: `utils/vehicleDeadlines.ts odometerReadings` (ręczne + tankowania + serwis) —
   jedno źródło dla `vehicleStats` (przebieg, km/mies.), `currentOdometer` i terminów oleju.
+- **Kto zapłacił** (2026-11-29, user: „akumulator płacił wcześniejszy właściciel — dodać osobę albo podarowane, i móc
+  usuwać”): `Expense.payer` = 'me' | 'partner' | 'gift' | id osoby (`store/peopleStore.ts`, sync w dokumencie `prefs`).
+  `utils/payer.ts` (`BUILTIN_PAYERS`, `payerLabel`, `isOthersMoney`). Wybór: `components/finances/PayerPicker.tsx`
+  (formularz wydatku → „Kto płacił”, WorkSheet i DeadlineSheet przy koszcie; × usuwa osobę z „Cofnij”, „+ osoba”).
+  Podarowane / inna osoba: zostaje w historii i książce serwisowej („zapłacił: …”), ale NIE liczy się do wydatków
+  (`fvSplitOf`, `nonFoodByCategory`, `txFilter.summarize`), kosztów auta (`summarizeVehicle`, `vehicleYearSummary`,
+  `costPerKm`), sum roku w książce ani salda (`affectsBalance` — tylko 'me'). Olesia jak dotąd: wydatki tak, saldo nie.
 - Kapsułki wspólne dla obu okien: `components/vehicles/Pills.tsx` (`DatePill`, `InputPill`, `Hints`, `PartsPicker`,
   `LinkRow`).
 - Każdy wydatek z tankowania/serwisu dostaje tag pojazdu i `vehicleId` (drugie auto nie wpada głównemu przez
@@ -2667,6 +2674,9 @@ User: „dużo kolorów i słupków, ciężko zrozumieć, dla ADHD-owców to mas
   przyciemniane mieszaniem z czernią do luminancji ≤ 0,2, ciemne bez zmian.
 - Zadania: przytrzymanie tagu (formularz i szukajka) = `services/taskTags.ts` `removeTaskTag` — zdejmuje tag ze wszystkich
   zadań (tagi nie mają osobnej listy), z Cofnij.
+- Zadania, tagi (2026-11-29, user: „tagi naliczają się w nieskończoność, móc usuwać”): podpowiedzi (`knownTags` w
+  `app/(tabs)/tasks.tsx`) tylko z zadań w toku i zrobionych ≤30 dni; w formularzu widoczny przycisk „usuń tagi” →
+  wszystkie tagi z ×, stuknięcie = `removeTaskTag` (z „Cofnij”).
 - Daily → Miesiąc: paski i prąd w szarościach, kolor zostaje tylko na procentach (`deltaView`). Seria humoru bez emotki.
 - `ui/layout.tsx` `Item` ma prop `accent` (2026-11-24): kolor pod lewym brzegiem + wiersz przesunięty o 4 px = sierp po
   łuku rogu, jak karty Zadań. Używają go: Ostatnie transakcje (Finanse), Najbliższe eventy (Dashboard, kolor

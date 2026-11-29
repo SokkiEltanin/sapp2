@@ -19,6 +19,8 @@ import FuelSheet, { type FuelPrefill } from '@/components/vehicles/FuelSheet';
 import DeadlineSheet from '@/components/vehicles/DeadlineSheet';
 import WorkSheet from '@/components/vehicles/WorkSheet';
 import { serviceBook } from '@/utils/serviceBook';
+import { usePeopleStore } from '@/store/peopleStore';
+import { payerLabel, isOthersMoney } from '@/utils/payer';
 import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, type VehicleDeadline, type DeadlineTone } from '@/utils/vehicleDeadlines';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -168,7 +170,12 @@ export default function VehiclesScreen() {
   };
 
   // ── Książka serwisowa (2026-11-29) ──
-  const book = useMemo(() => (viewing ? serviceBook(viewing, { withFuel: bookFuel }) : []), [viewing, bookFuel]);
+  const people = usePeopleStore((st) => st.people);
+  const book = useMemo(() => {
+    if (!viewing) return [];
+    const byId = new Map(expenses.map((e) => [e.id, e.payer]));
+    return serviceBook(viewing, { withFuel: bookFuel, payerOf: (id) => byId.get(id) });
+  }, [viewing, bookFuel, expenses]);
   const bookCount = book.reduce((n, y) => n + y.items.length, 0);
   const openEntry = (m: VehicleMaintenance) => {
     haptic.tap();
@@ -364,6 +371,7 @@ export default function VehiclesScreen() {
                             </View>
                             <Text style={s.logSub} numberOfLines={1}>{ddmm(it.date)}.{it.date.slice(0, 4)}{it.odometerKm != null ? ` · ${pl(it.odometerKm)} km` : ''}</Text>
                             {it.lines.length > 0 && <Text style={s.bookLines} numberOfLines={2}>{it.lines.join(' · ')}</Text>}
+                            {it.payer && it.payer !== 'me' && <Text style={s.bookPayer} numberOfLines={2}>zapłacił: {payerLabel(it.payer, people)}{isOthersMoney({ payer: it.payer }) ? ' (poza Twoimi wydatkami)' : ''}</Text>}
                           </View>
                         </TouchableOpacity>
                       );
@@ -639,6 +647,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   bookIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.primary },
   bookTop: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   bookCost: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  bookPayer: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginTop: 3 },
   bookLines: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 3 },
   expHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
   attachBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], height: 30, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },

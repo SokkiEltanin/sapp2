@@ -17,6 +17,8 @@ import { toDisplayDate } from '@/utils/dateInput';
 import RangeCalendar from '@/components/design/RangeCalendar';
 import { groupTransactions, txDetail, txColor, bucketLabel, type GroupMode } from '@/utils/txGroup';
 import { zl } from '@/utils/money';
+import { usePeopleStore } from '@/store/peopleStore';
+import { payerLabel } from '@/utils/payer';
 
 // Pełna lista transakcji (Faza 2.4, 2026-11-01) — "Ostatnie transakcje" na ekranie
 // Finanse pokazuje kilka pozycji, tu żyje reszta. `onSelect` NIE zamyka tego modala
@@ -279,7 +281,10 @@ const TxRow = memo(function TxRow({ hit, mode, onSelect }: { hit: TxHit; mode: G
   const detail = txDetail(e);
   const time = (e.date ?? '').length > 10 ? e.date.slice(11, 16) : '';
   const when = mode === 'day' ? time : `${toDisplayDate(e.date.slice(0, 10)).slice(0, 5)}${time ? ` ${time}` : ''}`;
-  const sub = [bucketLabel(e), when, detail, e.fvOverride === 'transfer' ? 'przelew własny' : '', match ? `„${match}”` : ''].filter(Boolean).join(' · ');
+  const people = usePeopleStore((st) => st.people);
+  // kto płacił, gdy nie ja (Olesia / podarowane / inna osoba — 2026-11-29)
+  const paid = e.type === 'expense' && e.payer && e.payer !== 'me' ? `płacił: ${payerLabel(e.payer, people)}` : '';
+  const sub = [bucketLabel(e), when, detail, e.fvOverride === 'transfer' ? 'przelew własny' : '', paid, match ? `„${match}”` : ''].filter(Boolean).join(' · ');
   return (
     // Łuk koloru po lewym rogu jak w Zadaniach i Ostatnich transakcjach (2026-11-25).
     <View style={s.rowOuter}>

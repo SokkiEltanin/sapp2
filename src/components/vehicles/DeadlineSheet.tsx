@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { Check, ShieldCheck, ClipboardCheck, Droplet, Trash2 } from 'lucide-react-native';
 import { DatePill, InputPill, Hints, PartsPicker, LinkRow, num, fmtDate, plusMonths, parseYmd as parse } from './Pills';
+import PayerPicker from '@/components/finances/PayerPicker';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -59,6 +60,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
   const [newPart, setNewPart] = useState('');
   const [cost, setCost] = useState('');
   const [linkOff, setLinkOff] = useState(false);
+  const [payer, setPayer] = useState('me'); // kto zapłacił
 
   const target = editEntry ?? (editing ? latest : null); // wpis poprawiany (null = nowy)
   const open = !!v && !!kind;
@@ -82,6 +84,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
     setParts(base.parts ?? (kind === 'olej' ? ['Filtr oleju'] : [])); setNewPart('');
     setCost(target?.cost ? String(target.cost).replace('.', ',') : '');
     setLinkOff(false);
+    setPayer((target?.expenseId && useExpensesStore.getState().expenses.find((x) => x.id === target.expenseId)?.payer) || 'me');
   }, [v?.id, kind, target?.id, open]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tryb przy otwarciu: ZAWSZE najpierw to, co zapisane ("Popraw obecny"), także po terminie (2026-11-29,
   // user: "dałem poprawkę na 29.09.2025, a po zapisie pokazuje 29.11.2026 i nie ma filtrów" — wpis był
@@ -129,7 +132,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
         oil: oil.trim() || undefined, filter: filter.trim() || undefined, parts,
       }
       : { label: MAINT_KIND_LABEL[kind], kind, date, dueDate: due, ...(kind === 'przeglad' ? { odometerKm: odoV > 0 ? Math.round(odoV) : undefined } : {}) };
-    const money = { cost: costV > 0 ? costV : undefined, linkExpenseId: link?.id ?? null };
+    const money = { cost: costV > 0 ? costV : undefined, linkExpenseId: link?.id ?? null, payer };
     if (target) editMaintenance(v.id, target.id, { ...entry, label: target.label }, money);
     else logMaintenance(v.id, entry, money);
     onClose();
@@ -227,6 +230,12 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
         <InputPill pre="koszt" suf="zł" value={cost} onChange={setCost} placeholder="opcjonalnie" numeric flex label="Koszt" />
       </View>
       {linkable && <LinkRow expense={linkable} linked={!!link} onToggle={() => setLinkOff((o) => !o)} />}
+      {costV > 0 && (
+        <>
+          <Text style={s.sect}>Kto zapłacił</Text>
+          <View style={{ marginTop: 6 }}><PayerPicker value={payer} onChange={setPayer} small /></View>
+        </>
+      )}
       <Text style={s.note}>{kind === 'olej' ? 'Termin z przebiegu i tego, ile jeździsz; przypomnę tydzień przed.' : kind === 'przeglad' ? 'Przypomnę 14 i 2 dni przed terminem. Stan licznika liczy się do przebiegu auta.' : 'Przypomnę 14 i 2 dni przed terminem.'}{kind === 'olej' ? ' Przy częściach: data ostatniej wymiany.' : ''}</Text>
       {/* Błędny wpis (np. przypadkiem zapisana "nowa" z dzisiejszą datą) — usunięcie z "Cofnij";
           wtedy obecny staje się poprzedni wpis. */}

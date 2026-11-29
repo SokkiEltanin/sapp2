@@ -1,3 +1,4 @@
+import { isOthersMoney } from './payer';
 import type { Expense, FvBucket } from '@/types/finances';
 import { looksLikeBill } from './recurringBills';
 import { foodAmountOf } from './food';
@@ -36,6 +37,8 @@ export function fvSplitOf(e: Expense): FvSplit {
   // np. w "Ostatnie transakcje", dalej rusza saldo), po prostu nie liczy się jako
   // Stałe/Zmienne/Jedzenie.
   if (e.fvOverride === 'transfer') return { fixed: 0, variable: 0, food: 0 };
+  // Podarowane / zapłacone przez inną osobę (2026-11-29) — w historii, ale nie moje wydatki (utils/payer.ts).
+  if (isOthersMoney(e)) return { fixed: 0, variable: 0, food: 0 };
   if (e.fvOverride === 'fixed') return { fixed: e.amount, variable: 0, food: 0 };
   if (e.fvOverride === 'variable') return { fixed: 0, variable: e.amount, food: 0 };
   if (e.fvOverride === 'food') return { fixed: 0, variable: 0, food: e.amount };

@@ -113,7 +113,7 @@ export default function AddExpenseModal({
   const [amountInput, setAmountInput] = useState('');
   const [date, setDate] = useState(todayISO());
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
-  const [payer, setPayer] = useState<'me' | 'partner'>('me');
+  const [payer, setPayer] = useState<string>('me');
   // Jeden otwarty panel naraz (2026-11-23): wklejka albo jedna z pigułek szczegółów.
   const [panel, setPanel] = useState<Panel | null>(null);
   const togglePanel = (p: Panel) => { haptic.tap(); setPanel((cur) => (cur === p ? null : p)); };
