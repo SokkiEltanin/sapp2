@@ -454,19 +454,24 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
     : [String(p.minutes), 'min', ''];
   const accent = c.color || C.txt;
   const [whenDay, whenTime] = (c.when ?? '').split(' · ');
+  // Tytuł dostaje tyle linijek, ile zmieści się POD pigułką (2026-11-29, user: "uciął pill PP&W" — nadmiar
+  // tytułu był przycinany od góry razem z pigułką).
+  const [footH, setFootH] = React.useState(0);
+  const reserved = (c.tag ? 22 : 0) + (after ? 28 : 0);
+  const titleLines = footH > 0 ? Math.max(1, Math.min(after ? 2 : 6, Math.floor((footH - reserved) / 14))) : (after ? 2 : 4);
   return (
     <View style={{ flex: 1 }}>
       <FitText style={[T.num, st.cdBig, after && st.cdBigPast]} numberOfLines={1} minimumFontScale={0.5}>{big}</FitText>
       {!!unit && <Text style={st.cdUnit} numberOfLines={after ? 2 : 1}>{unit}{rest ? <Text style={st.cdRest}> {rest}</Text> : null}</Text>}
       {!!whenDay && <Text style={st.cdWhen} numberOfLines={2}>{whenDay}{whenTime && !after ? <Text style={st.cdTime}>{'\n'}{whenTime}</Text> : null}</Text>}
       {/* tytuł wypełnia resztę wysokości (tyle linijek, ile się zmieści) */}
-      <View style={st.cdFoot}>
+      <View style={st.cdFoot} onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - footH) > 1) setFootH(h); }}>
         {!!c.tag && (
           <View style={[st.cdTag, { backgroundColor: accent + '33' }]}>
             <Text style={[st.cdTagTxt, { color: accent }]} numberOfLines={1}>{c.tag}</Text>
           </View>
         )}
-        <Text style={[st.cdTitle, after && st.cdTitlePast]} numberOfLines={after ? 2 : 6}>{c.eventTitle}</Text>
+        <Text style={[st.cdTitle, after && st.cdTitlePast]} numberOfLines={titleLines}>{c.eventTitle}</Text>
         {after && <Text style={st.cdHint} numberOfLines={2}>Stuknij, by zmienić</Text>}
       </View>
     </View>
