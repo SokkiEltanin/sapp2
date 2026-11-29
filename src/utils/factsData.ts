@@ -6,6 +6,7 @@
 // 2026-11-17 (user: "sporo znam — wywal oczywiste, jak grafen z taśmą i 8 min światła"):
 // usunięte 22 najbardziej znane (Fleming, lód pływa, niebo, 16 wschodów na ISS, pomodoro…).
 // Nowe dawać MNIEJ oczywiste — liczba/szczegół, którego nie ma w każdym quizie.
+// Paczka 3 (2026-11-29): +14, praktyczne (AED, szyby auta, kable USB-C, lista przed snem) — ikony w utils/factArt.ts.
 export type FactCat = 'zdrowie' | 'medycyna' | 'materialy' | 'kosmos' | 'swiat' | 'lifehacki' | 'tech';
 
 export interface Fact {
@@ -1123,5 +1124,167 @@ export const FACT_LIST: Fact[] = [
       'Pierwsze cyfry kodu EAN to prefiks kraju organizacji, która wydała kod: dla Polski to 590. To nie zawsze kraj produkcji — tylko miejsce rejestracji firmy.',
     ],
     src: 'Smithsonian National Museum of American History; GS1 Polska',
+  },
+  // ═════════ PACZKA 3 (2026-11-29) ═════════
+  // ───────── ZDROWIE ─────────
+  {
+    id: 'z3-krotkie-zrywy', cat: 'zdrowie', topic: 'Minuta zadyszki',
+    teaser: 'Trzy jednominutowe zrywy dziennie — szybkie schody, bieg na autobus — wiązały się z wyraźnie niższym ryzykiem zgonu u ludzi, którzy w ogóle nie ćwiczą.',
+    nums: [{ v: '3 × 1 min', l: 'intensywnego wysiłku w codziennych czynnościach' }, { v: '−38–40%', l: 'ryzyka zgonu z dowolnej przyczyny' }, { v: '−48–49%', l: 'ryzyka zgonu sercowo-naczyniowego' }],
+    body: [
+      'Zespół Emmanuela Stamatakisa przeanalizował dane z opasek na nadgarstku 25 241 osób z UK Biobank, które deklarowały, że nie uprawiają żadnego sportu. Obserwacja trwała średnio prawie 7 lat.',
+      'Liczyły się krótkie, intensywne fragmenty zwykłego dnia (tzw. VILPA): wejście po schodach szybkim krokiem, niesienie zakupów pod górę, podbiegnięcie. Trzy takie zrywy po ok. minucie dziennie wiązały się z ryzykiem zgonu niższym o 38–40%, a sercowo-naczyniowego — o 48–49%.',
+      'To badanie obserwacyjne, nie dowód przyczyny, ale próg jest zaskakująco niski: nie trzeba siłowni, wystarczy co jakiś czas się zadyszeć.',
+    ],
+    src: 'Stamatakis i in., Nature Medicine (2022)',
+  },
+  {
+    id: 'z3-zimny-prysznic', cat: 'zdrowie', topic: 'Zimna końcówka prysznica',
+    teaser: 'Pół minuty zimnej wody na koniec prysznica nie sprawiło, że ludzie rzadziej chorowali — ale rzadziej brali przez to wolne.',
+    nums: [{ v: '3 018', l: 'uczestników badania w Holandii' }, { v: '−29%', l: 'dni nieobecności w pracy' }, { v: '30 s', l: 'zimnej wody wystarczyło' }],
+    body: [
+      'W randomizowanym badaniu Buijze i in. uczestnicy przez 30 dni kończyli ciepły prysznic 30, 60 albo 90 sekundami zimnej wody; grupa kontrolna myła się normalnie.',
+      'Liczba dni choroby się nie zmieniła. Spadła za to o 29% liczba dni nieobecności w pracy — chorujący po zimnych prysznicach częściej czuli się na siłach, by pracować. Długość zimnej końcówki nie miała znaczenia: 30 s działało tak samo jak 90 s.',
+      'Prawie dwie trzecie uczestników zostało przy zimnej końcówce po zakończeniu badania, mimo że opisywali ją jako nieprzyjemną.',
+    ],
+    src: 'Buijze i in., PLOS ONE (2016)',
+  },
+  // ───────── MEDYCYNA ─────────
+  {
+    id: 'm3-pijawki', cat: 'medycyna', topic: 'Pijawki w szpitalu',
+    teaser: 'Pijawki nie są reliktem średniowiecza — w USA od 2004 r. są oficjalnie dopuszczonym wyrobem medycznym i ratują przyszyte palce.',
+    nums: [{ v: '2004', l: 'FDA dopuszcza pijawki lekarskie' }, { v: '5–15 ml', l: 'krwi wypija jedna pijawka' }],
+    body: [
+      'Po przyszyciu palca, ucha czy płata skóry tętnice często udaje się zszyć szybciej niż cienkie żyły. Krew dopływa, ale nie ma którędy odpłynąć — tkanka sinieje i obumiera.',
+      'Pijawka lekarska (Hirudo medicinalis) odciąga zastój, a jej ślina zawiera hirudynę, która hamuje krzepnięcie — rana sączy się jeszcze wiele godzin po odpadnięciu pijawki. To daje czas, aż żyły same odrosną (zwykle kilka dni).',
+      'W tym samym roku FDA dopuściła też larwy much do oczyszczania ran przewlekłych: zjadają martwą tkankę, a zdrową zostawiają.',
+    ],
+    src: 'U.S. FDA (2004); Whitaker i in., British Journal of Oral and Maxillofacial Surgery',
+  },
+  {
+    id: 'm3-defibrylator', cat: 'medycyna', topic: 'AED nie zaszkodzi',
+    teaser: 'Defibrylator na ścianie sam ocenia rytm serca i nie wyładuje się, jeśli nie trzeba — każda minuta zwłoki kosztuje za to kilka procent szans.',
+    nums: [{ v: '50–70%', l: 'przeżywa przy defibrylacji w 3–5 min' }, { v: '7–10%', l: 'mniej szans z każdą minutą bez pomocy' }],
+    body: [
+      'Przy nagłym zatrzymaniu krążenia serce najczęściej nie stoi, tylko migocze (migotanie komór). Wyładowanie ma to chaotyczne drganie przerwać, żeby serce mogło wrócić do własnego rytmu. „Płaskiej linii” defibrylator nie leczy — i automatyczny AED wtedy nie da impulsu.',
+      'Europejska Rada Resuscytacji podaje, że defibrylacja w ciągu 3–5 minut od utraty przytomności daje przeżycie nawet u 50–70% osób. Bez pomocy szansa spada o 7–10% z każdą minutą; uciskanie klatki piersiowej spowalnia ten spadek.',
+      'AED mówi po polsku, co robić krok po kroku. Wystarczy go włączyć i przykleić elektrody tak, jak pokazuje rysunek.',
+    ],
+    src: 'European Resuscitation Council Guidelines (2021); American Heart Association',
+  },
+  // ───────── MATERIAŁY ─────────
+  {
+    id: 'mat3-szyby-auta', cat: 'materialy', topic: 'Dwa szkła auta',
+    teaser: 'Przednia szyba i boczne szyby w aucie to dwa różne materiały — i młotek ratunkowy działa tylko na jeden z nich.',
+    nums: [{ v: '4–5×', l: 'mocniejsze jest szkło hartowane od zwykłego' }, { v: '0,76 mm', l: 'typowa folia PVB w szybie przedniej' }],
+    body: [
+      'Szyby boczne i tylna są zwykle hartowane: szkło nagrzewa się do ok. 620 °C i gwałtownie schładza powietrzem. Powierzchnia zostaje ściśnięta, więc szyba jest kilka razy wytrzymalsza — a gdy pęknie, rozsypuje się w drobne, tępe kostki.',
+      'Przednia szyba jest klejona (laminowana): dwie tafle z folią PVB pomiędzy. Po uderzeniu pęka w pajęczynę, ale trzyma się w całości i nie wpuszcza pasażera na zewnątrz. Młotkiem ratunkowym się jej nie wybije.',
+      'Coraz więcej aut ma też klejone szyby boczne (cichsze i trudniejsze do włamania). Oznaczenie jest w rogu szyby — warto sprawdzić, którą szybę w razie wypadku wybijać.',
+    ],
+    src: 'Regulamin EKG ONZ nr 43; Glass Association of North America',
+  },
+  {
+    id: 'mat3-superglue', cat: 'materialy', topic: 'Klej z przypadku',
+    teaser: 'Superglue odrzucono jako „za bardzo klejący” — a dziś wersją tego samego związku lekarze zamykają rany zamiast szwów.',
+    nums: [{ v: '1942', l: 'pierwsze odkrycie (i odrzucenie)' }, { v: '1998', l: 'FDA dopuszcza klej do skóry' }],
+    body: [
+      'Harry Coover z Eastman Kodak szukał w 1942 r. przezroczystego tworzywa na celowniki. Cyjanoakrylany przyklejały się do wszystkiego, więc projekt porzucono. W 1951 r., przy pracy nad osłonami kabin samolotów, Coover rozpoznał w tej wadzie zaletę.',
+      'Klej twardnieje pod wpływem wilgoci: śladowa woda na powierzchni (także na skórze) uruchamia błyskawiczną polimeryzację. Dlatego tak łatwo skleja palce, a gorzej trzyma na idealnie suchym szkle.',
+      'Pochodną o dłuższym łańcuchu (2-oktylocyjanoakrylan) FDA dopuściła w 1998 r. do zamykania ran — jest bardziej elastyczna i mniej drażni tkankę niż wersja z marketu.',
+    ],
+    src: 'Smithsonian Lemelson Center; U.S. FDA',
+  },
+  // ───────── KOSMOS ─────────
+  {
+    id: 'k3-iss-grawitacja', cat: 'kosmos', topic: 'Nieważkość to spadanie',
+    teaser: 'Na wysokości stacji kosmicznej grawitacja jest prawie taka jak na Ziemi — astronauci unoszą się, bo cały czas spadają.',
+    nums: [{ v: '~89%', l: 'ziemskiej grawitacji na wysokości ISS' }, { v: '~27 600 km/h', l: 'prędkość stacji' }, { v: '~400 km', l: 'wysokość orbity' }],
+    body: [
+      'Siła ciążenia maleje z kwadratem odległości od środka Ziemi. 400 km to niewiele przy promieniu 6 371 km, więc na ISS działa ok. 89% ziemskiej grawitacji.',
+      'Stacja i wszystko w niej spada swobodnie — ale leci tak szybko w bok, że cały czas „chybia” Ziemię. To jest orbita. Skoro ludzie i ściany spadają razem, nic nie przyciska astronauty do podłogi.',
+      'Na tej wysokości jest też śladowa atmosfera, która hamuje stację. Dlatego co jakiś czas silniki statków zaopatrzeniowych podnoszą ją z powrotem.',
+    ],
+    src: 'NASA',
+  },
+  {
+    id: 'k3-mini-ksiezyc', cat: 'kosmos', topic: 'Drugi księżyc',
+    teaser: 'Jesienią 2024 r. Ziemia przez prawie dwa miesiące miała drugi, malutki księżyc.',
+    nums: [{ v: '57 dni', l: '29.09–25.11.2024 przy Ziemi' }, { v: '~10 m', l: 'średnica planetoidy 2024 PT5' }],
+    body: [
+      'Planetoidę 2024 PT5 odkrył w sierpniu 2024 r. system ATLAS. Leciała po orbicie bardzo podobnej do ziemskiej i na tyle wolno względem nas, że grawitacja Ziemi chwilowo ją przechwyciła.',
+      'Od 29 września do 25 listopada 2024 r. była związana z Ziemią, choć nie zrobiła pełnego okrążenia — potem wróciła na orbitę wokół Słońca. Była za mała i za ciemna, by zobaczyć ją bez dużego teleskopu.',
+      'Takie „mini-księżyce” zdarzają się częściej, niż je wykrywamy. Wcześniej potwierdzono m.in. 2006 RH120 i 2020 CD3.',
+    ],
+    src: 'de la Fuente Marcos i de la Fuente Marcos, Research Notes of the AAS (2024); NASA JPL',
+  },
+  // ───────── ŚWIAT WOKÓŁ ─────────
+  {
+    id: 's3-drzewa-chlodza', cat: 'swiat', topic: 'Cień drzewa',
+    teaser: 'Chodnik w cieniu drzewa bywa w upał nawet o 20 stopni chłodniejszy niż ten w pełnym słońcu.',
+    nums: [{ v: '11–25 °C', l: 'chłodniejsza powierzchnia w cieniu' }, { v: '1–5 °C', l: 'niższa temperatura powietrza dzięki parowaniu' }],
+    body: [
+      'Asfalt i beton w pełnym słońcu nagrzewają się latem do 50–60 °C i oddają ciepło jeszcze w nocy — to tzw. miejska wyspa ciepła.',
+      'Według amerykańskiej agencji EPA powierzchnie zacienione bywają o 11–25 °C chłodniejsze od nasłonecznionych. Drzewa chłodzą też powietrze, odparowując wodę przez liście: szczytowe temperatury w okolicy spadają o 1–5 °C.',
+      'Jedno duże drzewo potrafi w upalny dzień odparować kilkaset litrów wody. Dlatego w parku jest wyraźnie chłodniej niż na placu obok, nawet poza samym cieniem.',
+    ],
+    src: 'U.S. EPA, „Using Trees and Vegetation to Reduce Heat Islands”',
+  },
+  {
+    id: 's3-wegorz', cat: 'swiat', topic: 'Tajemnica węgorza',
+    teaser: 'Węgorz z polskiego jeziora płynie na tarło tysiące kilometrów, aż do Morza Sargassowego — a nikt nigdy nie widział, jak to robi.',
+    nums: [{ v: '5–7 tys. km', l: 'droga z Europy na tarło' }, { v: '2022', l: 'pierwszy dowód z nadajników' }],
+    body: [
+      'Węgorz europejski dorasta w rzekach i jeziorach, także w Polsce, przez kilkanaście lat. Potem przestaje jeść, srebrzeje i wyrusza w ocean.',
+      'Że tarło odbywa się w Morzu Sargassowym, wiadomo od ok. 100 lat — tylko tam łowi się najmniejsze larwy. Dorosłego węgorza nigdy jednak nie złapano tam przy tarle. Dopiero w 2022 r. nadajniki satelitarne pokazały, że wypuszczone przy Azorach węgorze naprawdę tam docierają.',
+      'Gatunek jest krytycznie zagrożony: liczba młodych węgorzy docierających do Europy spadła od lat 80. o ponad 90%.',
+    ],
+    src: 'Wright i in., Scientific Reports (2022); IUCN Red List',
+  },
+  // ───────── LIFEHACKI ─────────
+  {
+    id: 'l3-lista-przed-snem', cat: 'lifehacki', topic: 'Lista przed snem',
+    teaser: 'Pięć minut wypisywania zadań na jutro pomogło zasnąć szybciej niż wypisywanie tego, co już zrobione.',
+    nums: [{ v: '5 min', l: 'pisania przed zgaszeniem światła' }, { v: '~9 min', l: 'szybsze zasypianie' }],
+    body: [
+      'W badaniu Scullin i in. 57 osób spało w laboratorium snu z pełnym pomiarem (polisomnografia). Przed snem połowa przez 5 minut pisała listę zadań na najbliższe dni, druga połowa — listę rzeczy już zrobionych.',
+      'Grupa z listą „do zrobienia” zasypiała średnio ok. 9 minut szybciej. Im dokładniejsza lista, tym szybciej zasypiali.',
+      'Wyjaśnienie: niezamknięte sprawy krążą w głowie. Zapisanie ich daje mózgowi znak, że nie musi ich pilnować do rana.',
+    ],
+    src: 'Scullin i in., Journal of Experimental Psychology: General (2018)',
+  },
+  {
+    id: 'l3-przelaczanie', cat: 'lifehacki', topic: 'Koszt przełączania',
+    teaser: 'Skakanie między zadaniami może zjadać do 40% produktywnego czasu — mimo że wydaje się szybsze.',
+    nums: [{ v: 'do 40%', l: 'czasu traconego na przełączanie' }, { v: '~23 min', l: 'powrót do zadania po przerwaniu' }],
+    body: [
+      'Rubinstein, Meyer i Evans (2001) mierzyli, ile kosztuje przechodzenie między zadaniami. Za każdym razem mózg musi „przeładować” reguły — to krótkie przerwy, ale przy częstym skakaniu sumują się do nawet 40% czasu pracy.',
+      'Gloria Mark z Uniwersytetu Kalifornijskiego w Irvine obserwowała pracowników biurowych: po przerwaniu wracali do pierwotnego zadania średnio po ok. 23 minutach, zwykle przez dwie inne sprawy po drodze.',
+      'Praktycznie: grupuj podobne rzeczy (maile, telefony) w bloki i wyciszaj powiadomienia na czas jednego zadania.',
+    ],
+    src: 'Rubinstein, Meyer, Evans, J. Exp. Psychology: Human Perception and Performance (2001); Mark i in., CHI (2008)',
+  },
+  // ───────── TECHNOLOGIE ─────────
+  {
+    id: 't3-usb-c-chip', cat: 'tech', topic: 'Chip w kablu',
+    teaser: 'Dwa identycznie wyglądające kable USB-C mogą różnić się mocą czterokrotnie — decyduje mały chip ukryty we wtyczce.',
+    nums: [{ v: '60 W', l: 'max kabla bez chipu (20 V × 3 A)' }, { v: '240 W', l: 'max kabla z e-markerem (48 V × 5 A)' }],
+    body: [
+      'Ładowarka i telefon przed podniesieniem mocy „rozmawiają” protokołem USB Power Delivery. Kabel bez chipu jest traktowany jako 3-amperowy, więc przy 20 V daje najwyżej 60 W.',
+      'Prąd 5 A wymaga kabla z układem e-marker, który podaje swoje parametry. Od specyfikacji USB PD 3.1 (2021) taki kabel przenosi do 240 W przy 48 V — dość dla dużego laptopa.',
+      'Dlatego szybkie ładowanie laptopa czasem „nie działa” z innym kablem. Kabel do przesyłu danych też bywa różny: część tanich USB-C przesyła dane z prędkością USB 2.0.',
+    ],
+    src: 'USB Implementers Forum, USB Power Delivery 3.1',
+  },
+  {
+    id: 't3-czestotliwosc-sieci', cat: 'tech', topic: 'Zegar w gniazdku',
+    teaser: 'W 2018 r. zegary w piekarnikach w całej Europie spóźniły się o kilka minut — przez spór energetyczny Kosowa z Serbią.',
+    nums: [{ v: '50 Hz', l: 'częstotliwość sieci w Europie' }, { v: '6 min', l: 'spóźnienie zegarów w 2018 r.' }],
+    body: [
+      'Wiele zegarów w piekarnikach, mikrofalach i budzikach nie ma własnego kwarcu: liczy okresy napięcia w gniazdku, zakładając, że jest ich dokładnie 50 na sekundę.',
+      'Na początku 2018 r. przez spór Kosowa i Serbii w sieci brakowało energii, a średnia częstotliwość lekko spadła. Europejskie stowarzyszenie operatorów ENTSO-E podało, że takie zegary spóźniły się nawet o 6 minut. Potem operatorzy celowo podnieśli częstotliwość, żeby je dogonić.',
+      'Wahania częstotliwości są zapisane w szumie nagrań audio i wideo. Kryminalistycy porównują je z archiwum sieci, żeby ustalić, kiedy powstało nagranie (analiza ENF).',
+    ],
+    src: 'ENTSO-E (marzec 2018); Grigoras, Forensic Science International (2005)',
   },
 ];

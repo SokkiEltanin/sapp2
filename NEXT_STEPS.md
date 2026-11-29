@@ -332,7 +332,8 @@ odpięcie), inny pojazd; wszystko z Cofnij.
 
 **2026-11-16 — Ciekawostki 2.0** (70 faktów, 10 na dziedzinę ≈ 2,5 mies. przy 1/dzień):
 - [ ] Sprawdzić, że telefon i komputer pokazują tę samą; „Znam to” na jednym zmienia na drugim.
-- [ ] Dopisać kolejną paczkę faktów przed wyczerpaniem (nowe id; dziedziny, które user lubi najbardziej).
+- [ ] Dopisać kolejną paczkę faktów przed wyczerpaniem (nowe id; dziedziny, które user lubi najbardziej). Paczka 3
+  (2026-11-29): +14 (`z3-…`, `m3-…`, `mat3-…`, `k3-…`, `s3-…`, `l3-…`, `t3-…`), razem 111; następna = `x4-…`.
 
 **2026-11-16 — zegarek: zadania z krokami + kalendarz, bez wydatków; historia/kosz zadań**:
 - [ ] Zainstalować nowy `sapp2-wear-N.apk` (MAINTENANCE §8) + nowy APK telefonu.

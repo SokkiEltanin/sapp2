@@ -46,6 +46,11 @@ export const ART_BY_FACT: Record<string, string> = {
   't-wifi': 'wifi', 't-kable': 'globe', 't-qr': 'qr', 't-centra-danych': 'server',
   't2-pierwsza-strona': 'monitor', 't2-malpa': 'at', 't2-pierwszy-dysk': 'floppy', 't2-apollo-komputer': 'rocket',
   't2-enigma': 'key', 't2-kod-kreskowy': 'barcode',
+  // paczka 3 (2026-11-29)
+  'z3-krotkie-zrywy': 'dumbbell', 'z3-zimny-prysznic': 'icecube', 'm3-pijawki': 'bug', 'm3-defibrylator': 'heart',
+  'mat3-szyby-auta': 'window', 'mat3-superglue': 'flask', 'k3-iss-grawitacja': 'satellite', 'k3-mini-ksiezyc': 'moon',
+  's3-drzewa-chlodza': 'tree', 's3-wegorz': 'fish', 'l3-lista-przed-snem': 'bed', 'l3-przelaczanie': 'brain',
+  't3-usb-c-chip': 'chip', 't3-czestotliwosc-sieci': 'clock',
 };
 
 // Dla nowych ciekawostek bez wpisu wyżej: pierwsze pasujące słowo (rdzeń) z tematu i zajawki.
