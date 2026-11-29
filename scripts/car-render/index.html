@@ -1,0 +1,75 @@
+<!doctype html><html><head><style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
+<body><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w') || 480), H = +(P.get('h') || 300);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = +(P.get('exp') || 1.0);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 5, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x9fb8ff, 1.0); rim.position.set(-4, 3, -4); scene.add(rim);
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+const cam = new THREE.PerspectiveCamera(+(P.get('fov') || 30), W / H, 0.1, 100);
+const pivot = new THREE.Group(); scene.add(pivot);
+window.info = {};
+new GLTFLoader().load('/model.glb', (g) => {
+  const m = g.scene;
+  const PAINT = new THREE.Color(P.get('paint') || '#2c3a4a');
+  m.traverse((o) => {
+    if (!o.isMesh) return;
+    const src = o.material; const name = src.name || '';
+    if (name.includes('Glass')) {
+      o.material = new THREE.MeshPhysicalMaterial({ color: 0x07090c, metalness: 0.0, roughness: 0.55, specularIntensity: 0.25, envMapIntensity: 0.25 });
+    } else if (name.includes('police')) {
+      // koła: kołpaki jaśniejsze w teksturze — przyciemnione do srebrnoszarego
+      src.color = new THREE.Color(0x8d939a);
+    } else if (name.includes('MAT_INST')) {
+      // lakier: ciemnoniebieski metalik z bezbarwnym (zamiast kremowego z brudem); światła, grill, tablica z tekstury
+      const mat = new THREE.MeshPhysicalMaterial({ map: src.map, normalMap: src.normalMap || null, metalness: 0.45, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.55 });
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.paint = { value: PAINT };
+        sh.fragmentShader = 'uniform vec3 paint;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+          vec4 texel = texture2D( map, vMapUv );
+          vec3 c = texel.rgb;
+          float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+          float sat = mx > 0.0 ? (mx - mn) / mx : 0.0;
+          float lum = dot(c, vec3(0.299, 0.587, 0.114));
+          bool cream = c.b < c.r * 0.9 && sat > 0.1 && sat < 0.6;
+          if (cream) c = paint * (lum > 0.12 ? 1.0 : 0.6);
+          // szyby namalowane w teksturze (szare, średnio jasne) → ciemne przyciemniane szkło; jasny chrom zostaje
+          else if (sat < 0.14 && lum > 0.1 && lum < 0.42) c = vec3(0.018, 0.022, 0.028);
+          diffuseColor *= vec4(c, texel.a);`);
+      };
+      o.material = mat;
+    }
+  });
+  const box = new THREE.Box3().setFromObject(m); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+  m.position.sub(c); m.position.y += size.y / 2;
+  pivot.add(m);
+  window.info = { size: size.toArray(), mats: [] };
+  m.traverse((o) => { if (o.isMesh) window.info.mats.push(o.name + ':' + (o.material.name)); });
+  // miękki cień kontaktowy pod autem (obraca się razem z autem)
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g2 = cv.getContext('2d'); const gr = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.scale.set(size.x * 1.35, size.z * 1.18, 1); sh.position.y = 0.003; pivot.add(sh);
+  const L = Math.max(size.x, size.z);
+  window.frame = (deg) => {
+    pivot.rotation.y = deg * Math.PI / 180;
+    const d = L * +(P.get('dist') || 1.75), el = +(P.get('el') || 14) * Math.PI / 180;
+    cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * 0.42, 0);
+    renderer.render(scene, cam);
+    return renderer.domElement.toDataURL('image/png');
+  };
+  window.ready = true;
+});
+</script></body></html>
