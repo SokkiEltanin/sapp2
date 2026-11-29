@@ -14,6 +14,8 @@ import { DEFAULT_CAR_PAINT } from '@/types/vehicles';
 const REST = require('../../../assets/car/octavia-rest.webp');
 const MASK = require('../../../assets/car/octavia-mask.webp');
 const SHADE = require('../../../assets/car/octavia-shade.webp');
+// Odblaski lakieru (2026-11-29, user: "poziom matowienia / metaliku") — biały z alfą, opacity = `gloss`.
+const SPEC = require('../../../assets/car/octavia-spec.webp');
 const N = 24, COLS = 6, ROWS = 4;
 const FRAME_RATIO = 2;   // klatka 480×240
 export const CAR_HERO_FRAME = 3; // 45°: przód z lewej, jak na zdjęciu katalogowym
@@ -24,8 +26,9 @@ export function carRecentlyDragged(): boolean {
   return Date.now() - lastDragAt < 450;
 }
 
-/** `onTap` = krótkie stuknięcie w auto (bez przeciągania) — np. otwórz Pojazdy; `paint` = kolor lakieru. */
-export default memo(function CarSpin({ onTap, paint }: { onTap?: () => void; paint?: string }) {
+/** `onTap` = krótkie stuknięcie w auto (bez przeciągania) — np. otwórz Pojazdy; `paint` = kolor lakieru;
+ *  `gloss` = połysk 0 (mat) … 1 (metalik). */
+export default memo(function CarSpin({ onTap, paint, gloss = 0 }: { onTap?: () => void; paint?: string; gloss?: number }) {
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const [frame, setFrame] = useState(CAR_HERO_FRAME);
   const frameRef = useRef(CAR_HERO_FRAME);
@@ -83,13 +86,14 @@ export default memo(function CarSpin({ onTap, paint }: { onTap?: () => void; pai
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} {...pan.panHandlers}>
       {box && dispW > 0 && (
         <View style={{ position: 'absolute', left: (box.w - dispW) / 2, top: (box.h - dispH) / 2, width: dispW, height: dispH, overflow: 'hidden' }} pointerEvents="none">
-          {[REST, MASK, SHADE].map((src, i) => (
+          {(gloss > 0.01 ? [REST, MASK, SHADE, SPEC] : [REST, MASK, SHADE]).map((src, i) => (
             <Image
               key={i}
               source={src}
               style={[
                 { position: 'absolute', width: dispW * COLS, height: dispH * ROWS, left: -col * dispW, top: -row * dispH },
                 src === MASK && { tintColor: paint || DEFAULT_CAR_PAINT },
+                src === SPEC && { opacity: Math.min(1, gloss) },
               ]}
               fadeDuration={0}
             />

@@ -21,7 +21,7 @@ const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-4, 3, -
 const amb = new THREE.AmbientLight(0xffffff, 0.5); scene.add(amb);
 const cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 100);
 const pivot = new THREE.Group(); scene.add(pivot);
-const MODE = { value: 0 };            // 0 podgląd, 1 MASK, 2 SHADE, 3 REST
+const MODE = { value: 0 };            // 0 podgląd, 1 MASK, 2 SHADE, 3 REST, 4 SPEC (połysk: biały z alfą)
 const PREVIEW = { value: new THREE.Color(P.get('paint') || '#3a3f46') };
 const GAIN = +(P.get('gain') || 1.0);
 const GAMMA = +(P.get('gamma') || 1.6);
@@ -65,7 +65,14 @@ new GLTFLoader().load('/model.glb', (g) => {
               float L = clamp(pow(dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)) * ${SCALE.toFixed(3)}, ${GAMMA.toFixed(3)}) * ${GAIN.toFixed(3)}, 0.0, 1.0);
               gl_FragColor = isPaint > 0.5 ? vec4(0.0, 0.0, 0.0, 1.0 - L) : vec4(0.0);
             }
-            else if (mode > 2.5 && isPaint > 0.5) gl_FragColor = vec4(0.0);`);
+            else if (mode > 2.5 && mode < 3.5 && isPaint > 0.5) gl_FragColor = vec4(0.0);
+            else if (mode > 3.5) {
+              // SPEC (2026-11-29, user: "poziom matowienia / metaliku"): tylko jasne odbicia na lakierze
+              // (metaliczny biały lakier w otoczeniu), próg + wzmocnienie → biały z alfą; w appce opacity = połysk.
+              float L = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+              float a = clamp((L - ${(+(P.get('sthr') || 0.35)).toFixed(3)}) * ${(+(P.get('sgain') || 1.6)).toFixed(3)}, 0.0, 1.0);
+              gl_FragColor = isPaint > 0.5 ? vec4(1.0, 1.0, 1.0, a) : vec4(0.0);
+            }`);
       };
       o.material = mat;
     }
@@ -84,14 +91,19 @@ new GLTFLoader().load('/model.glb', (g) => {
     // cieniowanie lakieru: światło kierunkowe z góry/boku, mało rozproszonego → wyraźna bryła
     const sh = mode === 2;
     key.intensity = sh ? +(P.get('skey') || 2.2) : 2.0; rim.intensity = sh ? 0.5 : 0.6; amb.intensity = sh ? +(P.get('samb') || 0.18) : 0.5;
-    if (bodyMat) bodyMat.envMapIntensity = sh ? +(P.get('senv') || 0.25) : 0.35;
-    for (const mt of others) mt.colorWrite = !(mode === 1 || mode === 2);
-    shadow.visible = !(mode === 1 || mode === 2);
+    const sp = mode === 4;
+    if (bodyMat) {
+      bodyMat.envMapIntensity = sp ? +(P.get('spenv') || 1.4) : sh ? +(P.get('senv') || 0.25) : 0.35;
+      bodyMat.metalness = sp ? 1.0 : 0; bodyMat.roughness = sp ? +(P.get('srough') || 0.28) : 0.75;
+    }
+    if (sp) { key.intensity = +(P.get('spkey') || 3.0); rim.intensity = 1.0; amb.intensity = 0.0; }
+    for (const mt of others) mt.colorWrite = !(mode === 1 || mode === 2 || mode === 4);
+    shadow.visible = !(mode === 1 || mode === 2 || mode === 4);
     pivot.rotation.y = deg * Math.PI / 180;
     const d = L * 1.45, el = 16 * Math.PI / 180;
     cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * 0.42, 0);
     // MASK/SHADE bez tone mappingu (czyste wartości); REST i podgląd z nim
-    renderer.toneMapping = mode === 1 || mode === 2 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     renderer.render(scene, cam);
     return renderer.domElement.toDataURL('image/png');
   };

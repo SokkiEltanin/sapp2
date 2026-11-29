@@ -115,6 +115,9 @@ export interface Vehicle {
   // Kolor lakieru auta na Dashboardzie i w podglądzie (2026-11-29, user: "wybór koloru w Pojazdach") — osobno od
   // `color` (chipy UI muszą być jasne na ciemnym tle, a lakier bywa czarny). Brak = DEFAULT_CAR_PAINT.
   paint?: string;
+  // Połysk lakieru 0..1 (2026-11-29, user: "poziom matowienia / metaliku"): 0 = mat, 0.5 = satyna, 1 = metalik.
+  // Brak = mat (tak było dotąd). W appce = przezroczystość warstwy odblasków (assets/car/octavia-spec.webp).
+  gloss?: number;
   isMainCar?: boolean;          // ten samochód łapie generyczne "wygląda na paliwo" wydatki
   fuelTypes?: FuelType[];       // co pije (kreator) — puste/undefined dla roweru
   maintenance: VehicleMaintenance[];

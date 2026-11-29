@@ -39,7 +39,7 @@ import { upcomingPayments } from '@/utils/recurringBills';
 import type { PendingFx } from '@/utils/fx';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { vehicleStats, mainCarId } from '@/utils/vehicleMatch';
-import { urgentDeadline } from '@/utils/vehicleDeadlines';
+import { vehicleDeadlines, deadlineText, MAINT_KIND_SHORT } from '@/utils/vehicleDeadlines';
 import type { Vehicle } from '@/types/vehicles';
 import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useDeviceBatteries } from '@/hooks/useDeviceBatteries';
@@ -311,8 +311,12 @@ export default function Dashboard() {
     const v = cars.find((x) => x.id === mainId) ?? cars[0];
     if (!v) return null;
     const s = vehicleStats(v, expenses, mainId);
-    // Najpilniejszy termin (OC / przegląd / olej, ≤30 dni albo po terminie) — 2026-11-29.
-    return { id: v.id, name: v.name, paint: v.paint, odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, due: urgentDeadline(v) };
+    // Kontrolki (2026-11-29): terminy OC / przegląd / olej ≤30 dni albo po terminie, czerwone najpierw.
+    const dl = vehicleDeadlines(v).filter((x) => x.tone === 'soon' || x.tone === 'late')
+      .sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'late' ? -1 : 1));
+    const lamps = dl.map((x) => ({ kind: x.kind, tone: x.tone as 'soon' | 'late' }));
+    const lampsText = dl.map((x) => `${MAINT_KIND_SHORT[x.kind]} ${deadlineText(x)}`).join(', ');
+    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
   }, [vehicles, expenses]);
   // Tankowanie wprost z kafla auta (2026-11-29, user: "przycisk tankowania na kaflu do formularza").
   const [fuelVehicle, setFuelVehicle] = useState<Vehicle | null>(null);

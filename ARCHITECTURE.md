@@ -1463,8 +1463,13 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   (OC/przegląd: 14 i 2 dni przed, tekst „Termin mija…”; olej: 7 dni) → `utils/replaceReminders.ts` (`dueDate`,
   `remindAgainDaysBefore`, `deadline`, `vehicleId`). Powiadomienie serwisu pojazdu otwiera Pojazdy (`route: 'vehicles'`),
   bez przycisku „Wymienione”. Wymiany → „Wymienione” przy aucie = `renewMaintenance`.
-- Dashboard: kafel auta ma okrągły przycisk tankowania (dół, środek) → `FuelSheet` w `app/(tabs)/index.tsx`, i linijkę
-  najpilniejszego terminu pod nazwą („OC za 11 dni”, pomarańczowy / czerwony po terminie).
+- Dashboard: kafel auta — prawa krawędź między spalaniami: okrągły przycisk tankowania → `FuelSheet` w
+  `app/(tabs)/index.tsx`; lewa krawędź: **kontrolki** jak na desce (`components/vehicles/CarLamps.tsx`: olejarka,
+  klucz = przegląd/warsztat, tarcza z „!” = OC), świecą tylko terminy ≤30 dni (pomarańczowe) / po terminie (czerwone),
+  przy 3 siatka 2+1. Zamiast wcześniejszego napisu pod nazwą (user: „wygląda chaotycznie”).
+- Połysk lakieru (user: „poziom matowienia / metaliku”): `Vehicle.gloss` 0..1, 4. warstwa auta
+  `assets/car/octavia-spec.webp` (białe odblaski z alfą, tryb 4 w `scripts/car-render/index.html`), w `CarSpin`
+  opacity = gloss. Wybór: Pojazdy → Edytuj → Połysk (`GlossPicker` w `PaintPicker.tsx`: Mat / Satyna / Metalik + suwak).
 - Bez dubli: `FuelSheet`/`DeadlineSheet` szukają płatności, która już jest (`vehicleMatch.ts findLinkableExpense`: ta
   sama kwota, ±1 dzień, niepodpięta; tankowanie tylko „wygląda jak paliwo”), pokazują „Ta płatność już jest…” i ją
   uzupełniają (przycisk „to inna” = osobny wydatek). Bank po wpisie łączy się sam (`commitBankTx` → ta sama kwota z

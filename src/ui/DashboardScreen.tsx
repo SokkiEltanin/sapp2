@@ -8,6 +8,7 @@ import { ListTodo, CalendarClock, Waypoints, MapPin, Smartphone, Watch, Zap, Lap
 import { fmtShort, fmtDur } from '@/utils/screenTime';
 import { batteryTone, ageLabel } from '@/utils/deviceBattery';
 import CarSpin, { carRecentlyDragged } from '@/components/vehicles/CarSpin';
+import CarLamps, { type CarLamp } from '@/components/vehicles/CarLamps';
 import { LinearGradient } from 'expo-linear-gradient';
 import WeatherScene, { SKY } from '@/components/weather/WeatherScene';
 import type { WeatherToneKey } from '@/utils/weather';
@@ -47,9 +48,11 @@ export type DashData = {
   // spalaniem ogólnie i w tym miesiącu"). Notatka przeszła na kafel Ciekawostki w Daily.
   // `null` = brak samochodu w Pojazdach.
   car: {
-    id: string; name: string; paint?: string; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null;
-    /** najpilniejszy termin (utils/vehicleDeadlines.ts urgentDeadline) — np. "OC za 11 dni" */
-    due?: { text: string; tone: 'soon' | 'late' } | null;
+    id: string; name: string; paint?: string; gloss?: number; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null;
+    /** kontrolki terminów (OC / przegląd / olej), które wymagają uwagi — components/vehicles/CarLamps.tsx */
+    lamps: CarLamp[];
+    /** opis kontrolek dla czytnika ekranu, np. "Przegląd 193 dni po terminie" */
+    lampsText?: string;
   } | null;
   // "Bezpieczne wydatki" ZASTĄPIONE "Odliczaniem" (2026-11-09, user: "ten
   // kafelek po prawej finansów ostatnich na dashboardzie, ten PLN per dzień"
@@ -262,13 +265,9 @@ export function DashboardScreen(d: DashData) {
                   Pojazdy), dane w rogach (2026-11-29, user: "informacje w każdym rogu"): lewy górny przebieg,
                   prawy górny spalanie średnio, lewy dolny km w tym miesiącu, prawy dolny spalanie w tym miesiącu. */}
               <View style={st.carStage}>
-                <CarSpin onTap={() => d.onOpen('car')} paint={d.car?.paint} />
+                <CarSpin onTap={() => d.onOpen('car')} paint={d.car?.paint} gloss={d.car?.gloss} />
               </View>
               <Text style={st.carName} numberOfLines={1}>{d.car?.name ?? 'Auto'}</Text>
-              {/* Termin na wierzchu (2026-11-29): OC / przegląd / olej, gdy ≤30 dni albo po terminie. */}
-              {!!d.car?.due && (
-                <Text style={[st.carDue, { color: d.car.due.tone === 'late' ? C.warn : '#F59E0B' }]} numberOfLines={1} pointerEvents="none">{d.car.due.text}</Text>
-              )}
               {d.car ? (
                 <>
                   <View style={[st.carCorner, st.carTL]} pointerEvents="none">
@@ -287,9 +286,13 @@ export function DashboardScreen(d: DashData) {
                     <Text style={[st.carBig, st.carRight]} numberOfLines={1}>{fmtL(d.car.consMonth)}<Text style={st.carUnit}> l/100</Text></Text>
                     <Text style={[T.unit, st.carRight]} numberOfLines={1}>ten miesiąc</Text>
                   </View>
-                  {/* Tankowanie wprost z kafla (2026-11-29, user: "przycisk tankowania na kaflu do formularza") */}
-                  <Pressable style={st.fuelBtn} onPress={() => d.onOpen('fuel')} hitSlop={6} accessibilityLabel="Zatankuj">
-                    <Fuel size={14} color={C.hi} />
+                  {/* Lewa krawędź: kontrolki jak na desce (2026-11-29, user: "zamiast napisu świecą się kontrolki
+                      oleju, warsztatu…"); prawa krawędź między spalaniami: tankowanie wprost do formularza. */}
+                  <View style={st.lampsL} pointerEvents="none" accessibilityLabel={d.car.lampsText}>
+                    <CarLamps lamps={d.car.lamps} />
+                  </View>
+                  <Pressable style={st.fuelBtn} onPress={() => d.onOpen('fuel')} hitSlop={8} accessibilityLabel="Zatankuj">
+                    <Fuel size={15} color={C.hi} />
                   </Pressable>
                 </>
               ) : (
@@ -516,7 +519,7 @@ const st = StyleSheet.create({
   nextNum: { color: '#000', paddingRight: 34 },
   nextWhen: { color: 'rgba(0,0,0,.55)' },
   nextTitle: { fontFamily: F.xb, fontSize: 12.5, lineHeight: 15, letterSpacing: 0.2, color: '#000' },
-  carStage: { position: 'absolute', left: 0, right: 0, top: 40, bottom: 42 },
+  carStage: { position: 'absolute', left: 36, right: 36, top: 40, bottom: 42 }, // boki: kontrolki (L) i tankowanie (P)
   carName: { position: 'absolute', top: 12, left: 0, right: 0, textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.4, color: C.mut },
   carCorner: { position: 'absolute' },
   carTL: { top: 12, left: 14 },
@@ -524,9 +527,9 @@ const st = StyleSheet.create({
   carBL: { bottom: 12, left: 14 },
   carBR: { bottom: 12, right: 14, alignItems: 'flex-end' },
   carRight: { textAlign: 'right' },
-  carDue: { position: 'absolute', top: 25, left: 60, right: 60, textAlign: 'center', fontFamily: 'Inter_800ExtraBold', fontSize: 10.5 },
+  lampsL: { position: 'absolute', left: 10, top: 0, bottom: 0, justifyContent: 'center' },
   fuelBtn: {
-    position: 'absolute', bottom: 12, left: '50%', marginLeft: -15, width: 30, height: 30, borderRadius: 15,
+    position: 'absolute', right: 12, top: '50%', marginTop: -16, width: 32, height: 32, borderRadius: 16,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: C.line,
   },
   carEmpty: { position: 'absolute', left: 14, right: 14, bottom: 12, textAlign: 'center' },

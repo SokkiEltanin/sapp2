@@ -28,7 +28,7 @@ import {
 } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
-import PaintPicker from '@/components/vehicles/PaintPicker';
+import PaintPicker, { GlossPicker, glossLabel } from '@/components/vehicles/PaintPicker';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { zl, money } from '@/utils/money';
@@ -231,7 +231,7 @@ export default function VehiclesScreen() {
               <>
                 <View style={s.stage}>
                   <View style={s.stageCar}>
-                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} />
+                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} />
                   </View>
                   {([['tl', s.cTL], ['tr', s.cTR], ['bl', s.cBL], ['br', s.cBR]] as const).map(([k, pos]) => {
                     const c = corners[k];
@@ -490,9 +490,11 @@ export default function VehiclesScreen() {
               <>
                 <Text style={[s.label, s.spaced]}>Lakier · {CAR_PAINTS.find((p) => p.c === (viewing.paint ?? DEFAULT_CAR_PAINT))?.l ?? 'własny'}</Text>
                 <View style={s.paintPreview}>
-                  <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} />
+                  <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} />
                 </View>
                 <PaintPicker value={viewing.paint ?? DEFAULT_CAR_PAINT} onChange={(hex) => updateVehicle(viewing.id, { paint: hex })} />
+                <Text style={[s.label, s.spaced]}>Połysk · {glossLabel(viewing.gloss ?? 0)}</Text>
+                <GlossPicker value={viewing.gloss ?? 0} onChange={(g) => updateVehicle(viewing.id, { gloss: g })} />
               </>
             )}
 

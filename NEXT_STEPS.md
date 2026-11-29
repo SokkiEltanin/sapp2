@@ -63,6 +63,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   Sprawdzić na telefonie trafianie w strzałki i wibracje. Do rozważenia: osobne terminy dla filtra kabinowego itp.
   Okno terminu w kapsułkach; zawsze otwiera się jako „Popraw obecny” (to, co zapisane) — sprawdzić, że wpisane OC /
   olej nie „resetuje się” przy ponownym otwarciu. User ma błędny wpis oleju 29.11.2026 → usunąć „Usuń ten wpis”.
+- [ ] Kafel auta (2026-11-29): kontrolki po lewej (olej / klucz-przegląd / OC, pomarańczowe ≤30 dni, czerwone po
+  terminie), tankowanie po prawej. Połysk lakieru (Mat / Satyna / Metalik) w Pojazdy → Edytuj — sprawdzić na telefonie.
+- [ ] Propozycja czeka na odpowiedź usera: „Książka serwisowa” (oś czasu kafelków po latach + formularz „Praca przy
+  aucie” z przebiegiem, kosztem, opisem, warsztatem, częściami i przypomnieniem).
 - [ ] Tankowanie z kafla auta (okrągły przycisk na dole): po płatności kartą na stacji formularz pokazuje „Z banku: …
   uzupełnij” / „Ta płatność już jest” — sprawdzić, że w Finansach jest JEDEN wydatek (z tagiem auta).
   Przy kilku autach stuknięcie nazwy w formularzu zmienia pojazd.

@@ -121,5 +121,33 @@ const makeS = themedStyles((c) => StyleSheet.create({
     width: 96, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary, fontVariant: ['tabular-nums'],
     borderWidth: 1, borderColor: c.border.default, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 6,
   },
+  glossRow: { flexDirection: 'row', gap: spacing[2], marginBottom: 4 },
+  glossChip: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
+  glossChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
+  glossTxt: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  glossTxtOn: { color: c.bg.primary },
   hint: { flex: 1, fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
 }));
+
+// Połysk (2026-11-29, user: "przy wyborze koloru poziom matowienia / metaliku"): 3 gotowe + suwak.
+const GLOSS_PRESETS: { v: number; l: string }[] = [{ v: 0, l: 'Mat' }, { v: 0.5, l: 'Satyna' }, { v: 1, l: 'Metalik' }];
+export const glossLabel = (g: number) => (g < 0.15 ? 'mat' : g < 0.75 ? 'satyna' : 'metalik');
+
+export function GlossPicker({ value, onChange }: { value: number; onChange: (g: number) => void }) {
+  const s = makeS();
+  return (
+    <View style={s.panel}>
+      <View style={s.glossRow}>
+        {GLOSS_PRESETS.map((p) => {
+          const on = Math.abs(value - p.v) < 0.05;
+          return (
+            <TouchableOpacity key={p.l} style={[s.glossChip, on && s.glossChipOn]} onPress={() => { haptic.tap(); onChange(p.v); }} activeOpacity={0.8} accessibilityLabel={`Połysk: ${p.l}`}>
+              <Text style={[s.glossTxt, on && s.glossTxtOn]}>{p.l}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      <Bar value={value} stops={['#2a2a2a', '#8a8a8a', '#f2f2f2']} onChange={(v) => onChange(Math.round(v * 20) / 20)} />
+    </View>
+  );
+}
