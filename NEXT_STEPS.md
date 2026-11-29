@@ -61,8 +61,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - [ ] Olej (2026-11-29): własny interwał km/miesięcy, olej + filtr, „wymienione przy okazji” (filtry, świece, własne).
   Kalendarz (cała appka): zawsze 6 rzędów (nie skacze), stuknięcie „miesiąc rok” = wybór roku i miesiąca.
   Sprawdzić na telefonie trafianie w strzałki i wibracje. Do rozważenia: osobne terminy dla filtra kabinowego itp.
-  Okno terminu w kapsułkach; OC/przegląd otwiera się jako „Popraw obecny”, gdy termin jeszcze daleko — sprawdzić,
-  że wpisane OC nie przesuwa się przy ponownym otwarciu.
+  Okno terminu w kapsułkach; zawsze otwiera się jako „Popraw obecny” (to, co zapisane) — sprawdzić, że wpisane OC /
+  olej nie „resetuje się” przy ponownym otwarciu. User ma błędny wpis oleju 29.11.2026 → usunąć „Usuń ten wpis”.
 - [ ] Tankowanie z kafla auta (okrągły przycisk na dole): po płatności kartą na stacji formularz pokazuje „Z banku: …
   uzupełnij” / „Ta płatność już jest” — sprawdzić, że w Finansach jest JEDEN wydatek (z tagiem auta).
   Przy kilku autach stuknięcie nazwy w formularzu zmienia pojazd.

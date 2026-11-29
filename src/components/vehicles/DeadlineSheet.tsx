@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
-import { Check, CalendarDays, Link2, ShieldCheck, ClipboardCheck, Droplet, Plus } from 'lucide-react-native';
+import { Check, CalendarDays, Link2, ShieldCheck, ClipboardCheck, Droplet, Plus, Trash2 } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { openPicker } from '@/services/picker';
-import { logMaintenance, editMaintenance } from '@/services/vehicleFuelLog';
+import { logMaintenance, editMaintenance, deleteMaintenanceEntry } from '@/services/vehicleFuelLog';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { MAINT_KIND_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import {
-  latestOfKind, renewMaintenance, odometerOf, kmPerMonthOf, maintenanceDue, toneOf, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
+  latestOfKind, renewMaintenance, odometerOf, kmPerMonthOf, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
 } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds } from '@/utils/vehicleMatch';
 import { addMonthsClipped, ymdLocal } from '@/utils/dateMath';
@@ -139,13 +139,13 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
     setCost(target?.cost ? String(target.cost).replace('.', ',') : '');
     setLinkOff(false);
   }, [v?.id, kind, target?.id, open]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Tryb przy otwarciu (2026-11-29, user: "wpisałem OC, a przesunęło datę OD bez sensu"): gdy obecny wpis
-  // jest jeszcze ważny (nie "niedługo" ani po terminie), okno POPRAWIA go — nowa polisa / przegląd /
-  // wymiana jest domyślna dopiero, gdy termin się zbliża albo minął.
+  // Tryb przy otwarciu: ZAWSZE najpierw to, co zapisane ("Popraw obecny"), także po terminie (2026-11-29,
+  // user: "dałem poprawkę na 29.09.2025, a po zapisie pokazuje 29.11.2026 i nie ma filtrów" — wpis był
+  // zapisany dobrze, ale przeterminowany olej otwierał się od razu jako pusta "Nowa wymiana" z dzisiejszą
+  // datą). Nowy wpis = świadomie stuknięte "Nowa …"; po terminie podpowiada to linijka nad polami.
   useEffect(() => {
     if (!open || !v || !kind) { setEditing(false); return; }
-    const l = latestOfKind(v, kind);
-    setEditing(!!l && toneOf(maintenanceDue(l, { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) })) === 'ok');
+    setEditing(!!latestOfKind(v, kind));
   }, [open, v?.id, kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const costV = num(cost);
@@ -153,6 +153,8 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
     : findLinkableExpense(expenses, { amount: costV, date, linked: linkedVehicleExpenseIds(vehicles) })), [costV, date, expenses, vehicles, target]);
   const link = linkOff ? null : linkable;
 
+  const latestDue = useMemo(() => (v && latest ? maintenanceDue(latest, { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) }) : null), [v, latest]);
+  const latestTone = latestDue ? toneOf(latestDue) : null;
   const odoV = num(odo);
   const everyKm = Math.round(num(kmText)), everyMonths = Math.round(num(monthsText));
   const valid = kind !== 'olej' ? due > date : everyKm > 0 && everyMonths > 0;
@@ -215,6 +217,13 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
             );
           })}
         </View>
+      )}
+
+      {latestTone && editing && !editEntry && (latestTone === 'late' || latestTone === 'soon') && (
+        <Text style={[s.status, { color: latestTone === 'late' ? colors.accent.red : colors.accent.orange }]}>
+          {latestTone === 'late' ? 'Termin minął' : 'Termin się zbliża'}{latestDue?.dueDate ? ` (${fmt(latestDue.dueDate)})` : ''}.
+          {' '}Jeśli już {kind === 'oc' ? 'masz nową polisę' : 'zrobione'}, stuknij „{kind === 'oc' ? 'Nowa polisa' : kind === 'olej' ? 'Nowa wymiana' : 'Nowy przegląd'}”.
+        </Text>
       )}
 
       {kind === 'oc' && (
@@ -288,6 +297,14 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
         </View>
       )}
       <Text style={s.note}>{kind === 'olej' ? 'Termin z przebiegu i tego, ile jeździsz; przypomnę tydzień przed.' : 'Przypomnę 14 i 2 dni przed terminem.'}{kind === 'olej' ? ' Przy częściach: data ostatniej wymiany.' : ''}</Text>
+      {/* Błędny wpis (np. przypadkiem zapisana "nowa" z dzisiejszą datą) — usunięcie z "Cofnij";
+          wtedy obecny staje się poprzedni wpis. */}
+      {target && v && (
+        <TouchableOpacity style={s.delBtn} onPress={() => { haptic.medium(); deleteMaintenanceEntry(v.id, target.id); onClose(); }} hitSlop={6} accessibilityLabel="Usuń ten wpis">
+          <Trash2 size={13} color={colors.accent.red} />
+          <Text style={s.delTxt}>Usuń ten wpis ({fmt(target.date.slice(0, 10))})</Text>
+        </TouchableOpacity>
+      )}
       {!valid && <Text style={s.warn}>Data końca musi być po dacie początku.</Text>}
     </AppBottomSheet>
   );
@@ -316,6 +333,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   addPill: { paddingVertical: 0, minWidth: 70, maxWidth: 150 },
   addInput: { minWidth: 44, paddingVertical: 5, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   sect: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
+  delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: spacing[3], paddingVertical: 4 },
+  delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  status: { fontSize: 11.5, lineHeight: 15, fontFamily: 'Inter_700Bold', marginTop: spacing[2] },
   note: { fontSize: 10.5, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   warn: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2] },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[2] },
