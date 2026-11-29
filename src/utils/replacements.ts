@@ -2,7 +2,7 @@ import type { ReplaceItem, ReplaceUnit } from '@/types/replacements';
 import type { Expense } from '@/types/finances';
 import type { MaintKind, Vehicle, VehicleMaintenance } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from './dateMath';
-import { maintKindOf, maintenanceDue, spanMonths, odometerOf, kmPerMonthOf } from './vehicleDeadlines';
+import { maintKindOf, maintenanceDue, spanMonths, odometerOf, kmPerMonthOf, partStatuses } from './vehicleDeadlines';
 import { round2 } from './money';
 
 // Logika wymian domowych (2026-11-13) — czyste funkcje, testy w
@@ -155,12 +155,14 @@ export function yearlyCost(item: Pick<ReplaceItem, 'every' | 'unit' | 'keywords'
 export interface CarMaint {
   vehicleId: string; vehicleName: string; vehicleColor: string; label: string; every: number; lastDate: string;
   entryId: string; kind: MaintKind | null; dueDate: string;
+  /** przypomnienie części (Vehicle.partIntervals) — "Wymienione" dodaje wpis z tą częścią, nie odnawia wpisu */
+  part?: string;
 }
 export type ReplaceRow =
   | { key: string; kind: 'home'; item: ReplaceItem; due: ReplaceDue }
   | { key: string; kind: 'car'; car: CarMaint; due: ReplaceDue };
 
-type CarSource = Pick<Vehicle, 'id' | 'name' | 'color' | 'maintenance'> & Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog'>>;
+type CarSource = Pick<Vehicle, 'id' | 'name' | 'color' | 'maintenance'> & Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'ownedSince' | 'ownedKm' | 'partIntervals'>>;
 
 // Najnowszy wpis per pozycja, z terminem z utils/vehicleDeadlines.ts (2026-11-29: jawne "do kiedy"
 // dla OC/przeglądu, olej także po km) — wpis bez żadnego terminu = bez przypomnienia.
@@ -183,6 +185,15 @@ export function carMaintItems(vehicles: CarSource[], now: Date = new Date()): Ca
         entryId: m.id, kind: maintKindOf(m), dueDate: due.dueDate,
       });
     }
+    // części z ustawionym interwałem (2026-11-29)
+    for (const ps of partStatuses(v, now)) {
+      if (!ps.due?.dueDate) continue;
+      out.push({
+        vehicleId: v.id, vehicleName: v.name, vehicleColor: v.color, label: ps.name,
+        every: ps.interval?.months ?? 12, lastDate: ps.last.date.slice(0, 10),
+        entryId: ps.last.id, kind: null, dueDate: ps.due.dueDate, part: ps.name,
+      });
+    }
   }
   return out;
 }
@@ -190,7 +201,7 @@ export function carMaintItems(vehicles: CarSource[], now: Date = new Date()): Ca
 export function allReplaceRows(items: ReplaceItem[], vehicles: CarSource[], now: Date = new Date()): ReplaceRow[] {
   const rows: ReplaceRow[] = items.map((item) => ({ key: item.id, kind: 'home' as const, item, due: replaceDue(item, now) }));
   for (const car of carMaintItems(vehicles, now)) {
-    rows.push({ key: `car:${car.vehicleId}:${car.label}`, kind: 'car', car, due: replaceDue({ lastDate: car.lastDate, every: car.every, unit: 'm', dueDate: car.dueDate }, now) });
+    rows.push({ key: `car:${car.vehicleId}:${car.part ? 'part:' : ''}${car.label}`, kind: 'car', car, due: replaceDue({ lastDate: car.lastDate, every: car.every, unit: 'm', dueDate: car.dueDate }, now) });
   }
   return rows.sort((a, b) => a.due.daysLeft - b.due.daysLeft);
 }
@@ -206,7 +217,7 @@ export function carReminderItems(cars: CarMaint[]): ReplaceItem[] {
   return cars.map((c) => {
     const deadline = c.kind === 'oc' || c.kind === 'przeglad';
     return {
-      id: `car_${c.vehicleId}_${(c.kind ?? c.label).replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}`,
+      id: `car_${c.vehicleId}_${c.part ? 'part_' : ''}${(c.kind ?? c.label).replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}`,
       name: `${c.vehicleName}: ${c.label}`, every: c.every, unit: 'm' as const, lastDate: c.lastDate, history: [],
       remindDaysBefore: deadline ? CAR_DEADLINE_REMIND_DAYS : CAR_REMIND_DAYS,
       ...(deadline ? { remindAgainDaysBefore: CAR_DEADLINE_REMIND_AGAIN, deadline: true } : {}),

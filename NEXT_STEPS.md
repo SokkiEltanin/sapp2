@@ -72,6 +72,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
 - [ ] Kto zapłacił (2026-11-29): akumulator → „+ osoba: Poprzedni właściciel”; sprawdzić, że nie liczy się do
   wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
+- [ ] Pojazdy → Części (2026-11-29): ustawić interwały (filtr kabinowy, powietrza, klocki); sprawdzić, że pojawiają
+  się w Wymianach tydzień przed terminem i że „Wymienione” dodaje wpis do książki.
 - [ ] Pojazdy → Edytuj → „Moje od”: ustawić prawdziwą datę zakupu i przebieg przy zakupie.
 - [ ] Pojazdy → „skąd te liczby?”: sprawdzić na telefonie; „w tym miesiącu” pokaże się po 2. odczycie w miesiącu
   (tankowanie albo „Licznik”).

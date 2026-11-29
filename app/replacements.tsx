@@ -131,7 +131,9 @@ export default function ReplacementsScreen() {
               // ten sam okres, olej z przebiegiem z licznika (utils/vehicleDeadlines.ts renewMaintenance).
               const v = useVehiclesStore.getState().vehicles.find((x) => x.id === r.car.vehicleId);
               const prev = v?.maintenance.find((m) => m.id === r.car.entryId);
-              if (v && prev) addMaintenance(v.id, renewMaintenance(prev, today, odometerOf(v)));
+              // część (filtr kabinowy itd.): nowy wpis z tą częścią, nie odnowienie całego wpisu oleju
+              if (v && r.car.part) addMaintenance(v.id, { label: `Wymiana: ${r.car.part}`, date: today, parts: [r.car.part], ...(odometerOf(v) != null ? { odometerKm: odometerOf(v) as number } : {}) });
+              else if (v && prev) addMaintenance(v.id, renewMaintenance(prev, today, odometerOf(v)));
             }
             else replaced(r.item.id, today);
           };

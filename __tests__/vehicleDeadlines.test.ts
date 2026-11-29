@@ -195,3 +195,31 @@ describe('Moje od (data zakupu)', () => {
     expect(book[0].service).toBe(390);
   });
 });
+
+import { partStatuses, partText } from '@/utils/vehicleDeadlines';
+import { carMaintItems, carReminderItems } from '@/utils/replacements';
+
+describe('przypomnienia dla części', () => {
+  const car = {
+    id: 'c', name: 'Octavia', color: '#fff', odometerLog: [],
+    fuelLog: [fl('2026-05-01', 271000), fl('2026-11-25', 278000)],
+    partIntervals: { 'Filtr kabinowy': { months: 12, km: 15000 } },
+    maintenance: [
+      { id: 'o1', label: 'Wymiana oleju', kind: 'olej', date: '2025-12-10', odometerKm: 270000, parts: ['Filtr oleju', 'Filtr kabinowy', 'Filtr powietrza'] },
+      { id: 'o0', label: 'Wymiana oleju', kind: 'olej', date: '2024-12-10', odometerKm: 255000, parts: ['Filtr kabinowy'] },
+    ] as VehicleMaintenance[],
+  };
+  test('ostatnia wymiana każdej części, termin tylko z interwałem; filtr oleju idzie z olejem', () => {
+    const list = partStatuses(car, NOW);
+    expect(list.map((p) => [p.name, p.last.id, p.tone])).toEqual([['Filtr kabinowy', 'o1', 'soon'], ['Filtr powietrza', 'o1', 'none']]);
+    expect(list[0].due?.dueDate).toBe('2026-12-10');
+    expect(partText(list[0])).toBe('za 11 dni');
+    expect(partText(list[1])).toBe('bez przypomnienia');
+  });
+  test('przypomnienie w Wymianach dla części z interwałem', () => {
+    const items = carReminderItems(carMaintItems([car], NOW));
+    const p = items.find((i) => i.id === 'car_c_part_Filtrkabinowy');
+    expect(p?.name).toBe('Octavia: Filtr kabinowy');
+    expect(p?.dueDate).toBe('2026-12-10');
+  });
+});

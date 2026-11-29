@@ -1,0 +1,141 @@
+import { useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Check, Package, RotateCcw, BellOff } from 'lucide-react-native';
+import { colors } from '@/theme/colors';
+import { spacing, radius, themedStyles } from '@/theme';
+import AppBottomSheet from '@/components/design/AppBottomSheet';
+import { useVehiclesStore } from '@/store/vehiclesStore';
+import { logMaintenance } from '@/services/vehicleFuelLog';
+import { PART_INTERVAL_DEFAULTS, OIL_EXTRA_PARTS, type Vehicle } from '@/types/vehicles';
+import { partStatuses, partText, odometerOf } from '@/utils/vehicleDeadlines';
+import { haptic } from '@/utils/haptics';
+import { todayISO } from '@/utils/date';
+import { DatePill, InputPill, Hints, num, fmtDate } from './Pills';
+
+// Przypomnienie dla części (2026-11-29, user: "przypomnienia dla części — filtr kabinowy co rok, klocki co 30 tys.
+// km"). Ustawia `Vehicle.partIntervals[nazwa]` (co ile km / miesięcy — co pierwsze), termin od ostatniej wymiany
+// tej części (utils/vehicleDeadlines.ts partStatuses). "Wymienione dziś" = nowy wpis w książce z tą częścią.
+// Bez `part` = nowa część: nazwa + kiedy ostatnio wymieniona (zapisuje wpis "Wymiana: …" w książce).
+
+export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: Vehicle | null; part: string | null; open: boolean; onClose: () => void }) {
+  const s = makeS();
+  const vehicles = useVehiclesStore((st) => st.vehicles);
+  const v = vehicle ? vehicles.find((x) => x.id === vehicle.id) ?? vehicle : null;
+  const isNew = !part;
+  const status = useMemo(() => (v && part ? partStatuses(v).find((p) => p.name === part) ?? null : null), [v, part]);
+  const [name, setName] = useState('');
+  const [kmText, setKmText] = useState('');
+  const [moText, setMoText] = useState('');
+  const [date, setDate] = useState(todayISO());
+  const [odo, setOdo] = useState('');
+
+  useEffect(() => {
+    if (!open || !v) return;
+    const iv = part ? v.partIntervals?.[part] : undefined;
+    setName(part ?? '');
+    setKmText(iv?.km ? String(iv.km) : ''); setMoText(iv?.months ? String(iv.months) : '');
+    setDate(todayISO());
+    const o = odometerOf(v); setOdo(o != null ? String(o) : '');
+  }, [open, part, v?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const nm = (part ?? name).trim();
+  const def = PART_INTERVAL_DEFAULTS[nm];
+  const kmV = Math.round(num(kmText)), moV = Math.round(num(moText));
+  const valid = !!nm && (kmV > 0 || moV > 0 || !isNew);
+
+  const setIntervals = (next: { months?: number; km?: number } | null) => {
+    if (!v || !nm) return;
+    const all = { ...(v.partIntervals ?? {}) };
+    if (next && ((next.months ?? 0) > 0 || (next.km ?? 0) > 0)) all[nm] = next; else delete all[nm];
+    useVehiclesStore.getState().updateVehicle(v.id, { partIntervals: all });
+  };
+  const logReplaced = (when: string, km?: number) => {
+    if (!v) return;
+    logMaintenance(v.id, { label: `Wymiana: ${nm}`, date: when, parts: [nm], ...(km && km > 0 ? { odometerKm: km } : {}) });
+  };
+
+  const save = () => {
+    if (!v || !valid) return;
+    haptic.success();
+    setIntervals({ ...(moV > 0 ? { months: moV } : {}), ...(kmV > 0 ? { km: kmV } : {}) });
+    if (isNew) logReplaced(date, Math.round(num(odo)));
+    onClose();
+  };
+  const replacedToday = () => {
+    haptic.success();
+    const o = v ? odometerOf(v) : null;
+    logReplaced(todayISO(), o ?? undefined);
+    onClose();
+  };
+  const noReminder = () => { haptic.tap(); setIntervals(null); onClose(); };
+
+  const footer = (
+    <TouchableOpacity style={[s.saveBtn, !valid && { opacity: 0.4 }]} onPress={save} disabled={!valid} activeOpacity={0.8}>
+      <Check size={16} color={colors.bg.primary} />
+      <Text style={s.saveLabel}>{isNew ? 'Zapisz część' : 'Zapisz przypomnienie'}</Text>
+    </TouchableOpacity>
+  );
+
+  return (
+    <AppBottomSheet visible={open && !!v} onClose={onClose} footer={footer}>
+      <View style={s.head}>
+        <Package size={16} color={colors.text.secondary} />
+        <Text style={s.title} numberOfLines={1}>{isNew ? 'Nowa część' : part} · {v?.name}</Text>
+      </View>
+
+      {isNew ? (
+        <>
+          <View style={s.row}><InputPill pre="część" value={name} onChange={setName} placeholder="np. filtr kabinowy" flex label="Nazwa części" /></View>
+          <Hints options={OIL_EXTRA_PARTS.filter((p) => p !== 'Filtr oleju').concat(['Klocki hamulcowe', 'Wycieraczki']).map((p) => ({ v: p, l: p }))} value={name || null} onPick={setName} />
+          <Text style={s.sect}>Ostatnio wymieniona</Text>
+          <View style={s.row}>
+            <DatePill label="Kiedy" value={date} onChange={setDate} />
+            <InputPill pre="przy" suf="km" value={odo} onChange={setOdo} numeric flex label="Przebieg przy wymianie" />
+          </View>
+        </>
+      ) : status ? (
+        <Text style={s.info}>Ostatnio: {fmtDate(status.last.date.slice(0, 10))}{status.last.odometerKm ? ` przy ${status.last.odometerKm.toLocaleString('pl-PL')} km` : ''} ({status.last.label}). {status.interval ? `Teraz: ${partText(status)}.` : ''}</Text>
+      ) : null}
+
+      <Text style={s.sect}>Przypomnij</Text>
+      <View style={s.row}>
+        <InputPill pre="co" suf="km" value={kmText} onChange={setKmText} numeric flex placeholder="—" label="Co ile km" />
+        <InputPill pre="lub co" suf="mies." value={moText} onChange={setMoText} numeric flex placeholder="—" label="Co ile miesięcy" />
+      </View>
+      {def && (
+        <Hints options={[{ v: 'def', l: `typowo: ${[def.km ? `${def.km / 1000} tys. km` : null, def.months ? `${def.months} mies.` : null].filter(Boolean).join(' / ')}` }]} value={null}
+          onPick={() => { setKmText(def.km ? String(def.km) : ''); setMoText(def.months ? String(def.months) : ''); }} />
+      )}
+      <Text style={s.note}>Co pierwsze — km albo miesiące. Przypomnę tydzień przed (lista Wymiany).</Text>
+
+      {!isNew && (
+        <View style={s.acts}>
+          <TouchableOpacity style={s.act} onPress={replacedToday} accessibilityLabel="Wymienione dziś">
+            <RotateCcw size={13} color={colors.text.primary} />
+            <Text style={s.actTxt}>Wymienione dziś</Text>
+          </TouchableOpacity>
+          {status?.interval && (
+            <TouchableOpacity style={s.act} onPress={noReminder} accessibilityLabel="Bez przypomnienia">
+              <BellOff size={13} color={colors.text.secondary} />
+              <Text style={[s.actTxt, { color: colors.text.secondary }]}>Bez przypomnienia</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+    </AppBottomSheet>
+  );
+}
+
+const makeS = themedStyles((c) => StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  title: { flex: 1, fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
+  row: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
+  sect: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
+  info: { fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_600SemiBold', color: c.text.primary, marginTop: spacing[2] },
+  note: { fontSize: 10.5, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
+  acts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
+  act: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
+  actTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
+  saveLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
+}));

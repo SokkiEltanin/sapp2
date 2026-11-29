@@ -267,3 +267,44 @@ export function dedupeMaintenance(list: VehicleMaintenance[]): VehicleMaintenanc
   return out;
 }
 
+// ── Części (2026-11-29, user: "przypomnienia dla części — filtr kabinowy co rok, klocki co 30 tys. km") ───────
+// Każda część wymieniona przy okazji (VehicleMaintenance.parts; poza filtrem oleju, który idzie z olejem) ma
+// własny termin od OSTATNIEJ wymiany tej części: `Vehicle.partIntervals[nazwa]` (miesiące / km — co pierwsze).
+// Karta "Części" w Pojazdach + przypomnienia przez Wymiany (utils/replacements.ts carMaintItems).
+export interface PartStatus {
+  name: string;
+  last: VehicleMaintenance;          // wpis z ostatnią wymianą
+  interval: { months?: number; km?: number } | null;
+  due: DueInfo | null;
+  tone: DeadlineTone;
+}
+const PART_SKIP = new Set(['Filtr oleju']);
+
+export function partStatuses(v: Pick<Vehicle, 'maintenance'> & OdoSource & Partial<Pick<Vehicle, 'partIntervals'>>, now: Date = new Date()): PartStatus[] {
+  const last = new Map<string, VehicleMaintenance>();
+  for (const m of v.maintenance ?? []) {
+    for (const p of m.parts ?? []) {
+      if (PART_SKIP.has(p)) continue;
+      const cur = last.get(p);
+      if (!cur || m.date.slice(0, 10) > cur.date.slice(0, 10)) last.set(p, m);
+    }
+  }
+  const ctx = { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) };
+  const out: PartStatus[] = [];
+  for (const [name, m] of last) {
+    const iv = v.partIntervals?.[name] ?? null;
+    const has = !!iv && ((iv.months ?? 0) > 0 || (iv.km ?? 0) > 0);
+    const due = has ? maintenanceDue({ date: m.date, intervalMonths: iv?.months, intervalKm: iv?.km, odometerKm: m.odometerKm }, ctx, now) : null;
+    out.push({ name, last: m, interval: has ? iv : null, due, tone: toneOf(due) });
+  }
+  const rank = (p: PartStatus) => (p.tone === 'late' ? 0 : p.tone === 'soon' ? 1 : p.tone === 'ok' ? 2 : 3);
+  return out.sort((a, b) => rank(a) - rank(b) || (a.due?.daysLeft ?? 1e9) - (b.due?.daysLeft ?? 1e9) || a.name.localeCompare(b.name));
+}
+
+/** Tekst stanu części: "za 3 mies." / "za 1 200 km" / "bez przypomnienia". */
+export function partText(p: PartStatus): string {
+  if (!p.due || p.due.dueDate == null) return 'bez przypomnienia';
+  if (p.due.kmLeft != null && (p.due.byKm || p.due.kmLeft <= OIL_SOON_KM)) return p.due.kmLeft <= 0 ? `${fmtKm(-p.due.kmLeft)} km po limicie` : `za ${fmtKm(p.due.kmLeft)} km`;
+  return daysText(p.due.daysLeft ?? 0);
+}
+

@@ -85,6 +85,18 @@ export interface VehicleMaintenance {
 
 /** Rzeczy zwykle wymieniane razem z olejem (do zaznaczenia przy wymianie). */
 export const OIL_EXTRA_PARTS = ['Filtr oleju', 'Filtr powietrza', 'Filtr kabinowy', 'Filtr paliwa', 'Filtry LPG', 'Świece'];
+/** Typowe interwały części (podpowiedź przy ustawianiu przypomnienia; do zmiany). */
+export const PART_INTERVAL_DEFAULTS: Record<string, { months?: number; km?: number }> = {
+  'Filtr kabinowy': { months: 12, km: 15000 },
+  'Filtr powietrza': { months: 24, km: 30000 },
+  'Filtr paliwa': { months: 24, km: 30000 },
+  'Filtry LPG': { months: 12, km: 15000 },
+  'Świece': { months: 36, km: 60000 },
+  'Klocki hamulcowe': { months: 24, km: 30000 },
+  'Tarcze hamulcowe': { months: 48, km: 60000 },
+  'Pasek klinowy': { months: 48, km: 60000 },
+  'Wycieraczki': { months: 12 },
+};
 
 // Bogaty rekord tankowania — przebieg+typ+litry+kwota RAZEM (patrz komentarz na
 // górze pliku — to jest ULEPSZENIE względem sapp's osobnego OdometerReading).
@@ -126,6 +138,9 @@ export interface Vehicle {
   // w książce serwisowej jako "przed zakupem" (poza sumami). `ownedKm` = przebieg przy zakupie (odczyt licznika).
   ownedSince?: string;
   ownedKm?: number;
+  // Przypomnienia dla części (2026-11-29, user: "przypomnienia dla części, np. filtr kabinowy co rok"):
+  // nazwa części (jak w `VehicleMaintenance.parts`) → co ile miesięcy / km. Termin od ostatniej wymiany tej części.
+  partIntervals?: Record<string, { months?: number; km?: number }>;
   isMainCar?: boolean;          // ten samochód łapie generyczne "wygląda na paliwo" wydatki
   fuelTypes?: FuelType[];       // co pije (kreator) — puste/undefined dla roweru
   maintenance: VehicleMaintenance[];

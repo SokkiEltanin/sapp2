@@ -1514,6 +1514,13 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   jest odczytem licznika (`odometerReadings` source 'buy'); `ownReadings` = odczyty od zakupu → `vehicleStats`
   (km/mies., km w miesiącu), `kmPerMonthOf` (termin oleju z km), `costPerKm`. Książka: wpisy sprzed zakupu
   `beforeOwned` („przed zakupem · poprzedni właściciel”, poza sumami roku). Okno „Skąd te liczby” o tym mówi.
+- **Części** (2026-11-29, user: „filtr kabinowy co rok, klocki co 30 tys. km”): `Vehicle.partIntervals[nazwa]`
+  = `{ months?, km? }` (co pierwsze). `partStatuses(v)` (`utils/vehicleDeadlines.ts`) zbiera części z `parts` wpisów
+  (bez „Filtr oleju” — ten idzie z olejem), ostatnią wymianę i termin; `partText` = opis. Karta „Części” w Pojazdach
+  (pod Terminami) → `components/vehicles/PartSheet.tsx` (interwał z „typowo” z `PART_INTERVAL_DEFAULTS`, „Wymienione
+  dziś” = wpis „Wymiana: X” w książce, „Bez przypomnienia”, „+ Część” = nowa część z datą ostatniej wymiany).
+  Przypomnienia: `carMaintItems` dodaje pozycje `part` (id `car_<vid>_part_<slug>`) → lista Wymiany + powiadomienia;
+  „Wymienione” w Wymianach dodaje wpis z tą częścią.
 - **Kto zapłacił** (2026-11-29, user: „akumulator płacił wcześniejszy właściciel — dodać osobę albo podarowane, i móc
   usuwać”): `Expense.payer` = 'me' | 'partner' | 'gift' | id osoby (`store/peopleStore.ts`, sync w dokumencie `prefs`).
   `utils/payer.ts` (`BUILTIN_PAYERS`, `payerLabel`, `isOthersMoney`). Wybór: `components/finances/PayerPicker.tsx`

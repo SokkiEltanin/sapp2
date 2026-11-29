@@ -23,7 +23,8 @@ import { DatePill, InputPill } from '@/components/vehicles/Pills';
 import { serviceBook } from '@/utils/serviceBook';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel, isOthersMoney } from '@/utils/payer';
-import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, type VehicleDeadline, type DeadlineTone } from '@/utils/vehicleDeadlines';
+import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, partStatuses, partText, type VehicleDeadline, type DeadlineTone } from '@/utils/vehicleDeadlines';
+import PartSheet from '@/components/vehicles/PartSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { deleteFuelLogEntry } from '@/services/vehicleFuelLog';
@@ -97,7 +98,8 @@ export default function VehiclesScreen() {
   const [workEdit, setWorkEdit] = useState<VehicleMaintenance | null>(null);
   const [bookFuel, setBookFuel] = useState(false);                // książka: pokaż też tankowania
   const [bookAll, setBookAll] = useState(false);
-  const [infoOpen, setInfoOpen] = useState(false);                // "Skąd te liczby" (stuknięcie liczby w karcie)
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [partFor, setPartFor] = useState<{ name: string | null } | null>(null); // okno części (null name = nowa)                // "Skąd te liczby" (stuknięcie liczby w karcie)
   const [attachOpen, setAttachOpen] = useState(false);
   const [allExp, setAllExp] = useState(false);
   const [expSheet, setExpSheet] = useState<Expense | null>(null);   // stuknięta płatność pojazdu
@@ -140,6 +142,7 @@ export default function VehiclesScreen() {
   // Terminy: przegląd, OC, olej (pojazdy z silnikiem).
   const deadlines = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? vehicleDeadlines(viewing) : []), [viewing]);
   const isCar = viewing?.kind === 'car';
+  const parts = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? partStatuses(viewing) : []), [viewing]);
   // Rogi auta: przebieg, spalanie, ten miesiąc, koszt 100 km; reszta liczb w linijce pod autem.
   const corners = useMemo(() => {
     if (!isCar || !stats || !summary) return null;
@@ -281,6 +284,33 @@ export default function VehiclesScreen() {
               <View style={s.dlRow}>
                 {deadlines.map((d) => <DeadlineCell key={d.kind} d={d} onPress={() => { haptic.tap(); setDeadlineFor({ kind: d.kind }); }} />)}
               </View>
+            </View>
+          )}
+
+          {/* Części (2026-11-29): przypomnienia dla części wymienianych przy okazji (filtr kabinowy, świece…). */}
+          {vehicleHasFuel(viewing.kind) && (
+            <View style={s.card}>
+              <View style={s.expHead}>
+                <Text style={s.label}>Części</Text>
+                <TouchableOpacity style={s.attachBtn} onPress={() => { haptic.tap(); setPartFor({ name: null }); }} accessibilityLabel="Dodaj część">
+                  <Plus size={13} color={colors.text.primary} />
+                  <Text style={s.attachLabel}>Część</Text>
+                </TouchableOpacity>
+              </View>
+              {parts.length === 0 ? (
+                <Text style={[s.logSub, { marginTop: spacing[2] }]}>Części wymienione przy oleju albo pracy (filtry, świece, klocki) pojawią się tu — ustawisz, co ile przypominać.</Text>
+              ) : parts.map((p) => (
+                <TouchableOpacity key={p.name} style={s.logRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setPartFor({ name: p.name }); }} accessibilityLabel={`Część: ${p.name}`}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.logMain}>{p.name}</Text>
+                    <Text style={s.logSub} numberOfLines={1}>
+                      ostatnio {ddmm(p.last.date)}.{p.last.date.slice(2, 4)}
+                      {p.interval ? ` · co ${[p.interval.km ? `${pl(p.interval.km)} km` : null, p.interval.months ? `${p.interval.months} mies.` : null].filter(Boolean).join(' / ')}` : ''}
+                    </Text>
+                  </View>
+                  <Text style={[s.partDue, { color: p.interval ? toneColor(p.tone) : colors.text.muted }]}>{p.interval ? partText(p) : 'ustaw'}</Text>
+                </TouchableOpacity>
+              ))}
             </View>
           )}
 
@@ -477,6 +507,7 @@ export default function VehiclesScreen() {
         <AddExpenseModal visible={!!editExp} onClose={() => setEditExp(null)} editingExpense={editExp} />
       </LazyMount>
       <FuelSheet vehicle={fuelFor?.vehicle ?? null} prefill={fuelFor?.prefill} onClose={() => setFuelFor(null)} />
+      <PartSheet vehicle={viewing} part={partFor?.name ?? null} open={!!partFor} onClose={() => setPartFor(null)} />
       <VehicleInfoSheet vehicle={viewing} stats={stats} summary={summary} open={infoOpen} onClose={() => setInfoOpen(false)} />
       <DeadlineSheet vehicle={deadlineFor ? viewing : null} kind={deadlineFor?.kind ?? null} editEntry={deadlineFor?.entry ?? null} onClose={() => setDeadlineFor(null)} />
 
@@ -672,6 +703,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   ownRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   ownAdd: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default },
   ownAddTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  partDue: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', marginLeft: spacing[2] },
   bookActs: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   bookChip: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border.default },
   bookChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
