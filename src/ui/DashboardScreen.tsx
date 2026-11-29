@@ -250,28 +250,34 @@ export function DashboardScreen(d: DashData) {
     note: <>
           <Row flex={1}>
             <Tile span={3} onPress={() => { if (!carRecentlyDragged()) d.onOpen('car'); }} style={{ overflow: 'hidden' }} accessibilityLabel={d.car ? `Auto ${d.car.name}` : 'Auto — dodaj w Pojazdach'}>
-              <Cap l={d.car?.name ?? 'Auto'} r={d.car?.kmMonth ? `+${fmtInt(d.car.kmMonth)} km w tym mies.` : undefined} />
-              {/* model 3D jako 24 gotowe widoki, przeciągnij palcem, by obrócić (components/vehicles/CarSpin.tsx) */}
-              <View style={{ flex: 1, marginHorizontal: -8 }}>
+              {/* Grafitowa Octavia w pixel-arcie (components/vehicles/CarSpin.tsx: przeciągnij = obrót, stuknij =
+                  Pojazdy), dane w rogach (2026-11-29, user: "informacje w każdym rogu"): lewy górny przebieg,
+                  prawy górny spalanie średnio, lewy dolny km w tym miesiącu, prawy dolny spalanie w tym miesiącu. */}
+              <View style={st.carStage}>
                 <CarSpin onTap={() => d.onOpen('car')} />
               </View>
+              <Text style={st.carName} numberOfLines={1}>{d.car?.name ?? 'Auto'}</Text>
               {d.car ? (
-                <View style={st.carStats}>
-                  <View style={{ flex: 1.3 }}>
+                <>
+                  <View style={[st.carCorner, st.carTL]} pointerEvents="none">
                     <Text style={st.carBig} numberOfLines={1}>{d.car.odometer != null ? fmtInt(d.car.odometer) : '—'}<Text style={st.carUnit}> km</Text></Text>
                     <Text style={T.unit} numberOfLines={1}>przebieg</Text>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={st.carBig} numberOfLines={1}>{fmtL(d.car.cons)}<Text style={st.carUnit}> l</Text></Text>
-                    <Text style={T.unit} numberOfLines={1}>średnio</Text>
+                  <View style={[st.carCorner, st.carTR]} pointerEvents="none">
+                    <Text style={[st.carBig, st.carRight]} numberOfLines={1}>{fmtL(d.car.cons)}<Text style={st.carUnit}> l/100</Text></Text>
+                    <Text style={[T.unit, st.carRight]} numberOfLines={1}>średnio</Text>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={st.carBig} numberOfLines={1}>{fmtL(d.car.consMonth)}<Text style={st.carUnit}> l</Text></Text>
-                    <Text style={T.unit} numberOfLines={1}>ten miesiąc</Text>
+                  <View style={[st.carCorner, st.carBL]} pointerEvents="none">
+                    <Text style={st.carBig} numberOfLines={1}>{d.car.kmMonth != null ? `+${fmtInt(d.car.kmMonth)}` : '—'}<Text style={st.carUnit}> km</Text></Text>
+                    <Text style={T.unit} numberOfLines={1}>w tym miesiącu</Text>
                   </View>
-                </View>
+                  <View style={[st.carCorner, st.carBR]} pointerEvents="none">
+                    <Text style={[st.carBig, st.carRight]} numberOfLines={1}>{fmtL(d.car.consMonth)}<Text style={st.carUnit}> l/100</Text></Text>
+                    <Text style={[T.unit, st.carRight]} numberOfLines={1}>ten miesiąc</Text>
+                  </View>
+                </>
               ) : (
-                <Text style={[T.small, { textAlign: 'center' }]}>Dodaj auto w Pojazdach — tu będzie przebieg i spalanie</Text>
+                <Text style={[T.small, st.carEmpty]} pointerEvents="none">Dodaj auto w Pojazdach — tu będzie przebieg i spalanie</Text>
               )}
             </Tile>
             <Tile onPress={() => d.onOpen('countdown')} style={{ paddingHorizontal: 10 }}>
@@ -488,8 +494,16 @@ const st = StyleSheet.create({
   nextNum: { color: '#000', paddingRight: 34 },
   nextWhen: { color: 'rgba(0,0,0,.55)' },
   nextTitle: { fontFamily: F.xb, fontSize: 12.5, lineHeight: 15, letterSpacing: 0.2, color: '#000' },
-  carStats: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  carBig: { fontFamily: 'Inter_800ExtraBold', fontSize: 17, lineHeight: 20, letterSpacing: -0.4, color: C.hi, fontVariant: ['tabular-nums'], includeFontPadding: false },
+  carStage: { position: 'absolute', left: 0, right: 0, top: 40, bottom: 42 },
+  carName: { position: 'absolute', top: 12, left: 0, right: 0, textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.4, color: C.mut },
+  carCorner: { position: 'absolute' },
+  carTL: { top: 12, left: 14 },
+  carTR: { top: 12, right: 14, alignItems: 'flex-end' },
+  carBL: { bottom: 12, left: 14 },
+  carBR: { bottom: 12, right: 14, alignItems: 'flex-end' },
+  carRight: { textAlign: 'right' },
+  carEmpty: { position: 'absolute', left: 14, right: 14, bottom: 12, textAlign: 'center' },
+  carBig: { fontFamily: 'Inter_800ExtraBold', fontSize: 15, lineHeight: 18, letterSpacing: -0.3, color: C.hi, fontVariant: ['tabular-nums'], includeFontPadding: false },
   carUnit: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0, color: C.mut },
   scEmpty: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
   scMain: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, marginTop: 6 },

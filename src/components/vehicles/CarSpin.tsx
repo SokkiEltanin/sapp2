@@ -4,10 +4,11 @@ import { useActive } from '@/components/design/pixelAnim';
 
 // Auto na Dashboardzie (2026-11-29, user: "zamiast kafelka notatek prosty model 3D mojego auta —
 // Skoda Octavia II — lekki i dobrze wyglądający"). Bez silnika 3D w appce: 24 widoki co 15°
-// wyrenderowane z modelu .glb do JEDNEGO obrazka (assets/car/octavia-sheet.webp, ~230 KB; jak
+// wyrenderowane z modelu .glb w pixel-arcie, grafitowe ("uproszczona wersja, grafit") do JEDNEGO
+// obrazka (assets/car/octavia-pix.png, ~160 KB; jak
 // odtworzyć: scripts/car-render/README.md). Przeciągnięcie palcem w poziomie obraca auto; przy
 // pierwszym pokazaniu w sesji jeden spokojny obrót (bez obrotu, gdy "Animacje kafli" wyłączone).
-const SHEET = require('../../../assets/car/octavia-sheet.webp');
+const SHEET = require('../../../assets/car/octavia-pix.png');
 const N = 24, COLS = 6, ROWS = 4;
 const FRAME_RATIO = 2;   // klatka 480×240
 export const CAR_HERO_FRAME = 3; // 45°: przód z lewej, jak na zdjęciu katalogowym

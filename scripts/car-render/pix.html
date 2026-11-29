@@ -1,0 +1,92 @@
+<!doctype html><html><head><style>html,body{margin:0;background:transparent}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
+<body><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w') || 96), H = +(P.get('h') || 48), SCALE = +(P.get('s') || 5);
+const PAINT = new THREE.Color(P.get('paint') || '#4a4f55');
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const key = new THREE.DirectionalLight(0xfff4e8, 3.2); key.position.set(2.5, 7, 3.5); scene.add(key);
+const fill = new THREE.DirectionalLight(0xb8c8ff, 0.7); fill.position.set(-4, 2, -3); scene.add(fill);
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+// cieniowanie w 4 stopniach (pixel-art)
+const grad = new THREE.DataTexture(new Uint8Array([55, 55, 55, 255, 115, 115, 115, 255, 185, 185, 185, 255, 255, 255, 255, 255]), 4, 1, THREE.RGBAFormat);
+grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+const cam = new THREE.PerspectiveCamera(+(P.get('fov') || 28), W / H, 0.1, 100);
+const pivot = new THREE.Group(); scene.add(pivot);
+new GLTFLoader().load('/model.glb', (g) => {
+  const m = g.scene;
+  m.traverse((o) => {
+    if (!o.isMesh) return;
+    const src = o.material; const name = src.name || '';
+    if (name.includes('Glass')) {
+      o.material = new THREE.MeshToonMaterial({ color: 0x1b222b, gradientMap: grad });
+    } else if (name.includes('police')) { // koła: tekstura (opona + kołpak), w stopniach
+      const wm = new THREE.MeshToonMaterial({ map: src.map, gradientMap: grad });
+      wm.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+          vec4 texel = texture2D( map, vMapUv );
+          float l = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+          // opona ciemna, felga/kołpak srebrny z dwoma odcieniami
+          vec3 c = l < 0.18 ? vec3(0.03, 0.03, 0.035) : (l < 0.45 ? vec3(0.32, 0.33, 0.35) : vec3(0.62, 0.64, 0.67));
+          diffuseColor *= vec4(c, texel.a);`);
+      };
+      o.material = wm;
+    } else { // karoseria: lakier zamiast kremowego, światła/grill z tekstury zostają
+      const mat = new THREE.MeshToonMaterial({ map: src.map, gradientMap: grad });
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.paint = { value: PAINT };
+        sh.fragmentShader = 'uniform vec3 paint;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+          vec4 texel = texture2D( map, vMapUv );
+          vec3 c = texel.rgb;
+          float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+          float sat = mx > 0.0 ? (mx - mn) / mx : 0.0;
+          float lum = dot(c, vec3(0.299, 0.587, 0.114));
+          // kremowy lakier z tekstury (żółtawy: b < r, umiarkowane nasycenie w przestrzeni liniowej) → grafit;
+          // szary chrom/plastik, światła i tablica zostają
+          bool cream = c.b < c.r * 0.9 && sat > 0.1 && sat < 0.6;
+          if (cream && lum > 0.12) c = paint * (0.85 + 0.25 * smoothstep(0.12, 0.6, lum));
+          else if (cream) c = paint * 0.5;
+          diffuseColor *= vec4(c, texel.a);`);
+      };
+      o.material = mat;
+    }
+  });
+  const box = new THREE.Box3().setFromObject(m); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+  m.position.sub(c); m.position.y += size.y / 2; pivot.add(m);
+  const L = Math.max(size.x, size.z);
+  const out = document.createElement('canvas'); out.width = W * SCALE; out.height = H * SCALE;
+  window.frame = (deg) => {
+    pivot.rotation.y = deg * Math.PI / 180;
+    const d = L * +(P.get('dist') || 1.45), el = +(P.get('el') || 16) * Math.PI / 180;
+    cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * 0.42, 0);
+    renderer.render(scene, cam);
+    // odczyt małej klatki → twarda alfa + ciemny kontur + cień-elipsa pikselowa → powiększenie bez wygładzania
+    const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
+    const tc = tmp.getContext('2d'); tc.drawImage(renderer.domElement, 0, 0);
+    const id = tc.getImageData(0, 0, W, H), px = id.data;
+    const solid = (x, y) => x >= 0 && y >= 0 && x < W && y < H && px[(y * W + x) * 4 + 3] > 110;
+    const res = tc.createImageData(W, H), r = res.data;
+    // cień pod autem: elipsa przy dole sylwetki
+    let minX = W, maxX = 0, maxY = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (solid(x, y)) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+    const cx = (minX + maxX) / 2, rx = (maxX - minX) / 2 + 2, cy = maxY, ry = 2.2;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (solid(x, y)) { r[i] = px[i]; r[i + 1] = px[i + 1]; r[i + 2] = px[i + 2]; r[i + 3] = 255; continue; }
+      const edge = solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1);
+      if (edge) { r[i] = 12; r[i + 1] = 13; r[i + 2] = 15; r[i + 3] = 255; continue; }
+      const e = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+      if (e <= 1) { r[i] = 0; r[i + 1] = 0; r[i + 2] = 0; r[i + 3] = e < 0.45 ? 120 : 70; }
+    }
+    tc.putImageData(res, 0, 0);
+    const oc = out.getContext('2d'); oc.imageSmoothingEnabled = false; oc.clearRect(0, 0, out.width, out.height);
+    oc.drawImage(tmp, 0, 0, out.width, out.height);
+    return out.toDataURL('image/png');
+  };
+  window.ready = true;
+});
+</script></body></html>
