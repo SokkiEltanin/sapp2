@@ -109,7 +109,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
   const [kmText, setKmText] = useState(String(OIL_DEFAULT_KM));     // co ile km (wpisane albo z podpowiedzi)
   const [monthsText, setMonthsText] = useState(String(OIL_DEFAULT_MONTHS));
   const [focus, setFocus] = useState<'km' | 'mo' | null>(null);    // która kapsułka pokazuje podpowiedzi
-  const [dueTouched, setDueTouched] = useState(false);             // "do" ustawione ręcznie — zmiana "od" go nie rusza
+  const [dueTouched, setDueTouched] = useState(false);             // "do" zmienione ręcznie W TYM oknie — zmiana "od" go nie rusza
   const [oil, setOil] = useState('');
   const [filter, setFilter] = useState('');
   const [parts, setParts] = useState<string[]>([]);
@@ -133,7 +133,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
     setOdo(base.odometerKm != null ? String(base.odometerKm) : odometer != null ? String(odometer) : '');
     setKmText(String(base.intervalKm ?? OIL_DEFAULT_KM));
     setMonthsText(String(base.intervalMonths ?? OIL_DEFAULT_MONTHS));
-    setFocus(null); setDueTouched(!!target);
+    setFocus(null); setDueTouched(false);
     setOil(base.oil ?? ''); setFilter(base.filter ?? '');
     setParts(base.parts ?? (kind === 'olej' ? ['Filtr oleju'] : [])); setNewPart('');
     setCost(target?.cost ? String(target.cost).replace('.', ',') : '');
@@ -159,7 +159,15 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
   const everyKm = Math.round(num(kmText)), everyMonths = Math.round(num(monthsText));
   const valid = kind !== 'olej' ? due > date : everyKm > 0 && everyMonths > 0;
   /** zmiana "od"/"zrobiony": "do" idzie za nią tylko, póki nie było ustawione ręcznie */
-  const setStart = (d: string) => { setDate(d); if (!dueTouched) setDue(kind === 'oc' ? plusMonths(d, 12, true) : plusMonths(d, 12)); };
+  // Zmiana "od"/"zrobiony" przesuwa "do" o ten sam okres co dotąd (2026-11-29, user: "poprawka z 2025 na 2026
+  // przeglądu się nie zaczytuje" — w poprawce "do" zostawało stare, więc przegląd dalej był po terminie).
+  // Nie rusza "do", jeśli w tym oknie ustawiono je ręcznie.
+  const setStart = (d: string) => {
+    setDate(d);
+    if (dueTouched) return;
+    const span = Math.max(1, Math.round((parse(due).getTime() - parse(date).getTime()) / (86400000 * 30.44))) || 12;
+    setDue(kind === 'oc' ? plusMonths(d, span, true) : plusMonths(d, span));
+  };
   const setEnd = (d: string) => { setDue(d); setDueTouched(true); };
   const partOpts = useMemo(() => {
     if (!v) return [];

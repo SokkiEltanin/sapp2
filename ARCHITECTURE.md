@@ -1477,8 +1477,9 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   `InputPill` („co [15000] km” — wpisujesz), `Hints` (10/15/20/30 tys. tylko pod aktywną kapsułką). Tryb przy otwarciu:
   ZAWSZE „Popraw obecny” (to, co zapisane), gdy wpis istnieje — także po terminie; wtedy linijka „Termin minął… stuknij
   »Nowa …«” (user: przeterminowany olej otwierał się jako pusta „Nowa wymiana” z dzisiejszą datą i przypadkiem
-  zapisywał drugi wpis). „Usuń ten wpis” w trybie poprawki (z „Cofnij”). Zmiana „od” przesuwa „do” tylko, dopóki
-  „do” nie było ustawione ręcznie.
+  zapisywał drugi wpis). „Usuń ten wpis” w trybie poprawki (z „Cofnij”). Zmiana „od”/„zrobiony” przesuwa „do” o ten
+  sam okres co dotąd (też w poprawce — wcześniej „do” zostawało stare i poprawiony przegląd dalej był po terminie),
+  chyba że „do” zmieniono ręcznie w tym oknie.
 - Kalendarz (`components/design/PickerHost.tsx`, cała appka): zawsze 6 rzędów (karta nie skacze), strzałki 44 px,
   stuknięcie „miesiąc rok” = widok roku (‹ 2025 ›) i 12 miesięcy; rok w nagłówku, gdy inny niż bieżący.
 - Każdy wydatek z tankowania/serwisu dostaje tag pojazdu i `vehicleId` (drugie auto nie wpada głównemu przez
