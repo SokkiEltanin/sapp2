@@ -150,3 +150,21 @@ describe('przebieg z wpisów serwisu (np. licznik przy przeglądzie)', () => {
     expect(Math.round((vehicleStats(v, [], undefined, NOW).kmPerMonth ?? 0) / 10)).toBe(100); // 12 000 km / 365 dni ≈ 1000/mies.
   });
 });
+
+import { kmThisMonthInfo } from '@/utils/vehicleMatch';
+
+describe('km w tym miesiącu', () => {
+  const r = (date: string, km: number) => ({ date, km });
+  const now = new Date(2026, 10, 29, 12);
+  test('stary odczyt bazowy (przegląd sprzed pół roku) nie zalicza całej przerwy do tego miesiąca', () => {
+    const info = kmThisMonthInfo([r('2026-05-20', 275179), r('2026-11-23', 278036)], now);
+    expect(info.km).toBeNull();
+    expect(info.note).toContain('sprzed');
+  });
+  test('świeży odczyt przed miesiącem — różnica', () => {
+    expect(kmThisMonthInfo([r('2026-10-28', 277000), r('2026-11-23', 278036)], now).km).toBe(1036);
+  });
+  test('tylko odczyty z tego miesiąca, gdy bazowy za stary', () => {
+    expect(kmThisMonthInfo([r('2026-05-20', 275179), r('2026-11-05', 277900), r('2026-11-23', 278036)], now).km).toBe(136);
+  });
+});

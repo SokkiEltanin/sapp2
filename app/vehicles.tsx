@@ -18,6 +18,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import FuelSheet, { type FuelPrefill } from '@/components/vehicles/FuelSheet';
 import DeadlineSheet from '@/components/vehicles/DeadlineSheet';
 import WorkSheet from '@/components/vehicles/WorkSheet';
+import VehicleInfoSheet from '@/components/vehicles/VehicleInfoSheet';
 import { serviceBook } from '@/utils/serviceBook';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel, isOthersMoney } from '@/utils/payer';
@@ -95,6 +96,7 @@ export default function VehiclesScreen() {
   const [workEdit, setWorkEdit] = useState<VehicleMaintenance | null>(null);
   const [bookFuel, setBookFuel] = useState(false);                // książka: pokaż też tankowania
   const [bookAll, setBookAll] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);                // "Skąd te liczby" (stuknięcie liczby w karcie)
   const [attachOpen, setAttachOpen] = useState(false);
   const [allExp, setAllExp] = useState(false);
   const [expSheet, setExpSheet] = useState<Expense | null>(null);   // stuknięta płatność pojazdu
@@ -142,7 +144,7 @@ export default function VehiclesScreen() {
     if (!isCar || !stats || !summary) return null;
     return {
       tl: { v: stats.odometer != null ? pl(stats.odometer) : '—', u: 'km', l: stats.kmThisMonth != null ? `przebieg · +${pl(stats.kmThisMonth)} w mies.` : 'przebieg' },
-      tr: { v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l/100', l: stats.consumption != null ? `spalanie${stats.mainFuel ? ` · ${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]}` : ''}` : 'spalanie · 2 tankowania' },
+      tr: { v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l/100', l: stats.consumption != null ? `spalanie${stats.mainFuel ? ` · ${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]}` : ''}` : 'spalanie · po 2 tankowaniach' },
       bl: { v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł', l: 'na 100 km' },
       br: { v: money(summary.thisMonth), u: 'zł', l: year && year.total > 0 ? `ten mies. · rok ${zl(year.total)}` : 'w tym miesiącu' },
     };
@@ -248,23 +250,24 @@ export default function VehiclesScreen() {
                     const c = corners[k];
                     const right = k === 'tr' || k === 'br';
                     return (
-                      <View key={k} style={[s.corner, pos]} pointerEvents="none">
+                      <TouchableOpacity key={k} style={[s.corner, pos]} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel={`${c.l}: ${c.v} ${c.u} — skąd ta liczba`}>
                         <Text style={[s.cBig, right && s.tRight, c.v === '—' && { color: colors.text.muted }]} numberOfLines={1}>{c.v}<Text style={s.cUnit}> {c.u}</Text></Text>
                         <Text style={[s.cLab, right && s.tRight]} numberOfLines={1}>{c.l}</Text>
-                      </View>
+                      </TouchableOpacity>
                     );
                   })}
                 </View>
-                {!!heroLine && <Text style={s.heroLine} numberOfLines={1}>{heroLine}</Text>}
+                {!!heroLine && <Text style={s.heroLine} numberOfLines={1} onPress={() => { haptic.tap(); setInfoOpen(true); }}>{heroLine}</Text>}
+                <Text style={s.infoLink} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityRole="button">skąd te liczby?</Text>
               </>
             ) : (
             <View style={s.grid}>
               {tiles.map((t) => (
-                <View key={t.k} style={s.gridCell}>
+                <TouchableOpacity key={t.k} style={s.gridCell} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }}>
                   <FitText style={[s.gridNum, t.v === '—' && { color: colors.text.muted }]} numberOfLines={1} minimumFontScale={0.7}>{t.v}</FitText>
                   <Text style={s.gridUnit} numberOfLines={1}>{t.u}</Text>
                   {t.sub ? <Text style={s.gridSub} numberOfLines={1}>{t.sub}</Text> : null}
-                </View>
+                </TouchableOpacity>
               ))}
             </View>
             )}
@@ -472,6 +475,7 @@ export default function VehiclesScreen() {
         <AddExpenseModal visible={!!editExp} onClose={() => setEditExp(null)} editingExpense={editExp} />
       </LazyMount>
       <FuelSheet vehicle={fuelFor?.vehicle ?? null} prefill={fuelFor?.prefill} onClose={() => setFuelFor(null)} />
+      <VehicleInfoSheet vehicle={viewing} stats={stats} summary={summary} open={infoOpen} onClose={() => setInfoOpen(false)} />
       <DeadlineSheet vehicle={deadlineFor ? viewing : null} kind={deadlineFor?.kind ?? null} editEntry={deadlineFor?.entry ?? null} onClose={() => setDeadlineFor(null)} />
 
       <AppBottomSheet visible={odoOpen && !!viewing} onClose={() => setOdoOpen(false)} initialFocusRef={odoRef} scrollable={false}>
@@ -628,6 +632,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cUnit: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
   cLab: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 },
   tRight: { textAlign: 'right' },
+  infoLink: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center', marginTop: spacing[1], textDecorationLine: 'underline' },
   heroLine: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, textAlign: 'center', marginTop: spacing[3] },
   dlRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   dlCell: { flex: 1, padding: spacing[2], paddingTop: 10, borderRadius: radius.md, backgroundColor: c.bg.elevated, borderWidth: 1, borderColor: c.border.default, gap: 3 },

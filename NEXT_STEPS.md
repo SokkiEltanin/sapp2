@@ -72,6 +72,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
 - [ ] Kto zapłacił (2026-11-29): akumulator → „+ osoba: Poprzedni właściciel”; sprawdzić, że nie liczy się do
   wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
+- [ ] Pojazdy → „skąd te liczby?”: sprawdzić na telefonie; „w tym miesiącu” pokaże się po 2. odczycie w miesiącu
+  (tankowanie albo „Licznik”).
 - [ ] Zadania: tagi w podpowiedziach tylko z zadań w toku i zrobionych ≤30 dni; „usuń tagi” → × przy tagach.
 - [ ] Przegląd: wpisać stan licznika z zaświadczenia (liczy się do przebiegu i km/miesiąc).
 - [ ] Dashboard na wąskim telefonie: nazwa auta ukryta (<400 dp), odliczanie w godzinach bez minut („15 godz.”).

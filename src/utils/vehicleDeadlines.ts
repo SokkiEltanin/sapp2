@@ -37,11 +37,18 @@ type OdoSource = Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'maintenance'
  * (przegląd, olej, praca przy aucie — 2026-11-29, user: "przy przeglądzie licznik, ile na nim było").
  * Jedno źródło dla przebiegu, km/miesiąc i terminów (utils/vehicleMatch.ts vehicleStats/currentOdometer).
  */
-export function odometerReadings(v: OdoSource): { date: string; km: number }[] {
+export interface OdoReading {
+  date: string; km: number;
+  /** skąd odczyt (okno "Skąd te liczby" w Pojazdach): ręczny licznik, tankowanie albo wpis serwisu */
+  source: 'odo' | 'fuel' | 'maint';
+  label: string; id: string;
+}
+export function odometerReadings(v: OdoSource): OdoReading[] {
   return [
-    ...(v.odometerLog ?? []).map((o) => ({ date: o.date.slice(0, 10), km: o.km })),
-    ...(v.fuelLog ?? []).map((f) => ({ date: f.date.slice(0, 10), km: f.odometerKm })),
-    ...(v.maintenance ?? []).filter((m) => m.odometerKm != null && m.odometerKm > 0).map((m) => ({ date: m.date.slice(0, 10), km: m.odometerKm as number })),
+    ...(v.odometerLog ?? []).map((o) => ({ date: o.date.slice(0, 10), km: o.km, source: 'odo' as const, label: 'Odczyt licznika', id: o.id })),
+    ...(v.fuelLog ?? []).map((f) => ({ date: f.date.slice(0, 10), km: f.odometerKm, source: 'fuel' as const, label: 'Tankowanie', id: f.id })),
+    ...(v.maintenance ?? []).filter((m) => m.odometerKm != null && m.odometerKm > 0)
+      .map((m) => ({ date: m.date.slice(0, 10), km: m.odometerKm as number, source: 'maint' as const, label: m.label, id: m.id })),
   ].filter((r) => r.km > 0).sort((a, b) => a.date.localeCompare(b.date) || a.km - b.km);
 }
 const readings = odometerReadings;

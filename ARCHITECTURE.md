@@ -1504,6 +1504,12 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   w oknie przeglądu (`odometerKm`), ostrzeżenie, gdy nie pasuje do innych odczytów. Przebieg z KAŻDEGO wpisu serwisu
   liczy się do historii licznika: `utils/vehicleDeadlines.ts odometerReadings` (ręczne + tankowania + serwis) —
   jedno źródło dla `vehicleStats` (przebieg, km/mies.), `currentOdometer` i terminów oleju.
+- **Skąd te liczby** (2026-11-29, user: „+2857 km w miesiącu, a dopiero podjechałem pod blok — po kliknięciu info,
+  skąd to”): `components/vehicles/VehicleInfoSheet.tsx` — stuknięcie liczby w karcie auta (rogi / kafelki / „skąd te
+  liczby?”): przebieg (najwyższy odczyt + źródło), km w tym miesiącu (`vehicleMatch.ts kmThisMonthInfo`: odczyt bazowy
+  ≤45 dni przed 1. dniem, inaczej tylko odczyty z miesiąca albo brak — wcześniej przerwa sprzed pół roku liczyła się
+  jako „ten miesiąc”), średnio km/mies. (cała wpisana historia), spalanie, wydatki miesiąca (podarowane przekreślone),
+  wszystkie odczyty licznika ze źródłem (`odometerReadings` → `source`/`label`; ręczny odczyt do usunięcia).
 - **Kto zapłacił** (2026-11-29, user: „akumulator płacił wcześniejszy właściciel — dodać osobę albo podarowane, i móc
   usuwać”): `Expense.payer` = 'me' | 'partner' | 'gift' | id osoby (`store/peopleStore.ts`, sync w dokumencie `prefs`).
   `utils/payer.ts` (`BUILTIN_PAYERS`, `payerLabel`, `isOthersMoney`). Wybór: `components/finances/PayerPicker.tsx`

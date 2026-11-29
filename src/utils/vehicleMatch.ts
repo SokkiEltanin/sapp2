@@ -292,13 +292,7 @@ export function vehicleStats(
   const readings = odometerReadings(v); // + przebieg z wpisów serwisu (przegląd, olej…)
   const odometer = readings.length ? Math.max(...readings.map((r) => r.km)) : null;
 
-  let kmThisMonth: number | null = null;
-  const before = readings.filter((r) => r.date < monthStart);
-  const inMonth = readings.filter((r) => r.date >= monthStart);
-  if (inMonth.length) {
-    const base = before.length ? Math.max(...before.map((r) => r.km)) : Math.min(...inMonth.map((r) => r.km));
-    kmThisMonth = Math.max(0, Math.max(...inMonth.map((r) => r.km)) - base);
-  }
+  const kmThisMonth = kmThisMonthInfo(readings, now).km;
 
   let kmPerMonth: number | null = null;
   if (readings.length >= 2) {
@@ -400,5 +394,30 @@ export function findLinkableExpense(
     if (!best || score > best.score) best = { e, score };
   }
   return best?.e ?? null;
+}
+
+// ── Km w tym miesiącu (2026-11-29, user: "pokazuje +2857 w miesiącu, a dopiero podjechałem pod blok") ─────
+// Wcześniej: najwyższy odczyt w miesiącu − ostatni odczyt PRZED miesiącem, nawet sprzed pół roku (przegląd
+// u poprzedniego właściciela) → cała przerwa liczyła się jako "ten miesiąc". Teraz odczyt bazowy musi być
+// świeży (≤ KM_MONTH_BASE_MAX_DAYS przed 1. dniem); inaczej tylko odczyty z tego miesiąca (≥2), a bez nich
+// brak liczby. Wyjaśnienie trafia do okna "Skąd te liczby" (components/vehicles/VehicleInfoSheet.tsx).
+export const KM_MONTH_BASE_MAX_DAYS = 45;
+type Reading = { date: string; km: number };
+export function kmThisMonthInfo<R extends Reading>(readings: R[], now: Date = new Date()): { km: number | null; base?: R; top?: R; note: string } {
+  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const monthStart = `${ym}-01`;
+  const inMonth = readings.filter((r) => r.date >= monthStart);
+  if (!inMonth.length) return { km: null, note: 'Brak odczytu licznika w tym miesiącu.' };
+  const top = inMonth.reduce((a, b) => (b.km > a.km ? b : a));
+  const before = readings.filter((r) => r.date < monthStart);
+  const last = before.length ? before.reduce((a, b) => (b.date > a.date || (b.date === a.date && b.km > a.km) ? b : a)) : undefined;
+  const gap = last ? dayDiff(last.date, monthStart) : null;
+  if (last && gap != null && gap <= KM_MONTH_BASE_MAX_DAYS) {
+    return { km: Math.max(0, top.km - last.km), base: last, top, note: 'Najwyższy odczyt w tym miesiącu minus ostatni odczyt przed miesiącem.' };
+  }
+  const low = inMonth.reduce((a, b) => (b.km < a.km ? b : a));
+  const why = last ? `Ostatni odczyt przed miesiącem jest sprzed ${gap} dni — nie wiadomo, ile z tego przypada na ten miesiąc.` : 'Nie ma odczytu sprzed tego miesiąca.';
+  if (inMonth.length >= 2 && top.km > low.km) return { km: top.km - low.km, base: low, top, note: `${why} Liczę tylko między odczytami z tego miesiąca.` };
+  return { km: null, note: `${why} Potrzeba drugiego odczytu w tym miesiącu (tankowanie albo „Licznik”).` };
 }
 
