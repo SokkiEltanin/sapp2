@@ -67,10 +67,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   terminie), tankowanie po prawej. Połysk lakieru (Mat / Satyna / Metalik) w Pojazdy → Edytuj — sprawdzić na telefonie.
 - [ ] Usuwanie wpisu oleju (2026-11-29): duplikaty z tego samego dnia scalane automatycznie — sprawdzić u usera, że
   po aktualizacji zostaje 1 wpis z 29.11.2026 i jego usunięcie przywraca 29.09.2025.
-- [ ] `__tests__/cloudBackup.test.ts` nie startuje (jest nie parsuje `react-native` z services/errorLog.ts) — było przed
-  zmianami w Pojazdach; naprawić mock albo transformIgnorePatterns.
-- [ ] Propozycja czeka na odpowiedź usera: „Książka serwisowa” (oś czasu kafelków po latach + formularz „Praca przy
-  aucie” z przebiegiem, kosztem, opisem, warsztatem, częściami i przypomnieniem).
+- [x] `__tests__/cloudBackup.test.ts` — mock `react-native` + test dostosowany do 2 wersji kopii (meta + meta_prev).
+- [ ] Książka serwisowa + „Praca przy aucie” (2026-11-29): sprawdzić na telefonie dodanie pracy z kosztem (jeden
+  wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
+- [ ] Dashboard na wąskim telefonie: nazwa auta ukryta (<400 dp), odliczanie w godzinach bez minut („15 godz.”).
 - [ ] Tankowanie z kafla auta (okrągły przycisk na dole): po płatności kartą na stacji formularz pokazuje „Z banku: …
   uzupełnij” / „Ta płatność już jest” — sprawdzić, że w Finansach jest JEDEN wydatek (z tagiem auta).
   Przy kilku autach stuknięcie nazwy w formularzu zmienia pojazd.

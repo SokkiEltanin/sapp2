@@ -17,14 +17,15 @@ import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import FuelSheet, { type FuelPrefill } from '@/components/vehicles/FuelSheet';
 import DeadlineSheet from '@/components/vehicles/DeadlineSheet';
+import WorkSheet from '@/components/vehicles/WorkSheet';
+import { serviceBook } from '@/utils/serviceBook';
 import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, type VehicleDeadline, type DeadlineTone } from '@/utils/vehicleDeadlines';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import { deleteFuelLogEntry, deleteMaintenanceEntry } from '@/services/vehicleFuelLog';
+import { deleteFuelLogEntry } from '@/services/vehicleFuelLog';
 import {
   vehicleMatchReason, detachPatch,
   mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses,
-  maintenancePresets, maintenanceDueMonths, maintenanceDueLabel,
 } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
@@ -42,7 +43,7 @@ import { zl, money } from '@/utils/money';
 //   2. "Do uzupełnienia" — tankowania złapane jako wydatek (np. z banku) bez
 //      litrów/przebiegu → tap otwiera FuelSheet podpięty do tego wydatku.
 //   3. Akcje: Zatankuj / Licznik / Serwis — każda otwiera sheet.
-//   4. Historia tankowań (z odcinkowym spalaniem) i serwis.
+//   4. Książka serwisowa (oś czasu prac po latach), wydatki pojazdu, historia tankowań.
 // Nazwa/kolor/rodzaj/tag/paliwo/główny/usuń → sheet "Edytuj" (ołówek).
 // 2026-11-29 (user: "dodać do kiedy jest przegląd, OC z przypomnieniami, wymiany oleju; jak ten kafel na
 // środku — auto, a dookoła najważniejsze info"): samochód ma w karcie głównej obracane auto z 4 liczbami
@@ -69,7 +70,6 @@ export default function VehiclesScreen() {
   const updateVehicle = useVehiclesStore((st) => st.updateVehicle);
   const deleteVehicle = useVehiclesStore((st) => st.deleteVehicle);
   const setMainCar = useVehiclesStore((st) => st.setMainCar);
-  const addMaintenance = useVehiclesStore((st) => st.addMaintenance);
   const updateExpense = useExpensesStore((st) => st.updateExpense);
   const addOdometerReading = useVehiclesStore((st) => st.addOdometerReading);
   const expenses = useExpensesStore((st) => st.expenses);
@@ -89,7 +89,10 @@ export default function VehiclesScreen() {
   const [editOpen, setEditOpen] = useState(false);
   const [fuelFor, setFuelFor] = useState<{ vehicle: Vehicle; prefill?: FuelPrefill } | null>(null);
   const [odoOpen, setOdoOpen] = useState(false);
-  const [maintOpen, setMaintOpen] = useState(false);
+  const [maintOpen, setMaintOpen] = useState(false);               // "Praca przy aucie" (WorkSheet)
+  const [workEdit, setWorkEdit] = useState<VehicleMaintenance | null>(null);
+  const [bookFuel, setBookFuel] = useState(false);                // książka: pokaż też tankowania
+  const [bookAll, setBookAll] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [allExp, setAllExp] = useState(false);
   const [expSheet, setExpSheet] = useState<Expense | null>(null);   // stuknięta płatność pojazdu
@@ -164,13 +167,14 @@ export default function VehiclesScreen() {
     setOdoKm(''); setOdoOpen(false);
   };
 
-  // ── Serwis ──
-  const [maintLabel, setMaintLabel] = useState('');
-  const submitMaintenance = (label: string, intervalMonths?: number) => {
-    if (!viewing || !label.trim()) return;
-    haptic.success();
-    addMaintenance(viewing.id, { label: label.trim(), date: todayISO(), intervalMonths });
-    setMaintLabel(''); setMaintOpen(false);
+  // ── Książka serwisowa (2026-11-29) ──
+  const book = useMemo(() => (viewing ? serviceBook(viewing, { withFuel: bookFuel }) : []), [viewing, bookFuel]);
+  const bookCount = book.reduce((n, y) => n + y.items.length, 0);
+  const openEntry = (m: VehicleMaintenance) => {
+    haptic.tap();
+    const k = maintKindOf(m);
+    if (k && viewing && vehicleHasFuel(viewing.kind)) setDeadlineFor({ kind: k, entry: m });
+    else { setWorkEdit(m); setMaintOpen(true); }
   };
 
   return (
@@ -308,10 +312,71 @@ export default function VehiclesScreen() {
               <Gauge size={15} color={colors.text.secondary} />
               <Text style={s.actLabel}>Licznik</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setMaintOpen(true); }} activeOpacity={0.8}>
+            <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setWorkEdit(null); setMaintOpen(true); }} activeOpacity={0.8}>
               <Wrench size={15} color={colors.text.secondary} />
               <Text style={s.actLabel}>Serwis</Text>
             </TouchableOpacity>
+          </View>
+
+          {/* Książka serwisowa (2026-11-29, user: "wszystko co robię przy aucie — księga elektroniczna z kafelkami
+              po kolei datami wymian i prac"): oś czasu po latach, suma serwisu w roku, stuknięcie = poprawka. */}
+          <View style={s.card}>
+            <View style={s.expHead}>
+              <Text style={s.label}>Książka serwisowa</Text>
+              <View style={s.bookActs}>
+                {viewing.fuelLog.length > 0 && (
+                  <TouchableOpacity style={[s.bookChip, bookFuel && s.bookChipOn]} onPress={() => { haptic.tap(); setBookFuel((x) => !x); }} accessibilityLabel="Pokaż też tankowania">
+                    <Fuel size={12} color={bookFuel ? colors.bg.primary : colors.text.secondary} />
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity style={s.attachBtn} onPress={() => { haptic.tap(); setWorkEdit(null); setMaintOpen(true); }} accessibilityLabel="Dodaj pracę">
+                  <Plus size={13} color={colors.text.primary} />
+                  <Text style={s.attachLabel}>Dodaj pracę</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+            {bookCount === 0 ? (
+              <Text style={[s.logSub, { marginTop: spacing[2] }]}>Pusto. Wpisz przegląd, OC i olej w Terminach, a resztę prac przyciskiem „Dodaj pracę”.</Text>
+            ) : (() => {
+              let left = bookAll ? Infinity : 10;
+              return book.map((y) => {
+                if (left <= 0) return null;
+                const items = y.items.slice(0, left);
+                left -= items.length;
+                return (
+                  <View key={y.year}>
+                    <View style={s.yearRow}>
+                      <Text style={s.yearTxt}>{y.year}</Text>
+                      <Text style={s.yearSum}>
+                        {y.service > 0 ? `serwis ${zl(y.service)}` : ''}{y.service > 0 && y.fuel > 0 ? ' · ' : ''}{y.fuel > 0 ? `paliwo ${zl(y.fuel)}` : ''}
+                      </Text>
+                    </View>
+                    {items.map((it) => {
+                      const Icon = it.type === 'fuel' ? Fuel : it.kind ? DL_ICON[it.kind] : Wrench;
+                      return (
+                        <TouchableOpacity key={it.id} style={s.bookItem} activeOpacity={it.entry ? 0.7 : 1} disabled={!it.entry}
+                          onPress={() => it.entry && openEntry(it.entry)} accessibilityLabel={`${it.title} ${ddmm(it.date)}`}>
+                          <View style={s.bookIcon}><Icon size={14} color={it.type === 'fuel' ? colors.text.muted : colors.text.secondary} /></View>
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <View style={s.bookTop}>
+                              <Text style={[s.logMain, { flex: 1 }]} numberOfLines={1}>{it.title}</Text>
+                              {it.cost ? <Text style={s.bookCost}>{zl(it.cost)}</Text> : null}
+                            </View>
+                            <Text style={s.logSub} numberOfLines={1}>{ddmm(it.date)}.{it.date.slice(0, 4)}{it.odometerKm != null ? ` · ${pl(it.odometerKm)} km` : ''}</Text>
+                            {it.lines.length > 0 && <Text style={s.bookLines} numberOfLines={2}>{it.lines.join(' · ')}</Text>}
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                );
+              });
+            })()}
+            {bookCount > 10 && (
+              <TouchableOpacity onPress={() => { haptic.tap(); setBookAll((v) => !v); }} style={{ paddingTop: spacing[2] }}>
+                <Text style={s.moreLink}>{bookAll ? 'Pokaż mniej' : `Pokaż wszystko (${bookCount})`}</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* Wydatki pojazdu (2026-11-15, user: "zobaczyć co podlicza aktualnie / edycji
@@ -384,39 +449,6 @@ export default function VehiclesScreen() {
             </View>
           )}
 
-          {/* Serwis */}
-          {viewing.maintenance.length > 0 && (
-            <View style={s.card}>
-              <Text style={s.label}>Serwis i części</Text>
-              {[...viewing.maintenance].sort((a, b) => b.date.localeCompare(a.date)).map((m) => {
-                const due = m.dueDate ? null : maintenanceDueMonths(m);
-                const kind = maintKindOf(m);
-                const detail = [
-                  m.dueDate ? `${kind === 'oc' ? 'do' : 'ważny do'} ${ddmm(m.dueDate)}.${m.dueDate.slice(0, 4)}` : null,
-                  m.odometerKm != null ? `przy ${pl(m.odometerKm)} km` : null,
-                  m.intervalKm ? `co ${pl(m.intervalKm)} km` : null,
-                  !m.dueDate && due != null ? maintenanceDueLabel(due) : null,
-                  m.oil ? m.oil : null,
-                  m.filter ? `filtr ${m.filter}` : null,
-                  m.parts?.length ? `+ ${m.parts.map((x) => x.toLowerCase()).join(', ')}` : null,
-                  m.cost ? zl(m.cost) : null,
-                ].filter(Boolean).join(' · ');
-                return (
-                  <TouchableOpacity key={m.id} style={s.logRow} activeOpacity={kind ? 0.7 : 1} disabled={!kind}
-                    onPress={() => { if (kind) { haptic.tap(); setDeadlineFor({ kind, entry: m }); } }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.logMain}>{m.label}</Text>
-                      <Text style={[s.logSub, due != null && due < 0 && { color: colors.accent.red }]} numberOfLines={3}>{ddmm(m.date)}.{m.date.slice(0, 4)}{detail ? ` · ${detail}` : ''}</Text>
-                    </View>
-                    <TouchableOpacity onPress={() => { haptic.tap(); deleteMaintenanceEntry(viewing.id, m.id); }} hitSlop={8} accessibilityLabel="Usuń wpis">
-                      <Trash2 size={14} color={colors.text.muted} />
-                    </TouchableOpacity>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
-
           <View style={{ height: 40 }} />
         </ScrollView>
       )}
@@ -449,28 +481,8 @@ export default function VehiclesScreen() {
         )}
       </AppBottomSheet>
 
-      <AppBottomSheet visible={maintOpen && !!viewing} onClose={() => setMaintOpen(false)}>
-        <Text style={s.sheetTitle}>Serwis / części</Text>
-        <View style={s.kindRow}>
-          {viewing && maintenancePresets(viewing.kind).map((p) => (
-            <TouchableOpacity key={p.label} style={s.kindChip} activeOpacity={0.8}
-              onPress={() => {
-                // Przegląd / olej mają własne okno z terminem (i przebiegiem) — nie zwykły wpis.
-                const k = viewing && vehicleHasFuel(viewing.kind) ? maintKindOf({ label: p.label }) : null;
-                if (k) { haptic.tap(); setMaintOpen(false); setTimeout(() => setDeadlineFor({ kind: k }), 280); }
-                else submitMaintenance(p.label, p.intervalMonths);
-              }}>
-              <Text style={s.kindChipLabel}>{p.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-        <View style={[s.rowBetween, s.spaced]}>
-          <TextInput value={maintLabel} onChangeText={setMaintLabel} style={[s.input, { flex: 1, marginTop: 0 }]} placeholder="Własna pozycja…" placeholderTextColor={colors.text.muted} onSubmitEditing={() => submitMaintenance(maintLabel)} />
-          <TouchableOpacity style={[s.addBtn, !maintLabel.trim() && s.btnDisabled]} onPress={() => submitMaintenance(maintLabel)} disabled={!maintLabel.trim()} activeOpacity={0.8}>
-            <Text style={s.addBtnLabel}>Dodaj</Text>
-          </TouchableOpacity>
-        </View>
-      </AppBottomSheet>
+      <WorkSheet vehicle={viewing} open={maintOpen} editEntry={workEdit} onClose={() => { setMaintOpen(false); setWorkEdit(null); }}
+        onDeadline={(k) => setDeadlineFor({ kind: k })} />
 
       <AppBottomSheet visible={editOpen && !!viewing} onClose={() => setEditOpen(false)}>
         {viewing && (
@@ -617,6 +629,17 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dlSub: { fontSize: 10.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   dlBar: { height: 3, borderRadius: 2, backgroundColor: c.border.default, overflow: 'hidden', marginTop: 4 },
   dlFill: { height: 3, borderRadius: 2 },
+  bookActs: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  bookChip: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border.default },
+  bookChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
+  yearRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: spacing[3], marginBottom: 2 },
+  yearTxt: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
+  yearSum: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  bookItem: { flexDirection: 'row', gap: spacing[3], marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.bg.elevated, borderWidth: 1, borderColor: c.border.default },
+  bookIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.primary },
+  bookTop: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  bookCost: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  bookLines: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 3 },
   expHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
   attachBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], height: 30, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
   attachLabel: { fontSize: 11.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },

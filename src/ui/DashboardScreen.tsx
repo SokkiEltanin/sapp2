@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
 import { visibleSections, type DashSection } from '@/utils/dashboardLayout';
 import React from 'react';
-import { View, Text, StyleSheet, Platform, Image, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Platform, Image, Pressable, useWindowDimensions } from 'react-native';
 import { ListTodo, CalendarClock, Waypoints, MapPin, Smartphone, Watch, Zap, Laptop, LockOpen, Thermometer, Fuel } from 'lucide-react-native';
 import { fmtShort, fmtDur } from '@/utils/screenTime';
 import { batteryTone, ageLabel } from '@/utils/deviceBattery';
@@ -99,6 +99,8 @@ export function DashboardScreen(d: DashData) {
   const now = new Date();
   const order = useDashboardLayoutStore((st) => st.order);
   const hidden = useDashboardLayoutStore((st) => st.hidden);
+  // Nazwa auta tylko, gdy kafel jest szeroki — na wąskim telefonie nachodziła na przebieg (2026-11-29).
+  const wideCar = useWindowDimensions().width >= 400;
   const shown = visibleSections(order, hidden);
   // 2026-11-08, user: "kafelek ten biały w prawym gornym musi pokazywać tag
   // tez" — `splitTag` już wyciągał tag ([UR]/[PUR] itp. prefiks tytułu), ale
@@ -267,7 +269,7 @@ export function DashboardScreen(d: DashData) {
               <View style={st.carStage}>
                 <CarSpin onTap={() => d.onOpen('car')} paint={d.car?.paint} gloss={d.car?.gloss} />
               </View>
-              <Text style={st.carName} numberOfLines={1}>{d.car?.name ?? 'Auto'}</Text>
+              {(wideCar || !d.car) && <Text style={st.carName} numberOfLines={1}>{d.car?.name ?? 'Auto'}</Text>}
               {d.car ? (
                 <>
                   <View style={[st.carCorner, st.carTL]} pointerEvents="none">
@@ -450,7 +452,7 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
     : after ? [c.ago?.big ?? c.text, c.ago?.unit ?? '', '']
     : c.phase === 'during' || p.past ? ['teraz', 'jeszcze', p.days > 0 ? `${p.days} ${p.days === 1 ? 'dzień' : 'dni'}` : p.hours > 0 ? `${p.hours} h ${p.minutes} min` : `${p.minutes} min`]
     : p.days > 0 ? [String(p.days), p.days === 1 ? 'dzień' : 'dni', `${p.hours} h`]
-    : p.hours > 0 ? [String(p.hours), 'godz.', `${p.minutes} min`]
+    : p.hours > 0 ? [String(p.hours), 'godz.', ''] // minuty widać w godzinie wydarzenia niżej; "godz. 16 min" nie mieściło się na wąskim kaflu
     : [String(p.minutes), 'min', ''];
   const accent = c.color || C.txt;
   const [whenDay, whenTime] = (c.when ?? '').split(' · ');
@@ -462,7 +464,10 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
   return (
     <View style={{ flex: 1 }}>
       <FitText style={[T.num, st.cdBig, after && st.cdBigPast]} numberOfLines={1} minimumFontScale={0.5}>{big}</FitText>
-      {!!unit && <Text style={st.cdUnit} numberOfLines={after ? 2 : 1}>{unit}{rest ? <Text style={st.cdRest}> {rest}</Text> : null}</Text>}
+      {/* "godz. 16 min" na wąskim kaflu się zmniejsza zamiast "godz. …" (2026-11-29) */}
+      {!!unit && (after
+        ? <Text style={st.cdUnit} numberOfLines={2}>{unit}</Text>
+        : <FitText style={st.cdUnit} numberOfLines={1} minimumFontScale={0.55}>{unit}{rest ? <Text style={st.cdRest}> {rest}</Text> : null}</FitText>)}
       {!!whenDay && <Text style={st.cdWhen} numberOfLines={2}>{whenDay}{whenTime && !after ? <Text style={st.cdTime}>{'\n'}{whenTime}</Text> : null}</Text>}
       {/* tytuł wypełnia resztę wysokości (tyle linijek, ile się zmieści) */}
       <View style={st.cdFoot} onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - footH) > 1) setFootH(h); }}>
@@ -485,7 +490,7 @@ const st = StyleSheet.create({
   cdTitlePast: { color: C.mut },
   cdHint: { fontSize: 10, lineHeight: 12, fontFamily: F.b, color: C.dim },
   cdUnit: { fontSize: 13, fontFamily: F.xb, color: C.txt, marginTop: -2 },
-  cdRest: { fontSize: 12, fontFamily: F.b, color: C.mut },
+  cdRest: { fontFamily: F.b, color: C.mut }, // bez własnego rozmiaru — skaluje się z jednostką (FitText)
   cdWhen: { fontSize: 10.5, lineHeight: 13, fontFamily: F.b, color: C.mut, marginTop: 6 },
   cdTime: { fontFamily: F.xb, color: C.txt },
   cdFoot: { flex: 1, minHeight: 0, justifyContent: 'flex-end', overflow: 'hidden', gap: 4, marginTop: 6 },
@@ -525,7 +530,8 @@ const st = StyleSheet.create({
   nextWhen: { color: 'rgba(0,0,0,.55)' },
   nextTitle: { fontFamily: F.xb, fontSize: 12.5, lineHeight: 15, letterSpacing: 0.2, color: '#000' },
   carStage: { position: 'absolute', left: 36, right: 36, top: 40, bottom: 42 }, // boki: kontrolki (L) i tankowanie (P)
-  carName: { position: 'absolute', top: 12, left: 0, right: 0, textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.4, color: C.mut },
+  // nazwa między przebiegiem a spalaniem — wąsko (wcześniej nachodziła na "km" przebiegu na wąskim telefonie)
+  carName: { position: 'absolute', top: 13, left: '30%', right: '30%', textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.3, color: C.mut },
   carCorner: { position: 'absolute' },
   carTL: { top: 12, left: 14 },
   carTR: { top: 12, right: 14, alignItems: 'flex-end' },

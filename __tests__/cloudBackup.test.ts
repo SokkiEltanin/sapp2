@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // na udawanym Firestore (w pamięci). Sprawdza kawałkowanie dużych danych,
 // sprzątanie starych kawałków, nietykanie sesji Firebase i przeładowanie store'u.
 const mockDb = new Map<string, any>();
+// services/cloudBackup.ts → services/errorLog.ts importuje Platform z react-native (runner `node` go nie parsuje).
+jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 jest.mock('@/utils/userData', () => ({ userDoc: (col: string, id: string) => `${col}/${id}`, userCol: (c: string) => c }));
 jest.mock('@/firebase', () => ({ withTimeout: (p: Promise<unknown>) => p, db: {}, auth: {} }));
 jest.mock('firebase/firestore', () => ({
@@ -56,14 +58,20 @@ test('kopia → zmiana lokalnie → przywrócenie oddaje stan z kopii i przeład
   expect(JSON.parse(saved.entries['expenses-store-v1']).state.expenses.map((e: { id: string }) => e.id)).toEqual(['c']);
 });
 
-test('kolejna kopia sprząta kawałki poprzedniej', async () => {
+// Od 2026-11-25 w chmurze są DWIE wersje (meta = najnowsza, meta_prev = poprzednia) — sprzątana jest
+// dopiero trzecia od końca.
+test('kolejne kopie: zostają dwie ostatnie, starsze kawałki sprzątane', async () => {
   await AsyncStorage.setItem('expenses-store-v1', JSON.stringify({ state: { expenses: [exp('a')] }, version: 0 }));
   const first = await uploadBackup();
   await new Promise((r) => setTimeout(r, 5));
   const second = await uploadBackup();
   expect(second.backupId).not.toBe(first.backupId);
+  expect(mockDb.has(`backup/${first.backupId}_0`)).toBe(true); // poprzednia zostaje (meta_prev)
+  await new Promise((r) => setTimeout(r, 5));
+  const third = await uploadBackup();
   expect([...mockDb.keys()].some((k) => k.includes(first.backupId))).toBe(false);
   expect(mockDb.has(`backup/${second.backupId}_0`)).toBe(true);
+  expect(mockDb.has(`backup/${third.backupId}_0`)).toBe(true);
 });
 
 test('brak kopii → przywrócenie rzuca błąd i niczego nie zmienia', async () => {

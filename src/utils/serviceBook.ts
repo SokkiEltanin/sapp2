@@ -1,0 +1,65 @@
+import { FUEL_TYPE_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
+import { maintKindOf } from './vehicleDeadlines';
+
+// Książka serwisowa (2026-11-29, user: "wszystko co będę robił przy aucie zapisywał i miał taką księgę
+// elektroniczną z kafelkami po kolei datami wymian i prac"). Oś czasu wpisów serwisu (przegląd, OC, olej,
+// praca przy aucie), opcjonalnie z tankowaniami, pogrupowana po latach (od najnowszych) z sumami.
+
+export interface BookItem {
+  id: string;
+  type: 'maint' | 'fuel';
+  date: string;              // YYYY-MM-DD
+  title: string;
+  kind: MaintKind | null;    // przegląd / OC / olej; null = praca przy aucie albo tankowanie
+  odometerKm?: number;
+  cost?: number;
+  lines: string[];           // szczegóły (krótkie frazy)
+  entry?: VehicleMaintenance;
+}
+export interface BookYear { year: string; service: number; fuel: number; items: BookItem[] }
+
+const ddmmyy = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}`;
+const km = (n: number) => `${Math.round(n).toLocaleString('pl-PL')} km`;
+
+export function maintLines(m: VehicleMaintenance): string[] {
+  const kind = maintKindOf(m);
+  const out: string[] = [];
+  if (m.dueDate) out.push(`${kind === 'oc' ? 'do' : 'ważny do'} ${ddmmyy(m.dueDate)}`);
+  if (m.oil) out.push(m.oil);
+  if (m.filter) out.push(`filtr ${m.filter}`);
+  if (m.parts?.length) out.push(`+ ${m.parts.map((p) => p.toLowerCase()).join(', ')}`);
+  if (m.shop) out.push(m.shop);
+  if (m.intervalKm || m.intervalMonths) {
+    const every = [m.intervalKm ? `co ${km(m.intervalKm)}` : null, m.intervalMonths ? `${m.intervalKm ? 'lub ' : 'co '}${m.intervalMonths} mies.` : null].filter(Boolean).join(' ');
+    if (!m.dueDate) out.push(every);
+  }
+  if (m.note) out.push(m.note);
+  return out;
+}
+
+export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'>, opts: { withFuel?: boolean } = {}): BookYear[] {
+  const items: BookItem[] = (v.maintenance ?? []).map((m) => ({
+    id: m.id, type: 'maint' as const, date: m.date.slice(0, 10), title: m.label, kind: maintKindOf(m),
+    odometerKm: m.odometerKm, cost: m.cost, lines: maintLines(m), entry: m,
+  }));
+  if (opts.withFuel) {
+    for (const f of v.fuelLog ?? []) {
+      const ppl = f.liters > 0 ? f.amount / f.liters : null;
+      items.push({
+        id: f.id, type: 'fuel', date: f.date.slice(0, 10), title: `Tankowanie · ${FUEL_TYPE_LABEL[f.fuelType] ?? f.fuelType}`, kind: null,
+        odometerKm: f.odometerKm, cost: f.amount,
+        lines: [`${f.liters.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} l${ppl != null ? ` · ${ppl.toFixed(2).replace('.', ',')} zł/l` : ''}`],
+      });
+    }
+  }
+  items.sort((a, b) => b.date.localeCompare(a.date) || (b.odometerKm ?? 0) - (a.odometerKm ?? 0));
+  const years: BookYear[] = [];
+  for (const it of items) {
+    const y = it.date.slice(0, 4);
+    let g = years[years.length - 1];
+    if (!g || g.year !== y) { g = { year: y, service: 0, fuel: 0, items: [] }; years.push(g); }
+    g.items.push(it);
+    if (it.cost) { if (it.type === 'fuel') g.fuel += it.cost; else g.service += it.cost; }
+  }
+  return years;
+}

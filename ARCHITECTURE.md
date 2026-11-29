@@ -1491,6 +1491,17 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   `logMaintenance` z tym samym rodzajem i dniem poprawia istniejący wpis zamiast dodawać drugi.
 - Kalendarz (`components/design/PickerHost.tsx`, cała appka): zawsze 6 rzędów (karta nie skacze), strzałki 44 px,
   stuknięcie „miesiąc rok” = widok roku (‹ 2025 ›) i 12 miesięcy; rok w nagłówku, gdy inny niż bieżący.
+- **Książka serwisowa** (2026-11-29, user: „wszystko, co robię przy aucie — księga elektroniczna z kafelkami po kolei
+  datami”, potem „ogarnij raz a dobrze”): `utils/serviceBook.ts serviceBook` (wpisy serwisu, opcjonalnie tankowania,
+  po latach od najnowszych, suma serwisu / paliwa w roku; `maintLines` = szczegóły wpisu). W Pojazdach karta pod
+  przyciskami: rok + suma, kafelki (ikona rodzaju, nazwa, data · km, koszt, szczegóły), przełącznik tankowań, „Pokaż
+  wszystko” po 10. Stuknięcie: olej / OC / przegląd → `DeadlineSheet`, reszta → `WorkSheet`.
+- **Praca przy aucie** (`components/vehicles/WorkSheet.tsx`, przycisk „Serwis” i „Dodaj pracę”): co (gotowe z
+  `maintenancePresets(kind, fuelTypes)` + ostatnio wpisane; olej / przegląd przełączają do okna terminu), kiedy, przy
+  ilu km, koszt (wydatek z tagiem auta, `expenseCategory: 'części'`, albo podpięcie płatności z banku), warsztat
+  (`shop`), opis (`note`), części, przypomnij co N km / mies. (→ Wymiany). Poprawka + „Usuń ten wpis”.
+- Kapsułki wspólne dla obu okien: `components/vehicles/Pills.tsx` (`DatePill`, `InputPill`, `Hints`, `PartsPicker`,
+  `LinkRow`).
 - Każdy wydatek z tankowania/serwisu dostaje tag pojazdu i `vehicleId` (drugie auto nie wpada głównemu przez
   „wygląda jak paliwo”). Koszt serwisu: OC = tag `ubezpieczenie`, reszta `expenseCategory: 'części'`. Usunięcie wpisu
   kasuje tylko wydatek, który ten wpis sam utworzył. `FuelSheet`: stuknięcie nazwy = wybór pojazdu (≥2 z paliwem).

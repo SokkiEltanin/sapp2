@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
-import { Check, CalendarDays, Link2, ShieldCheck, ClipboardCheck, Droplet, Plus, Trash2 } from 'lucide-react-native';
+import { Check, ShieldCheck, ClipboardCheck, Droplet, Trash2 } from 'lucide-react-native';
+import { DatePill, InputPill, Hints, PartsPicker, LinkRow, num, fmtDate, plusMonths, parseYmd as parse } from './Pills';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
-import { openPicker } from '@/services/picker';
 import { logMaintenance, editMaintenance, deleteMaintenanceEntry } from '@/services/vehicleFuelLog';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -13,10 +13,8 @@ import {
   latestOfKind, renewMaintenance, odometerOf, kmPerMonthOf, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
 } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds } from '@/utils/vehicleMatch';
-import { addMonthsClipped, ymdLocal } from '@/utils/dateMath';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
-import { zl } from '@/utils/money';
 
 // Terminy auta (2026-11-29, user: "do kiedy jest przegląd — kiedy był robiony i do kiedy; tak samo OC
 // z przypomnieniami; wymiany oleju"). Jedno okno na rodzaj:
@@ -33,62 +31,7 @@ import { zl } from '@/utils/money';
 const KM_PRESETS = [10000, 15000, 20000, 30000];
 const MONTH_PRESETS = [6, 12, 24];
 const ICON: Record<MaintKind, typeof ShieldCheck> = { przeglad: ClipboardCheck, oc: ShieldCheck, olej: Droplet };
-const num = (t: string) => parseFloat(t.replace(/\s/g, '').replace(',', '.'));
-const fmt = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}`;
-const parse = (ymd: string) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d); };
-const plusMonths = (ymd: string, months: number, minusDay = false) => {
-  const d = addMonthsClipped(parse(ymd), months);
-  if (minusDay) d.setDate(d.getDate() - 1);
-  return ymdLocal(d);
-};
-
-/** Kapsułka z datą (jak data w paragonie): "od 11.12.2025" — stuknięcie otwiera kalendarz. */
-function DatePill({ label, value, onChange, flex }: { label: string; value: string; onChange: (v: string) => void; flex?: boolean }) {
-  const s = makeS();
-  return (
-    <TouchableOpacity style={[s.pill, flex && { flex: 1 }]} activeOpacity={0.7} accessibilityLabel={label}
-      onPress={() => {
-        haptic.tap();
-        openPicker({ value: parse(value), mode: 'date', title: label, onChange: (ev, sel) => { if (ev.type === 'set' && sel) onChange(ymdLocal(sel)); } });
-      }}>
-      <CalendarDays size={13} color={colors.text.muted} />
-      <Text style={s.pillPre}>{label.toLowerCase()}</Text>
-      <Text style={s.pillVal}>{fmt(value)}</Text>
-    </TouchableOpacity>
-  );
-}
-
-/** Kapsułka do wpisania z klawiatury: "co [15000] km". `onFocus` = pokaż podpowiedzi pod spodem. */
-function InputPill({ pre, suf, value, onChange, placeholder, numeric, flex, onFocus, onBlur, label, caps }: {
-  pre: string; suf?: string; value: string; onChange: (t: string) => void; placeholder?: string; numeric?: boolean; flex?: boolean;
-  onFocus?: () => void; onBlur?: () => void; label?: string; caps?: boolean;
-}) {
-  const s = makeS();
-  return (
-    <View style={[s.pill, flex && { flex: 1 }]}>
-      <Text style={s.pillPre}>{pre}</Text>
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.text.muted}
-        keyboardType={numeric ? 'decimal-pad' : 'default'} autoCapitalize={caps ? 'characters' : 'sentences'}
-        onFocus={onFocus} onBlur={onBlur} accessibilityLabel={label ?? pre}
-        style={[s.pillInput, flex && { flex: 1 }]} selectTextOnFocus={numeric} />
-      {suf ? <Text style={s.pillPre}>{suf}</Text> : null}
-    </View>
-  );
-}
-
-/** Małe podpowiedzi pod kapsułką (stuknięcie = wpisz tę wartość). */
-function Hints<T extends string | number>({ options, value, onPick }: { options: { v: T; l: string }[]; value: T | null; onPick: (v: T) => void }) {
-  const s = makeS();
-  return (
-    <View style={s.hints}>
-      {options.map((o) => (
-        <TouchableOpacity key={String(o.v)} style={[s.hint1, value === o.v && s.chipOn]} onPress={() => { haptic.tap(); onPick(o.v); }} activeOpacity={0.8}>
-          <Text style={[s.hintTxt, value === o.v && s.chipLabelOn]}>{o.l}</Text>
-        </TouchableOpacity>
-      ))}
-    </View>
-  );
-}
+const fmt = fmtDate;
 
 export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
   vehicle: Vehicle | null;
@@ -175,14 +118,6 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
     for (const p of parts) if (!opts.includes(p)) opts.push(p); // własna dodana teraz
     return opts;
   }, [v, parts]);
-  const togglePart = (p: string) => { haptic.tap(); setParts((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p])); };
-  const addPart = () => {
-    const p = newPart.trim();
-    if (!p) return;
-    haptic.tap();
-    setParts((cur) => (cur.some((x) => x.toLowerCase() === p.toLowerCase()) ? cur : [...cur, p]));
-    setNewPart('');
-  };
 
   const save = () => {
     if (!v || !kind || !valid) return;
@@ -271,39 +206,15 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
             <InputPill pre="filtr" value={filter} onChange={setFilter} placeholder="model" flex label="Filtr oleju" caps />
           </View>
           <Text style={s.sect}>Przy okazji</Text>
-          <View style={s.hints}>
-            {partOpts.map((p) => {
-              const on = parts.includes(p);
-              const last = v ? lastPartDate(v, p, target?.id) : null;
-              return (
-                <TouchableOpacity key={p} style={[s.hint1, on && s.chipOn]} onPress={() => togglePart(p)} activeOpacity={0.8} accessibilityLabel={`Część: ${p}`}>
-                  <Text style={[s.hintTxt, on && s.chipLabelOn]}>{p}{last ? <Text style={[s.hintDate, on && s.chipLabelOn]}>{` ${last.slice(5, 7)}.${last.slice(2, 4)}`}</Text> : null}</Text>
-                </TouchableOpacity>
-              );
-            })}
-            <View style={[s.hint1, s.addPill]}>
-              <Plus size={12} color={colors.text.muted} />
-              <TextInput value={newPart} onChangeText={setNewPart} onSubmitEditing={addPart} onBlur={addPart} placeholder="inne" placeholderTextColor={colors.text.muted}
-                style={s.addInput} returnKeyType="done" accessibilityLabel="Dodaj część" />
-            </View>
-          </View>
+          <PartsPicker options={partOpts} value={parts} onChange={setParts} newPart={newPart} setNewPart={setNewPart}
+            dateOf={(p) => (v ? lastPartDate(v, p, target?.id) : null)} />
         </>
       )}
 
       <View style={s.row}>
         <InputPill pre="koszt" suf="zł" value={cost} onChange={setCost} placeholder="opcjonalnie" numeric flex label="Koszt" />
       </View>
-      {linkable && (
-        <View style={s.linkRow}>
-          <Link2 size={13} color={link ? colors.accent.green : colors.text.muted} />
-          <Text style={[s.linkTxt, !link && { color: colors.text.muted, textDecorationLine: 'line-through' }]} numberOfLines={2}>
-            Ta płatność już jest: {linkable.storeName || linkable.note || 'wydatek'} · {zl(linkable.amount)} — podepnę ją, bez drugiego wydatku
-          </Text>
-          <TouchableOpacity onPress={() => { haptic.tap(); setLinkOff((o) => !o); }} hitSlop={8} style={s.linkBtn}>
-            <Text style={s.linkBtnTxt}>{link ? 'to inna' : 'połącz'}</Text>
-          </TouchableOpacity>
-        </View>
-      )}
+      {linkable && <LinkRow expense={linkable} linked={!!link} onToggle={() => setLinkOff((o) => !o)} />}
       <Text style={s.note}>{kind === 'olej' ? 'Termin z przebiegu i tego, ile jeździsz; przypomnę tydzień przed.' : 'Przypomnę 14 i 2 dni przed terminem.'}{kind === 'olej' ? ' Przy częściach: data ostatniej wymiany.' : ''}</Text>
       {/* Błędny wpis (np. przypadkiem zapisana "nowa" z dzisiejszą datą) — usunięcie z "Cofnij";
           wtedy obecny staje się poprzedni wpis. */}
@@ -328,28 +239,12 @@ const makeS = themedStyles((c) => StyleSheet.create({
   segTxtOn: { color: c.text.primary },
   row: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   // kapsułki jak data w formularzu wydatku (addExpenseStyles.ts datePill)
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
-  pillPre: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  pillVal: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  pillInput: { minWidth: 30, paddingVertical: 8, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  hints: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
-  hint1: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
-  hintTxt: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  hintDate: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  chipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  chipLabelOn: { color: c.bg.primary },
-  addPill: { paddingVertical: 0, minWidth: 70, maxWidth: 150 },
-  addInput: { minWidth: 44, paddingVertical: 5, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   sect: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: spacing[3], paddingVertical: 4 },
   delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
   status: { fontSize: 11.5, lineHeight: 15, fontFamily: 'Inter_700Bold', marginTop: spacing[2] },
   note: { fontSize: 10.5, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   warn: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2] },
-  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[2] },
-  linkTxt: { flex: 1, fontSize: 11.5, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.accent.green },
-  linkBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border.default },
-  linkBtnTxt: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   saveLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

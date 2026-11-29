@@ -78,6 +78,9 @@ export interface VehicleMaintenance {
   oil?: string;             // rodzaj oleju, np. "5W-30 Castrol EDGE"
   filter?: string;          // model filtra oleju, np. "Filtron OP 526/1"
   parts?: string[];         // co jeszcze wymieniono przy okazji (OIL_EXTRA_PARTS + własne)
+  // Praca przy aucie (2026-11-29, książka serwisowa): gdzie i co dokładnie.
+  shop?: string;            // warsztat / kto robił
+  note?: string;            // opis
 }
 
 /** Rzeczy zwykle wymieniane razem z olejem (do zaznaczenia przy wymianie). */

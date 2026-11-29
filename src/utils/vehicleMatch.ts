@@ -170,19 +170,30 @@ export function maintenanceDueLabel(due: number): string {
   return `za ~${Math.round(due)} mies.`;
 }
 
-export function maintenancePresets(kind: VehicleKind): { label: string; intervalMonths?: number }[] {
+export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[]): { label: string; intervalMonths?: number; intervalKm?: number }[] {
   if (kind === 'bike') return [
     { label: 'Smarowanie łańcucha', intervalMonths: 1 },
     { label: 'Wymiana opony' },
     { label: 'Przegląd / serwis', intervalMonths: 12 },
     { label: 'Akcesoria' },
   ];
+  // Auto (2026-11-29, książka serwisowa): typowe prace z zalecanym interwałem (do zmiany w formularzu).
+  // "Wymiana oleju" i "Przegląd techniczny" otwierają okno terminu (DeadlineSheet), reszta "Praca przy aucie".
   if (kind === 'car') return [
     { label: 'Wymiana oleju', intervalMonths: 12 },
-    { label: 'Płyn do spryskiwaczy' },
-    { label: 'Klocki hamulcowe', intervalMonths: 24 },
-    { label: 'Wymiana opon', intervalMonths: 6 },
     { label: 'Przegląd techniczny', intervalMonths: 12 },
+    { label: 'Klocki hamulcowe', intervalMonths: 24 },
+    { label: 'Tarcze hamulcowe' },
+    { label: 'Wymiana opon', intervalMonths: 6 },
+    { label: 'Akumulator' },
+    { label: 'Rozrząd', intervalMonths: 60, intervalKm: 90000 },
+    { label: 'Płyn hamulcowy', intervalMonths: 24 },
+    { label: 'Płyn chłodniczy', intervalMonths: 48 },
+    { label: 'Klimatyzacja', intervalMonths: 12 },
+    ...((fuelTypes ?? []).includes('lpg') ? [{ label: 'Regulacja LPG', intervalMonths: 12, intervalKm: 15000 }] : []),
+    { label: 'Geometria' },
+    { label: 'Płyn do spryskiwaczy' },
+    { label: 'Naprawa' },
   ];
   return [
     { label: 'Serwis', intervalMonths: 12 },
