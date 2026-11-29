@@ -208,6 +208,8 @@ export function buildSections(
         icon: CloudUpload, value: backup.auto,
       },
       { kind: 'action', tier: 'sub', key: 'backup-now', label: 'Zrób kopię teraz', description: backup.busy ? 'trwa…' : backup.error ? `nie udało się: ${backup.error}` : 'wszystkie dane appki na Twoje konto (Firestore)', icon: CloudUpload },
+      // Co jest w kopii (2026-11-29): każda część danych — ile teraz, ile w ostatniej kopii (BackupContentsSheet).
+      { kind: 'action', tier: 'sub', key: 'backup-contents', label: 'Co jest w kopii', description: 'każde dane osobno: ile teraz w telefonie, ile w ostatniej kopii', icon: CloudUpload },
       { kind: 'action', tier: 'sub', key: 'backup-restore', label: 'Przywróć z kopii', description: 'np. po zmianie telefonu — najpierw pokaże, co jest w kopii', icon: CloudDownload },
       // Kopia do pliku (2026-11-14) — bez konta i internetu; co tydzień sama do folderu.
       {

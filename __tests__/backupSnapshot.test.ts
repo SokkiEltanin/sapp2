@@ -29,7 +29,7 @@ describe('summarizeSnapshot', () => {
       'mood-store-v1': JSON.stringify({ state: { entries: [{}] } }),
       'calendar-store-v1': '{zepsute',
     };
-    expect(summarizeSnapshot(entries)).toEqual({ expenses: 3, mood: 1, tasks: 0, subscriptions: 0, vehicles: 0 });
+    expect(summarizeSnapshot(entries)).toMatchObject({ expenses: 3, mood: 1, tasks: 0, subscriptions: 0, vehicles: 0 });
   });
 });
 

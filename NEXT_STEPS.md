@@ -72,6 +72,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
 - [ ] Kto zapłacił (2026-11-29): akumulator → „+ osoba: Poprzedni właściciel”; sprawdzić, że nie liczy się do
   wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
+- [ ] Kopia (2026-11-29): Ustawienia → Dane → „Co jest w kopii” → „Zrób kopię teraz” → każda linia ma liczbę
+  „w kopii” (zielony znaczek). Kopia sprzed tej wersji nie ma liczb części — pierwsza nowa je doda.
 - [ ] Kroki w Daily (2026-11-29): po pierwszym otwarciu appki na telefonie dociągnie 30 dni i godziny. Sprawdzić
   przeciąganie palcem po słupkach (dni i godziny), cel (stuknij kapsułkę „cel”), czy suma kroków z dnia się zgadza
   z Samsung Health (czytanie wszystkich stron mogło ją podnieść).

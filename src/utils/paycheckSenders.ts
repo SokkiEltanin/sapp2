@@ -17,6 +17,8 @@ const EMPLOYER_KEY = 'paycheck_sender_employer';
 
 let _cache: string[] | null = null;
 let _employerCache: Record<string, string> | null = null;
+/** Po przywróceniu kopii (services/cloudBackup.ts) — następny odczyt weźmie dane z pamięci, nie stare z cache. */
+export function resetPaycheckSendersCache(): void { _cache = null; _employerCache = null; }
 
 async function load(): Promise<string[]> {
   if (_cache) return _cache;

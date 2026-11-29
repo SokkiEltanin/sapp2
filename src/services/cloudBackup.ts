@@ -5,32 +5,12 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { withTimeout } from '@/firebase';
 import { userDoc } from '@/utils/userData';
+import { ALL_PERSISTED_STORES } from '@/store/allStores';
+import { resetPaycheckSendersCache } from '@/utils/paycheckSenders';
 import {
   shouldBackupKey, chunkString, summarizeSnapshot, isBackupDue,
   BACKUP_KEY_PREFIX, type BackupSummary,
 } from '@/utils/backupSnapshot';
-import { useExpensesStore } from '@/store/expensesStore';
-import { useMoodStore } from '@/store/moodStore';
-import { useCalendarStore } from '@/store/calendarStore';
-import { useHabitsStore } from '@/store/habitsStore';
-import { useHealthStore } from '@/store/healthStore';
-import { useBankQueue } from '@/store/bankQueueStore';
-import { useCountdownStore } from '@/store/countdownStore';
-import { useSubscriptionsStore } from '@/store/subscriptionsStore';
-import { useVehiclesStore } from '@/store/vehiclesStore';
-import { useWorkStore } from '@/store/workStore';
-import { useReplacementsStore } from '@/store/replacementsStore';
-import { useBalanceStore } from '@/store/balanceStore';
-import { useBudgetsStore } from '@/store/budgetsStore';
-import { useNotesStore } from '@/store/notesStore';
-import { useCategoriesStore } from '@/store/categoriesStore';
-import { useCategoryRulesStore } from '@/store/categoryRulesStore';
-import { useThresholdsStore } from '@/store/thresholdsStore';
-import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
-import { useWidgetSettingsStore } from '@/store/widgetSettingsStore';
-import { useFactsStore } from '@/store/factsStore';
-import { useCollectionStore } from '@/store/collectionStore';
-import { useProfileStore } from '@/store/profileStore';
 
 // Kopia zapasowa w chmurze (2026-11-11) — patrz utils/backupSnapshot.ts po
 // "dlaczego". Firestore, ta sama ścieżka per-user co calendarService
@@ -190,10 +170,7 @@ export async function applyEntries(entries: Record<string, string>): Promise<voi
   }
   const pairs = Object.entries(entries).filter(([k]) => shouldBackupKey(k));
   await writeLogical(pairs);
-  await Promise.all([
-    useExpensesStore, useMoodStore, useCalendarStore, useHabitsStore, useHealthStore,
-    useBankQueue, useCountdownStore, useSubscriptionsStore, useVehiclesStore, useWorkStore,
-    useReplacementsStore, useBalanceStore, useBudgetsStore, useNotesStore, useCategoriesStore,
-    useWidgetSettingsStore, useCategoryRulesStore, useThresholdsStore, useDashboardLayoutStore, useFactsStore, useCollectionStore, useProfileStore,
-  ].map((store) => store.persist.rehydrate()));
+  // WSZYSTKIE store'y (2026-11-29; wcześniej 22 z 38 — reszta mogła nadpisać przywrócone dane starym stanem).
+  await Promise.all(ALL_PERSISTED_STORES.map((store) => (store as { persist: { rehydrate: () => Promise<void> | void } }).persist.rehydrate()));
+  resetPaycheckSendersCache();
 }

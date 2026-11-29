@@ -102,9 +102,18 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
 - **Kopia zapasowa (2026-11-11)** — `services/cloudBackup.ts` zrzuca CAŁY
   AsyncStorage (poza `firebase:…`/`cloud_backup_…`) do `users/{uid}/backup`
   w Firestore, automat co ≥6h (`hooks/useAutoBackup.ts`). **Nowy store z
-  `persist` = dopisz go do listy `rehydrate()` w `restoreBackup`**, inaczej po
-  przywróceniu pokaże stare dane aż do restartu appki. Dane same w sobie
-  trafiają do kopii automatycznie (generyczne `getAllKeys`).
+  `persist` = dopisz go do `store/allStores.ts` (przeładowanie po przywróceniu)
+  i do `utils/backupSnapshot.ts` (`BACKUP_PARTS` z licznikiem albo
+  `BACKUP_SETTINGS_KEYS`)** — pilnuje `__tests__/backupCoverage.test.ts`. Dane
+  same w sobie trafiają do kopii automatycznie (generyczne `getAllKeys`).
+  Audyt 2026-11-29 (user: „czy wszystko się zapisuje w kopii”): wszystkie 38
+  store'ów + pamięć produktów/sprzedawców/wypłat są w kopii; po przywróceniu
+  przeładowywało się tylko 22 (reszta, np. dobre rzeczy z dnia i osoby, mogła
+  nadpisać przywrócone dane starym stanem) — teraz wszystkie + reset cache
+  `paycheckSenders`. Poza kopią: sesja Firebase, `gcal_access_token`, `sync-*`,
+  `cache-*`. Ustawienia → Dane → „Co jest w kopii” (`components/settings/
+  BackupContentsSheet.tsx`): każda część — ile teraz, ile w ostatniej kopii
+  (`BackupSummary.parts`, liczone przy wysyłce).
 - **Nawigacja z otwartego sheeta (2026-11-11)** — przejście na inny ekran z
   wnętrza `AppBottomSheet` ZAWSZE przez jego `onClosed` (po animacji
   zamykania), nigdy w tym samym handlerze co zamknięcie — inaczej puste okno
@@ -2150,8 +2159,7 @@ Nowe usuwanie → `removeWithUndo` zamiast gołego filtra.
 `cloud_backup_local_dir`; web = pobranie), format i walidacja w `utils/backupSnapshot.ts`
 (`buildBackupFile`/`parseBackupFile`/`filesToPrune`, ten sam `entries` co chmura).
 Automat co 7 dni w `hooks/useAutoBackup.ts` (bez logowania). Zastosowanie kopii —
-wspólne `applyEntries` w `services/cloudBackup.ts` (nowy persistowany store → dopisz
-do listy rehydrate tam!). UI: Ustawienia → Dane.
+wspólne `applyEntries` w `services/cloudBackup.ts` (przeładowuje `store/allStores.ts`). UI: Ustawienia → Dane.
 
 ## KATEGORIE (Zmienne + edycja) [PE] (2026-11-14)
 

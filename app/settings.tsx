@@ -70,6 +70,7 @@ import WidgetAppearanceSheet from '@/components/settings/WidgetAppearanceSheet';
 import CategoriesSheet from '@/components/settings/CategoriesSheet';
 import { useWidgetSettingsStore, type WidgetId } from '@/store/widgetSettingsStore';
 import { useSyncStatus } from '@/services/cloudSync';
+import BackupContentsSheet from '@/components/settings/BackupContentsSheet';
 import {
   uploadBackup,
   fetchBackupMeta,
@@ -130,6 +131,7 @@ export default function SettingsScreen() {
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [restoreMeta, setRestoreMeta] = useState<BackupMeta | null>(null);
+  const [contentsOpen, setContentsOpen] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [fileInfo, setFileInfo] = useState<{ dir: string | null; lastAt: string | null }>({ dir: null, lastAt: null });
@@ -574,6 +576,7 @@ export default function SettingsScreen() {
     'haptics-strength': cycleHapticStrength,
     'backup-auto': toggleBackupAuto,
     'backup-now': backupNow,
+    'backup-contents': () => setContentsOpen(true),
     'backup-restore': openRestore,
     'file-export': () => fileExport(false),
     'file-folder': () => fileExport(true),
@@ -787,6 +790,7 @@ export default function SettingsScreen() {
 
       {/* Potwierdzenie przywrócenia (2026-11-11) — nadpisuje dane na telefonie,
           więc user MUSI zobaczyć z kiedy jest kopia i co w niej jest. */}
+      <BackupContentsSheet visible={contentsOpen} onClose={() => setContentsOpen(false)} onBackupNow={backupNow} busy={backupBusy} lastAt={backupLastAt} />
       <AppBottomSheet visible={!!restoreMeta || !!filePick} onClose={() => { if (!restoring) { setRestoreMeta(null); setFilePick(null); } }} scrollable={false}>
         {(restoreMeta || filePick) && (
           <View style={s.restoreBody}>
