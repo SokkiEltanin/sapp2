@@ -4664,3 +4664,13 @@ działa per dzień i per miesiąc".
 **Zweryfikowane:** tsc czysty, jest 384/384 (3 nowe testy, w TZ Europe/Warsaw
 też). `expo web`+Playwright: brak dolnej listy, PGE "2 płatności" rozwija się,
 Dni/Miesiące renderują poprawne słupki.
+
+## Odliczanie po końcu wydarzenia (2026-11-29)
+
+User: odliczanie do „[JD] OSTATNIE TCHNIENIE” (sob 10–21) po końcu dalej pokazywało „teraz”. Teraz kafel
+ma 3 fazy (ARCHITECTURE, „Kafel Odliczanie”): przed = jak było, w trakcie = „teraz · jeszcze X”, po
+końcu = „N dni temu” (szary) + „Stuknij, by zmienić”, aż user wybierze nowe albo wyłączy (pusty kafel).
+Testy w `countdown.test.ts` (koniec, zmiana przez północ, całodniowe, wielodniowe, „ile temu”).
+Web+Playwright: po końcu „1 dzień temu”, stuknięcie → picker → nowe wydarzenie liczy w dół.
+- [ ] Na telefonie: kafel po zakończonym wydarzeniu, potem wybór nowego.
+

@@ -495,6 +495,12 @@ wierszy) + linijka „przewiń · jeszcze N” / „koniec listy”. Włączone:
 `CountdownBody` w `ui/DashboardScreen.tsx` — pionowo: ogromna liczba (dni → godz. → min), jednostka + reszta
 („dni 12 h”), dzień i godzina eventu w 2 linijkach, na dole tag z „[JD] …” jako pigułka w kolorze eventu +
 tytuł (tyle linijek, ile się zmieści). Dane: `countdown` w `app/(tabs)/index.tsx` (parts, when, tag, color).
+**Po starcie i po końcu (2026-11-29, user: „skończyło się w sobotę, a dalej pokazuje »teraz«”)**: fazy z
+`countdownPhase(start, eventEnd(ev, start))` (`utils/countdown.ts`). `eventEnd` = ostatni dzień (`endDate`
+albo `date`) + `endTime`; bez godziny końca → północ po ostatnim dniu; `endTime` ≤ start → następny dzień.
+`before` = do startu; `during` = „teraz · jeszcze X”; `after` = „N dni temu” liczone w dniach kalendarzowych
+(`agoParts`), w dniu końca godz./min, przyszarzone + „Stuknij, by zmienić”. Wybór zostaje, aż user wybierze
+nowe albo „Wyłącz odliczanie” w pickerze (pusty kafel). Dane: `countdown.phase` + `countdown.ago`.
 
 **Przebudowany na nowy system komponentów (Faza 3.2, 2026-11-01), POTEM na kit
 `design/rn/` (Faza 3.10) — ten akapit i poniższe listy komponentów (`StatTile`/

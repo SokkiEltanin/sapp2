@@ -36,3 +36,42 @@ export function formatCountdown(p: CountdownParts): string {
 function plDays(n: number): string {
   return n === 1 ? 'dzień' : 'dni';
 }
+
+// Koniec wydarzenia (2026-11-29, user: "odliczanie skończyło się w sobotę po pracy, a nadal pokazuje 'teraz' —
+// powinno pokazać, ile dni temu było, dopóki nie zmienię"). Koniec = ostatni dzień (endDate albo date) + endTime;
+// bez godziny końca (całodniowy) = północ po ostatnim dniu; endTime wcześniejsze niż start w tym samym dniu =
+// zmiana przez północ (koniec następnego dnia).
+export function eventEnd(e: { date: string; endDate?: string; startTime?: string; endTime?: string }, start: Date): Date {
+  const lastDay = (e.endDate || e.date || '').slice(0, 10);
+  const end = new Date(`${lastDay}T00:00:00`);
+  if (e.endTime && /^\d{1,2}:\d{2}/.test(e.endTime)) {
+    const [h, m] = e.endTime.split(':').map(Number);
+    end.setHours(h || 0, m || 0, 0, 0);
+    if (end.getTime() <= start.getTime()) end.setDate(end.getDate() + 1);
+  } else {
+    end.setDate(end.getDate() + 1);
+  }
+  return end.getTime() > start.getTime() ? end : start;
+}
+
+export type CountdownPhase = 'before' | 'during' | 'after';
+/** before = do startu, during = do końca, after = od końca (ile temu). */
+export function countdownPhase(start: Date, end: Date, now: Date = new Date()): { phase: CountdownPhase; parts: CountdownParts } {
+  if (now.getTime() < start.getTime()) return { phase: 'before', parts: countdownParts(start, now) };
+  if (now.getTime() < end.getTime()) return { phase: 'during', parts: countdownParts(end, now) };
+  return { phase: 'after', parts: countdownParts(end, now) };
+}
+
+/** "Ile temu" po końcu: liczone w dniach KALENDARZOWYCH (sob 21:00 → pn rano = "2 dni temu", nd = "1 dzień
+ * temu", jak mówi człowiek), a w dniu końca w godzinach/minutach. `end` o północy (całodniowe) liczy się jako poprzedni dzień. */
+export function agoParts(end: Date, now: Date = new Date()): { big: string; unit: string } {
+  const endDay = new Date(end.getTime() - 1); endDay.setHours(0, 0, 0, 0);
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const days = Math.round((today.getTime() - endDay.getTime()) / 86400000);
+  if (days >= 2) return { big: String(days), unit: 'dni temu' };
+  if (days === 1) return { big: '1', unit: 'dzień temu' };
+  const ms = Math.max(0, now.getTime() - end.getTime());
+  const h = Math.floor(ms / 3600000);
+  if (h > 0) return { big: String(h), unit: 'godz. temu' };
+  return { big: String(Math.max(1, Math.floor(ms / 60000))), unit: 'min temu' };
+}

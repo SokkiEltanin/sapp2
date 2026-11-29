@@ -13,7 +13,7 @@ import WeatherScene, { SKY } from '@/components/weather/WeatherScene';
 import type { WeatherToneKey } from '@/utils/weather';
 import { C, T, F } from './theme';
 import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, splitTag } from './layout';
-import { countdownParts, formatCountdown, type CountdownParts } from '@/utils/countdown';
+import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
 
 /**
  * Wzorcowy Dashboard 1:1 z app-design.html.
@@ -54,7 +54,11 @@ export type DashData = {
   // (`countdownStore.ts`), kafel liczy do niego w dół. `balance`-owe pola
   // USUNIĘTE stąd razem z nieużywanym dalej kodem w index.tsx (ta funkcja
   // nigdzie indziej się nie pokazywała).
-  countdown: { text: string; eventTitle: string; parts?: CountdownParts; when?: string; tag?: string | null; color?: string | null } | null;
+  countdown: {
+    text: string; eventTitle: string; parts?: CountdownParts; when?: string; tag?: string | null; color?: string | null;
+    /** before = do startu, during = trwa (parts = do końca), after = minęło (ago = "2 dni temu") */
+    phase?: CountdownPhase; ago?: { big: string; unit: string } | null;
+  } | null;
   // Lewy górny kafel (2026-11-22, user: "zamiast WYMIAN na Dashboardzie dać zależności"): najsilniejszy
   // wzorzec zachowań (utils/insights.ts). Wymiany: przycisk w Finansach + wyszukiwarka.
   insight: { text: string | null; tone: 'good' | 'bad' | 'neutral'; strength: string | null; count: number; days?: number; isNew?: boolean };
@@ -426,8 +430,10 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
     );
   }
   const p = c.parts;
+  const after = c.phase === 'after';
   const [big, unit, rest] = !p ? [c.text, '', '']
-    : p.past ? ['teraz', '', '']
+    : after ? [c.ago?.big ?? c.text, c.ago?.unit ?? '', '']
+    : c.phase === 'during' || p.past ? ['teraz', 'jeszcze', p.days > 0 ? `${p.days} ${p.days === 1 ? 'dzień' : 'dni'}` : p.hours > 0 ? `${p.hours} h ${p.minutes} min` : `${p.minutes} min`]
     : p.days > 0 ? [String(p.days), p.days === 1 ? 'dzień' : 'dni', `${p.hours} h`]
     : p.hours > 0 ? [String(p.hours), 'godz.', `${p.minutes} min`]
     : [String(p.minutes), 'min', ''];
@@ -435,9 +441,9 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
   const [whenDay, whenTime] = (c.when ?? '').split(' · ');
   return (
     <View style={{ flex: 1 }}>
-      <FitText style={[T.num, st.cdBig]} numberOfLines={1} minimumFontScale={0.5}>{big}</FitText>
-      {!!unit && <Text style={st.cdUnit} numberOfLines={1}>{unit}{rest ? <Text style={st.cdRest}> {rest}</Text> : null}</Text>}
-      {!!whenDay && <Text style={st.cdWhen} numberOfLines={2}>{whenDay}{whenTime ? <Text style={st.cdTime}>{'\n'}{whenTime}</Text> : null}</Text>}
+      <FitText style={[T.num, st.cdBig, after && st.cdBigPast]} numberOfLines={1} minimumFontScale={0.5}>{big}</FitText>
+      {!!unit && <Text style={st.cdUnit} numberOfLines={after ? 2 : 1}>{unit}{rest ? <Text style={st.cdRest}> {rest}</Text> : null}</Text>}
+      {!!whenDay && <Text style={st.cdWhen} numberOfLines={2}>{whenDay}{whenTime && !after ? <Text style={st.cdTime}>{'\n'}{whenTime}</Text> : null}</Text>}
       {/* tytuł wypełnia resztę wysokości (tyle linijek, ile się zmieści) */}
       <View style={st.cdFoot}>
         {!!c.tag && (
@@ -445,7 +451,8 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
             <Text style={[st.cdTagTxt, { color: accent }]} numberOfLines={1}>{c.tag}</Text>
           </View>
         )}
-        <Text style={st.cdTitle} numberOfLines={6}>{c.eventTitle}</Text>
+        <Text style={[st.cdTitle, after && st.cdTitlePast]} numberOfLines={after ? 2 : 6}>{c.eventTitle}</Text>
+        {after && <Text style={st.cdHint} numberOfLines={2}>Stuknij, by zmienić</Text>}
       </View>
     </View>
   );
@@ -454,6 +461,9 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
 
 const st = StyleSheet.create({
   cdBig: { fontSize: 46, lineHeight: 50, letterSpacing: -1.5, color: C.hi },
+  cdBigPast: { color: C.mut, fontSize: 34, lineHeight: 38 },
+  cdTitlePast: { color: C.mut },
+  cdHint: { fontSize: 10, lineHeight: 12, fontFamily: F.b, color: C.dim },
   cdUnit: { fontSize: 13, fontFamily: F.xb, color: C.txt, marginTop: -2 },
   cdRest: { fontSize: 12, fontFamily: F.b, color: C.mut },
   cdWhen: { fontSize: 10.5, lineHeight: 13, fontFamily: F.b, color: C.mut, marginTop: 6 },

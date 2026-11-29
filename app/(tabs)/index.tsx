@@ -33,7 +33,7 @@ import { todayISO } from '@/utils/date';
 import { parseDeadline, deadlineHasTime } from '@/utils/taskDeadline';
 import { foodByMonth } from '@/utils/foodStats';
 import { useCountdownStore } from '@/store/countdownStore';
-import { countdownParts, formatCountdown } from '@/utils/countdown';
+import { countdownParts, formatCountdown, eventEnd as countdownEventEnd, countdownPhase, agoParts } from '@/utils/countdown';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { upcomingPayments } from '@/utils/recurringBills';
 import type { PendingFx } from '@/utils/fx';
@@ -208,9 +208,14 @@ export default function Dashboard() {
     const tm = /^\s*\[([^\]]+)\]\s*/.exec(ev.title ?? '');
     const wd = start.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
     const when = `${wd} ${start.getDate()}.${String(start.getMonth() + 1).padStart(2, '0')}${ev.startTime ? ` · ${ev.startTime.slice(0, 5)}` : ''}`;
-    const parts = countdownParts(start);
+    // Po starcie (2026-11-29, user: "skończyło się w sobotę, a dalej pokazuje 'teraz'"): w trakcie =
+    // "teraz" + ile do końca, po końcu = "X dni temu" — zostaje, aż user wybierze nowe albo wyłączy.
+    const end = countdownEventEnd(ev, start);
+    const { phase, parts } = countdownPhase(start, end, now);
+    const ago = phase === 'after' ? agoParts(end, now) : null;
     return {
-      text: formatCountdown(parts), parts, when,
+      text: phase === 'before' ? formatCountdown(parts) : phase === 'during' ? 'teraz' : `${ago!.big} ${ago!.unit}`.trim(),
+      parts, phase, ago, when,
       eventTitle: (tm ? ev.title.slice(tm[0].length) : ev.title).trim() || ev.title,
       tag: tm ? tm[1].trim() : null, color: ev.color ?? null,
     };
