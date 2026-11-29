@@ -1500,6 +1500,10 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   `maintenancePresets(kind, fuelTypes)` + ostatnio wpisane; olej / przegląd przełączają do okna terminu), kiedy, przy
   ilu km, koszt (wydatek z tagiem auta, `expenseCategory: 'części'`, albo podpięcie płatności z banku), warsztat
   (`shop`), opis (`note`), części, przypomnij co N km / mies. (→ Wymiany). Poprawka + „Usuń ten wpis”.
+- Licznik przy przeglądzie (user: „licznik — kiedy był zczytywany i ile na nim było”): kapsułka „licznik … km”
+  w oknie przeglądu (`odometerKm`), ostrzeżenie, gdy nie pasuje do innych odczytów. Przebieg z KAŻDEGO wpisu serwisu
+  liczy się do historii licznika: `utils/vehicleDeadlines.ts odometerReadings` (ręczne + tankowania + serwis) —
+  jedno źródło dla `vehicleStats` (przebieg, km/mies.), `currentOdometer` i terminów oleju.
 - Kapsułki wspólne dla obu okien: `components/vehicles/Pills.tsx` (`DatePill`, `InputPill`, `Hints`, `PartsPicker`,
   `LinkRow`).
 - Każdy wydatek z tankowania/serwisu dostaje tag pojazdu i `vehicleId` (drugie auto nie wpada głównemu przez

@@ -134,3 +134,19 @@ describe('zdublowane wpisy serwisu', () => {
     expect(dedupeMaintenance(list)).toBe(list);
   });
 });
+
+import { odometerReadings } from '@/utils/vehicleDeadlines';
+import { currentOdometer, vehicleStats } from '@/utils/vehicleMatch';
+
+describe('przebieg z wpisów serwisu (np. licznik przy przeglądzie)', () => {
+  const v = {
+    id: 'c', kind: 'car' as const, tag: 'c', odometerLog: [],
+    fuelLog: [fl('2026-11-25', 278036)],
+    maintenance: [{ id: 'p', label: 'Przegląd techniczny', kind: 'przeglad', date: '2025-11-25', dueDate: '2026-11-25', odometerKm: 266036 }] as VehicleMaintenance[],
+  };
+  test('odczyt z przeglądu jest w historii licznika i w km/miesiąc', () => {
+    expect(odometerReadings(v).map((r) => r.km)).toEqual([266036, 278036]);
+    expect(currentOdometer(v)).toBe(278036);
+    expect(Math.round((vehicleStats(v, [], undefined, NOW).kmPerMonth ?? 0) / 10)).toBe(100); // 12 000 km / 365 dni ≈ 1000/mies.
+  });
+});

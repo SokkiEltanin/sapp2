@@ -70,6 +70,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - [x] `__tests__/cloudBackup.test.ts` — mock `react-native` + test dostosowany do 2 wersji kopii (meta + meta_prev).
 - [ ] Książka serwisowa + „Praca przy aucie” (2026-11-29): sprawdzić na telefonie dodanie pracy z kosztem (jeden
   wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
+- [ ] Przegląd: wpisać stan licznika z zaświadczenia (liczy się do przebiegu i km/miesiąc).
 - [ ] Dashboard na wąskim telefonie: nazwa auta ukryta (<400 dp), odliczanie w godzinach bez minut („15 godz.”).
 - [ ] Tankowanie z kafla auta (okrągły przycisk na dole): po płatności kartą na stacji formularz pokazuje „Z banku: …
   uzupełnij” / „Ta płatność już jest” — sprawdzić, że w Finansach jest JEDEN wydatek (z tagiem auta).

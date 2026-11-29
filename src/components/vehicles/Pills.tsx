@@ -21,8 +21,9 @@ export const plusMonths = (ymd: string, months: number, minusDay = false) => {
   return ymdLocal(d);
 };
 
-/** Kapsułka z datą: "od 11.12.2025" — stuknięcie otwiera kalendarz. */
-export function DatePill({ label, value, onChange, flex }: { label: string; value: string; onChange: (v: string) => void; flex?: boolean }) {
+/** Kapsułka z datą: "od 11.12.2025" — stuknięcie otwiera kalendarz. `pre` = krótszy napis w kapsułce;
+ *  dwie obok siebie (`flex`) bez ikonki, żeby na wąskim telefonie nic się nie łamało. */
+export function DatePill({ label, value, onChange, flex, pre }: { label: string; value: string; onChange: (v: string) => void; flex?: boolean; pre?: string }) {
   const s = makeS();
   return (
     <TouchableOpacity style={[s.pill, flex && { flex: 1 }]} activeOpacity={0.7} accessibilityLabel={label}
@@ -30,9 +31,9 @@ export function DatePill({ label, value, onChange, flex }: { label: string; valu
         haptic.tap();
         openPicker({ value: parseYmd(value), mode: 'date', title: label, onChange: (ev, sel) => { if (ev.type === 'set' && sel) onChange(ymdLocal(sel)); } });
       }}>
-      <CalendarDays size={13} color={colors.text.muted} />
-      <Text style={s.pillPre}>{label.toLowerCase()}</Text>
-      <Text style={s.pillVal}>{fmtDate(value)}</Text>
+      {!flex && <CalendarDays size={13} color={colors.text.muted} />}
+      <Text style={s.pillPre} numberOfLines={1}>{(pre ?? label).toLowerCase()}</Text>
+      <Text style={s.pillVal} numberOfLines={1}>{fmtDate(value)}</Text>
     </TouchableOpacity>
   );
 }
@@ -123,8 +124,8 @@ export function LinkRow({ expense, linked, onToggle, verb = 'podepnę ją' }: { 
 const makeS = themedStyles((c) => StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
   pillMulti: { alignItems: 'flex-start', paddingTop: 11 },
-  pillPre: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  pillVal: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  pillPre: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, flexShrink: 1 },
+  pillVal: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'], flexShrink: 0 },
   pillInput: { minWidth: 30, paddingVertical: 8, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   pillInputMulti: { paddingTop: 0, paddingBottom: 10, minHeight: 40, textAlignVertical: 'top', fontFamily: 'Inter_600SemiBold' },
   hints: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },

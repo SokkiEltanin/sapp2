@@ -31,13 +31,20 @@ const days = (a: Date, b: Date) => Math.round((a.getTime() - b.getTime()) / 8640
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
-type OdoSource = Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog'>>;
-function readings(v: OdoSource): { date: string; km: number }[] {
+type OdoSource = Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'maintenance'>>;
+/**
+ * Wszystkie odczyty licznika pojazdu, od najstarszych: ręczne, z tankowań i z wpisów serwisu z przebiegiem
+ * (przegląd, olej, praca przy aucie — 2026-11-29, user: "przy przeglądzie licznik, ile na nim było").
+ * Jedno źródło dla przebiegu, km/miesiąc i terminów (utils/vehicleMatch.ts vehicleStats/currentOdometer).
+ */
+export function odometerReadings(v: OdoSource): { date: string; km: number }[] {
   return [
     ...(v.odometerLog ?? []).map((o) => ({ date: o.date.slice(0, 10), km: o.km })),
     ...(v.fuelLog ?? []).map((f) => ({ date: f.date.slice(0, 10), km: f.odometerKm })),
-  ].sort((a, b) => a.date.localeCompare(b.date) || a.km - b.km);
+    ...(v.maintenance ?? []).filter((m) => m.odometerKm != null && m.odometerKm > 0).map((m) => ({ date: m.date.slice(0, 10), km: m.odometerKm as number })),
+  ].filter((r) => r.km > 0).sort((a, b) => a.date.localeCompare(b.date) || a.km - b.km);
 }
+const readings = odometerReadings;
 export function odometerOf(v: OdoSource): number | null {
   const r = readings(v);
   return r.length ? Math.max(...r.map((x) => x.km)) : null;

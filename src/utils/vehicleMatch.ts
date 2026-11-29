@@ -2,6 +2,7 @@ import { THRESHOLDS } from './thresholds';
 import type { Expense } from '@/types/finances';
 import type { Vehicle, VehicleMaintenance, VehicleKind, OdometerReading } from '@/types/vehicles';
 import { addMonthsClipped } from '@/utils/dateMath';
+import { odometerReadings } from '@/utils/vehicleDeadlines';
 
 // Port z sapp (src/utils/vehicleMatch.ts) — adaptowane do sapp2 (bez `Expense.
 // vehicleId`/`category` — patrz komentarz w src/types/vehicles.ts). `addMonths`
@@ -221,8 +222,8 @@ export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | '
 
 // Najświeższy znany przebieg (max km ze wszystkich odczytów — nie zawsze ostatni
 // CHRONOLOGICZNIE wpisany jest największy, np. korekta błędnego wpisu).
-export function currentOdometer(v: Pick<Vehicle, 'fuelLog' | 'odometerLog'>): number | null {
-  const kms = [...(v.odometerLog ?? []).map((o) => o.km), ...(v.fuelLog ?? []).map((f) => f.odometerKm)];
+export function currentOdometer(v: Pick<Vehicle, 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'maintenance'>>): number | null {
+  const kms = odometerReadings(v).map((r) => r.km);
   return kms.length ? Math.max(...kms) : null;
 }
 
@@ -278,17 +279,14 @@ export interface VehicleStats {
 const dayDiff = (a: string, b: string) => Math.round((new Date(`${b.slice(0, 10)}T12:00:00`).getTime() - new Date(`${a.slice(0, 10)}T12:00:00`).getTime()) / 86400000);
 
 export function vehicleStats(
-  v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'>,
+  v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'maintenance'>>,
   expenses: Expense[],
   mainId?: string,
   now: Date = new Date(),
 ): VehicleStats {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const monthStart = `${today.slice(0, 7)}-01`;
-  const readings = [
-    ...(v.odometerLog ?? []).map((o) => ({ date: o.date.slice(0, 10), km: o.km })),
-    ...(v.fuelLog ?? []).map((f) => ({ date: f.date.slice(0, 10), km: f.odometerKm })),
-  ].sort((a, b) => a.date.localeCompare(b.date) || a.km - b.km);
+  const readings = odometerReadings(v); // + przebieg z wpisów serwisu (przegląd, olej…)
   const odometer = readings.length ? Math.max(...readings.map((r) => r.km)) : null;
 
   let kmThisMonth: number | null = null;

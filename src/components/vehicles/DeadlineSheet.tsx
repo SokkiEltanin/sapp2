@@ -10,7 +10,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { MAINT_KIND_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import {
-  latestOfKind, renewMaintenance, odometerOf, kmPerMonthOf, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
+  latestOfKind, renewMaintenance, odometerOf, odometerReadings, kmPerMonthOf, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
 } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds } from '@/utils/vehicleMatch';
 import { haptic } from '@/utils/haptics';
@@ -73,7 +73,8 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
     const d0 = (base.date ?? today).slice(0, 10);
     setDate(d0);
     setDue(base.dueDate?.slice(0, 10) ?? (kind === 'oc' ? plusMonths(d0, 12, true) : plusMonths(d0, 12)));
-    setOdo(base.odometerKm != null ? String(base.odometerKm) : odometer != null ? String(odometer) : '');
+    // przegląd: stan licznika z zaświadczenia — tylko zapisany (stary przebieg z dziś byłby błędny dla przeszłej daty)
+    setOdo(base.odometerKm != null ? String(base.odometerKm) : kind === 'olej' && odometer != null ? String(odometer) : '');
     setKmText(String(base.intervalKm ?? OIL_DEFAULT_KM));
     setMonthsText(String(base.intervalMonths ?? OIL_DEFAULT_MONTHS));
     setFocus(null); setDueTouched(false);
@@ -127,7 +128,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
         label: MAINT_KIND_LABEL.olej, kind, date, intervalKm: everyKm, intervalMonths: everyMonths, ...(odoV > 0 ? { odometerKm: odoV } : {}),
         oil: oil.trim() || undefined, filter: filter.trim() || undefined, parts,
       }
-      : { label: MAINT_KIND_LABEL[kind], kind, date, dueDate: due };
+      : { label: MAINT_KIND_LABEL[kind], kind, date, dueDate: due, ...(kind === 'przeglad' ? { odometerKm: odoV > 0 ? Math.round(odoV) : undefined } : {}) };
     const money = { cost: costV > 0 ? costV : undefined, linkExpenseId: link?.id ?? null };
     if (target) editMaintenance(v.id, target.id, { ...entry, label: target.label }, money);
     else logMaintenance(v.id, entry, money);
@@ -179,11 +180,22 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
       {kind === 'przeglad' && (
         <>
           <View style={s.row}>
-            <DatePill label="Zrobiony" value={date} onChange={setStart} flex />
-            <DatePill label="Ważny do" value={due} onChange={setEnd} flex />
+            <DatePill label="Zrobiony" pre="dnia" value={date} onChange={setStart} flex />
+            <DatePill label="Ważny do" pre="do" value={due} onChange={setEnd} flex />
           </View>
           <Hints options={[{ v: 12, l: 'na rok' }, { v: 24, l: '2 lata' }, { v: 36, l: '3 lata' }]}
             value={[12, 24, 36].find((m) => plusMonths(date, m) === due) ?? null} onPick={(m) => setEnd(plusMonths(date, m))} />
+          {/* Stan licznika z przeglądu (2026-11-29, user: "licznik — kiedy był zczytywany i ile na nim było") —
+              liczy się też do przebiegu i km/miesiąc (utils/vehicleDeadlines.ts odometerReadings). */}
+          <View style={s.row}>
+            <InputPill pre="licznik" suf="km" value={odo} onChange={setOdo} numeric flex label="Licznik przy przeglądzie"
+              placeholder={v && odometerOf(v) != null ? `np. ${odometerOf(v)}` : 'z zaświadczenia'} />
+          </View>
+          {odoV > 0 && v && (() => {
+            const later = odometerReadings(v).filter((r) => r.date > date && r.km < odoV);
+            const earlier = odometerReadings(v).filter((r) => r.date < date && r.km > odoV);
+            return later.length || earlier.length ? <Text style={s.warn}>Nie pasuje do innych odczytów licznika ({later.length ? `później ${later[0].km}` : `wcześniej ${earlier[earlier.length - 1].km}`} km) — literówka?</Text> : null;
+          })()}
         </>
       )}
 
@@ -215,7 +227,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
         <InputPill pre="koszt" suf="zł" value={cost} onChange={setCost} placeholder="opcjonalnie" numeric flex label="Koszt" />
       </View>
       {linkable && <LinkRow expense={linkable} linked={!!link} onToggle={() => setLinkOff((o) => !o)} />}
-      <Text style={s.note}>{kind === 'olej' ? 'Termin z przebiegu i tego, ile jeździsz; przypomnę tydzień przed.' : 'Przypomnę 14 i 2 dni przed terminem.'}{kind === 'olej' ? ' Przy częściach: data ostatniej wymiany.' : ''}</Text>
+      <Text style={s.note}>{kind === 'olej' ? 'Termin z przebiegu i tego, ile jeździsz; przypomnę tydzień przed.' : kind === 'przeglad' ? 'Przypomnę 14 i 2 dni przed terminem. Stan licznika liczy się do przebiegu auta.' : 'Przypomnę 14 i 2 dni przed terminem.'}{kind === 'olej' ? ' Przy częściach: data ostatniej wymiany.' : ''}</Text>
       {/* Błędny wpis (np. przypadkiem zapisana "nowa" z dzisiejszą datą) — usunięcie z "Cofnij";
           wtedy obecny staje się poprzedni wpis. */}
       {target && v && (
