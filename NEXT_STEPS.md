@@ -51,6 +51,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - [ ] Auto: realistyczny, matowy, domyślnie grafit; lakier do wyboru w Pojazdy → Edytuj (12 kolorów, podgląd na żywo).
   Sprawdzić na telefonie, czy barwienie (tintColor) działa jak w przeglądarce i czy przeciąganie w podglądzie nie przewija okna.
 - [ ] Pojazdy: główne auto pierwsze i otwarte na starcie; Praca: aktywny pracodawca pierwszy.
+- [ ] Lakier własny: „+” na końcu listy kolorów → suwaki odcień/nasycenie/jasność + kod #rrggbb (PaintPicker).
+- [ ] NA PÓŹNIEJ (user 2026-11-29, gdy appka będzie do sprzedaży): więcej modeli aut do wyboru (każdy model = 3 arkusze
+  z `scripts/car-render/`, wybór modelu przy pojeździe) + odświeżony, mniej „nudny” wygląd zakładki Pojazdy (np. auto
+  w karcie głównej, przebieg/spalanie jak na kaflu Dashboardu, oś czasu tankowań i serwisów zamiast list).
 - [ ] Daily: przełącznik ciekawostka/notatka; po „Przeczytane” w oknie ciekawostki kafel pokazuje notatkę, następnego
   dnia (nowa ciekawostka) znowu ciekawostkę. Lista w notatce odhacza się z kafla.
 - [ ] Widget pogody: duża liczba = odczuwalna, obok „termometr X° · max / min”.

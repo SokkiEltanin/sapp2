@@ -26,6 +26,7 @@ import {
 } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
+import PaintPicker from '@/components/vehicles/PaintPicker';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { zl, money } from '@/utils/money';
@@ -409,17 +410,7 @@ export default function VehiclesScreen() {
                 <View style={s.paintPreview}>
                   <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} />
                 </View>
-                <View style={s.paintRow}>
-                  {CAR_PAINTS.map((p) => {
-                    const on = (viewing.paint ?? DEFAULT_CAR_PAINT) === p.c;
-                    return (
-                      <TouchableOpacity key={p.c} style={[s.paintSwatch, on && s.paintSwatchOn]} onPress={() => { haptic.tap(); updateVehicle(viewing.id, { paint: p.c }); }}
-                        activeOpacity={0.8} accessibilityLabel={`Lakier ${p.l}`}>
-                        <View style={[s.paintDot, { backgroundColor: p.c }]} />
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                <PaintPicker value={viewing.paint ?? DEFAULT_CAR_PAINT} onChange={(hex) => updateVehicle(viewing.id, { paint: hex })} />
               </>
             )}
 
@@ -544,10 +535,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   swatch: { width: 26, height: 26, borderRadius: 13 },
   swatchOn: { borderWidth: 2, borderColor: c.text.primary },
   paintPreview: { height: 130, marginTop: spacing[2], borderRadius: radius.md, backgroundColor: c.bg.primary, overflow: 'hidden' },
-  paintRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
-  paintSwatch: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
-  paintSwatchOn: { borderColor: c.text.primary },
-  paintDot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
 
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   spaced: { marginTop: spacing[3] },
