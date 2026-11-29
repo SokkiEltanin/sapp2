@@ -1,4 +1,4 @@
-import { MAINT_KIND_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
+import { MAINT_KIND_LABEL, OIL_EXTRA_PARTS, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from './dateMath';
 
 // Terminy auta (2026-11-29, user: "dodać w pojazdach do kiedy jest przegląd (kiedy był robiony i do
@@ -178,6 +178,12 @@ export function renewMaintenance(prev: VehicleMaintenance, today: string, odomet
     if (kind === 'oc') d.setDate(d.getDate() - 1); // polisa roczna: 11.12 → 10.12
     out.dueDate = ymdLocal(d);
   } else if (prev.intervalMonths) out.intervalMonths = prev.intervalMonths;
+  // olej / filtr zwykle ten sam co ostatnio; część "przy okazji" zaznacza się od nowa (poza filtrem oleju)
+  if (kind === 'olej') {
+    if (prev.oil) out.oil = prev.oil;
+    if (prev.filter) out.filter = prev.filter;
+    out.parts = (prev.parts ?? ['Filtr oleju']).filter((p) => p === 'Filtr oleju');
+  }
   if (prev.intervalKm) {
     out.intervalKm = prev.intervalKm;
     if (prev.intervalMonths && !out.intervalMonths) out.intervalMonths = prev.intervalMonths;
@@ -185,3 +191,23 @@ export function renewMaintenance(prev: VehicleMaintenance, today: string, odomet
   }
   return out;
 }
+
+/** Części do zaznaczenia przy wymianie oleju: stałe + własne z historii; bez "Filtry LPG", gdy auto nie ma LPG. */
+export function oilPartOptions(v: Pick<Vehicle, 'maintenance'> & Partial<Pick<Vehicle, 'fuelTypes'>>): string[] {
+  const base = OIL_EXTRA_PARTS.filter((p) => p !== 'Filtry LPG' || (v.fuelTypes ?? []).includes('lpg'));
+  const own = new Set<string>();
+  for (const m of v.maintenance ?? []) for (const p of m.parts ?? []) if (!base.includes(p)) own.add(p);
+  return [...base, ...own];
+}
+
+/** Kiedy ostatnio wymieniono daną część (z wpisów oleju "przy okazji"), YYYY-MM-DD albo null. */
+export function lastPartDate(v: Pick<Vehicle, 'maintenance'>, part: string, exceptId?: string): string | null {
+  let best: string | null = null;
+  for (const m of v.maintenance ?? []) {
+    if (m.id === exceptId || !(m.parts ?? []).includes(part)) continue;
+    const d = m.date.slice(0, 10);
+    if (!best || d > best) best = d;
+  }
+  return best;
+}
+

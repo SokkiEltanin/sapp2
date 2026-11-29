@@ -1,5 +1,5 @@
 import {
-  maintKindOf, maintenanceDue, vehicleDeadlines, deadlineText, urgentDeadline, renewMaintenance, toneOf,
+  maintKindOf, maintenanceDue, vehicleDeadlines, deadlineText, urgentDeadline, renewMaintenance, toneOf, oilPartOptions, lastPartDate,
 } from '@/utils/vehicleDeadlines';
 import type { VehicleMaintenance } from '@/types/vehicles';
 
@@ -72,7 +72,23 @@ describe('odnowienie', () => {
   });
   test('olej: przebieg z licznika, te same interwały', () => {
     const next = renewMaintenance({ id: 'o', label: 'Wymiana oleju', date: '2025-11-20', intervalMonths: 12, intervalKm: 15000, odometerKm: 172000 }, '2026-11-29', 187400);
-    expect(next).toEqual({ label: 'Wymiana oleju', kind: 'olej', date: '2026-11-29', intervalMonths: 12, intervalKm: 15000, odometerKm: 187400 });
+    expect(next).toEqual({ label: 'Wymiana oleju', kind: 'olej', date: '2026-11-29', intervalMonths: 12, intervalKm: 15000, odometerKm: 187400, parts: ['Filtr oleju'] });
+  });
+  test('olej: ten sam olej i filtr, z części zostaje tylko filtr oleju', () => {
+    const next = renewMaintenance({ id: 'o', label: 'Wymiana oleju', kind: 'olej', date: '2025-11-20', intervalMonths: 12, intervalKm: 12500, odometerKm: 172000,
+      oil: '5W-30', filter: 'OP 526/1', parts: ['Filtr oleju', 'Filtr kabinowy'] }, '2026-11-29', 187400);
+    expect(next).toMatchObject({ oil: '5W-30', filter: 'OP 526/1', parts: ['Filtr oleju'], intervalKm: 12500 });
+  });
+  test('części do zaznaczenia: LPG tylko z LPG, własne z historii, data ostatniej', () => {
+    const v = { fuelTypes: ['benzyna' as const], maintenance: [
+      { id: 'a', label: 'Wymiana oleju', date: '2025-05-02', parts: ['Filtr powietrza', 'Pasek klinowy'] },
+      { id: 'b', label: 'Wymiana oleju', date: '2026-05-02', parts: ['Filtr powietrza'] },
+    ] };
+    expect(oilPartOptions(v)).toEqual(['Filtr oleju', 'Filtr powietrza', 'Filtr kabinowy', 'Filtr paliwa', 'Świece', 'Pasek klinowy']);
+    expect(oilPartOptions({ ...v, fuelTypes: ['benzyna', 'lpg'] })).toContain('Filtry LPG');
+    expect(lastPartDate(v, 'Filtr powietrza')).toBe('2026-05-02');
+    expect(lastPartDate(v, 'Filtr powietrza', 'b')).toBe('2025-05-02');
+    expect(lastPartDate(v, 'Świece')).toBeNull();
   });
 });
 

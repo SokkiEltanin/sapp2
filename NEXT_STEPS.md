@@ -58,6 +58,11 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - [ ] Pojazdy → Terminy (2026-11-29): wpisać prawdziwe daty przeglądu (z dowodu), OC (od–do) i ostatniej wymiany oleju
   (przebieg). Sprawdzić na telefonie: przypomnienia OC/przeglądu 14 i 2 dni przed o godzinie z Ustawień, stuknięcie
   otwiera Pojazdy; na Dashboardzie pod nazwą auta „OC za N dni”, gdy ≤30 dni.
+- [ ] Olej (2026-11-29): własny interwał km/miesięcy, olej + filtr, „wymienione przy okazji” (filtry, świece, własne).
+  Kalendarz (cała appka): zawsze 6 rzędów (nie skacze), stuknięcie „miesiąc rok” = wybór roku i miesiąca.
+  Sprawdzić na telefonie trafianie w strzałki i wibracje. Do rozważenia: osobne terminy dla filtra kabinowego itp.
+  Okno terminu w kapsułkach; OC/przegląd otwiera się jako „Popraw obecny”, gdy termin jeszcze daleko — sprawdzić,
+  że wpisane OC nie przesuwa się przy ponownym otwarciu.
 - [ ] Tankowanie z kafla auta (okrągły przycisk na dole): po płatności kartą na stacji formularz pokazuje „Z banku: …
   uzupełnij” / „Ta płatność już jest” — sprawdzić, że w Finansach jest JEDEN wydatek (z tagiem auta).
   Przy kilku autach stuknięcie nazwy w formularzu zmienia pojazd.

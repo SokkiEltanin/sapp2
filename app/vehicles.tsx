@@ -396,6 +396,9 @@ export default function VehiclesScreen() {
                   m.odometerKm != null ? `przy ${pl(m.odometerKm)} km` : null,
                   m.intervalKm ? `co ${pl(m.intervalKm)} km` : null,
                   !m.dueDate && due != null ? maintenanceDueLabel(due) : null,
+                  m.oil ? m.oil : null,
+                  m.filter ? `filtr ${m.filter}` : null,
+                  m.parts?.length ? `+ ${m.parts.map((x) => x.toLowerCase()).join(', ')}` : null,
                   m.cost ? zl(m.cost) : null,
                 ].filter(Boolean).join(' · ');
                 return (
@@ -403,7 +406,7 @@ export default function VehiclesScreen() {
                     onPress={() => { if (kind) { haptic.tap(); setDeadlineFor({ kind, entry: m }); } }}>
                     <View style={{ flex: 1 }}>
                       <Text style={s.logMain}>{m.label}</Text>
-                      <Text style={[s.logSub, due != null && due < 0 && { color: colors.accent.red }]} numberOfLines={2}>{ddmm(m.date)}.{m.date.slice(0, 4)}{detail ? ` · ${detail}` : ''}</Text>
+                      <Text style={[s.logSub, due != null && due < 0 && { color: colors.accent.red }]} numberOfLines={3}>{ddmm(m.date)}.{m.date.slice(0, 4)}{detail ? ` · ${detail}` : ''}</Text>
                     </View>
                     <TouchableOpacity onPress={() => { haptic.tap(); deleteMaintenanceEntry(viewing.id, m.id); }} hitSlop={8} accessibilityLabel="Usuń wpis">
                       <Trash2 size={14} color={colors.text.muted} />

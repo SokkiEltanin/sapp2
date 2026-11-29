@@ -1469,6 +1469,16 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   sama kwota, ±1 dzień, niepodpięta; tankowanie tylko „wygląda jak paliwo”), pokazują „Ta płatność już jest…” i ją
   uzupełniają (przycisk „to inna” = osobny wydatek). Bank po wpisie łączy się sam (`commitBankTx` → ta sama kwota z
   tego dnia). Świeże tankowania z banku (7 dni) są w formularzu jako skrót „Z banku: … uzupełnij”.
+- Wymiana oleju (2026-11-29, user: „customowo, nie tylko co 10/20 tys., jaki filtr, co jeszcze wymieniane — filtry
+  kabinowe, powietrza…”): interwał km/miesięcy z gotowych albo własny (pole „inne”), `oil` + `filter` (podpowiadane
+  z ostatniej wymiany), `parts[]` — „Wymienione przy okazji” (`OIL_EXTRA_PARTS`, Filtry LPG tylko z LPG, + własne
+  z historii; przy nazwie data ostatniej wymiany tej części: `lastPartDate`). Historia pokazuje olej, filtr i części.
+- Okno terminu = kapsułki jak data w formularzu wydatku (user: „zbite jak paragony”): `DatePill` (kalendarz),
+  `InputPill` („co [15000] km” — wpisujesz), `Hints` (10/15/20/30 tys. tylko pod aktywną kapsułką). Tryb przy otwarciu
+  (user: „wpisałem OC, a przesunęło OD”): obecny wpis jeszcze ważny → „Popraw obecny”; zbliża się / minął → „Nowa
+  polisa / przegląd / wymiana” (odnowienie). Zmiana „od” przesuwa „do” tylko, dopóki „do” nie było ustawione ręcznie.
+- Kalendarz (`components/design/PickerHost.tsx`, cała appka): zawsze 6 rzędów (karta nie skacze), strzałki 44 px,
+  stuknięcie „miesiąc rok” = widok roku (‹ 2025 ›) i 12 miesięcy; rok w nagłówku, gdy inny niż bieżący.
 - Każdy wydatek z tankowania/serwisu dostaje tag pojazdu i `vehicleId` (drugie auto nie wpada głównemu przez
   „wygląda jak paliwo”). Koszt serwisu: OC = tag `ubezpieczenie`, reszta `expenseCategory: 'części'`. Usunięcie wpisu
   kasuje tylko wydatek, który ten wpis sam utworzył. `FuelSheet`: stuknięcie nazwy = wybór pojazdu (≥2 z paliwem).

@@ -73,7 +73,15 @@ export interface VehicleMaintenance {
   intervalKm?: number;      // co ile km (olej) — termin = wcześniejszy z km i miesięcy
   cost?: number;            // koszt (zł), gdy podany — wydatek w expenseId
   linkedExisting?: boolean; // expenseId to wydatek, który już był (np. z banku) — usunięcie wpisu go nie kasuje
+  // Wymiana oleju (2026-11-29, user: "jaki to olej/filtr i czy było coś wymieniane dodatkowo — filtry kabinowe,
+  // oleju, powietrza itp."):
+  oil?: string;             // rodzaj oleju, np. "5W-30 Castrol EDGE"
+  filter?: string;          // model filtra oleju, np. "Filtron OP 526/1"
+  parts?: string[];         // co jeszcze wymieniono przy okazji (OIL_EXTRA_PARTS + własne)
 }
+
+/** Rzeczy zwykle wymieniane razem z olejem (do zaznaczenia przy wymianie). */
+export const OIL_EXTRA_PARTS = ['Filtr oleju', 'Filtr powietrza', 'Filtr kabinowy', 'Filtr paliwa', 'Filtry LPG', 'Świece'];
 
 // Bogaty rekord tankowania — przebieg+typ+litry+kwota RAZEM (patrz komentarz na
 // górze pliku — to jest ULEPSZENIE względem sapp's osobnego OdometerReading).
