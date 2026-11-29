@@ -62,6 +62,7 @@ import {
 } from '@/utils/haptics';
 import { usePenStore } from '@/store/penStore';
 import { useMoodReminderStore } from '@/store/moodReminderStore';
+import { useTaskNudgeStore } from '@/store/taskNudgeStore';
 import { openPicker } from '@/services/picker';
 import Toggle from '@/components/design/Toggle';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -207,6 +208,10 @@ export default function SettingsScreen() {
   const mrHour = useMoodReminderStore((st) => st.hour);
   const mrMinute = useMoodReminderStore((st) => st.minute);
   const moodRem = useMemo(() => ({ enabled: mrEnabled, hour: mrHour, minute: mrMinute }), [mrEnabled, mrHour, mrMinute]);
+  const tnEnabled = useTaskNudgeStore((st) => st.enabled);
+  const tnHour = useTaskNudgeStore((st) => st.hour);
+  const tnMinute = useTaskNudgeStore((st) => st.minute);
+  const taskNudge = useMemo(() => ({ enabled: tnEnabled, hour: tnHour, minute: tnMinute }), [tnEnabled, tnHour, tnMinute]);
   const screenAccess = useScreenTimeStore((st) => st.access);
   const bgInterval = useBackgroundStore((st) => st.interval);
   const bgLastRun = useBackgroundStore((st) => st.lastRun);
@@ -230,11 +235,12 @@ export default function SettingsScreen() {
       profileLabel,
       pen,
       moodRem,
+      taskNudge,
       screenAccess,
       { interval: bgInterval, lastRun: bgLastRun },
       animMode,
     ),
-    [animMode, bgInterval, bgLastRun, screenAccess, moodRem, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -553,6 +559,14 @@ export default function SettingsScreen() {
       openPicker({
         value: new Date(2026, 0, 1, st.hour, st.minute), mode: 'time', title: 'Przypomnienie o humorze',
         onChange: (ev, d) => { if (ev.type === 'set' && d) useMoodReminderStore.getState().set({ hour: d.getHours(), minute: d.getMinutes() }); },
+      });
+    },
+    'task-nudge': () => { haptic.tap(); useTaskNudgeStore.getState().set({ enabled: !useTaskNudgeStore.getState().enabled }); },
+    'task-nudge-time': () => {
+      const st = useTaskNudgeStore.getState();
+      openPicker({
+        value: new Date(2026, 0, 1, st.hour, st.minute), mode: 'time', title: 'Zachęta do zadań',
+        onChange: (ev, d) => { if (ev.type === 'set' && d) useTaskNudgeStore.getState().set({ hour: d.getHours(), minute: d.getMinutes() }); },
       });
     },
     'pen-finger-scroll': () => { haptic.tap(); usePenStore.getState().set({ fingerScroll: !usePenStore.getState().fingerScroll }); },

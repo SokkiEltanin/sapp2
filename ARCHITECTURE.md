@@ -2502,6 +2502,15 @@ więc nie ma nic do migracji/zachowania.
   (triggery notifee `mood-rem-YYYY-MM-DD`, akcje `mood-q-N` w tle, addQuickMood), `store/moodReminderStore.ts`,
   `hooks/useMoodReminderSync.ts` (w _layout). Kafel Humor w Daily: szybkie kropki + seria.
 
+### Zadania — wieczorna zachęta (2026-11-29)
+- `utils/taskNudge.ts` (`planTaskNudges`, `nudgeText`, `pickNudgeTask` — czyste, `__tests__/taskNudge.test.ts`):
+  o hh:mm (domyślnie 20:00) tylko w dni bez odhaczonego zadania i gdy są zadania w toku. Dziś: „Seria N dni — zrób
+  jedno zadanie” (seria z `doneStats`) + podpowiedź (zaplanowane na dziś → po terminie → rozpoczęte kroki → z
+  terminem → najstarsze); kolejne dni ogólnie (treść odświeża się przy każdej zmianie zadań). `services/taskNudge.ts`
+  (triggery `task-nudge-YYYY-MM-DD`, kanał `task-nudge-v1`, `route: 'tasks'` + `taskId`), `store/taskNudgeStore.ts`
+  (`task-nudge-v1`, lokalnie), `hooks/useTaskNudgeSync.ts` (w _layout), krok w `backgroundRefresh`, DELIVERED w tle →
+  `dropTaskNudgeIfDone`. Ustawienia → Powiadomienia → „Zachęta do zadań” + godzina.
+
 ## ZEGAREK: PRACA, HUMOR, TĘTNO (2026-11-21)
 
 - **Licznik zarobków:** snapshot `work` = `utils/wearSnapshot.ts` `wearShifts` (pracodawcy w trybie kalendarza,
@@ -2769,4 +2778,4 @@ w telefonie). Zadanie: tytuł, „kroki x/y · termin” + ▾, cienki pasek pos
   zegarka, krótki sync z chmurą (czeka na stan logowania max 5 s, 12 s pracy, potem stop). Ustawienia → Aplikacja →
   „Odświeżanie w tle” (stuknięcie zmienia, widać ostatni przebieg).
 - notifee DELIVERED dla `mood-rem-*` w tle → `dropMoodReminderIfLogged`: przenieś kolejkę z zegarka, jeśli humor
-  z dziś jest — schowaj powiadomienie i przeplanuj.
+  z dziś jest — schowaj powiadomienie i przeplanuj. Tak samo `task-nudge-*` → `dropTaskNudgeIfDone` (zadanie odhaczone).

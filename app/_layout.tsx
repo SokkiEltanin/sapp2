@@ -54,6 +54,7 @@ import { useBillReminderSync } from '@/hooks/useBillReminderSync';
 import { useReplaceReminderSync } from '@/hooks/useReplaceReminderSync';
 import { useTaskReminderSync } from '@/hooks/useTaskReminderSync';
 import { useMoodReminderSync } from '@/hooks/useMoodReminderSync';
+import { useTaskNudgeSync } from '@/hooks/useTaskNudgeSync';
 import { useScreenTimeSync } from '@/hooks/useScreenTimeSync';
 import { useBackgroundSchedule } from '@/hooks/useBackgroundSchedule';
 import { startBudgetAlerts } from '@/services/budgetAlerts';
@@ -199,6 +200,7 @@ export default function RootLayout() {
   useReplaceReminderSync();
   useTaskReminderSync();
   useMoodReminderSync();
+  useTaskNudgeSync();
   useScreenTimeSync();
   useBackgroundSchedule();
   useCollectionUpkeep();

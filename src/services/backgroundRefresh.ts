@@ -14,16 +14,18 @@ async function hydrate(stores: { persist?: { hasHydrated: () => boolean; rehydra
 
 export async function runBackgroundRefresh(): Promise<boolean> {
   if (AppState.currentState === 'active') return true;
-  const [{ useScreenTimeStore }, { useCalendarStore }, { useMoodStore }, { useWorkStore }, { useExpensesStore }, { useMoodReminderStore }, { useDeviceBatteryStore }, { useBackgroundStore }] = await Promise.all([
+  const [{ useScreenTimeStore }, { useCalendarStore }, { useMoodStore }, { useWorkStore }, { useExpensesStore }, { useMoodReminderStore }, { useDeviceBatteryStore }, { useBackgroundStore }, { useTaskNudgeStore }] = await Promise.all([
     import('@/store/screenTimeStore'), import('@/store/calendarStore'), import('@/store/moodStore'), import('@/store/workStore'),
     import('@/store/expensesStore'), import('@/store/moodReminderStore'), import('@/store/deviceBatteryStore'), import('@/store/backgroundStore'),
+    import('@/store/taskNudgeStore'),
   ]);
-  await hydrate([useScreenTimeStore, useCalendarStore, useMoodStore, useWorkStore, useExpensesStore, useMoodReminderStore, useDeviceBatteryStore, useBackgroundStore] as any);
+  await hydrate([useScreenTimeStore, useCalendarStore, useMoodStore, useWorkStore, useExpensesStore, useMoodReminderStore, useDeviceBatteryStore, useBackgroundStore, useTaskNudgeStore] as any);
   let ok = true;
   const step = async (name: string, fn: () => Promise<unknown> | unknown) => { try { await fn(); } catch (e) { ok = false; logError(`tło: ${name}`, e); } };
 
   await step('kolejki', async () => (await import('./widgetToggleDrain')).drainWidgetToggleQueue());
   await step('humor', async () => (await import('./moodReminders')).syncMoodReminders());
+  await step('zadania wieczorem', async () => (await import('./taskNudge')).syncTaskNudges());
   await step('czas z telefonem', async () => (await import('./screenTime')).refreshScreenTime(true));
   await step('bateria', async () => {
     const Battery = await import('expo-battery');

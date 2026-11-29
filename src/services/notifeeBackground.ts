@@ -40,6 +40,11 @@ export function registerNotifeeBackground(): void {
         const { dropMoodReminderIfLogged } = await import('./moodReminders');
         await dropMoodReminderIfLogged(detail.notification.id);
       }
+      // Zachęta do zadań (2026-11-29): zadanie odhaczone z widgetu / zegarka → schowaj.
+      if (type === EventType.DELIVERED && detail.notification?.id?.startsWith('task-nudge-')) {
+        const { dropTaskNudgeIfDone } = await import('./taskNudge');
+        await dropTaskNudgeIfDone(detail.notification.id);
+      }
     });
   } catch {
     // brak modułu natywnego (Expo Go) — nic

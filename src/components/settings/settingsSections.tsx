@@ -111,6 +111,7 @@ export function buildSections(
   profile: string,
   pen: { fingerScroll: boolean; buttonEraser: boolean; stylusSeen: boolean },
   moodRem: { enabled: boolean; hour: number; minute: number },
+  taskNudge: { enabled: boolean; hour: number; minute: number },
   screenAccess: boolean | null,
   bg: { interval: BgInterval; lastRun: number },
   anim: AnimMode,
@@ -238,6 +239,9 @@ export function buildSections(
       // Słabo / OK / Dobrze zapisującymi humor bez otwierania appki.
       { kind: 'switch', key: 'mood-reminder', label: 'Przypomnienie o humorze', description: 'wieczorem, tylko gdy dziś nic nie wpisano', icon: Bell, value: moodRem.enabled },
       ...(moodRem.enabled ? [{ kind: 'action' as const, key: 'mood-reminder-time', label: 'Godzina przypomnienia', description: `${String(moodRem.hour).padStart(2, '0')}:${String(moodRem.minute).padStart(2, '0')} · stuknij, żeby zmienić`, icon: Clock }] : []),
+      // Wieczorna zachęta do zadań (2026-11-29): "Seria N dni — zrób jedno zadanie", tylko gdy dziś nic nie odhaczone.
+      { kind: 'switch', key: 'task-nudge', label: 'Zachęta do zadań', description: 'seria + jedno zadanie, gdy dziś nic nie odhaczone', icon: Bell, value: taskNudge.enabled },
+      ...(taskNudge.enabled ? [{ kind: 'action' as const, key: 'task-nudge-time', label: 'Godzina zachęty', description: `${String(taskNudge.hour).padStart(2, '0')}:${String(taskNudge.minute).padStart(2, '0')} · stuknij, żeby zmienić`, icon: Clock }] : []),
       { kind: 'action', key: 'notify-test', label: 'Testy powiadomień', description: 'zwykłe, TAK/NIE, pełny ekran, wybudzenie + zgody systemowe', icon: Bell },
     ],
   },
