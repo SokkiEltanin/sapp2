@@ -53,8 +53,14 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - [ ] Pojazdy: główne auto pierwsze i otwarte na starcie; Praca: aktywny pracodawca pierwszy.
 - [ ] Lakier własny: „+” na końcu listy kolorów → suwaki odcień/nasycenie/jasność + kod #rrggbb (PaintPicker).
 - [ ] NA PÓŹNIEJ (user 2026-11-29, gdy appka będzie do sprzedaży): więcej modeli aut do wyboru (każdy model = 3 arkusze
-  z `scripts/car-render/`, wybór modelu przy pojeździe) + odświeżony, mniej „nudny” wygląd zakładki Pojazdy (np. auto
-  w karcie głównej, przebieg/spalanie jak na kaflu Dashboardu, oś czasu tankowań i serwisów zamiast list).
+  z `scripts/car-render/`, wybór modelu przy pojeździe). Auto w karcie głównej Pojazdów + Terminy już są (niżej);
+  zostało: oś czasu tankowań i serwisów zamiast list.
+- [ ] Pojazdy → Terminy (2026-11-29): wpisać prawdziwe daty przeglądu (z dowodu), OC (od–do) i ostatniej wymiany oleju
+  (przebieg). Sprawdzić na telefonie: przypomnienia OC/przeglądu 14 i 2 dni przed o godzinie z Ustawień, stuknięcie
+  otwiera Pojazdy; na Dashboardzie pod nazwą auta „OC za N dni”, gdy ≤30 dni.
+- [ ] Tankowanie z kafla auta (okrągły przycisk na dole): po płatności kartą na stacji formularz pokazuje „Z banku: …
+  uzupełnij” / „Ta płatność już jest” — sprawdzić, że w Finansach jest JEDEN wydatek (z tagiem auta).
+  Przy kilku autach stuknięcie nazwy w formularzu zmienia pojazd.
 - [ ] Daily: przełącznik ciekawostka/notatka; po „Przeczytane” w oknie ciekawostki kafel pokazuje notatkę, następnego
   dnia (nowa ciekawostka) znowu ciekawostkę. Lista w notatce odhacza się z kafla.
 - [ ] Widget pogody: duża liczba = odczuwalna, obok „termometr X° · max / min”.

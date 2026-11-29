@@ -353,3 +353,40 @@ export function unlinkedFuelExpenses(
       && expenseMatchesVehicle(e, v as Vehicle, mainId) && (e.date ?? '').slice(0, 10) >= since)
     .sort((a, b) => b.date.localeCompare(a.date));
 }
+
+// ── Bez dubli z bankiem (2026-11-29, user: "żeby się dodawało jako wydatek, nie dublowało z
+// powiadomień i od razu podpisywało pod tag auta") ─────────────────────────────────────────────
+// Bank PO wpisie: commitBankTx łączy z wydatkiem o tej kwocie z tego dnia (bankNotification.ts
+// findExpenseForBankTx). Bank PRZED wpisem: formularz tankowania/serwisu szuka tu płatności, którą
+// już mamy (ta sama kwota, ±1 dzień, jeszcze niepodpięta), pokazuje "połączę z…" i podpina ją
+// zamiast tworzyć drugą.
+export function linkedVehicleExpenseIds(vehicles: Pick<Vehicle, 'fuelLog' | 'maintenance'>[]): Set<string> {
+  const ids = new Set<string>();
+  for (const v of vehicles) {
+    for (const f of v.fuelLog ?? []) if (f.expenseId) ids.add(f.expenseId);
+    for (const m of v.maintenance ?? []) if (m.expenseId) ids.add(m.expenseId);
+  }
+  return ids;
+}
+
+export function findLinkableExpense(
+  expenses: Expense[],
+  opts: { amount: number; date: string; linked: Set<string>; fuel?: boolean; maxDays?: number },
+): Expense | null {
+  if (!(opts.amount > 0)) return null;
+  const maxDays = opts.maxDays ?? 1;
+  const day = opts.date.slice(0, 10);
+  let best: { e: Expense; score: number } | null = null;
+  for (const e of expenses) {
+    if (e.type !== 'expense' || opts.linked.has(e.id)) continue;
+    const amountOk = Math.abs(e.amount - opts.amount) <= 0.011 || (e.originalAmount != null && Math.abs(e.originalAmount - opts.amount) <= 0.011);
+    if (!amountOk) continue;
+    const dd = Math.abs(dayDiff(day, (e.date ?? '').slice(0, 10)));
+    if (!(dd <= maxDays)) continue;
+    if (opts.fuel && !looksLikeFuel(e)) continue;
+    const score = (dd === 0 ? 10 : 0) + (e.source === 'bank' || e.source === 'bank-auto' ? 5 : 0) - dd;
+    if (!best || score > best.score) best = { e, score };
+  }
+  return best?.e ?? null;
+}
+

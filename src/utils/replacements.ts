@@ -1,7 +1,8 @@
 import type { ReplaceItem, ReplaceUnit } from '@/types/replacements';
 import type { Expense } from '@/types/finances';
-import type { Vehicle } from '@/types/vehicles';
+import type { MaintKind, Vehicle, VehicleMaintenance } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from './dateMath';
+import { maintKindOf, maintenanceDue, spanMonths, odometerOf, kmPerMonthOf } from './vehicleDeadlines';
 import { round2 } from './money';
 
 // Logika wymian domowych (2026-11-13) — czyste funkcje, testy w
@@ -75,8 +76,8 @@ export function dueLabel(daysLeft: number): string {
   return `za ~${Math.round(daysLeft / 30.44)} mies.`;
 }
 
-export function replaceDue(item: Pick<ReplaceItem, 'lastDate' | 'every' | 'unit'>, now: Date = new Date()): ReplaceDue {
-  const nextDate = addInterval(item.lastDate, item.every, item.unit);
+export function replaceDue(item: Pick<ReplaceItem, 'lastDate' | 'every' | 'unit'> & { dueDate?: string }, now: Date = new Date()): ReplaceDue {
+  const nextDate = item.dueDate ?? addInterval(item.lastDate, item.every, item.unit);
   const daysLeft = dayDiff(parse(nextDate), now);
   const total = Math.max(1, dayDiff(parse(nextDate), parse(item.lastDate)));
   const used = Math.max(0, dayDiff(now, parse(item.lastDate)) / total);
@@ -151,43 +152,66 @@ export function yearlyCost(item: Pick<ReplaceItem, 'every' | 'unit' | 'keywords'
 // (2026-11-13, user: "tutaj też muszą się pokazywać zwykłe rzeczy, ale też te
 // rzeczy z samochodu — olej do wymienienia za tydzień"). Serwis pojazdów żyje w
 // vehiclesStore (ekran Pojazdy); tu najnowszy wpis per pozycja z interwałem.
-export interface CarMaint { vehicleId: string; vehicleName: string; vehicleColor: string; label: string; every: number; lastDate: string }
+export interface CarMaint {
+  vehicleId: string; vehicleName: string; vehicleColor: string; label: string; every: number; lastDate: string;
+  entryId: string; kind: MaintKind | null; dueDate: string;
+}
 export type ReplaceRow =
   | { key: string; kind: 'home'; item: ReplaceItem; due: ReplaceDue }
   | { key: string; kind: 'car'; car: CarMaint; due: ReplaceDue };
 
-export function carMaintItems(vehicles: Pick<Vehicle, 'id' | 'name' | 'color' | 'maintenance'>[]): CarMaint[] {
+type CarSource = Pick<Vehicle, 'id' | 'name' | 'color' | 'maintenance'> & Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog'>>;
+
+// Najnowszy wpis per pozycja, z terminem z utils/vehicleDeadlines.ts (2026-11-29: jawne "do kiedy"
+// dla OC/przeglądu, olej także po km) — wpis bez żadnego terminu = bez przypomnienia.
+export function carMaintItems(vehicles: CarSource[], now: Date = new Date()): CarMaint[] {
   const out: CarMaint[] = [];
   for (const v of vehicles) {
-    const latest = new Map<string, { date: string; intervalMonths?: number }>();
+    const ctx = { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) };
+    const latest = new Map<string, VehicleMaintenance>();
     for (const m of v.maintenance) {
-      const cur = latest.get(m.label);
-      if (!cur || m.date > cur.date) latest.set(m.label, m);
+      const key = maintKindOf(m) ?? m.label;
+      const cur = latest.get(key);
+      if (!cur || m.date > cur.date) latest.set(key, m);
     }
-    for (const [label, m] of latest) {
-      if (!m.intervalMonths) continue; // najnowszy wpis bez interwału = bez terminu
-      out.push({ vehicleId: v.id, vehicleName: v.name, vehicleColor: v.color, label, every: m.intervalMonths, lastDate: m.date.slice(0, 10) });
+    for (const m of latest.values()) {
+      const due = maintenanceDue(m, ctx, now);
+      if (!due.dueDate) continue;
+      out.push({
+        vehicleId: v.id, vehicleName: v.name, vehicleColor: v.color, label: m.label,
+        every: spanMonths(m) ?? m.intervalMonths ?? 12, lastDate: m.date.slice(0, 10),
+        entryId: m.id, kind: maintKindOf(m), dueDate: due.dueDate,
+      });
     }
   }
   return out;
 }
 
-export function allReplaceRows(items: ReplaceItem[], vehicles: Pick<Vehicle, 'id' | 'name' | 'color' | 'maintenance'>[], now: Date = new Date()): ReplaceRow[] {
+export function allReplaceRows(items: ReplaceItem[], vehicles: CarSource[], now: Date = new Date()): ReplaceRow[] {
   const rows: ReplaceRow[] = items.map((item) => ({ key: item.id, kind: 'home' as const, item, due: replaceDue(item, now) }));
-  for (const car of carMaintItems(vehicles)) {
-    rows.push({ key: `car:${car.vehicleId}:${car.label}`, kind: 'car', car, due: replaceDue({ lastDate: car.lastDate, every: car.every, unit: 'm' }, now) });
+  for (const car of carMaintItems(vehicles, now)) {
+    rows.push({ key: `car:${car.vehicleId}:${car.label}`, kind: 'car', car, due: replaceDue({ lastDate: car.lastDate, every: car.every, unit: 'm', dueDate: car.dueDate }, now) });
   }
   return rows.sort((a, b) => a.due.daysLeft - b.due.daysLeft);
 }
 
 export const rowName = (r: ReplaceRow) => (r.kind === 'home' ? r.item.name : r.car.label);
 
-// Przypomnienia dla serwisu pojazdów: tydzień przed (czas na umówienie warsztatu).
+// Przypomnienia dla serwisu pojazdów: tydzień przed (czas na umówienie warsztatu). OC i przegląd
+// (2026-11-29): 14 dni przed (czas na porównanie ofert / wizytę na stacji) i jeszcze 2 dni przed.
 export const CAR_REMIND_DAYS = 7;
+export const CAR_DEADLINE_REMIND_DAYS = 14;
+export const CAR_DEADLINE_REMIND_AGAIN = 2;
 export function carReminderItems(cars: CarMaint[]): ReplaceItem[] {
-  return cars.map((c) => ({
-    id: `car_${c.vehicleId}_${c.label.replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}`,
-    name: `${c.vehicleName}: ${c.label}`, every: c.every, unit: 'm' as const, lastDate: c.lastDate, history: [],
-    remindDaysBefore: CAR_REMIND_DAYS, keywords: [], createdAt: '', updatedAt: '',
-  }));
+  return cars.map((c) => {
+    const deadline = c.kind === 'oc' || c.kind === 'przeglad';
+    return {
+      id: `car_${c.vehicleId}_${(c.kind ?? c.label).replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}`,
+      name: `${c.vehicleName}: ${c.label}`, every: c.every, unit: 'm' as const, lastDate: c.lastDate, history: [],
+      remindDaysBefore: deadline ? CAR_DEADLINE_REMIND_DAYS : CAR_REMIND_DAYS,
+      ...(deadline ? { remindAgainDaysBefore: CAR_DEADLINE_REMIND_AGAIN, deadline: true } : {}),
+      dueDate: c.dueDate, vehicleId: c.vehicleId,
+      keywords: [], createdAt: '', updatedAt: '',
+    };
+  });
 }

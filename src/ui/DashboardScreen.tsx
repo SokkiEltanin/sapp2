@@ -3,8 +3,8 @@ import { Fragment } from 'react';
 import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
 import { visibleSections, type DashSection } from '@/utils/dashboardLayout';
 import React from 'react';
-import { View, Text, StyleSheet, Platform, Image } from 'react-native';
-import { ListTodo, CalendarClock, Waypoints, MapPin, Smartphone, Watch, Zap, Laptop, LockOpen, Thermometer } from 'lucide-react-native';
+import { View, Text, StyleSheet, Platform, Image, Pressable } from 'react-native';
+import { ListTodo, CalendarClock, Waypoints, MapPin, Smartphone, Watch, Zap, Laptop, LockOpen, Thermometer, Fuel } from 'lucide-react-native';
 import { fmtShort, fmtDur } from '@/utils/screenTime';
 import { batteryTone, ageLabel } from '@/utils/deviceBattery';
 import CarSpin, { carRecentlyDragged } from '@/components/vehicles/CarSpin';
@@ -46,7 +46,11 @@ export type DashData = {
   // Auto (2026-11-29, user: "zamiast kafelka notatek model 3D mojego auta z przebiegiem i średnim
   // spalaniem ogólnie i w tym miesiącu"). Notatka przeszła na kafel Ciekawostki w Daily.
   // `null` = brak samochodu w Pojazdach.
-  car: { name: string; paint?: string; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null } | null;
+  car: {
+    id: string; name: string; paint?: string; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null;
+    /** najpilniejszy termin (utils/vehicleDeadlines.ts urgentDeadline) — np. "OC za 11 dni" */
+    due?: { text: string; tone: 'soon' | 'late' } | null;
+  } | null;
   // "Bezpieczne wydatki" ZASTĄPIONE "Odliczaniem" (2026-11-09, user: "ten
   // kafelek po prawej finansów ostatnich na dashboardzie, ten PLN per dzień"
   // — DOKŁADNIE ten kafel, nie Finanse's "Najbliższa opłata" jak pierwotnie
@@ -261,6 +265,10 @@ export function DashboardScreen(d: DashData) {
                 <CarSpin onTap={() => d.onOpen('car')} paint={d.car?.paint} />
               </View>
               <Text style={st.carName} numberOfLines={1}>{d.car?.name ?? 'Auto'}</Text>
+              {/* Termin na wierzchu (2026-11-29): OC / przegląd / olej, gdy ≤30 dni albo po terminie. */}
+              {!!d.car?.due && (
+                <Text style={[st.carDue, { color: d.car.due.tone === 'late' ? C.warn : '#F59E0B' }]} numberOfLines={1} pointerEvents="none">{d.car.due.text}</Text>
+              )}
               {d.car ? (
                 <>
                   <View style={[st.carCorner, st.carTL]} pointerEvents="none">
@@ -279,6 +287,10 @@ export function DashboardScreen(d: DashData) {
                     <Text style={[st.carBig, st.carRight]} numberOfLines={1}>{fmtL(d.car.consMonth)}<Text style={st.carUnit}> l/100</Text></Text>
                     <Text style={[T.unit, st.carRight]} numberOfLines={1}>ten miesiąc</Text>
                   </View>
+                  {/* Tankowanie wprost z kafla (2026-11-29, user: "przycisk tankowania na kaflu do formularza") */}
+                  <Pressable style={st.fuelBtn} onPress={() => d.onOpen('fuel')} hitSlop={6} accessibilityLabel="Zatankuj">
+                    <Fuel size={14} color={C.hi} />
+                  </Pressable>
                 </>
               ) : (
                 <Text style={[T.small, st.carEmpty]} pointerEvents="none">Dodaj auto w Pojazdach — tu będzie przebieg i spalanie</Text>
@@ -512,6 +524,11 @@ const st = StyleSheet.create({
   carBL: { bottom: 12, left: 14 },
   carBR: { bottom: 12, right: 14, alignItems: 'flex-end' },
   carRight: { textAlign: 'right' },
+  carDue: { position: 'absolute', top: 25, left: 60, right: 60, textAlign: 'center', fontFamily: 'Inter_800ExtraBold', fontSize: 10.5 },
+  fuelBtn: {
+    position: 'absolute', bottom: 12, left: '50%', marginLeft: -15, width: 30, height: 30, borderRadius: 15,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: C.line,
+  },
   carEmpty: { position: 'absolute', left: 14, right: 14, bottom: 12, textAlign: 'center' },
   carBig: { fontFamily: 'Inter_800ExtraBold', fontSize: 15, lineHeight: 18, letterSpacing: -0.3, color: C.hi, fontVariant: ['tabular-nums'], includeFontPadding: false },
   carUnit: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0, color: C.mut },

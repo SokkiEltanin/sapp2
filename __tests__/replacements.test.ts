@@ -128,6 +128,36 @@ describe('dom + pojazdy', () => {
     const [r] = carReminderItems(carMaintItems([civic]));
     expect(r.name).toBe('Civic: Wymiana oleju');
     expect(r.remindDaysBefore).toBe(7);
-    expect(r.id).toBe('car_v1_Wymianaoleju');
+    expect(r.id).toBe('car_v1_olej'); // kluczowe wpisy (olej/OC/przegląd) po rodzaju, nie po nazwie
   });
 });
+
+describe('terminy auta w przypomnieniach (OC, przegląd)', () => {
+  const now = new Date(2026, 10, 29, 10, 0);
+  const car = { id: 'v1', name: 'Octavia', color: '#fff', maintenance: [
+    { id: 'o1', label: 'OC', kind: 'oc' as const, date: '2025-12-11', dueDate: '2026-12-10' },
+    { id: 'p1', label: 'Przegląd techniczny', date: '2026-03-02', dueDate: '2027-03-02' },
+  ] };
+  test('jawne "do kiedy" wyznacza termin i rząd w Wymianach', () => {
+    const rows = allReplaceRows([], [car], now);
+    expect(rows.map((r) => r.kind === 'car' && [r.car.label, r.due.nextDate, r.due.daysLeft])).toEqual([
+      ['OC', '2026-12-10', 11], ['Przegląd techniczny', '2027-03-02', 93],
+    ]);
+  });
+  test('OC: 14 dni przed i 2 dni przed, z tekstem o terminie i bez "Wymienione"', () => {
+    const items = carReminderItems(carMaintItems([car], now));
+    const oc = items.find((i) => i.id === 'car_v1_oc')!;
+    expect(oc.remindDaysBefore).toBe(14);
+    expect(oc.remindAgainDaysBefore).toBe(2);
+    // 14 dni przed 10.12 = 26.11 (już minęło) → zostaje tylko "2 dni przed" (8.12)
+    const plan = planReplaceReminders([oc], now);
+    expect(plan).toHaveLength(1);
+    expect(plan[0].id).toBe('repl_car_v1_oc__2');
+    expect(new Date(plan[0].fireAt).getDate()).toBe(8);
+    expect(plan[0].body).toBe('Termin mija za 2 dni (10.12).');
+    expect(plan[0].vehicleId).toBe('v1');
+    const early = planReplaceReminders([oc], new Date(2026, 10, 1, 10, 0));
+    expect(early.map((p) => p.body)).toEqual(['Termin mija za 14 dni (10.12).', 'Termin mija za 2 dni (10.12).']);
+  });
+});
+

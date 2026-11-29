@@ -1,0 +1,187 @@
+import { MAINT_KIND_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
+import { addMonthsClipped, ymdLocal } from './dateMath';
+
+// Terminy auta (2026-11-29, user: "dodać w pojazdach do kiedy jest przegląd (kiedy był robiony i do
+// kiedy), tak samo OC z przypomnieniami, i wymiany oleju"). Czysta logika: termin wpisu serwisu
+// (jawne "do kiedy" > interwał miesięcy; olej dodatkowo co N km — wygrywa wcześniejszy, data z km
+// szacowana z tempa jazdy), stan (ok / niedługo / po terminie), najbliższy termin na Dashboard i
+// "odnowienie" (nowy wpis po zrobieniu). Przypomnienia: utils/replacements.ts carMaintItems.
+
+export const MAINT_KINDS: MaintKind[] = ['przeglad', 'oc', 'olej'];
+export const MAINT_KIND_SHORT: Record<MaintKind, string> = { przeglad: 'Przegląd', oc: 'OC', olej: 'Olej' };
+export const OIL_DEFAULT_KM = 15000;
+export const OIL_DEFAULT_MONTHS = 12;
+/** Ile dni przed terminem kafel robi się pomarańczowy ("niedługo"). */
+export const DEADLINE_SOON_DAYS = 30;
+/** Olej: tyle km przed limitem też "niedługo". */
+export const OIL_SOON_KM = 1000;
+
+/** Rodzaj kluczowego wpisu — `kind` albo (stare wpisy) rozpoznany po nazwie. */
+export function maintKindOf(m: Pick<VehicleMaintenance, 'label' | 'kind'>): MaintKind | null {
+  if (m.kind) return m.kind;
+  const l = m.label.toLowerCase();
+  if (/przegl[aą]d tech|badanie tech/.test(l)) return 'przeglad';
+  if (/^oc\b|\boc\b|ubezpieczenie oc/.test(l)) return 'oc';
+  if (/olej/.test(l)) return 'olej';
+  return null;
+}
+
+const parse = (ymd: string) => { const [y, m, d] = ymd.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
+const days = (a: Date, b: Date) => Math.round((a.getTime() - b.getTime()) / 86400000);
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+type OdoSource = Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog'>>;
+function readings(v: OdoSource): { date: string; km: number }[] {
+  return [
+    ...(v.odometerLog ?? []).map((o) => ({ date: o.date.slice(0, 10), km: o.km })),
+    ...(v.fuelLog ?? []).map((f) => ({ date: f.date.slice(0, 10), km: f.odometerKm })),
+  ].sort((a, b) => a.date.localeCompare(b.date) || a.km - b.km);
+}
+export function odometerOf(v: OdoSource): number | null {
+  const r = readings(v);
+  return r.length ? Math.max(...r.map((x) => x.km)) : null;
+}
+/** Średnio km/miesiąc z całej historii licznika (≥14 dni) — jak vehicleStats.kmPerMonth. */
+export function kmPerMonthOf(v: OdoSource): number | null {
+  const r = readings(v);
+  if (r.length < 2) return null;
+  const first = r[0], last = r[r.length - 1];
+  const d = days(parse(last.date), parse(first.date));
+  return d >= 14 && last.km > first.km ? ((last.km - first.km) / d) * 30.44 : null;
+}
+
+export interface DueInfo {
+  dueDate: string | null;   // YYYY-MM-DD
+  daysLeft: number | null;  // ujemne = po terminie
+  kmLeft: number | null;    // olej: km do limitu (ujemne = przekroczony)
+  byKm: boolean;            // termin wyznaczył limit km (szacowany z tempa jazdy)
+  used: number | null;      // 0..1 — ile okresu minęło (pasek)
+}
+
+export function maintenanceDue(
+  m: Pick<VehicleMaintenance, 'date' | 'dueDate' | 'intervalMonths' | 'intervalKm' | 'odometerKm'>,
+  ctx: { odometer: number | null; kmPerMonth: number | null },
+  now: Date = new Date(),
+): DueInfo {
+  const today = startOfDay(now);
+  const start = m.date.slice(0, 10);
+  let due: string | null = m.dueDate?.slice(0, 10)
+    ?? (m.intervalMonths ? ymdLocal(addMonthsClipped(parse(start), m.intervalMonths)) : null);
+  let kmLeft: number | null = null;
+  let byKm = false;
+  if (m.intervalKm && m.odometerKm != null && ctx.odometer != null) {
+    kmLeft = m.odometerKm + m.intervalKm - ctx.odometer;
+    let kmDate: string | null = null;
+    if (kmLeft <= 0) kmDate = ymdLocal(today);
+    else if (ctx.kmPerMonth && ctx.kmPerMonth > 0) {
+      const d = new Date(today); d.setDate(d.getDate() + Math.round((kmLeft / ctx.kmPerMonth) * 30.44));
+      kmDate = ymdLocal(d);
+    }
+    if (kmDate && (!due || kmDate < due)) { due = kmDate; byKm = true; }
+  }
+  if (!due) return { dueDate: null, daysLeft: null, kmLeft, byKm, used: null };
+  const total = days(parse(due), parse(start));
+  let used = total > 0 ? clamp01(days(today, parse(start)) / total) : 1;
+  if (kmLeft != null && m.intervalKm) used = Math.max(used, clamp01((m.intervalKm - kmLeft) / m.intervalKm));
+  return { dueDate: due, daysLeft: days(parse(due), today), kmLeft, byKm, used };
+}
+
+export type DeadlineTone = 'ok' | 'soon' | 'late' | 'none';
+export function toneOf(due: DueInfo | null): DeadlineTone {
+  if (!due || due.dueDate == null) return 'none';
+  if ((due.daysLeft ?? 0) < 0 || (due.kmLeft != null && due.kmLeft <= 0)) return 'late';
+  if ((due.daysLeft ?? 999) <= DEADLINE_SOON_DAYS || (due.kmLeft != null && due.kmLeft <= OIL_SOON_KM)) return 'soon';
+  return 'ok';
+}
+
+export interface VehicleDeadline {
+  kind: MaintKind;
+  label: string;
+  entry: VehicleMaintenance | null; // najnowszy wpis tego rodzaju
+  due: DueInfo | null;
+  tone: DeadlineTone;
+}
+
+export function latestOfKind(v: Pick<Vehicle, 'maintenance'>, kind: MaintKind): VehicleMaintenance | null {
+  let best: VehicleMaintenance | null = null;
+  for (const m of v.maintenance ?? []) {
+    if (maintKindOf(m) !== kind) continue;
+    if (!best || m.date.slice(0, 10) > best.date.slice(0, 10)) best = m;
+  }
+  return best;
+}
+
+/** Trzy kluczowe terminy pojazdu (przegląd, OC, olej) — także puste ("dodaj"). */
+export function vehicleDeadlines(v: Pick<Vehicle, 'maintenance'> & OdoSource, now: Date = new Date()): VehicleDeadline[] {
+  const ctx = { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) };
+  return MAINT_KINDS.map((kind) => {
+    const entry = latestOfKind(v, kind);
+    const due = entry ? maintenanceDue(entry, ctx, now) : null;
+    return { kind, label: MAINT_KIND_LABEL[kind], entry, due, tone: toneOf(due) };
+  });
+}
+
+/** "za 12 dni" / "jutro" / "dziś" / "3 dni po terminie" / "za ~4 mies." */
+export function daysText(n: number): string {
+  if (n < 0) return `${-n} ${-n === 1 ? 'dzień' : 'dni'} po terminie`;
+  if (n === 0) return 'dziś';
+  if (n === 1) return 'jutro';
+  if (n < 60) return `za ${n} dni`;
+  return `za ~${Math.round(n / 30.44)} mies.`;
+}
+
+const fmtKm = (n: number) => Math.round(n).toLocaleString('pl-PL');
+
+/** Główna linijka stanu terminu (karta w Pojazdach). */
+export function deadlineText(d: VehicleDeadline): string {
+  if (!d.entry) return 'brak danych';
+  if (!d.due || d.due.dueDate == null) return d.due?.kmLeft != null ? kmText(d.due.kmLeft) : 'bez terminu';
+  if (d.kind === 'olej' && d.due.kmLeft != null && (d.due.byKm || d.due.kmLeft <= OIL_SOON_KM)) return kmText(d.due.kmLeft);
+  return daysText(d.due.daysLeft ?? 0);
+}
+function kmText(kmLeft: number): string {
+  return kmLeft <= 0 ? `${fmtKm(-kmLeft)} km po limicie` : `za ${fmtKm(kmLeft)} km`;
+}
+
+/** Najpilniejszy termin (po terminie albo ≤30 dni / ≤1000 km) — na kafel auta na Dashboardzie. */
+export function urgentDeadline(v: Pick<Vehicle, 'maintenance'> & OdoSource, now: Date = new Date()): { kind: MaintKind; text: string; tone: 'soon' | 'late' } | null {
+  const list = vehicleDeadlines(v, now).filter((d) => d.tone === 'soon' || d.tone === 'late');
+  if (!list.length) return null;
+  list.sort((a, b) => (a.tone === b.tone ? (a.due?.daysLeft ?? 0) - (b.due?.daysLeft ?? 0) : a.tone === 'late' ? -1 : 1));
+  const d = list[0];
+  return { kind: d.kind, text: `${MAINT_KIND_SHORT[d.kind]} ${deadlineText(d)}`, tone: d.tone as 'soon' | 'late' };
+}
+
+/** Miesiące między datą wykonania a "do kiedy" (OC/przegląd) — do powtórzenia przy odnowieniu. */
+export function spanMonths(m: Pick<VehicleMaintenance, 'date' | 'dueDate' | 'intervalMonths'>): number | null {
+  if (m.dueDate) return Math.max(1, Math.round(days(parse(m.dueDate), parse(m.date)) / 30.44));
+  return m.intervalMonths ?? null;
+}
+
+/**
+ * Nowy wpis "zrobione" na bazie poprzedniego (Wymiany → "Wymienione", "Zrobione" w Pojazdach):
+ * ten sam rodzaj i interwały; OC = nowa polisa od dnia po końcu starej (gdy ta jeszcze trwa albo
+ * skończyła się niedawno), przegląd = od dziś na ten sam okres; olej = przebieg z licznika.
+ */
+export function renewMaintenance(prev: VehicleMaintenance, today: string, odometer: number | null): Omit<VehicleMaintenance, 'id'> {
+  const kind = maintKindOf(prev) ?? undefined;
+  const span = spanMonths(prev);
+  let date = today;
+  if (kind === 'oc' && prev.dueDate) {
+    const dayAfter = parse(prev.dueDate); dayAfter.setDate(dayAfter.getDate() + 1);
+    if (days(dayAfter, parse(today)) >= -30) date = ymdLocal(dayAfter);
+  }
+  const out: Omit<VehicleMaintenance, 'id'> = { label: prev.label, date, ...(kind ? { kind } : {}) };
+  if (prev.dueDate && span) {
+    const d = addMonthsClipped(parse(date), span);
+    if (kind === 'oc') d.setDate(d.getDate() - 1); // polisa roczna: 11.12 → 10.12
+    out.dueDate = ymdLocal(d);
+  } else if (prev.intervalMonths) out.intervalMonths = prev.intervalMonths;
+  if (prev.intervalKm) {
+    out.intervalKm = prev.intervalKm;
+    if (prev.intervalMonths && !out.intervalMonths) out.intervalMonths = prev.intervalMonths;
+    if (odometer != null) out.odometerKm = odometer;
+  }
+  return out;
+}

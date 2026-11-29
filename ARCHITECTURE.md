@@ -1446,6 +1446,33 @@ danych do zweryfikowania parsera tytułów zmian tutaj.
 
 ## POJAZDY [PE]
 
+**Terminy, tankowanie z Dashboardu, bez dubli (2026-11-29, user: „do kiedy przegląd (kiedy robiony i do kiedy),
+OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze info; przycisk tankowania na kaflu;
+żeby się nie dublowało z powiadomieniami, podpisywało pod tag auta, przy kilku autach zmiana pojazdu w formularzu”)**:
+- Model: `VehicleMaintenance` ma `kind` (`przeglad` | `oc` | `olej`), `dueDate` (jawne „do kiedy”), `odometerKm` +
+  `intervalKm` (olej), `cost` + `expenseId`/`linkedExisting`. Stare wpisy bez `kind` rozpoznaje `maintKindOf` po nazwie.
+- Logika: `utils/vehicleDeadlines.ts` — `maintenanceDue` (dueDate > interwał; olej: wcześniejszy z km i miesięcy,
+  data z km z tempa jazdy `kmPerMonthOf`), `toneOf` (≤30 dni / ≤1000 km = niedługo), `vehicleDeadlines` (3 karty),
+  `urgentDeadline` (Dashboard), `renewMaintenance` (OC od dnia po końcu starej polisy, przegląd na ten sam okres,
+  olej z licznikiem). Testy: `__tests__/vehicleDeadlines.test.ts`.
+- UI: `app/vehicles.tsx` — samochód ma w karcie głównej `CarSpin` z 4 liczbami w rogach + linijka (zł/l, km/mies.,
+  ostatnie tankowanie); karta **Terminy** (3 komórki z paskiem) → `components/vehicles/DeadlineSheet.tsx` (nowy wpis
+  = odnowienie, „Popraw obecny”; stuknięcie wpisu w historii = poprawka). Presety „Przegląd”/„Olej” w Serwisie otwierają
+  to samo okno.
+- Przypomnienia: przez Wymiany — `utils/replacements.ts carMaintItems` (termin z `maintenanceDue`) → `carReminderItems`
+  (OC/przegląd: 14 i 2 dni przed, tekst „Termin mija…”; olej: 7 dni) → `utils/replaceReminders.ts` (`dueDate`,
+  `remindAgainDaysBefore`, `deadline`, `vehicleId`). Powiadomienie serwisu pojazdu otwiera Pojazdy (`route: 'vehicles'`),
+  bez przycisku „Wymienione”. Wymiany → „Wymienione” przy aucie = `renewMaintenance`.
+- Dashboard: kafel auta ma okrągły przycisk tankowania (dół, środek) → `FuelSheet` w `app/(tabs)/index.tsx`, i linijkę
+  najpilniejszego terminu pod nazwą („OC za 11 dni”, pomarańczowy / czerwony po terminie).
+- Bez dubli: `FuelSheet`/`DeadlineSheet` szukają płatności, która już jest (`vehicleMatch.ts findLinkableExpense`: ta
+  sama kwota, ±1 dzień, niepodpięta; tankowanie tylko „wygląda jak paliwo”), pokazują „Ta płatność już jest…” i ją
+  uzupełniają (przycisk „to inna” = osobny wydatek). Bank po wpisie łączy się sam (`commitBankTx` → ta sama kwota z
+  tego dnia). Świeże tankowania z banku (7 dni) są w formularzu jako skrót „Z banku: … uzupełnij”.
+- Każdy wydatek z tankowania/serwisu dostaje tag pojazdu i `vehicleId` (drugie auto nie wpada głównemu przez
+  „wygląda jak paliwo”). Koszt serwisu: OC = tag `ubezpieczenie`, reszta `expenseCategory: 'części'`. Usunięcie wpisu
+  kasuje tylko wydatek, który ten wpis sam utworzył. `FuelSheet`: stuknięcie nazwy = wybór pojazdu (≥2 z paliwem).
+
 Port z sapp, ULEPSZONY (2026-11-09, user: "zależy mi na monitoringu jak w sapp
 tylko lepszym"). Satelicki ekran `app/vehicles.tsx`, wejście z Finanse's
 "Jedzenie · kategorie" tile (link "Pojazdy" obok już istniejącego "Produkty").

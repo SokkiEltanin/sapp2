@@ -1,0 +1,99 @@
+import {
+  maintKindOf, maintenanceDue, vehicleDeadlines, deadlineText, urgentDeadline, renewMaintenance, toneOf,
+} from '@/utils/vehicleDeadlines';
+import type { VehicleMaintenance } from '@/types/vehicles';
+
+const NOW = new Date(2026, 10, 29, 10, 0);
+const fl = (date: string, km: number) => ({ id: date, date, odometerKm: km, fuelType: 'lpg' as const, liters: 40, amount: 120 });
+
+describe('rozpoznanie rodzaju', () => {
+  test('kind albo nazwa', () => {
+    expect(maintKindOf({ label: 'cokolwiek', kind: 'oc' })).toBe('oc');
+    expect(maintKindOf({ label: 'Przegląd techniczny' })).toBe('przeglad');
+    expect(maintKindOf({ label: 'Wymiana oleju' })).toBe('olej');
+    expect(maintKindOf({ label: 'OC Warta' })).toBe('oc');
+    expect(maintKindOf({ label: 'Klocki hamulcowe' })).toBeNull();
+  });
+});
+
+describe('termin wpisu', () => {
+  const ctx = { odometer: 187000, kmPerMonth: 1000 };
+  test('jawne "do kiedy" wygrywa z interwałem', () => {
+    const d = maintenanceDue({ date: '2026-03-02', dueDate: '2027-03-02', intervalMonths: 6 }, ctx, NOW);
+    expect(d.dueDate).toBe('2027-03-02');
+    expect(d.daysLeft).toBe(93);
+    expect(toneOf(d)).toBe('ok');
+  });
+  test('olej: limit km bliżej niż 12 miesięcy → termin z km (szacowany)', () => {
+    const d = maintenanceDue({ date: '2026-06-01', intervalMonths: 12, intervalKm: 15000, odometerKm: 173000 }, ctx, NOW);
+    expect(d.kmLeft).toBe(1000);
+    expect(d.byKm).toBe(true);
+    expect(d.dueDate).toBe('2026-12-29'); // 1000 km przy 1000 km/mies.
+    expect(toneOf(d)).toBe('soon');
+  });
+  test('olej: przekroczony limit km = po terminie', () => {
+    const d = maintenanceDue({ date: '2026-06-01', intervalMonths: 12, intervalKm: 10000, odometerKm: 175000 }, ctx, NOW);
+    expect(d.kmLeft).toBe(-2000);
+    expect(toneOf(d)).toBe('late');
+  });
+});
+
+describe('karty terminów', () => {
+  const car = {
+    maintenance: [
+      { id: 'a', label: 'OC', kind: 'oc', date: '2025-12-11', dueDate: '2026-12-10' },
+      { id: 'b', label: 'Wymiana oleju', date: '2026-05-01', intervalMonths: 12, intervalKm: 15000, odometerKm: 180000 },
+    ] as VehicleMaintenance[],
+    fuelLog: [fl('2026-05-01', 180000), fl('2026-11-25', 187000)],
+    odometerLog: [],
+  };
+  test('3 karty, brakujące puste', () => {
+    const list = vehicleDeadlines(car, NOW);
+    expect(list.map((d) => [d.kind, d.tone, deadlineText(d)])).toEqual([
+      ['przeglad', 'none', 'brak danych'],
+      ['oc', 'soon', 'za 11 dni'],
+      ['olej', 'ok', 'za ~5 mies.'],
+    ]);
+  });
+  test('najpilniejszy na Dashboard', () => {
+    expect(urgentDeadline(car, NOW)).toEqual({ kind: 'oc', text: 'OC za 11 dni', tone: 'soon' });
+    expect(urgentDeadline({ maintenance: [] }, NOW)).toBeNull();
+  });
+});
+
+describe('odnowienie', () => {
+  test('OC: nowa polisa od dnia po końcu starej, na rok', () => {
+    const next = renewMaintenance({ id: 'a', label: 'OC', kind: 'oc', date: '2025-12-11', dueDate: '2026-12-10' }, '2026-11-29', null);
+    expect(next).toMatchObject({ kind: 'oc', date: '2026-12-11', dueDate: '2027-12-10' });
+  });
+  test('przegląd: od dziś na ten sam okres', () => {
+    const next = renewMaintenance({ id: 'p', label: 'Przegląd techniczny', date: '2025-11-20', dueDate: '2026-11-20' }, '2026-11-29', null);
+    expect(next).toMatchObject({ kind: 'przeglad', date: '2026-11-29', dueDate: '2027-11-29' });
+  });
+  test('olej: przebieg z licznika, te same interwały', () => {
+    const next = renewMaintenance({ id: 'o', label: 'Wymiana oleju', date: '2025-11-20', intervalMonths: 12, intervalKm: 15000, odometerKm: 172000 }, '2026-11-29', 187400);
+    expect(next).toEqual({ label: 'Wymiana oleju', kind: 'olej', date: '2026-11-29', intervalMonths: 12, intervalKm: 15000, odometerKm: 187400 });
+  });
+});
+
+import { findLinkableExpense, linkedVehicleExpenseIds } from '@/utils/vehicleMatch';
+import type { Expense } from '@/types/finances';
+
+describe('bez dubli z bankiem', () => {
+  const ex = (id: string, amount: number, date: string, extra: Partial<Expense> = {}): Expense =>
+    ({ id, type: 'expense', amount, date, note: '', tags: [], source: 'bank-auto', createdAt: '', updatedAt: '', ...extra } as Expense);
+  const bankFuel = ex('b1', 210, '2026-11-28T17:40:00', { storeName: 'ORLEN STACJA 123' });
+  const other = ex('b2', 210, '2026-11-28T12:00:00', { storeName: 'MEDIA EXPERT' });
+  test('tankowanie łączy się z płatnością ze stacji (ta sama kwota, ±1 dzień)', () => {
+    expect(findLinkableExpense([other, bankFuel], { amount: 210, date: '2026-11-29', linked: new Set(), fuel: true })?.id).toBe('b1');
+    expect(findLinkableExpense([bankFuel], { amount: 209.5, date: '2026-11-28', linked: new Set(), fuel: true })).toBeNull();
+    expect(findLinkableExpense([bankFuel], { amount: 210, date: '2026-12-01', linked: new Set(), fuel: true })).toBeNull();
+  });
+  test('już podpięta płatność nie łączy się drugi raz', () => {
+    const linked = linkedVehicleExpenseIds([{ fuelLog: [{ id: 'f', date: '', odometerKm: 1, fuelType: 'lpg', liters: 1, amount: 210, expenseId: 'b1' }], maintenance: [] }]);
+    expect(findLinkableExpense([bankFuel], { amount: 210, date: '2026-11-28', linked, fuel: true })).toBeNull();
+  });
+  test('serwis: dowolna płatność o tej kwocie', () => {
+    expect(findLinkableExpense([other], { amount: 210, date: '2026-11-28', linked: new Set() })?.id).toBe('b2');
+  });
+});

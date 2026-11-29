@@ -39,6 +39,9 @@ import { upcomingPayments } from '@/utils/recurringBills';
 import type { PendingFx } from '@/utils/fx';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { vehicleStats, mainCarId } from '@/utils/vehicleMatch';
+import { urgentDeadline } from '@/utils/vehicleDeadlines';
+import type { Vehicle } from '@/types/vehicles';
+import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useDeviceBatteries } from '@/hooks/useDeviceBatteries';
 import { useThresholdsStore } from '@/store/thresholdsStore';
 import { openNote, openNewNote } from '@/services/notesNav';
@@ -308,8 +311,11 @@ export default function Dashboard() {
     const v = cars.find((x) => x.id === mainId) ?? cars[0];
     if (!v) return null;
     const s = vehicleStats(v, expenses, mainId);
-    return { name: v.name, paint: v.paint, odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth };
+    // Najpilniejszy termin (OC / przegląd / olej, ≤30 dni albo po terminie) — 2026-11-29.
+    return { id: v.id, name: v.name, paint: v.paint, odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, due: urgentDeadline(v) };
   }, [vehicles, expenses]);
+  // Tankowanie wprost z kafla auta (2026-11-29, user: "przycisk tankowania na kaflu do formularza").
+  const [fuelVehicle, setFuelVehicle] = useState<Vehicle | null>(null);
   // Lewy górny kafel = wzorce zachowań (2026-11-22, user: "zamiast WYMIAN na Dashboardzie dać te
   // zależności"). Wymiany zostają w Finansach (przycisk) i w wyszukiwarce.
   const { insights, coverage: insCoverage } = useInsights();
@@ -383,6 +389,7 @@ export default function Dashboard() {
       else if (what === 'noteNew') openNewNote('text', true);
       else if (what === 'notes') router.push('/notes' as any);
       else if (what === 'car') router.push('/vehicles' as any);
+      else if (what === 'fuel') { const v = useVehiclesStore.getState().vehicles.find((x) => x.id === car?.id); if (v) setFuelVehicle(v); }
       else if (what === 'countdown') setCountdownPickerOpen(true);
       else if (what === 'next') { if (upcomingEvent) setNextOpen(true); else router.push('/tasks'); }
       else if (what === 'replacements') router.push('/replacements' as any);
@@ -481,6 +488,7 @@ export default function Dashboard() {
         ) : null}
       </AppBottomSheet>
 
+      <FuelSheet vehicle={fuelVehicle} onClose={() => setFuelVehicle(null)} />
       <AppBottomSheet visible={countdownPickerOpen} onClose={() => setCountdownPickerOpen(false)}>
         <Text style={[T.rowHi, { marginBottom: S.gap }]}>Odliczanie do…</Text>
         {selectedCountdownEvent && (

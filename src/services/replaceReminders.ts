@@ -33,13 +33,14 @@ async function doSync(items: ReplaceItem[]): Promise<void> {
     await notifee.createTriggerNotification(
       {
         id: p.id, title: p.title, body: p.body,
-        data: { route: 'replacements', itemId: p.itemId },
+        data: p.vehicleId ? { route: 'vehicles', vehicleId: p.vehicleId } : { route: 'replacements', itemId: p.itemId },
         android: {
           channelId: CHANNEL_ID,
           pressAction: { id: 'default', launchActivity: 'default' },
           // "Wymienione" wprost z powiadomienia (2026-11-14) — otwiera appkę (pewne:
           // store już wczytany) i zaznacza wymianę dziś; obsługa: hooks/useNotifeeAlertLaunch.ts.
-          actions: [{ title: 'Wymienione', pressAction: { id: REPLACED_ACTION, launchActivity: 'default' } }],
+          // Serwis pojazdu (OC, przegląd, olej) bez przycisku — stuknięcie otwiera Pojazdy.
+          ...(p.vehicleId ? {} : { actions: [{ title: 'Wymienione', pressAction: { id: REPLACED_ACTION, launchActivity: 'default' } }] }),
         },
       },
       { type: TriggerType.TIMESTAMP, timestamp: p.fireAt, alarmManager: { allowWhileIdle: true } },

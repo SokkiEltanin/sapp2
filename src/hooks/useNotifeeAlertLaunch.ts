@@ -51,6 +51,7 @@ export function useNotifeeAlertLaunch() {
           if (data.route === 'alert-test') router.replace({ pathname: '/alert-test', params: { test: typeof data.test === 'string' ? data.test : '' } } as any);
           else if (data.route === 'subscriptions' && pressed) router.push('/subscriptions');
           else if (data.route === 'replacements' && pressed) router.push('/replacements' as any);
+          else if (data.route === 'vehicles' && pressed) router.push({ pathname: '/vehicles', params: typeof data.vehicleId === 'string' ? { id: data.vehicleId } : {} } as any);
           else if (data.route === 'finances' && pressed) router.push('/finances' as any);
           // strażnik (2026-11-25) → Ustawienia z otwartym Stanem appki
           else if (data.route === 'health' && pressed) router.push({ pathname: '/settings', params: { health: '1' } } as any);

@@ -14,6 +14,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import type { ReplaceItem } from '@/types/replacements';
 import { REPLACE_PRESETS, presetByKey, allReplaceRows, shortEvery, pendingBuy, yearlyCost } from '@/utils/replacements';
 import { toDisplayDate } from '@/utils/dateInput';
+import { renewMaintenance, odometerOf } from '@/utils/vehicleDeadlines';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { zl, money } from '@/utils/money';
@@ -125,7 +126,13 @@ export default function ReplacementsScreen() {
           const onDone = () => {
             if (doneToday) return;
             haptic.success();
-            if (r.kind === 'car') addMaintenance(r.car.vehicleId, { label: r.car.label, date: today, intervalMonths: r.car.every });
+            if (r.kind === 'car') {
+              // Odnowienie jak w Pojazdach (2026-11-29): OC = nowa polisa od dnia po końcu starej, przegląd na
+              // ten sam okres, olej z przebiegiem z licznika (utils/vehicleDeadlines.ts renewMaintenance).
+              const v = useVehiclesStore.getState().vehicles.find((x) => x.id === r.car.vehicleId);
+              const prev = v?.maintenance.find((m) => m.id === r.car.entryId);
+              if (v && prev) addMaintenance(v.id, renewMaintenance(prev, today, odometerOf(v)));
+            }
             else replaced(r.item.id, today);
           };
           return (

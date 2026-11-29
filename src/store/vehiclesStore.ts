@@ -16,7 +16,8 @@ interface VehiclesState {
   deleteVehicle: (id: string) => void;
   setMainCar: (id: string) => void;
 
-  addMaintenance: (vehicleId: string, entry: Omit<VehicleMaintenance, 'id'>) => void;
+  addMaintenance: (vehicleId: string, entry: Omit<VehicleMaintenance, 'id'>) => VehicleMaintenance;
+  updateMaintenance: (vehicleId: string, entryId: string, patch: Partial<VehicleMaintenance>) => void;
   deleteMaintenance: (vehicleId: string, entryId: string) => void;
 
   addFuelLog: (vehicleId: string, entry: Omit<FuelLog, 'id'>) => FuelLog;
@@ -50,9 +51,18 @@ export const useVehiclesStore = create<VehiclesState>()(
         vehicles: s.vehicles.map((v) => ({ ...v, isMainCar: v.id === id, updatedAt: v.id === id || v.isMainCar ? Date.now() : v.updatedAt })),
       })),
 
-      addMaintenance: (vehicleId, entry) => set((s) => ({
+      addMaintenance: (vehicleId, entry) => {
+        const m: VehicleMaintenance = { ...entry, id: genId('mnt') };
+        set((s) => ({
+          vehicles: s.vehicles.map((v) => (v.id === vehicleId
+            ? { ...v, maintenance: [m, ...v.maintenance], updatedAt: Date.now() }
+            : v)),
+        }));
+        return m;
+      },
+      updateMaintenance: (vehicleId, entryId, patch) => set((s) => ({
         vehicles: s.vehicles.map((v) => (v.id === vehicleId
-          ? { ...v, maintenance: [{ ...entry, id: genId('mnt') }, ...v.maintenance], updatedAt: Date.now() }
+          ? { ...v, maintenance: v.maintenance.map((m) => (m.id === entryId ? { ...m, ...patch } : m)), updatedAt: Date.now() }
           : v)),
       })),
       deleteMaintenance: (vehicleId, entryId) => set((s) => ({

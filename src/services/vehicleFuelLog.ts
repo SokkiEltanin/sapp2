@@ -1,6 +1,7 @@
 import { useExpensesStore } from '@/store/expensesStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
-import { FUEL_TYPE_LABEL, type FuelType, type Vehicle } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, type FuelType, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
+import { maintKindOf } from '@/utils/vehicleDeadlines';
 import { offerUndo } from '@/services/undo';
 import { zl } from '@/utils/money';
 
@@ -31,6 +32,9 @@ export function logFuelFillUp(
     date: input.date,
     note: `Tankowanie · ${FUEL_TYPE_LABEL[input.fuelType]} · ${vehicle.name}`,
     tags,
+    // Przypięty do TEGO pojazdu (2026-11-29) — przy kilku autach tankowanie drugiego nie wpada
+    // głównemu przez "wygląda jak paliwo" (utils/vehicleMatch.ts expenseMatchesVehicle).
+    vehicleId: vehicle.id,
     source: 'manual',
     createdAt: now,
     updatedAt: now,
@@ -63,6 +67,7 @@ export function logFuelForExistingExpense(
   for (const t of ['paliwo', vehicle.tag]) if (t && !tags.some((x) => x.toLowerCase() === t.toLowerCase())) tags.push(t);
   useExpensesStore.getState().updateExpense(expenseId, {
     tags,
+    vehicleId: vehicle.id,
     ...(Math.abs(exp.amount - input.amount) > 0.001 ? { amount: input.amount } : {}),
     updatedAt: new Date().toISOString(),
   });
@@ -90,12 +95,90 @@ export function deleteFuelLogEntry(vehicleId: string, entryId: string): void {
   });
 }
 
-/** Usunięcie wpisu serwisu z "Cofnij". */
+/** Usunięcie wpisu serwisu z "Cofnij" — razem z wydatkiem, który ten wpis sam utworzył. */
 export function deleteMaintenanceEntry(vehicleId: string, entryId: string): void {
   const entry = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId)?.maintenance.find((m) => m.id === entryId);
   if (!entry) return;
+  const exp = entry.expenseId && !entry.linkedExisting
+    ? useExpensesStore.getState().expenses.find((e) => e.id === entry.expenseId)
+    : undefined;
   useVehiclesStore.getState().deleteMaintenance(vehicleId, entryId);
-  offerUndo(`Usunięto: ${entry.label}`, () => restoreVehicleEntry(vehicleId, 'maintenance', entry));
+  if (exp) useExpensesStore.getState().deleteExpense(exp.id);
+  offerUndo(`Usunięto: ${entry.label}`, () => {
+    restoreVehicleEntry(vehicleId, 'maintenance', entry);
+    if (exp) {
+      const st = useExpensesStore.getState();
+      if (!st.expenses.some((e) => e.id === exp.id)) useExpensesStore.setState({ expenses: [...st.expenses, { ...exp, updatedAt: new Date().toISOString() }] });
+    }
+  });
+}
+
+// Serwis z kosztem (2026-11-29: przegląd, OC, olej — "żeby się dodawało jako wydatek i podpisywało
+// pod tag auta, bez dubli z powiadomień"). `linkExpenseId` = płatność, która już jest (np. z banku):
+// dostaje tag i pojazd, bez drugiego wydatku. Inaczej nowy wydatek: OC jako ubezpieczenie, reszta
+// w "Części i motoryzacja".
+function maintExpenseFields(vehicle: Vehicle, entry: Pick<VehicleMaintenance, 'label' | 'kind'>) {
+  const kind = maintKindOf(entry);
+  const note = kind === 'oc' ? `Ubezpieczenie OC · ${vehicle.name}` : `${entry.label} · ${vehicle.name}`;
+  const tags = [vehicle.tag, ...(kind === 'oc' ? ['ubezpieczenie'] : [])].filter((t, i, a) => t && a.indexOf(t) === i);
+  return { note, tags, ...(kind === 'oc' ? {} : { expenseCategory: 'części' }) };
+}
+
+function attachCost(vehicle: Vehicle, entry: Pick<VehicleMaintenance, 'label' | 'kind' | 'date'>, cost: number, linkExpenseId?: string | null): Pick<VehicleMaintenance, 'expenseId' | 'linkedExisting' | 'cost'> {
+  const st = useExpensesStore.getState();
+  const now = new Date().toISOString();
+  const f = maintExpenseFields(vehicle, entry);
+  const existing = linkExpenseId ? st.expenses.find((e) => e.id === linkExpenseId) : undefined;
+  if (existing) {
+    const tags = [...(existing.tags ?? [])];
+    for (const t of f.tags) if (!tags.some((x) => x.toLowerCase() === t.toLowerCase())) tags.push(t);
+    st.updateExpense(existing.id, { tags, vehicleId: vehicle.id, updatedAt: now });
+    return { expenseId: existing.id, linkedExisting: true, cost };
+  }
+  const expenseId = genId();
+  st.addExpense({
+    id: expenseId, type: 'expense', amount: cost, date: entry.date.slice(0, 10), ...f,
+    vehicleId: vehicle.id, source: 'manual', createdAt: now, updatedAt: now,
+  });
+  return { expenseId, cost };
+}
+
+export function logMaintenance(
+  vehicleId: string,
+  entry: Omit<VehicleMaintenance, 'id' | 'expenseId' | 'linkedExisting' | 'cost'>,
+  money?: { cost?: number; linkExpenseId?: string | null },
+): void {
+  const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
+  if (!vehicle) return;
+  const costPart = money?.cost && money.cost > 0 ? attachCost(vehicle, entry, money.cost, money.linkExpenseId) : {};
+  useVehiclesStore.getState().addMaintenance(vehicleId, { ...entry, ...costPart });
+}
+
+/** Poprawka wpisu (daty, terminy, koszt). Koszt: zmiana kwoty własnego wydatku albo nowy/podpięty. */
+export function editMaintenance(
+  vehicleId: string,
+  entryId: string,
+  patch: Partial<Omit<VehicleMaintenance, 'id' | 'expenseId' | 'linkedExisting' | 'cost'>>,
+  money?: { cost?: number; linkExpenseId?: string | null },
+): void {
+  const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
+  const prev = vehicle?.maintenance.find((m) => m.id === entryId);
+  if (!vehicle || !prev) return;
+  const next = { ...prev, ...patch };
+  let costPart: Partial<VehicleMaintenance> = {};
+  const cost = money?.cost && money.cost > 0 ? money.cost : 0;
+  const st = useExpensesStore.getState();
+  const own = prev.expenseId && !prev.linkedExisting ? st.expenses.find((e) => e.id === prev.expenseId) : undefined;
+  if (cost && own) {
+    st.updateExpense(own.id, { amount: cost, date: next.date.slice(0, 10), updatedAt: new Date().toISOString() });
+    costPart = { cost };
+  } else if (cost && !prev.expenseId) {
+    costPart = attachCost(vehicle, next, cost, money?.linkExpenseId);
+  } else if (!cost && own) {
+    st.deleteExpense(own.id);
+    costPart = { cost: undefined, expenseId: undefined };
+  } else if (cost) costPart = { cost };
+  useVehiclesStore.getState().updateMaintenance(vehicleId, entryId, { ...patch, ...costPart });
 }
 
 /** Wstawia z powrotem usunięty wpis pojazdu (najnowsze pierwsze, jak w liście). */

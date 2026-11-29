@@ -52,12 +52,27 @@ export function vehicleHasFuel(kind: VehicleKind): boolean {
   return kind === 'car' || kind === 'motorcycle' || kind === 'scooter';
 }
 
+// Terminy auta (2026-11-29, user: "do kiedy jest przegląd (kiedy był robiony i do kiedy), tak samo OC
+// z przypomnieniami, i wymiany oleju"). Trzy "kluczowe" wpisy serwisu mają `kind` — Pojazdy pokazują je
+// jako karty Terminy, a Dashboard najbliższy z nich. Stare wpisy bez `kind` rozpoznaje etykieta
+// (utils/vehicleDeadlines.ts maintKindOf).
+export type MaintKind = 'przeglad' | 'oc' | 'olej';
+export const MAINT_KIND_LABEL: Record<MaintKind, string> = {
+  przeglad: 'Przegląd techniczny', oc: 'OC', olej: 'Wymiana oleju',
+};
+
 export interface VehicleMaintenance {
   id: string;
   label: string;           // "Wymiana oleju", "Smarowanie łańcucha", custom
-  date: string;             // ISO data wykonania
+  date: string;             // ISO data wykonania (OC: początek polisy)
   intervalMonths?: number;  // interwał przypomnienia (opcjonalny)
   expenseId?: string;       // powiązana transakcja (opcjonalnie)
+  kind?: MaintKind;
+  dueDate?: string;         // jawne "do kiedy" (przegląd z dowodu, koniec polisy OC) — ma pierwszeństwo przed interwałem
+  odometerKm?: number;      // przebieg przy wykonaniu (olej)
+  intervalKm?: number;      // co ile km (olej) — termin = wcześniejszy z km i miesięcy
+  cost?: number;            // koszt (zł), gdy podany — wydatek w expenseId
+  linkedExisting?: boolean; // expenseId to wydatek, który już był (np. z banku) — usunięcie wpisu go nie kasuje
 }
 
 // Bogaty rekord tankowania — przebieg+typ+litry+kwota RAZEM (patrz komentarz na

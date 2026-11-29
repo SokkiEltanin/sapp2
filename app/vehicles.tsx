@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, Plus, Fuel, Gauge, Wrench, Trash2, Star, Pencil, AlertCircle, Link2, X } from 'lucide-react-native';
+import { ChevronLeft, Plus, Fuel, Gauge, Wrench, Trash2, Star, Pencil, AlertCircle, Link2, X, ShieldCheck, ClipboardCheck, Droplet } from 'lucide-react-native';
 import AttachExpenseSheet from '@/components/vehicles/AttachExpenseSheet';
 import VehicleExpenseSheet from '@/components/vehicles/VehicleExpenseSheet';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
@@ -16,6 +16,8 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import FuelSheet, { type FuelPrefill } from '@/components/vehicles/FuelSheet';
+import DeadlineSheet from '@/components/vehicles/DeadlineSheet';
+import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, type VehicleDeadline, type DeadlineTone } from '@/utils/vehicleDeadlines';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { deleteFuelLogEntry, deleteMaintenanceEntry } from '@/services/vehicleFuelLog';
@@ -24,7 +26,7 @@ import {
   mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses,
   maintenancePresets, maintenanceDueMonths, maintenanceDueLabel,
 } from '@/utils/vehicleMatch';
-import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
 import PaintPicker from '@/components/vehicles/PaintPicker';
 import { haptic } from '@/utils/haptics';
@@ -42,6 +44,10 @@ import { zl, money } from '@/utils/money';
 //   3. Akcje: Zatankuj / Licznik / Serwis — każda otwiera sheet.
 //   4. Historia tankowań (z odcinkowym spalaniem) i serwis.
 // Nazwa/kolor/rodzaj/tag/paliwo/główny/usuń → sheet "Edytuj" (ołówek).
+// 2026-11-29 (user: "dodać do kiedy jest przegląd, OC z przypomnieniami, wymiany oleju; jak ten kafel na
+// środku — auto, a dookoła najważniejsze info"): samochód ma w karcie głównej obracane auto z 4 liczbami
+// w rogach, pod spodem karta Terminy (przegląd / OC / olej — components/vehicles/DeadlineSheet.tsx,
+// logika utils/vehicleDeadlines.ts, przypomnienia przez Wymiany: utils/replacements.ts carMaintItems).
 
 const KIND_OPTIONS: VehicleKind[] = ['car', 'motorcycle', 'scooter', 'bike', 'other'];
 const FUEL_OPTIONS: FuelType[] = ['benzyna', 'diesel', 'lpg', 'elektryczny'];
@@ -87,6 +93,7 @@ export default function VehiclesScreen() {
   const [attachOpen, setAttachOpen] = useState(false);
   const [allExp, setAllExp] = useState(false);
   const [expSheet, setExpSheet] = useState<Expense | null>(null);   // stuknięta płatność pojazdu
+  const [deadlineFor, setDeadlineFor] = useState<{ kind: MaintKind; entry?: VehicleMaintenance } | null>(null);
   const [editExp, setEditExp] = useState<Expense | null>(null);     // pełna edycja wydatku
 
   const handleAddVehicle = () => {
@@ -121,6 +128,28 @@ export default function VehiclesScreen() {
     t.push({ k: 'month', v: money(summary.thisMonth), u: 'zł w tym mies.', sub: year && year.total > 0 ? `12 mies.: ${zl(year.total)}${year.deltaPct != null ? ` (${year.deltaPct > 0 ? '+' : ''}${year.deltaPct}%)` : ''}` : undefined });
     return t;
   }, [viewing, stats, summary, year, showMileage, hasFuel]);
+
+  // Terminy: przegląd, OC, olej (pojazdy z silnikiem).
+  const deadlines = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? vehicleDeadlines(viewing) : []), [viewing]);
+  const isCar = viewing?.kind === 'car';
+  // Rogi auta: przebieg, spalanie, ten miesiąc, koszt 100 km; reszta liczb w linijce pod autem.
+  const corners = useMemo(() => {
+    if (!isCar || !stats || !summary) return null;
+    return {
+      tl: { v: stats.odometer != null ? pl(stats.odometer) : '—', u: 'km', l: stats.kmThisMonth != null ? `przebieg · +${pl(stats.kmThisMonth)} w mies.` : 'przebieg' },
+      tr: { v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l/100', l: stats.consumption != null ? `spalanie${stats.mainFuel ? ` · ${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]}` : ''}` : 'spalanie · 2 tankowania' },
+      bl: { v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł', l: 'na 100 km' },
+      br: { v: money(summary.thisMonth), u: 'zł', l: year && year.total > 0 ? `ten mies. · rok ${zl(year.total)}` : 'w tym miesiącu' },
+    };
+  }, [isCar, stats, summary, year]);
+  const heroLine = useMemo(() => {
+    if (!stats) return '';
+    return [
+      stats.avgPricePerLiter != null ? `${money(stats.avgPricePerLiter)} zł/l` : null,
+      stats.kmPerMonth != null ? `${pl(stats.kmPerMonth)} km/mies.` : null,
+      stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : stats.lastFillDaysAgo === 1 ? 'wczoraj' : `${stats.lastFillDaysAgo} dni temu`}` : null,
+    ].filter(Boolean).join(' · ');
+  }, [stats]);
 
   const openFuel = (prefill?: FuelPrefill) => { if (!viewing) return; haptic.tap(); setFuelFor({ vehicle: viewing, prefill }); };
 
@@ -198,6 +227,26 @@ export default function VehiclesScreen() {
                 <Pencil size={15} color={colors.text.secondary} />
               </TouchableOpacity>
             </View>
+            {corners ? (
+              <>
+                <View style={s.stage}>
+                  <View style={s.stageCar}>
+                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} />
+                  </View>
+                  {([['tl', s.cTL], ['tr', s.cTR], ['bl', s.cBL], ['br', s.cBR]] as const).map(([k, pos]) => {
+                    const c = corners[k];
+                    const right = k === 'tr' || k === 'br';
+                    return (
+                      <View key={k} style={[s.corner, pos]} pointerEvents="none">
+                        <Text style={[s.cBig, right && s.tRight, c.v === '—' && { color: colors.text.muted }]} numberOfLines={1}>{c.v}<Text style={s.cUnit}> {c.u}</Text></Text>
+                        <Text style={[s.cLab, right && s.tRight]} numberOfLines={1}>{c.l}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+                {!!heroLine && <Text style={s.heroLine} numberOfLines={1}>{heroLine}</Text>}
+              </>
+            ) : (
             <View style={s.grid}>
               {tiles.map((t) => (
                 <View key={t.k} style={s.gridCell}>
@@ -207,7 +256,18 @@ export default function VehiclesScreen() {
                 </View>
               ))}
             </View>
+            )}
           </View>
+
+          {/* Terminy: przegląd, OC, olej — stuknij, żeby wpisać/odnowić. */}
+          {deadlines.length > 0 && (
+            <View style={s.card}>
+              <Text style={s.label}>Terminy</Text>
+              <View style={s.dlRow}>
+                {deadlines.map((d) => <DeadlineCell key={d.kind} d={d} onPress={() => { haptic.tap(); setDeadlineFor({ kind: d.kind }); }} />)}
+              </View>
+            </View>
+          )}
 
           {/* 2. Do uzupełnienia */}
           {toFill.length > 0 && (
@@ -271,11 +331,14 @@ export default function VehiclesScreen() {
                 <Text style={s.logSub}>Nic się jeszcze nie liczy. Podepnij płatność albo dodaj tag pojazdu do wydatku.</Text>
               ) : (allExp ? summary.expenses : summary.expenses.slice(0, 6)).map((e) => {
                 const why = vehicleMatchReason(e, viewing, mainId);
+                // Wydatek z tankowania / terminu (sam ustawia pojazd) — nie "podpięte ręcznie".
+                const from = viewing.fuelLog.some((f) => f.expenseId === e.id) ? 'tankowanie'
+                  : viewing.maintenance.some((m) => m.expenseId === e.id) ? 'serwis' : null;
                 return (
                   <TouchableOpacity key={e.id} style={s.logRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setExpSheet(e); }} accessibilityLabel={`Płatność: ${e.storeName || e.note || 'Wydatek'}`}>
                     <View style={{ flex: 1 }}>
                       <Text style={s.logMain} numberOfLines={1}>{e.storeName || e.note || 'Wydatek'} · {zl(e.amount)}</Text>
-                      <Text style={s.logSub}>{ddmm(e.date)}.{e.date.slice(2, 4)} · {why === 'manual' ? 'podpięte ręcznie' : why === 'tag' ? `tag #${viewing.tag}` : 'paliwo (automatycznie)'}</Text>
+                      <Text style={s.logSub}>{ddmm(e.date)}.{e.date.slice(2, 4)} · {from ?? (why === 'manual' ? 'podpięte ręcznie' : why === 'tag' ? `tag #${viewing.tag}` : 'paliwo (automatycznie)')}</Text>
                     </View>
                     <TouchableOpacity
                       onPress={() => {
@@ -325,18 +388,27 @@ export default function VehiclesScreen() {
           {viewing.maintenance.length > 0 && (
             <View style={s.card}>
               <Text style={s.label}>Serwis i części</Text>
-              {viewing.maintenance.map((m) => {
-                const due = maintenanceDueMonths(m);
+              {[...viewing.maintenance].sort((a, b) => b.date.localeCompare(a.date)).map((m) => {
+                const due = m.dueDate ? null : maintenanceDueMonths(m);
+                const kind = maintKindOf(m);
+                const detail = [
+                  m.dueDate ? `${kind === 'oc' ? 'do' : 'ważny do'} ${ddmm(m.dueDate)}.${m.dueDate.slice(0, 4)}` : null,
+                  m.odometerKm != null ? `przy ${pl(m.odometerKm)} km` : null,
+                  m.intervalKm ? `co ${pl(m.intervalKm)} km` : null,
+                  !m.dueDate && due != null ? maintenanceDueLabel(due) : null,
+                  m.cost ? zl(m.cost) : null,
+                ].filter(Boolean).join(' · ');
                 return (
-                  <View key={m.id} style={s.logRow}>
+                  <TouchableOpacity key={m.id} style={s.logRow} activeOpacity={kind ? 0.7 : 1} disabled={!kind}
+                    onPress={() => { if (kind) { haptic.tap(); setDeadlineFor({ kind, entry: m }); } }}>
                     <View style={{ flex: 1 }}>
                       <Text style={s.logMain}>{m.label}</Text>
-                      <Text style={[s.logSub, due != null && due < 0 && { color: colors.accent.red }]}>{ddmm(m.date)}.{m.date.slice(0, 4)}{due != null ? ` · ${maintenanceDueLabel(due)}` : ''}</Text>
+                      <Text style={[s.logSub, due != null && due < 0 && { color: colors.accent.red }]} numberOfLines={2}>{ddmm(m.date)}.{m.date.slice(0, 4)}{detail ? ` · ${detail}` : ''}</Text>
                     </View>
                     <TouchableOpacity onPress={() => { haptic.tap(); deleteMaintenanceEntry(viewing.id, m.id); }} hitSlop={8} accessibilityLabel="Usuń wpis">
                       <Trash2 size={14} color={colors.text.muted} />
                     </TouchableOpacity>
-                  </View>
+                  </TouchableOpacity>
                 );
               })}
             </View>
@@ -357,6 +429,7 @@ export default function VehiclesScreen() {
         <AddExpenseModal visible={!!editExp} onClose={() => setEditExp(null)} editingExpense={editExp} />
       </LazyMount>
       <FuelSheet vehicle={fuelFor?.vehicle ?? null} prefill={fuelFor?.prefill} onClose={() => setFuelFor(null)} />
+      <DeadlineSheet vehicle={deadlineFor ? viewing : null} kind={deadlineFor?.kind ?? null} editEntry={deadlineFor?.entry ?? null} onClose={() => setDeadlineFor(null)} />
 
       <AppBottomSheet visible={odoOpen && !!viewing} onClose={() => setOdoOpen(false)} initialFocusRef={odoRef} scrollable={false}>
         <Text style={s.sheetTitle}>Odczyt licznika</Text>
@@ -377,7 +450,13 @@ export default function VehiclesScreen() {
         <Text style={s.sheetTitle}>Serwis / części</Text>
         <View style={s.kindRow}>
           {viewing && maintenancePresets(viewing.kind).map((p) => (
-            <TouchableOpacity key={p.label} style={s.kindChip} onPress={() => submitMaintenance(p.label, p.intervalMonths)} activeOpacity={0.8}>
+            <TouchableOpacity key={p.label} style={s.kindChip} activeOpacity={0.8}
+              onPress={() => {
+                // Przegląd / olej mają własne okno z terminem (i przebiegiem) — nie zwykły wpis.
+                const k = viewing && vehicleHasFuel(viewing.kind) ? maintKindOf({ label: p.label }) : null;
+                if (k) { haptic.tap(); setMaintOpen(false); setTimeout(() => setDeadlineFor({ kind: k }), 280); }
+                else submitMaintenance(p.label, p.intervalMonths);
+              }}>
               <Text style={s.kindChipLabel}>{p.label}</Text>
             </TouchableOpacity>
           ))}
@@ -483,7 +562,56 @@ export default function VehiclesScreen() {
   );
 }
 
+const DL_ICON: Record<MaintKind, typeof ShieldCheck> = { przeglad: ClipboardCheck, oc: ShieldCheck, olej: Droplet };
+const toneColor = (t: DeadlineTone) => (t === 'late' ? colors.accent.red : t === 'soon' ? colors.accent.orange : t === 'ok' ? colors.accent.green : colors.text.muted);
+
+/** Jedna karta terminu: ikona + nazwa, ile zostało, data, pasek zużycia okresu. */
+function DeadlineCell({ d, onPress }: { d: VehicleDeadline; onPress: () => void }) {
+  const s = makeS();
+  const Icon = DL_ICON[d.kind];
+  const col = toneColor(d.tone);
+  const due = d.due?.dueDate;
+  const sub = !d.entry ? 'stuknij i wpisz'
+    : d.kind === 'olej' && d.entry.odometerKm != null && d.entry.intervalKm ? `do ${pl(d.entry.odometerKm + d.entry.intervalKm)} km`
+    : due ? `${d.kind === 'olej' ? 'ok.' : 'do'} ${ddmm(due)}.${due.slice(2, 4)}` : '';
+  return (
+    <TouchableOpacity style={[s.dlCell, d.tone === 'late' && s.dlCellLate]} onPress={onPress} activeOpacity={0.8} accessibilityLabel={`${MAINT_KIND_SHORT[d.kind]}: ${deadlineText(d)}`}>
+      <View style={s.iconLabel}>
+        <Icon size={13} color={d.entry ? col : colors.text.muted} />
+        <Text style={s.dlName} numberOfLines={1}>{MAINT_KIND_SHORT[d.kind]}</Text>
+      </View>
+      <FitText style={[s.dlBig, { color: d.entry ? (d.tone === 'ok' ? colors.text.primary : col) : colors.text.muted }]} numberOfLines={1} minimumFontScale={0.6}>
+        {d.entry ? deadlineText(d) : 'dodaj'}
+      </FitText>
+      <Text style={s.dlSub} numberOfLines={1}>{sub}</Text>
+      <View style={s.dlBar}>
+        {d.due?.used != null && <View style={[s.dlFill, { width: `${Math.round(d.due.used * 100)}%`, backgroundColor: col }]} />}
+      </View>
+    </TouchableOpacity>
+  );
+}
+
 const makeS = themedStyles((c) => StyleSheet.create({
+  stage: { height: 210, marginTop: spacing[2], marginHorizontal: -spacing[2] },
+  stageCar: { position: 'absolute', left: 0, right: 0, top: 44, bottom: 40 },
+  corner: { position: 'absolute', maxWidth: '50%' },
+  cTL: { top: 4, left: spacing[2] },
+  cTR: { top: 4, right: spacing[2], alignItems: 'flex-end' },
+  cBL: { bottom: 2, left: spacing[2] },
+  cBR: { bottom: 2, right: spacing[2], alignItems: 'flex-end' },
+  cBig: { fontSize: 19, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+  cUnit: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
+  cLab: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 },
+  tRight: { textAlign: 'right' },
+  heroLine: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, textAlign: 'center', marginTop: spacing[3] },
+  dlRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
+  dlCell: { flex: 1, padding: spacing[2], paddingTop: 10, borderRadius: radius.md, backgroundColor: c.bg.elevated, borderWidth: 1, borderColor: c.border.default, gap: 3 },
+  dlCellLate: { borderColor: c.accent.red + '88' },
+  dlName: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.4 },
+  dlBig: { fontSize: 15, fontFamily: 'Inter_900Black', marginTop: 2 },
+  dlSub: { fontSize: 10.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  dlBar: { height: 3, borderRadius: 2, backgroundColor: c.border.default, overflow: 'hidden', marginTop: 4 },
+  dlFill: { height: 3, borderRadius: 2 },
   expHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
   attachBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], height: 30, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
   attachLabel: { fontSize: 11.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },

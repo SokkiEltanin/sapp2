@@ -17,6 +17,11 @@ export interface ReplaceItem {
   keywords: string[];       // słowa w pozycjach paragonu = zakup tej rzeczy
   dismissedBuys?: string[]; // id wydatków odrzuconych jako "to nie to"
   note?: string;
+  // Tylko pozycje liczone z serwisu pojazdów (utils/replacements.ts carReminderItems, nie zapisywane):
+  dueDate?: string;               // jawny termin (OC, przegląd, olej z km) — zamiast lastDate + every
+  remindAgainDaysBefore?: number; // drugie przypomnienie (np. 2 dni przed końcem OC)
+  deadline?: boolean;             // "termin mija", nie "wymiana" (OC, przegląd)
+  vehicleId?: string;             // powiadomienie otwiera Pojazdy, bez przycisku "Wymienione"
   createdAt: string;
   updatedAt: string;
 }
