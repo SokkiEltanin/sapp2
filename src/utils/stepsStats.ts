@@ -8,15 +8,22 @@ export const DEFAULT_STEPS_GOAL = 8000;
 const WD = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
 const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export interface StepsDay { key: string; wd: string; dayNum: number; steps: number | null; hourly: number[] | null }
+/** hourlyState: 'ok' = są godziny, 'none' = źródło zapisuje tylko sumy (nie da się), 'pending' = jeszcze nie czytane. */
+export interface StepsDay { key: string; wd: string; dayNum: number; steps: number | null; hourly: number[] | null; hourlyState: 'ok' | 'none' | 'pending' }
 
 /** Ostatnie `n` dni (najstarszy pierwszy, dziś ostatni). */
-export function stepsDays(snaps: Record<string, Pick<HealthDaySnapshot, 'steps' | 'stepsHourly'> | undefined>, now: Date, n: number): StepsDay[] {
+export function stepsDays(snaps: Record<string, Pick<HealthDaySnapshot, 'steps' | 'stepsHourly' | 'stepsHourlyV'> | undefined>, now: Date, n: number): StepsDay[] {
   return Array.from({ length: n }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (n - 1 - i));
     const k = keyOf(d);
     const s = snaps[k];
-    return { key: k, wd: WD[d.getDay()], dayNum: d.getDate(), steps: s?.steps ?? null, hourly: s?.stepsHourly?.length === 24 ? s.stepsHourly : null };
+    // Godziny ze starej wersji (przed STEPS_HOURLY_V) mogły być "rozsmarowane" po dobie — nie pokazujemy ich.
+    const fresh = s?.stepsHourlyV === STEPS_HOURLY_V;
+    const ok = fresh && s?.stepsHourly?.length === 24;
+    return {
+      key: k, wd: WD[d.getDay()], dayNum: d.getDate(), steps: s?.steps ?? null,
+      hourly: ok ? s!.stepsHourly! : null, hourlyState: ok ? 'ok' : fresh ? 'none' : 'pending',
+    };
   });
 }
 
@@ -57,22 +64,36 @@ export function peakHour(hourly: number[] | null): number | null {
 
 const srcOf = (r: any): string => (typeof r?.metadata?.dataOrigin === 'string' ? r.metadata.dataOrigin : 'unknown');
 
+/** Rekord dłuższy niż 2 h to suma (np. „cały dzień”), nie przebieg — nie da się z niego wziąć godzin. */
+const FINE_MAX_MS = 2 * 3600_000;
+export const STEPS_HOURLY_V = 2;
+
 /**
- * Kroki na godziny (lokalnie) z rekordów Steps Health Connect — tylko ze źródła z największą sumą (zegarek i telefon
- * liczą te same kroki osobno, jak w `stepsBySourceMax`). Rekord przez kilka godzin dzielony proporcjonalnie do czasu.
+ * Kroki na godziny (lokalnie) z rekordów Steps Health Connect. Tylko rekordy krótsze niż 2 h (2026-11-30, user:
+ * "w każdej godzinie, nawet w nocy, tyle samo kroków" — źródło zapisywało jeden rekord na cały dzień, a dzielenie go
+ * po czasie dawało równe słupki). Z kilku źródeł z drobnymi rekordami — to z największą sumą (zegarek i telefon
+ * liczą te same kroki). Brak drobnych rekordów = null (godzin nie ma, zamiast udawać).
  */
 export function stepsHourlyOf(recs: { count?: number; startTime?: string; endTime?: string; metadata?: unknown }[]): number[] | null {
-  if (!recs.length) return null;
+  const span = (r: { startTime?: string; endTime?: string }) => {
+    const a = new Date(r.startTime ?? '').getTime();
+    const b = r.endTime ? new Date(r.endTime).getTime() : a;
+    return [a, Math.max(a, b)] as const;
+  };
+  const fine = recs.filter((r) => {
+    if (!r.count || !r.startTime) return false;
+    const [a, b] = span(r);
+    return Number.isFinite(a) && b - a <= FINE_MAX_MS;
+  });
+  if (!fine.length) return null;
   const bySrc = new Map<string, typeof recs>();
-  for (const r of recs) { const k = srcOf(r); bySrc.set(k, [...(bySrc.get(k) ?? []), r]); }
+  for (const r of fine) { const k = srcOf(r); bySrc.set(k, [...(bySrc.get(k) ?? []), r]); }
   let pick: typeof recs = [], max = -1;
   for (const list of bySrc.values()) { const sum = list.reduce((a, r) => a + (r.count ?? 0), 0); if (sum > max) { max = sum; pick = list; } }
   const out = new Array(24).fill(0);
   for (const r of pick) {
     const n = r.count ?? 0;
-    if (!n || !r.startTime) continue;
-    const a = new Date(r.startTime).getTime();
-    const b = Math.max(a, r.endTime ? new Date(r.endTime).getTime() : a);
+    const [a, b] = span(r);
     if (b - a < 1000) { out[new Date(a).getHours()] += n; continue; }
     let t = a;
     while (t < b) {

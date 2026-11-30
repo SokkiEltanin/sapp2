@@ -172,7 +172,9 @@ export default function StepsPanel() {
           </View>
         </>
       ) : (
-        <Text style={s.note}>Godziny pojawią się po następnej synchronizacji z Health Connect (na telefonie).</Text>
+        <Text style={s.note}>{sel.hourlyState === 'none'
+          ? 'Ten dzień ma w Health Connect tylko sumę kroków, bez podziału na godziny.'
+          : 'Godziny pojawią się po następnej synchronizacji z Health Connect (na telefonie).'}</Text>
       )}
 
       {/* Podsumowanie zakresu */}

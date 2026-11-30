@@ -74,6 +74,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
 - [ ] Kopia (2026-11-29): Ustawienia → Dane → „Co jest w kopii” → „Zrób kopię teraz” → każda linia ma liczbę
   „w kopii” (zielony znaczek). Kopia sprzed tej wersji nie ma liczb części — pierwsza nowa je doda.
+- [ ] Kroki — godziny (2026-11-30, poprawka): były równe słupki o każdej godzinie (rekord „cały dzień” dzielony po
+  czasie). Teraz godziny tylko z drobnych rekordów; jeśli dzień ma w Health Connect samą sumę — komunikat zamiast
+  wykresu. Gdyby tak było dla WSZYSTKICH dni: Ustawienia → Połączenia → test Health Connect → skopiować sekcję Steps
+  (przykładowe rekordy, źródła) — sprawdzimy, kto zapisuje kroki i z jaką dokładnością.
 - [ ] Kroki w Daily (2026-11-29): po pierwszym otwarciu appki na telefonie dociągnie 30 dni i godziny. Sprawdzić
   przeciąganie palcem po słupkach (dni i godziny), cel (stuknij kapsułkę „cel”), czy suma kroków z dnia się zgadza
   z Samsung Health (czytanie wszystkich stron mogło ją podnieść).

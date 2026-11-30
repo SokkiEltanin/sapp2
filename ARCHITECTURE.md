@@ -1665,7 +1665,8 @@ górze BodySheet. Wybrany dzień (liczba, pierścień % celu, ≈ km z wzrostu, 
 6/8/10/12 tys. albo własny → `profileStore.stepsGoal`, sync w `prefs`), wykres 7 / 30 dni (stuknij albo przeciągnij —
 responder na rzędzie, dzieci `pointerEvents="none"`, `haptic.tick` przy zmianie dnia; linia celu, zielone = cel),
 godziny wybranego dnia (`HealthDaySnapshot.stepsHourly`, liczone w `utils/stepsStats.ts stepsHourlyOf` z rekordów
-jednego źródła; też przeciąganie), kapsułki średnio / najlepszy (stuknij = pokaż) / dni z celem / seria. Kafel w
+jednego źródła, TYLKO krótszych niż 2 h — rekord „cały dzień” dawał równe słupki o każdej godzinie, 2026-11-30;
+brak drobnych rekordów = `[]` + komunikat; `stepsHourlyV` ≠ `STEPS_HOURLY_V` = czytaj dzień ponownie; też przeciąganie), kapsułki średnio / najlepszy (stuknij = pokaż) / dni z celem / seria. Kafel w
 Daily: „N% celu”, zielone słupki = cel. `healthConnectService.read` czyta kolejne strony (>1000 rekordów/dzień).
 
 **Synchronizacja między urządzeniami** (2026-11-13, user: telefon + komputer;

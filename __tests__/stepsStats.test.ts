@@ -1,11 +1,12 @@
-import { stepsDays, stepsSummary, stepsHourlyOf, peakHour, stepsKm, strideM } from '../src/utils/stepsStats';
+import { stepsDays, stepsSummary, stepsHourlyOf, peakHour, stepsKm, strideM, STEPS_HOURLY_V } from '../src/utils/stepsStats';
 
 const NOW = new Date(2026, 10, 29, 15, 0);
 const iso = (h: number, m = 0, d = 29) => new Date(2026, 10, d, h, m).toISOString();
 
 describe('kroki — dni i podsumowanie', () => {
   const snaps = {
-    '2026-11-29': { steps: 3000, stepsHourly: new Array(24).fill(0) },
+    '2026-11-29': { steps: 3000, stepsHourly: new Array(24).fill(0), stepsHourlyV: STEPS_HOURLY_V },
+    '2026-11-25': { steps: 0, stepsHourly: [], stepsHourlyV: STEPS_HOURLY_V },
     '2026-11-28': { steps: 9000 },
     '2026-11-27': { steps: 8500 },
     '2026-11-26': { steps: 4000 },
@@ -18,6 +19,14 @@ describe('kroki — dni i podsumowanie', () => {
     expect(d[6].hourly).toHaveLength(24);
     expect(d[5].hourly).toBeNull();
     expect(d[6].wd).toBe('nd');
+    expect(d[6].hourlyState).toBe('ok');
+    expect(d[2].hourlyState).toBe('none');   // 25.11: czytane, tylko suma
+    expect(d[5].hourlyState).toBe('pending'); // 28.11: jeszcze nie czytane
+  });
+  it('godziny ze starej wersji (bez STEPS_HOURLY_V) nie są pokazywane', () => {
+    const d = stepsDays({ '2026-11-29': { steps: 3906, stepsHourly: new Array(24).fill(163) } }, NOW, 1);
+    expect(d[0].hourly).toBeNull();
+    expect(d[0].hourlyState).toBe('pending');
   });
   it('średnia z dni z danymi, najlepszy, cel, seria (dziś jeszcze trwa)', () => {
     const s = stepsSummary(stepsDays(snaps, NOW, 7), 8000);
@@ -53,6 +62,22 @@ describe('kroki na godziny z Health Connect', () => {
     expect(h[17]).toBe(1000);
     expect(h[12]).toBe(0);
     expect(peakHour(h)).toBe(17);
+  });
+  it('rekord na cały dzień nie daje godzin (zamiast równych słupków)', () => {
+    const src = { dataOrigin: 'com.sec.android.app.shealth' };
+    expect(stepsHourlyOf([{ count: 3906, startTime: iso(0), endTime: iso(23, 59), metadata: src }])).toBeNull();
+  });
+  it('źródło z sumą dnia pomijane, godziny z drobnych rekordów innego źródła', () => {
+    const daily = { dataOrigin: 'com.sec.android.app.shealth' };
+    const phone = { dataOrigin: 'com.google.android.apps.fitness' };
+    const h = stepsHourlyOf([
+      { count: 9000, startTime: iso(0), endTime: iso(23, 59), metadata: daily },
+      { count: 400, startTime: iso(7, 0), endTime: iso(7, 15), metadata: phone },
+      { count: 900, startTime: iso(16, 0), endTime: iso(16, 30), metadata: phone },
+    ])!;
+    expect(h[7]).toBe(400);
+    expect(h[16]).toBe(900);
+    expect(h[3]).toBe(0);
   });
   it('pusto = null, zera = brak szczytu', () => {
     expect(stepsHourlyOf([])).toBeNull();

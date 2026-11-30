@@ -1,7 +1,7 @@
 import type { HealthConnectResult } from '@/types/health';
 import type { SleepStageSpan, HealthDaySnapshot } from '@/types/health';
 import { pickSleepSource } from '@/utils/sleepStats';
-import { stepsHourlyOf } from '@/utils/stepsStats';
+import { stepsHourlyOf, STEPS_HOURLY_V } from '@/utils/stepsStats';
 
 // Health Connect — natywny moduł (`react-native-health-connect`, patrz
 // `plugins/withHealthConnectQueries.js`), niedostępny w Expo Go. Ten sam wzorzec
@@ -168,8 +168,9 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
   try {
     const recs = await read(lib, 'Steps', filter);
     steps = stepsBySourceMax(recs);
-    stepsHourly = stepsHourlyOf(recs) ?? new Array(24).fill(0);
-  } catch { stepsHourly = []; /* brak danych/uprawnień — [] = "czytane", nie czytaj w kółko */ }
+    // [] = czytane, ale źródło nie ma przebiegu godzinowego (tylko sumy) — nie czytaj w kółko.
+    stepsHourly = stepsHourlyOf(recs) ?? [];
+  } catch { stepsHourly = []; /* brak danych/uprawnień */ }
 
   let sleepMinutes: number | null = null, sleepDeepMin: number | null = null, sleepRemMin: number | null = null;
   let sleepLightMin: number | null = null, sleepAwakeMin: number | null = null;
@@ -235,7 +236,7 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
 
   return {
     date: dayKey, steps, sleepMinutes, sleepDeepMin, sleepRemMin, sleepLightMin, sleepAwakeMin, sleepFrom, sleepTo,
-    weightKg, restingHeartRate, hydrationMl, sleepStages, sleepStartMs, sleepEndMs, stepsHourly,
+    weightKg, restingHeartRate, hydrationMl, sleepStages, sleepStartMs, sleepEndMs, stepsHourly, stepsHourlyV: STEPS_HOURLY_V,
   };
 }
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useHealthStore } from '@/store/healthStore';
 import { ensureHealthConnect, readHealthDay } from '@/services/healthConnectService';
+import { STEPS_HOURLY_V } from '@/utils/stepsStats';
 
 const THROTTLE_MS = 5 * 60_000; // 5 min — odśwież na focus ekranu, ale nie częściej
 
@@ -28,7 +29,7 @@ async function syncNow(): Promise<void> {
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const have = history[key];
       const sleepOk = i > 6 || have?.sleepStages || have?.sleepMinutes == null;
-      if (have && sleepOk && have.stepsHourly) continue;
+      if (have && sleepOk && have.stepsHourlyV === STEPS_HOURLY_V) continue;
       try { setDay(await readHealthDay(d)); } catch { /* pomiń dzień */ }
     }
   })().finally(() => { inFlight = null; });
