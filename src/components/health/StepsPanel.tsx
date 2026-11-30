@@ -40,7 +40,7 @@ function Ring({ pct, size = 62 }: { pct: number; size?: number }) {
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.border.default} strokeWidth={sw} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.ui.in2} strokeWidth={sw} fill="none" />
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={done ? colors.accent.green : colors.text.bright} strokeWidth={sw} fill="none"
           strokeDasharray={`${c * Math.min(1, pct)} ${c}`} strokeLinecap="round" transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </Svg>
@@ -197,11 +197,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   big: { fontSize: 40, lineHeight: 46, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1.2, fontVariant: ['tabular-nums'] },
   ringTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.primary },
   caps: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
-  cap: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.full, backgroundColor: c.bg.elevated, borderWidth: 1, borderColor: c.border.default },
-  capBtn: { borderStyle: 'dashed' },
+  cap: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.full, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.ui.in },
+  capBtn: { borderStyle: 'dashed', borderColor: c.ui.dim },
   capTxt: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   goalBox: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
-  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
+  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.full, backgroundColor: c.ui.in },
   chipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   chipTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipTxtOn: { color: c.bg.primary },
@@ -214,7 +214,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   barMet: { backgroundColor: c.accent.green, opacity: 0.55 },
   barOn: { backgroundColor: c.text.bright, opacity: 1 },
   barOnMet: { backgroundColor: c.accent.green, opacity: 1 },
-  none: { width: 5, height: 5, borderRadius: 3, backgroundColor: c.border.default },
+  none: { width: 5, height: 5, borderRadius: 3, backgroundColor: c.ui.dim },
   goalLine: { position: 'absolute', left: 0, right: 0, height: 1, borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.text.muted },
   legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing[3] },
   legendGoal: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -232,7 +232,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hourOn: { backgroundColor: c.text.bright, opacity: 1 },
   note: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[4] },
-  stat: { flexGrow: 1, flexBasis: '45%', paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radius.md, backgroundColor: c.bg.elevated, borderWidth: 1, borderColor: c.border.default },
+  stat: { flexGrow: 1, flexBasis: '45%', paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radius.lg, backgroundColor: c.ui.in },
   statV: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
   statK: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 1 },
 }));

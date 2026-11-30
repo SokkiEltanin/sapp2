@@ -24,6 +24,11 @@ skończeniu/odkryciu czegoś nowego.
    nie wymyśla sobie nowych kolorów/radiusów/cieni, tylko korzysta z tego co już jest
    w `src/theme`. (Będzie to też formalny design system do rozpisania, jak wzorce
    wejdą — na razie zasada brzmi: nie duplikuj, nie improwizuj.)
+   **Kolory w oknach (2026-11-30, user: „wszystko w stylu aplikacji, nie odbiegamy” — czarne karty baterii
+   nie pasowały):** karta w oknie = `c.ui.in` bez ramki (jak `SheetCard`), element w karcie = `c.ui.in2`,
+   linia między wierszami = `c.ui.in2`, pigułka/przycisk drugorzędny = `c.ui.in`, kreska/ramka akcentu = `c.ui.dim`.
+   NIE: czarne tło (`c.bg.primary` tylko jako kolor tekstu na białym przycisku), niebieskawe `c.bg.elevated` /
+   `c.border.default` w nowym kodzie. Kolor tylko z sensem (zielony = cel/trwa, czerwony = błąd/brak).
 4. **Styl tylko przez `themedStyles((c) => StyleSheet.create(...))`** — ten sam
    powód co w `sapp`: per-komponentowy `StyleSheet.create` w renderze = realne ryzyko
    zwiechy/ANR, już raz złapane w `sapp`.
