@@ -289,7 +289,11 @@ export default function DailyScreen() {
             ))}
           </View>
         </Tile>
-        <Tile span={2} onPress={() => setMoodOpen(true)} style={moodEvening ? st.moodEvening : undefined}>
+        {/* Kafel znikał po szybkim wpisie wieczorem (2026-11-25 i 11-30): w jednej chwili znikała zielona ramka
+            wieczoru i podmieniała się cała zawartość, a kafel ma natywną animację wciśnięcia — Android (Fabric)
+            gubił wtedy zawartość. Ramka ma teraz zawsze ten sam kształt (zmienia się tylko kolor), a przejście
+            "bez wpisu → z wpisem" buduje kafel od nowa (`key`). */}
+        <Tile key={lastToday ? 'mood-logged' : 'mood-empty'} span={2} onPress={() => setMoodOpen(true)} style={[st.moodFrame, moodEvening && st.moodEvening]}>
           {/* Mini przycisk → zakładka humoru (2026-11-18): średnia, rok w pikselach, zależności.
               Reszta kafla dalej = zapisz humor. */}
           <View style={st.moodCap}>
@@ -391,7 +395,8 @@ const st = StyleSheet.create({
   moodStatsBtn: { width: 26, height: 26, borderRadius: 8, backgroundColor: C.in2, alignItems: 'center', justifyContent: 'center' },
   moodQuick: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, height: 24 },
   moodQuickDot: { width: 20, height: 20, borderRadius: 10 },
-  moodEvening: { borderWidth: 1, borderColor: 'rgba(163,230,53,0.45)', backgroundColor: 'rgba(163,230,53,0.06)' },
+  moodFrame: { borderWidth: 1, borderColor: 'transparent' },
+  moodEvening: { borderColor: 'rgba(163,230,53,0.45)', backgroundColor: 'rgba(163,230,53,0.06)' },
   moodDots: { flexDirection: 'row', marginTop: 8, height: 14, alignItems: 'center' },
   moodDotCol: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   moodDot: { borderRadius: 7 },

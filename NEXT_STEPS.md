@@ -72,6 +72,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
 - [ ] Kto zapłacił (2026-11-29): akumulator → „+ osoba: Poprzedni właściciel”; sprawdzić, że nie liczy się do
   wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
+- [ ] Humor (2026-11-30, drugi raz): wieczorem (po 18:00) bez wpisu stuknąć kropkę na kaflu → kafel ma pokazać
+  nastrój i kropki tygodnia (nie pusty). Przyczyna: zmiana ramki wieczoru + podmiana zawartości w animowanym kaflu.
 - [ ] Dashboard (2026-11-30): prawy górny kafel → szczegóły wydarzenia (odliczanie, do końca + pasek, notatka,
   tego dnia, Odliczaj/Edytuj/W kalendarzu). Kafel Odliczanie → to samo okno; „Zmień odliczanie” → lista po dniach.
 - [ ] Pola liczbowe (2026-11-30): nowa pozycja paragonu → cena jest pusta (szare „0”), od razu wpisujesz cenę; ułamki
