@@ -2523,6 +2523,14 @@ więc nie ma nic do migracji/zachowania.
   (triggery notifee `mood-rem-YYYY-MM-DD`, akcje `mood-q-N` w tle, addQuickMood), `store/moodReminderStore.ts`,
   `hooks/useMoodReminderSync.ts` (w _layout). Kafel Humor w Daily: szybkie kropki + seria.
 
+### Dashboard — szczegóły wydarzenia (2026-11-30)
+- `components/calendar/EventDetailSheet.tsx` — kafel „Najbliższe” (prawy górny) i kafel „Odliczanie” (gdy wybrane)
+  otwierają to samo okno: duże odliczanie dni/godz./min do startu, w trakcie „trwa · do końca” + pasek postępu,
+  po końcu „ile temu” (`utils/countdown.ts`), kiedy + ile trwa, notatka (`CalendarEvent.description`), „Tego dnia”
+  (stuknięcie przełącza okno), akcje: Odliczaj do tego / Zmień odliczanie (→ wybór), Edytuj (`openEventEditor`),
+  W kalendarzu (Zadania). Akcje otwierające inne okno idą przez `onClosed`. Wybór „Odliczanie do…” pogrupowany po
+  dniach (`countdownDays` w `app/(tabs)/index.tsx`: nagłówek dnia + dziś/jutro/za N dni, godzina po lewej, tag jako pigułka).
+
 ### Zadania — wieczorna zachęta (2026-11-29)
 - `utils/taskNudge.ts` (`planTaskNudges`, `nudgeText`, `pickNudgeTask` — czyste, `__tests__/taskNudge.test.ts`):
   o hh:mm (domyślnie 20:00) tylko w dni bez odhaczonego zadania i gdy są zadania w toku. Dziś: „Seria N dni — zrób

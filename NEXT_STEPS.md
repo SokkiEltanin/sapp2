@@ -72,6 +72,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
 - [ ] Kto zapłacił (2026-11-29): akumulator → „+ osoba: Poprzedni właściciel”; sprawdzić, że nie liczy się do
   wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
+- [ ] Dashboard (2026-11-30): prawy górny kafel → szczegóły wydarzenia (odliczanie, do końca + pasek, notatka,
+  tego dnia, Odliczaj/Edytuj/W kalendarzu). Kafel Odliczanie → to samo okno; „Zmień odliczanie” → lista po dniach.
 - [ ] Pola liczbowe (2026-11-30): nowa pozycja paragonu → cena jest pusta (szare „0”), od razu wpisujesz cenę; ułamki
   z przecinkiem (15,19). Dotyczy wszystkich pól `NumberInput` (ilość, cena, suma, budżety…).
 - [ ] Kopia (2026-11-29): Ustawienia → Dane → „Co jest w kopii” → „Zrób kopię teraz” → każda linia ma liczbę

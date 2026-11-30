@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { pickDailyInsight, markSeen, dayNumber } from '@/utils/insightRotation';
 import { useInsightSeenStore } from '@/store/insightSeenStore';
 import LazyMount from '@/components/design/LazyMount';
 import { Text, View, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DashboardScreen, type DashData } from '@/ui/DashboardScreen';
-import { Cap, Tag, splitTag } from '@/ui/layout';
 import { T, S, R, C, F } from '@/ui/theme';
 import WydatkiModal from '@/components/dashboard/WydatkiModal';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
@@ -49,6 +48,8 @@ import { openEventEditor } from '@/services/eventEditor';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Expense } from '@/types/finances';
 import { haptic } from '@/utils/haptics';
+import EventDetailSheet from '@/components/calendar/EventDetailSheet';
+import { Tag, splitTag } from '@/ui/layout';
 
 // Faza 3.11 (2026-11-02, user: "zrób tę apkę w pełni funkcjonalną") — Woda/
 // Słodycze/Trening dostały realny store (`habitsStore.ts`/`utils/habitStreak.ts`/
@@ -108,7 +109,8 @@ function whenLabelDayOnly(d: Date, now: Date): string {
 export default function Dashboard() {
   const [wydatkiOpen, setWydatkiOpen] = useState(false);
   const [wydatkiTab, setWydatkiTab] = useState<'food' | 'fixed' | 'variable'>('food');
-  const [nextOpen, setNextOpen] = useState(false);
+  // Szczegóły wydarzenia (2026-11-30): kafel Najbliższe i kafel Odliczanie → EventDetailSheet.
+  const [detailId, setDetailId] = useState<string | null>(null);
   // Tap na konkretną transakcję w "Ostatnie transakcje" (2026-11-04, user: "klikam
   // w wydatek dany to pokazuje mi konkretnie ten wydatek") — wcześniej `onOpen('tx',
   // id)` IGNOROWAŁ `id` i zawsze otwierał ogólny WydatkiModal (zakładka "Zmienne"),
@@ -394,8 +396,8 @@ export default function Dashboard() {
       else if (what === 'notes') router.push('/notes' as any);
       else if (what === 'car') router.push('/vehicles' as any);
       else if (what === 'fuel') { const v = useVehiclesStore.getState().vehicles.find((x) => x.id === car?.id); if (v) setFuelVehicle(v); }
-      else if (what === 'countdown') setCountdownPickerOpen(true);
-      else if (what === 'next') { if (upcomingEvent) setNextOpen(true); else router.push('/tasks'); }
+      else if (what === 'countdown') { if (selectedCountdownEvent) setDetailId(selectedCountdownEvent.id); else setCountdownPickerOpen(true); }
+      else if (what === 'next') { if (upcomingEvent) setDetailId(upcomingEvent.e.id); else router.push('/tasks'); }
       else if (what === 'replacements') router.push('/replacements' as any);
       else if (what === 'bill') router.push('/subscriptions');
       else if (what === 'weather') setWeatherOpen(true);
@@ -415,19 +417,6 @@ export default function Dashboard() {
       // 'streak' — przeniesione do Daily (`app/(tabs)/daily.tsx`'s rząd "Nawyki"),
       // patrz komentarz w DashboardScreen.tsx przy usunięciu kafli streak.
     },
-  };
-
-  const nextTag = upcomingEvent ? splitTag(upcomingEvent.e.title) : null;
-  // Przejście do Zadań DOPIERO po zamknięciu sheeta (`onClosed`) — przełączenie
-  // zakładki w trakcie animacji zamykania zostawiało puste okno sheeta na
-  // wierzchu (ten sam bug co Ustawienia → Płatności do zatwierdzenia, 2026-11-11).
-  const goToTasksAfterClose = useRef(false);
-  const openNextInTasks = () => {
-    if (!upcomingEvent) return;
-    haptic.tap();
-    setSelectedDate(upcomingEvent.e.date.slice(0, 10));
-    goToTasksAfterClose.current = true;
-    setNextOpen(false);
   };
 
   return (
@@ -466,31 +455,18 @@ export default function Dashboard() {
           onEditExpense={setEditingExpense}
         />
       </LazyMount>
-      <AppBottomSheet
-        visible={nextOpen}
-        onClose={() => setNextOpen(false)}
-        onClosed={() => { if (goToTasksAfterClose.current) { goToTasksAfterClose.current = false; router.push('/tasks'); } }}
-        scrollable={false}
-      >
-        {upcomingEvent && nextTag ? (
-          <View style={ns.card}>
-            <Cap l="Najbliższe wydarzenie" />
-            <View style={ns.titleRow}>
-              {nextTag.tag ? <Tag label={nextTag.tag} kind={nextTag.tag === 'PUR' || nextTag.tag === 'UR' ? 'ur' : 'default'} /> : null}
-              <Text style={[T.rowHi, ns.title]} numberOfLines={2}>{nextTag.title}</Text>
-            </View>
-            <Text style={T.small}>
-              {upcomingEvent.start.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}
-              {' · '}
-              {upcomingEvent.start.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
-              {upcomingEvent.e.endTime ? ` – ${upcomingEvent.e.endTime}` : ''}
-            </Text>
-            <TouchableOpacity onPress={openNextInTasks} style={ns.btn}>
-              <Text style={ns.btnLabel}>Otwórz w Zadaniach</Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
-      </AppBottomSheet>
+      <EventDetailSheet
+        visible={!!detailId}
+        event={allEvents.find((e) => e.id === detailId) ?? null}
+        allEvents={allEvents}
+        now={now}
+        isCountdown={(id) => id === selectedCountdownId}
+        onClose={() => setDetailId(null)}
+        onSetCountdown={(e) => setSelectedCountdownId(e.id)}
+        onChangeCountdown={() => setCountdownPickerOpen(true)}
+        onEdit={(e) => openEventEditor(e)}
+        onOpenCalendar={(e) => { setSelectedDate(e.date.slice(0, 10)); router.push('/tasks'); }}
+      />
 
       <FuelSheet vehicle={fuelVehicle} onClose={() => setFuelVehicle(null)} />
       <AppBottomSheet visible={countdownPickerOpen} onClose={() => setCountdownPickerOpen(false)}>
@@ -506,23 +482,50 @@ export default function Dashboard() {
         )}
         {upcomingCountdownEvents.length === 0 ? (
           <Text style={T.small}>Brak nadchodzących wydarzeń w kalendarzu.</Text>
-        ) : upcomingCountdownEvents.map(({ e, start }) => (
-          <TouchableOpacity
-            key={e.id}
-            style={[ns.countdownRow, e.id === selectedCountdownId && ns.countdownRowOn]}
-            onPress={() => { haptic.success(); setSelectedCountdownId(e.id); setCountdownPickerOpen(false); }}
-            activeOpacity={0.8}
-          >
-            <Text style={T.row} numberOfLines={1}>{e.title}</Text>
-            <Text style={ns.countdownRowDate}>
-              {start.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' })}
-              {e.startTime ? ` · ${e.startTime}` : ''}
-            </Text>
-          </TouchableOpacity>
+        ) : countdownDays(upcomingCountdownEvents).map((g) => (
+          // Pogrupowane po dniach (2026-11-30, user: "zrób odstęp pomiędzy dniami, żeby było jasne kiedy co"):
+          // nagłówek dnia + jedna zwarta karta z godziną po lewej.
+          <View key={g.key} style={ns.cdDay}>
+            <Text style={ns.cdDayHead}>{g.label}<Text style={ns.cdDayRel}>{g.rel ? `  ·  ${g.rel}` : ''}</Text></Text>
+            <View style={ns.cdCard}>
+              {g.items.map(({ e }, i) => (
+                <TouchableOpacity
+                  key={e.id}
+                  style={[ns.cdRow, i > 0 && ns.cdRowLine, e.id === selectedCountdownId && ns.cdRowOn]}
+                  onPress={() => { haptic.success(); setSelectedCountdownId(e.id); setCountdownPickerOpen(false); }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[ns.cdTime, !e.startTime && ns.cdAllDay]}>{e.startTime ?? 'cały\ndzień'}</Text>
+                  {splitTag(e.title ?? '').tag ? <Tag label={splitTag(e.title ?? '').tag!} /> : null}
+                  <Text style={[T.row, { flex: 1 }]} numberOfLines={2}>{splitTag(e.title ?? '').title || e.title}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
         ))}
       </AppBottomSheet>
     </>
   );
+}
+
+// Odliczanie: wydarzenia pogrupowane po dniach (kolejność jak przyszła — od najbliższego).
+function countdownDays<T extends { start: Date }>(list: T[]): { key: string; label: string; rel: string; items: T[] }[] {
+  const out: { key: string; label: string; rel: string; items: T[] }[] = [];
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  for (const it of list) {
+    const d = it.start;
+    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    let g = out.find((x) => x.key === key);
+    if (!g) {
+      const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today) / 86400000);
+      const rel = diff === 0 ? 'dziś' : diff === 1 ? 'jutro' : diff === 2 ? 'pojutrze' : diff > 0 ? `za ${diff} dni` : '';
+      g = { key, label: d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }), rel, items: [] };
+      out.push(g);
+    }
+    g.items.push(it);
+  }
+  return out;
 }
 
 const ns = StyleSheet.create({
@@ -533,7 +536,13 @@ const ns = StyleSheet.create({
   btnLabel: { fontFamily: F.xb, fontSize: 13, color: '#000' },
   countdownClearBtn: { marginBottom: S.gap, paddingVertical: 6 },
   countdownClearLabel: { fontFamily: F.b, fontSize: 12.5, color: C.warn },
-  countdownRow: { marginTop: S.gap, padding: S.pad, borderRadius: R.inner, borderWidth: 1, borderColor: C.line, backgroundColor: C.in },
-  countdownRowOn: { borderColor: C.hi },
-  countdownRowDate: { fontFamily: F.sb, fontSize: 11, color: C.mut, marginTop: 2, textTransform: 'capitalize' },
+  cdDay: { marginTop: S.gap * 2 },
+  cdDayHead: { fontFamily: F.xb, fontSize: 11.5, color: C.txt, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 },
+  cdDayRel: { fontFamily: F.b, color: C.mut, textTransform: 'none', letterSpacing: 0 },
+  cdCard: { borderRadius: R.inner, borderWidth: 1, borderColor: C.line, backgroundColor: C.in, overflow: 'hidden' },
+  cdRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: S.pad, paddingVertical: 10 },
+  cdRowLine: { borderTopWidth: 1, borderTopColor: C.line },
+  cdRowOn: { backgroundColor: C.in2 },
+  cdTime: { width: 44, fontFamily: F.xb, fontSize: 13, color: C.hi, fontVariant: ['tabular-nums'] },
+  cdAllDay: { fontFamily: F.b, fontSize: 10, lineHeight: 12, color: C.mut },
 });
