@@ -29,6 +29,8 @@ skończeniu/odkryciu czegoś nowego.
    linia między wierszami = `c.ui.in2`, pigułka/przycisk drugorzędny = `c.ui.in`, kreska/ramka akcentu = `c.ui.dim`.
    NIE: czarne tło (`c.bg.primary` tylko jako kolor tekstu na białym przycisku), niebieskawe `c.bg.elevated` /
    `c.border.default` w nowym kodzie. Kolor tylko z sensem (zielony = cel/trwa, czerwony = błąd/brak).
+   Niebieskawe szarości NIGDY nie były zatwierdzone (resztki granatowego motywu) — od 2026-11-30 tokeny
+   `bg.elevated`/`border.*`/`text.secondary` są neutralne; nie wprowadzaj szarości z odcieniem.
 4. **Styl tylko przez `themedStyles((c) => StyleSheet.create(...))`** — ten sam
    powód co w `sapp`: per-komponentowy `StyleSheet.create` w renderze = realne ryzyko
    zwiechy/ANR, już raz złapane w `sapp`.

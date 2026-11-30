@@ -16,18 +16,21 @@ export const colors = {
   bg: {
     // User: "Jak coś tło to perfect BLACK" — czysty czarny, nie granat jak wcześniej.
     primary: '#000000',
-    elevated: '#14171F',
+    // Bez niebieskiego (2026-11-30, user: "w samochodzie lekko niebieski odcień — zatwierdziłem go?" — NIE: to
+    // resztki granatowego motywu sprzed design/app-design.html, który ma same neutralne szarości). Było '#14171F'
+    // → spec `in` (karty/chipy w oknach). border/text.secondary niżej: ta sama jasność, bez odcienia.
+    elevated: '#1C1C1C',
     // Baza pod kartami/kaflami (Dashboard stat tiles i dalej, jednolicie) — z mockupu.
     card: '#141414',
   },
   border: {
-    default: '#262A36',
-    subtle: '#1D212B',
+    default: '#2A2A2A', // było '#262A36' (niebieskawe)
+    subtle: '#212121',  // było '#1D212B'
   },
   text: {
     // User: "#D6D6D6 to jest domyślny biały do appki" — nie czysty #FFFFFF.
     primary: '#D6D6D6',
-    secondary: '#A7ADBD',
+    secondary: '#ADADAD', // było '#A7ADBD' (niebieskawe)
     // `#6E6E6E` — wyrównane do `mut` z design/app-design.html (Faza 3.1, było `#6B7180`,
     // lekko niebieskawe — spec chce neutralny szary, zero odcienia).
     muted: '#6E6E6E',

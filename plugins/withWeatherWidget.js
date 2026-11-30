@@ -429,7 +429,7 @@ ${iconCases}
       v.setTextViewText(R.id.wx_label, snap.optString("label"))
       v.setTextViewText(R.id.wx_hilo, (if (snap.has("feels")) "termometr " + snap.optString("temp") + " · " else "") + snap.optString("hi") + " / " + snap.optString("lo"))
       v.setTextViewText(R.id.wx_line, snap.optString("line"))
-      v.setTextColor(R.id.wx_line, Color.parseColor(if (snap.optBoolean("rain", false)) "#6C9EFF" else "#A7ADBD"))
+      v.setTextColor(R.id.wx_line, Color.parseColor(if (snap.optBoolean("rain", false)) "#6C9EFF" else "#ADADAD"))
       v.setImageViewResource(R.id.wx_icon, iconRes(snap.optString("icon")))
 
       val hours = snap.optJSONArray("hours") ?: JSONArray()
@@ -624,7 +624,7 @@ function layoutXml() {
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:maxLines="1"
-                    android:textColor="#A7ADBD"
+                    android:textColor="#ADADAD"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -635,7 +635,7 @@ function layoutXml() {
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:ellipsize="end"
-            android:textColor="#A7ADBD"
+            android:textColor="#ADADAD"
             android:textStyle="bold"
             android:textSize="12sp" />
 
