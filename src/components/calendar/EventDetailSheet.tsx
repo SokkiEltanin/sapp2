@@ -16,7 +16,7 @@ import { haptic } from '@/utils/haptics';
 //  - kiedy (dzień, godziny, ile trwa), notatka/opis z kalendarza;
 //  - "Tego dnia": pozostałe wydarzenia z dnia (stuknięcie = pokaż to wydarzenie);
 //  - akcje: Odliczaj do tego / Zmień odliczanie, Edytuj (formularz wydarzenia), W kalendarzu (Zadania).
-// `now` z useMinuteClock rodzica — przelicza się co minutę.
+// `now` z useMinuteClock rodzica; gdy okno otwarte — własny licznik co sekundę (jedna pogrubiona liczba z sekundami).
 
 const startOf = (e: CalendarEvent): Date => {
   const d = new Date(`${(e.date || '').slice(0, 10)}T00:00:00`);
@@ -56,13 +56,24 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
   const after = useRef<(() => void) | null>(null);
   const closeThen = (fn: () => void) => { haptic.tap(); after.current = fn; onClose(); };
 
+  // Licznik z sekundami (2026-12-01, user: "po prostu bold liczba, nie rozdzielone, i dodaj sekundy"): co sekundę,
+  // tylko gdy okno jest otwarte.
+  const [tick, setTick] = useState(() => new Date());
+  useEffect(() => {
+    if (!visible) return;
+    setTick(new Date());
+    const id = setInterval(() => setTick(new Date()), 1000);
+    return () => clearInterval(id);
+  }, [visible]);
+  const nowS = visible ? tick : now;
+
   const info = useMemo(() => {
     if (!ev) return null;
     const start = startOf(ev);
     const end = eventEnd(ev, start);
-    const { phase, parts } = countdownPhase(start, end, now);
+    const { phase, parts } = countdownPhase(start, end, nowS);
     const total = end.getTime() - start.getTime();
-    const pct = phase === 'during' && total > 0 ? (now.getTime() - start.getTime()) / total : phase === 'after' ? 1 : 0;
+    const pct = phase === 'during' && total > 0 ? (nowS.getTime() - start.getTime()) / total : phase === 'after' ? 1 : 0;
     const multi = !!ev.endDate && ev.endDate.slice(0, 10) !== ev.date.slice(0, 10);
     const lastDay = new Date(`${(ev.endDate || ev.date).slice(0, 10)}T00:00:00`);
     const when = multi
@@ -71,7 +82,7 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
     const hours = ev.startTime ? `${hm(start)}${ev.endTime ? `–${ev.endTime.slice(0, 5)}` : ''}` : 'cały dzień';
     const length = ev.startTime && ev.endTime ? dur(total) : multi ? dur(total) : null;
     return { start, end, phase, parts, pct, when, hours, length };
-  }, [ev, now]);
+  }, [ev, nowS]);
 
   const sameDay = useMemo(() => {
     if (!ev) return [];
@@ -83,13 +94,16 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
 
   const t = ev ? splitTag(ev.title ?? '') : null;
   const selected = !!ev && isCountdown(ev.id);
-  const p = info?.parts;
-  const ago = info && info.phase === 'after' ? agoParts(info.end, now) : null;
-  const boxes = p ? [
-    ...(p.days > 0 ? [{ v: p.days, l: p.days === 1 ? 'dzień' : 'dni' }] : []),
-    ...(p.days > 0 || p.hours > 0 ? [{ v: p.hours, l: 'godz.' }] : []),
-    { v: p.minutes, l: 'min' },
-  ] : [];
+  const ago = info && info.phase === 'after' ? agoParts(info.end, nowS) : null;
+  // Jedna liczba: "3 dni 04:12:09" / "04:12:09" / "12:09".
+  const clock = (() => {
+    if (!info) return { days: '', time: '' };
+    const ms = Math.max(0, Math.abs(info.parts.totalMs));
+    const sec = Math.floor(ms / 1000);
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    return { days: d > 0 ? `${d} ${d === 1 ? 'dzień' : 'dni'}` : '', time: d > 0 || h > 0 ? `${p2(h)}:${p2(m)}:${p2(ss)}` : `${p2(m)}:${p2(ss)}` };
+  })();
   const todayKey = dayKey(now);
 
   return (
@@ -108,16 +122,11 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
               {info.phase === 'before' ? 'do startu' : info.phase === 'during' ? 'trwa · do końca' : 'skończyło się'}
             </Text>
             {ago ? (
-              <View style={s.boxes}><View style={s.box}><Text style={s.boxV}>{ago.big}</Text><Text style={s.boxL}>{ago.unit}</Text></View></View>
+              <Text style={s.clock} numberOfLines={1} adjustsFontSizeToFit>{ago.big} {ago.unit}</Text>
             ) : (
-              <View style={s.boxes}>
-                {boxes.map((b) => (
-                  <View key={b.l} style={s.box}>
-                    <Text style={s.boxV}>{b.v}</Text>
-                    <Text style={s.boxL}>{b.l}</Text>
-                  </View>
-                ))}
-              </View>
+              <Text style={s.clock} numberOfLines={1} adjustsFontSizeToFit>
+                {clock.days ? <Text style={s.clockDays}>{clock.days} </Text> : null}{clock.time}
+              </Text>
             )}
             {info.phase !== 'before' && (
               <>
@@ -193,10 +202,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cd: { marginTop: spacing[3], padding: spacing[3], borderRadius: radius.lg, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.ui.in },
   cdLive: { borderColor: c.accent.green },
   cdLbl: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
-  boxes: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
-  box: { flex: 1, alignItems: 'center', paddingVertical: spacing[2], borderRadius: radius.md, backgroundColor: c.ui.in2 },
-  boxV: { fontSize: 32, lineHeight: 38, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
-  boxL: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  clock: { fontSize: 46, lineHeight: 54, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'], letterSpacing: -1, textAlign: 'center', marginTop: spacing[1] },
+  clockDays: { fontSize: 30, color: c.text.primary, letterSpacing: -0.5 },
   cdAt: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: spacing[2], textAlign: 'center' },
   bar: { height: 6, borderRadius: 3, backgroundColor: c.ui.in2, marginTop: spacing[3], overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 3, backgroundColor: c.accent.green },

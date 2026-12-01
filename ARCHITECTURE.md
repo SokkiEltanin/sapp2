@@ -2525,7 +2525,7 @@ więc nie ma nic do migracji/zachowania.
 
 ### Dashboard — szczegóły wydarzenia (2026-11-30)
 - `components/calendar/EventDetailSheet.tsx` — kafel „Najbliższe” (prawy górny) i kafel „Odliczanie” (gdy wybrane)
-  otwierają to samo okno: duże odliczanie dni/godz./min do startu, w trakcie „trwa · do końca” + pasek postępu,
+  otwierają to samo okno: jedna pogrubiona liczba z sekundami (tyka co sekundę, gdy okno otwarte) do startu, w trakcie „trwa · do końca” + pasek postępu,
   po końcu „ile temu” (`utils/countdown.ts`), kiedy + ile trwa, notatka (`CalendarEvent.description`), „Tego dnia”
   (stuknięcie przełącza okno), akcje: Odliczaj do tego / Zmień odliczanie (→ wybór), Edytuj (`openEventEditor`),
   W kalendarzu (Zadania). Akcje otwierające inne okno idą przez `onClosed`. Wybór „Odliczanie do…” pogrupowany po
