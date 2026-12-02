@@ -116,3 +116,73 @@ export function vsAverage(today: number, week: SleepWeek): string | null {
 export const PHASE_COLOR: Record<SleepStageKind, string> = {
   deep: '#5B5BD6', light: '#4C8DF6', rem: '#38BDF8', awake: '#F59E0B',
 };
+
+// ── Okno snu 7 / 30 nocy (2026-12-02, user: "rozbudować jak najbardziej okno snu") ─────────────────────────────
+// Noce z fazami do wykresu (stukanie/przeciąganie), pory zaśnięcia i pobudki na wspólnej osi (18:00 → 14:00),
+// podsumowanie zakresu: średnio, pory, regularność zasypiania, noce z celem, dług snu. Cel: profileStore.sleepGoalMin.
+const WD_PL = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
+export const SLEEP_AXIS_START = 18 * 60; // oś pór snu od 18:00…
+export const SLEEP_AXIS_LEN = 20 * 60;   // …do 14:00 następnego dnia
+
+export interface SleepNightX {
+  key: string; wd: string; dayNum: number;
+  minutes: number | null; from: string | null; to: string | null;
+  deep: number; light: number; rem: number; awake: number; hasPhases: boolean;
+  /** pozycje na osi pór snu (minuty od 18:00), null gdy brak godzin */
+  bedPos: number | null; wakePos: number | null;
+}
+
+const axisPos = (hhmm: string) => (toMin(hhmm) - SLEEP_AXIS_START + 1440) % 1440;
+
+/** Ostatnie `n` nocy (najstarsza pierwsza, dzisiejsza ostatnia). Noc = snapshot dnia pobudki. */
+export function sleepNights(snaps: Record<string, HealthDaySnapshot | undefined>, now: Date, n: number): SleepNightX[] {
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (n - 1 - i));
+    const k = keyOf(d);
+    const s = snaps[k];
+    const deep = s?.sleepDeepMin ?? 0, light = s?.sleepLightMin ?? 0, rem = s?.sleepRemMin ?? 0, awake = s?.sleepAwakeMin ?? 0;
+    const bedPos = s?.sleepFrom ? axisPos(s.sleepFrom) : null;
+    let wakePos = s?.sleepTo ? axisPos(s.sleepTo) : null;
+    if (bedPos != null && wakePos != null && wakePos < bedPos) wakePos += 1440;
+    return {
+      key: k, wd: WD_PL[d.getDay()], dayNum: d.getDate(),
+      minutes: s?.sleepMinutes ?? null, from: s?.sleepFrom ?? null, to: s?.sleepTo ?? null,
+      deep, light, rem, awake, hasPhases: deep + light + rem > 0,
+      bedPos: bedPos != null ? Math.min(SLEEP_AXIS_LEN, bedPos) : null,
+      wakePos: wakePos != null ? Math.min(SLEEP_AXIS_LEN, wakePos) : null,
+    };
+  });
+}
+
+export interface SleepRangeStats {
+  count: number;
+  avg: number | null;
+  avgBed: string | null;
+  avgWake: string | null;
+  /** średnie odchylenie pory zaśnięcia od średniej (min) — im mniej, tym regularniej */
+  bedSpread: number | null;
+  goalNights: number;
+  debt: number;
+  best: SleepNightX | null;
+  worst: SleepNightX | null;
+}
+
+export function sleepRangeStats(nights: SleepNightX[], goalMin: number): SleepRangeStats {
+  const data = nights.filter((x) => x.minutes != null && x.minutes > 0) as (SleepNightX & { minutes: number })[];
+  const avg = data.length ? Math.round(data.reduce((a, x) => a + x.minutes, 0) / data.length) : null;
+  const beds = data.filter((x) => x.from).map((x) => (toMin(x.from!) + 720) % 1440);
+  const wakes = data.filter((x) => x.to).map((x) => toMin(x.to!));
+  const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+  const bedMean = beds.length ? mean(beds) : null;
+  return {
+    count: data.length,
+    avg,
+    avgBed: bedMean != null ? fmtClock(bedMean - 720) : null,
+    avgWake: wakes.length ? fmtClock(mean(wakes)) : null,
+    bedSpread: bedMean != null && beds.length >= 2 ? Math.round(mean(beds.map((b) => Math.abs(b - bedMean)))) : null,
+    goalNights: data.filter((x) => x.minutes >= goalMin).length,
+    debt: data.reduce((a, x) => a + Math.max(0, goalMin - x.minutes), 0),
+    best: data.length ? data.reduce((a, b) => (b.minutes > a.minutes ? b : a)) : null,
+    worst: data.length ? data.reduce((a, b) => (b.minutes < a.minutes ? b : a)) : null,
+  };
+}

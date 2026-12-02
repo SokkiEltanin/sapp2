@@ -72,6 +72,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
 - [ ] Kto zapłacił (2026-11-29): akumulator → „+ osoba: Poprzedni właściciel”; sprawdzić, że nie liczy się do
   wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
+- [ ] Sen (2026-12-02): okno snu — 7/30 nocy (przeciąganie), pory snu, fazy wybranej nocy, cel snu (kapsułka „cel”).
+  Hipnogram jest tylko dla nocy, dla których zegarek dał odcinki faz (zwykle ostatnie 7).
 - [ ] Kolory (2026-11-30): bez niebieskawych szarości w całej appce (Pojazdy, formularze, okna) — przejrzeć, czy nic
   nie zlało się z tłem. Widget pogody: szary opis bez niebieskiego dopiero z NOWYM APK.
 - [ ] Humor (2026-11-30, drugi raz): wieczorem (po 18:00) bez wpisu stuknąć kropkę na kaflu → kafel ma pokazać

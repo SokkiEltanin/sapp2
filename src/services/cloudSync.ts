@@ -21,7 +21,7 @@ import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { useAppCategoryStore } from '@/store/appCategoryStore';
 import { useFactsStore } from '@/store/factsStore';
 import { useCollectionStore } from '@/store/collectionStore';
-import { useProfileStore } from '@/store/profileStore';
+import { useProfileStore, cleanProfile } from '@/store/profileStore';
 import { todayISO } from '@/utils/date';
 import { useBalanceStore } from '@/store/balanceStore';
 import { useBudgetsStore } from '@/store/budgetsStore';
@@ -138,7 +138,7 @@ const docBindings: DocBinding[] = [
       categories: useCategoriesStore.getState().prefs,
       thresholds: useThresholdsStore.getState().t,
       notePalette: useNotesStore.getState().palette,
-      profile: (({ name, birthDate, heightCm, stepsGoal }) => ({ name, birthDate, heightCm, stepsGoal: stepsGoal ?? null }))(useProfileStore.getState()),
+      profile: cleanProfile(useProfileStore.getState()),
       appCats: { cats: useAppCategoryStore.getState().cats, fun: useAppCategoryStore.getState().fun }, // 2026-11-22
       people: usePeopleStore.getState().people, // kto płacił — osoby dodane przez usera (2026-11-29)
     }),
@@ -147,7 +147,7 @@ const docBindings: DocBinding[] = [
       if (Array.isArray(v.dismissedBills)) useSubscriptionsStore.setState({ dismissedBills: v.dismissedBills });
       if ('activeEmployerId' in v) useWorkStore.setState({ activeEmployerId: v.activeEmployerId ?? null });
       if (v.thresholds && typeof v.thresholds === 'object') useThresholdsStore.getState().set(v.thresholds);
-      if (v.profile && typeof v.profile === 'object') useProfileStore.setState({ name: typeof v.profile.name === 'string' ? v.profile.name : '', birthDate: typeof v.profile.birthDate === 'string' ? v.profile.birthDate : null, heightCm: typeof v.profile.heightCm === 'number' ? v.profile.heightCm : null, stepsGoal: typeof v.profile.stepsGoal === 'number' ? v.profile.stepsGoal : null });
+      if (v.profile && typeof v.profile === 'object') useProfileStore.setState(cleanProfile(v.profile));
       if (v.appCats && typeof v.appCats === 'object') useAppCategoryStore.setState({ cats: v.appCats.cats ?? {}, fun: v.appCats.fun ?? {} });
       if (Array.isArray(v.people)) usePeopleStore.setState({ people: v.people.filter((p: any) => p && typeof p.id === 'string' && typeof p.name === 'string') });
       if (Array.isArray(v.notePalette)) useNotesStore.setState({ palette: v.notePalette.filter((c: unknown) => typeof c === 'string') });

@@ -1660,6 +1660,13 @@ DayPlanTagsSheet.tsx`), Kroki (`components/health/BodySheet.tsx`: waga ręczna w
 `healthStore.manualWeights`, tętno, woda), Humor (kropki 7 dni). Health Connect:
 `healthStore.history` (30 dni), `useHealthSync` dociąga 29 dni wstecz (sen z fazami: 6); test
 wszystkich typów: `app/health-debug.tsx` (Ustawienia → Połączenia).
+**Sen — okno** (przebudowa 2026-12-02, user: „rozbudować jak najbardziej okno snu”): `components/health/
+SleepSheet.tsx` — wybrana noc (czas, od–do, ± vs średnia, pierścień % celu, sen właściwy/wydajność/wybudzenia, cel
+snu 7–9 h → `profileStore.sleepGoalMin`), noce 7/30 jako słupki z fazami (stuknij/przeciągnij), „Pory snu” (od
+zaśnięcia do pobudki na osi 18:00→14:00, te same kolumny), hipnogram i fazy WYBRANEJ nocy, kapsułki zakresu
+(średnio, zasypiasz ok. ± regularność, wstajesz ok., noce z celem, brakuje do celu, najdłuższa). Liczby:
+`utils/sleepStats.ts sleepNights/sleepRangeStats` (`__tests__/sleepRange.test.ts`). Wspólne z krokami i wagą:
+`components/health/chartKit.tsx` (`useScrub` — przeciąganie po słupkach, `GoalRing`).
 **Kroki — okno** (2026-11-29, user: „ładniej, lepsze wykresy, klikalne”): `components/health/StepsPanel.tsx` na
 górze BodySheet. Wybrany dzień (liczba, pierścień % celu, ≈ km z wzrostu, ≈ min marszu, cel do zmiany — presety
 6/8/10/12 tys. albo własny → `profileStore.stepsGoal`, sync w `prefs`), wykres 7 / 30 dni (stuknij albo przeciągnij —

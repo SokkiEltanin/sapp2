@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, type GestureResponderEvent } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import { useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import { useScrub, GoalRing } from './chartKit';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import Segmented from '@/components/design/Segmented';
@@ -18,36 +18,6 @@ import { DEFAULT_STEPS_GOAL, stepsDays, stepsSummary, stepsKm, stepsMinutes, pea
 const pl = (n: number) => Math.round(n).toLocaleString('pl-PL');
 const plKm = (n: number) => n.toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const GOAL_PRESETS = [6000, 8000, 10000, 12000];
-
-/** Przeciąganie palcem po rzędzie słupków: indeks z pozycji X (dzieci mają pointerEvents="none"). */
-function useScrub(count: number, onPick: (i: number) => void) {
-  const [w, setW] = useState(1);
-  const at = (e: GestureResponderEvent) => Math.max(0, Math.min(count - 1, Math.floor((e.nativeEvent.locationX / w) * count)));
-  const last = useRef(-1);
-  return {
-    onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setW(Math.max(1, e.nativeEvent.layout.width)),
-    onStartShouldSetResponder: () => true,
-    onResponderTerminationRequest: () => true,
-    onResponderGrant: (e: GestureResponderEvent) => { last.current = at(e); haptic.tap(); onPick(last.current); },
-    onResponderMove: (e: GestureResponderEvent) => { const i = at(e); if (i !== last.current) { last.current = i; haptic.tick(); onPick(i); } },
-  };
-}
-
-function Ring({ pct, size = 62 }: { pct: number; size?: number }) {
-  const s = makeS();
-  const sw = 6, r = (size - sw) / 2, c = 2 * Math.PI * r;
-  const done = pct >= 1;
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.ui.in2} strokeWidth={sw} fill="none" />
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={done ? colors.accent.green : colors.text.bright} strokeWidth={sw} fill="none"
-          strokeDasharray={`${c * Math.min(1, pct)} ${c}`} strokeLinecap="round" transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-      </Svg>
-      <Text style={[s.ringTxt, done && { color: colors.accent.green }]}>{Math.round(pct * 100)}%</Text>
-    </View>
-  );
-}
 
 export default function StepsPanel() {
   const s = makeS();
@@ -96,7 +66,7 @@ export default function StepsPanel() {
           <Text style={s.dayLbl}>{dayLabel}</Text>
           <Text style={[s.big, sel.steps == null && { color: colors.text.muted }]}>{sel.steps != null ? pl(steps) : '—'}</Text>
         </View>
-        <Ring pct={steps / goal} />
+        <GoalRing pct={steps / goal} />
       </View>
       <View style={s.caps}>
         <View style={s.cap}><Text style={s.capTxt}>≈ {plKm(stepsKm(steps, heightCm))} km</Text></View>
@@ -195,7 +165,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[3] },
   dayLbl: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   big: { fontSize: 40, lineHeight: 46, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1.2, fontVariant: ['tabular-nums'] },
-  ringTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.primary },
   caps: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
   cap: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.full, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.ui.in },
   capBtn: { borderStyle: 'dashed', borderColor: c.ui.dim },
