@@ -20,7 +20,7 @@ import DeadlineSheet from '@/components/vehicles/DeadlineSheet';
 import WorkSheet from '@/components/vehicles/WorkSheet';
 import VehicleInfoSheet from '@/components/vehicles/VehicleInfoSheet';
 import { DatePill, InputPill } from '@/components/vehicles/Pills';
-import { serviceBook } from '@/utils/serviceBook';
+import { serviceBook, filterBook, bookGap, type BookFilter } from '@/utils/serviceBook';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel, isOthersMoney } from '@/utils/payer';
 import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, partStatuses, partText, type VehicleDeadline, type DeadlineTone } from '@/utils/vehicleDeadlines';
@@ -48,7 +48,7 @@ import { zl, money } from '@/utils/money';
 //   2. "Do uzupełnienia" — tankowania złapane jako wydatek (np. z banku) bez
 //      litrów/przebiegu → tap otwiera FuelSheet podpięty do tego wydatku.
 //   3. Akcje: Zatankuj / Licznik / Serwis — każda otwiera sheet.
-//   4. Książka serwisowa (oś czasu prac po latach), wydatki pojazdu, historia tankowań.
+//   4. Oś czasu (serwis + tankowania po latach, odstępy km/dni, filtr — 2026-12-02), wydatki pojazdu, tankowania.
 // Nazwa/kolor/rodzaj/tag/paliwo/główny/usuń → sheet "Edytuj" (ołówek).
 // 2026-11-29 (user: "dodać do kiedy jest przegląd, OC z przypomnieniami, wymiany oleju; jak ten kafel na
 // środku — auto, a dookoła najważniejsze info"): samochód ma w karcie głównej obracane auto z 4 liczbami
@@ -96,7 +96,7 @@ export default function VehiclesScreen() {
   const [odoOpen, setOdoOpen] = useState(false);
   const [maintOpen, setMaintOpen] = useState(false);               // "Praca przy aucie" (WorkSheet)
   const [workEdit, setWorkEdit] = useState<VehicleMaintenance | null>(null);
-  const [bookFuel, setBookFuel] = useState(false);                // książka: pokaż też tankowania
+  const [bookFilter, setBookFilter] = useState<BookFilter>('all'); // oś czasu: wszystko / serwis / paliwo (2026-12-02)
   const [bookAll, setBookAll] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [partFor, setPartFor] = useState<{ name: string | null } | null>(null); // okno części (null name = nowa)                // "Skąd te liczby" (stuknięcie liczby w karcie)
@@ -180,9 +180,12 @@ export default function VehiclesScreen() {
   const book = useMemo(() => {
     if (!viewing) return [];
     const byId = new Map(expenses.map((e) => [e.id, e.payer]));
-    return serviceBook(viewing, { withFuel: bookFuel, payerOf: (id) => byId.get(id) });
-  }, [viewing, bookFuel, expenses]);
-  const bookCount = book.reduce((n, y) => n + y.items.length, 0);
+    return filterBook(serviceBook(viewing, { withFuel: bookFilter !== 'service', payerOf: (id) => byId.get(id) }), bookFilter);
+  }, [viewing, bookFilter, expenses]);
+  // spalanie przy tankowaniu na osi czasu
+  const consById = useMemo(() => new Map((stats?.fills ?? []).filter((f) => f.consumption != null).map((f) => [f.id, f.consumption as number])), [stats]);
+  const bookFlat = useMemo(() => book.flatMap((y) => y.items), [book]);
+  const bookCount = bookFlat.length;
   const openEntry = (m: VehicleMaintenance) => {
     haptic.tap();
     const k = maintKindOf(m);
@@ -363,19 +366,23 @@ export default function VehiclesScreen() {
               po kolei datami wymian i prac"): oś czasu po latach, suma serwisu w roku, stuknięcie = poprawka. */}
           <View style={s.card}>
             <View style={s.expHead}>
-              <Text style={s.label}>Książka serwisowa</Text>
+              <Text style={s.label}>Oś czasu</Text>
               <View style={s.bookActs}>
-                {viewing.fuelLog.length > 0 && (
-                  <TouchableOpacity style={[s.bookChip, bookFuel && s.bookChipOn]} onPress={() => { haptic.tap(); setBookFuel((x) => !x); }} accessibilityLabel="Pokaż też tankowania">
-                    <Fuel size={12} color={bookFuel ? colors.bg.primary : colors.text.secondary} />
-                  </TouchableOpacity>
-                )}
                 <TouchableOpacity style={s.attachBtn} onPress={() => { haptic.tap(); setWorkEdit(null); setMaintOpen(true); }} accessibilityLabel="Dodaj pracę">
                   <Plus size={13} color={colors.text.primary} />
                   <Text style={s.attachLabel}>Dodaj pracę</Text>
                 </TouchableOpacity>
               </View>
             </View>
+            {viewing.fuelLog.length > 0 && (
+              <View style={s.tlFilters}>
+                {([['all', 'Wszystko'], ['service', 'Serwis'], ['fuel', 'Paliwo']] as const).map(([k, l]) => (
+                  <TouchableOpacity key={k} style={[s.tlFilter, bookFilter === k && s.tlFilterOn]} onPress={() => { haptic.tap(); setBookFilter(k); setBookAll(false); }} accessibilityLabel={`Oś czasu: ${l}`}>
+                    <Text style={[s.tlFilterTxt, bookFilter === k && s.tlFilterTxtOn]}>{l}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
             {bookCount === 0 ? (
               <Text style={[s.logSub, { marginTop: spacing[2] }]}>Pusto. Wpisz przegląd, OC i olej w Terminach, a resztę prac przyciskiem „Dodaj pracę”.</Text>
             ) : (() => {
@@ -392,23 +399,46 @@ export default function VehiclesScreen() {
                         {y.service > 0 ? `serwis ${zl(y.service)}` : ''}{y.service > 0 && y.fuel > 0 ? ' · ' : ''}{y.fuel > 0 ? `paliwo ${zl(y.fuel)}` : ''}
                       </Text>
                     </View>
-                    {items.map((it) => {
+                    {items.map((it, i) => {
                       const Icon = it.type === 'fuel' ? Fuel : it.kind ? DL_ICON[it.kind] : Wrench;
+                      // następny (starszy) wpis — w tym roku albo pierwszy z kolejnego
+                      const older = bookFlat[bookFlat.indexOf(it) + 1];
+                      const gap = older ? bookGap(it, older) : null;
+                      const cons = it.type === 'fuel' ? consById.get(it.id) : undefined;
+                      const isLastShown = i === items.length - 1 && left <= 0;
                       return (
-                        <TouchableOpacity key={it.id} style={s.bookItem} activeOpacity={it.entry ? 0.7 : 1} disabled={!it.entry}
-                          onPress={() => { haptic.tap(); it.entry && openEntry(it.entry); }} accessibilityLabel={`${it.title} ${ddmm(it.date)}`}>
-                          <View style={s.bookIcon}><Icon size={14} color={it.type === 'fuel' ? colors.text.muted : colors.text.secondary} /></View>
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <View style={s.bookTop}>
-                              <Text style={[s.logMain, { flex: 1 }]} numberOfLines={1}>{it.title}</Text>
-                              {it.cost ? <Text style={s.bookCost}>{zl(it.cost)}</Text> : null}
+                        <View key={it.id}>
+                          <TouchableOpacity style={s.tlRow} activeOpacity={it.entry ? 0.7 : 1} disabled={!it.entry}
+                            onPress={() => { haptic.tap(); it.entry && openEntry(it.entry); }} accessibilityLabel={`${it.title} ${ddmm(it.date)}`}>
+                            <View style={s.tlDate}>
+                              <Text style={s.tlDay}>{it.date.slice(8, 10)}.{it.date.slice(5, 7)}</Text>
                             </View>
-                            <Text style={s.logSub} numberOfLines={1}>{ddmm(it.date)}.{it.date.slice(0, 4)}{it.odometerKm != null ? ` · ${pl(it.odometerKm)} km` : ''}</Text>
-                            {it.lines.length > 0 && <Text style={s.bookLines} numberOfLines={2}>{it.lines.join(' · ')}</Text>}
-                            {it.beforeOwned && <Text style={s.bookBefore}>przed zakupem · poprzedni właściciel (poza sumami)</Text>}
-                            {it.payer && it.payer !== 'me' && <Text style={s.bookPayer} numberOfLines={2}>zapłacił: {payerLabel(it.payer, people)}{isOthersMoney({ payer: it.payer }) ? ' (poza Twoimi wydatkami)' : ''}</Text>}
-                          </View>
-                        </TouchableOpacity>
+                            <View style={s.tlRail}>
+                              <View style={[s.tlLine, i === 0 && { top: 14 }, !older && { bottom: '100%' }]} />
+                              <View style={[s.tlNode, it.type === 'fuel' && s.tlNodeFuel, it.beforeOwned && { opacity: 0.5 }]}>
+                                <Icon size={12} color={it.type === 'fuel' ? colors.text.muted : colors.text.primary} />
+                              </View>
+                            </View>
+                            <View style={s.tlBody}>
+                              <View style={s.bookTop}>
+                                <Text style={[s.logMain, { flex: 1 }, it.type === 'fuel' && { color: colors.text.secondary }]} numberOfLines={1}>{it.title}</Text>
+                                {it.cost ? <Text style={s.bookCost}>{zl(it.cost)}</Text> : null}
+                              </View>
+                              <Text style={s.logSub} numberOfLines={2}>
+                                {[it.odometerKm != null ? `${pl(it.odometerKm)} km` : null, ...it.lines, cons != null ? `${pl(cons, 1)} l/100` : null].filter(Boolean).join(' · ')}
+                              </Text>
+                              {it.beforeOwned && <Text style={s.bookBefore}>przed zakupem · poprzedni właściciel (poza sumami)</Text>}
+                              {it.payer && it.payer !== 'me' && <Text style={s.bookPayer} numberOfLines={2}>zapłacił: {payerLabel(it.payer, people)}{isOthersMoney({ payer: it.payer }) ? ' (poza Twoimi wydatkami)' : ''}</Text>}
+                            </View>
+                          </TouchableOpacity>
+                          {gap && gap.days > 0 && !isLastShown && (
+                            <View style={s.tlGap}>
+                              <View style={s.tlDate} />
+                              <View style={s.tlRail}><View style={s.tlLine} /></View>
+                              <Text style={s.tlGapTxt}>{gap.km != null && gap.km > 0 ? `${pl(gap.km)} km · ` : ''}{gap.days} {gap.days === 1 ? 'dzień' : 'dni'}</Text>
+                            </View>
+                          )}
+                        </View>
                       );
                     })}
                   </View>
@@ -710,6 +740,21 @@ const makeS = themedStyles((c) => StyleSheet.create({
   yearRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: spacing[3], marginBottom: 2 },
   yearTxt: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
   yearSum: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  tlFilters: { flexDirection: 'row', gap: 6, marginTop: spacing[2] },
+  tlFilter: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.full, backgroundColor: c.ui.in },
+  tlFilterOn: { backgroundColor: c.text.bright },
+  tlFilterTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  tlFilterTxtOn: { color: c.bg.primary },
+  tlRow: { flexDirection: 'row', alignItems: 'stretch', minHeight: 44 },
+  tlDate: { width: 44, paddingTop: 7 },
+  tlDay: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  tlRail: { width: 30, alignItems: 'center' },
+  tlLine: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: c.ui.in2 },
+  tlNode: { marginTop: 3, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2, borderWidth: 2, borderColor: c.bg.card },
+  tlNodeFuel: { width: 20, height: 20, borderRadius: 10, marginTop: 6, backgroundColor: c.ui.in },
+  tlBody: { flex: 1, minWidth: 0, paddingVertical: 6, paddingLeft: spacing[2] },
+  tlGap: { flexDirection: 'row', alignItems: 'stretch', minHeight: 24 },
+  tlGapTxt: { alignSelf: 'center', paddingLeft: spacing[2], fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
   bookItem: { flexDirection: 'row', gap: spacing[3], marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.bg.elevated, borderWidth: 1, borderColor: c.border.default },
   bookIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.primary },
   bookTop: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },

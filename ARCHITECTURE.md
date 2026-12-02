@@ -1505,6 +1505,10 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   `logMaintenance` z tym samym rodzajem i dniem poprawia istniejący wpis zamiast dodawać drugi.
 - Kalendarz (`components/design/PickerHost.tsx`, cała appka): zawsze 6 rzędów (karta nie skacze), strzałki 44 px,
   stuknięcie „miesiąc rok” = widok roku (‹ 2025 ›) i 12 miesięcy; rok w nagłówku, gdy inny niż bieżący.
+- **Oś czasu** (2026-12-02, user: „oś czasu pojazdów”): karta „Książka serwisowa” w Pojazdach to teraz oś czasu —
+  data po lewej, linia z ikoną wpisu, między wpisami odstęp „N km · N dni” (`utils/serviceBook.ts bookGap`),
+  filtr Wszystko / Serwis / Paliwo (`filterBook`; tankowania domyślnie widoczne), przy tankowaniu spalanie
+  (`vehicleStats.fills`). Lata z sumami, stuknięcie wpisu = poprawka jak wcześniej.
 - **Książka serwisowa** (2026-11-29, user: „wszystko, co robię przy aucie — księga elektroniczna z kafelkami po kolei
   datami”, potem „ogarnij raz a dobrze”): `utils/serviceBook.ts serviceBook` (wpisy serwisu, opcjonalnie tankowania,
   po latach od najnowszych, suma serwisu / paliwa w roku; `maintLines` = szczegóły wpisu). W Pojazdach karta pod

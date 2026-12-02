@@ -25,3 +25,20 @@ describe('książka serwisowa', () => {
     expect(maintLines(maint[2])).toEqual(['ważny do 05.03.2027']);
   });
 });
+
+describe('oś czasu pojazdu — odstępy i filtr', () => {
+  const { bookGap, filterBook } = require('../src/utils/serviceBook');
+  it('dni i km między wpisami; km tylko gdy oba mają licznik i rośnie', () => {
+    expect(bookGap({ date: '2026-11-30', odometerKm: 278000 }, { date: '2026-11-07', odometerKm: 276760 })).toEqual({ days: 23, km: 1240 });
+    expect(bookGap({ date: '2026-11-30' }, { date: '2026-11-29', odometerKm: 1 })).toEqual({ days: 1, km: null });
+  });
+  it('filtr: serwis / paliwo, puste lata znikają', () => {
+    const years = [
+      { year: '2026', service: 0, fuel: 0, items: [{ id: 'a', type: 'fuel', date: '2026-01-02', title: '', kind: null, lines: [] }] },
+      { year: '2025', service: 0, fuel: 0, items: [{ id: 'b', type: 'maint', date: '2025-01-02', title: '', kind: null, lines: [] }] },
+    ];
+    expect(filterBook(years, 'service').map((y: { year: string }) => y.year)).toEqual(['2025']);
+    expect(filterBook(years, 'fuel').map((y: { year: string }) => y.year)).toEqual(['2026']);
+    expect(filterBook(years, 'all')).toBe(years);
+  });
+});

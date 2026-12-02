@@ -68,3 +68,20 @@ export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'> & Partia
   }
   return years;
 }
+
+/** Odstęp między sąsiednimi wpisami osi czasu (2026-12-02, oś czasu pojazdu): dni i km (gdy oba mają licznik). */
+export function bookGap(newer: Pick<BookItem, 'date' | 'odometerKm'>, older: Pick<BookItem, 'date' | 'odometerKm'>): { days: number; km: number | null } {
+  const d = (ymd: string) => new Date(`${ymd}T12:00:00`).getTime();
+  const days = Math.round((d(newer.date) - d(older.date)) / 86400000);
+  const km = newer.odometerKm != null && older.odometerKm != null && newer.odometerKm >= older.odometerKm ? newer.odometerKm - older.odometerKm : null;
+  return { days, km };
+}
+
+export type BookFilter = 'all' | 'service' | 'fuel';
+/** Filtr osi czasu: wszystko / sam serwis / same tankowania (puste lata znikają). */
+export function filterBook(years: BookYear[], f: BookFilter): BookYear[] {
+  if (f === 'all') return years;
+  return years
+    .map((y) => ({ ...y, items: y.items.filter((it) => (f === 'fuel' ? it.type === 'fuel' : it.type === 'maint')) }))
+    .filter((y) => y.items.length > 0);
+}
