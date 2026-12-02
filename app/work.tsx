@@ -10,6 +10,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import Segmented from '@/components/design/Segmented';
 import NumberInput from '@/components/design/NumberInput';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
+import ContractCard from '@/components/work/ContractCard';
 import { useWorkStore } from '@/store/workStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -280,15 +281,15 @@ export default function WorkScreen() {
             ) : (
               <View style={s.twoCol}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[s.label, s.spaced]}>Pensja / mies.</Text>
-                  <NumberInput value={viewing.monthlySalary} onChangeValue={(n) => updateEmployer(viewing.id, { monthlySalary: n ?? 0 })} style={s.input} placeholder="4500" placeholderTextColor={colors.text.muted} />
-                </View>
-                <View style={{ flex: 1 }}>
                   <Text style={[s.label, s.spaced]}>Godziny / mies.</Text>
                   <NumberInput value={viewing.hoursPerMonth} onChangeValue={(n) => updateEmployer(viewing.id, { hoursPerMonth: n ?? 0 })} style={s.input} placeholder="160" placeholderTextColor={colors.text.muted} />
                 </View>
               </View>
             )}
+
+            {/* Umowa i wypłata (2026-12-02): pensja netto/brutto, rodzaj umowy, student do… — components/work/ContractCard.tsx.
+                W trybie ręcznym pensja liczy stawkę; w kalendarzowym jest zapasowa (do pierwszych realnych wypłat). */}
+            <ContractCard emp={viewing} onChange={(p) => updateEmployer(viewing.id, p)} />
 
             <TouchableOpacity style={[s.summaryRow, s.spaced]} onPress={() => { haptic.tap(); setOverridesOpen((v) => !v); }} activeOpacity={0.7}>
               <Text style={s.label}>Nadpisania (opcjonalne)</Text>
@@ -320,10 +321,6 @@ export default function WorkScreen() {
                 </View>
                 {isCalendar && (
                   <View style={s.twoCol}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[s.label, s.spaced]}>Pensja zapasowa</Text>
-                      <NumberInput value={viewing.monthlySalary} onChangeValue={(n) => updateEmployer(viewing.id, { monthlySalary: n ?? 0 })} style={s.input} placeholder="4500" placeholderTextColor={colors.text.muted} />
-                    </View>
                     <View style={{ flex: 1 }}>
                       <Text style={[s.label, s.spaced]}>Godziny zapasowe</Text>
                       <NumberInput value={viewing.hoursPerMonth} onChangeValue={(n) => updateEmployer(viewing.id, { hoursPerMonth: n ?? 0 })} style={s.input} placeholder="160" placeholderTextColor={colors.text.muted} />

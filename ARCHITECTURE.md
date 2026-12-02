@@ -2551,6 +2551,15 @@ więc nie ma nic do migracji/zachowania.
   W kalendarzu (Zadania). Akcje otwierające inne okno idą przez `onClosed`. Wybór „Odliczanie do…” pogrupowany po
   dniach (`countdownDays` w `app/(tabs)/index.tsx`: nagłówek dnia + dziś/jutro/za N dni, godzina po lewej, tag jako pigułka).
 
+### Praca — umowa i wypłata (2026-12-02)
+- `components/work/ContractCard.tsx` w edycji pracodawcy (`app/work.tsx`): rodzaj umowy (o pracę / zlecenie),
+  pensja + netto/brutto (`Employer.salaryBasis`; druga kwota liczona), „student do [data]” (`Employer.studentUntil`)
+  i nadchodzące zmiany netto (koniec studiów, 26. urodziny z `profileStore.birthDate`). Liczenie: `utils/payCalc.ts`
+  (netFromGross/grossFromNet/payStatus/employerNet/upcomingPayChanges, przybliżenie stawek 2026; testy
+  `__tests__/payCalc.test.ts`). `computeWorkRate` bierze `employerNet(emp, now)` zamiast surowej pensji (tryb ręczny i
+  zapasowa pensja w kalendarzowym; realne wypłaty z banku dalej mają pierwszeństwo). Data urodzenia trafia do payCalc
+  przez `profileStore.subscribe → setPayBirthDate`.
+
 ### Zadania — wieczorna zachęta (2026-11-29)
 - `utils/taskNudge.ts` (`planTaskNudges`, `nudgeText`, `pickNudgeTask` — czyste, `__tests__/taskNudge.test.ts`):
   o hh:mm (domyślnie 20:00) tylko w dni bez odhaczonego zadania i gdy są zadania w toku. Dziś: „Seria N dni — zrób

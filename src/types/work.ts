@@ -43,6 +43,11 @@ export interface Employer {
   confirmedMonths?: Record<string, ConfirmedMonth>; // YYYY-MM
   excludedPayMonths?: string[]; // YYYY-MM wyłączone ze średniej liczonej z wypłat
   hidden?: boolean; // wyłączony z ŁĄCZNYCH statystyk (dane zostają, można odkryć z powrotem)
+  // Umowa i wypłata (2026-12-02, utils/payCalc.ts): pensja wpisana jako netto (domyślnie) albo brutto — wtedy netto
+  // liczone z umowy i statusu (student do `studentUntil`, ulga do 26 lat z profilu).
+  salaryBasis?: 'netto' | 'brutto';
+  contract?: 'uop' | 'zlecenie';
+  studentUntil?: string | null; // YYYY-MM-DD — do kiedy status studenta (zlecenie: bez ZUS i PIT do 26 lat)
   createdAt: number;
   updatedAt?: number; // synchronizacja (2026-11-13)
 }

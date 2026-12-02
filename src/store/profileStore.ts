@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeStorage } from '@/services/safeStorage';
+import { setPayBirthDate } from '@/utils/payCalc';
 
 // Profil (2026-11-17, user: "nie dodaliśmy danych w profilu — imię, data urodzenia itp.").
 // Używane: BMI i wiek w panelu ciała (BodySheet), urodziny w "Najbliższych eventach" na
@@ -51,3 +52,7 @@ export const useProfileStore = create<ProfileState>()(
     },
   ),
 );
+
+// Data urodzenia dla liczenia netto (ulga do 26 lat, status studenta) — utils/payCalc.ts.
+useProfileStore.subscribe((st) => setPayBirthDate(st.birthDate));
+setPayBirthDate(useProfileStore.getState().birthDate);

@@ -72,6 +72,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
 - [ ] Kto zapłacił (2026-11-29): akumulator → „+ osoba: Poprzedni właściciel”; sprawdzić, że nie liczy się do
   wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
+- [ ] Praca (2026-12-02): Edytuj pracodawcę → „Umowa i wypłata”: rodzaj umowy, pensja netto/brutto, „jestem studentem…”
+  z datą końca studiów; sprawdzić podane netto z paskiem wypłaty. Data urodzenia w profilu potrzebna do ulgi do 26 lat.
+- [ ] Wybór godziny (2026-12-02): kolumna minut ma się zawsze pojawiać (wcześniej czasem pusta).
 - [ ] Pojazdy → Oś czasu (2026-12-02): serwis + tankowania na jednej linii, odstępy km/dni, filtr Wszystko/Serwis/Paliwo,
   spalanie przy tankowaniu; stuknięcie wpisu serwisu = poprawka.
 - [ ] Waga i profil (2026-12-02): Ustawienia → Profil i konto → Profil: płeć, wzrost, waga teraz, waga docelowa (BMI na

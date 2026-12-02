@@ -3,6 +3,7 @@ import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
 import { isWorkEvent, shiftMinutes } from './workEvents';
 import { isPaycheck, paycheckTargetMonth } from './paycheck';
+import { employerNet } from './payCalc';
 
 // Statyczny odpowiednik sapp's `useWorkEarnings.ts`'s `perSecond` — TA SAMA kolejność
 // pierwszeństwa (nadpisanie stawki → średnia napędzana wypłatami → potwierdzone
@@ -39,7 +40,7 @@ export function computeWorkRate(emp: Employer, events: CalendarEvent[], expenses
     ? expenses.filter((e) => isPaycheck(e, emp.workPrefix)).sort((a, b) => b.date.localeCompare(a.date))
     : [];
   const lastPaycheck = paychecks[0] ?? null;
-  const salaryUsed = (emp.salaryOverride && emp.salaryOverride > 0) ? emp.salaryOverride : (lastPaycheck?.amount ?? emp.monthlySalary);
+  const salaryUsed = (emp.salaryOverride && emp.salaryOverride > 0) ? emp.salaryOverride : (lastPaycheck?.amount ?? employerNet(emp, now));
 
   // 1) Stałe nadpisanie stawki wygrywa zawsze.
   if (emp.rateOverride && emp.rateOverride > 0) {
