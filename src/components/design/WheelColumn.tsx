@@ -8,7 +8,7 @@ import { haptic } from '@/utils/haptics';
 // (00 po 23), środek podświetlony, dalsze pozycje bledną. Stuknięcie w pozycję też ją wybiera.
 export const WHEEL_ITEM_H = 48;
 const VISIBLE = 5;              // nieparzyste: środek + 2 nad i 2 pod
-const LOOPS = 7;                // powtórzenia listy — "nieskończone" przewijanie
+const LOOPS = 5;                // powtórzenia listy — "nieskończone" przewijanie (minuty: 300 pozycji)
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -24,6 +24,7 @@ function WheelColumn({ count, value, onChange, width = 96, format = pad }: {
   const lastTick = useRef(mid * count + value);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ready = useRef(false);
+  const positioned = useRef(false);
 
   const scrollToIndex = useCallback((i: number, animated: boolean) => {
     ref.current?.scrollTo({ y: i * WHEEL_ITEM_H, animated });
@@ -76,13 +77,20 @@ function WheelColumn({ count, value, onChange, width = 96, format = pad }: {
         scrollEventThrottle={16}
         contentOffset={{ x: 0, y: (mid * count + value) * WHEEL_ITEM_H }}
         onLayout={() => { if (!ready.current) { ready.current = true; scrollToIndex(mid * count + value, false); } }}
+        // Minuty znikały (2026-12-02, user: "czasami nie widać minutowego scrolla"): na Androidzie scrollTo z onLayout
+        // potrafił odpalić, zanim lista (300+ pozycji) się zbudowała — kolumna zostawała na górze, a tam rysowane były
+        // tylko puste miejsca. Teraz ustawienie na środek też po zbudowaniu treści, a cyfry rysują się zawsze.
+        onContentSizeChange={(_, h) => {
+          if (positioned.current || h < (mid * count + value + 1) * WHEEL_ITEM_H) return;
+          positioned.current = true;
+          scrollToIndex(mid * count + value, false);
+        }}
         onScroll={onScroll}
         onMomentumScrollEnd={onEnd}
         contentContainerStyle={{ paddingVertical: WHEEL_ITEM_H * Math.floor(VISIBLE / 2) }}
       >
         {Array.from({ length: total }, (_, i) => {
           const d = Math.abs(i - center);
-          if (d > VISIBLE) return <View key={i} style={{ height: WHEEL_ITEM_H }} />; // poza widokiem — bez tekstu
           const v = i % count;
           return (
             <Text key={i} suppressHighlighting
