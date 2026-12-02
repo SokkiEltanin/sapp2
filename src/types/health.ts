@@ -13,6 +13,7 @@ export interface HealthDaySnapshot {
   sleepFrom: string | null; // "HH:MM", lokalny czas zaśnięcia
   sleepTo: string | null; // "HH:MM", lokalny czas pobudki
   weightKg: number | null;
+  weightDate?: string | null; // YYYY-MM-DD — kiedy był ten pomiar (weightKg to ostatni z 30 dni); 2026-12-02, wykres wagi
   restingHeartRate: number | null;
   hydrationMl: number | null;
   // Przebieg faz nocy (2026-11-13, user: "fazy... wszystkie szczegóły snu") —

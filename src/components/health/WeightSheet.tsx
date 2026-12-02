@@ -1,0 +1,229 @@
+import { useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import Svg, { Polyline, Circle, Line, Rect } from 'react-native-svg';
+import { Scale, Trash2 } from 'lucide-react-native';
+import { colors } from '@/theme/colors';
+import { spacing, radius, themedStyles } from '@/theme';
+import AppBottomSheet from '@/components/design/AppBottomSheet';
+import { SheetCard, Legend } from '@/components/design/SheetCard';
+import Segmented from '@/components/design/Segmented';
+import NumberInput from '@/components/design/NumberInput';
+import { useScrub } from './chartKit';
+import { useHealthStore } from '@/store/healthStore';
+import { useProfileStore } from '@/store/profileStore';
+import { bmi, bmiLabel, ageOn } from '@/utils/profile';
+import { weightSeries, weightRange, healthyRange, bmiScalePos, restingKcal, type WeightPoint } from '@/utils/weightStats';
+import { todayISO } from '@/utils/date';
+import { haptic } from '@/utils/haptics';
+import { offerUndo } from '@/services/undo';
+
+// Waga (2026-12-02, user: "wagę jak klikam — 30 dni i BMI; w profilu podstawowe dane pod BMI"). Otwierana z karty
+// Waga w oknie "Kroki i ciało". Wybrany pomiar (domyślnie ostatni), wykres 30 / 90 / 365 dni — stuknij albo
+// przeciągnij (najbliższy pomiar), pas zdrowej wagi (BMI 18,5–24,9) i linia celu (profil: waga docelowa, do zmiany
+// tutaj). BMI ze skalą, zdrowa waga dla wzrostu, spoczynkowe zapotrzebowanie (Mifflin–St Jeor: płeć, wiek, wzrost).
+// Wpis wagi + ostatnie wpisy z usuwaniem. Liczby: utils/weightStats.ts.
+const pl = (n: number, d = 1) => n.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
+const dm = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}`;
+const RANGES = [{ key: '30', label: '30 dni' }, { key: '90', label: '90 dni' }, { key: '365', label: 'rok' }];
+const BMI_SEGS = [
+  { from: 15, to: 18.5, color: colors.text.muted, label: 'niedowaga' },
+  { from: 18.5, to: 25, color: colors.accent.green, label: 'norma' },
+  { from: 25, to: 30, color: colors.accent.orange, label: 'nadwaga' },
+  { from: 30, to: 35, color: colors.accent.red, label: 'otyłość' },
+];
+
+export default function WeightSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const s = makeS();
+  const today = useHealthStore((st) => st.today);
+  const history = useHealthStore((st) => st.history);
+  const manual = useHealthStore((st) => st.manualWeights);
+  const heightCm = useProfileStore((st) => st.heightCm);
+  const sex = useProfileStore((st) => st.sex);
+  const birth = useProfileStore((st) => st.birthDate);
+  const target = useProfileStore((st) => st.targetWeightKg);
+
+  const [range, setRange] = useState('30');
+  const n = Number(range);
+  const all = useMemo(() => weightSeries(manual, { ...history, ...(today ? { [today.date]: today } : {}) }), [manual, history, today]);
+  const r = useMemo(() => weightRange(all, new Date(), n), [all, n]);
+
+  const [sel, setSel] = useState<WeightPoint | null>(null);
+  useEffect(() => { if (visible) setSel(null); }, [visible, range]);
+  const shown = sel ?? r.last;
+  const bmiVal = bmi(shown?.kg ?? null, heightCm);
+  const healthy = healthyRange(heightCm);
+  const age = ageOn(birth);
+  const kcal = restingKcal(r.last?.kg ?? null, heightCm, age, sex);
+
+  // Oś wykresu: dni zakresu, kg z pomiarów (+ cel i pas zdrowej wagi, gdy blisko).
+  const startMs = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - (n - 1)).getTime();
+  const idxOf = (ymd: string) => Math.round((new Date(`${ymd}T00:00:00`).getTime() - startMs) / 86400000);
+  const ks = r.points.map((p) => p.kg).concat(target ? [target] : []);
+  const lo = ks.length ? Math.floor(Math.min(...ks) - 1) : 0, hi = ks.length ? Math.ceil(Math.max(...ks) + 1) : 1;
+  const [w, setW] = useState(0);
+  const H = 140;
+  const x = (i: number) => ((i + 0.5) / n) * w;
+  const y = (kg: number) => H - ((kg - lo) / Math.max(1, hi - lo)) * H;
+  const scrub = useScrub(n, (i) => {
+    if (!r.points.length) return;
+    const best = r.points.reduce((a, p) => (Math.abs(idxOf(p.date) - i) < Math.abs(idxOf(a.date) - i) ? p : a));
+    setSel(best);
+  });
+
+  const [kg, setKg] = useState('');
+  const kgVal = parseFloat(kg.replace(',', '.'));
+  const canAdd = kgVal > 20 && kgVal < 400;
+  const submit = () => {
+    if (!canAdd) return;
+    haptic.success();
+    useHealthStore.getState().addWeight(Math.round(kgVal * 10) / 10, todayISO());
+    setKg(''); setSel(null);
+  };
+  const recent = [...manual].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
+  const isLast = !sel || sel.date === r.last?.date;
+
+  return (
+    <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.92}>
+      <View style={s.head}><Scale size={15} color={colors.text.secondary} /><Text style={s.title}>Waga</Text></View>
+
+      <View style={s.headRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.dayLbl}>{shown ? `${isLast ? 'ostatni pomiar' : 'pomiar'} · ${dm(shown.date)}${shown.src === 'hc' ? ' · zegarek' : ''}` : 'brak pomiarów'}</Text>
+          <Text style={[s.big, !shown && { color: colors.text.muted }]}>{shown ? `${pl(shown.kg)} kg` : '—'}</Text>
+          <Text style={s.sub}>
+            {r.change != null ? `${r.change > 0 ? '+' : ''}${pl(r.change)} kg w ${n === 365 ? 'roku' : `${n} dni`}` : 'zmiana pojawi się po 2 pomiarach'}
+            {r.perWeek != null ? ` · ${r.perWeek > 0 ? '+' : ''}${pl(r.perWeek)} kg/tydz.` : ''}
+          </Text>
+        </View>
+      </View>
+      <View style={s.caps}>
+        {bmiVal != null && <View style={s.cap}><Text style={s.capTxt}>BMI {pl(bmiVal)} · {bmiLabel(bmiVal)}</Text></View>}
+        <View style={[s.cap, s.capBtn, s.targetCap]}>
+          <Text style={s.capTxt}>cel</Text>
+          <NumberInput value={target ?? undefined} onChangeValue={(v) => useProfileStore.getState().setProfile({ targetWeightKg: v && v > 20 && v < 400 ? Math.round(v * 10) / 10 : null })}
+            placeholder="—" style={s.targetInput} accessibilityLabel="Waga docelowa" />
+          <Text style={s.capTxt}>kg{target && r.last ? ` · zostało ${pl(Math.abs(r.last.kg - target))}` : ''}</Text>
+        </View>
+      </View>
+
+      <View style={s.segWrap}><Segmented options={RANGES} activeKey={range} onChange={setRange} /></View>
+      <SheetCard title="Pomiary · stuknij albo przeciągnij" right={<Legend items={[
+        ...(healthy ? [{ color: 'rgba(34,197,94,0.35)', label: 'zdrowa waga' }] : []),
+        ...(target ? [{ color: colors.text.muted, label: 'cel', line: true }] : []),
+      ]} />}>
+        {r.points.length === 0 ? (
+          <Text style={s.note}>Brak pomiarów w tym okresie. Wpisz wagę niżej albo zważ się wagą połączoną z Health Connect.</Text>
+        ) : (
+          <View style={{ height: H }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+            {w > 0 && (
+              <Svg width={w} height={H} pointerEvents="none">
+                {healthy && healthy[1] > lo && healthy[0] < hi && (
+                  <Rect x={0} width={w} y={y(Math.min(hi, healthy[1]))} height={Math.max(0, y(Math.max(lo, healthy[0])) - y(Math.min(hi, healthy[1])))} fill="rgba(34,197,94,0.10)" />
+                )}
+                {[lo, (lo + hi) / 2, hi].map((v) => <Line key={v} x1={0} x2={w} y1={y(v)} y2={y(v)} stroke={colors.ui.in2} strokeWidth={1} />)}
+                {target != null && target >= lo && target <= hi && <Line x1={0} x2={w} y1={y(target)} y2={y(target)} stroke={colors.text.muted} strokeWidth={1} strokeDasharray="4 4" />}
+                {shown && idxOf(shown.date) >= 0 && <Line x1={x(idxOf(shown.date))} x2={x(idxOf(shown.date))} y1={0} y2={H} stroke={colors.ui.dim} strokeWidth={1} />}
+                <Polyline points={r.points.map((p) => `${x(idxOf(p.date))},${y(p.kg)}`).join(' ')} fill="none" stroke={colors.text.primary} strokeWidth={2} strokeLinejoin="round" />
+                {r.points.map((p) => {
+                  const on = shown?.date === p.date;
+                  return <Circle key={p.date} cx={x(idxOf(p.date))} cy={y(p.kg)} r={on ? 5.5 : 3} fill={on ? colors.text.bright : colors.text.primary} stroke={colors.ui.in} strokeWidth={on ? 2 : 0} />;
+                })}
+              </Svg>
+            )}
+            <Text style={[s.yLbl, { top: -2 }]} pointerEvents="none">{hi} kg</Text>
+            <Text style={[s.yLbl, { bottom: -2 }]} pointerEvents="none">{lo} kg</Text>
+            {/* warstwa dotyku na wierzchu: stuknij / przeciągnij = najbliższy pomiar */}
+            <View style={StyleSheet.absoluteFill} {...scrub} />
+          </View>
+        )}
+        {r.points.length > 0 && (
+          <View style={s.minmax}>
+            <Text style={s.mmTxt}>min {pl(r.min!)} kg</Text>
+            <Text style={s.mmTxt}>{r.points.length} {r.points.length === 1 ? 'pomiar' : 'pomiarów'}</Text>
+            <Text style={s.mmTxt}>max {pl(r.max!)} kg</Text>
+          </View>
+        )}
+      </SheetCard>
+
+      {/* BMI */}
+      <SheetCard title="BMI" right={heightCm ? <Text style={s.cardHint}>{heightCm} cm{age != null ? ` · ${age} lat` : ''}</Text> : undefined}>
+        {bmiVal != null ? (
+          <>
+            <View style={s.bmiRow}>
+              <Text style={s.bmiBig}>{pl(bmiVal)}</Text>
+              <Text style={[s.bmiLbl, { color: BMI_SEGS.find((g) => bmiVal >= g.from && bmiVal < g.to)?.color ?? colors.accent.red }]}>{bmiLabel(bmiVal)}</Text>
+            </View>
+            <View style={s.scale}>
+              {BMI_SEGS.map((g) => <View key={g.label} style={{ flex: g.to - g.from, height: 8, backgroundColor: g.color, opacity: 0.55 }} />)}
+              <View style={[s.marker, { left: `${bmiScalePos(bmiVal) * 100}%` }]} />
+            </View>
+            <View style={s.scaleLbls}>{['15', '18,5', '25', '30', '35'].map((t) => <Text key={t} style={s.scaleLbl}>{t}</Text>)}</View>
+            {healthy && <Text style={s.line}>Zdrowa waga dla {heightCm} cm: <Text style={s.lineB}>{healthy[0]}–{healthy[1]} kg</Text></Text>}
+            {kcal != null && <Text style={s.line}>Spoczynkowe zapotrzebowanie: <Text style={s.lineB}>ok. {kcal.toLocaleString('pl-PL')} kcal/dzień</Text></Text>}
+          </>
+        ) : null}
+        {(!heightCm || !sex || age == null) && (
+          <Text style={s.note}>Uzupełnij w Ustawienia → Profil i konto: {[!heightCm && 'wzrost (BMI)', !sex && 'płeć', age == null && 'datę urodzenia'].filter(Boolean).join(', ')}{!sex || age == null ? ' — wtedy policzę też zapotrzebowanie kcal' : ''}.</Text>
+        )}
+      </SheetCard>
+
+      {/* Wpis */}
+      <View style={s.inputRow}>
+        <TextInput value={kg} onChangeText={setKg} style={s.input} placeholder="dzisiejsza waga, np. 78,4" placeholderTextColor={colors.text.muted}
+          keyboardType="decimal-pad" onSubmitEditing={submit} returnKeyType="done" accessibilityLabel="Dzisiejsza waga" />
+        <TouchableOpacity style={[s.addBtn, !canAdd && { opacity: 0.4 }]} onPress={submit} disabled={!canAdd} activeOpacity={0.8}>
+          <Text style={s.addLabel}>Zapisz</Text>
+        </TouchableOpacity>
+      </View>
+      {recent.map((m) => (
+        <View key={m.at} style={s.histRow}>
+          <Text style={s.histDate}>{dm(m.date)}</Text>
+          <Text style={s.histVal}>{pl(m.kg)} kg</Text>
+          <TouchableOpacity onPress={() => {
+            haptic.tap(); useHealthStore.getState().removeWeight(m.at);
+            offerUndo(`Usunięto wagę ${pl(m.kg)} kg`, () => useHealthStore.setState((st) => (st.manualWeights.some((x) => x.at === m.at) ? st : { manualWeights: [...st.manualWeights, m] })));
+          }} hitSlop={8} accessibilityLabel="Usuń wagę">
+            <Trash2 size={13} color={colors.text.muted} />
+          </TouchableOpacity>
+        </View>
+      ))}
+    </AppBottomSheet>
+  );
+}
+
+const makeS = themedStyles((c) => StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[3] },
+  dayLbl: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  big: { fontSize: 40, lineHeight: 46, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1.2, fontVariant: ['tabular-nums'] },
+  sub: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  caps: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2], alignItems: 'center' },
+  cap: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.full, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.ui.in },
+  capBtn: { borderStyle: 'dashed', borderColor: c.ui.dim },
+  capTxt: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  targetCap: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 0, alignSelf: 'flex-start' },
+  targetInput: { width: 44, paddingVertical: 4, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, textAlign: 'center' },
+  segWrap: { marginTop: spacing[4] },
+  cardHint: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  yLbl: { position: 'absolute', left: 0, fontSize: 9.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  minmax: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing[2] },
+  mmTxt: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
+  note: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
+  bmiRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2] },
+  bmiBig: { fontSize: 30, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
+  bmiLbl: { fontSize: 13, fontFamily: 'Inter_800ExtraBold' },
+  scale: { flexDirection: 'row', borderRadius: 4, overflow: 'visible', marginTop: spacing[2] },
+  marker: { position: 'absolute', top: -4, width: 4, height: 16, marginLeft: -2, borderRadius: 2, backgroundColor: c.text.bright },
+  scaleLbls: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  scaleLbl: { fontSize: 9.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  line: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: spacing[2] },
+  lineB: { fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  inputRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
+  input: { flex: 1, borderRadius: radius.md, backgroundColor: c.ui.in, paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  addBtn: { paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: c.text.bright, justifyContent: 'center' },
+  addLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  histRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: c.ui.in2 },
+  histDate: { width: 48, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  histVal: { flex: 1, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+}));

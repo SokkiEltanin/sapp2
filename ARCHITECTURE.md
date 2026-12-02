@@ -1667,6 +1667,15 @@ zaśnięcia do pobudki na osi 18:00→14:00, te same kolumny), hipnogram i fazy 
 (średnio, zasypiasz ok. ± regularność, wstajesz ok., noce z celem, brakuje do celu, najdłuższa). Liczby:
 `utils/sleepStats.ts sleepNights/sleepRangeStats` (`__tests__/sleepRange.test.ts`). Wspólne z krokami i wagą:
 `components/health/chartKit.tsx` (`useScrub` — przeciąganie po słupkach, `GoalRing`).
+**Waga — okno** (2026-12-02, user: „wagę jak klikam — 30 dni i BMI; w profilu dane pod BMI”): w „Kroki i ciało”
+karta Waga (ostatni pomiar, zmiana 30 dni, BMI, cel, mini-linia) → `components/health/WeightSheet.tsx` (otwierane
+z Daily po zamknięciu BodySheet). Pomiary = ręczne (`manualWeights`) + Health Connect z datą pomiaru
+(`HealthDaySnapshot.weightDate`; ręczny wygrywa w tym samym dniu) — `utils/weightStats.ts` (weightSeries,
+weightRange z trendem kg/tydz., healthyRange BMI 18,5–24,9, restingKcal Mifflin–St Jeor; testy
+`__tests__/weightStats.test.ts`). Wykres 30/90/365 dni (przeciąganie = najbliższy pomiar), pas zdrowej wagi, linia
+celu (`profileStore.targetWeightKg`, do zmiany w oknie), BMI ze skalą, wpis + ostatnie z usuwaniem. Profil
+(`components/profile/ProfileSheet.tsx`): płeć, wzrost, „waga teraz” (= dzisiejszy pomiar), waga docelowa, podgląd
+BMI / zdrowej wagi / kcal. `profileStore`: `cleanProfile` + `PROFILE_DEFAULTS`, sync całego profilu w `prefs`.
 **Kroki — okno** (2026-11-29, user: „ładniej, lepsze wykresy, klikalne”): `components/health/StepsPanel.tsx` na
 górze BodySheet. Wybrany dzień (liczba, pierścień % celu, ≈ km z wzrostu, ≈ min marszu, cel do zmiany — presety
 6/8/10/12 tys. albo własny → `profileStore.stepsGoal`, sync w `prefs`), wykres 7 / 30 dni (stuknij albo przeciągnij —

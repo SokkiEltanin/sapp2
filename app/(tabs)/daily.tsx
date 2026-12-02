@@ -30,6 +30,7 @@ import GoodThingSheet from '@/components/mood/GoodThingSheet';
 import { useConfirmTap } from '@/hooks/useConfirmTap';
 import SleepSheet from '@/components/health/SleepSheet';
 import BodySheet from '@/components/health/BodySheet';
+import WeightSheet from '@/components/health/WeightSheet';
 import { moodColor, energyGlow, MOOD_LABELS, ENERGY_LABELS, MOOD_COLORS, roundLevel } from '@/types/mood';
 import { moodStreak } from '@/utils/moodReminder';
 import { addQuickMood } from '@/services/moodReminders';
@@ -110,6 +111,7 @@ export default function DailyScreen() {
   };
   const expenses = useExpensesStore((st) => st.expenses);
   const [bodyOpen, setBodyOpen] = useState(false);
+  const [weightOpen, setWeightOpen] = useState(false);
   const today = todayISO();
   // Okno "1–N" liczone raz na dzień (nie przy każdym renderze).
   const paceNow = useMemo(() => new Date(), [today]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -350,7 +352,12 @@ export default function DailyScreen() {
         <SleepSheet visible={sleepOpen} onClose={() => setSleepOpen(false)} />
       </LazyMount>
       <LazyMount visible={bodyOpen}>
-        <BodySheet visible={bodyOpen} onClose={() => setBodyOpen(false)} />
+        <BodySheet visible={bodyOpen} onClose={() => setBodyOpen(false)}
+          onOpenWeight={() => { setBodyOpen(false); setTimeout(() => setWeightOpen(true), 280); }} />
+      </LazyMount>
+      {/* Waga (2026-12-02): z karty w "Kroki i ciało" — najpierw zamknięcie tamtego okna, potem to. */}
+      <LazyMount visible={weightOpen}>
+        <WeightSheet visible={weightOpen} onClose={() => setWeightOpen(false)} />
       </LazyMount>
       <LazyMount visible={moodStatsOpen}>
         <MoodStatsSheet visible={moodStatsOpen} onClose={() => setMoodStatsOpen(false)} expenses={expenses}

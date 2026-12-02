@@ -214,11 +214,15 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
   } catch { /* brak danych/uprawnień */ }
 
   let weightKg: number | null = null;
+  let weightDate: string | null = null;
   try {
     const wide = { operator: 'between' as const, startTime: new Date(date.getTime() - 30 * 86400_000).toISOString(), endTime: filter.endTime };
     const recs = await read(lib, 'Weight', wide);
-    const w = recs.length ? Math.round(massToKg(recs[recs.length - 1].weight)! * 10) / 10 : null;
+    const lastRec = recs.length ? recs[recs.length - 1] : null;
+    const w = lastRec ? Math.round(massToKg(lastRec.weight)! * 10) / 10 : null;
     weightKg = Number.isFinite(w as number) ? w : null;
+    // Data pomiaru (2026-12-02) — wykres wagi bierze jeden punkt na dzień pomiaru, nie na każdy dzień snapshotu.
+    if (weightKg != null && typeof lastRec?.time === 'string') { const t = new Date(lastRec.time); weightDate = localKey(t); }
   } catch { /* brak danych/uprawnień */ }
 
   let restingHeartRate: number | null = null;
@@ -236,7 +240,7 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
 
   return {
     date: dayKey, steps, sleepMinutes, sleepDeepMin, sleepRemMin, sleepLightMin, sleepAwakeMin, sleepFrom, sleepTo,
-    weightKg, restingHeartRate, hydrationMl, sleepStages, sleepStartMs, sleepEndMs, stepsHourly, stepsHourlyV: STEPS_HOURLY_V,
+    weightKg, weightDate, restingHeartRate, hydrationMl, sleepStages, sleepStartMs, sleepEndMs, stepsHourly, stepsHourlyV: STEPS_HOURLY_V,
   };
 }
 

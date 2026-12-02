@@ -72,6 +72,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
 - [ ] Kto zapłacił (2026-11-29): akumulator → „+ osoba: Poprzedni właściciel”; sprawdzić, że nie liczy się do
   wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
+- [ ] Waga i profil (2026-12-02): Ustawienia → Profil i konto → Profil: płeć, wzrost, waga teraz, waga docelowa (BMI na
+  żywo). Daily → Kroki → karta Waga → wykres 30/90/rok (przeciąganie), BMI, cel. Waga z zegarka/wagi Health Connect
+  pojawi się na wykresie po ponownym odczycie dni (data pomiaru, automatycznie przy następnej synchronizacji).
 - [ ] Sen (2026-12-02): okno snu — 7/30 nocy (przeciąganie), pory snu, fazy wybranej nocy, cel snu (kapsułka „cel”).
   Hipnogram jest tylko dla nocy, dla których zegarek dał odcinki faz (zwykle ostatnie 7).
 - [ ] Kolory (2026-11-30): bez niebieskawych szarości w całej appce (Pojazdy, formularze, okna) — przejrzeć, czy nic

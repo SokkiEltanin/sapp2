@@ -1,52 +1,37 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
+import Svg, { Polyline } from 'react-native-svg';
 import { useProfileStore } from '@/store/profileStore';
-import { bmi, bmiLabel, ageOn } from '@/utils/profile';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
-import { Footprints, Trash2 } from 'lucide-react-native';
+import { bmi, bmiLabel } from '@/utils/profile';
+import { weightSeries, weightRange } from '@/utils/weightStats';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Footprints, ChevronRight } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useHealthStore } from '@/store/healthStore';
-import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
-import { offerUndo } from '@/services/undo';
 import StepsPanel from './StepsPanel';
+
 
 // Kroki i ciało (2026-11-13, user: "po kliknięciu w kafelek z krokami... na górze
 // kroki, niżej waga, będzie można wprowadzić, i ewentualnie inne z zegarka rzeczy,
 // ale drugorzędne"). Waga: ręczne wpisy (healthStore.manualWeights) + ostatni
-// odczyt z Health Connect — pokazujemy nowszy. Od 2026-11-29 kroki = StepsPanel (wykresy do stukania).
-const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// odczyt z Health Connect. Od 2026-11-29 kroki = StepsPanel; od 2026-12-02 waga = karta → WeightSheet.
 const pl = (n: number, d = 0) => n.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-export default function BodySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export default function BodySheet({ visible, onClose, onOpenWeight }: { visible: boolean; onClose: () => void; onOpenWeight: () => void }) {
   const s = makeS();
   const today = useHealthStore((st) => st.today);
   const history = useHealthStore((st) => st.history);
   const manual = useHealthStore((st) => st.manualWeights);
-  const addWeight = useHealthStore((st) => st.addWeight);
-  const removeWeight = useHealthStore((st) => st.removeWeight);
-  const [kg, setKg] = useState('');
+  const heightCm = useProfileStore((st) => st.heightCm);
+  const target = useProfileStore((st) => st.targetWeightKg);
 
-  const sortedManual = [...manual].sort((a, b) => b.at.localeCompare(a.at));
-  const lastManual = sortedManual[0] ?? null;
-  // Ręczna waga z dziś/później wygrywa z odczytem z zegarka (ten ma tylko wartość, bez daty).
-  const weight = lastManual ? lastManual.kg : today?.weightKg ?? null;
-  const monthAgo = keyOf(new Date(Date.now() - 30 * 86400000));
-  const older = sortedManual.find((w) => w.date <= monthAgo);
-  const trend = weight != null && older ? Math.round((weight - older.kg) * 10) / 10 : null;
-  const profile = useProfileStore();
-  const bmiVal = bmi(weight, profile.heightCm);
-  const age = ageOn(profile.birthDate);
-
-  const kgVal = parseFloat(kg.replace(',', '.'));
-  const canAdd = kgVal > 20 && kgVal < 400;
-  const submit = () => {
-    if (!canAdd) return;
-    haptic.success();
-    addWeight(Math.round(kgVal * 10) / 10, todayISO());
-    setKg('');
-  };
+  // Waga: karta → osobne okno WeightSheet (2026-12-02: wykres 30/90/365 dni, BMI, cel).
+  const all = useMemo(() => weightSeries(manual, { ...history, ...(today ? { [today.date]: today } : {}) }), [manual, history, today]);
+  const r30 = useMemo(() => weightRange(all, new Date(), 30), [all]);
+  const last = r30.last;
+  const bmiVal = bmi(last?.kg ?? null, heightCm);
 
   return (
     <AppBottomSheet visible={visible} onClose={onClose}>
@@ -57,32 +42,21 @@ export default function BodySheet({ visible, onClose }: { visible: boolean; onCl
 
       <StepsPanel />
 
-      <Text style={s.section}>Waga</Text>
-      <View style={s.weightRow}>
-        <Text style={s.weightVal}>{weight != null ? `${pl(weight, 1)} kg` : '—'}</Text>
-        {trend != null && <Text style={[s.trend, { color: trend > 0 ? colors.accent.orange : colors.accent.green }]}>{trend > 0 ? '+' : ''}{pl(trend, 1)} kg / 30 dni</Text>}
-      </View>
-      {/* BMI i wiek z profilu (2026-11-17, Ustawienia → Profil i konto). */}
-      {bmiVal != null && <Text style={s.bmi}>BMI {pl(bmiVal, 1)} · {bmiLabel(bmiVal)}{age != null ? ` · ${age} lat` : ''}{profile.heightCm ? ` · ${profile.heightCm} cm` : ''}</Text>}
-      <View style={s.inputRow}>
-        <TextInput value={kg} onChangeText={setKg} style={s.input} placeholder="dzisiejsza waga, np. 78,4" placeholderTextColor={colors.text.muted}
-          keyboardType="decimal-pad" onSubmitEditing={submit} returnKeyType="done" />
-        <TouchableOpacity style={[s.addBtn, !canAdd && { opacity: 0.4 }]} onPress={submit} disabled={!canAdd} activeOpacity={0.8}>
-          <Text style={s.addLabel}>Zapisz</Text>
-        </TouchableOpacity>
-      </View>
-      {sortedManual.slice(0, 4).map((w) => (
-        <View key={w.at} style={s.histRow}>
-          <Text style={s.histDate}>{w.date.split('-').reverse().slice(0, 2).join('.')}</Text>
-          <Text style={s.histVal}>{pl(w.kg, 1)} kg</Text>
-          <TouchableOpacity onPress={() => {
-            haptic.tap(); removeWeight(w.at);
-            offerUndo(`Usunięto wagę ${pl(w.kg, 1)} kg`, () => useHealthStore.setState((st) => (st.manualWeights.some((x) => x.at === w.at) ? st : { manualWeights: [...st.manualWeights, w] })));
-          }} hitSlop={8} accessibilityLabel="Usuń wagę">
-            <Trash2 size={13} color={colors.text.muted} />
-          </TouchableOpacity>
+      <TouchableOpacity style={s.wCard} activeOpacity={0.8} onPress={() => { haptic.tap(); onOpenWeight(); }} accessibilityLabel="Waga — szczegóły">
+        <View style={{ flex: 1 }}>
+          <Text style={s.wLbl}>Waga{last ? ` · ${last.date.slice(8, 10)}.${last.date.slice(5, 7)}` : ''}</Text>
+          <Text style={[s.wVal, !last && { color: colors.text.muted }]}>{last ? `${pl(last.kg, 1)} kg` : 'dodaj pomiar'}</Text>
+          <Text style={s.wSub} numberOfLines={1}>
+            {[
+              r30.change != null ? `${r30.change > 0 ? '+' : ''}${pl(r30.change, 1)} kg / 30 dni` : null,
+              bmiVal != null ? `BMI ${pl(bmiVal, 1)} · ${bmiLabel(bmiVal)}` : heightCm ? null : 'wzrost w profilu → BMI',
+              target ? `cel ${pl(target, 1)} kg` : null,
+            ].filter(Boolean).join(' · ') || 'wykres, BMI, cel'}
+          </Text>
         </View>
-      ))}
+        {r30.points.length >= 2 && <Spark points={r30.points.map((p) => p.kg)} />}
+        <ChevronRight size={16} color={colors.text.muted} />
+      </TouchableOpacity>
 
       <Text style={s.section}>Z zegarka</Text>
       <View style={s.grid}>
@@ -93,21 +67,21 @@ export default function BodySheet({ visible, onClose }: { visible: boolean; onCl
   );
 }
 
+/** Mini-linia wagi na karcie (ostatnie 30 dni). */
+function Spark({ points }: { points: number[] }) {
+  const w = 64, h = 26, lo = Math.min(...points), hi = Math.max(...points), span = Math.max(0.5, hi - lo);
+  const pts = points.map((v, i) => `${(i / Math.max(1, points.length - 1)) * w},${h - ((v - lo) / span) * (h - 4) - 2}`).join(' ');
+  return <Svg width={w} height={h} style={{ marginRight: 4 }}><Polyline points={pts} fill="none" stroke={colors.text.primary} strokeWidth={1.8} strokeLinejoin="round" /></Svg>;
+}
+
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   section: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[5], marginBottom: spacing[2] },
-  bmi: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: 4 },
-  weightRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
-  weightVal: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary },
-  trend: { fontSize: 12, fontFamily: 'Inter_800ExtraBold' },
-  inputRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
-  input: { flex: 1, borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  addBtn: { paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: c.text.bright, justifyContent: 'center' },
-  addLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
-  histRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: c.border.default },
-  histDate: { width: 48, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  histVal: { flex: 1, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  wCard: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[4], padding: spacing[3], borderRadius: radius.lg, backgroundColor: c.ui.in },
+  wLbl: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  wVal: { fontSize: 22, fontFamily: 'Inter_900Black', color: c.text.primary, marginTop: 2, fontVariant: ['tabular-nums'] },
+  wSub: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: 1 },
   grid: { flexDirection: 'row' },
   cell: { flex: 1 },
   val: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },

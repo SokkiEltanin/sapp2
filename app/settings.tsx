@@ -200,7 +200,7 @@ export default function SettingsScreen() {
   };
   const prof = useProfileStore();
   const profAge = ageOn(prof.birthDate);
-  const profileLabel = [prof.name, profAge != null ? `${profAge} lat` : null, prof.heightCm ? `${prof.heightCm} cm` : null].filter(Boolean).join(' · ');
+  const profileLabel = [prof.name, profAge != null ? `${profAge} lat` : null, prof.heightCm ? `${prof.heightCm} cm` : null, prof.sex ? (prof.sex === 'm' ? 'M' : 'K') : null].filter(Boolean).join(' · ') || 'imię, data urodzenia, wzrost, waga, płeć';
   const [profileOpen, setProfileOpen] = useState(false);
   const penFinger = usePenStore((st) => st.fingerScroll);
   const penButton = usePenStore((st) => st.buttonEraser);
