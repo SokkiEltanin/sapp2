@@ -206,20 +206,25 @@ export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[]): { l
 }
 
 // Koszt/km — PIERWSZY i OSTATNI odczyt (nie każda kolejna para — stabilniejsza
-// "średnia od kiedy zacząłem śledzić"), licznik złożony z `fuelLog`'s odometerKm +
-// samodzielnego `odometerLog` (ULEPSZENIE vs sapp: tam tylko jedna lista).
-export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'ownedSince'>>, expenses: Expense[], mainId?: string): CostPerKm | null {
-  const since = v.ownedSince?.slice(0, 10) ?? '';
-  const combined: OdometerReading[] = [
-    ...(v.odometerLog ?? []),
-    ...(v.fuelLog ?? []).map((f) => ({ id: f.id, date: f.date, km: f.odometerKm })),
-  ].filter((r) => r.date.slice(0, 10) >= since).sort((a, b) => a.date.localeCompare(b.date)); // od zakupu
-  if (combined.length < 2) return null;
-  const first = combined[0], last = combined[combined.length - 1];
+// "średnia od kiedy zacząłem śledzić"). Odczyty = wszystkie (licznik, tankowania,
+// wpisy serwisu, zakup) od `ownedSince`.
+// 2026-12-03 (user: "na 100 km wychodzi mi 23 koła"): wcześniej okno 31 km (odczyt →
+// tankowanie) dzielone przez wszystkie wydatki z tych dni → absurd. Teraz: okno zaczyna
+// się dopiero od pierwszego śledzonego wydatku auta (wcześniej i tak nie ma kosztów),
+// i musi mieć ≥ COST_MIN_KM km — inaczej jedna naprawa rozwala wynik → null ("—").
+export const COST_MIN_KM = 1000;
+export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'ownedKm' | 'maintenance'>>, expenses: Expense[], mainId?: string): CostPerKm | null {
+  const mine = expenses.filter((e) => e.type !== 'income' && expenseMatchesVehicle(e, v, mainId) && !isOthersMoney(e));
+  if (!mine.length) return null;
+  const trackFrom = mine.reduce((m, e) => (e.date.slice(0, 10) < m ? e.date.slice(0, 10) : m), mine[0].date.slice(0, 10));
+  const rs = ownReadings(v).filter((r) => r.date >= trackFrom);
+  if (rs.length < 2) return null;
+  const first = rs[0];
+  const last = rs.reduce((m, r) => (r.km > m.km || (r.km === m.km && r.date > m.date) ? r : m), rs[rs.length - 1]);
   const kmDelta = last.km - first.km;
-  if (kmDelta <= 0) return null;
-  const spendDelta = expenses
-    .filter((e) => expenseMatchesVehicle(e, v, mainId) && !isOthersMoney(e) && e.date >= first.date && e.date <= last.date)
+  if (kmDelta < COST_MIN_KM || last.date <= first.date) return null;
+  const spendDelta = mine
+    .filter((e) => e.date.slice(0, 10) >= first.date && e.date.slice(0, 10) <= last.date)
     .reduce((s, e) => s + e.amount, 0);
   return { value: spendDelta / kmDelta, kmDelta, spendDelta, fromDate: first.date, toDate: last.date };
 }
@@ -274,7 +279,8 @@ export interface VehicleStats {
   consumptionThisMonth: number | null; // l/100km z tankowań w tym miesiącu (główne paliwo)
   mainFuel: string | null;
   avgPricePerLiter: number | null; // z ostatnich 3 tankowań
-  costPer100km: number | null;    // wszystkie wydatki pojazdu / km × 100
+  costPer100km: number | null;    // wszystkie wydatki pojazdu / km × 100 (okno ≥ COST_MIN_KM)
+  cost: CostPerKm | null;         // skąd costPer100km (okno, km, kwota)
   fuelPer100km: number | null;    // samo paliwo: spalanie × cena litra
   lastFillDaysAgo: number | null;
   fills: FuelFillRow[];           // najnowsze pierwsze
@@ -340,7 +346,7 @@ export function vehicleStats(
   const fuelPer100km = consumption != null && avgPricePerLiter != null ? (consumption * avgPricePerLiter) : null;
   const lastFillDaysAgo = fills.length ? dayDiff(fills[0].date, today) : null;
 
-  return { odometer, kmThisMonth, kmPerMonth, consumption, consumptionThisMonth, mainFuel, avgPricePerLiter, costPer100km, fuelPer100km, lastFillDaysAgo, fills };
+  return { odometer, kmThisMonth, kmPerMonth, consumption, consumptionThisMonth, mainFuel, avgPricePerLiter, costPer100km, cost: cpk, fuelPer100km, lastFillDaysAgo, fills };
 }
 
 // Wydatki "na paliwo" tego pojazdu BEZ wpisu tankowania (np. złapane

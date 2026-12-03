@@ -30,7 +30,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { deleteFuelLogEntry } from '@/services/vehicleFuelLog';
 import {
   vehicleMatchReason, detachPatch,
-  mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses,
+  mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses, COST_MIN_KM,
 } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
@@ -133,7 +133,7 @@ export default function VehiclesScreen() {
       t.push({ k: 'ppl', v: stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—', u: 'zł / litr', sub: stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : `${stats.lastFillDaysAgo} dni temu`}` : undefined });
     }
     if (showMileage) {
-      t.push({ k: 'c100', v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł / 100 km', sub: stats.fuelPer100km != null ? `w tym paliwo ${zl(stats.fuelPer100km)}` : 'wszystkie koszty' });
+      t.push({ k: 'c100', v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł / 100 km', sub: stats.cost ? `wszystko · ${pl(stats.cost.kmDelta)} km` : `wszystko · potrzeba ${pl(COST_MIN_KM)} km` });
     }
     t.push({ k: 'month', v: money(summary.thisMonth), u: 'zł w tym mies.', sub: year && year.total > 0 ? `12 mies.: ${zl(year.total)}${year.deltaPct != null ? ` (${year.deltaPct > 0 ? '+' : ''}${year.deltaPct}%)` : ''}` : undefined });
     return t;
@@ -143,13 +143,15 @@ export default function VehiclesScreen() {
   const deadlines = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? vehicleDeadlines(viewing) : []), [viewing]);
   const isCar = viewing?.kind === 'car';
   const parts = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? partStatuses(viewing) : []), [viewing]);
-  // Rogi auta: przebieg, spalanie, ten miesiąc, koszt 100 km; reszta liczb w linijce pod autem.
+  // Rogi auta: przebieg, spalanie, ten miesiąc, paliwo na 100 km; reszta liczb w linijce pod autem.
   const corners = useMemo(() => {
     if (!isCar || !stats || !summary) return null;
     return {
       tl: { v: stats.odometer != null ? pl(stats.odometer) : '—', u: 'km', l: stats.kmThisMonth != null ? `przebieg · +${pl(stats.kmThisMonth)} w mies.` : 'przebieg' },
       tr: { v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l/100', l: stats.consumption != null ? `spalanie${stats.mainFuel ? ` · ${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]}` : ''}` : 'spalanie' },
-      bl: { v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł', l: 'na 100 km' },
+      // 2026-12-03: róg = PALIWO na 100 km (spalanie × cena litra) — to, o co się pyta przy
+      // "ile mnie kosztuje 100 km". Wszystkie koszty (z naprawami) są w kafelku niżej.
+      bl: { v: stats.fuelPer100km != null ? money(stats.fuelPer100km) : '—', u: 'zł', l: stats.fuelPer100km != null ? 'paliwo na 100 km' : 'paliwo / 100 km · 2 tankowania' },
       br: { v: money(summary.thisMonth), u: 'zł', l: year && year.total > 0 ? `ten mies. · rok ${zl(year.total)}` : 'w tym miesiącu' },
     };
   }, [isCar, stats, summary, year]);

@@ -1589,8 +1589,11 @@ slugified nazwy (`#rower`-styl), edytowalny.
 
 **Port z sapp bez zmian** (`src/utils/vehicleMatch.ts`): `summarizeVehicle`
 (total/paliwo/inne/ten-miesiąc), `vehicleYearSummary` (12 mies. vs poprzednie
-12 mies., % zmiany), `costPerKm` (pierwszy/ostatni odczyt licznika — teraz
-łączy `odometerLog`+`fuelLog`'s przebiegi), `maintenanceDueMonths`/
+12 mies., % zmiany), `costPerKm` (pierwszy/ostatni odczyt z `ownReadings` —
+licznik, tankowania, wpisy serwisu; od 2026-12-03 okno startuje od pierwszego
+śledzonego wydatku auta i musi mieć ≥ `COST_MIN_KM` = 1000 km, inaczej null —
+krótkie okno + jedna naprawa dawało "26 tys. zł / 100 km"; róg auta na ekranie
+Pojazdy pokazuje `fuelPer100km` = paliwo, "wszystko" jest w kafelku i w "Skąd te liczby"), `maintenanceDueMonths`/
 `maintenanceDueLabel`/`maintenancePresets` (kind-aware: rower → "Smarowanie
 łańcucha", auto → "Klocki hamulcowe"/"Przegląd techniczny").
 

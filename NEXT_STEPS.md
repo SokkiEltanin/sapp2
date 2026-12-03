@@ -4734,3 +4734,12 @@ Testy w `countdown.test.ts` (koniec, zmiana przez północ, całodniowe, wielodn
 Web+Playwright: po końcu „1 dzień temu”, stuknięcie → picker → nowe wydarzenie liczy w dół.
 - [ ] Na telefonie: kafel po zakończonym wydarzeniu, potem wybór nowego.
 
+## Pojazdy: koszt 100 km bez absurdów (2026-12-03)
+
+User: "na 100 km wychodzi mi 23 koła". Przyczyna: `costPerKm` brał okno 31 km
+(odczyt 27.11 → tankowanie 02.12) i dzielił przez nie WSZYSTKIE wydatki auta z tych dni
+(w tym duży jednorazowy). Teraz: róg auta = paliwo na 100 km (spalanie × cena litra,
+"—" do 2. tankowania z przebiegiem); "wszystkie koszty / 100 km" (kafelek + "Skąd te
+liczby") liczone na odcinku ≥ 1000 km od pierwszego zapisanego wydatku auta, z odczytami
+z wpisów serwisu. Do sprawdzenia na telefonie: po 2. tankowaniu róg pokazuje sensowne
+~zł/100 km.

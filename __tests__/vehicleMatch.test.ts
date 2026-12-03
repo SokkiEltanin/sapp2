@@ -172,24 +172,54 @@ describe('vehicleMatch — costPerKm', () => {
   test('liczy z PIERWSZEGO i OSTATNIEGO odczytu (nieposortowane), łącząc odometerLog+fuelLog', () => {
     const car = v({
       tag: 'auto',
-      odometerLog: [odo({ id: 'a', date: '2026-08-20', km: 12300 }), odo({ id: 'b', date: '2026-08-01', km: 12000 })],
+      odometerLog: [odo({ id: 'a', date: '2026-08-20', km: 13500 }), odo({ id: 'b', date: '2026-08-01', km: 12000 })],
     });
     const expenses = [
-      e({ date: '2026-08-05', amount: 150, tags: ['auto'] }),
+      e({ date: '2026-08-01', amount: 150, tags: ['auto'] }),
+      e({ date: '2026-08-05', amount: 600, tags: ['auto'] }),
       e({ date: '2026-08-25', amount: 999, tags: ['auto'] }),
     ];
     const r = costPerKm(car, expenses);
     expect(r).not.toBeNull();
-    expect(r!.kmDelta).toBe(300);
-    expect(r!.spendDelta).toBe(150);
+    expect(r!.kmDelta).toBe(1500);
+    expect(r!.spendDelta).toBe(750);
     expect(r!.value).toBeCloseTo(0.5);
   });
   test('sumuje paliwo I części (te same zasady dopasowania co summarizeVehicle)', () => {
-    const bike = v({ kind: 'bike', tag: 'rower', odometerLog: [odo({ date: '2026-08-01', km: 0 }), odo({ date: '2026-08-31', km: 100 })] });
-    const expenses = [e({ date: '2026-08-10', amount: 40, tags: ['rower'] }), e({ date: '2026-08-20', amount: 60, tags: ['rower'] })];
+    const bike = v({ kind: 'bike', tag: 'rower', odometerLog: [odo({ date: '2026-08-01', km: 1 }), odo({ date: '2026-08-31', km: 1001 })] });
+    const expenses = [e({ date: '2026-08-01', amount: 40, tags: ['rower'] }), e({ date: '2026-08-20', amount: 60, tags: ['rower'] })];
     const r = costPerKm(bike, expenses);
     expect(r!.spendDelta).toBe(100);
-    expect(r!.value).toBeCloseTo(1);
+    expect(r!.value).toBeCloseTo(0.1);
+  });
+  test('regresja 2026-12-03: 31 km między odczytami + duża naprawa → null, nie 26 tys. zł/100 km', () => {
+    const car = v({
+      tag: 'auto',
+      odometerLog: [odo({ date: '2026-11-27', km: 278036 })],
+      fuelLog: [{ id: 'f', date: '2026-12-02', odometerKm: 278067, liters: 40, amount: 240, fuelType: 'benzyna' } as FuelLog],
+    });
+    const expenses = [e({ date: '2026-11-28', amount: 7930, tags: ['auto'] }), e({ date: '2026-12-02', amount: 240, tags: ['auto'] })];
+    expect(costPerKm(car, expenses)).toBeNull();
+  });
+  test('okno od pierwszego śledzonego wydatku; liczy też odczyty z wpisów serwisu', () => {
+    const car = v({
+      tag: 'auto',
+      maintenance: [
+        { id: 'm0', label: 'Rozrząd', date: '2022-02-28', odometerKm: 202150 } as VehicleMaintenance,
+        { id: 'm1', label: 'Przegląd', date: '2026-05-20', odometerKm: 275179 } as VehicleMaintenance,
+      ],
+      odometerLog: [odo({ date: '2026-11-27', km: 278036 })],
+    });
+    // Wydatki śledzone dopiero od 2026 → okno 20.05 → 27.11, nie od 2022 (bo tam zero kosztów = zaniżony wynik).
+    const expenses = [e({ date: '2026-03-01', amount: 100, tags: ['auto'] }), e({ date: '2026-06-01', amount: 2857, tags: ['auto'] })];
+    const r = costPerKm(car, expenses);
+    expect(r!.fromDate).toBe('2026-05-20');
+    expect(r!.kmDelta).toBe(278036 - 275179);
+    expect(r!.spendDelta).toBe(2857);
+  });
+  test('bez wydatków auta → null', () => {
+    const car = v({ tag: 'auto', odometerLog: [odo({ date: '2026-01-01', km: 1000 }), odo({ date: '2026-06-01', km: 9000 })] });
+    expect(costPerKm(car, [])).toBeNull();
   });
 });
 

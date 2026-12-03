@@ -8,7 +8,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { offerUndo } from '@/services/undo';
 import { odometerReadings, ownReadings, type OdoReading } from '@/utils/vehicleDeadlines';
-import { kmThisMonthInfo, type VehicleStats, type VehicleSummary } from '@/utils/vehicleMatch';
+import { kmThisMonthInfo, COST_MIN_KM, type VehicleStats, type VehicleSummary } from '@/utils/vehicleMatch';
 import { isOthersMoney, payerLabel } from '@/utils/payer';
 import { FUEL_TYPE_LABEL, type FuelType, type Vehicle } from '@/types/vehicles';
 import { haptic } from '@/utils/haptics';
@@ -71,6 +71,17 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
         {stats?.consumption != null
           ? `${stats.consumption.toFixed(1).replace('.', ',')} l/100 km${stats.mainFuel ? ` (${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]})` : ''} — litry z tankowania do pełna dzielone przez km od poprzedniego tankowania tego samego paliwa.`
           : `Potrzeba dwóch tankowań tego samego paliwa z przebiegiem (jest ${stats?.fills.length ?? 0}).`}
+      </Text>
+
+      <Text style={s.h}>Koszt 100 km</Text>
+      <Text style={s.p}>
+        {stats?.fuelPer100km != null
+          ? `Paliwo: ${zl(stats.fuelPer100km)} — spalanie × średnia cena litra z 3 ostatnich tankowań.`
+          : 'Paliwo: potrzeba dwóch tankowań z przebiegiem (jak spalanie).'}
+        {' '}
+        {stats?.cost
+          ? `Wszystko (paliwo, serwis, części): ${zl(stats.costPer100km ?? 0)} — ${zl(stats.cost.spendDelta)} wydane od ${dmy(stats.cost.fromDate)} do ${dmy(stats.cost.toDate)} na ${km(stats.cost.kmDelta)}.`
+          : `Wszystko (paliwo, serwis, części): liczę dopiero na odcinku min. ${km(COST_MIN_KM)} od pierwszego zapisanego wydatku auta — na krótkim jedna naprawa daje absurdalny wynik.`}
       </Text>
 
       <Text style={s.h}>Wydatki w tym miesiącu · {zl(summary?.thisMonth ?? 0)}</Text>
