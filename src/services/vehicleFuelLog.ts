@@ -17,7 +17,7 @@ function genId(): string {
 // bo tag pojazdu już jest tym czego `expenseMatchesVehicle` szuka.
 export function logFuelFillUp(
   vehicleId: string,
-  input: { date: string; odometerKm: number; fuelType: FuelType; liters: number; amount: number },
+  input: { date: string; odometerKm: number; fuelType: FuelType; liters: number; amount: number; partial?: boolean },
 ): void {
   const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
   if (!vehicle) return;
@@ -47,6 +47,22 @@ export function logFuelFillUp(
     liters: input.liters,
     amount: input.amount,
     expenseId,
+    ...(input.partial ? { partial: true } : {}),
+  });
+}
+
+// Przełącz "do pełna" / "dolewka" na zapisanym tankowaniu (2026-12-03) — stuknięcie w
+// liście tankowań. Spalanie przelicza się samo (fuelSegments).
+export function setFuelPartial(vehicleId: string, entryId: string, partial: boolean): void {
+  const st = useVehiclesStore.getState();
+  const v = st.vehicles.find((x) => x.id === vehicleId);
+  if (!v) return;
+  st.updateVehicle(vehicleId, {
+    fuelLog: v.fuelLog.map((f) => {
+      if (f.id !== entryId) return f;
+      const { partial: _p, ...rest } = f;
+      return partial ? { ...rest, partial: true } : rest;
+    }),
   });
 }
 
@@ -58,7 +74,7 @@ export function logFuelFillUp(
 export function logFuelForExistingExpense(
   vehicleId: string,
   expenseId: string,
-  input: { date: string; odometerKm: number; fuelType: FuelType; liters: number; amount: number },
+  input: { date: string; odometerKm: number; fuelType: FuelType; liters: number; amount: number; partial?: boolean },
 ): void {
   const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
   const exp = useExpensesStore.getState().expenses.find((e) => e.id === expenseId);

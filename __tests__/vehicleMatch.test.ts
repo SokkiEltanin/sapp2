@@ -1,7 +1,7 @@
 import {
   looksLikeFuel, expenseMatchesVehicle, mainCarId, summarizeVehicle, vehicleMatchReason, attachPatch, detachPatch,
   maintenanceDueMonths, maintenanceDueLabel, maintenancePresets, costPerKm,
-  vehicleYearSummary, currentOdometer, avgFuelConsumption,
+  vehicleYearSummary, currentOdometer, avgFuelConsumption, fuelSegments,
 } from '@/utils/vehicleMatch';
 import type { Expense } from '@/types/finances';
 import type { Vehicle, VehicleMaintenance, OdometerReading, FuelLog } from '@/types/vehicles';
@@ -337,5 +337,34 @@ describe('vehicleMatch — ręczne przypięcie / odpięcie', () => {
   test('ponowne przypięcie zdejmuje odpięcie', () => {
     const off = e({ storeName: 'Orlen', amount: 200, vehicleOff: ['audi'] });
     expect(expenseMatchesVehicle({ ...off, ...attachPatch(off, 'audi') }, car, 'audi')).toBe(true);
+  });
+});
+
+describe('vehicleMatch — fuelSegments (od pełnego do pełnego, 2026-12-03)', () => {
+  const f = (id: string, km: number, liters: number, partial?: boolean, fuelType: FuelLog['fuelType'] = 'benzyna'): FuelLog =>
+    ({ id, date: '2026-12-01', odometerKm: km, liters, amount: liters * 6, fuelType, ...(partial ? { partial: true } : {}) });
+
+  test('pierwsze do pełna = tylko punkt startu', () => {
+    expect(fuelSegments(v({ fuelLog: [f('a', 1000, 40)] })).size).toBe(0);
+    expect(avgFuelConsumption(v({ fuelLog: [f('a', 1000, 40)] }))).toBeNull();
+  });
+  test('dolewki doliczane do następnego pełnego, km od poprzedniego pełnego', () => {
+    const car = v({ fuelLog: [f('a', 1000, 40), f('b', 1200, 10, true), f('c', 1500, 20)] });
+    const seg = fuelSegments(car).get('c')!;
+    expect(seg).toEqual({ liters: 30, km: 500, fills: 2 });
+    expect(fuelSegments(car).has('b')).toBe(false);
+    expect(avgFuelConsumption(car)).toBeCloseTo(6);
+  });
+  test('przypadek usera: pół baku + 17,1 l jako dolewka → start dopiero od pierwszego pełnego', () => {
+    const car = v({ fuelLog: [f('a', 278067, 17.1, true), f('b', 278400, 30), f('c', 278900, 32)] });
+    const segs = fuelSegments(car);
+    expect(segs.has('b')).toBe(false); // dolewka przed pierwszym pełnym nie ma punktu startu
+    expect(segs.get('c')).toEqual({ liters: 32, km: 500, fills: 1 });
+    expect(avgFuelConsumption(car)).toBeCloseTo(6.4);
+  });
+  test('stare wpisy bez pola = do pełna (jak dotąd), paliwa liczone osobno', () => {
+    const car = v({ fuelLog: [f('a', 1000, 40), f('l1', 1100, 30, false, 'lpg'), f('b', 1400, 28), f('l2', 1500, 35, false, 'lpg')] });
+    expect(avgFuelConsumption(car, 'benzyna')).toBeCloseTo(7);
+    expect(avgFuelConsumption(car, 'lpg')).toBeCloseTo(8.75);
   });
 });

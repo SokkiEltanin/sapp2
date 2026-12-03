@@ -1593,7 +1593,10 @@ slugified nazwy (`#rower`-styl), edytowalny.
 licznik, tankowania, wpisy serwisu; od 2026-12-03 okno startuje od pierwszego
 śledzonego wydatku auta i musi mieć ≥ `COST_MIN_KM` = 1000 km, inaczej null —
 krótkie okno + jedna naprawa dawało "26 tys. zł / 100 km"; róg auta na ekranie
-Pojazdy pokazuje `fuelPer100km` = paliwo, "wszystko" jest w kafelku i w "Skąd te liczby"), `maintenanceDueMonths`/
+Pojazdy pokazuje `fuelPer100km` = paliwo, "wszystko" jest w kafelku i w "Skąd te liczby"), `fuelSegments`/`avgFuelConsumption` (od 2026-12-03 spalanie "od pełnego do pełnego":
+`FuelLog.partial` = dolewka, jej litry doliczane do najbliższego tankowania do pełna; brak
+pola = do pełna; formularz FuelSheet ma pille Do pełna/Dolewka, lista tankowań — przełącznik
+`setFuelPartial` w services/vehicleFuelLog.ts), `maintenanceDueMonths`/
 `maintenanceDueLabel`/`maintenancePresets` (kind-aware: rower → "Smarowanie
 łańcucha", auto → "Klocki hamulcowe"/"Przegląd techniczny").
 

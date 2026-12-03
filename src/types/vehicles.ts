@@ -111,6 +111,10 @@ export interface FuelLog {
   // true = podpięty do JUŻ ISTNIEJĄCEGO wydatku (np. złapanego z banku) zamiast
   // tworzyć nowy — usunięcie tankowania NIE kasuje wtedy tego wydatku.
   linkedExisting?: boolean;
+  // Dolewka, NIE do pełna (2026-12-03, user: "miałem pół baku i zatankowałem 17,1 l — skąd
+  // aplikacja wie?"). Brak pola = do pełna (stare wpisy). Spalanie liczy się od pełnego do
+  // pełnego: litry dolewek doliczane do najbliższego tankowania do pełna (utils/vehicleMatch.ts fuelSegments).
+  partial?: boolean;
 }
 
 // Samodzielny odczyt licznika (pojazdy bez paliwa, np. rower, albo dowolny ręczny

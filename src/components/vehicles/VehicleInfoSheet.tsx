@@ -69,8 +69,8 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
       <Text style={s.h}>Spalanie</Text>
       <Text style={s.p}>
         {stats?.consumption != null
-          ? `${stats.consumption.toFixed(1).replace('.', ',')} l/100 km${stats.mainFuel ? ` (${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]})` : ''} — litry z tankowania do pełna dzielone przez km od poprzedniego tankowania tego samego paliwa.`
-          : `Potrzeba dwóch tankowań tego samego paliwa z przebiegiem (jest ${stats?.fills.length ?? 0}).`}
+          ? `${stats.consumption.toFixed(1).replace('.', ',')} l/100 km${stats.mainFuel ? ` (${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]})` : ''} — od pełnego do pełnego: litry wlane do pełna (plus dolewki po drodze) dzielone przez km od poprzedniego tankowania do pełna. Stanu baku nie znam — przy tankowaniu do pełna nie jest potrzebny.`
+          : `Potrzeba dwóch tankowań do pełna z przebiegiem (jest ${stats?.fills.filter((f) => !f.partial).length ?? 0}). Pierwsze to punkt startu — wlane wtedy litry nie mówią, ile spaliłeś wcześniej. Dolewki doliczam do następnego pełnego.`}
       </Text>
 
       <Text style={s.h}>Koszt 100 km</Text>

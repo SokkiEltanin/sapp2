@@ -53,7 +53,7 @@ export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'> & Partia
       items.push({
         id: f.id, type: 'fuel', date: f.date.slice(0, 10), title: `Tankowanie · ${FUEL_TYPE_LABEL[f.fuelType] ?? f.fuelType}`, kind: null,
         odometerKm: f.odometerKm, cost: f.amount,
-        lines: [`${f.liters.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} l${ppl != null ? ` · ${ppl.toFixed(2).replace('.', ',')} zł/l` : ''}`],
+        lines: [`${f.liters.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} l${f.partial ? ' · dolewka' : ''}${ppl != null ? ` · ${ppl.toFixed(2).replace('.', ',')} zł/l` : ''}`],
       });
     }
   }

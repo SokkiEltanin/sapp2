@@ -6,7 +6,7 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { logFuelFillUp, logFuelForExistingExpense } from '@/services/vehicleFuelLog';
-import { currentOdometer, findLinkableExpense, linkedVehicleExpenseIds, unlinkedFuelExpenses, mainCarId } from '@/utils/vehicleMatch';
+import { currentOdometer, fuelSegments, findLinkableExpense, linkedVehicleExpenseIds, unlinkedFuelExpenses, mainCarId } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, vehicleHasFuel, type FuelType, type Vehicle } from '@/types/vehicles';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -52,13 +52,14 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayISO());
   const [fuelType, setFuelType] = useState<FuelType | null>(null);
+  const [full, setFull] = useState(true); // do pełna (domyślnie) albo dolewka
 
   useEffect(() => {
     if (!vehicle) return;
     setKm(''); setLiters('');
     setAmount(prefill?.amount ? String(prefill.amount).replace('.', ',') : '');
     setDate(prefill?.date?.slice(0, 10) ?? todayISO());
-    setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null);
+    setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null); setFull(true);
   }, [vehicle, prefill]);
   // Domyślnie paliwo z OSTATNIEGO tankowania (auto na LPG+benzynie tankuje
   // zwykle LPG) — dopiero bez historii pierwsze z "co pije". Też po zmianie pojazdu.
@@ -82,20 +83,24 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   // Świeże (7 dni) tankowania z banku bez litrów — skrót do uzupełnienia zamiast wpisywania kwoty.
   const recentBank = useMemo(() => (pre || !cur ? [] : unlinkedFuelExpenses(cur, expenses, mainCarId(vehicles), 7)).slice(0, 2), [pre, cur, expenses, vehicles]);
 
-  // Podgląd na żywo: cena litra + spalanie od poprzedniego tankowania tego paliwa.
+  // Podgląd na żywo: cena litra + spalanie odcinka "pełny → pełny" (jak fuelSegments: dolewki od
+  // ostatniego pełnego doliczone do litrów). Dolewka nie zamyka odcinka → bez spalania.
   const preview = useMemo(() => {
     if (!cur) return null;
     const price = lV > 0 && aV > 0 ? aV / lV : null;
-    const prev = [...cur.fuelLog].filter((f) => f.fuelType === effFuel && f.odometerKm < kmV).sort((a, b) => b.odometerKm - a.odometerKm)[0];
-    const dist = prev && kmV > prev.odometerKm ? kmV - prev.odometerKm : null;
-    const cons = dist && lV > 0 ? (lV / dist) * 100 : null;
-    return { price, dist, cons };
-  }, [cur, effFuel, kmV, lV, aV]);
+    if (!full || !(kmV > 0) || !(lV > 0)) return { price, dist: null, cons: null, extra: 0, noAnchor: false };
+    const probe = { fuelLog: [...cur.fuelLog, { id: '__new', date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV }] };
+    const seg = fuelSegments(probe, effFuel).get('__new');
+    const anyFull = cur.fuelLog.some((f) => f.fuelType === effFuel && !f.partial && f.odometerKm < kmV);
+    return seg
+      ? { price, dist: seg.km, cons: (seg.liters / seg.km) * 100, extra: seg.fills - 1, noAnchor: false }
+      : { price, dist: null, cons: null, extra: 0, noAnchor: !anyFull };
+  }, [cur, effFuel, kmV, lV, aV, full, date]);
 
   const save = () => {
     if (!cur || !canSave) return;
     haptic.success();
-    const input = { date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV };
+    const input = { date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV, ...(full ? {} : { partial: true }) };
     const existingId = pre?.expenseId ?? link?.id;
     if (existingId) logFuelForExistingExpense(cur.id, existingId, input);
     else logFuelFillUp(cur.id, input);
@@ -178,6 +183,15 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
       )}
 
       <View style={s.chips}>
+        {[{ l: 'Do pełna', v: true }, { l: 'Dolewka', v: false }].map((o) => (
+          <TouchableOpacity key={o.l} style={[s.chip, full === o.v && s.chipOn]} onPress={() => { haptic.tap(); setFull(o.v); }} activeOpacity={0.8}
+            accessibilityLabel={o.v ? 'Tankowanie do pełna' : 'Dolewka, nie do pełna'}>
+            <Text style={[s.chipLabel, full === o.v && s.chipLabelOn]}>{o.l}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={s.chips}>
         {[{ l: 'Dziś', v: todayISO() }, { l: 'Wczoraj', v: ymd(new Date(Date.now() - 86400000)) }].map((o) => (
           <TouchableOpacity key={o.l} style={[s.chip, date === o.v && s.chipOn]} onPress={() => { haptic.tap(); setDate(o.v); }} activeOpacity={0.8}>
             <Text style={[s.chipLabel, date === o.v && s.chipLabelOn]}>{o.l}</Text>
@@ -200,11 +214,14 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
         </View>
       )}
 
-      {preview && (preview.price != null || preview.cons != null) && (
+      {preview && (
         <Text style={s.preview}>
-          {preview.price != null ? `${preview.price.toFixed(2).replace('.', ',')} zł/l` : ''}
-          {preview.price != null && preview.cons != null ? ' · ' : ''}
-          {preview.cons != null ? `${preview.dist} km od ostatniego → ${preview.cons.toFixed(1).replace('.', ',')} l/100 km` : ''}
+          {[
+            preview.price != null ? `${preview.price.toFixed(2).replace('.', ',')} zł/l` : null,
+            !full ? 'dolewka — spalanie policzę przy następnym tankowaniu do pełna'
+              : preview.cons != null ? `${preview.dist} km od ostatniego pełnego${preview.extra ? ` (+${preview.extra} ${preview.extra === 1 ? 'dolewka' : 'dolewki'})` : ''} → ${preview.cons.toFixed(1).replace('.', ',')} l/100 km`
+              : preview.noAnchor && kmV > 0 && lV > 0 ? 'pierwsze do pełna — od niego zacznę liczyć spalanie' : null,
+          ].filter(Boolean).join(' · ')}
         </Text>
       )}
     </AppBottomSheet>

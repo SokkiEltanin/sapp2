@@ -4743,3 +4743,13 @@ User: "na 100 km wychodzi mi 23 koła". Przyczyna: `costPerKm` brał okno 31 km
 liczby") liczone na odcinku ≥ 1000 km od pierwszego zapisanego wydatku auta, z odczytami
 z wpisów serwisu. Do sprawdzenia na telefonie: po 2. tankowaniu róg pokazuje sensowne
 ~zł/100 km.
+
+## Pojazdy: spalanie od pełnego do pełnego, dolewki (2026-12-03)
+
+User: "skąd aplikacja wie, ile mam w baku — miałem pół baku i dolałem 17,1 l?". Appka stanu
+baku nie zna i nie zgaduje. Formularz tankowania: "Do pełna" (domyślnie) / "Dolewka". Dolewki
+doliczane do najbliższego pełnego; pierwsze pełne = punkt startu. Na liście tankowań pill
+"pełny"/"dolewka" — stuknięcie przełącza (np. dla starych wpisów). Stan baku w % świadomie
+NIE zrobiony (zgadywanie, wymagałby ciągłego wpisywania licznika). Do sprawdzenia na
+telefonie: user oznacza 17,1 l z 02.12 jako dolewkę, następne do pełna = start.
+

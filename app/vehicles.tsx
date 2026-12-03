@@ -27,7 +27,7 @@ import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, partStat
 import PartSheet from '@/components/vehicles/PartSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import { deleteFuelLogEntry } from '@/services/vehicleFuelLog';
+import { deleteFuelLogEntry, setFuelPartial } from '@/services/vehicleFuelLog';
 import {
   vehicleMatchReason, detachPatch,
   mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses, COST_MIN_KM,
@@ -129,7 +129,7 @@ export default function VehiclesScreen() {
       t.push({ k: 'kmm', v: stats.kmPerMonth != null ? pl(stats.kmPerMonth) : '—', u: 'km / miesiąc', sub: stats.kmPerMonth == null ? 'potrzeba 2 odczytów' : 'średnio' });
     }
     if (hasFuel) {
-      t.push({ k: 'cons', v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l / 100 km', sub: stats.consumption != null && stats.mainFuel ? FUEL_TYPE_LABEL[stats.mainFuel as FuelType] : 'potrzeba 2 tankowań' });
+      t.push({ k: 'cons', v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l / 100 km', sub: stats.consumption != null && stats.mainFuel ? FUEL_TYPE_LABEL[stats.mainFuel as FuelType] : 'potrzeba 2 do pełna' });
       t.push({ k: 'ppl', v: stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—', u: 'zł / litr', sub: stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : `${stats.lastFillDaysAgo} dni temu`}` : undefined });
     }
     if (showMileage) {
@@ -512,10 +512,15 @@ export default function VehiclesScreen() {
                     <Text style={s.logSub}>
                       {pl(f.odometerKm)} km
                       {f.pricePerLiter != null ? ` · ${zl(f.pricePerLiter)}/l` : ''}
-                      {f.kmSincePrev != null ? ` · +${pl(f.kmSincePrev)} km` : ''}
+                      {f.seg ? ` · +${pl(f.seg.km)} km od pełnego${f.seg.fills > 1 ? ` (${f.seg.fills - 1} dolew.)` : ''}` : f.kmSincePrev != null ? ` · +${pl(f.kmSincePrev)} km` : ''}
                     </Text>
                   </View>
-                  {f.consumption != null && <Text style={s.consBadge}>{pl(f.consumption, 1)} l/100</Text>}
+                  {/* Do pełna / dolewka — stuknij, żeby przełączyć (2026-12-03). */}
+                  <TouchableOpacity onPress={() => { haptic.tap(); setFuelPartial(viewing.id, f.id, !f.partial); }} hitSlop={6} style={[s.fillPill, f.partial && s.fillPillPart]}
+                    accessibilityLabel={f.partial ? 'Dolewka — stuknij: do pełna' : 'Do pełna — stuknij: dolewka'}>
+                    <Text style={[s.fillPillTxt, f.partial && s.fillPillTxtPart]}>{f.partial ? 'dolewka' : 'pełny'}</Text>
+                  </TouchableOpacity>
+                  {f.consumption != null && <Text style={[s.consBadge, { marginLeft: 6 }]}>{pl(f.consumption, 1)} l/100</Text>}
                   <TouchableOpacity onPress={() => { haptic.tap(); deleteFuelLogEntry(viewing.id, f.id); }} hitSlop={8} style={{ marginLeft: spacing[2] }}>
                     <Trash2 size={14} color={colors.text.muted} />
                   </TouchableOpacity>
@@ -842,6 +847,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   logRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: c.border.default, paddingTop: spacing[2], marginTop: spacing[2] },
   logMain: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   logSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
+  fillPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full, backgroundColor: c.ui.in },
+  fillPillPart: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: c.ui.dim },
+  fillPillTxt: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  fillPillTxtPart: { color: c.text.muted },
   consBadge: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, backgroundColor: c.bg.elevated, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden' },
   fillLink: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.accent.orange },
   notFuelBtn: { marginLeft: spacing[2], paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border.default },

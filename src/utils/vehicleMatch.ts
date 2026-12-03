@@ -236,22 +236,40 @@ export function currentOdometer(v: Pick<Vehicle, 'fuelLog' | 'odometerLog'> & Pa
   return kms.length ? Math.max(...kms) : null;
 }
 
-// Średnie zużycie L/100km między kolejnymi (po przebiegu) tankowaniami TEGO SAMEGO
-// typu paliwa — NOWA funkcja, niemożliwa w sapp (tam `OdometerReading` nie niesie
-// litrów). Pierwsze tankowanie każdego typu to tylko punkt odniesienia (nie da się
-// policzyć zużycia "do" niego, nie ma poprzedniego km TEGO typu).
-export function avgFuelConsumption(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): number | null {
-  const log = [...(v.fuelLog ?? [])]
-    .filter((f) => !fuelType || f.fuelType === fuelType)
-    .sort((a, b) => (a.odometerKm - b.odometerKm));
-  if (log.length < 2) return null;
-  let totalLiters = 0, totalKm = 0;
-  for (let i = 1; i < log.length; i++) {
-    const kmDelta = log[i].odometerKm - log[i - 1].odometerKm;
-    if (kmDelta <= 0) continue;
-    totalLiters += log[i].liters;
-    totalKm += kmDelta;
+// Odcinki spalania "od pełnego do pełnego" (2026-12-03). Appka nie zna stanu baku —
+// wie tylko, ile wlałeś. Jeśli tankujesz do pełna, to wlane = spalone od poprzedniego
+// pełnego. Dolewki (`partial`) nie zamykają odcinka: ich litry dolicza się do najbliższego
+// tankowania do pełna. Pierwsze pełne (i dolewki przed nim) = tylko punkt startu.
+// Wynik: Map id tankowania do pełna → { liters, km } jego odcinka. Osobno na każde paliwo.
+export interface FuelSegment { liters: number; km: number; fills: number }
+export function fuelSegments(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): Map<string, FuelSegment> {
+  const out = new Map<string, FuelSegment>();
+  const types = fuelType ? [fuelType] : [...new Set((v.fuelLog ?? []).map((f) => f.fuelType))];
+  for (const t of types) {
+    const log = (v.fuelLog ?? []).filter((f) => f.fuelType === t)
+      .sort((a, b) => a.odometerKm - b.odometerKm || a.date.localeCompare(b.date));
+    let anchorKm: number | null = null;
+    let pending = 0, pendingFills = 0;
+    for (const f of log) {
+      if (f.partial) {
+        if (anchorKm != null) { pending += f.liters; pendingFills++; }
+        continue;
+      }
+      if (anchorKm != null && f.odometerKm > anchorKm) {
+        out.set(f.id, { liters: pending + f.liters, km: f.odometerKm - anchorKm, fills: pendingFills + 1 });
+      }
+      anchorKm = f.odometerKm;
+      pending = 0; pendingFills = 0;
+    }
   }
+  return out;
+}
+
+// Średnie zużycie L/100km — suma litrów z odcinków "pełny → pełny" / suma ich km.
+// Pierwsze tankowanie do pełna każdego paliwa to tylko punkt odniesienia.
+export function avgFuelConsumption(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): number | null {
+  let totalLiters = 0, totalKm = 0;
+  for (const seg of fuelSegments(v, fuelType).values()) { totalLiters += seg.liters; totalKm += seg.km; }
   if (totalKm <= 0) return null;
   return (totalLiters / totalKm) * 100;
 }
@@ -268,7 +286,9 @@ export interface FuelFillRow {
   amount: number;
   pricePerLiter: number | null;
   kmSincePrev: number | null;   // od poprzedniego tankowania TEGO typu
-  consumption: number | null;   // l/100km dla tego odcinka
+  consumption: number | null;   // l/100km odcinka "pełny → pełny" (null: dolewka albo punkt startu)
+  partial: boolean;             // dolewka, nie do pełna
+  seg: FuelSegment | null;      // odcinek zamknięty tym tankowaniem (litry z dolewkami, km)
 }
 
 export interface VehicleStats {
@@ -309,19 +329,22 @@ export function vehicleStats(
     if (days >= 14 && last.km > first.km) kmPerMonth = ((last.km - first.km) / days) * 30.44;
   }
 
-  // Wiersze tankowań z odcinkowym spalaniem (metoda "do pełna": litry z
-  // TEGO tankowania pokrywają km od POPRZEDNIEGO tego samego paliwa).
+  // Wiersze tankowań z odcinkowym spalaniem (metoda "od pełnego do pełnego", fuelSegments).
+  const segs = fuelSegments(v);
   const byKm = [...(v.fuelLog ?? [])].sort((a, b) => a.odometerKm - b.odometerKm);
   const lastKmByType: Record<string, number> = {};
   const rows: FuelFillRow[] = byKm.map((f) => {
     const prev = lastKmByType[f.fuelType];
     lastKmByType[f.fuelType] = f.odometerKm;
     const kmSincePrev = prev != null && f.odometerKm > prev ? f.odometerKm - prev : null;
+    const seg = segs.get(f.id) ?? null;
     return {
       id: f.id, date: f.date, odometerKm: f.odometerKm, fuelType: f.fuelType, liters: f.liters, amount: f.amount,
       pricePerLiter: f.liters > 0 ? f.amount / f.liters : null,
       kmSincePrev,
-      consumption: kmSincePrev ? (f.liters / kmSincePrev) * 100 : null,
+      consumption: seg ? (seg.liters / seg.km) * 100 : null,
+      partial: !!f.partial,
+      seg,
     };
   });
   const fills = rows.sort((a, b) => b.date.localeCompare(a.date) || b.odometerKm - a.odometerKm);
@@ -332,9 +355,9 @@ export function vehicleStats(
   const consumption = mainFuel ? avgFuelConsumption(v, mainFuel) : null;
 
   // Spalanie w tym miesiącu (2026-11-29, kafel auta na Dashboardzie): odcinki zakończone tankowaniem w tym miesiącu.
-  const monthRows = fills.filter((f) => f.fuelType === mainFuel && f.date.slice(0, 10) >= monthStart && f.kmSincePrev);
-  const mKm = monthRows.reduce((s, f) => s + (f.kmSincePrev ?? 0), 0);
-  const consumptionThisMonth = mKm > 0 ? (monthRows.reduce((s, f) => s + f.liters, 0) / mKm) * 100 : null;
+  const monthRows = fills.filter((f) => f.fuelType === mainFuel && f.date.slice(0, 10) >= monthStart && f.seg);
+  const mKm = monthRows.reduce((s, f) => s + (f.seg?.km ?? 0), 0);
+  const consumptionThisMonth = mKm > 0 ? (monthRows.reduce((s, f) => s + (f.seg?.liters ?? 0), 0) / mKm) * 100 : null;
 
   const recentMain = fills.filter((f) => f.fuelType === mainFuel && f.pricePerLiter != null).slice(0, 3);
   const avgPricePerLiter = recentMain.length
