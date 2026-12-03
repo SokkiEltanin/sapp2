@@ -16,7 +16,11 @@ import {
   applyFoodSubcatMemory,
   loadPriceMemory,
   savePriceMemory,
-  saveFoodSubcatMemory,
+  loadNonFoodMemory,
+  recallItemCategory,
+  saveItemCategoryMemory,
+  saveNameAliases,
+  normalizeProductName,
   type PriceMemory,
 } from '@/utils/productMemory';
 import { saveMerchant } from '@/utils/merchantMemory';
@@ -55,6 +59,10 @@ import ExpenseDetails from './ExpenseDetails';
 // się rozsuwa"): sklep + pigułka daty → kwota (gdy brak pozycji) → paragon (Wklej / + Pozycja,
 // pozycje w jednej linii, stuknięcie = edycja) → rząd pigułek szczegółów (Rozlicz, Kategoria/
 // Jedzenie, Ja · Karta, notatka, tagi) z JEDNYM otwartym panelem pod spodem.
+// `parsedName` zostaje w zapisanej pozycji tylko, gdy user zmienił nazwę (do nauki przy kolejnej edycji).
+const stripParsedName = ({ parsedName, ...it }: ReceiptItem): ReceiptItem =>
+  parsedName && normalizeProductName(parsedName) !== normalizeProductName(it.name) ? { ...it, parsedName } : it;
+
 export default function AddExpenseModal({
   visible, onClose, editingExpense, initialPasteText, onInitialPasteTextConsumed,
 }: {
@@ -175,7 +183,7 @@ export default function AddExpenseModal({
     if (!visible || !editingExpense) return;
     setType(editingExpense.type);
     setOwn(editingExpense.fvOverride === 'transfer');
-    setItems(editingExpense.receiptItems ?? []);
+    setItems((editingExpense.receiptItems ?? []).map((it) => ({ ...it, parsedName: it.parsedName ?? it.name })));
     setStoreName(editingExpense.storeName ?? '');
     setNote(editingExpense.note ?? '');
     // Puste (nie "0,00") gdy czeka na przeliczenie (2026-11-09) — placeholder
@@ -219,18 +227,29 @@ export default function AddExpenseModal({
   // nie niepewne sugestie. `applyFoodSubcatMemory` to tylko FALLBACK dla pozycji,
   // których słownik słów-kluczowych (`receiptParser.ts`) nie rozpoznał wcale —
   // nigdy nie nadpisuje trafienia, które parser już znalazł.
-  const runParse = (text: string) => {
+  // 2026-12-03 (user: "jak poprawiam paragony, później i tak nie łapie"): pamięć czytana ŚWIEŻO
+  // z dysku przy każdym rozpoznaniu — paragon z Share Sheet parsował się w tym samym cyklu, w
+  // którym pamięć dopiero się ładowała (pusta). Kategoria poprawiona przez usera (dokładna nazwa)
+  // wygrywa z parserem; fuzzy pamięć dalej tylko jako fallback.
+  const runParse = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
     const r = parseReceiptText(trimmed);
-    const names = r.items.map((it) => canonicalProductName(it.name, aliases));
-    const fallbackSubcats = applyFoodSubcatMemory(names, foodSubcatMemory);
-    setItems(r.items.map((it, i) => ({
-      ...it,
-      name: names[i],
-      foodSubcat: it.foodSubcat ?? fallbackSubcats[i],
-      excluded: it.suspect ?? false,
-    })));
+    const [al, food, nonFood] = await Promise.all([loadNameAliases(), loadFoodSubcatMemory(), loadNonFoodMemory()]);
+    setAliases(al); setFoodSubcatMemory(food);
+    const names = r.items.map((it) => canonicalProductName(it.name, al));
+    const fallbackSubcats = applyFoodSubcatMemory(names, food);
+    setItems(r.items.map((it, i) => {
+      const mine = recallItemCategory(names[i], it.name, food, nonFood);
+      return {
+        ...it,
+        name: names[i],
+        parsedName: it.name,
+        foodSubcat: mine ? mine.foodSubcat : it.foodSubcat ?? fallbackSubcats[i],
+        ...(mine?.nonFoodCategory ? { nonFoodCategory: mine.nonFoodCategory } : {}),
+        excluded: it.suspect ?? false,
+      };
+    }));
     if (r.storeName) setStoreName(r.storeName);
     if (r.date) setDate(r.date);
     setParsedTotal(r.total);
@@ -390,7 +409,7 @@ export default function AddExpenseModal({
       note: note.trim(),
       storeName: type === 'expense' && storeName.trim() ? storeName.trim() : undefined, // przy przelewie pole ukryte, ale nazwa z banku zostaje
       tags,
-      receiptItems: type === 'expense' && !own && items.length > 0 ? items : undefined,
+      receiptItems: type === 'expense' && !own && items.length > 0 ? items.map(stripParsedName) : undefined,
       fvOverride: own ? 'transfer' as const : type === 'expense' && fvChoice !== 'auto' ? fvChoice : null,
       expenseCategory: type === 'expense' && !own ? expenseCategory : undefined,
       foodSubcat: foodWhole ? (foodSubcat ?? mealGuess) : undefined,
@@ -416,7 +435,10 @@ export default function AddExpenseModal({
     // ceną, kaucje pominięte (nie są "produktem" o typowej cenie).
     const realItems = items.filter((it) => it.name.trim() && it.kind !== 'deposit');
     if (realItems.length > 0) {
-      saveFoodSubcatMemory(realItems.map((it) => ({ name: it.name, foodSubcat: it.foodSubcat })));
+      // Poprawiona nazwa → alias surowa → poprawiona (dotąd uczył się tylko ekran Produkty).
+      const renamed = realItems.filter((it) => it.parsedName && normalizeProductName(it.parsedName) !== normalizeProductName(it.name));
+      if (renamed.length) saveNameAliases(renamed.map((it) => ({ name: it.parsedName! })), Object.fromEntries(renamed.map((it, i) => [i, it.name])));
+      saveItemCategoryMemory(realItems);
       savePriceMemory(realItems.filter((it) => it.unitPrice > 0).map((it) => ({ name: it.name, unitPrice: it.unitPrice })));
     }
     // Pamięć sprzedawcy (2026-11-09, user: "paragony jak zmieniam uczą się?

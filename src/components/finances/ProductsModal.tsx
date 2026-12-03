@@ -6,7 +6,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useDeferredMemo } from '@/hooks/useDeferredMemo';
 import { buildProductCatalog, findDuplicateCandidates, type ProductCatalogEntry } from '@/utils/productCatalog';
-import { loadNameAliases, saveNameAliases, saveFoodSubcatMemory, loadWeightMemory, saveWeightMemory, parseWeightFromName, weightFor, type WeightMemory } from '@/utils/productMemory';
+import { loadNameAliases, saveNameAliases, saveItemCategoryMemory, loadWeightMemory, saveWeightMemory, parseWeightFromName, weightFor, type WeightMemory } from '@/utils/productMemory';
 import { productStats, topProductsByKg, fmtKg } from '@/utils/productStats';
 import { useCategoriesVersion } from '@/store/categoriesStore';
 import NumberInput from '@/components/design/NumberInput';
@@ -112,7 +112,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
   };
 
   const setSubcat = async (entry: ProductCatalogEntry, tag: string | undefined) => {
-    await saveFoodSubcatMemory(entry.rawNames.map((name) => ({ name, foodSubcat: tag })));
+    await saveItemCategoryMemory(entry.rawNames.map((name) => ({ name, foodSubcat: tag }))); // czyści też niejedzeniową dla tej nazwy
     refreshAliases(); // aliasy się nie zmieniły, ale katalog i tak przeliczy się z expenses — no-op bezpieczny
   };
 

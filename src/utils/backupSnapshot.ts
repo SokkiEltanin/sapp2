@@ -100,7 +100,7 @@ export const BACKUP_PARTS: BackupPart[] = [
   { id: 'appcats', label: 'Kategorie appek (rozrywka itd.)', keys: ['app-categories-v1'], count: (s) => nkeys(s?.cats) + nkeys(s?.fun) },
   { id: 'battery', label: 'Bateria (historia)', keys: ['device-battery-v1'], count: (s) => len(s?.phoneLog) + len(s?.watchLog) },
   { id: 'merchants', label: 'Pamięć sprzedawców', keys: ['merchant_memory_v1'], count: (s) => nkeys(s) },
-  { id: 'products', label: 'Pamięć produktów (nazwy, ceny, wagi)', keys: ['product_name_aliases', 'product_price_memory', 'product_weight_memory', 'product_foodsubcat_memory'], count: (s) => nkeys(s) },
+  { id: 'products', label: 'Pamięć produktów (nazwy, ceny, wagi)', keys: ['product_name_aliases', 'product_price_memory', 'product_weight_memory', 'product_foodsubcat_memory', 'product_nonfood_memory'], count: (s) => nkeys(s) },
   { id: 'paycheck', label: 'Rozpoznawanie wypłat', keys: ['paycheck_sender_keys', 'paycheck_sender_employer'], count: (s) => len(s) + nkeys(s) },
   { id: 'profile', label: 'Profil i cel kroków', keys: ['profile-v1'], count: (s) => (s?.name || s?.birthDate || s?.heightCm || s?.stepsGoal ? 1 : 0) },
   { id: 'balance', label: 'Saldo (korekta)', keys: ['balance-v1'], count: (s) => (typeof s?.offset === 'number' ? 1 : 0) },

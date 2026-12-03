@@ -925,7 +925,14 @@ ustalenia z 2026-10-26 (poniżej) WCIĄŻ obowiązują — ten plan je rozwija, 
   sugestie; `applyFoodSubcatMemory()` jako FALLBACK dla pozycji, których słownik
   słów-kluczowych (`receiptParser.ts`) nie rozpoznał wcale (nigdy nie nadpisuje
   trafienia parsera). W `ReceiptItemRow.tsx`: `suggestSimilarName()` (pasmo
-  `0.45–0.60`) sprawdzane na BLUR pola nazwy → "Czy to: {nazwa}?" tap-to-accept
+  `0.45–0.60`) sprawdzane na BLUR pola nazwy. **Od 2026-12-03** (user: "jak poprawiam
+  paragony, później i tak nie łapie"): `runParse` czyta pamięć ŚWIEŻO z dysku (paragon z Share
+  Sheet parsował się, zanim pamięć się wczytała); DOKŁADNE trafienie w pamięć kategorii
+  (`recallItemCategory`, nazwa po aliasie albo surowa) WYGRYWA z parserem, fuzzy dalej fallback;
+  niejedzeniowe kategorie też pamiętane (`product_nonfood_memory`, wzajemnie wykluczające się z
+  jedzeniowymi — `saveItemCategoryMemory`); `ReceiptItem.parsedName` = nazwa przy wejściu, przy
+  zapisie zmiana nazwy uczy alias surowa → poprawiona (`saveNameAliases`, z przepięciem łańcucha
+  aliasów); w zapisanej pozycji `parsedName` zostaje tylko gdy różny od `name` → "Czy to: {nazwa}?" tap-to-accept
   (auto-uzupełnia też `unitPrice` z `priceFor()` gdy pole było puste), `priceAnomaly()`
   → ostrzeżenie "Zwykle ~X zł" przy rażąco wysokiej cenie jednostkowej. **Zapis
   (`handleSave`) teraz REALNIE uczy pamięć** (`saveFoodSubcatMemory`/

@@ -16,6 +16,7 @@ const FOOD_SUBCAT_KEY = 'product_foodsubcat_memory';
 const NAME_KEY = 'product_name_aliases';
 const WEIGHT_KEY = 'product_weight_memory';
 const PRICE_KEY = 'product_price_memory';
+const NONFOOD_KEY = 'product_nonfood_memory';
 const MAX_ENTRIES = 500;
 
 function normalize(name: string): string {
@@ -140,15 +141,48 @@ export function applyFoodSubcatMemory(names: string[], memory: FoodSubcatMemory)
   return result;
 }
 
-export async function saveFoodSubcatMemory(items: { name: string; foodSubcat?: string }[]): Promise<void> {
-  const valid = items.filter((i) => i.name.trim() && i.foodSubcat);
+
+// ─── Kategoria pozycji poprawiona przez usera (2026-12-03) ───────────────────
+// User: "jak poprawiam paragony, to później i tak nie łapie tego, jak poprawiłem z produktów".
+// Dotąd pamięć podkategorii była tylko FALLBACKIEM (parser zawsze wygrywał), a niejedzeniowe
+// kategorie nie były pamiętane wcale. Teraz DOKŁADNE trafienie w pamięć (nazwa po aliasie albo
+// surowa nazwa z paragonu) wygrywa z parserem; fuzzy dalej tylko jako fallback.
+// Jedzenie i nie-jedzenie wzajemnie się wykluczają — zapis jednego kasuje drugie dla tej nazwy.
+type NonFoodMemory = Record<string, string>; // znormalizowana nazwa → tag z NON_FOOD_SUBCATS
+
+export async function loadNonFoodMemory(): Promise<NonFoodMemory> {
+  try { const raw = await AsyncStorage.getItem(NONFOOD_KEY); return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+}
+
+export type ItemCategory = { foodSubcat?: string; nonFoodCategory?: string };
+/** Kategoria zapamiętana DOKŁADNIE dla tej nazwy (kanonicznej albo surowej z paragonu), inaczej null. */
+export function recallItemCategory(name: string, raw: string | undefined, food: FoodSubcatMemory, nonFood: NonFoodMemory): ItemCategory | null {
+  for (const k of [normalize(name), raw ? normalize(raw) : '']) {
+    if (!k) continue;
+    if (nonFood[k]) return { nonFoodCategory: nonFood[k] };
+    if (food[k]) return { foodSubcat: food[k] };
+  }
+  return null;
+}
+
+const trimMem = <V>(m: Record<string, V>) => {
+  const e = Object.entries(m);
+  return e.length > MAX_ENTRIES ? Object.fromEntries(e.slice(-MAX_ENTRIES)) : m;
+};
+/** Zapis = nauka: kategoria każdej pozycji pod nazwą końcową ORAZ surową z paragonu. */
+export async function saveItemCategoryMemory(items: { name: string; parsedName?: string; foodSubcat?: string; nonFoodCategory?: string }[]): Promise<void> {
+  const valid = items.filter((i) => i.name.trim() && (i.foodSubcat || i.nonFoodCategory));
   if (valid.length === 0) return;
   try {
-    const memory = await loadFoodSubcatMemory();
-    for (const i of valid) memory[normalize(i.name)] = i.foodSubcat!;
-    const entries = Object.entries(memory);
-    const trimmed = entries.length > MAX_ENTRIES ? Object.fromEntries(entries.slice(-MAX_ENTRIES)) : memory;
-    await AsyncStorage.setItem(FOOD_SUBCAT_KEY, JSON.stringify(trimmed));
+    const [food, nonFood] = await Promise.all([loadFoodSubcatMemory(), loadNonFoodMemory()]);
+    for (const i of valid) {
+      const keys = [...new Set([normalize(i.name), i.parsedName ? normalize(i.parsedName) : ''].filter(Boolean))];
+      for (const k of keys) {
+        if (i.foodSubcat) { delete food[k]; food[k] = i.foodSubcat; delete nonFood[k]; }
+        else { delete nonFood[k]; nonFood[k] = i.nonFoodCategory!; delete food[k]; }
+      }
+    }
+    await AsyncStorage.multiSet([[FOOD_SUBCAT_KEY, JSON.stringify(trimMem(food))], [NONFOOD_KEY, JSON.stringify(trimMem(nonFood))]]);
   } catch {}
 }
 
@@ -172,7 +206,14 @@ export async function saveNameAliases(products: { name: string }[], editedNames:
       const canonical = editedRaw.trim();
       const original = products[idx]?.name;
       if (!canonical) continue;
-      if (original) aliases[normalizeProductName(original)] = canonical;
+      if (original) {
+        // Łańcuch (2026-12-03): "jezykicherry" → "Jeżyki" było, teraz "Jeżyki" → "Jeżyki Cherry" —
+        // wszystkie aliasy wskazujące na starą nazwę idą na nową, inaczej surowa nazwa z
+        // następnego paragonu wracałaby do starej poprawki.
+        const oldKey = normalizeProductName(aliases[normalizeProductName(original)] ?? original);
+        for (const k of Object.keys(aliases)) if (normalizeProductName(aliases[k]) === oldKey) aliases[k] = canonical;
+        aliases[normalizeProductName(original)] = canonical;
+      }
       aliases[normalizeProductName(canonical)] = canonical;
     }
     const all = Object.entries(aliases);

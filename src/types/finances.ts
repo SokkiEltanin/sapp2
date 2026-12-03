@@ -43,6 +43,9 @@ export interface ReceiptItem {
   kind?: 'deposit';
   promotion?: string; // etykieta promocji wykryta przez parser ("1+1", "-20%"…)
   suspect?: boolean;  // parser podejrzewa że to nie produkt (nagłówek/suma) — UI auto-odznacza
+  // Nazwa, z którą pozycja przyszła (z paragonu / przy otwarciu edycji) — gdy user ją zmieni,
+  // zapis uczy alias surowa → poprawiona (2026-12-03). Zapisywana tylko, gdy różni się od `name`.
+  parsedName?: string;
 }
 
 export interface Expense {
