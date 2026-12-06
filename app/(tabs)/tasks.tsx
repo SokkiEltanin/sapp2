@@ -3,7 +3,7 @@ import { offerUndo } from '@/services/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, TouchableOpacity, type TextInput } from 'react-native';
-import { Plus, Search, CheckCheck, Flame, History } from 'lucide-react-native';
+import { Plus, Search, CheckCheck, Flame, History, SlidersHorizontal, X } from 'lucide-react-native';
 import TaskHistorySheet from '@/components/tasks/TaskHistorySheet';
 import TaskSearchSheet from '@/components/tasks/TaskSearchSheet';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -11,7 +11,8 @@ import { colors } from '@/theme/colors';
 import { Screen, Row, Tile, FitList } from '@/ui/layout';
 import { C, T, R } from '@/ui/theme';
 import { haptic } from '@/utils/haptics';
-import Segmented from '@/components/design/Segmented';
+import TaskFilterSheet from '@/components/tasks/TaskFilterSheet';
+import { filterTasks, taskFilterCount, EMPTY_TASK_FILTER, type TaskFilter } from '@/utils/taskFilter';
 import { useCalendarStore } from '@/store/calendarStore';
 import { todayISO } from '@/utils/date';
 import { eventCoversDay, type Task } from '@/types/calendar';
@@ -73,7 +74,8 @@ export default function TasksScreen() {
     router.setParams({ task: undefined } as any);
   }, [taskParam]);
   const [detailDate, setDetailDate] = useState<string | null>(null);
-  const [segment, setSegment] = useState<'wszystkie' | 'teraz' | 'bezterminowe'>('wszystkie');
+  const [taskFilter, setTaskFilter] = useState<TaskFilter>(EMPTY_TASK_FILTER);
+  const [filterOpen, setFilterOpen] = useState(false);
   const titleRef = useRef<TextInput>(null);
   // Cofnięcie "ukończ" (2026-11-11) — stuknięcie w kółko od razu chowało
   // zadanie z listy BEZ żadnej drogi powrotu (ukończone nie są nigdzie
@@ -129,35 +131,11 @@ export default function TasksScreen() {
     [allEvents, detailDate],
   );
 
-  // Zakładki: Wszystkie/Teraz/Bezterminowe (2026-11-02, user: "zróbmy WSZYSTKIE,
-  // TERAZ, BEZTERMINOWE zakładki bo inaczej bez sensu" — "Terminowe" jako osobna
-  // zakładka odpadło, bo "Wszystkie" już je pokazuje). "Wszystkie" = każde pending
-  // zadanie, posortowane: najbliższy termin pierwszy, potem bezterminowe (najnowsze
-  // najpierw). "Teraz" = termin dziś lub wcześniej (zaległe + dzisiejsze).
-  // "Bezterminowe" = bez terminu w ogóle.
-  const buckets = useMemo(() => {
-    const pending = tasks.filter((t) => t.status === 'pending');
-    const teraz: Task[] = [];
-    const bezterminowe: Task[] = [];
-    for (const t of pending) {
-      const deadline = t.deadline?.slice(0, 10);
-      if (deadline && deadline <= today) teraz.push(t);
-      else if (!deadline) bezterminowe.push(t);
-    }
-    teraz.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    bezterminowe.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const wszystkie = [...pending].sort((a, b) => {
-      const da = a.deadline?.slice(0, 10);
-      const db = b.deadline?.slice(0, 10);
-      if (da && db) return da.localeCompare(db);
-      if (da && !db) return -1;
-      if (!da && db) return 1;
-      return b.createdAt.localeCompare(a.createdAt);
-    });
-    return { wszystkie, teraz, bezterminowe };
-  }, [tasks, today]);
-
-  const activeList = buckets[segment];
+  // Filtry zamiast zakładek Wszystkie/Teraz/Bez terminu (2026-12-06, user: "wywalamy, zamiast tego przycisk
+  // filtry jak w finansach — po tagu, dacie itd."): lista = zadania do zrobienia po `taskFilter`
+  // (najbliższy termin pierwszy, potem bez terminu, najnowsze najpierw). "Teraz" = filtr terminu.
+  const activeList = useMemo(() => filterTasks(tasks, { ...taskFilter, q: '', status: 'pending' }, today), [tasks, taskFilter, today]);
+  const nFilters = taskFilterCount(taskFilter);
 
   const handleSaveTask = (input: TaskSaveInput) => {
     const now = new Date().toISOString();
@@ -255,15 +233,17 @@ export default function TasksScreen() {
             </View>
           )}
           <View style={s.bottomRow}>
-            <Segmented
-              options={[
-                { key: 'wszystkie', label: 'Wszystkie', count: buckets.wszystkie.length },
-                { key: 'teraz', label: 'Teraz', count: buckets.teraz.length },
-                { key: 'bezterminowe', label: 'Bez terminu', count: buckets.bezterminowe.length },
-              ]}
-              activeKey={segment}
-              onChange={(k) => setSegment(k as typeof segment)}
-            />
+            <TouchableOpacity style={[s.filterBtn, nFilters > 0 && s.filterBtnOn]} onPress={() => { haptic.tap(); setFilterOpen(true); }} activeOpacity={0.8} accessibilityLabel="Filtry zadań">
+              <SlidersHorizontal size={16} color={nFilters > 0 ? C.bg : C.txt} />
+              <Text style={[s.filterTxt, nFilters > 0 && { color: C.bg }]} numberOfLines={1}>
+                {nFilters > 0 ? `Filtry · ${nFilters}` : 'Filtry'}<Text style={{ fontFamily: 'Inter_600SemiBold', opacity: 0.6 }}>{`  ${activeList.length}`}</Text>
+              </Text>
+              {nFilters > 0 && (
+                <TouchableOpacity style={s.filterClear} hitSlop={6} onPress={() => { haptic.tap(); setTaskFilter(EMPTY_TASK_FILTER); }} accessibilityLabel="Wyczyść filtry">
+                  <X size={16} color={C.bg} />
+                </TouchableOpacity>
+              )}
+            </TouchableOpacity>
             <TouchableOpacity style={s.searchBtn} onPress={() => { haptic.tap(); setSearchOpen(true); }} activeOpacity={0.8} accessibilityLabel="Szukaj zadań">
               <Search size={16} color={C.txt} />
             </TouchableOpacity>
@@ -276,6 +256,10 @@ export default function TasksScreen() {
           </View>
         </Tile>
       </Row>
+
+      <LazyMount visible={filterOpen}>
+        <TaskFilterSheet visible={filterOpen} onClose={() => setFilterOpen(false)} value={taskFilter} onChange={setTaskFilter} knownTags={knownTags} />
+      </LazyMount>
 
       <LazyMount visible={searchOpen}>
         <TaskSearchSheet visible={searchOpen} onClose={() => setSearchOpen(false)} knownTags={knownTags}
@@ -366,6 +350,13 @@ const makeS = themedStyles((c) => StyleSheet.create({
   statTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: C.mut, marginRight: 4 },
   listTile: { gap: spacing[2] },
   bottomRow: { flexDirection: 'row', gap: spacing[2], alignItems: 'center' },
+  filterBtn: {
+    flex: 1, height: 48, borderRadius: R.btn, backgroundColor: C.in2, flexDirection: 'row', alignItems: 'center',
+    gap: spacing[2], paddingLeft: spacing[4], paddingRight: spacing[2],
+  },
+  filterBtnOn: { backgroundColor: C.hi },
+  filterTxt: { flex: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: C.txt },
+  filterClear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   undoBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[3],
     backgroundColor: c.bg.elevated, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],

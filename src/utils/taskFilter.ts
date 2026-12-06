@@ -5,9 +5,10 @@ import { normText } from './categoryRules';
 // Transakcje). Też jedyne miejsce, gdzie widać UKOŃCZONE zadania (wcześniej znikały
 // bez śladu po odhaczeniu). Czysta logika — testy __tests__/taskFilter.test.ts.
 export type TaskStatusFilter = 'pending' | 'done' | 'all';
-export type TaskDueFilter = 'any' | 'overdue' | 'today' | 'week' | 'none';
+export type TaskDueFilter = 'any' | 'now' | 'overdue' | 'today' | 'week' | 'none';
 
-export interface TaskFilter { q: string; status: TaskStatusFilter; due: TaskDueFilter; tag: string | null }
+// `from`/`to` = zakres dat terminu (YYYY-MM-DD), `color` = własny kolor zadania (krawędź albo tekst) — 2026-12-06.
+export interface TaskFilter { q: string; status: TaskStatusFilter; due: TaskDueFilter; tag: string | null; from?: string; to?: string; color?: string | null }
 export const EMPTY_TASK_FILTER: TaskFilter = { q: '', status: 'pending', due: 'any', tag: null };
 
 const addDays = (iso: string, n: number) => {
@@ -21,6 +22,7 @@ export function matchesDue(t: Task, due: TaskDueFilter, today: string): boolean 
   switch (due) {
     case 'any': return true;
     case 'none': return !d;
+    case 'now': return !!d && d <= today;
     case 'overdue': return !!d && d < today;
     case 'today': return d === today;
     case 'week': return !!d && d >= today && d <= addDays(today, 6);
@@ -34,6 +36,11 @@ export function filterTasks(tasks: Task[], f: TaskFilter, today: string): Task[]
     if (f.status !== 'all' && (f.status === 'done' ? t.status !== 'done' : t.status === 'done')) return false;
     if (f.tag && !t.tags.includes(f.tag)) return false;
     if (!matchesDue(t, f.due, today)) return false;
+    if (f.from || f.to) {
+      const d = t.deadline?.slice(0, 10);
+      if (!d || (f.from && d < f.from) || (f.to && d > f.to)) return false;
+    }
+    if (f.color && t.edgeColor?.toUpperCase() !== f.color.toUpperCase() && t.textColor?.toUpperCase() !== f.color.toUpperCase()) return false;
     if (q && !normText(`${t.title} ${t.description ?? ''} ${t.tags.join(' ')}`).includes(q)) return false;
     return true;
   });
@@ -50,5 +57,5 @@ export function filterTasks(tasks: Task[], f: TaskFilter, today: string): Task[]
 }
 
 export function taskFilterCount(f: TaskFilter): number {
-  return (f.q.trim() ? 1 : 0) + (f.status !== 'pending' ? 1 : 0) + (f.due !== 'any' ? 1 : 0) + (f.tag ? 1 : 0);
+  return (f.q.trim() ? 1 : 0) + (f.status !== 'pending' ? 1 : 0) + (f.due !== 'any' ? 1 : 0) + (f.tag ? 1 : 0) + (f.from || f.to ? 1 : 0) + (f.color ? 1 : 0);
 }

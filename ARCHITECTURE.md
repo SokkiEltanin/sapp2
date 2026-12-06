@@ -773,10 +773,12 @@ otwiera go teraz przycisk "+" przy `Segmented`, nie floating FAB.
   dashboardzie) — DOKŁADNIE ten sam wzorzec co `AddExpenseModal`'s
   `openDatePicker`, zero własnego UI kalendarza/scrolla (na Samsungu z One UI
   to WŁAŚNIE jest "styl Samsunga" — systemowy dialog).
-- **Lista zadań** — kategoryzacja TERAZ/TERMINOWE/BEZTERMINOWE napędzana jednym
-  polem `deadline` (logika sekcji wzięta z `sapp`, zadanie #42 tam, ale UI/UX
-  zupełnie nowy, jak ustalone 2026-10-26). `deadline <= dziś` → Teraz, w przyszłości
-  → Terminowe, brak → Bezterminowe.
+- **Lista zadań** (od 2026-12-06 bez zakładek Wszystkie/Teraz/Bez terminu) — jedna lista do zrobienia
+  przez `utils/taskFilter.ts` `filterTasks` (najbliższy termin pierwszy, potem bez terminu). Na dole przycisk
+  „Filtry” (liczba aktywnych + × czyści) → `components/tasks/TaskFilterSheet.tsx`: termin (Każdy / Teraz =
+  zaległe+dziś / Zaległe / Dziś / 7 dni / Bez terminu), tag, kolor (użyte `edgeColor`/`textColor`), zakres dat
+  terminu (`RangeCalendar`, jak w Transakcjach). Filtr żyje w stanie ekranu (nie zapisuje się). Szukanie z
+  ukończonymi dalej w `TaskSearchSheet` (lupa).
 - **Offline-first, ŚWIADOMIE bez auto-sync do Firestore** przy CRUD z tego
   ekranu — leci tylko przez `useCalendarStore` (AsyncStorage). Pełny
   dwukierunkowy Firestore sync to osobny krok (patrz NEXT_STEPS.md), już

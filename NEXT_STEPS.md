@@ -4602,3 +4602,9 @@ odczyty licznika/tankowania w roku; kroki/sen tylko z dni, które trafiły do dz
 
 Kolor tekstu i krawędzi kafelka (+ gradient) — zbudowane, patrz ARCHITECTURE §Zadania. Nie przeniesione na
 widget i zegarek (tam kolor = pilność terminu) — do decyzji, czy własny kolor ma tam wygrywać.
+
+## Filtry zadań zamiast zakładek (2026-12-06)
+
+Zbudowane (ARCHITECTURE §Lista zadań). Otwarte: czy filtr ma się pamiętać po wyjściu z ekranu (teraz
+resetuje się przy restarcie appki); TaskSearchSheet i TaskFilterSheet mają podobne chipy — kandydat do
+połączenia w jedno okno, jeśli user uzna lupę za zbędną.
