@@ -11,7 +11,8 @@ każdej decyzji o strukturze.
 
 **[`NEXT_STEPS.md`](./NEXT_STEPS.md) = aktualna lista "co dalej"** — zdecydowane,
 jeszcze niezbudowane rzeczy, pomysły do rozważenia, otwarte pytania. Aktualizuj po
-skończeniu/odkryciu czegoś nowego.
+skończeniu/odkryciu czegoś nowego. **Bez checklist „do sprawdzenia na telefonie”** — user testuje na
+bieżąco i sam zgłasza, co nie działa (2026-12-06).
 
 ## Zasady, których nie łamać
 

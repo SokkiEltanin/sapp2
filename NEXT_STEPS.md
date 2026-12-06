@@ -3,8 +3,11 @@
 Co dalej / otwarte wątki między sesjami. Jedyne miejsce w repo śledzące to na bieżąco —
 aktualizuj po skończeniu/odkryciu czegoś nowego (patrz `CLAUDE.md`).
 
-## Zdecydowane, jeszcze niezbudowane
+**2026-12-06:** listy „do sprawdzenia na telefonie” usunięte (user: „to, co zrobiliśmy, sprawdzam na
+bieżąco, bez sensu zapisywać — jak coś nie działa, piszę”). Tu tylko prawdziwe zadania, decyzje,
+znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist weryfikacji.
 
+## Zdecydowane, jeszcze niezbudowane
 
 
 - **Domyślna ręka: prawa**, z możliwością przełączenia na lewą w ustawieniach
@@ -45,136 +48,38 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 **2026-11-29 — Auto 3D na Dashboardzie, notatka na kaflu Ciekawostki, widget pogody z odczuwalną.** NOWE APK
 (widget); reszta działa też z OTA.
-- [ ] Dashboard: kafel auta (Octavia) zamiast notatki — przeciągnięcie palcem obraca auto (nie przewija i nie otwiera),
-  stuknięcie otwiera Pojazdy, raz na start appki auto robi jeden obrót. Przebieg, spalanie średnio i w tym miesiącu
-  zgodne z ekranem Pojazdy.
-- [ ] Auto: realistyczny, matowy, domyślnie grafit; lakier do wyboru w Pojazdy → Edytuj (12 kolorów, podgląd na żywo).
-  Sprawdzić na telefonie, czy barwienie (tintColor) działa jak w przeglądarce i czy przeciąganie w podglądzie nie przewija okna.
-- [ ] Pojazdy: główne auto pierwsze i otwarte na starcie; Praca: aktywny pracodawca pierwszy.
-- [ ] Lakier własny: „+” na końcu listy kolorów → suwaki odcień/nasycenie/jasność + kod #rrggbb (PaintPicker).
 - [ ] NA PÓŹNIEJ (user 2026-11-29, gdy appka będzie do sprzedaży): więcej modeli aut do wyboru (każdy model = 3 arkusze
   z `scripts/car-render/`, wybór modelu przy pojeździe). Auto w karcie głównej Pojazdów + Terminy już są (niżej);
   zostało: oś czasu tankowań i serwisów zamiast list.
 - [ ] Pojazdy → Terminy (2026-11-29): wpisać prawdziwe daty przeglądu (z dowodu), OC (od–do) i ostatniej wymiany oleju
   (przebieg). Sprawdzić na telefonie: przypomnienia OC/przeglądu 14 i 2 dni przed o godzinie z Ustawień, stuknięcie
   otwiera Pojazdy; na Dashboardzie pod nazwą auta „OC za N dni”, gdy ≤30 dni.
-- [ ] Olej (2026-11-29): własny interwał km/miesięcy, olej + filtr, „wymienione przy okazji” (filtry, świece, własne).
-  Kalendarz (cała appka): zawsze 6 rzędów (nie skacze), stuknięcie „miesiąc rok” = wybór roku i miesiąca.
-  Sprawdzić na telefonie trafianie w strzałki i wibracje. Do rozważenia: osobne terminy dla filtra kabinowego itp.
-  Okno terminu w kapsułkach; zawsze otwiera się jako „Popraw obecny” (to, co zapisane) — sprawdzić, że wpisane OC /
-  olej nie „resetuje się” przy ponownym otwarciu. User ma błędny wpis oleju 29.11.2026 → usunąć „Usuń ten wpis”.
-- [ ] Kafel auta (2026-11-29): kontrolki po lewej (olej / klucz-przegląd / OC, pomarańczowe ≤30 dni, czerwone po
-  terminie), tankowanie po prawej. Połysk lakieru (Mat / Satyna / Metalik) w Pojazdy → Edytuj — sprawdzić na telefonie.
-- [ ] Usuwanie wpisu oleju (2026-11-29): duplikaty z tego samego dnia scalane automatycznie — sprawdzić u usera, że
-  po aktualizacji zostaje 1 wpis z 29.11.2026 i jego usunięcie przywraca 29.09.2025.
 - [x] `__tests__/cloudBackup.test.ts` — mock `react-native` + test dostosowany do 2 wersji kopii (meta + meta_prev).
-- [ ] Książka serwisowa + „Praca przy aucie” (2026-11-29): sprawdzić na telefonie dodanie pracy z kosztem (jeden
-  wydatek z tagiem auta), poprawkę i usunięcie z książki, przełącznik tankowań, przypomnienie z interwałem w Wymianach.
-- [ ] Kto zapłacił (2026-11-29): akumulator → „+ osoba: Poprzedni właściciel”; sprawdzić, że nie liczy się do
-  wydatków / kosztów auta, a w książce jest „zapłacił: …”. Osobę usuwa × przy nazwie.
-- [ ] Praca (2026-12-02): Edytuj pracodawcę → „Umowa i wypłata”: rodzaj umowy, pensja netto/brutto, „jestem studentem…”
-  z datą końca studiów; sprawdzić podane netto z paskiem wypłaty. Data urodzenia w profilu potrzebna do ulgi do 26 lat.
-- [ ] Wybór godziny (2026-12-02): kolumna minut ma się zawsze pojawiać (wcześniej czasem pusta).
-- [ ] Pojazdy → Oś czasu (2026-12-02): serwis + tankowania na jednej linii, odstępy km/dni, filtr Wszystko/Serwis/Paliwo,
-  spalanie przy tankowaniu; stuknięcie wpisu serwisu = poprawka.
-- [ ] Waga i profil (2026-12-02): Ustawienia → Profil i konto → Profil: płeć, wzrost, waga teraz, waga docelowa (BMI na
-  żywo). Daily → Kroki → karta Waga → wykres 30/90/rok (przeciąganie), BMI, cel. Waga z zegarka/wagi Health Connect
-  pojawi się na wykresie po ponownym odczycie dni (data pomiaru, automatycznie przy następnej synchronizacji).
-- [ ] Sen (2026-12-02): okno snu — 7/30 nocy (przeciąganie), pory snu, fazy wybranej nocy, cel snu (kapsułka „cel”).
-  Hipnogram jest tylko dla nocy, dla których zegarek dał odcinki faz (zwykle ostatnie 7).
-- [ ] Kolory (2026-11-30): bez niebieskawych szarości w całej appce (Pojazdy, formularze, okna) — przejrzeć, czy nic
-  nie zlało się z tłem. Widget pogody: szary opis bez niebieskiego dopiero z NOWYM APK.
-- [ ] Humor (2026-11-30, drugi raz): wieczorem (po 18:00) bez wpisu stuknąć kropkę na kaflu → kafel ma pokazać
-  nastrój i kropki tygodnia (nie pusty). Przyczyna: zmiana ramki wieczoru + podmiana zawartości w animowanym kaflu.
-- [ ] Dashboard (2026-11-30): prawy górny kafel → szczegóły wydarzenia (odliczanie, do końca + pasek, notatka,
-  tego dnia, Odliczaj/Edytuj/W kalendarzu). Kafel Odliczanie → to samo okno; „Zmień odliczanie” → lista po dniach.
-- [ ] Pola liczbowe (2026-11-30): nowa pozycja paragonu → cena jest pusta (szare „0”), od razu wpisujesz cenę; ułamki
-  z przecinkiem (15,19). Dotyczy wszystkich pól `NumberInput` (ilość, cena, suma, budżety…).
-- [ ] Kopia (2026-11-29): Ustawienia → Dane → „Co jest w kopii” → „Zrób kopię teraz” → każda linia ma liczbę
-  „w kopii” (zielony znaczek). Kopia sprzed tej wersji nie ma liczb części — pierwsza nowa je doda.
-- [ ] Kroki — godziny (2026-11-30, poprawka): były równe słupki o każdej godzinie (rekord „cały dzień” dzielony po
-  czasie). Teraz godziny tylko z drobnych rekordów; jeśli dzień ma w Health Connect samą sumę — komunikat zamiast
-  wykresu. Gdyby tak było dla WSZYSTKICH dni: Ustawienia → Połączenia → test Health Connect → skopiować sekcję Steps
-  (przykładowe rekordy, źródła) — sprawdzimy, kto zapisuje kroki i z jaką dokładnością.
-- [ ] Kroki w Daily (2026-11-29): po pierwszym otwarciu appki na telefonie dociągnie 30 dni i godziny. Sprawdzić
-  przeciąganie palcem po słupkach (dni i godziny), cel (stuknij kapsułkę „cel”), czy suma kroków z dnia się zgadza
-  z Samsung Health (czytanie wszystkich stron mogło ją podnieść).
-- [ ] Wibracje (2026-11-29): przejść po appce — paliwo na kaflu auta, wstecz, pigułki formularza, kalendarz,
-  chipy; nic nie powinno wibrować podwójnie.
-- [ ] Zadania: wieczorna zachęta o 20:00 (2026-11-29) — w dzień bez odhaczonego zadania przychodzi „Seria N dni —
-  zrób jedno zadanie” z podpowiedzią; po odhaczeniu znika. Godzina / wyłączenie: Ustawienia → Powiadomienia.
-- [ ] Pojazdy → Części (2026-11-29): ustawić interwały (filtr kabinowy, powietrza, klocki); sprawdzić, że pojawiają
-  się w Wymianach tydzień przed terminem i że „Wymienione” dodaje wpis do książki.
 - [ ] Pojazdy → Edytuj → „Moje od”: ustawić prawdziwą datę zakupu i przebieg przy zakupie.
-- [ ] Pojazdy → „skąd te liczby?”: sprawdzić na telefonie; „w tym miesiącu” pokaże się po 2. odczycie w miesiącu
-  (tankowanie albo „Licznik”).
-- [ ] Zadania: tagi w podpowiedziach tylko z zadań w toku i zrobionych ≤30 dni; „usuń tagi” → × przy tagach.
-- [ ] Przegląd: wpisać stan licznika z zaświadczenia (liczy się do przebiegu i km/miesiąc).
-- [ ] Dashboard na wąskim telefonie: nazwa auta ukryta (<400 dp), odliczanie w godzinach bez minut („15 godz.”).
-- [ ] Tankowanie z kafla auta (okrągły przycisk na dole): po płatności kartą na stacji formularz pokazuje „Z banku: …
-  uzupełnij” / „Ta płatność już jest” — sprawdzić, że w Finansach jest JEDEN wydatek (z tagiem auta).
-  Przy kilku autach stuknięcie nazwy w formularzu zmienia pojazd.
-- [ ] Daily: przełącznik ciekawostka/notatka; po „Przeczytane” w oknie ciekawostki kafel pokazuje notatkę, następnego
-  dnia (nowa ciekawostka) znowu ciekawostkę. Lista w notatce odhacza się z kafla.
-- [ ] Widget pogody: duża liczba = odczuwalna, obok „termometr X° · max / min”.
 
 **2026-11-27 — Deszcz w scenie pogody zależny od realnego natężenia** (OTA). `utils/weather.ts` `precipIntensity`
 (mm/h z bieżącej i prognozy na tę godzinę, skala log) → `WeatherScene intensity`: liczba kropli 5–26, długość smugi,
 tempo, bliższe/dalsze krople, rozpryski od ~1 mm/h. Kafel Dashboardu i karta „teraz” w oknie pogody.
-- [ ] Na telefonie: mżawka = kilka kropek, deszcz = smugi, ulewa = gęsta ściana; płynnie, bez zacięć przy przewijaniu.
 
 **2026-11-25 — Pusty, szary kafel Humor po dodaniu humoru** (zgłoszenie z telefonu, w przeglądarce się nie powtarza).
 Poprawki (OTA): wpisy humoru porządkowane przy każdym zapisie, wczytaniu i syncu (`utils/moodClean.ts`: brak
 energii = 3, tekst → liczba, wpis bez nastroju odpada), kafel liczy tylko poprawne wpisy, szybka kropka zapisuje
 chwilę po puszczeniu palca.
-- [ ] Po aktualizacji: kafel Humor pokazuje nastrój i kropki tygodnia. Jeśli dalej pusty — czy wraca po wyjściu
-  z Daily i powrocie / po zamknięciu appki? (wtedy to błąd rysowania kafla z animacją wciśnięcia, nie dane).
 
 **2026-11-25 — Nazwa z powrotem: Sapp** (ARCHITECTURE „NAZWA”). NOWE APK (nazwa pod ikoną).
-- [ ] Pod ikoną „Sapp”, w Ustawieniach Androida „Sapp” (dostęp do danych o użyciu, bateria, powiadomienia banku
-  „Sapp — powiadomienia”). Dostępy nadane wcześniej zostają (ten sam pakiet).
-- [ ] Zegarek: nazwa „Sapp” pojawi się dopiero po nowym buildzie aplikacji na zegarek.
-- [ ] Jeśli na telefonie jest jeszcze stara appka `sapp` — po imporcie odinstalować (dwie ikony „Sapp”).
 
 **2026-11-25 — Godzina przy Dziś/Jutro/Za tydzień + alarm zadania, spokojniejsze Ciekawostki.** OTA (natywny ekran
 alarmu jest już w APK #360).
-- [ ] Zadania: Dziś → „O godzinie…” → wybór godziny; „Przypomnienie”: Powiadomienie / Alarm / Bez. Alarm za 2–3 min
-  przy zablokowanym telefonie: pokazuje się ekran alarmu z tytułem zadania i dźwiękiem budzika, „Wyłącz” go gasi.
 - [ ] Znane ograniczenie: ekran alarmu ma JEDEN zapisany opis (najbliższy alarm). Dwa alarmy zadań pod rząd bez
   otwierania appki między nimi → drugi może pokazać tytuł pierwszego. Gdyby przeszkadzało: natywnie opis per id
   powiadomienia (wymaga APK).
-- [ ] Edycja zadania z godziną dziś/jutro wraca na chip Dziś/Jutro z godziną; zmiana terminu kasuje stare „Za godzinę”.
-- [ ] Ciekawostki: Przeczytane i Dziedziny zwinięte, przyciski w stopce zawsze widoczne. Każda ciekawostka ma własną
-  ikonę pixel-art (79 motywów z generatora `scripts/gen-fact-art.py`: sen = księżyc z Z, pamięć = mózg, kofeina =
-  kubek…) w oknie, na kaflu Daily i małą na liście przeczytanych. Sprawdzić, czy któraś jest nieczytelna na telefonie.
 
 **2026-11-23 — Mniej kolorów + animowana pogoda** (ARCHITECTURE „MNIEJ KOLORÓW + SCENA POGODY”). OTA.
-- [ ] Kalendarz: zmiany JD (żółte) czytelne z białym tekstem; przytrzymanie tagu w zadaniach usuwa go (Cofnij działa).
-- [ ] Kafel pogody na telefonie: scena nie nachodzi na temperaturę, animacja płynna (bez zacięć przy przewijaniu
-  Dashboardu), staje po przejściu na inną zakładkę. Śnieg/deszcz/burza/noc widać od razu.
-- [ ] Finanse: czerwony/zielony pasek + biała kropka z kubłem; Daily → Miesiąc biało-czarny.
-- [ ] Finanse: kafel Wydatki = 3 kolumny; okno Wydatki z 3 dużymi polami; kalendarz-miesiąc czytelny na telefonie
-  (ile chipów mieści się w dniu, czy „15–21” wystarcza przy zmianach JD).
-- [ ] Okno pogody: scena w karcie „teraz”, ikony pixel-art w 24 h i 7 dni czytelne.
-- [ ] Saldo: stosiki monet nie przeszkadzają w czytaniu kwoty; wiatr przyspiesza z prędkością wiatru.
-- [ ] Wzorce na Dashboardzie: codziennie inny; nowy wzorzec z plakietką „nowy” (zrobione 2026-11-24).
-- [ ] Okna otwierają się sprężyście, kafle wciskają się płynnie, okna z zakładkami nie skaczą.
-- [ ] NOWE APK (2026-11-25): większa pamięć danych (512 MB). Ustawienia → Stan appki: nowe wiersze „Bank łapie
-  płatności”, „Odświeżanie w tle”, „Miejsce na dane” (ile zajmują dane, co najwięcej). Strażnik: powiadomienie tylko,
-  gdy coś stoi ≥ 2 dni.
 - [ ] USER: zachować u siebie kopię klucza podpisywania APK (sekret GitHub KEYSTORE_BASE64 + hasło
   ANDROID_KEYSTORE_PASSWORD) — sekretu nie da się odczytać z GitHuba, a bez klucza aktualizacja = odinstalowanie appki.
-- [ ] NOWE APK (2026-11-24): widget pogody na pulpicie z ikonami pixel art (te same co w appce, kolorowe) — godziny
-  i ikona główna; „Udostępnij rysunek” na telefonie (expo-sharing).
-- [ ] Rysunek: panel pędzla znika po wyborze; „Udostępnij” na telefonie (od nowego APK — expo-sharing), na komputerze
-  pobiera PNG.
 
 **2026-11-23 — Formularz wydatku uporządkowany + wzorce dni pracy** (ARCHITECTURE „FORMULARZ WYDATKU: PIGUŁKI…”,
 „WZORCE: ROZBICIE DNI PRACY”). OTA.
-- [ ] Wydatek: wklejka z „Wklej” → pozycje w 1 linii; stuknięcie pozycji = edycja, ✓ wyklucza bez rozwijania; pigułki
-  (Rozlicz, Kategoria, Ja · Karta, notatka, tagi) otwierają jeden panel; edycja starego wydatku z bankiem/paragonem.
-- [ ] Wzorce → filtr „Praca”: po kilku tygodniach zmian z godzinami w tytule (np. „10:00 - 21:00”) pojawiają się
-  porównania długa/krótka zmiana, rano/popołudnie, dzień po pracy, praca po krótkim śnie.
 - [ ] Do decyzji (zaproponowane 2026-11-23): prognoza końca miesiąca w Finansach, podsumowanie tygodnia, ten sam styl
   w Zdrowiu/Pojazdach/Subskrypcjach, Ustawienia z grupami i szukaniem, bateria per appka (szacunek, APK).
 
@@ -183,87 +88,58 @@ czytelna.** OTA. (Uporządkowanie formularza — zrobione 2026-11-23, wyżej.)
 
 **2026-11-22 — Pogoda 2.0** (ARCHITECTURE „Pogoda 2.0”). OTA. User szuka przykładów do inspiracji — po nich
 kolejna runda (np. kafel pogody na Dashboardzie w tym samym stylu).
-- [ ] Wykres 24 h przewija się płynnie palcem; krzywa i opady czytelne; „jutro” przy północy.
-- [ ] 7 dni: stuknięcie dnia pokazuje opis pod wykresem; powietrze — ocena na górze, szczegóły na dole.
-- [ ] Budżety (🎯 w kaflu „Wydatki”): przekroczony wygląda na przekroczony (pasek, plakietka, słupki miesięcy).
-- [ ] Finanse: jeden kafel „Wydatki” (Stałe/Jedzenie/Zmienne) + okno z zakładkami o stałej wysokości; ostatnie transakcje do dołu.
-- [ ] Baterie: zakres 24 h/7/30 dni, odczyt palcem; Odliczanie na Dashboardzie na całą wysokość.
 
 **2026-11-22 — Czas z telefonem: naprawa „17 h 19 min” + czytelniejszy panel** (ARCHITECTURE „CZAS Z TELEFONEM”).
 Liczenie = nowe APK (moduł v2), panel i popup kategorii = OTA.
-- [ ] Po instalacji APK: środa i reszta tygodnia przeliczone (bez 17 h), „zwykle do tej pory” realne.
-  User: 17 h to najpewniej Instalator pakietów (pauza bez wznowienia → v1 liczyło od północy); Cyfrowej
-  równowagi nie ma, więc porównanie odpada. Jeśli Instalator dalej ma duże czasy → wykluczyć go jak HOME.
-- [ ] Stuknięcie appki → popup kategorii; wykres dnia (szczyt, zwykle, pierwsze odbl.) czytelny na telefonie.
 
 **2026-11-22 — Notatki: kolor i wzór strony + ołówek i zakreślacz** (ARCHITECTURE „Strona notatki”, „Narzędzia”). OTA.
-- [ ] Wiadro w nagłówku notatki → Papier + Linie: czy linie wypadają pod wierszami na telefonie (natywnie 22 px)
-  i czy biały tekst/rysunek zrobił się czarny. Kafel Dashboardu i lista notatek pokazują to samo.
-- [ ] Ołówek i zakreślacz S-Penem: czy zakreślacz nie jest za szeroki / za blady.
 - [ ] Do decyzji: widget notatki na pulpicie w kolorze strony (wymaga APK — plugin `withNoteWidget.js`).
 
 **2026-11-22 — Odświeżanie w tle, zegarek w kartach, wzorce na Dashboardzie** (nowe APK + Wear). Do sprawdzenia:
-- [ ] Ustawienia → Aplikacja → Odświeżanie w tle: po godzinie „ostatnio …” się zmienia; komputer ma świeży czas z telefonu
-  i baterię bez otwierania appki. Bateria telefonu — czy nie widać różnicy.
-- [ ] Humor wpisany na zegarku przed 21:00 → przypomnienie znika samo.
-- [ ] Zegarek: karty zadań/wydarzeń czytelne, sierp koloru, bez tętna.
-- [ ] Dashboard: lewy górny kafel = wzorce (na razie „zbieram dane”).
 
 **2026-11-22 — Wzorce zachowań + rozrywka w telefonie** (ARCHITECTURE „WZORCE ZACHOWAŃ”). Odblokowania na godzinę
 wymagają nowego APK (moduł UsageStats `uh`), reszta OTA.
-- [ ] Po 2–3 tygodniach danych: czy wzorce mają sens (praca → słodycze, rozrywka → humor/energia/sen itd.).
 - [ ] Oznaczyć źle złapane appki (Czas z telefonem → stuknij appkę).
 - [x] Podejrzane „zwykle do tej pory” — przyczyna: sesja bez początku liczona od północy (17 h w środę) + nakładanie
   okien; naprawione w module v2 (patrz wyżej).
 
 **2026-11-22 — Bateria i czas z telefonem na komputerze: scalanie zamiast zastępowania** (ARCHITECTURE „DANE Z
 TELEFONU NA KOMPUTERZE”). Historia baterii 30 dni (było 4), komputer pokazuje ostatni odczyt z godziną. Tylko JS.
-- [ ] Komputer: kafel Baterie z wiekiem odczytu; panel z historią; po kilku dniach wykresy dalej pełne.
 
 **2026-11-22 — Zadania: bez „Ukończ zadanie” w szczegółach, edycja kroków, ładniejsze kafle** (user: przycisk
 mylił się z „Zapisz” i kończył zadanie). Szczegóły: główny przycisk „Gotowe” = zamknij (zapis i tak od razu); całe
 zadanie kończy się tylko kółkiem na liście. Kroki: stuknięcie w treść = edycja + strzałki wyżej/niżej (StepsEditor,
 też w formularzu nowego zadania). Kafel na liście: kolor tagu jako sierp po łuku lewego rogu (karta przesunięta
 o 4 px nad kolorem), postęp kroków = pierścień wokół kółka zamiast paska na dole. Tylko JS (OTA).
-- [ ] Na telefonie i komputerze: edycja/przesuwanie kroku, „Gotowe” nie kończy zadania.
 
 **2026-11-22 — Jedna dobra rzecz z dnia** (ZBUDOWANE; ARCHITECTURE „JEDNA DOBRA RZECZ Z DNIA”): kafel w Daily (wpis,
 seria, wieczorem podświetlony, w gorszy dzień „Pamiętasz?” ze starą dobrą rzeczą), pole w zapisie humoru, wpis
 w pamiętniku, karta i zależność w statystykach humoru, wyszukiwarka, sync i kopia. Tylko JS (OTA).
-- [ ] Na telefonie: wpis z kafla i z humoru, edycja starszego dnia, „Pamiętasz?” przy humorze Słabo/Fatalnie.
 
 **2026-11-21 — Zegarek: licznik zarobków, humor palcem, tętno** (ARCHITECTURE „ZEGAREK: PRACA, HUMOR, TĘTNO”).
 Wymaga nowego APK telefonu (odbiór `/sapp2/mood/`) i nowego `sapp2-wear-N.apk` (ADB).
-- [ ] W czasie zmiany z kalendarza: karta „W PRACY” z liczącą się kwotą, paskiem i „zostało”; przed zmianą
-  „Praca dziś hh:mm, zarobisz ≈”.
-- [ ] Humor na zegarku → po otwarciu appki na telefonie wpis w Daily (bez dubli); wiersz HUMOR pokazuje go od razu.
 - [x] Tętno — USUNIĘTE z zegarka (user, 2026-11-22).
 - [x] Humor z zegarka kasuje przypomnienie 21:00 (naprawione 2026-11-22, notifeeBackground + praca w tle).
 
 **2026-11-18 — Reguła „zawsze przelew własny”** (`CategoryRule.kind 'own'`, `ruleOwnFor`): w oknie przelewu
 własnego chip „Zawsze przelew własny dla „trade republic””, też w Ustawieniach → Reguły. Działa dla wydatków i
 wpływów (bank, ręcznie), oznacza od razu dotychczasowe; ręcznie ustawiony kubeł wygrywa.
-- [ ] Na telefonie: oznaczyć jeden przelew TR jako własny + reguła → kolejny z banku sam własny.
 
 **2026-11-18 — Zachęta do humoru**: kafel Daily bez dzisiejszego wpisu = „Jak minął dzień?” + 5 kolorów
 (stuknięcie = wpis, energia średnia, `services/moodReminders.ts` addQuickMood), seria dni (`utils/moodReminder.ts`
 moodStreak), wieczorem (≥18) kafel podświetlony. Przypomnienie (domyślnie 21:00, Ustawienia → Powiadomienia):
 7 dni do przodu, tylko dni bez wpisu, przyciski Słabo/OK/Dobrze zapisują w tle (notifeeBackground), stuknięcie →
 Daily z otwartym wpisem. `store/moodReminderStore.ts` (lokalnie), hooks/useMoodReminderSync.ts w _layout.
-- [ ] Na telefonie: powiadomienie o 21:00 przy braku wpisu; przycisk zapisuje bez otwierania appki; po wpisie
-  w ciągu dnia powiadomienie nie przychodzi.
 
 **2026-11-18 — Rodzaj jedzenia całego wydatku** (`Expense.foodSubcat`, nowa podkategoria „Fast food i na
 mieście”): w edycji, gdy wydatek liczy się jako Jedzenie i nie ma pozycji paragonu, zamiast kategorii
 Zmiennych jest „Rodzaj jedzenia” (Auto = podpowiedź z nazwy, `guessMealSubcat`). `foodSplitOf`/
 `foodByCategory`: reszta jedzenia → foodSubcat albo podpowiedź z nazwy (też stare wydatki) albo „inne”.
 Rename/usuwanie kategorii jedzenia obejmuje pole (categoryRegistry).
-- [ ] Na telefonie: Dobre Precle → Jedzenie → Fast food; kafel Jedzenie i budżety pokazują „Fast food”.
 
 **2026-11-18 — Godzina jako kółka** (`components/design/WheelColumn.tsx`, PickerHost): godziny 00–23 i minuty
 00–59, zapętlone, przyciąganie, ząbek wibracji (`haptic.tick`), stuknięcie w pozycję. Dotyczy wszystkich
 pickerów godziny (Zadania, wydarzenia). Łańcuch data → godzina bez zmian.
-- [ ] Na telefonie: płynność przewijania, czy szybki rzut kończy na właściwej pozycji.
 
 **2026-11-18 — Natywny ekran alarmu (wymaga APK)**: user: „przy zgaszonym ekranie wybudza, ale nie ma
 alertu, ekran blokady się podświetla i gaśnie; brak dźwięku”. Przyczyna: pełny ekran otwierał MainActivity,
@@ -271,8 +147,6 @@ a „nad blokadą” włączał JS — za późno. Teraz `AlarmActivity` (withFu
 showWhenLocked/turnScreenOn w manifeście (TYLKO ta Activity), dźwięk MediaPlayer USAGE_ALARM, wibracja z
 atrybutami alarmu, „Wyłącz” / „Otwórz appkę” (prosi o odblokowanie), bezpiecznik 2 min. Dane:
 `LockScreen.setAlarmPayload` (SharedPreferences) przed zaplanowaniem. Kanały testów v2 bez dźwięku.
-- [ ] Na telefonie: 3 testy pełnego ekranu z 1 min przy zgaszonym ekranie; dźwięk w trybie wibracji.
-- [ ] Jeśli działa — przenieść prawdziwe przypomnienia (zadania/rachunki) na ten sam ekran (opcja „jak budzik”).
 
 **2026-11-18 — S-Pen i widget rysunku (wymaga APK)**:
 - `plugins/withStylus.js`: MainActivity.dispatchTouchEvent → StylusState (BUTTON_STYLUS_PRIMARY), StylusModule.isButtonDown()
@@ -281,8 +155,6 @@ atrybutami alarmu, „Wyłącz” / „Otwórz appkę” (prosi o odblokowanie),
   z pointerType gestu). Pan `manualActivation` + `mgr.fail()` dla palca; app/note.tsx: GH ScrollView + „strona niżej”.
 - Widget notatki: kadr rysunku wg rozmiaru widgetu (getAppWidgetOptions, onAppWidgetOptionsChanged) — za niski
   widget = górna część rysunku na pełną szerokość.
-- [ ] Na telefonie: przycisk S-Pena przy dotyku (Samsung może przechwytywać go dla Air Command — wtedy wyłączyć
-  „Air actions” dla appki); palec przewija po pierwszym użyciu rysika; widget po zmianie rozmiaru.
 - Przewijanie w trybie rysunku (poprawka 2026-11-18, „tylko kropki”): natywny scroll wyłączony, gest płótna
   sam przewija stronę (scrollTo) — dwa palce zawsze, jeden palec gdy rysuje tylko S-Pen. Kreska startuje od razu.
 
@@ -292,7 +164,6 @@ Tagi w edycji wydatku: wybrane nad podpowiedziami z odstępem.
 Rekordy (CollectionSheet): kafelki w dwóch grupach (Ty / Pieniądze); stuknięcie = szczegóły (kiedy, skąd, powiązane
 transakcje → edycja AddExpenseModal), ręczny wpis z poziomu szczegółów. `Rec.ids/detail` w utils/records.ts.
 Wydatkowe rekordy i „najdroższe” w kartach miesięcy liczone BEZ stałych opłat.
-- [ ] Na telefonie: czy zależności mają sens na prawdziwych danych (progi 7 h / 8000 / mediana wydatków).
 
 **2026-11-18 — OTA nie docierało (naprawione w CI)**: APK #278 ma w środku runtime `cac0c1a6…` (gradle liczy
 fingerprint po prebuildzie), a joby decide/OTA publikowały pod `3e8af9de…` → telefon: „aktualna”. Teraz:
@@ -304,14 +175,12 @@ build APK przypina `runtimeVersion` = FP z decide; OTA publikuje pod runtime z `
 **2026-11-17 — Widget notatki pokazuje rysunek** (wymaga APK): `utils/widgetNote.ts` `buildNoteWidgetDrawing`
 (kreski przycięte do treści, max 6000 punktów, kolory → format Androida) → `plugins/withNoteWidget.js`
 maluje bitmapę do `note_drawing` (pióro = wygładzona ścieżka, pędzel = odcinki z grubością z nacisku).
-- [ ] Na telefonie: przypięty rysunek widoczny na widgecie; tekst + rysunek → tekst ≤3 linie nad obrazkiem.
 
 **2026-11-17 — Profil + nowe zakładki Ustawień**: `store/profileStore.ts` (`profile-v1`, sync w docu
 `prefs.profile`, w kopii), `utils/profile.ts` (wiek, następne urodziny, BMI), `components/profile/ProfileSheet.tsx`.
 Ustawienia: „Profil i konto” · „Powiadomienia” (progi + testy) · „Wygląd i działanie” · „Aplikacja”
 (aktualizacja, wersja, paczka JS, PWA) · zaawansowane „Diagnostyka” (dziennik błędów, commit, testy).
 Urodziny ≤14 dni → wpis w „Najbliższych eventach”; BMI/wiek w panelu wagi.
-- [ ] Na telefonie: wpisać imię/datę/wzrost, sprawdzić, czy przechodzą na komputer.
 
 **2026-11-17 — Bateria (panel), Praca na web, scroll na web**:
 - Bateria: natywny BatteryLog (withWearSync.js: `battery_log_phone.json` / `battery_log_watch.json`,
@@ -320,14 +189,12 @@ Urodziny ≤14 dni → wpis w „Najbliższych eventach”; BMI/wiek w panelu wa
 - Praca na web: gcalMirror dokłada starsze zmiany pracy (doc `gcal`), stawka jak na telefonie.
 - Web scroll: AppBottomSheet (scrollable=false) `webShrink`; `services/webWheel.ts` — kółko →
   poziomo dla pasków przewijanych tylko w poziomie.
-- [ ] Zegarek: nowy `sapp2-wear-N.apk` (temperatura w raporcie baterii).
 
 **2026-11-17 — Testy powiadomień od zera** (`app/notify-test.tsx`, `services/notifyTests.ts`; Ustawienia →
 Alerty → „Testy powiadomień”): 5 testów w kolorach, JEDNO powiadomienie na test (stare wysyłały też
 „natychmiastowe” → podwójne odpalanie). Natywnie (`withFullScreenAlert.js`): `wakeScreen` (wake lock
 ACQUIRE_CAUSES_WAKEUP, uprawnienie WAKE_LOCK), `canUseFullScreenIntent` / ustawienia FSI (Android 14+).
 Kafel baterii: same ikony, czerwień < 25%.
-- [ ] Na telefonie: zgody na górze ekranu testów zielone; „wybudzenie” z 1 min przy zgaszonym ekranie.
 
 **2026-11-17 — Transakcje pogrupowane** (`utils/txGroup.ts`): Dni/Tygodnie/Miesiące/Lata, nagłówek z sumą
 (bez przelewów własnych, przyklejony), wiersz: nazwa wyróżniona, kategorie pozycji paragonu albo
@@ -338,92 +205,61 @@ opis/kategoria/#tagi, godzina; pasek koloru kubła. Ciekawostki: usunięte 22 na
 przed wyczerpaniem — nowe id z sufiksem paczki (`x3-…`).
 
 **2026-11-17 — Kolekcja (karty miesięcy + rekordy), zegar Dashboardu, Praca na web**:
-- [ ] Telefon: popup nowej karty po wejściu w Daily (pierwszy raz pokaże październik).
 - [ ] Rekordy kroków/snu rosną od dziś (dziennik startuje z 30 dni Health Connect) — starsze wpisać ręcznie.
-- [ ] Dashboard: zakończone wydarzenia znikają z „Teraz”/„Najbliższych” w ciągu minuty.
 
 **2026-11-17 — Pojazdy: stuknięcie płatności** → `components/vehicles/VehicleExpenseSheet.tsx`:
 edycja (AddExpenseModal w vehicles.tsx), „Nie do <auto>”, „To było na…” (kategoria Zmiennych +
 odpięcie), inny pojazd; wszystko z Cofnij.
-- [ ] Sprawdzić na telefonie (edycja otwiera się po zamknięciu panelu, 280 ms).
 
 **2026-11-16 — Średnia w Tabeli z zerami + kalendarz zakresu w Transakcjach**:
 - Średnia w `utils/expenseTable.ts` = pełne miesiące od pierwszego z danymi, RAZEM z zerami
   (zapasy kupione w przód). Filtr dat: `components/design/RangeCalendar.tsx` + `utils/dateRange.ts`
   (1. stuknięcie = dzień, 2. = zakres; filtruje od razu) zamiast wpisywania DD.MM.RRRR.
-- [ ] Sprawdzić na telefonie.
 
 **2026-11-16 — Przelew własny + Prąd/Internet z tagów**:
-- [ ] Sprawdzić w Tabeli wydatków, że PGE/prąd i Play/internet są w Stałych → Prąd/Internet.
 - [ ] Stare przelewy własne z importu sapp NIE mają flagi (kategoria nie została zachowana) —
   user oznacza ręcznie (edycja → „Własny”). Jeśli rachunek z importu ma `fvOverride`
   'variable', zostaje w Zmiennych (zmienić w „Rozlicz jako”).
 
 **2026-11-16 — Ciekawostki 2.0** (70 faktów, 10 na dziedzinę ≈ 2,5 mies. przy 1/dzień):
-- [ ] Sprawdzić, że telefon i komputer pokazują tę samą; „Znam to” na jednym zmienia na drugim.
 - [ ] Dopisać kolejną paczkę faktów przed wyczerpaniem (nowe id; dziedziny, które user lubi najbardziej). Paczka 3
   (2026-11-29): +14 (`z3-…`, `m3-…`, `mat3-…`, `k3-…`, `s3-…`, `l3-…`, `t3-…`), razem 111; następna = `x4-…`.
 
 **2026-11-16 — zegarek: zadania z krokami + kalendarz, bez wydatków; historia/kosz zadań**:
-- [ ] Zainstalować nowy `sapp2-wear-N.apk` (MAINTENANCE §8) + nowy APK telefonu.
-- [ ] Zegarek: krok stuknięciem → po otwarciu appki na telefonie krok odhaczony.
-- [ ] Zadania → ikona historii → Kosz → Przywróć.
 
 **2026-11-16 — Tabela wydatków (Sheets) + FitText na komputerze**:
-- [ ] Telefon: Finanse → Wydatki → „Tabela wszystkich wydatków”; przewijanie w bok, drill.
-- [ ] Komputer: odliczanie / Praca / saldo nie ucięte.
 
 **2026-11-16 — nowe logo (białe #D6D6D6, SVG)**: `assets/logo.svg` → ikona, adaptive, splash,
 PWA, ekran ładowania/logowania (`src/ui/Logo.tsx`), ikona zegarka (vector). Ikona i splash
 wchodzą tylko z nowym APK (CLAUDE.md zasada 2); launcher może trzymać starą w cache.
-- [ ] Sprawdzić ikonę na pulpicie telefonu i zegarka.
 
 **2026-11-16 — bateria Galaxy Watch** (nowy APK + nowa appka na zegarek z wear.yml):
-- [ ] Zainstalować nową wersję appki NA ZEGARKU (raport baterii) i otworzyć ją raz.
-- [ ] Dashboard: kafel Baterie — telefon + zegarek, stuknięcie odświeża.
-- [ ] Powiadomienie poniżej progu (Ustawienia → Progi → Bateria zegarka, domyślnie 20%).
 - [x] Komputer: bateria telefonu i zegarka przez chmurę (doc `devices`) — 3 paski.
 
 **2026-11-16 — kopia robocza zadania**: zamknięcie formularza bez „Dodaj” nie gubi treści.
-- [ ] Na telefonie: wpisz → cofnij/zamknij → „+” (kropka) → szkic wraca.
 - [ ] Ten sam wzorzec dla innych formularzy (wydatek, wydarzenie), jeśli będzie potrzeba.
 
 **2026-11-16 — notatki: B/I/U wyłącza się ponownym kliknięciem; płynny rozmiar 10–48 px**
 (miejsce edycji z różnicy tekstów, nie z kursora — Android wysyła zaznaczenie przed tekstem).
-- [ ] Na telefonie: podkreślenie → pisz → U jeszcze raz → dalsze litery bez podkreślenia.
-- [ ] Suwak rozmiaru palcem.
 
 **2026-11-16 — Daily: Miesiąc do dziś** (vs te same dni 3 poprz. mies., prąd sezonowo):
-- [ ] Na telefonie z prawdziwymi danymi: czy % mają sens; czy rachunki za prąd są rozpoznane
-  (nazwa: PGE/Tauron/Energa/Enea/„prąd” — inaczej dopisać słowo w recurringBills.ts).
-- [ ] Czy plan dnia nadal mieści potrzebne wiersze po podziale.
 
 **2026-11-16 — kamienie milowe zadań + motywacja** (lista, szczegóły, widget, Daily,
 Dashboard, szukanie, zegarek):
-- [ ] Widget: druga linia „› następny krok” mieści się? tap w wiersz otwiera szczegóły?
-- [ ] Szczegóły: odhaczanie kroków, „Ukończ zadanie” podświetla się po komplecie.
-- [ ] Pomysł na dalej: powiadomienie wieczorem „seria X dni — zrób jedno zadanie”.
 
 **2026-11-16 — zadania jako kafelki**: pasek i pigułki tagów w kolorze z kalendarza
 (`utils/taskTags.ts`: [PUR] w kalendarzu niebieskie → tag PUR niebieski), termin z ikoną.
-- [ ] Na telefonie: czy kolory tagów zgadzają się z kalendarzem.
 
 **2026-11-15 — kreator kolorów ze spektrum** (notatki → kolor → Kreator):
-- [ ] Na telefonie: przeciąganie po spektrum i suwaku nasycenia (S-Pen i palec).
 
 **2026-11-15 — własny picker daty/godziny** (zamiast szarego systemowego, user: „takie
 elementy surowe miałeś zrobić”): zadania, wydatek, wymiany, wydarzenia, tankowanie, płatności.
-- [ ] Na telefonie: picker nad formularzem (sheet), łańcuch data → godzina w Zadaniach.
 
 **2026-11-15 — notatka: klawiatura zasłaniała pasek** (edge-to-edge, okno się nie
 kurczy) → padding = wysokość klawiatury (`useKeyboardHeight`) w app/note.tsx.
-- [ ] Sprawdzić na telefonie; przy długim tekście — czy kursor nie chowa się pod klawiaturą.
 - [ ] Jeśli inny pełny ekran (nie sheet) ma pole nisko i klawiatura je zasłania — ten sam wzorzec.
 
 **2026-11-15 — Dashboard: klikalne kafle + mocniejsze wibracje:**
-- [ ] „Najbliższa wymiana” → ekran Wymiany; termin z „Najbliższe eventy” → Zadania na
-  dzień terminu; „Najbliższy” bez wydarzenia → Zadania.
-- [ ] Ustawienia → Ogólne → Siła wibracji (lekka/średnia/mocna) — czy „średnia” wystarcza.
 
 **2026-11-15 — budżety na podkategorie jedzenia** (słodycze, przekąski, napoje…):
 - [ ] Finanse → Budżet → Nowy budżet → sekcja „Jedzenie”: dodać limit na Słodycze,
@@ -431,14 +267,9 @@ kurczy) → padding = wysokość klawiatury (`useKeyboardHeight`) w app/note.tsx
 
 **2026-11-15 — sen bez faz:** źródło nocy z fazami (zegarek) wygrywa teraz z dłuższą
 sesją bez faz (np. tryb snu telefonu), o ile ma ≥ 60 % jej długości (`pickSleepSource`).
-- [ ] Sprawdzić na telefonie, czy fazy pojawiają się zawsze; jeśli nadal czasem brak —
-  Ustawienia → test Health Connect → SleepSession: które źródła (origins) zapisały noc.
 
 **2026-11-14 — do sprawdzenia na telefonie / do zrobienia przez usera:**
 - [x] Sekret `EXPO_TOKEN` dodany (2026-11-17); OTA działa od APK #285 (przypięty runtime).
-- [ ] Banner "Nowy APK · Pobierz" po kolejnym natywnym buildzie; "Aktualizacja gotowa" po OTA.
-- [ ] Ustawienia → Dane → Kopia do pliku: wybór folderu, plik w Download, wczytanie.
-- [ ] Dziennik błędów: czy coś się pojawia przy normalnym użyciu (sync, widgety).
 - Dalej z planu: reguły kategoryzacji użytkownika → status zdrowia appki → ustawienia
   zaawansowane (progi) → układ Dashboardu → widget notatki → poprawki z testów.
 
@@ -4732,7 +4563,6 @@ ma 3 fazy (ARCHITECTURE, „Kafel Odliczanie”): przed = jak było, w trakcie =
 końcu = „N dni temu” (szary) + „Stuknij, by zmienić”, aż user wybierze nowe albo wyłączy (pusty kafel).
 Testy w `countdown.test.ts` (koniec, zmiana przez północ, całodniowe, wielodniowe, „ile temu”).
 Web+Playwright: po końcu „1 dzień temu”, stuknięcie → picker → nowe wydarzenie liczy w dół.
-- [ ] Na telefonie: kafel po zakończonym wydarzeniu, potem wybór nowego.
 
 ## Pojazdy: koszt 100 km bez absurdów (2026-12-03)
 
@@ -4741,8 +4571,7 @@ User: "na 100 km wychodzi mi 23 koła". Przyczyna: `costPerKm` brał okno 31 km
 (w tym duży jednorazowy). Teraz: róg auta = paliwo na 100 km (spalanie × cena litra,
 "—" do 2. tankowania z przebiegiem); "wszystkie koszty / 100 km" (kafelek + "Skąd te
 liczby") liczone na odcinku ≥ 1000 km od pierwszego zapisanego wydatku auta, z odczytami
-z wpisów serwisu. Do sprawdzenia na telefonie: po 2. tankowaniu róg pokazuje sensowne
-~zł/100 km.
+z wpisów serwisu.
 
 ## Pojazdy: spalanie od pełnego do pełnego, dolewki (2026-12-03)
 
@@ -4750,8 +4579,8 @@ User: "skąd aplikacja wie, ile mam w baku — miałem pół baku i dolałem 17,
 baku nie zna i nie zgaduje. Formularz tankowania: "Do pełna" (domyślnie) / "Dolewka". Dolewki
 doliczane do najbliższego pełnego; pierwsze pełne = punkt startu. Na liście tankowań pill
 "pełny"/"dolewka" — stuknięcie przełącza (np. dla starych wpisów). Stan baku w % świadomie
-NIE zrobiony (zgadywanie, wymagałby ciągłego wpisywania licznika). Do sprawdzenia na
-telefonie: user oznacza 17,1 l z 02.12 jako dolewkę, następne do pełna = start.
+NIE zrobiony (zgadywanie, wymagałby ciągłego wpisywania licznika). User: oznaczyć 17,1 l z 02.12
+jako dolewkę.
 
 ## Paragony: poprawki produktów się uczą (2026-12-03)
 
