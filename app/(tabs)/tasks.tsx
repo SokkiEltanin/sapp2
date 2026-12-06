@@ -23,7 +23,7 @@ import TaskDetailSheet from '@/components/tasks/TaskDetailSheet';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
 import { doneStats, cheer } from '@/utils/taskProgress';
 import type { Subtask, TaskAlarm } from '@/types/calendar';
-import AddTaskCard from '@/components/tasks/AddTaskCard';
+import AddTaskCard, { type TaskSaveInput } from '@/components/tasks/AddTaskCard';
 import { useQuickAdd, takeQuickAdd } from '@/services/quickAdd';
 import DayDetailModal from '@/components/tasks/DayDetailModal';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -159,13 +159,14 @@ export default function TasksScreen() {
 
   const activeList = buckets[segment];
 
-  const handleSaveTask = (input: { title: string; tags: string[]; deadline?: string; subtasks?: Subtask[]; alarm?: TaskAlarm }) => {
+  const handleSaveTask = (input: TaskSaveInput) => {
     const now = new Date().toISOString();
     if (editingTask) {
       // Zmieniony termin kasuje stare "Za godzinę" (reminderDate/Time miały pierwszeństwo nad nową godziną).
       const moved = (input.deadline ?? '') !== (editingTask.deadline ?? '');
       updateTask(editingTask.id, {
         title: input.title, tags: input.tags, deadline: input.deadline, subtasks: input.subtasks, alarm: input.alarm,
+        textColor: input.textColor, edgeColor: input.edgeColor, edgeGlow: input.edgeGlow,
         ...(moved ? { reminderDate: undefined, reminderTime: undefined } : {}),
         updatedAt: now,
       });
@@ -177,6 +178,7 @@ export default function TasksScreen() {
         deadline: input.deadline,
         subtasks: input.subtasks,
         alarm: input.alarm,
+        textColor: input.textColor, edgeColor: input.edgeColor, edgeGlow: input.edgeGlow,
         status: 'pending',
         priority: 'normal',
         createdAt: now,

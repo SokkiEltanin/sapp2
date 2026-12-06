@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Trash2, Check, Clock, AlertCircle, Flag } from 'lucide-react-native';
 import { tagColor } from '@/utils/taskTags';
 import { taskProgress } from '@/utils/taskProgress';
@@ -44,7 +45,8 @@ export default function TaskRow({
   const s = makeS();
   const due = task.deadline ? deadlineLabel(task.deadline) : null;
   const today = !!due && !due.overdue && due.text.startsWith('Dziś');
-  const accent = task.tags.length ? tagColor(task.tags[0], tagColors) : due?.overdue ? colors.accent.red : colors.border.default;
+  // Własny kolor krawędzi (2026-12-06) wygrywa z kolorem tagu; zaległe dalej mają czerwoną obwódkę.
+  const accent = task.edgeColor ? task.edgeColor : task.tags.length ? tagColor(task.tags[0], tagColors) : due?.overdue ? colors.accent.red : colors.border.default;
   const done = task.status === 'done';
   // Kamienie milowe (2026-11-16): "2/5", następny krok zamiast tagów; postęp = pierścień przy kółku.
   const p = taskProgress(task);
@@ -52,16 +54,19 @@ export default function TaskRow({
   // prosty pasek z lewej i pasek postępu na dole kłóciły się z zaokrąglonymi rogami. Teraz kolor
   // tagu to tło pod kartą, a karta jest przesunięta o 4 px → kolorowy sierp idzie po łuku rogu.
   // Postęp kroków = pierścień wokół kółka odhaczania (droga do ukończenia).
-  const hasAccent = task.tags.length > 0 || !!due?.overdue;
+  const hasAccent = !!task.edgeColor || task.tags.length > 0 || !!due?.overdue;
   return (
     <View style={[s.outer, done && { opacity: 0.5 }]}>
     {hasAccent && <View style={[s.edge, { backgroundColor: accent }]} pointerEvents="none" />}
     <View style={[s.card, hasAccent && s.cardShift, due?.overdue && s.cardOverdue]}>
+      {task.edgeColor && task.edgeGlow && (
+        <LinearGradient colors={[task.edgeColor + '38', task.edgeColor + '00']} start={{ x: 0, y: 0.5 }} end={{ x: 0.75, y: 0.5 }} style={s.glow} pointerEvents="none" />
+      )}
       <TouchableOpacity onPress={() => { haptic.tap(); onRequestDelete(task); }} hitSlop={8} accessibilityLabel="Usuń zadanie">
         <Trash2 size={15} color={colors.text.muted} />
       </TouchableOpacity>
       <TouchableOpacity style={s.content} onPress={() => { haptic.tap(); onEdit(task); }} activeOpacity={0.7}>
-        <Text style={[s.title, done && s.titleDone]} numberOfLines={1}>{task.title}</Text>
+        <Text style={[s.title, !!task.textColor && { color: task.textColor }, done && s.titleDone]} numberOfLines={1}>{task.title}</Text>
         {(due || task.tags.length > 0 || p.total > 0) && (
           <View style={s.meta}>
             {due && (
@@ -122,6 +127,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     borderWidth: 1, borderColor: 'transparent',
   },
   cardShift: { marginLeft: 4 },
+  glow: { ...StyleSheet.absoluteFillObject, borderRadius: radius.lg },
   cardOverdue: { borderColor: c.accent.red + '66' },
   content: { flex: 1, gap: 5, justifyContent: 'center' },
   title: { fontSize: 14.5, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },

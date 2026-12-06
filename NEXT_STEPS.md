@@ -4597,3 +4597,8 @@ Karta roku w Kolekcji (od 31.12, sama wyskakuje 31.12 albo przy pierwszym wejśc
 wagi przez ScrubNumber — zbudowane, patrz ARCHITECTURE §KOLEKCJA. Ograniczenia: km auta tylko gdy są
 odczyty licznika/tankowania w roku; kroki/sen tylko z dni, które trafiły do dziennika kolekcji (od
 2026-11-17 + 30 dni wstecz z Health Connect). Pomysł na potem: udostępnianie karty roku jako obrazka.
+
+## Kolory zadań (2026-12-06)
+
+Kolor tekstu i krawędzi kafelka (+ gradient) — zbudowane, patrz ARCHITECTURE §Zadania. Nie przeniesione na
+widget i zegarek (tam kolor = pilność terminu) — do decyzji, czy własny kolor ma tam wygrywać.

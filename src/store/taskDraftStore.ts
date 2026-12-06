@@ -16,6 +16,9 @@ export interface TaskDraft {
   customHasTime: boolean;
   quickTime?: { h: number; m: number } | null;   // godzina przy Dziś/Jutro/Za tydzień
   alarm?: TaskAlarm;
+  textColor?: string;
+  edgeColor?: string;
+  edgeGlow?: boolean;
   steps: Subtask[];
   savedAt: string;
 }

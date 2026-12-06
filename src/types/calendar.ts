@@ -76,6 +76,11 @@ export interface Task {
   // Jak przypomnieć o zadaniu z godziną (2026-11-25): 'notify' (domyślnie) = zwykłe powiadomienie,
   // 'alarm' = ekran alarmu na pełny ekran z dźwiękiem budzika, 'off' = bez przypomnienia.
   alarm?: TaskAlarm;
+  // Kolory wybrane przez usera (2026-12-06): kolor tytułu i kolor krawędzi kafelka (nadpisuje
+  // kolor tagu), `edgeGlow` = lekki gradient od krawędzi w prawo w tym samym kolorze.
+  textColor?: string;
+  edgeColor?: string;
+  edgeGlow?: boolean;
   createdAt: string;
   updatedAt: string;
 }

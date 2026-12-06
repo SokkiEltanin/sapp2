@@ -40,7 +40,7 @@ export default function TaskDetailSheet({ taskId, onClose, onClosed, onEdit, onD
   const p = taskProgress(task);
   const due = task.deadline ? deadlineLabel(task.deadline) : null;
   const today = !!due && !due.overdue && due.text.startsWith('Dziś');
-  const accent = task.tags.length ? tagColor(task.tags[0], tagColors) : colors.text.bright;
+  const accent = task.edgeColor ?? (task.tags.length ? tagColor(task.tags[0], tagColors) : colors.text.bright);
   const allDone = p.total > 0 && p.done === p.total;
   const done = task.status === 'done';
 
@@ -63,7 +63,7 @@ export default function TaskDetailSheet({ taskId, onClose, onClosed, onEdit, onD
 
   return (
     <AppBottomSheet visible={visible} onClose={onClose} onClosed={onClosed} maxHeightRatio={0.9} footer={footer}
-      header={<Text style={s.title} numberOfLines={3}>{task.title}</Text>}>
+      header={<Text style={[s.title, !!task.textColor && { color: task.textColor }]} numberOfLines={3}>{task.title}</Text>}>
       {(due || task.tags.length > 0) && (
         <View style={s.meta}>
           {due && (

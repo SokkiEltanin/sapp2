@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-nativ
 import { openPicker } from '@/services/picker';
 import { X, Check, Trash2 } from 'lucide-react-native';
 import StepsEditor from './StepsEditor';
+import ColorPicker from '@/components/notes/ColorPicker';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -75,6 +76,13 @@ function formatCustomLabel(d: Date, hasTime: boolean): string {
   return `${day} · ${time}`;
 }
 
+export interface TaskSaveInput {
+  title: string; tags: string[]; deadline?: string; subtasks?: Subtask[]; alarm?: TaskAlarm;
+  textColor?: string; edgeColor?: string; edgeGlow?: boolean;
+}
+// Kolory zadania (2026-12-06): mniejszy zestaw niż w notatkach + "Moja paleta" i kreator z ColorPicker.
+const TASK_COLORS = ['#F87171', '#FB923C', '#FBBF24', '#A3E635', '#4ADE80', '#2DD4BF', '#38BDF8', '#60A5FA', '#A78BFA', '#F472B6'];
+
 export default function AddTaskCard({
   editingTask,
   onSave,
@@ -83,7 +91,7 @@ export default function AddTaskCard({
   knownTags = [],
 }: {
   editingTask?: Task | null;
-  onSave: (input: { title: string; tags: string[]; deadline?: string; subtasks?: Subtask[]; alarm?: TaskAlarm }) => void;
+  onSave: (input: TaskSaveInput) => void;
   onClose: () => void;
   // Fokus (i klawiatura) z rodzica przez `AppBottomSheet`'s `initialFocusRef`
   // (2026-11-11) — goły `autoFocus` w RN `Modal`u na Androidzie nie otwierał
@@ -105,6 +113,11 @@ export default function AddTaskCard({
   const [alarm, setAlarm] = useState<TaskAlarm>('notify');
   // Kroki / kamienie milowe (2026-11-16) — też edytowalne w szczegółach zadania.
   const [steps, setSteps] = useState<Subtask[]>([]);
+  // Kolor tytułu / krawędzi kafelka (+ gradient od krawędzi). `colorFor` = która paleta jest otwarta.
+  const [textColor, setTextColor] = useState<string | undefined>(undefined);
+  const [edgeColor, setEdgeColor] = useState<string | undefined>(undefined);
+  const [edgeGlow, setEdgeGlow] = useState(false);
+  const [colorFor, setColorFor] = useState<'text' | 'edge' | null>(null);
 
   // Kopia robocza (2026-11-16, store/taskDraftStore.ts): klucz = id edytowanego
   // zadania albo 'new'. `ready` dopiero po wczytaniu szkicu — inaczej pierwszy zapis
@@ -124,6 +137,7 @@ export default function AddTaskCard({
     setCustomHasTime(false);
     setQuickTime(null);
     setAlarm(editingTask?.alarm ?? 'notify');
+    setTextColor(editingTask?.textColor); setEdgeColor(editingTask?.edgeColor); setEdgeGlow(!!editingTask?.edgeGlow); setColorFor(null);
     if (!dl) { setDeadlineChoice('none'); return; }
     // Dziś/jutro (z godziną albo bez) wraca na swój szybki chip, reszta = "Dokładny termin".
     const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
@@ -151,6 +165,7 @@ export default function AddTaskCard({
       setCustomHasTime(d.customHasTime);
       setQuickTime(d.quickTime ?? null);
       setAlarm(d.alarm ?? 'notify');
+      setTextColor(d.textColor); setEdgeColor(d.edgeColor); setEdgeGlow(!!d.edgeGlow);
       setRestoredAt(d.savedAt);
     } else setRestoredAt(null);
     setReady(true);
@@ -180,11 +195,12 @@ export default function AddTaskCard({
       const unchanged = title === editingTask.title && tag === (editingTask.tags[0] ?? '')
         && JSON.stringify(steps) === JSON.stringify(editingTask.subtasks ?? [])
         && (computeDeadline() ?? '') === (editingTask.deadline ?? '')
-        && alarm === (editingTask.alarm ?? 'notify');
+        && alarm === (editingTask.alarm ?? 'notify')
+        && textColor === editingTask.textColor && edgeColor === editingTask.edgeColor && edgeGlow === !!editingTask.edgeGlow;
       if (unchanged) { st.clear(draftKey); return; }
     }
-    st.save(draftKey, { title, tag, deadlineChoice, custom: customDeadline ? customDeadline.toISOString() : null, customHasTime, quickTime, alarm, steps });
-  }, [ready, title, tag, deadlineChoice, customDeadline, customHasTime, quickTime, alarm, steps]); // eslint-disable-line react-hooks/exhaustive-deps
+    st.save(draftKey, { title, tag, deadlineChoice, custom: customDeadline ? customDeadline.toISOString() : null, customHasTime, quickTime, alarm, textColor, edgeColor, edgeGlow, steps });
+  }, [ready, title, tag, deadlineChoice, customDeadline, customHasTime, quickTime, alarm, textColor, edgeColor, edgeGlow, steps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const discardDraft = () => {
     haptic.tap();
@@ -203,6 +219,7 @@ export default function AddTaskCard({
     setCustomHasTime(false);
     setQuickTime(null);
     setAlarm('notify');
+    setTextColor(undefined); setEdgeColor(undefined); setEdgeGlow(false); setColorFor(null);
     setSteps([]);
     onClose();
   };
@@ -259,7 +276,7 @@ export default function AddTaskCard({
     haptic.success();
     const deadline = computeDeadline();
     const trimmedTag = tag.trim();
-    onSave({ title: trimmedTitle, tags: trimmedTag ? [trimmedTag] : [], deadline, subtasks: steps.length ? steps : undefined, alarm: deadline && deadlineHasTime(deadline) ? alarm : undefined });
+    onSave({ title: trimmedTitle, tags: trimmedTag ? [trimmedTag] : [], deadline, subtasks: steps.length ? steps : undefined, alarm: deadline && deadlineHasTime(deadline) ? alarm : undefined, textColor, edgeColor, edgeGlow: edgeColor ? edgeGlow : undefined });
     reset();
   };
 
@@ -368,6 +385,33 @@ export default function AddTaskCard({
           </Text>
         </>
       )}
+      <Text style={s.sectionLabel}>Kolor</Text>
+      <View style={s.chips}>
+        {([['text', 'Tekst', textColor], ['edge', 'Krawędź', edgeColor]] as const).map(([k, l, col]) => (
+          <TouchableOpacity key={k} style={[s.chip, s.colorChip, colorFor === k && s.chipActive]} activeOpacity={0.7}
+            onPress={() => { haptic.select(); setColorFor(colorFor === k ? null : k); }}>
+            <View style={[s.colorDot, col ? { backgroundColor: col } : s.colorDotNone]} />
+            <Text style={[s.chipLabel, colorFor === k && s.chipLabelActive]}>{l}</Text>
+          </TouchableOpacity>
+        ))}
+        {edgeColor && (
+          <TouchableOpacity style={[s.chip, edgeGlow && s.chipActive]} activeOpacity={0.7} onPress={() => { haptic.select(); setEdgeGlow((x) => !x); }}>
+            <Text style={[s.chipLabel, edgeGlow && s.chipLabelActive]}>Gradient</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+      {colorFor && (
+        <View style={{ gap: spacing[2] }}>
+          <ColorPicker base={TASK_COLORS} size={26} value={colorFor === 'text' ? textColor : edgeColor}
+            onPick={(c) => (colorFor === 'text' ? setTextColor(c) : setEdgeColor(c))} />
+          {(colorFor === 'text' ? textColor : edgeColor) && (
+            <TouchableOpacity style={[s.chip, { alignSelf: 'flex-start' }]} activeOpacity={0.7}
+              onPress={() => { haptic.tap(); if (colorFor === 'text') setTextColor(undefined); else { setEdgeColor(undefined); setEdgeGlow(false); } }}>
+              <Text style={s.chipLabel}>{colorFor === 'text' ? 'Domyślny tekst' : 'Kolor z tagu'}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
       <Text style={s.sectionLabel}>Kroki do celu (opcjonalnie)</Text>
       <StepsEditor steps={steps} onChange={setSteps} placeholder="Np. „Zebrać źródła” — Enter dodaje" />
       <View style={s.actions}>
@@ -408,6 +452,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sectionLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
   chip: { paddingHorizontal: spacing[2], paddingVertical: 5, borderRadius: radius.sm, backgroundColor: c.bg.elevated },
   chipActive: { backgroundColor: c.text.bright },
+  colorChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  colorDot: { width: 10, height: 10, borderRadius: 5 },
+  colorDotNone: { borderWidth: 1, borderColor: c.text.muted },
   chipLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelActive: { color: c.bg.primary },
   hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
