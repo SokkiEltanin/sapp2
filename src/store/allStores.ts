@@ -24,6 +24,7 @@ import { useMoodStore } from './moodStore';
 import { useNoteViewStore } from './noteViewStore';
 import { useNotesStore } from './notesStore';
 import { usePenStore } from './penStore';
+import { useProductMemoryStore } from './productMemoryStore';
 import { usePeopleStore } from './peopleStore';
 import { useProfileStore } from './profileStore';
 import { useReplacementsStore } from './replacementsStore';
@@ -70,6 +71,7 @@ export const ALL_PERSISTED_STORES = [
   useNoteViewStore,
   useNotesStore,
   usePenStore,
+  useProductMemoryStore,
   usePeopleStore,
   useProfileStore,
   useReplacementsStore,

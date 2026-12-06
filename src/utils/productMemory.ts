@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useProductMemoryStore, productMemoryReady, type ProductMemField, type MemMap } from '@/store/productMemoryStore';
 
 // Port z sapp (src/utils/productMemory.ts) — fuzzy-matching/grupowanie/aliasy/pamięć
 // wag i cen PORTOWANE 1:1 (kategorio-niezależne, nic tu nie wymagało adaptacji).
@@ -12,11 +12,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // wydatku, nie pojedynczego produktu (patrz Expense.tags), więc sugerowanie tagów
 // per-nazwa-produktu nie ma tu zastosowania; pamięć kcal (sapp's "Co zjadłem" — sapp2
 // świadomie nie ma tej funkcji, patrz food.ts).
-const FOOD_SUBCAT_KEY = 'product_foodsubcat_memory';
-const NAME_KEY = 'product_name_aliases';
-const WEIGHT_KEY = 'product_weight_memory';
-const PRICE_KEY = 'product_price_memory';
-const NONFOOD_KEY = 'product_nonfood_memory';
+// Od 2026-12-06 wszystko w store/productMemoryStore.ts (sync telefon ↔ komputer); te stałe = pola store'a.
+const FOOD_SUBCAT_KEY: ProductMemField = 'foodSubcat';
+const NAME_KEY: ProductMemField = 'aliases';
+const WEIGHT_KEY: ProductMemField = 'weight';
+const PRICE_KEY: ProductMemField = 'price';
+const NONFOOD_KEY: ProductMemField = 'nonFood';
+async function getMap<T = MemMap>(f: ProductMemField): Promise<T> {
+  await productMemoryReady();
+  return { ...useProductMemoryStore.getState()[f] } as T;
+}
+function setMaps(p: Partial<Record<ProductMemField, MemMap>>): void {
+  useProductMemoryStore.getState().patch(p);
+}
 const MAX_ENTRIES = 500;
 
 function normalize(name: string): string {
@@ -128,7 +136,7 @@ export function suggestSimilarName(name: string, knownNames: string[], lo = 0.45
 type FoodSubcatMemory = Record<string, string>; // znormalizowana nazwa → tag z FOOD_SUBCATS
 
 export async function loadFoodSubcatMemory(): Promise<FoodSubcatMemory> {
-  try { const raw = await AsyncStorage.getItem(FOOD_SUBCAT_KEY); return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+  try { return await getMap(FOOD_SUBCAT_KEY); } catch { return {}; }
 }
 
 export function applyFoodSubcatMemory(names: string[], memory: FoodSubcatMemory): Record<number, string> {
@@ -151,7 +159,7 @@ export function applyFoodSubcatMemory(names: string[], memory: FoodSubcatMemory)
 type NonFoodMemory = Record<string, string>; // znormalizowana nazwa → tag z NON_FOOD_SUBCATS
 
 export async function loadNonFoodMemory(): Promise<NonFoodMemory> {
-  try { const raw = await AsyncStorage.getItem(NONFOOD_KEY); return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+  try { return await getMap(NONFOOD_KEY); } catch { return {}; }
 }
 
 export type ItemCategory = { foodSubcat?: string; nonFoodCategory?: string };
@@ -182,7 +190,7 @@ export async function saveItemCategoryMemory(items: { name: string; parsedName?:
         else { delete nonFood[k]; nonFood[k] = i.nonFoodCategory!; delete food[k]; }
       }
     }
-    await AsyncStorage.multiSet([[FOOD_SUBCAT_KEY, JSON.stringify(trimMem(food))], [NONFOOD_KEY, JSON.stringify(trimMem(nonFood))]]);
+    setMaps({ [FOOD_SUBCAT_KEY]: trimMem(food), [NONFOOD_KEY]: trimMem(nonFood) });
   } catch {}
 }
 
@@ -193,7 +201,7 @@ export async function saveItemCategoryMemory(items: { name: string; parsedName?:
 type NameAliases = Record<string, string>;
 
 export async function loadNameAliases(): Promise<NameAliases> {
-  try { const raw = await AsyncStorage.getItem(NAME_KEY); return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+  try { return await getMap(NAME_KEY); } catch { return {}; }
 }
 
 export async function saveNameAliases(products: { name: string }[], editedNames: Record<number, string>): Promise<void> {
@@ -218,7 +226,7 @@ export async function saveNameAliases(products: { name: string }[], editedNames:
     }
     const all = Object.entries(aliases);
     const trimmed = all.length > MAX_ENTRIES ? Object.fromEntries(all.slice(-MAX_ENTRIES)) : aliases;
-    await AsyncStorage.setItem(NAME_KEY, JSON.stringify(trimmed));
+    setMaps({ [NAME_KEY]: trimmed });
   } catch {}
 }
 
@@ -226,7 +234,7 @@ export async function removeNameAliases(names: string[]): Promise<void> {
   try {
     const aliases = await loadNameAliases();
     for (const n of names) delete aliases[normalizeProductName(n)];
-    await AsyncStorage.setItem(NAME_KEY, JSON.stringify(aliases));
+    setMaps({ [NAME_KEY]: aliases });
   } catch {}
 }
 
@@ -327,7 +335,7 @@ export function canonicalProductName(raw: string, aliases: NameAliases): string 
 export type WeightMemory = Record<string, number>;
 
 export async function loadWeightMemory(): Promise<WeightMemory> {
-  try { const raw = await AsyncStorage.getItem(WEIGHT_KEY); return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+  try { return await getMap(WEIGHT_KEY); } catch { return {}; }
 }
 
 export async function saveWeightMemory(items: { name: string; kg: number }[]): Promise<void> {
@@ -338,7 +346,7 @@ export async function saveWeightMemory(items: { name: string; kg: number }[]): P
     for (const i of valid) mem[normalize(i.name)] = i.kg;
     const entries = Object.entries(mem);
     const trimmed = entries.length > MAX_ENTRIES ? Object.fromEntries(entries.slice(-MAX_ENTRIES)) : mem;
-    await AsyncStorage.setItem(WEIGHT_KEY, JSON.stringify(trimmed));
+    setMaps({ [WEIGHT_KEY]: trimmed });
   } catch {}
 }
 
@@ -377,7 +385,7 @@ export interface PriceStat { n: number; mean: number; min: number; max: number; 
 export type PriceMemory = Record<string, PriceStat>;
 
 export async function loadPriceMemory(): Promise<PriceMemory> {
-  try { const raw = await AsyncStorage.getItem(PRICE_KEY); return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+  try { return await getMap(PRICE_KEY); } catch { return {}; }
 }
 
 export async function savePriceMemory(items: { name: string; unitPrice: number }[]): Promise<void> {
@@ -396,7 +404,7 @@ export async function savePriceMemory(items: { name: string; unitPrice: number }
       }
     }
     const entries = Object.entries(mem);
-    await AsyncStorage.setItem(PRICE_KEY, JSON.stringify(entries.length > MAX_ENTRIES ? Object.fromEntries(entries.slice(-MAX_ENTRIES)) : mem));
+    setMaps({ [PRICE_KEY]: entries.length > MAX_ENTRIES ? Object.fromEntries(entries.slice(-MAX_ENTRIES)) : mem });
   } catch {}
 }
 

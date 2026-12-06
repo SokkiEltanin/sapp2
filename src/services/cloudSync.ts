@@ -22,6 +22,7 @@ import { useAppCategoryStore } from '@/store/appCategoryStore';
 import { useFactsStore } from '@/store/factsStore';
 import { useCollectionStore } from '@/store/collectionStore';
 import { useProfileStore, cleanProfile } from '@/store/profileStore';
+import { useProductMemoryStore } from '@/store/productMemoryStore';
 import { todayISO } from '@/utils/date';
 import { useBalanceStore } from '@/store/balanceStore';
 import { useBudgetsStore } from '@/store/budgetsStore';
@@ -158,6 +159,19 @@ const docBindings: DocBinding[] = [
       && !(v.notePalette ?? []).length && !v.profile?.name && !v.profile?.birthDate
       && !Object.keys(v.appCats?.cats ?? {}).length && !Object.keys(v.appCats?.fun ?? {}).length && !(v.people ?? []).length,
     stamp: () => 0,
+  },
+  {
+    // Pamięć produktów (2026-12-06, user: poprawki paragonów na komputerze nie docierały do telefonu):
+    // aliasy nazw, kategorie jedzenia/nie-jedzenia, ceny, wagi. Piszą oba urządzenia; `merge` sumuje
+    // mapy (konflikt klucza → wygrywa chmura, czyli nowszy zapis z drugiego urządzenia).
+    name: 'productMemory',
+    stores: [S(useProductMemoryStore)],
+    get: () => { const m = useProductMemoryStore.getState(); return { aliases: m.aliases, foodSubcat: m.foodSubcat, nonFood: m.nonFood, price: m.price, weight: m.weight }; },
+    set: (v) => useProductMemoryStore.getState().merge(v),
+    isEmpty: (v) => !Object.keys(v.aliases ?? {}).length && !Object.keys(v.foodSubcat ?? {}).length && !Object.keys(v.nonFood ?? {}).length
+      && !Object.keys(v.price ?? {}).length && !Object.keys(v.weight ?? {}).length,
+    stamp: () => useProductMemoryStore.getState().t,
+    mergeFirst: true,
   },
   {
     // Kalendarz Google (2026-11-14): telefon pobiera natywnym logowaniem i wysyła

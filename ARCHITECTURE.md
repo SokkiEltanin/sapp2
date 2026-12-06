@@ -1722,6 +1722,10 @@ Daily: „N% celu”, zielone słupki = cel. `healthConnectService.read` czyta k
 **Synchronizacja między urządzeniami** (2026-11-13, user: telefon + komputer;
 "synchronizacja danych, wydatków i w ogóle, żeby był podgląd"): local-first —
 ekrany czytają tylko lokalne store'y. `services/cloudSync.ts`:
+- **Pamięć produktów (2026-12-06)** — `store/productMemoryStore.ts` (`product-memory-v1`: aliasy nazw,
+  kategorie jedzenia i nie-jedzenia, ceny, wagi; dawniej 5 luźnych kluczy `product_*`, wlewanych i
+  kasowanych przy wczytaniu) + doc `productMemory` (oba piszą, `mergeFirst`, `merge` = suma map, konflikt →
+  chmura). `utils/productMemory.ts` load*/save* bez zmian API, czekają na `productMemoryReady()`.
 - **Kolekcje** (`users/{uid}/sync_<nazwa>`, dokument = element): tasks, events,
   mood, expenses, subscriptions, replacements, vehicles (cały pojazd z serwisem i
   tankowaniami), employers. Nowa kolekcja = `listBinding(...)` w `bindings` +

@@ -3,10 +3,15 @@ import {
   saveNameAliases, loadNameAliases, canonicalProductName,
   saveItemCategoryMemory, loadFoodSubcatMemory, loadNonFoodMemory, recallItemCategory,
 } from '@/utils/productMemory';
+import { useProductMemoryStore, productMemoryReady } from '@/store/productMemoryStore';
 
 // 2026-12-03, user: "jak poprawiam paragony, to później i tak nie łapie tego, jak poprawiłem".
 describe('nauka z poprawionych paragonów', () => {
-  beforeEach(async () => { await AsyncStorage.clear(); });
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    await productMemoryReady();
+    useProductMemoryStore.setState({ aliases: {}, foodSubcat: {}, nonFood: {}, price: {}, weight: {}, t: 0 });
+  });
 
   test('poprawiona nazwa wraca przy następnym paragonie (alias surowa → poprawiona)', async () => {
     await saveNameAliases([{ name: 'SER GOUD PLASTR' }], { 0: 'Ser gouda plastry' });
@@ -41,5 +46,22 @@ describe('nauka z poprawionych paragonów', () => {
 
   test('bez dokładnego trafienia → null (parser decyduje)', async () => {
     expect(recallItemCategory('Bułka', 'BULKA', {}, {})).toBeNull();
+  });
+
+  test('chmura: suma map, konflikt → wygrywa drugie urządzenie', async () => {
+    await saveNameAliases([{ name: 'SER GOUD' }], { 0: 'Ser gouda' });
+    useProductMemoryStore.getState().merge({ aliases: { 'ser goud': 'Ser gouda plastry', 'mleko uht': 'Mleko' } });
+    const al = await loadNameAliases();
+    expect(al['ser goud']).toBe('Ser gouda plastry');
+    expect(al['mleko uht']).toBe('Mleko');
+    expect(al['ser gouda']).toBe('Ser gouda');
+  });
+
+  test('stare luźne klucze product_* wlewają się do store’a i znikają', async () => {
+    await AsyncStorage.setItem('product_name_aliases', JSON.stringify({ 'chleb raz': 'Chleb' }));
+    await useProductMemoryStore.persist.rehydrate();
+    await productMemoryReady();
+    expect((await loadNameAliases())['chleb raz']).toBe('Chleb');
+    expect(await AsyncStorage.getItem('product_name_aliases')).toBeNull();
   });
 });

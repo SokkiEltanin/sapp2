@@ -4759,8 +4759,6 @@ User: "czasami jak poprawiam paragony, to później i tak nie łapie tego, jak p
 produktów". Trzy przyczyny, naprawione: (1) zmiana nazwy pozycji w paragonie nie zapisywała
 aliasu (uczył tylko ekran Produkty); (2) poprawiona kategoria była tylko fallbackiem — parser
 wygrywał; niejedzeniowe nie były pamiętane wcale; (3) paragon z Share Sheet parsował się, zanim
-pamięć się wczytała. Otwarte: pamięć produktów (`product_*` w AsyncStorage) NIE synchronizuje
-się telefon↔komputer — poprawki na komputerze nie trafiają do telefonu (backup ją ma). Do
-sprawdzenia na telefonie: popraw nazwę/kategorię pozycji, zapisz, udostępnij ten sam paragon
-jeszcze raz → ma przyjść poprawione.
+pamięć się wczytała. Od 2026-12-06 pamięć produktów synchronizuje się też telefon↔komputer
+(store/productMemoryStore.ts + doc `productMemory`).
 

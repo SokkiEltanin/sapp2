@@ -100,7 +100,10 @@ export const BACKUP_PARTS: BackupPart[] = [
   { id: 'appcats', label: 'Kategorie appek (rozrywka itd.)', keys: ['app-categories-v1'], count: (s) => nkeys(s?.cats) + nkeys(s?.fun) },
   { id: 'battery', label: 'Bateria (historia)', keys: ['device-battery-v1'], count: (s) => len(s?.phoneLog) + len(s?.watchLog) },
   { id: 'merchants', label: 'Pamięć sprzedawców', keys: ['merchant_memory_v1'], count: (s) => nkeys(s) },
-  { id: 'products', label: 'Pamięć produktów (nazwy, ceny, wagi)', keys: ['product_name_aliases', 'product_price_memory', 'product_weight_memory', 'product_foodsubcat_memory', 'product_nonfood_memory'], count: (s) => nkeys(s) },
+  // Od 2026-12-06 jeden store `product-memory-v1` (store/productMemoryStore.ts); stare luźne klucze
+  // `product_*` zostają, żeby stara kopia się przywróciła (store wlewa je przy wczytaniu).
+  { id: 'products', label: 'Pamięć produktów (nazwy, kategorie, ceny, wagi)', keys: ['product-memory-v1', 'product_name_aliases', 'product_price_memory', 'product_weight_memory', 'product_foodsubcat_memory', 'product_nonfood_memory'],
+    count: (s) => (s && typeof s === 'object' && 'aliases' in s ? nkeys(s.aliases) + nkeys(s.foodSubcat) + nkeys(s.nonFood) + nkeys(s.price) + nkeys(s.weight) : nkeys(s)) },
   { id: 'paycheck', label: 'Rozpoznawanie wypłat', keys: ['paycheck_sender_keys', 'paycheck_sender_employer'], count: (s) => len(s) + nkeys(s) },
   { id: 'profile', label: 'Profil i cel kroków', keys: ['profile-v1'], count: (s) => (s?.name || s?.birthDate || s?.heightCm || s?.stepsGoal ? 1 : 0) },
   { id: 'balance', label: 'Saldo (korekta)', keys: ['balance-v1'], count: (s) => (typeof s?.offset === 'number' ? 1 : 0) },
