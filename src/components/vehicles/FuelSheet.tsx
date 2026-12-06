@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import ScrubNumber from '@/components/design/ScrubNumber';
 import { openPicker } from '@/services/picker';
 import { Fuel, Check, ChevronDown, Link2 } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -27,7 +28,7 @@ const ALL_FUELS: FuelType[] = ['benzyna', 'diesel', 'lpg', 'elektryczny'];
 
 export interface FuelPrefill { expenseId?: string; amount?: number; date?: string; label?: string }
 
-const num = (s: string) => parseFloat(s.replace(',', '.'));
+const pl = (n: number, d = 0) => n.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   vehicle: Vehicle | null;
@@ -36,7 +37,6 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   onSaved?: () => void; // np. AddExpenseModal zamyka się, żeby jego stan nie nadpisał tagów/kwoty
 }) {
   const s = makeS();
-  const kmRef = useRef<TextInput>(null);
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const expenses = useExpensesStore((st) => st.expenses);
   const fuelVehicles = useMemo(() => vehicles.filter((v) => vehicleHasFuel(v.kind)), [vehicles]);
@@ -47,17 +47,18 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   // świeża wersja z store'a (prop może być sprzed zmiany), z ewentualnie przełączonym pojazdem
   const cur = (pickedId ? fuelVehicles.find((v) => v.id === pickedId) : null) ?? (vehicle ? vehicles.find((v) => v.id === vehicle.id) ?? vehicle : null);
   const pre = prefill?.expenseId ? prefill : fromBank;
-  const [km, setKm] = useState('');
-  const [liters, setLiters] = useState('');
-  const [amount, setAmount] = useState('');
+  // Liczby przesuwane palcem (2026-12-06): null = nieruszone (pokazuje ostatnią wartość przygaszoną).
+  const [km, setKm] = useState<number | null>(null);
+  const [liters, setLiters] = useState<number | null>(null);
+  const [amount, setAmount] = useState<number | null>(null); // null = auto: litry × ostatnia cena litra
   const [date, setDate] = useState(todayISO());
   const [fuelType, setFuelType] = useState<FuelType | null>(null);
   const [full, setFull] = useState(true); // do pełna (domyślnie) albo dolewka
 
   useEffect(() => {
     if (!vehicle) return;
-    setKm(''); setLiters('');
-    setAmount(prefill?.amount ? String(prefill.amount).replace('.', ',') : '');
+    setKm(null); setLiters(null);
+    setAmount(prefill?.amount ?? null);
     setDate(prefill?.date?.slice(0, 10) ?? todayISO());
     setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null); setFull(true);
   }, [vehicle, prefill]);
@@ -73,7 +74,15 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   const fuelOptions = cur?.fuelTypes?.length ? cur.fuelTypes : ALL_FUELS;
   const effFuel = fuelType ?? fuelOptions[0];
   const odometer = cur ? currentOdometer(cur) : null;
-  const kmV = num(km), lV = num(liters), aV = num(amount);
+  // Punkty startu: ostatni przebieg, litry z ostatniego tankowania tego paliwa, jego cena litra.
+  const lastSame = useMemo(() => (cur ? [...cur.fuelLog].filter((f) => f.fuelType === effFuel)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.odometerKm - a.odometerKm)[0] : undefined), [cur, effFuel]);
+  const refPrice = lastSame && lastSame.liters > 0 ? lastSame.amount / lastSame.liters : null;
+  // Kwota z banku i cena → litry startują od kwota/cena (zwykle trafia od razu).
+  const litersBase = amount != null && refPrice ? Math.round((amount / refPrice) * 100) / 100 : lastSame?.liters ?? 30;
+  const kmV = km ?? 0, lV = liters ?? 0;
+  const autoAmount = lV > 0 && refPrice ? Math.round(lV * refPrice * 100) / 100 : 0;
+  const aV = amount ?? autoAmount;
   const canSave = !!cur && kmV > 0 && lV > 0 && aV > 0;
 
   // Płatność, którą już mamy (ta sama kwota, ±1 dzień, z banku/ręczna, jeszcze niepodpięta).
@@ -124,7 +133,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   );
 
   return (
-    <AppBottomSheet visible={!!vehicle} onClose={onClose} footer={footer} initialFocusRef={kmRef}>
+    <AppBottomSheet visible={!!vehicle} onClose={onClose} footer={footer}>
       <TouchableOpacity style={s.head} disabled={fuelVehicles.length < 2} onPress={() => { haptic.tap(); setPickOpen((o) => !o); }}
         activeOpacity={0.7} accessibilityLabel="Zmień pojazd">
         <Fuel size={16} color={colors.text.secondary} />
@@ -146,7 +155,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
           onPress={() => {
             haptic.tap();
             setFromBank({ expenseId: e.id, amount: e.amount, date: e.date, label: `Uzupełniasz: ${e.storeName || e.note || 'płatność'} · ${zl(e.amount)} · ${e.date.slice(8, 10)}.${e.date.slice(5, 7)}` });
-            setAmount(String(e.amount).replace('.', ',')); setDate(e.date.slice(0, 10));
+            setAmount(e.amount); setDate(e.date.slice(0, 10));
           }}>
           <Link2 size={13} color={colors.accent.orange} />
           <Text style={s.bankTxt} numberOfLines={1}>Z banku: {e.storeName || e.note || 'płatność'} · {zl(e.amount)} · {e.date.slice(8, 10)}.{e.date.slice(5, 7)}</Text>
@@ -154,20 +163,21 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
         </TouchableOpacity>
       ))}
 
-      <View style={s.grid}>
-        <View style={s.cell}>
-          <Text style={s.label}>Przebieg</Text>
-          <TextInput ref={kmRef} value={km} onChangeText={setKm} style={s.input} keyboardType="decimal-pad" placeholder={odometer != null ? String(odometer) : 'km'} placeholderTextColor={colors.text.muted} />
-        </View>
-        <View style={s.cell}>
-          <Text style={s.label}>Litry</Text>
-          <TextInput value={liters} onChangeText={setLiters} style={s.input} keyboardType="decimal-pad" placeholder="38,5" placeholderTextColor={colors.text.muted} />
-        </View>
-        <View style={s.cell}>
-          <Text style={s.label}>Kwota zł</Text>
-          <TextInput value={amount} onChangeText={setAmount} style={s.input} keyboardType="decimal-pad" placeholder="210" placeholderTextColor={colors.text.muted} />
-        </View>
-      </View>
+      <ScrubNumber
+        label="Przebieg" unit="km" value={km} base={odometer ?? 0} onChange={setKm} step={1} pxPerStep={4} maxBoost={25}
+        sub={odometer != null && kmV > odometer ? `+${pl(kmV - odometer)} km od ostatniego` : null}
+        hint={odometer != null ? 'ostatni odczyt · przeciągnij w prawo' : 'przeciągnij albo stuknij'}
+      />
+      <ScrubNumber
+        label="Litry" unit="l" value={liters} base={litersBase} onChange={setLiters} step={0.01} decimals={2} pxPerStep={2} maxBoost={30}
+        sub={lastSame ? `ostatnio ${pl(lastSame.liters, 2)} l` : null}
+        hint={amount != null && refPrice ? `z kwoty ÷ ${pl(refPrice, 2)} zł/l · stuknij = zgadza się` : lastSame ? 'jak ostatnio · przeciągnij albo stuknij' : 'przeciągnij albo stuknij'}
+      />
+      <ScrubNumber
+        label="Kwota" unit="zł" value={amount ?? (autoAmount > 0 ? autoAmount : null)} base={lastSame?.amount ?? 0} onChange={setAmount} step={0.01} decimals={2} pxPerStep={2} maxBoost={30}
+        sub={amount == null ? (refPrice ? `auto · litry × ${pl(refPrice, 2)} zł/l` : null) : lV > 0 ? `${pl(aV / lV, 2)} zł/l` : null}
+        hint={refPrice ? 'policzę z litrów' : 'przeciągnij albo stuknij'}
+      />
       {odometer != null && kmV > 0 && kmV < odometer && (
         <Text style={s.warn}>Mniej niż ostatni odczyt ({odometer.toLocaleString('pl-PL')} km) — literówka?</Text>
       )}

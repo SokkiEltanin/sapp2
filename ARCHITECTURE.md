@@ -120,6 +120,12 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   `Modal`a zostaje na wierzchu nowego ekranu (Android). Wzorce:
   `app/settings.tsx`'s `leave()`/`runPendingNav`, Dashboard's
   `goToTasksAfterClose`.
+- **Liczba przesuwana palcem (2026-12-06)** — `components/design/ScrubNumber.tsx`: start od ostatniej
+  wartości (`base`, przygaszona do pierwszego ruchu), przeciąganie w bok (RNGH `Gesture.Pan`, wolno = krok,
+  szybko = do `maxBoost` kroków/px) z tyknięciami zegara, − / + = jeden krok, stuknięcie nieruszonej =
+  "zgadza się" (przyjmij), ruszonej = wpisz z klawiatury. Pierwsze użycie: FuelSheet (przebieg od
+  ostatniego odczytu, litry od ostatniego tankowania albo kwota z banku ÷ cena litra, kwota auto =
+  litry × ostatnia cena, dopóki nieruszona). Pasuje wszędzie, gdzie liczba jest blisko poprzedniej.
 - **Pola liczbowe (2026-11-11)** — `components/design/NumberInput.tsx`
   (`value: number | undefined`, `onChangeValue`), NIGDY `value={String(liczba)}`
   z parsowaniem co znak (gubi przecinek, nie da się skasować "0"). Nie dodawaj
