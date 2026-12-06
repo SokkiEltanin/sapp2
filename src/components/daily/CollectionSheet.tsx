@@ -11,6 +11,9 @@ import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useCalendarStore } from '@/store/calendarStore';
+import { useMoodStore } from '@/store/moodStore';
+import { useVehiclesStore } from '@/store/vehiclesStore';
+import { buildYearCard, yearCardYears, type YearCard } from '@/utils/yearCard';
 import { useCollectionStore } from '@/store/collectionStore';
 import { buildMonthCards, monthLabel, type MonthCard } from '@/utils/monthCards';
 import { computeRecords, bestRecord, recordSig, RECORD_DEFS, type RecordDef, type RecordKey, type Rec } from '@/utils/records';
@@ -28,7 +31,13 @@ export function useCollectionData() {
   const log = useCollectionStore((st) => st.healthLog);
   const cards = useMemo(() => buildMonthCards(expenses, log), [expenses, log]);
   const records = useMemo(() => computeRecords(expenses, log, tasks, cards), [expenses, log, tasks, cards]);
-  return { cards, records };
+  const moods = useMoodStore((st) => st.entries);
+  const vehicles = useVehiclesStore((st) => st.vehicles);
+  // Karty roku (utils/yearCard.ts) — od 31.12 danego roku, najnowsza pierwsza.
+  const years = useMemo(() => yearCardYears(expenses)
+    .map((y) => buildYearCard(y, { expenses, log, tasks, moods, vehicles, cards }))
+    .filter((y): y is YearCard => !!y), [expenses, log, tasks, moods, vehicles, cards]);
+  return { cards, records, years };
 }
 
 const fmtDate = (d: string) => (d.length === 7 ? monthLabel(d) : `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`);
@@ -42,15 +51,16 @@ export default function CollectionSheet({ visible, onClose, highlight }: { visib
   const s = makeS();
   const [tab, setTab] = useState<'cards' | 'records'>('cards');
   useEffect(() => { if (visible && highlight) setTab('cards'); }, [visible, highlight]);
-  const { cards, records } = useCollectionData();
+  const { cards, records, years } = useCollectionData();
+  const yearHi = highlight?.length === 4;
 
   return (
     <AppBottomSheet fixedHeight visible={visible} onClose={onClose} maxHeightRatio={0.92}
       header={
         <View style={{ paddingBottom: spacing[2] }}>
-          <Text style={s.title}>{highlight ? 'Nowa karta do kolekcji' : 'Kolekcja'}</Text>
+          <Text style={s.title}>{yearHi ? `Podsumowanie roku ${highlight}` : highlight ? 'Nowa karta do kolekcji' : 'Kolekcja'}</Text>
           <View style={s.tabs}>
-            {([['cards', `Karty miesięcy · ${cards.length}`], ['records', 'Rekordy']] as const).map(([k, l]) => (
+            {([['cards', `Karty · ${cards.length + years.length}`], ['records', 'Rekordy']] as const).map(([k, l]) => (
               <TouchableOpacity key={k} style={[s.tab, tab === k && s.tabOn]} onPress={() => { haptic.select(); setTab(k); }}>
                 <Text style={[s.tabTxt, tab === k && s.tabTxtOn]}>{l}</Text>
               </TouchableOpacity>
@@ -59,7 +69,10 @@ export default function CollectionSheet({ visible, onClose, highlight }: { visib
         </View>
       }>
       {tab === 'cards'
-        ? (cards.length ? cards.map((c) => <MonthCardView key={c.key} card={c} fresh={c.key === highlight} />)
+        ? (cards.length || years.length ? <>
+            {years.map((y) => <YearCardView key={y.year} card={y} fresh={String(y.year) === highlight} />)}
+            {cards.map((c) => <MonthCardView key={c.key} card={c} fresh={c.key === highlight} />)}
+          </>
           : <Text style={s.empty}>Pierwsza karta pojawi się po zakończeniu pierwszego miesiąca z wydatkami.</Text>)
         : <RecordsView data={records} />}
     </AppBottomSheet>
@@ -120,6 +133,65 @@ export function MonthCardView({ card: c, fresh }: { card: MonthCard; fresh?: boo
       {c.top.length > 0 && <Text style={s.foot}>najwięcej: <Text style={s.footHi}>{c.top.map((t) => t.label).join(', ')}</Text></Text>}
       {c.biggest.length > 0 && <Text style={s.foot} numberOfLines={2}>najdroższe (bez stałych): <Text style={s.footHi}>{c.biggest.map((b) => `${b.name} ${money(b.amount)} zł`).join(', ')}</Text></Text>}
       {c.badges.length > 1 && <Text style={s.foot}>odznaki: <Text style={s.footHi}>{c.badges.slice(1).join(' · ')}</Text></Text>}
+    </View>
+  );
+}
+
+// Karta roku (2026-12-06) — ten sam styl co karta miesiąca: jedna duża liczba (wydatki roku),
+// paski top kategorii, potem kafelki "Ty" (auto, kroki, sen, zadania, humor) i rekordy roku.
+const YEAR_RECS: RecordKey[] = ['steps', 'sleep', 'tasksDay', 'noSweets', 'bigExpense', 'daySpend'];
+export function YearCardView({ card: y, fresh }: { card: YearCard; fresh?: boolean }) {
+  const s = makeS();
+  const max = Math.max(...y.top.map((t) => t.v), 1);
+  const tiles: { l: string; v: string; sub?: string }[] = [
+    y.car ? { l: 'Auto', v: y.car.km != null ? `${y.car.km.toLocaleString('pl-PL')} km` : `${money(y.car.cost)} zł`, sub: y.car.km != null ? `koszt ${money(y.car.cost)} zł${y.car.km > 0 && y.car.cost > 0 ? ` · ${(y.car.cost / y.car.km).toFixed(2).replace('.', ',')} zł/km` : ''}` : 'koszt' } : null,
+    y.steps != null ? { l: 'Kroki', v: y.steps.toLocaleString('pl-PL'), sub: 'średnio dziennie' } : null,
+    y.sleepMin != null ? { l: 'Sen', v: fmtDur(y.sleepMin), sub: 'średnio na noc' } : null,
+    { l: 'Zadania', v: String(y.tasksDone), sub: 'zrobione' },
+    y.bestMood ? { l: 'Najlepszy humor', v: y.bestMood.label.split(' ')[0], sub: `średnio ${String(y.bestMood.avg).replace('.', ',')} / 5` } : null,
+  ].filter(Boolean) as { l: string; v: string; sub?: string }[];
+  const recs = YEAR_RECS.map((k) => ({ def: RECORD_DEFS.find((d) => d.key === k)!, r: y.records[k] })).filter((x) => x.r);
+  return (
+    <View style={[s.card, fresh && s.cardFresh]}>
+      <View style={s.cardHead}>
+        <Text style={s.cardMonth}>Rok {y.year}</Text>
+        <Text style={s.freshTag}>{fresh ? 'nowa · podsumowanie roku' : 'podsumowanie roku'}</Text>
+      </View>
+      <FitText style={[s.big, { marginTop: 6 }]} numberOfLines={1}>{money(y.spent)}<Text style={s.bigUnit}> zł</Text></FitText>
+      <Text style={s.cap}>wydatki · {y.count} płatności{y.income > 0 ? ` · wpływy ${money(y.income)} zł` : ''}</Text>
+      {y.income > 0 && <Text style={[s.vs, { paddingBottom: 0, marginTop: 2, color: y.balance >= 0 ? colors.accent.green : colors.accent.orange }]}>bilans {y.balance >= 0 ? '+' : '−'}{money(Math.abs(y.balance))} zł</Text>}
+      {y.top.length > 0 && (
+        <View style={s.rowsBox}>
+          {y.top.map((t) => (
+            <View key={t.label} style={s.prow}>
+              <Text style={s.plabel} numberOfLines={1}>{t.label}</Text>
+              <View style={s.ptrack}><View style={[s.pfill, { width: `${Math.min(100, (t.v / max) * 100)}%`, backgroundColor: t.color }]} /></View>
+              <Text style={s.pvalue}>{money(t.v)}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      <View style={[s.recGrid, { marginTop: spacing[2] }]}>
+        {tiles.map((t) => (
+          <View key={t.l} style={s.recTile}>
+            <Text style={s.recLabel} numberOfLines={1}>{t.l}</Text>
+            <FitText style={s.recValue} numberOfLines={1}>{t.v}</FitText>
+            {t.sub ? <Text style={s.recMeta} numberOfLines={1}>{t.sub}</Text> : null}
+          </View>
+        ))}
+      </View>
+      {recs.length > 0 && (
+        <View style={{ marginTop: spacing[3], gap: 4 }}>
+          <Text style={s.recGroup}>Rekordy roku</Text>
+          {recs.map(({ def, r }) => (
+            <View key={def.key} style={s.prow}>
+              <Text style={[s.plabel, { width: undefined, flex: 1 }]} numberOfLines={1}>{REC_UI[def.key].short}</Text>
+              <Text style={s.foot}>{fmtDate(r!.date)}</Text>
+              <Text style={[s.pvalue, { width: undefined, minWidth: 74 }]}>{fmtValue(def, r!.value)}</Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }

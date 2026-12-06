@@ -10,13 +10,15 @@ import { safeStorage } from '@/services/safeStorage';
 // - `healthLog` — własny długi dziennik kroków/snu (Health Connect w appce trzyma 30 dni,
 //   a rekordy i karty potrzebują całej historii),
 // - `manual` — rekordy wpisane ręcznie ("43k kroków"), `confirmed` — potwierdzone,
-// - `cardsSeen` — ostatnia karta, którą user już widział (popup 1. dnia miesiąca).
+// - `cardsSeen` — ostatnia karta, którą user już widział (popup 1. dnia miesiąca),
+// - `yearSeen` — ostatnie podsumowanie roku, które już wyskoczyło (31.12 / styczeń).
 // Synchronizowane dokumentem `collection` (cloudSync, `merge` sumuje dziennik).
 interface CollectionData {
   healthLog: HealthLog;
   manual: Partial<Record<RecordKey, Rec>>;
   confirmed: Partial<Record<RecordKey, string>>;
   cardsSeen: string | null;
+  yearSeen: number | null;
   t: number;
 }
 interface CollectionState extends CollectionData {
@@ -24,15 +26,16 @@ interface CollectionState extends CollectionData {
   setManual: (key: RecordKey, rec: Rec | null) => void;
   confirm: (key: RecordKey, sig: string | null) => void;
   markSeen: (key: string) => void;
+  markYearSeen: (year: number) => void;
   merge: (remote: Record<string, any>) => void;
 }
 
-const data = (s: CollectionData): CollectionData => ({ healthLog: s.healthLog, manual: s.manual, confirmed: s.confirmed, cardsSeen: s.cardsSeen, t: s.t });
+const data = (s: CollectionData): CollectionData => ({ healthLog: s.healthLog, manual: s.manual, confirmed: s.confirmed, cardsSeen: s.cardsSeen, yearSeen: s.yearSeen ?? null, t: s.t });
 
 export const useCollectionStore = create<CollectionState>()(
   persist(
     (set, get) => ({
-      healthLog: {}, manual: {}, confirmed: {}, cardsSeen: null, t: 0,
+      healthLog: {}, manual: {}, confirmed: {}, cardsSeen: null, yearSeen: null, t: 0,
       absorbHealth: (history) => {
         const log = get().healthLog;
         let changed = false;
@@ -56,6 +59,7 @@ export const useCollectionStore = create<CollectionState>()(
         set({ confirmed, t: Date.now() });
       },
       markSeen: (key) => { if ((get().cardsSeen ?? '') < key) set({ cardsSeen: key, t: Date.now() }); },
+      markYearSeen: (year) => { if ((get().yearSeen ?? 0) < year) set({ yearSeen: year, t: Date.now() }); },
       merge: (r) => {
         const cur = get();
         const remoteT = typeof r?._t === 'number' ? r._t : typeof r?.t === 'number' ? r.t : 0;
@@ -72,6 +76,7 @@ export const useCollectionStore = create<CollectionState>()(
           manual: newer && r?.manual && typeof r.manual === 'object' ? r.manual : cur.manual,
           confirmed: newer && r?.confirmed && typeof r.confirmed === 'object' ? r.confirmed : cur.confirmed,
           cardsSeen: seen,
+          yearSeen: Math.max(cur.yearSeen ?? 0, typeof r?.yearSeen === 'number' ? r.yearSeen : 0) || null,
           t: Math.max(cur.t, remoteT),
         });
       },

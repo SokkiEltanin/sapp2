@@ -194,7 +194,7 @@ const docBindings: DocBinding[] = [
     // karty miesięcy. Piszą oba urządzenia; `merge` sumuje dziennik (store/collectionStore.ts).
     name: 'collection',
     stores: [S(useCollectionStore)],
-    get: () => { const c = useCollectionStore.getState(); return { healthLog: c.healthLog, manual: c.manual, confirmed: c.confirmed, cardsSeen: c.cardsSeen }; },
+    get: () => { const c = useCollectionStore.getState(); return { healthLog: c.healthLog, manual: c.manual, confirmed: c.confirmed, cardsSeen: c.cardsSeen, yearSeen: c.yearSeen }; },
     set: (v) => useCollectionStore.getState().merge(v),
     isEmpty: (v) => !Object.keys(v.healthLog ?? {}).length && !Object.keys(v.manual ?? {}).length && !Object.keys(v.confirmed ?? {}).length && !v.cardsSeen,
     stamp: () => useCollectionStore.getState().t,

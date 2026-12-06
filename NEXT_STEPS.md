@@ -4591,3 +4591,9 @@ wygrywał; niejedzeniowe nie były pamiętane wcale; (3) paragon z Share Sheet p
 pamięć się wczytała. Od 2026-12-06 pamięć produktów synchronizuje się też telefon↔komputer
 (store/productMemoryStore.ts + doc `productMemory`).
 
+## Podsumowanie roku + waga suwakiem (2026-12-06)
+
+Karta roku w Kolekcji (od 31.12, sama wyskakuje 31.12 albo przy pierwszym wejściu w styczniu) i wpis
+wagi przez ScrubNumber — zbudowane, patrz ARCHITECTURE §KOLEKCJA. Ograniczenia: km auta tylko gdy są
+odczyty licznika/tankowania w roku; kroki/sen tylko z dni, które trafiły do dziennika kolekcji (od
+2026-11-17 + 30 dni wstecz z Health Connect). Pomysł na potem: udostępnianie karty roku jako obrazka.

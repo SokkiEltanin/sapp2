@@ -1707,7 +1707,8 @@ z Daily po zamknięciu BodySheet). Pomiary = ręczne (`manualWeights`) + Health 
 (`HealthDaySnapshot.weightDate`; ręczny wygrywa w tym samym dniu) — `utils/weightStats.ts` (weightSeries,
 weightRange z trendem kg/tydz., healthyRange BMI 18,5–24,9, restingKcal Mifflin–St Jeor; testy
 `__tests__/weightStats.test.ts`). Wykres 30/90/365 dni (przeciąganie = najbliższy pomiar), pas zdrowej wagi, linia
-celu (`profileStore.targetWeightKg`, do zmiany w oknie), BMI ze skalą, wpis + ostatnie z usuwaniem. Profil
+celu (`profileStore.targetWeightKg`, do zmiany w oknie), BMI ze skalą, wpis + ostatnie z usuwaniem.
+Wpis wagi (2026-12-06) = `ScrubNumber` (start od ostatniego pomiaru, krok 0,1 kg, stuknięcie nieruszonej = ta sama waga). Profil
 (`components/profile/ProfileSheet.tsx`): płeć, wzrost, „waga teraz” (= dzisiejszy pomiar), waga docelowa, podgląd
 BMI / zdrowej wagi / kcal. `profileStore`: `cleanProfile` + `PROFILE_DEFAULTS`, sync całego profilu w `prefs`.
 **Kroki — okno** (2026-11-29, user: „ładniej, lepsze wykresy, klikalne”): `components/health/StepsPanel.tsx` na
@@ -2099,6 +2100,15 @@ podładować; paski naładowania zamiast Ciekawostki na Dashboardzie”.
   „Miesiąc” w Daily („karty N · rekordy ›”), przycisk w MonthPaceSheet; nowa karta otwiera się
   sama raz (Daily: latestCard > cardsSeen → highlight, zamknięcie = markSeen).
 - Dashboard: `hooks/useMinuteClock.ts` — „teraz” co minutę + AppState/visibilitychange.
+- **Podsumowanie roku (2026-12-06)** — `utils/yearCard.ts` `buildYearCard(year, {expenses, log, tasks, moods,
+  vehicles, cards})`: wydatki/wpływy/bilans + top 5 kategorii (trendSeries, jak karty miesięcy), auto (km z
+  `ownReadings`: max w roku − ostatni odczyt przed rokiem; koszt = `expenseMatchesVehicle` bez `isOthersMoney`),
+  średnie kroki/sen z `healthLog`, zrobione zadania (`completedAt`), najlepszy miesiąc humoru (średnia, ≥3 wpisy),
+  rekordy roku = `computeRecords` na danych z roku. Nic nie zapisuje. Dostępna od 31.12 (`yearCardAvailable`,
+  `yearCardYears`); `useCollectionData().years` → `YearCardView` na górze zakładki Karty. Popup: Daily,
+  `yearPopupFor` (31.12 → bieżący rok, styczeń → poprzedni) i `yearSeen < rok` → Kolekcja z highlight `"YYYY"`;
+  zamknięcie = `markYearSeen` + `markSeen(najnowsza karta)`. `yearSeen` w collectionStore + doc `collection`
+  (merge = max). Testy `__tests__/yearCard.test.ts`.
 
 ## PRZELEW WŁASNY + ROZPOZNAWANIE RACHUNKÓW (2026-11-16)
 

@@ -19,6 +19,7 @@ import { noteTitle } from '@/utils/notes';
 import { openNote, openNewNote } from '@/services/notesNav';
 import CollectionSheet, { useCollectionData } from '@/components/daily/CollectionSheet';
 import { useCollectionStore } from '@/store/collectionStore';
+import { yearPopupFor } from '@/utils/yearCard';
 import { haptic } from '@/utils/haptics';
 import { Check, BarChart3, StickyNote } from 'lucide-react-native';
 import { C, T, S, R } from '@/ui/theme';
@@ -84,15 +85,31 @@ export default function DailyScreen() {
   // Kolekcja: karty miesięcy + rekordy (2026-11-17). Nowa karta (zakończony miesiąc)
   // otwiera się sama raz — 1. dnia albo przy pierwszym wejściu po końcu miesiąca.
   const [coll, setColl] = useState<{ open: boolean; highlight: string | null }>({ open: false, highlight: null });
-  const { cards: monthCards } = useCollectionData();
+  // Podsumowanie roku (2026-12-06): 31.12 (albo pierwsze wejście w styczniu) wyskakuje karta roku —
+  // highlight = "YYYY"; zamknięcie oznacza widziany rok i najnowszą kartę miesiąca (są w tym samym oknie).
+  const { cards: monthCards, years: yearCards } = useCollectionData();
   const latestCard = monthCards[0]?.key ?? null;
+  const popupYear = yearPopupFor();
+  const yearReady = popupYear != null && yearCards.some((y) => y.year === popupYear);
   useEffect(() => {
-    if (!latestCard) return;
-    const go = () => { if (latestCard > (useCollectionStore.getState().cardsSeen ?? '')) setColl({ open: true, highlight: latestCard }); };
+    if (!latestCard && !yearReady) return;
+    const go = () => {
+      const st = useCollectionStore.getState();
+      if (yearReady && popupYear! > (st.yearSeen ?? 0)) setColl({ open: true, highlight: String(popupYear) });
+      else if (latestCard && latestCard > (st.cardsSeen ?? '')) setColl({ open: true, highlight: latestCard });
+    };
     if (useCollectionStore.persist.hasHydrated()) go();
     return useCollectionStore.persist.onFinishHydration(go);
-  }, [latestCard]);
-  const closeColl = () => { if (coll.highlight) useCollectionStore.getState().markSeen(coll.highlight); setColl({ open: false, highlight: null }); };
+  }, [latestCard, yearReady, popupYear]);
+  const closeColl = () => {
+    const h = coll.highlight;
+    if (h) {
+      const st = useCollectionStore.getState();
+      if (h.length === 4) { st.markYearSeen(Number(h)); if (latestCard) st.markSeen(latestCard); }
+      else st.markSeen(h);
+    }
+    setColl({ open: false, highlight: null });
+  };
   const fact = useFactsStore((st) => (st.cur ? FACT_BY_ID[st.cur.id] ?? null : null));
   const factSeen = useFactsStore((st) => st.seen.length);
   // Ciekawostka albo notatka na jednym kaflu (2026-11-29): po "Przeczytane" domyślnie notatka, aż przyjdzie
