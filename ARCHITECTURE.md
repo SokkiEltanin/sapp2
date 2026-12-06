@@ -836,7 +836,10 @@ pigułek szczegółów + jeden otwarty panel (dostaje stan i settery w propsach,
 `genId`, `round2`, `looksLikeReceiptText`; `addExpenseStyles.ts` = wspólne `makeS` (themedStyles).
 Nowy szczegół wydatku: stan w modalu → prop w `ExpenseDetailsProps` → pigułka + panel w `ExpenseDetails`.
 Analogicznie Ustawienia: `app/settings.tsx` = ekran, sheety i handlery; lista sekcji/wierszy
-(`buildSections`), `BUILD_INFO` i opisy w `src/components/settings/settingsSections.tsx`.
+(`buildSections`), `BUILD_INFO` i opisy w `src/components/settings/settingsSections.tsx`. Wiersz = `components/settings/SettingsRow.tsx`
+(od 2026-12-06): `action` / `value` / `switch` (opcjonalne `time` = pigułka z godziną → handler `${key}-time`,
+zamiast osobnego wiersza "Godzina…") / `choice` (pigułki opcji, handler `choices[key](opt)` w app/settings.tsx —
+NIE dodawaj już wierszy "stuknij, żeby zmienić" przeskakujących po wartościach).
 
 **Przebudowany na nowy system komponentów (Faza 3.4, 2026-11-01)** — główny ekran
 (nie popupy, patrz niżej) na układzie z `design/app-design.html`'s `#fin` (4

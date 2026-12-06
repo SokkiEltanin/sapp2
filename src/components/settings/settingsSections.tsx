@@ -32,8 +32,8 @@ import {
   Eraser,
 } from 'lucide-react-native';
 import { Smartphone as SmartphoneIcon, RefreshCw } from 'lucide-react-native';
-import { BG_LABEL, type BgInterval } from '@/store/backgroundStore';
-import { ANIM_LABEL, type AnimMode } from '@/store/animStore';
+import type { BgInterval } from '@/store/backgroundStore';
+import type { AnimMode } from '@/store/animStore';
 import { screenTimeAvailable } from '@/services/screenTime';
 import { colors } from '@/theme/colors';
 import { useAuthUser } from '@/hooks/useAuthUser';
@@ -49,6 +49,10 @@ import { type WidgetLook } from '@/store/widgetSettingsStore';
 // budowania. W Expo Go / dev (gdzie tych zmiennych nikt nie ustawia) spadamy na "dev"
 // — to NORMALNE, nie błąd. Dodane po tym jak user kilka razy z rzędu nie mógł
 // stwierdzić czy zainstalowany APK faktycznie jest najnowszym buildem (2026-10-27).
+const hhmm = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+const BG_SHORT: Record<BgInterval, string> = { 0: 'nigdy', 15: '15 min', 60: '1 h', 180: '3 h' };
+const ANIM_SHORT: Record<AnimMode, string> = { on: 'tak', system: 'jak system', off: 'nie' };
+
 export const BUILD_INFO = {
   version: Constants.expoConfig?.version ?? '?',
   buildNumber: process.env.EXPO_PUBLIC_BUILD_NUMBER ?? 'dev',
@@ -66,7 +70,11 @@ export type Icon = ComponentType<{ size?: number; color?: string }>;
 export type SettingsItem =
   | { kind: 'action'; key: string; label: string; description: string; icon: Icon; tier?: 'sub'; permission?: boolean }
   | { kind: 'value'; key: string; label: string; description: string; icon: Icon; value: string; tier?: 'sub' }
-  | { kind: 'switch'; key: string; label: string; description: string; icon: Icon; value: boolean; tier?: 'sub' };
+  | { kind: 'switch'; key: string; label: string; description: string; icon: Icon; value: boolean; tier?: 'sub'; time?: string }
+  // Wybór jednej z kilku opcji pigułkami w wierszu (2026-12-06, user: "ustawienia niewygodne") —
+  // zamiast "stuknij, żeby zmienić" przeskakującego po kolei. `value` = klucz wybranej; '' = żadna
+  // (np. "Wypróbuj" wibracji — pigułki to akcje). Handler: `choices[key](optKey)` w app/settings.tsx.
+  | { kind: 'choice'; key: string; label: string; description: string; icon: Icon; value: string; options: { key: string; label: string }[]; tier?: 'sub' };
 
 // `icon`/`summary`/`group` (2026-11-11, user: "ustawienia ogarnij lepiej żeby były
 // posegregowane i domyślnie zwinięte... albo jak inne od dołu wysuwane, bo teraz
@@ -239,11 +247,10 @@ export function buildSections(
       { kind: 'action', key: 'thresholds', label: 'Progi i przypomnienia', description: thresholds, icon: Clock },
       // Wieczorne przypomnienie o humorze (2026-11-18) — tylko w dni bez wpisu, z przyciskami
       // Słabo / OK / Dobrze zapisującymi humor bez otwierania appki.
-      { kind: 'switch', key: 'mood-reminder', label: 'Przypomnienie o humorze', description: 'wieczorem, tylko gdy dziś nic nie wpisano', icon: Bell, value: moodRem.enabled },
-      ...(moodRem.enabled ? [{ kind: 'action' as const, key: 'mood-reminder-time', label: 'Godzina przypomnienia', description: `${String(moodRem.hour).padStart(2, '0')}:${String(moodRem.minute).padStart(2, '0')} · stuknij, żeby zmienić`, icon: Clock }] : []),
+      // Godzina jako pigułka w wierszu przełącznika (2026-12-06), nie osobny wiersz.
+      { kind: 'switch', key: 'mood-reminder', label: 'Humor wieczorem', description: 'przypomnienie, gdy dziś nic nie wpisano', icon: Bell, value: moodRem.enabled, time: moodRem.enabled ? hhmm(moodRem.hour, moodRem.minute) : undefined },
       // Wieczorna zachęta do zadań (2026-11-29): "Seria N dni — zrób jedno zadanie", tylko gdy dziś nic nie odhaczone.
-      { kind: 'switch', key: 'task-nudge', label: 'Zachęta do zadań', description: 'seria + jedno zadanie, gdy dziś nic nie odhaczone', icon: Bell, value: taskNudge.enabled },
-      ...(taskNudge.enabled ? [{ kind: 'action' as const, key: 'task-nudge-time', label: 'Godzina zachęty', description: `${String(taskNudge.hour).padStart(2, '0')}:${String(taskNudge.minute).padStart(2, '0')} · stuknij, żeby zmienić`, icon: Clock }] : []),
+      { kind: 'switch', key: 'task-nudge', label: 'Zachęta do zadań', description: 'gdy dziś nic nie odhaczone', icon: Bell, value: taskNudge.enabled, time: taskNudge.enabled ? hhmm(taskNudge.hour, taskNudge.minute) : undefined },
       { kind: 'action', key: 'notify-test', label: 'Testy powiadomień', description: 'zwykłe, TAK/NIE, pełny ekran, wybudzenie + zgody systemowe', icon: Bell },
     ],
   },
@@ -262,8 +269,15 @@ export function buildSections(
     id: 'ogolne', title: 'Wygląd i działanie', icon: Vibrate, group: 'main',
     summary: `wibracje ${hapticsEnabled ? HAPTIC_STRENGTH_LABEL[hapticStrength] : 'wyłączone'} · układ Dashboardu`,
     items: [
-      { kind: 'switch', key: 'haptics-enabled', label: 'Wibracje', description: 'kliknięcie przy tapach w appce', icon: Vibrate, value: hapticsEnabled },
-      ...(hapticsEnabled ? [{ kind: 'action' as const, key: 'haptics-strength', label: 'Siła wibracji', description: `${HAPTIC_STRENGTH_LABEL[hapticStrength]} · stuknij, żeby zmienić`, icon: Vibrate }] : []),
+      { kind: 'switch', key: 'haptics-enabled', label: 'Wibracje', description: 'przyciski, przełączniki, kółka, zapis', icon: Vibrate, value: hapticsEnabled },
+      ...(hapticsEnabled ? [
+        { kind: 'choice' as const, tier: 'sub' as const, key: 'haptics-strength', label: 'Siła przycisków', description: '', icon: Vibrate, value: hapticStrength,
+          options: (['light', 'medium', 'strong'] as const).map((k) => ({ key: k, label: HAPTIC_STRENGTH_LABEL[k] })) },
+        // Wzorce systemowe One UI (utils/haptics.ts) — tu można je poczuć; działają przy włączonych
+        // "Wibracjach przy dotyku" w ustawieniach telefonu.
+        { kind: 'choice' as const, tier: 'sub' as const, key: 'haptics-try', label: 'Wypróbuj', description: 'wybór, przełącznik, zegar = wzorce telefonu; nic nie czuć → w telefonie włącz „Wibracje przy dotyku”', icon: Vibrate, value: '',
+          options: [{ key: 'tap', label: 'klik' }, { key: 'select', label: 'wybór' }, { key: 'toggle', label: 'przełącznik' }, { key: 'tick', label: 'zegar' }, { key: 'success', label: 'zapis' }, { key: 'error', label: 'błąd' }] },
+      ] : []),
       { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
     ],
   },
@@ -286,12 +300,14 @@ export function buildSections(
       { kind: 'action', key: 'app-health', label: 'Stan appki', description: appStatus, icon: Stethoscope },
       // Odświeżanie w tle (2026-11-22, user: "w ustawieniach: co 15 min, co 1 h, co 3 h, nigdy").
       ...(Platform.OS === 'android' ? [{
-        kind: 'action' as const, key: 'bg-refresh', label: 'Odświeżanie w tle', icon: RefreshCw,
-        description: `${BG_LABEL[bg.interval]} · stuknij, żeby zmienić${bg.lastRun ? ` · ostatnio ${new Date(bg.lastRun).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''} — czas z telefonem, zegarek, komputer bez otwierania appki`,
+        kind: 'choice' as const, key: 'bg-refresh', label: 'Odświeżanie w tle', icon: RefreshCw, value: String(bg.interval),
+        options: ([0, 15, 60, 180] as const).map((k) => ({ key: String(k), label: BG_SHORT[k] })),
+        description: `zegarek, czas z telefonem, komputer${bg.lastRun ? ` · ostatnio ${new Date(bg.lastRun).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`,
       }] : []),
       // Animacje kafli (2026-11-24) — pogoda i pieniądze; "według systemu" słucha "ogranicz ruch".
-      { kind: 'action' as const, key: 'anim-mode', label: 'Animacje kafli', icon: Rocket,
-        description: `${ANIM_LABEL[anim]} · stuknij, żeby zmienić — pogoda i pieniądze w Saldzie` },
+      { kind: 'choice' as const, key: 'anim-mode', label: 'Animacje kafli', icon: Rocket, value: anim,
+        options: (['on', 'system', 'off'] as const).map((k) => ({ key: k, label: ANIM_SHORT[k] })),
+        description: 'pogoda i pieniądze w Saldzie' },
       // Tylko na komputerze (services/pwaInstall.ts).
       ...(pwa ? [{ kind: 'action' as const, key: 'pwa-install', label: 'Zainstaluj na komputerze', description: pwa, icon: Download }] : []),
     ],

@@ -34,10 +34,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, ChevronRight, Search, X, Copy, ShieldCheck } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Search, X, Copy } from 'lucide-react-native';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
-import { useBackgroundStore, BG_ORDER } from '@/store/backgroundStore';
-import { useAnimStore, ANIM_ORDER } from '@/store/animStore';
+import { useBackgroundStore, type BgInterval } from '@/store/backgroundStore';
+import { useAnimStore, type AnimMode } from '@/store/animStore';
 import { screenTimeAvailable, openScreenAccess } from '@/services/screenTime';
 import * as Clipboard from 'expo-clipboard';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
@@ -64,13 +64,13 @@ import { usePenStore } from '@/store/penStore';
 import { useMoodReminderStore } from '@/store/moodReminderStore';
 import { useTaskNudgeStore } from '@/store/taskNudgeStore';
 import { openPicker } from '@/services/picker';
-import Toggle from '@/components/design/Toggle';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import WidgetAppearanceSheet from '@/components/settings/WidgetAppearanceSheet';
 import CategoriesSheet from '@/components/settings/CategoriesSheet';
 import { useWidgetSettingsStore, type WidgetId } from '@/store/widgetSettingsStore';
 import { useSyncStatus } from '@/services/cloudSync';
 import BackupContentsSheet from '@/components/settings/BackupContentsSheet';
+import SettingsRow from '@/components/settings/SettingsRow';
 import {
   uploadBackup,
   fetchBackupMeta,
@@ -444,14 +444,6 @@ export default function SettingsScreen() {
   // (tylko 'action'/'value'), a dodawanie go dla jednego miejsca byłoby przerostem
   // formy nad treścią. Tap po prostu odwraca stan, opis w `buildSections` wyżej od razu
   // pokazuje nowy.
-  // Lekka → średnia → mocna → lekka; od razu czuć nową siłę.
-  const cycleHapticStrength = () => {
-    const order: HapticStrength[] = ['light', 'medium', 'strong'];
-    const next = order[(order.indexOf(hapticStrength) + 1) % order.length];
-    setHapticStrength(next).catch(() => {});
-    setHapticStrengthState(next);
-    haptic.medium();
-  };
   const toggleHaptics = () => {
     // `Toggle` (src/components/design/Toggle.tsx) sam już buczy na KAŻDE naciśnięcie,
     // przed zmianą stanu — więc "wyłącz wibracje" i tak zdąży zabuczeć (działa na
@@ -546,8 +538,6 @@ export default function SettingsScreen() {
     'notify-test': leave(() => router.push('/notify-test' as any)),
     'bank-enabled': toggleBankEnabled,
     'bank-notif-access': openNotificationAccess,
-    'anim-mode': () => { haptic.tap(); const st = useAnimStore.getState(); st.setMode(ANIM_ORDER[(ANIM_ORDER.indexOf(st.mode) + 1) % ANIM_ORDER.length]); },
-    'bg-refresh': () => { haptic.tap(); const st = useBackgroundStore.getState(); st.setInterval(BG_ORDER[(BG_ORDER.indexOf(st.interval) + 1) % BG_ORDER.length]); },
     'usage-access': () => { if (screenTimeAvailable()) openScreenAccess(); },
     'bank-auto-all': toggleBankAutoAll,
     'bank-test': testBankCapture,
@@ -571,9 +561,8 @@ export default function SettingsScreen() {
         onChange: (ev, d) => { if (ev.type === 'set' && d) useTaskNudgeStore.getState().set({ hour: d.getHours(), minute: d.getMinutes() }); },
       });
     },
-    'pen-finger-scroll': () => { haptic.tap(); usePenStore.getState().set({ fingerScroll: !usePenStore.getState().fingerScroll }); },
-    'pen-button-eraser': () => { haptic.tap(); usePenStore.getState().set({ buttonEraser: !usePenStore.getState().buttonEraser }); },
-    'haptics-strength': cycleHapticStrength,
+    'pen-finger-scroll': () => { usePenStore.getState().set({ fingerScroll: !usePenStore.getState().fingerScroll }); },
+    'pen-button-eraser': () => { usePenStore.getState().set({ buttonEraser: !usePenStore.getState().buttonEraser }); },
     'backup-auto': toggleBackupAuto,
     'backup-now': backupNow,
     'backup-contents': () => setContentsOpen(true),
@@ -644,65 +633,30 @@ export default function SettingsScreen() {
     </View>
   ) : null);
 
-  // Przeprojektowane (2026-11-01, user zrzutem ekranu Finansów: "nie rozróżniam
-  // nazwy kategorii od podkategorii, oraz jak coś jest pozwoleniem żeby miało
-  // symbol... albo toggle jak w ustawieniach telefonów"):
-  // - `description` WRESZCIE się renderuje jako podtytuł — wcześniej istniało TYLKO
-  //   do wyszukiwania (`item.description.toLowerCase().includes(q)` niżej), nigdy
-  //   nie było widoczne na ekranie, mimo że dla wielu wierszy niosło stan ("WŁĄCZONE"
-  //   itp.) — to był większy powód "nie widzę różnicy między wierszami" niż sam brak
-  //   wcięcia.
-  // - `kind: 'switch'` → `Toggle` (`src/components/design/Toggle.tsx`, 2026-11-02 —
-  //   był tu natywny `Switch` z zielonym `trackColor.true`, co kolorowało stan
-  //   "włączone" wbrew własnej zasadzie appki "kolor TYLKO jako funkcjonalny akcent";
-  //   `Toggle` matchuje `.tog` ze spec 1:1, monochromatyczny) dla stanów które appka
-  //   faktycznie zna i kontroluje (wibracje, powiadomienia z banku, auto-dodawanie).
-  // - `permission: true` → odznaka "Zgoda" + ikona tarczy przy akcjach prowadzących
-  //   do EKRANU SYSTEMOWEGO (dostęp do powiadomień, bateria, dokładne alarmy) — to
-  //   NIE są prawdziwe switche (appka nie ma jak programowo sprawdzić/zmienić stanu
-  //   uprawnienia Androida bez nowego natywnego modułu), ale wizualnie jasne że to
-  //   inny rodzaj wiersza niż zwykłe ustawienie appki.
-  // - `tier: 'sub'` → wcięty, mniejszy wiersz pod rodzicem (np. 4 wiersze pod
-  //   "Powiadomienia z banku", widoczne tylko gdy włączony) — "stopniowany" układ.
-  const renderItem = (item: SettingsItem, isLast: boolean) => {
-    const Icon = item.icon;
-    const sub = item.tier === 'sub';
-    const isPermission = item.kind === 'action' && !!item.permission;
-    const inner = (
-      <>
-        <View style={[s.itemIcon, sub && s.itemIconSub, isPermission && s.itemIconPermission]}>
-          <Icon size={sub ? 14 : 16} color={isPermission ? colors.accent.blue : colors.text.secondary} />
-        </View>
-        <View style={s.itemTextCol}>
-          <View style={s.itemLabelRow}>
-            <Text style={[s.itemLabel, sub && s.itemLabelSub]} numberOfLines={1}>{item.label}</Text>
-            {isPermission && (
-              <View style={s.permissionBadge}>
-                <ShieldCheck size={10} color={colors.accent.blue} />
-                <Text style={s.permissionBadgeLabel}>Zgoda</Text>
-              </View>
-            )}
-          </View>
-          {!!item.description && (
-            <Text style={[s.itemDescription, sub && s.itemDescriptionSub]} numberOfLines={2}>{item.description}</Text>
-          )}
-        </View>
-        {item.kind === 'value' && <Text style={s.itemValue} numberOfLines={1}>{item.value}</Text>}
-        {item.kind === 'switch' && (
-          <Toggle value={item.value} onValueChange={() => handlers[item.key]?.()} />
-        )}
-        {item.kind === 'action' && <ChevronRight size={15} color={colors.text.muted} />}
-      </>
-    );
-    if (item.kind === 'value') {
-      return <View key={item.key} style={[s.item, sub && s.itemSub, !isLast && s.itemDivider]}>{inner}</View>;
-    }
-    return (
-      <TouchableOpacity key={item.key} style={[s.item, sub && s.itemSub, !isLast && s.itemDivider]} onPress={() => { haptic.tap(); handlers[item.key]?.(); }} activeOpacity={0.7}>
-        {inner}
-      </TouchableOpacity>
-    );
+  // Wybór pigułką (2026-12-06, SettingsRow 'choice') — zamiast przeskakiwania "stuknij, żeby zmienić".
+  const choices: Record<string, (opt: string) => void> = {
+    'haptics-strength': (k) => {
+      const v = k as HapticStrength;
+      setHapticStrength(v).catch(() => {});
+      setHapticStrengthState(v);
+      haptic.tap(); // od razu czuć nową siłę
+    },
+    'haptics-try': (k) => {
+      if (k === 'tap') haptic.tap();
+      else if (k === 'select') haptic.select();
+      else if (k === 'toggle') haptic.toggle(true);
+      else if (k === 'success') haptic.success();
+      else if (k === 'error') haptic.error();
+      else if (k === 'tick') [0, 90, 180, 270, 360].forEach((ms) => setTimeout(() => haptic.tick(), ms));
+    },
+    'anim-mode': (k) => { haptic.select(); useAnimStore.getState().setMode(k as AnimMode); },
+    'bg-refresh': (k) => { haptic.select(); useBackgroundStore.getState().setInterval(Number(k) as BgInterval); },
   };
+
+  // Wiersz (akcja / wartość / przełącznik z godziną / pigułki wyboru) → components/settings/SettingsRow.tsx.
+  const renderItem = (item: SettingsItem, isLast: boolean) => (
+    <SettingsRow key={item.key} item={item} isLast={isLast} onPress={(k) => handlers[k]?.()} onChoose={(k, o) => choices[k]?.(o)} />
+  );
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -873,23 +827,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
     paddingHorizontal: spacing[3], paddingVertical: spacing[3],
   },
   // "Stopniowany" układ (2026-11-01) — wcięty + gęstszy wiersz pod rodzicem.
-  itemSub: { paddingLeft: spacing[3] + spacing[5], paddingVertical: spacing[2] },
   itemDivider: { borderBottomWidth: 1, borderBottomColor: c.border.subtle },
   itemIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.elevated },
-  itemIconSub: { width: 24, height: 24 },
-  itemIconPermission: { backgroundColor: `${c.accent.blue}1A`, borderWidth: 1, borderColor: `${c.accent.blue}55` },
   itemTextCol: { flex: 1, gap: 1 },
-  itemLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   itemLabel: { flexShrink: 1, fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  itemLabelSub: { fontSize: 12.5 },
   itemDescription: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
-  itemDescriptionSub: { fontSize: 10.5 },
-  permissionBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 3,
-    backgroundColor: `${c.accent.blue}1A`, borderRadius: radius.full, paddingHorizontal: 6, paddingVertical: 2,
-  },
-  permissionBadgeLabel: { fontSize: 9, fontFamily: 'Inter_700Bold', color: c.accent.blue },
-  itemValue: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.secondary, maxWidth: 160 },
 
   logBox: { backgroundColor: c.bg.elevated, borderRadius: radius.tile, padding: spacing[3], gap: 6 },
   logCopyBtn: {
