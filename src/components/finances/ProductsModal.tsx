@@ -74,6 +74,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
   const refreshAliases = () => loadNameAliases().then(setAliases);
 
   const dismissPair = (a: ProductCatalogEntry, b: ProductCatalogEntry) => {
+    haptic.tap();
     setDismissed((prev) => new Set(prev).add(`${a.groupKey}|${b.groupKey}`));
   };
 

@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Faza 2.6 (2026-11-01) — port z sapp 1:1, uproszczony: sapp miał `appSettings.ts`
@@ -62,12 +63,39 @@ let lastAt = 0;
 const fresh = () => { const now = Date.now(); const ok2 = now - lastAt > 90; lastAt = now; return ok2; };
 const mark = () => { lastAt = Date.now(); return true; };
 
+// Wzorce systemowe Androida (2026-12-06, user: "Samsung ma naprawdę wiele paternów, szkoda ich nie
+// wykorzystać, żeby przyciski nie były puste"). `performAndroidHapticsAsync` = performHapticFeedback
+// widoku — One UI gra pod te stałe własne, dopracowane wzorce (krótki klik przełącznika, tyknięcie
+// zegara, podwójne potwierdzenie), zamiast surowego buzzu Vibratora. Działa z OTA (moduł natywny już
+// jest w APK). Uwaga: podlega systemowemu "Wibracje przy dotyku" — gdy wyłączone, te nic nie robią;
+// `tap` (przyciski) zostaje na Vibratorze z siłą z Ustawień, żeby zawsze był czuć. Starsze Androidy
+// bez danej stałej → fallback na zwykłą wibrację expo-haptics.
+const A = Haptics.AndroidHaptics;
+const sys = (t: Haptics.AndroidHaptics, fallback: () => Promise<void>) =>
+  Platform.OS === 'android' ? Haptics.performAndroidHapticsAsync(t).catch(fallback) : fallback();
+
 export const haptic = {
+  /** Zwykły przycisk — Vibrator z siłą z Ustawień (zawsze wyczuwalny). */
   tap: () => ok() && fresh() && Haptics.impactAsync(TAP[strength]),
-  // Ząbek kółka wyboru (WheelColumn) — najlżejszy, niezależnie od siły.
-  tick: () => ok() && Haptics.selectionAsync(),
+  /** Ząbek kółka/wykresu/suwaka — tyknięcie zegara (jak przy ustawianiu budzika). */
+  tick: () => ok() && mark() && sys(A.Clock_Tick, Haptics.selectionAsync),
+  /** Bardzo gęste ząbki (np. szybkie przewijanie liczby) — najlżejsze, system może je pominąć. */
+  fineTick: () => ok() && mark() && sys(A.Segment_Frequent_Tick, Haptics.selectionAsync),
+  /** Wybór jednej z opcji (chip, segment, zakładka, pigułka). */
+  select: () => ok() && fresh() && sys(A.Segment_Tick, () => Haptics.impactAsync(TAP[strength])),
+  /** Przełącznik / checkbox — inny klik dla włączenia i wyłączenia. */
+  toggle: (on: boolean) => ok() && fresh() && sys(on ? A.Toggle_On : A.Toggle_Off, () => Haptics.impactAsync(on ? MEDIUM[strength] : TAP[strength])),
+  /** Klawisz / dodanie pozycji / krok w formularzu — krótki "klawiaturowy" klik. */
+  key: () => ok() && fresh() && sys(A.Keyboard_Tap, () => Haptics.impactAsync(TAP[strength])),
+  /** Przytrzymanie, które coś robi (menu, usuń tag, przeciągnij). */
+  longPress: () => ok() && mark() && sys(A.Long_Press, () => Haptics.impactAsync(MEDIUM[strength])),
+  /** Złapanie elementu do przeciągania / koniec gestu. */
+  dragStart: () => ok() && mark() && sys(A.Drag_Start, () => Haptics.impactAsync(MEDIUM[strength])),
+  gestureEnd: () => ok() && mark() && sys(A.Gesture_End, Haptics.selectionAsync),
   medium: () => ok() && mark() && Haptics.impactAsync(MEDIUM[strength]),
-  success: () => ok() && mark() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-  error: () => ok() && mark() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+  /** Zapisano / gotowe — systemowe "potwierdzenie". */
+  success: () => ok() && mark() && sys(A.Confirm, () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
+  /** Nie da się / błąd — systemowe "odrzucenie". */
+  error: () => ok() && mark() && sys(A.Reject, () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)),
   warn: () => ok() && mark() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
 };

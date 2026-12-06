@@ -58,7 +58,7 @@ export default function CategoriesSheet({ visible, onClose }: { visible: boolean
     <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.92} header={<Text style={s.title}>Kategorie</Text>}>
       <View style={s.seg}>
         {([['food', 'Jedzenie'], ['fixed', 'Stałe'], ['var', 'Zmienne']] as const).map(([k, label]) => (
-          <TouchableOpacity key={k} style={[s.segItem, kind === k && s.segOn]} onPress={() => { haptic.tap(); setKind(k); setEditing(null); setDeleting(null); }}>
+          <TouchableOpacity key={k} style={[s.segItem, kind === k && s.segOn]} onPress={() => { haptic.select(); setKind(k); setEditing(null); setDeleting(null); }}>
             <Text style={[s.segLabel, kind === k && s.segLabelOn]}>{label}</Text>
           </TouchableOpacity>
         ))}

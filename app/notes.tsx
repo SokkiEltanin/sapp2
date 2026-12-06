@@ -66,7 +66,7 @@ export default function NotesScreen() {
           return (
             <TouchableOpacity key={f.id} style={[s.fChip, on && s.fChipOn]}
               onPress={() => { haptic.tap(); if (on) setSheet({ kind: 'edit', folder: f, onDeleted: () => setFolder('all') }); else setFolder(f.id); }}
-              onLongPress={() => { haptic.tap(); setSheet({ kind: 'edit', folder: f, onDeleted: () => setFolder('all') }); }}
+              onLongPress={() => { haptic.longPress(); setSheet({ kind: 'edit', folder: f, onDeleted: () => setFolder('all') }); }}
               accessibilityLabel={`Katalog ${f.name}`}>
               <Folder size={13} color={f.color} />
               <Text style={[s.fLabel, on && s.fLabelOn]} numberOfLines={1}>{f.name}</Text>
@@ -102,7 +102,7 @@ export default function NotesScreen() {
               <Text style={s.cardTitle} numberOfLines={1}>{noteTitle(n)}</Text>
               {n.pinned && <Pin size={13} color={colors.accent.orange} />}
             </View>
-            <NotePreview note={n} maxLines={4} compact onToggle={(itemId) => { haptic.tap(); toggleItem(n.id, itemId); }} />
+            <NotePreview note={n} maxLines={4} compact onToggle={(itemId) => { haptic.select(); toggleItem(n.id, itemId); }} />
           </TouchableOpacity>
         )}
       />

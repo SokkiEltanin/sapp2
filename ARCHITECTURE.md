@@ -1141,6 +1141,14 @@ banku... plus szablony wyłapywań")
    z linkiem po prawej, strzałki i dni w kalendarzu `PickerHost`, chipy, zapisz/anuluj w arkuszach). `haptics.ts`
    pomija drugi `tap` w ciągu 90 ms (przycisk + funkcja, którą woła, nie dają dubla), więc `haptic.tap()` dopisuj
    śmiało. Sprawdzenie: skrypt szukający `onPress=` bez `haptic` w handlerze (lub w funkcji o tej nazwie w pliku).
+   **Słownik wzorców (2026-12-06, user: "Samsung ma wiele paternów, szkoda ich nie wykorzystać")** — dobieraj
+   wibrację do ZNACZENIA, nie tylko `tap`: `select()` wybór jednej z opcji (chip, segment, zakładka — Segment_Tick),
+   `toggle(on)` przełącznik/checkbox/zaznacz pozycję (Toggle_On/Off), `tick()` ząbek kółka/wykresu/stepper
+   (Clock_Tick), `fineTick()` gęste ząbki, `key()` dodanie pozycji/tagu/kroku, zatwierdzenie pola (Keyboard_Tap),
+   `longPress()` przytrzymanie, `dragStart()`/`gestureEnd()`, `success()` zapis (Confirm), `error()` (Reject),
+   `warn()`, `medium()` usuwanie. Wzorce systemowe idą przez `performAndroidHapticsAsync` (One UI gra własne
+   dopracowane efekty, działa z OTA) i podlegają systemowemu "Wibracje przy dotyku"; `tap` zostaje na Vibratorze
+   z siłą z Ustawień. Wspólne komponenty (`Toggle`, `Segmented`, `ChipRow`, `RangeCalendar`) już to robią.
 7. **Historia, cofnięcie, szablony — ZROBIONE (2026-11-01, user: "mam nadzieję że
    zrobiłeś w zatwierdzeniu historię żebym mógł cofnąć albo stworzyć szablon z
    wyłapanych")** — zamyka ostatni gap z Fazy 2.5. Patrz

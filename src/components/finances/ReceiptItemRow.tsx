@@ -95,6 +95,7 @@ export default function ReceiptItemRow({
   // Zniżka (2026-11-14): kwota albo procent ("20%") od ceny PRZED rabatem; wpis
   // ZASTĘPUJE zniżkę pozycji (nie dokłada), 0 albo pusto przy edycji = usuń.
   const submitDiscount = () => {
+    haptic.key();
     const n = parseDiscountInput(discountInput ?? '', grossPrice(item));
     if (n != null) {
       const next = setItemDiscount(item, n);
@@ -108,7 +109,7 @@ export default function ReceiptItemRow({
     return (
       <TouchableOpacity style={[s.line, !included && s.rowExcluded]} onPress={() => { haptic.tap(); onToggle?.(); }} activeOpacity={0.7}
         accessibilityLabel={`${item.name || 'Pozycja'}, ${zl(item.price)} — edytuj`}>
-        <TouchableOpacity onPress={() => { haptic.tap(); onChange({ excluded: included }); }} hitSlop={10}>
+        <TouchableOpacity onPress={() => { haptic.toggle(!included); onChange({ excluded: included }); }} hitSlop={10}>
           {included ? <CheckSquare size={16} color={colors.text.secondary} /> : <Square size={16} color={colors.text.muted} />}
         </TouchableOpacity>
         <View style={[s.lineDot, { backgroundColor: item.kind === 'deposit' ? colors.text.muted : meta?.color ?? colors.ui.in2 }]} />
@@ -126,7 +127,7 @@ export default function ReceiptItemRow({
   return (
     <View style={[s.row, item.kind === 'deposit' && s.rowDeposit, !included && s.rowExcluded]}>
       <View style={s.topLine}>
-        <TouchableOpacity onPress={() => { haptic.tap(); onChange({ excluded: included }); }} hitSlop={8}>
+        <TouchableOpacity onPress={() => { haptic.toggle(!included); onChange({ excluded: included }); }} hitSlop={8}>
           {included
             ? <CheckSquare size={18} color={colors.text.bright} />
             : <Square size={18} color={colors.text.muted} />}
@@ -139,7 +140,7 @@ export default function ReceiptItemRow({
           placeholder="Nazwa produktu"
           placeholderTextColor={colors.text.muted}
         />
-        <TouchableOpacity onPress={() => { haptic.tap(); onDelete?.(); }} hitSlop={8}>
+        <TouchableOpacity onPress={() => { haptic.medium(); onDelete?.(); }} hitSlop={8}>
           <Trash2 size={16} color={colors.text.muted} />
         </TouchableOpacity>
         {onToggle && (
@@ -150,7 +151,7 @@ export default function ReceiptItemRow({
       </View>
 
       {nameSuggestion && (
-        <TouchableOpacity style={s.suggestionRow} onPress={() => { haptic.tap(); acceptSuggestion(); }} activeOpacity={0.7}>
+        <TouchableOpacity style={s.suggestionRow} onPress={() => { haptic.key(); acceptSuggestion(); }} activeOpacity={0.7}>
           <Text style={s.suggestionText}>Czy to: <Text style={s.suggestionName}>{nameSuggestion}</Text>?</Text>
         </TouchableOpacity>
       )}
@@ -234,13 +235,13 @@ export default function ReceiptItemRow({
         <View style={s.picker}>
           <View style={s.groupSeg}>
             {([['food', 'Jedzenie'], ['var', 'Nie jedzenie']] as const).map(([g, label]) => (
-              <TouchableOpacity key={g} style={[s.groupItem, pickerGroup === g && s.groupOn]} onPress={() => { haptic.tap(); setPickerGroup(g); }} activeOpacity={0.8}>
+              <TouchableOpacity key={g} style={[s.groupItem, pickerGroup === g && s.groupOn]} onPress={() => { haptic.select(); setPickerGroup(g); }} activeOpacity={0.8}>
                 <Text style={[s.groupLabel, pickerGroup === g && s.groupLabelOn]}>{label}</Text>
               </TouchableOpacity>
             ))}
             <TouchableOpacity
               style={[s.groupItem, !item.foodSubcat && !item.nonFoodCategory && s.groupOn]}
-              onPress={() => { haptic.tap(); onChange({ foodSubcat: undefined, nonFoodCategory: undefined }); setTagPickerOpen(false); }}
+              onPress={() => { haptic.toggle(false); onChange({ foodSubcat: undefined, nonFoodCategory: undefined }); setTagPickerOpen(false); }}
               activeOpacity={0.8}
             >
               <Text style={[s.groupLabel, !item.foodSubcat && !item.nonFoodCategory && s.groupLabelOn]}>Brak</Text>
@@ -254,7 +255,7 @@ export default function ReceiptItemRow({
                   key={sc.tag}
                   style={[s.pickerChip, on && { backgroundColor: sc.color }]}
                   onPress={() => {
-                    haptic.tap();
+                    haptic.select();
                     onChange(pickerGroup === 'food' ? { foodSubcat: sc.tag, nonFoodCategory: undefined } : { nonFoodCategory: sc.tag, foodSubcat: undefined });
                     setTagPickerOpen(false);
                   }}

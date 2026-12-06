@@ -51,7 +51,7 @@ export default function CollectionSheet({ visible, onClose, highlight }: { visib
           <Text style={s.title}>{highlight ? 'Nowa karta do kolekcji' : 'Kolekcja'}</Text>
           <View style={s.tabs}>
             {([['cards', `Karty miesięcy · ${cards.length}`], ['records', 'Rekordy']] as const).map(([k, l]) => (
-              <TouchableOpacity key={k} style={[s.tab, tab === k && s.tabOn]} onPress={() => { haptic.tap(); setTab(k); }}>
+              <TouchableOpacity key={k} style={[s.tab, tab === k && s.tabOn]} onPress={() => { haptic.select(); setTab(k); }}>
                 <Text style={[s.tabTxt, tab === k && s.tabTxtOn]}>{l}</Text>
               </TouchableOpacity>
             ))}

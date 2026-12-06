@@ -491,7 +491,7 @@ export default function NoteScreen() {
             <View key={it.id} style={s.itemRow}>
               <TouchableOpacity
                 style={[s.check, it.done && s.checkOn]}
-                onPress={() => { haptic.tap(); setItemsSave(items.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x))); }}
+                onPress={() => { haptic.toggle(!it.done); setItemsSave(items.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x))); }}
                 hitSlop={6}
               >
                 {it.done && <Check size={14} color={colors.bg.primary} />}

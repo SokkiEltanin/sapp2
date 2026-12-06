@@ -36,7 +36,7 @@ export default function ContractCard({ emp, onChange }: { emp: Employer; onChang
     onChange: (ev, d) => { if (ev.type === 'set' && d) { haptic.tap(); onChange({ studentUntil: ymd(d) }); } },
   });
   const chip = (on: boolean, label: string, press: () => void, key: string) => (
-    <TouchableOpacity key={key} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.tap(); press(); }} accessibilityLabel={label}>
+    <TouchableOpacity key={key} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.select(); press(); }} accessibilityLabel={label}>
       <Text style={[s.chipTxt, on && s.chipTxtOn]}>{label}</Text>
     </TouchableOpacity>
   );
@@ -67,7 +67,7 @@ export default function ContractCard({ emp, onChange }: { emp: Employer; onChang
       {otherGross != null && <Text style={s.calc}>to ok. <Text style={s.calcB}>{zl(otherGross)} brutto</Text></Text>}
 
       <View style={[s.row, { alignItems: 'center' }]}>
-        <TouchableOpacity style={[s.chip, !!emp.studentUntil && s.chipOn, s.dateChip]} onPress={() => { haptic.tap(); pickStudent(); }} accessibilityLabel="Student do">
+        <TouchableOpacity style={[s.chip, !!emp.studentUntil && s.chipOn, s.dateChip]} onPress={() => { haptic.select(); pickStudent(); }} accessibilityLabel="Student do">
           <CalendarDays size={13} color={emp.studentUntil ? colors.bg.primary : colors.text.secondary} />
           <Text style={[s.chipTxt, !!emp.studentUntil && s.chipTxtOn]}>{emp.studentUntil ? `student do ${dmy(emp.studentUntil)}` : 'jestem studentem…'}</Text>
         </TouchableOpacity>

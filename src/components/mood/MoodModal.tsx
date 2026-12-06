@@ -91,7 +91,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
     if (t && !tags.includes(t)) setTags((prev) => [...prev, t]);
     setCustomTag('');
   };
-  const toggleTag = (tag: string) => { haptic.tap(); setTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag])); };
+  const toggleTag = (tag: string) => { haptic.toggle(!tags.includes(tag)); setTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag])); };
 
   const canSave = !!mood && !!energy;
   const memory = mood != null && mood < 2.6 && !good.trim() ? goodMemory(goodItems, todayStr) : null;

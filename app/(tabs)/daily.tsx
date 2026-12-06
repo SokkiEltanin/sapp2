@@ -231,7 +231,7 @@ export default function DailyScreen() {
             pinnedNote ? (
               <View style={{ flex: 1, marginTop: 2 }}>
                 {pinnedNote.kind === 'list'
-                  ? <NotePreview note={pinnedNote} maxLines={9} compact onToggle={(itemId) => { haptic.tap(); useNotesStore.getState().toggleItem(pinnedNote.id, itemId); }} />
+                  ? <NotePreview note={pinnedNote} maxLines={9} compact onToggle={(itemId) => { haptic.select(); useNotesStore.getState().toggleItem(pinnedNote.id, itemId); }} />
                   : <NotePage note={pinnedNote} />}
               </View>
             ) : (

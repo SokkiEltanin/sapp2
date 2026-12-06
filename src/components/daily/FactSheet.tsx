@@ -142,7 +142,7 @@ export default function FactSheet({ visible, onClose }: { visible: boolean; onCl
             {FACT_CATS.map((c) => {
               const on = !off.includes(c.k);
               return (
-                <TouchableOpacity key={c.k} style={s.chip} onPress={() => { haptic.tap(); toggleCat(c.k, todayISO()); }} accessibilityLabel={`${c.l}: ${on ? 'włączona' : 'wyłączona'}`}>
+                <TouchableOpacity key={c.k} style={s.chip} onPress={() => { haptic.toggle(!on); toggleCat(c.k, todayISO()); }} accessibilityLabel={`${c.l}: ${on ? 'włączona' : 'wyłączona'}`}>
                   <View style={[s.tick, on && s.tickOn]}>{on && <Check size={10} color={colors.bg.primary} strokeWidth={3.5} />}</View>
                   <Text style={[s.chipTxt, on && s.chipTxtOn]}>{c.l}</Text>
                 </TouchableOpacity>

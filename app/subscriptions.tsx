@@ -358,7 +358,7 @@ export default function SubscriptionsScreen() {
             <Text style={[s.label, s.labelSpaced]}>Cykl</Text>
             <View style={s.pillRow}>
               {CYCLES.map((c) => (
-                <TouchableOpacity key={c} style={[s.pill, form.billingCycle === c && s.pillOn]} onPress={() => { haptic.tap(); setF('billingCycle', c); }} activeOpacity={0.8}>
+                <TouchableOpacity key={c} style={[s.pill, form.billingCycle === c && s.pillOn]} onPress={() => { haptic.select(); setF('billingCycle', c); }} activeOpacity={0.8}>
                   <Text style={[s.pillLabel, form.billingCycle === c && s.pillLabelOn]}>{CYCLE_LABEL[c]}</Text>
                 </TouchableOpacity>
               ))}
@@ -378,7 +378,7 @@ export default function SubscriptionsScreen() {
             <Text style={[s.label, s.labelSpaced]}>Czas trwania</Text>
             <View style={s.pillRow}>
               {([['forever', 'Zawsze'], ['months', 'Ile miesięcy'], ['date', 'Do daty']] as const).map(([k, l]) => (
-                <TouchableOpacity key={k} style={[s.pill, form.durationMode === k && s.pillOn]} onPress={() => { haptic.tap(); setF('durationMode', k); }} activeOpacity={0.8}>
+                <TouchableOpacity key={k} style={[s.pill, form.durationMode === k && s.pillOn]} onPress={() => { haptic.select(); setF('durationMode', k); }} activeOpacity={0.8}>
                   <Text style={[s.pillLabel, form.durationMode === k && s.pillLabelOn]}>{l}</Text>
                 </TouchableOpacity>
               ))}
@@ -392,7 +392,7 @@ export default function SubscriptionsScreen() {
                 </View>
                 <View style={s.pillRow}>
                   {DURATION_OPTS.filter((d) => d > 0).map((d) => (
-                    <TouchableOpacity key={d} style={[s.pillSm, durMonths === d && s.pillOn]} onPress={() => { haptic.tap(); setF('durationMonths', String(d)); }} activeOpacity={0.8}>
+                    <TouchableOpacity key={d} style={[s.pillSm, durMonths === d && s.pillOn]} onPress={() => { haptic.select(); setF('durationMonths', String(d)); }} activeOpacity={0.8}>
                       <Text style={[s.pillLabel, durMonths === d && s.pillLabelOn]}>{d}</Text>
                     </TouchableOpacity>
                   ))}
@@ -417,7 +417,7 @@ export default function SubscriptionsScreen() {
             <Text style={[s.label, s.labelSpaced]}>Przypomnienie</Text>
             <View style={s.pillRow}>
               {REMINDER_OPTS.map((r) => (
-                <TouchableOpacity key={r} style={[s.pill, form.reminderDaysBefore === r && s.pillOn]} onPress={() => { haptic.tap(); setF('reminderDaysBefore', r); }} activeOpacity={0.8}>
+                <TouchableOpacity key={r} style={[s.pill, form.reminderDaysBefore === r && s.pillOn]} onPress={() => { haptic.select(); setF('reminderDaysBefore', r); }} activeOpacity={0.8}>
                   <Text style={[s.pillLabel, form.reminderDaysBefore === r && s.pillLabelOn]}>{r === 0 ? 'Brak' : r === 1 ? 'Dzień przed' : `${r} dni przed`}</Text>
                 </TouchableOpacity>
               ))}

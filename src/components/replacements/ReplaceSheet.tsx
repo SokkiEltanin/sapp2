@@ -86,7 +86,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
   const valid = name.trim().length > 0 && everyN > 0 && !!lastIso;
   const nextIso = lastIso && everyN > 0 ? addInterval(lastIso, everyN, unit) : null;
 
-  const step = (d: number) => { haptic.tap(); setEvery(String(Math.max(1, everyN + d))); };
+  const step = (d: number) => { haptic.tick(); setEvery(String(Math.max(1, everyN + d))); };
   const openDayPicker = () => {
     haptic.tap();
     openPicker({
@@ -207,7 +207,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
         <TouchableOpacity style={s.stepBtn} onPress={() => step(1)} hitSlop={6}><Plus size={16} color={colors.text.primary} /></TouchableOpacity>
         <View style={s.seg}>
           {(vehicle ? UNITS.filter((u) => u.key === 'm') : UNITS).map((u) => (
-            <TouchableOpacity key={u.key} style={[s.segItem, unit === u.key && s.segOn]} onPress={() => { haptic.tap(); setUnit(u.key); }} activeOpacity={0.8}>
+            <TouchableOpacity key={u.key} style={[s.segItem, unit === u.key && s.segOn]} onPress={() => { haptic.select(); setUnit(u.key); }} activeOpacity={0.8}>
               <Text style={[s.segLabel, unit === u.key && s.segLabelOn]}>{u.label}</Text>
             </TouchableOpacity>
           ))}
@@ -219,7 +219,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
         {quickDates.map((q) => {
           const on = lastIso === q.iso;
           return (
-            <TouchableOpacity key={q.label} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.tap(); setLast(toDisplayDate(q.iso)); }} activeOpacity={0.8}>
+            <TouchableOpacity key={q.label} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.select(); setLast(toDisplayDate(q.iso)); }} activeOpacity={0.8}>
               <Text style={[s.chipLabel, on && s.chipLabelOn]}>{q.label}</Text>
             </TouchableOpacity>
           );
@@ -242,7 +242,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
         {REMIND.map((r) => {
           const on = remind === r.v;
           return (
-            <TouchableOpacity key={r.v} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.tap(); setRemind(r.v); }} activeOpacity={0.8}>
+            <TouchableOpacity key={r.v} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.select(); setRemind(r.v); }} activeOpacity={0.8}>
               <Text style={[s.chipLabel, on && s.chipLabelOn]}>{r.label}</Text>
             </TouchableOpacity>
           );

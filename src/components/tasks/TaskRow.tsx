@@ -89,7 +89,7 @@ export default function TaskRow({
           </View>
         )}
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => { haptic.success(); onToggleDone(task.id); }} hitSlop={8} style={s.checkWrap} accessibilityLabel={done ? 'Przywróć zadanie' : 'Oznacz jako zrobione'}>
+      <TouchableOpacity onPress={() => { if (done) haptic.toggle(false); else haptic.success(); onToggleDone(task.id); }} hitSlop={8} style={s.checkWrap} accessibilityLabel={done ? 'Przywróć zadanie' : 'Oznacz jako zrobione'}>
         {p.total > 0 && !done && (
           <Svg width={RING} height={RING} style={StyleSheet.absoluteFill} pointerEvents="none">
             <Circle cx={RING / 2} cy={RING / 2} r={RING_R} stroke={colors.ui.dim} strokeWidth={3} fill="none" />

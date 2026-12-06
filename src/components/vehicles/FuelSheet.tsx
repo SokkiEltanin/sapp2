@@ -134,7 +134,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
       {pickOpen && (
         <View style={s.chips}>
           {fuelVehicles.map((v) => (
-            <TouchableOpacity key={v.id} style={[s.chip, v.id === cur?.id && s.chipOn]} onPress={() => { haptic.tap(); setPickedId(v.id); setPickOpen(false); }} activeOpacity={0.8}>
+            <TouchableOpacity key={v.id} style={[s.chip, v.id === cur?.id && s.chipOn]} onPress={() => { haptic.select(); setPickedId(v.id); setPickOpen(false); }} activeOpacity={0.8}>
               <Text style={[s.chipLabel, v.id === cur?.id && s.chipLabelOn]}>{v.name}</Text>
             </TouchableOpacity>
           ))}
@@ -175,7 +175,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
       {fuelOptions.length > 1 && (
         <View style={s.chips}>
           {fuelOptions.map((f) => (
-            <TouchableOpacity key={f} style={[s.chip, effFuel === f && s.chipOn]} onPress={() => { haptic.tap(); setFuelType(f); }} activeOpacity={0.8}>
+            <TouchableOpacity key={f} style={[s.chip, effFuel === f && s.chipOn]} onPress={() => { haptic.select(); setFuelType(f); }} activeOpacity={0.8}>
               <Text style={[s.chipLabel, effFuel === f && s.chipLabelOn]}>{FUEL_TYPE_LABEL[f]}</Text>
             </TouchableOpacity>
           ))}
@@ -184,7 +184,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
 
       <View style={s.chips}>
         {[{ l: 'Do pełna', v: true }, { l: 'Dolewka', v: false }].map((o) => (
-          <TouchableOpacity key={o.l} style={[s.chip, full === o.v && s.chipOn]} onPress={() => { haptic.tap(); setFull(o.v); }} activeOpacity={0.8}
+          <TouchableOpacity key={o.l} style={[s.chip, full === o.v && s.chipOn]} onPress={() => { haptic.select(); setFull(o.v); }} activeOpacity={0.8}
             accessibilityLabel={o.v ? 'Tankowanie do pełna' : 'Dolewka, nie do pełna'}>
             <Text style={[s.chipLabel, full === o.v && s.chipLabelOn]}>{o.l}</Text>
           </TouchableOpacity>
@@ -193,7 +193,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
 
       <View style={s.chips}>
         {[{ l: 'Dziś', v: todayISO() }, { l: 'Wczoraj', v: ymd(new Date(Date.now() - 86400000)) }].map((o) => (
-          <TouchableOpacity key={o.l} style={[s.chip, date === o.v && s.chipOn]} onPress={() => { haptic.tap(); setDate(o.v); }} activeOpacity={0.8}>
+          <TouchableOpacity key={o.l} style={[s.chip, date === o.v && s.chipOn]} onPress={() => { haptic.select(); setDate(o.v); }} activeOpacity={0.8}>
             <Text style={[s.chipLabel, date === o.v && s.chipLabelOn]}>{o.l}</Text>
           </TouchableOpacity>
         ))}

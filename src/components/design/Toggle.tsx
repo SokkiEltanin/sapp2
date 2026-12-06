@@ -23,7 +23,7 @@ export default function Toggle({ value, onValueChange }: { value: boolean; onVal
   const translateX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 18] });
 
   return (
-    <Pressable onPress={() => { haptic.tap(); onValueChange(); }} style={[s.track, value ? s.trackOn : s.trackOff]} hitSlop={6}>
+    <Pressable onPress={() => { haptic.toggle(!value); onValueChange(); }} style={[s.track, value ? s.trackOn : s.trackOff]} hitSlop={6}>
       <Animated.View style={[s.dot, value ? s.dotOn : s.dotOff, { transform: [{ translateX }] }]} />
     </Pressable>
   );

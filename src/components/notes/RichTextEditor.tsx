@@ -201,9 +201,9 @@ export default function RichTextEditor({ text, runs, onChange, autoFocus, page, 
 
       {/* Przybornik nad klawiaturą */}
       {toolbar && <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={s.barScroll} contentContainerStyle={s.bar}>
-        <TouchableOpacity style={[s.tool, cur.b && s.on]} onPress={() => { haptic.tap(); toggle('b'); }} accessibilityLabel="Pogrubienie"><Bold size={17} color={cur.b ? colors.bg.primary : colors.text.primary} /></TouchableOpacity>
-        <TouchableOpacity style={[s.tool, cur.i && s.on]} onPress={() => { haptic.tap(); toggle('i'); }} accessibilityLabel="Kursywa"><Italic size={17} color={cur.i ? colors.bg.primary : colors.text.primary} /></TouchableOpacity>
-        <TouchableOpacity style={[s.tool, cur.u && s.on]} onPress={() => toggle('u')} accessibilityLabel="Podkreślenie"><Underline size={17} color={cur.u ? colors.bg.primary : colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity style={[s.tool, cur.b && s.on]} onPress={() => { haptic.toggle(!cur.b); toggle('b'); }} accessibilityLabel="Pogrubienie"><Bold size={17} color={cur.b ? colors.bg.primary : colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity style={[s.tool, cur.i && s.on]} onPress={() => { haptic.toggle(!cur.i); toggle('i'); }} accessibilityLabel="Kursywa"><Italic size={17} color={cur.i ? colors.bg.primary : colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity style={[s.tool, cur.u && s.on]} onPress={() => { haptic.toggle(!cur.u); toggle('u'); }} accessibilityLabel="Podkreślenie"><Underline size={17} color={cur.u ? colors.bg.primary : colors.text.primary} /></TouchableOpacity>
         <View style={s.sep} />
         <TouchableOpacity style={[s.tool, panel === 'size' && s.toolOpen]} onPress={() => { haptic.tap(); setPanel(panel === 'size' ? null : 'size'); }} accessibilityLabel="Wielkość tekstu">
           <Type size={17} color={colors.text.primary} />

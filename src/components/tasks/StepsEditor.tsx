@@ -35,6 +35,7 @@ export default function StepsEditor({ steps, onChange, accent, placeholder = 'Do
   };
   const finish = () => { commit(); setEditId(null); };
   const move = (id: string, dir: -1 | 1) => {
+    haptic.select();
     const list = withDraft(steps);
     const i = list.findIndex((x) => x.id === id), j = i + dir;
     if (i < 0 || j < 0 || j >= list.length) return;
@@ -57,7 +58,7 @@ export default function StepsEditor({ steps, onChange, accent, placeholder = 'Do
   const toggle = (id: string) => {
     const next = steps.map((x) => (x.id === id ? { ...x, done: !x.done } : x));
     const nowAll = next.length > 0 && next.every((x) => x.done);
-    if (nowAll) haptic.success(); else haptic.medium();
+    if (nowAll) haptic.success(); else haptic.toggle(!!next.find((x) => x.id === id)?.done);
     onChange(next);
   };
   const remove = (id: string) => { haptic.tap(); onChange(steps.filter((x) => x.id !== id)); };

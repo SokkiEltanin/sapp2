@@ -303,7 +303,7 @@ export default function AddTaskCard({
                 if (tagEdit) { if (tag.trim() === t) setTag(''); removeTaskTag(t); return; }
                 haptic.tap(); setTag(tag.trim() === t ? '' : t);
               }}
-              onLongPress={() => { haptic.medium(); if (tag.trim() === t) setTag(''); removeTaskTag(t); }}
+              onLongPress={() => { haptic.longPress(); if (tag.trim() === t) setTag(''); removeTaskTag(t); }}
               delayLongPress={450}
               activeOpacity={0.7}
               accessibilityHint="Przytrzymaj, by usunąć tag ze wszystkich zadań"
@@ -343,7 +343,7 @@ export default function AddTaskCard({
       </View>
       {isQuick && (
         <View style={s.chips}>
-          <TouchableOpacity style={[s.chip, !quickTime && s.chipActive]} onPress={() => { haptic.tap(); setQuickTime(null); }} activeOpacity={0.7}>
+          <TouchableOpacity style={[s.chip, !quickTime && s.chipActive]} onPress={() => { haptic.select(); setQuickTime(null); }} activeOpacity={0.7}>
             <Text style={[s.chipLabel, !quickTime && s.chipLabelActive]}>Cały dzień</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[s.chip, !!quickTime && s.chipActive]} onPress={pickQuickTime} activeOpacity={0.7} accessibilityLabel="Wybierz godzinę">
@@ -356,7 +356,7 @@ export default function AddTaskCard({
           <Text style={s.sectionLabel}>Przypomnienie</Text>
           <View style={s.chips}>
             {ALARM_OPTIONS.map((o) => (
-              <TouchableOpacity key={o.key} style={[s.chip, alarm === o.key && s.chipActive]} onPress={() => { haptic.tap(); setAlarm(o.key); }} activeOpacity={0.7}>
+              <TouchableOpacity key={o.key} style={[s.chip, alarm === o.key && s.chipActive]} onPress={() => { haptic.select(); setAlarm(o.key); }} activeOpacity={0.7}>
                 <Text style={[s.chipLabel, alarm === o.key && s.chipLabelActive]}>{o.label}</Text>
               </TouchableOpacity>
             ))}

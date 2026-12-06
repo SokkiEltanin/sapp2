@@ -110,7 +110,7 @@ export default function MerchantTemplateSheet({ target, onClose, onSaved }: {
       <Text style={s.label}>Tagi</Text>
       <View style={s.chips}>
         {tags.map((t) => (
-          <TouchableOpacity key={t} style={[s.chip, s.chipOn]} onPress={() => { haptic.tap(); setTags((prev) => prev.filter((x) => x !== t)); }} activeOpacity={0.7}>
+          <TouchableOpacity key={t} style={[s.chip, s.chipOn]} onPress={() => { haptic.select(); setTags((prev) => prev.filter((x) => x !== t)); }} activeOpacity={0.7}>
             <Text style={[s.chipLabel, s.chipLabelOn]}>{t}</Text>
             <X size={11} color={colors.bg.primary} />
           </TouchableOpacity>

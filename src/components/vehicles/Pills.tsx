@@ -76,7 +76,7 @@ export function PartsPicker({ options, value, onChange, dateOf, newPart, setNewP
   newPart: string; setNewPart: (t: string) => void;
 }) {
   const s = makeS();
-  const toggle = (p: string) => { haptic.tap(); onChange(value.includes(p) ? value.filter((x) => x !== p) : [...value, p]); };
+  const toggle = (p: string) => { haptic.toggle(!value.includes(p)); onChange(value.includes(p) ? value.filter((x) => x !== p) : [...value, p]); };
   const add = () => {
     const p = newPart.trim();
     if (!p) return;

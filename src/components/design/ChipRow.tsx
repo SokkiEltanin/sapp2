@@ -35,7 +35,7 @@ export default function ChipRow({
     return (
       <Pressable
         key={it.key}
-        onPress={() => { haptic.tap(); onToggle(it.key); }}
+        onPress={() => { haptic.toggle(!on); onToggle(it.key); }}
         style={[s.chip, size === 'sm' ? s.chipSm : s.chipMd, on && s.chipOn]}
       >
         <Text style={[s.label, on && s.labelOn]} numberOfLines={1}>{it.label}</Text>

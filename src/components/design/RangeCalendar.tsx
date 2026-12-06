@@ -42,7 +42,7 @@ export default function RangeCalendar({ from, to, onChange }: {
             const inside = !!from && !!to && k > from && k < to;
             return (
               <TouchableOpacity key={ci} style={[s.cell, inside && s.inside]} activeOpacity={0.7}
-                onPress={() => { haptic.tap(); const r = nextRange(from, to, k); onChange(r.from, r.to); }}>
+                onPress={() => { haptic.select(); const r = nextRange(from, to, k); onChange(r.from, r.to); }}>
                 <View style={[s.dot, edge && s.edge, !edge && k === today && s.today]}>
                   <Text style={[s.day, edge && s.dayOn]}>{d}</Text>
                 </View>

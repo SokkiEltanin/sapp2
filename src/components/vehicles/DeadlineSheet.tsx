@@ -158,7 +158,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
             const on = (m === 'fix') === editing;
             const l = m === 'fix' ? 'Popraw obecny' : kind === 'oc' ? 'Nowa polisa' : kind === 'olej' ? 'Nowa wymiana' : 'Nowy przegląd';
             return (
-              <TouchableOpacity key={m} style={[s.segBtn, on && s.segOn]} onPress={() => { haptic.tap(); setEditing(m === 'fix'); }} activeOpacity={0.8}>
+              <TouchableOpacity key={m} style={[s.segBtn, on && s.segOn]} onPress={() => { haptic.select(); setEditing(m === 'fix'); }} activeOpacity={0.8}>
                 <Text style={[s.segTxt, on && s.segTxtOn]}>{l}</Text>
               </TouchableOpacity>
             );

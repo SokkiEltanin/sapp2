@@ -146,7 +146,7 @@ export default function TransactionsModal({
       <View style={s.kindRow}>
         <View style={s.seg}>
           {KINDS.map((k) => (
-            <TouchableOpacity key={k.k} style={[s.segItem, f.kind === k.k && s.segOn]} onPress={() => { haptic.tap(); set({ kind: k.k }); }} activeOpacity={0.8}>
+            <TouchableOpacity key={k.k} style={[s.segItem, f.kind === k.k && s.segOn]} onPress={() => { haptic.select(); set({ kind: k.k }); }} activeOpacity={0.8}>
               <Text style={[s.segLabel, f.kind === k.k && s.segLabelOn]}>{k.label}</Text>
             </TouchableOpacity>
           ))}
@@ -171,7 +171,7 @@ export default function TransactionsModal({
             {PRESETS.map((p) => {
               const on = presetOn(p.p);
               return (
-                <TouchableOpacity key={p.p} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.tap(); if (on) setDates(); else { const r = datePreset(p.p); setDates(r.from, r.to); } }}>
+                <TouchableOpacity key={p.p} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.select(); if (on) setDates(); else { const r = datePreset(p.p); setDates(r.from, r.to); } }}>
                   <Text style={[s.chipLabel, on && s.chipLabelOn]}>{p.label}</Text>
                 </TouchableOpacity>
               );
@@ -196,7 +196,7 @@ export default function TransactionsModal({
             {BUCKETS.map((b) => {
               const on = f.bucket === b.b;
               return (
-                <TouchableOpacity key={b.b} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.tap(); set({ bucket: on ? undefined : b.b }); }}>
+                <TouchableOpacity key={b.b} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.select(); set({ bucket: on ? undefined : b.b }); }}>
                   <Text style={[s.chipLabel, on && s.chipLabelOn]}>{b.label}</Text>
                 </TouchableOpacity>
               );

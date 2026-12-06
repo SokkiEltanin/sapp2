@@ -50,7 +50,7 @@ export default function TaskHistorySheet({ visible, onClose }: { visible: boolea
       header={<Text style={s.title}>Historia zadań</Text>}>
       <View style={s.tabs}>
         {([['done', `Zrobione · ${done.length}`], ['deleted', `Kosz · ${trash.length}`]] as const).map(([k, l]) => (
-          <TouchableOpacity key={k} style={[s.tab, tab === k && s.tabOn]} onPress={() => { haptic.tap(); setTab(k); setConfirm(null); }}>
+          <TouchableOpacity key={k} style={[s.tab, tab === k && s.tabOn]} onPress={() => { haptic.select(); setTab(k); setConfirm(null); }}>
             <Text style={[s.tabTxt, tab === k && s.tabTxtOn]}>{l}</Text>
           </TouchableOpacity>
         ))}

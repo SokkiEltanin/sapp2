@@ -64,7 +64,7 @@ export default function ProfileSheet({ visible, onClose }: { visible: boolean; o
       <Text style={s.label}>Płeć</Text>
       <View style={s.row}>
         {([['m', 'Mężczyzna'], ['f', 'Kobieta']] as const).map(([k, l]) => (
-          <TouchableOpacity key={k} style={[s.chip, p.sex === k && s.chipOn]} onPress={() => { haptic.tap(); p.setProfile({ sex: p.sex === k ? null : k }); }} accessibilityLabel={l}>
+          <TouchableOpacity key={k} style={[s.chip, p.sex === k && s.chipOn]} onPress={() => { haptic.select(); p.setProfile({ sex: p.sex === k ? null : k }); }} accessibilityLabel={l}>
             <Text style={[s.chipTxt, p.sex === k && s.chipTxtOn]}>{l}</Text>
           </TouchableOpacity>
         ))}

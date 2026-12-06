@@ -38,7 +38,7 @@ export default function DashboardLayoutSheet({ visible, onClose }: { visible: bo
             <TouchableOpacity style={s.btn} onPress={() => { haptic.tap(); move(id, 1); }} disabled={i === order.length - 1} accessibilityLabel={`${meta.label}: niżej`}>
               <ChevronDown size={17} color={i === order.length - 1 ? colors.text.muted : colors.text.primary} />
             </TouchableOpacity>
-            <TouchableOpacity style={[s.btn, !off && s.btnOn]} onPress={() => { haptic.tap(); toggle(id); }} accessibilityLabel={`${meta.label}: ${off ? 'pokaż' : 'ukryj'}`}>
+            <TouchableOpacity style={[s.btn, !off && s.btnOn]} onPress={() => { haptic.toggle(off); toggle(id); }} accessibilityLabel={`${meta.label}: ${off ? 'pokaż' : 'ukryj'}`}>
               {off ? <EyeOff size={16} color={colors.text.muted} /> : <Eye size={16} color={colors.bg.primary} />}
             </TouchableOpacity>
           </View>

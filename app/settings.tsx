@@ -555,7 +555,7 @@ export default function SettingsScreen() {
     'bank-history': leave(() => router.push('/bank-history' as any)),
     'import-sapp': leave(() => router.push('/import-sapp' as any)),
     'haptics-enabled': toggleHaptics,
-    'mood-reminder': () => { haptic.tap(); useMoodReminderStore.getState().set({ enabled: !useMoodReminderStore.getState().enabled }); },
+    'mood-reminder': () => { haptic.toggle(!useMoodReminderStore.getState().enabled); useMoodReminderStore.getState().set({ enabled: !useMoodReminderStore.getState().enabled }); },
     'mood-reminder-time': () => {
       const st = useMoodReminderStore.getState();
       openPicker({
@@ -563,7 +563,7 @@ export default function SettingsScreen() {
         onChange: (ev, d) => { if (ev.type === 'set' && d) useMoodReminderStore.getState().set({ hour: d.getHours(), minute: d.getMinutes() }); },
       });
     },
-    'task-nudge': () => { haptic.tap(); useTaskNudgeStore.getState().set({ enabled: !useTaskNudgeStore.getState().enabled }); },
+    'task-nudge': () => { haptic.toggle(!useTaskNudgeStore.getState().enabled); useTaskNudgeStore.getState().set({ enabled: !useTaskNudgeStore.getState().enabled }); },
     'task-nudge-time': () => {
       const st = useTaskNudgeStore.getState();
       openPicker({

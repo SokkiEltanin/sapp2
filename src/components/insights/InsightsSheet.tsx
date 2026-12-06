@@ -42,7 +42,7 @@ export default function InsightsSheet({ visible, onClose, onOpenScreen }: { visi
       {insights.length > 0 && (
         <View style={s.chips}>
           {GROUPS.filter((x) => x.id === 'all' || count(x.id) > 0).map((x) => (
-            <TouchableOpacity key={x.id} onPress={() => { haptic.tap(); setG(x.id); }} style={[s.chip, g === x.id && s.chipOn]}>
+            <TouchableOpacity key={x.id} onPress={() => { haptic.select(); setG(x.id); }} style={[s.chip, g === x.id && s.chipOn]}>
               <Text style={[s.chipTxt, g === x.id && s.chipTxtOn]}>{x.label} {count(x.id)}</Text>
             </TouchableOpacity>
           ))}
