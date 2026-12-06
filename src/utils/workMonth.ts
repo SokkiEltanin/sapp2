@@ -4,6 +4,7 @@ import type { Employer } from '@/types/work';
 import { computeWorkRate } from './workRate';
 import { shiftsForEmployerInMonth } from './workSummary';
 import { isPaycheck, paycheckTargetMonth } from './paycheck';
+import { isEtat, etatMonth } from './etat';
 
 // Kafel "Praca" w Finansach (2026-11-11, user: "więcej info w kafelku pracy może
 // ile wypłaty przyszłej oraz ile godzin przepracowanych z ilu oraz ile średnio na
@@ -30,11 +31,17 @@ export interface WorkMonthProgress {
   rate: number | null;
   hoursDone: number | null;
   hoursPlanned: number | null;
-  nextPay: { month: string; amount: number } | null;
+  nextPay: { month: string; amount: number; date?: string } | null;
   isCalendarMode: boolean;
+  earned?: number;   // etat: zarobione w tym miesiącu do teraz
 }
 
 export function workMonthProgress(emp: Employer, events: CalendarEvent[], expenses: Expense[], now: Date = new Date()): WorkMonthProgress {
+  if (isEtat(emp)) {
+    const m = etatMonth(emp, expenses, now);
+    return { rate: m.rate, hoursDone: m.hoursDone, hoursPlanned: m.hoursTotal, isCalendarMode: false, earned: m.earned,
+      nextPay: m.nextPay ? { month: m.nextPay.month, amount: m.nextPay.amount, date: m.nextPay.date } : null };
+  }
   const wr = computeWorkRate(emp, events, expenses, now);
   const ym = ymOf(now);
   if (!wr.isCalendarMode) {

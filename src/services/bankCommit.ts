@@ -6,6 +6,7 @@ import { recordMerchantAccept, MerchantInfo } from '@/utils/merchantMemory';
 import { rememberPaycheckSender, rememberPaycheckSenderEmployer } from '@/utils/paycheckSenders';
 import { PendingBankTx, useBankQueue, type BankIngestHistoryEntry } from '@/store/bankQueueStore';
 import type { Expense } from '@/types/finances';
+import { senderKey } from '@/utils/etat';
 
 // Port z sapp (src/services/bankCommit.ts), ZMNIEJSZONY do tego co sapp2 faktycznie ma:
 // sapp tu też auto-opłacał subskrypcje (`subscriptionsStore`) i oznaczał "payday handled"
@@ -99,7 +100,14 @@ export async function commitBankTx(
       });
       if (p.isPaycheck) {
         rememberPaycheckSender(p.storeKey).catch(() => {});
-        if (payEmployer) rememberPaycheckSenderEmployer(p.storeKey, payEmployer.id).catch(() => {});
+        if (payEmployer) {
+          rememberPaycheckSenderEmployer(p.storeKey, payEmployer.id).catch(() => {});
+          // Uczy Pracę nadawcy (etat, 2026-12-06): kolejne przelewy od niego = wypłaty tej pracy (utils/etat.ts).
+          const sk = senderKey({ note: p.store });
+          if (sk && !(payEmployer.paySenders ?? []).includes(sk)) {
+            useWorkStore.getState().updateEmployer(payEmployer.id, { paySenders: [...(payEmployer.paySenders ?? []), sk] });
+          }
+        }
       }
       return { ok: true, matched: false, expenseId: newIncomeId };
     }

@@ -4,6 +4,7 @@ import type { Employer } from '@/types/work';
 import { isWorkEvent, shiftMinutes } from './workEvents';
 import { isPaycheck, paycheckTargetMonth } from './paycheck';
 import { employerNet } from './payCalc';
+import { isEtat, etatMonth } from './etat';
 
 // Statyczny odpowiednik sapp's `useWorkEarnings.ts`'s `perSecond` — TA SAMA kolejność
 // pierwszeństwa (nadpisanie stawki → średnia napędzana wypłatami → potwierdzone
@@ -21,6 +22,11 @@ export interface WorkRateResult {
 }
 
 export function computeWorkRate(emp: Employer, events: CalendarEvent[], expenses: Expense[], now: Date = new Date()): WorkRateResult {
+  // Etat (2026-12-06): stawka informacyjna = pensja ÷ wymiar godzin miesiąca (utils/etat.ts).
+  if (isEtat(emp)) {
+    const m = etatMonth(emp, expenses, now);
+    return { rate: m.rate, monthWorkHours: m.hoursDone, salaryUsed: m.salary, isCalendarMode: false };
+  }
   const isCalendarMode = emp.workMode !== 'manual' && !!(emp.workColor || emp.workPrefix);
   const wc = emp.workColor;
   const wp = emp.workPrefix?.trim().toLowerCase();

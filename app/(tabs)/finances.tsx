@@ -334,11 +334,14 @@ export default function FinancesScreen() {
           ) : (
             <>
               <FitText style={[T.num, s.workPay, !work.nextPay && { color: C.dim }]} numberOfLines={1} minimumFontScale={0.45}>
-                {work.nextPay ? `≈${money(work.nextPay.amount)}` : '—'}
+                {work.earned != null ? `≈${money(work.earned)}` : work.nextPay ? `≈${money(work.nextPay.amount)}` : '—'}
                 <Text style={s.workPayCur}> zł</Text>
               </FitText>
               <Text style={s.workSub} numberOfLines={1}>
-                {work.nextPay ? `wypłata za ${PAY_MONTHS[Number(work.nextPay.month.slice(5, 7)) - 1]}` : 'brak stawki'}
+                {/* Etat (2026-12-06): zarobione w tym miesiącu do teraz + data najbliższej wypłaty. */}
+                {work.earned != null
+                  ? `zarobione${work.nextPay?.date ? ` · wypłata ${work.nextPay.date.slice(8, 10)}.${work.nextPay.date.slice(5, 7)}` : ''}`
+                  : work.nextPay ? `wypłata za ${PAY_MONTHS[Number(work.nextPay.month.slice(5, 7)) - 1]}` : 'brak stawki'}
               </Text>
               {work.hoursPlanned != null && work.hoursDone != null && (
                 <View style={s.workHours}>

@@ -3,6 +3,7 @@ import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
 import { isWorkEvent, shiftHours, shiftClockRange } from './workEvents';
 import { isPaycheck } from './paycheck';
+import { isEmployerPaycheck, normHours } from './etat';
 import { paycheckTargetMonth } from './paycheck';
 
 // Port z sapp (src/utils/workSummary.ts) — zaadaptowany na `Employer` zamiast
@@ -20,17 +21,19 @@ export interface PayMonthRow {
 
 // Jeden wiersz na realną wypłatę (docelowy miesiąc + kwota + godziny kalendarza tego
 // miesiąca), najnowsze pierwsze.
-export function computePayMonths(expenses: Expense[], events: CalendarEvent[], emp: Pick<Employer, 'workPrefix' | 'workColor' | 'excludedPayMonths'>): PayMonthRow[] {
+export function computePayMonths(expenses: Expense[], events: CalendarEvent[], emp: Pick<Employer, 'workPrefix' | 'workColor' | 'excludedPayMonths'> & Partial<Pick<Employer, 'payKind' | 'paySenders' | 'startDate' | 'endDate' | 'etatFraction'>>): PayMonthRow[] {
   const wp = (emp.workPrefix ?? '').trim();
   const wc = emp.workColor;
-  if (!wp && !wc) return [];
+  const etat = emp.payKind === 'etat';
+  if (!wp && !wc && !(emp.paySenders ?? []).length) return [];
   const isWork = (e: CalendarEvent) => isWorkEvent(e, { workColor: wc, workPrefix: wp.toLowerCase() });
-  const hoursIn = (ym: string) => events
+  // Etat: godziny = wymiar miesiąca (dni robocze × 8 h), wypłaty po nadawcy i okresie pracy (utils/etat.ts).
+  const hoursIn = (ym: string) => etat ? normHours(emp, ym) : events
     .filter((e) => isWork(e) && (e.date ?? '').slice(0, 7) === ym)
     .reduce((s, e) => s + shiftHours(e), 0);
   const excluded = new Set(emp.excludedPayMonths ?? []);
   const paychecks = expenses
-    .filter((e) => isPaycheck(e, wp))
+    .filter((e) => (etat || (emp.paySenders ?? []).length ? isEmployerPaycheck(e, emp) : isPaycheck(e, wp)))
     .sort((a, b) => b.date.localeCompare(a.date));
   const countByMonth: Record<string, number> = {};
   for (const p of paychecks) { const m = paycheckTargetMonth(p); countByMonth[m] = (countByMonth[m] ?? 0) + 1; }

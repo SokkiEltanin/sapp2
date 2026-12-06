@@ -1,0 +1,181 @@
+import type { Expense } from '@/types/finances';
+import type { Employer } from '@/types/work';
+import { normText } from './categoryRules';
+import { isPaycheck, paycheckTargetMonth } from './paycheck';
+import { employerNet } from './payCalc';
+
+// Praca na etat (2026-12-06, user: "formularz pracodawcy to chaos i liczy źle; zróbmy wykrywanie wypłaty i od
+// pierwszej zaczyna liczyć — nie na godzinę, bo pracuję na pełny etat. Ważniejsze: ile godzin w miesiącu, ile
+// przepracowanych i ile już zarobiłem, bo mam stałą wypłatę z umowy o pracę; i żeby rozumiała, która wypłata z byłej
+// pracy, a która z aktualnej").
+// - Wypłata = przychód od NADAWCY przypisanego do pracodawcy (`paySenders`, nazwa z przelewu) albo stary prefiks.
+// - Była / aktualna praca = okres `startDate`–`endDate`; wypłata po końcu liczy się jeszcze do ~45 dni (ostatnia pensja).
+// - Miesiąc = wymiar czasu pracy: dni robocze (pn–pt bez świąt) × 8 h × etat. Zarobione = pensja × przepracowane / wymiar.
+// - Pensja = mediana ostatnich (≤3) wypłat; dopóki ich nie ma — z umowy (`monthlySalary`, netto/brutto).
+// Testy: __tests__/etat.test.ts.
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const ymOf = (d: Date) => ymd(d).slice(0, 7);
+const addDaysISO = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
+const median = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y); const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+
+export const isEtat = (emp: Pick<Employer, 'payKind'>) => emp.payKind === 'etat';
+
+/** Klucz nadawcy przychodu (nazwa z przelewu). */
+export const senderKey = (e: Pick<Expense, 'note' | 'storeName'>) => normText(e.storeName || e.note).replace(/[^\p{L}\p{N} &.-]/gu, '').trim();
+
+// ─── Święta (dni wolne od pracy w PL) ────────────────────────────────────────
+function easter(y: number): Date {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day, 12);
+}
+const holidayCache = new Map<number, Set<string>>();
+export function plHolidays(y: number): Set<string> {
+  const hit = holidayCache.get(y);
+  if (hit) return hit;
+  const fixed = ['01-01', '01-06', '05-01', '05-03', '08-15', '11-01', '11-11', '12-25', '12-26', ...(y >= 2025 ? ['12-24'] : [])];
+  const e = easter(y);
+  const plus = (n: number) => { const d = new Date(e); d.setDate(d.getDate() + n); return ymd(d); };
+  const set = new Set([...fixed.map((x) => `${y}-${x}`), plus(1), plus(60)]); // Poniedziałek Wielkanocny, Boże Ciało
+  holidayCache.set(y, set);
+  return set;
+}
+
+/** Dni robocze miesiąca (YYYY-MM-DD), pn–pt bez świąt. */
+export function workingDays(ym: string): string[] {
+  const [y, m] = ym.split('-').map(Number);
+  const hol = plHolidays(y);
+  const out: string[] = [];
+  for (let d = new Date(y, m - 1, 1, 12); d.getMonth() === m - 1; d.setDate(d.getDate() + 1)) {
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6 && !hol.has(ymd(d))) out.push(ymd(d));
+  }
+  return out;
+}
+
+export const dailyHours = (emp: Pick<Employer, 'etatFraction'>) => 8 * (emp.etatFraction && emp.etatFraction > 0 ? emp.etatFraction : 1);
+
+/** Wymiar godzin w miesiącu (w okresie zatrudnienia). */
+export function normHours(emp: Pick<Employer, 'etatFraction' | 'startDate' | 'endDate'>, ym: string): number {
+  return workingDays(ym).filter((d) => (!emp.startDate || d >= emp.startDate) && (!emp.endDate || d <= emp.endDate)).length * dailyHours(emp);
+}
+
+// ─── Wypłaty pracodawcy ──────────────────────────────────────────────────────
+type PayEmp = Pick<Employer, 'workPrefix' | 'paySenders' | 'startDate' | 'endDate'>;
+export function isEmployerPaycheck(e: Expense, emp: PayEmp): boolean {
+  if (e.type !== 'income' || e.fvOverride === 'transfer' || !(e.amount > 0)) return false;
+  const key = senderKey(e);
+  const bySender = !!key && (emp.paySenders ?? []).some((s) => s && (key === s || key.includes(s)));
+  if (!bySender && !isPaycheck(e, emp.workPrefix)) return false;
+  const d = (e.date ?? '').slice(0, 10);
+  // Pierwsza pensja przychodzi zwykle w następnym miesiącu — okres liczy się od miesiąca przed startem.
+  if (emp.startDate && d < `${emp.startDate.slice(0, 7)}-01`) return false;
+  if (emp.endDate && d > addDaysISO(emp.endDate, 45)) return false;
+  return true;
+}
+
+export interface EtatPay { id: string; date: string; amount: number; month: string; sender: string }
+export function employerPaychecks(expenses: Expense[], emp: PayEmp): EtatPay[] {
+  return expenses.filter((e) => isEmployerPaycheck(e, emp))
+    .map((e) => ({ id: e.id, date: e.date.slice(0, 10), amount: e.amount, month: paycheckTargetMonth(e), sender: e.storeName || e.note || '' }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Pensja netto: mediana ostatnich ≤3 wypłat, inaczej z umowy. */
+export function etatSalary(emp: Employer, pays: EtatPay[], now: Date = new Date()): { amount: number; source: 'wypłaty' | 'umowa' | 'brak' } {
+  if (emp.salaryOverride && emp.salaryOverride > 0) return { amount: emp.salaryOverride, source: 'umowa' };
+  if (pays.length) return { amount: Math.round(median(pays.slice(0, 3).map((p) => p.amount)) * 100) / 100, source: 'wypłaty' };
+  const net = emp.monthlySalary > 0 ? employerNet(emp, now) : 0;
+  return net > 0 ? { amount: net, source: 'umowa' } : { amount: 0, source: 'brak' };
+}
+
+export interface EtatMonth {
+  ym: string;
+  daysTotal: number; daysDone: number;
+  hoursTotal: number; hoursDone: number;
+  salary: number; salarySource: 'wypłaty' | 'umowa' | 'brak';
+  earned: number;
+  rate: number | null;               // zł/h (informacyjnie)
+  nextPay: { date: string; month: string; amount: number; late: boolean } | null;
+  former: boolean;                   // praca zakończona
+}
+
+export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Date()): EtatMonth {
+  const ym = ymOf(now), today = ymd(now);
+  const pays = employerPaychecks(expenses, emp);
+  const sal = etatSalary(emp, pays, now);
+  const inJob = (d: string) => (!emp.startDate || d >= emp.startDate) && (!emp.endDate || d <= emp.endDate);
+  const days = workingDays(ym).filter(inJob);
+  const h = dailyHours(emp);
+  let daysDone = 0, hoursDone = 0;
+  for (const d of days) {
+    if (d < today) { daysDone++; hoursDone += h; } else if (d === today) {
+      // dziś: 8:00 → 8:00 + h, liczone na bieżąco
+      const frac = Math.min(1, Math.max(0, (now.getHours() + now.getMinutes() / 60 - 8) / h));
+      hoursDone += frac * h;
+      if (frac >= 1) daysDone++;
+    }
+  }
+  const hoursTotal = days.length * h;
+  const earned = hoursTotal > 0 ? Math.round((sal.amount * hoursDone / hoursTotal) * 100) / 100 : 0;
+  const former = !!emp.endDate && emp.endDate < today;
+
+  // Następna wypłata: typowy dzień miesiąca z ostatnich wypłat (domyślnie 10.).
+  let nextPay: EtatMonth['nextPay'] = null;
+  if (sal.amount > 0 && !(former && emp.endDate && addDaysISO(emp.endDate, 45) < today)) {
+    const payDay = pays.length ? Math.round(median(pays.slice(0, 3).map((p) => Number(p.date.slice(8, 10))))) : 10;
+    const prevYm = ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    const paidPrev = pays.some((p) => p.month === prevYm);
+    const workedPrev = normHours(emp, prevYm) > 0;
+    const dim = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
+    if (workedPrev && !paidPrev) {
+      const date = `${ym}-${pad(Math.min(payDay, dim(now.getFullYear(), now.getMonth())))}`;
+      nextPay = { date, month: prevYm, amount: sal.amount, late: date < today };
+    } else if (!former) {
+      const n = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      nextPay = { date: `${ymOf(n)}-${pad(Math.min(payDay, dim(n.getFullYear(), n.getMonth())))}`, month: ym, amount: sal.amount, late: false };
+    }
+  }
+  return {
+    ym, daysTotal: days.length, daysDone, hoursTotal, hoursDone,
+    salary: sal.amount, salarySource: sal.source, earned,
+    rate: hoursTotal > 0 && sal.amount > 0 ? Math.round((sal.amount / hoursTotal) * 100) / 100 : null,
+    nextPay, former,
+  };
+}
+
+// ─── Wykrywanie wypłat ───────────────────────────────────────────────────────
+export interface PaySource { key: string; label: string; count: number; avg: number; first: string; last: string; months: number }
+
+/** Nadawcy, którzy wyglądają na pracodawcę: ≥2 miesiące podobnych (±35%) wpływów ≥ 800 zł albo oznaczone 'wypłata'.
+ *  Pomija nadawców już przypisanych do któregoś pracodawcy. */
+export function detectPaySources(expenses: Expense[], employers: Pick<Employer, 'paySenders'>[]): PaySource[] {
+  const taken = employers.flatMap((e) => e.paySenders ?? []);
+  const groups = new Map<string, { label: string; rows: Expense[]; tagged: boolean }>();
+  for (const e of expenses) {
+    if (e.type !== 'income' || e.fvOverride === 'transfer' || !(e.amount >= 800)) continue;
+    const key = senderKey(e);
+    if (key.length < 3 || taken.some((t) => key === t || key.includes(t))) continue;
+    const g = groups.get(key) ?? { label: e.storeName || e.note || key, rows: [], tagged: false };
+    g.rows.push(e);
+    if ((e.tags ?? []).some((t) => t.toLowerCase() === 'wypłata')) g.tagged = true;
+    groups.set(key, g);
+  }
+  const out: PaySource[] = [];
+  for (const [key, g] of groups) {
+    const med = median(g.rows.map((r) => r.amount));
+    const similar = g.rows.filter((r) => Math.abs(r.amount - med) <= med * 0.35);
+    const months = new Set(similar.map((r) => r.date.slice(0, 7))).size;
+    if (months < 2 && !g.tagged) continue;
+    const dates = similar.map((r) => r.date.slice(0, 10)).sort();
+    out.push({ key, label: g.label, count: similar.length, avg: Math.round(similar.reduce((a, r) => a + r.amount, 0) / similar.length), first: dates[0], last: dates[dates.length - 1], months });
+  }
+  return out.sort((a, b) => b.last.localeCompare(a.last));
+}
+
+/** Początek pracy z pierwszej wypłaty: 1. dzień miesiąca, ZA który była (pensja z dołu). */
+export const startFromFirstPay = (firstPayDate: string) => `${paycheckTargetMonth({ date: firstPayDate })}-01`;

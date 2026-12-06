@@ -1488,6 +1488,22 @@ wszystkich 8 gałęzi kolejności pierwszeństwa). Wizualnie `expo web`+Playwrig
 prawdziwymi wypłatami z banku — testy mają tylko fixture'y, zero realnych
 danych do zweryfikowania parsera tytułów zmian tutaj.
 
+**Etat zamiast stawki godzinowej (2026-12-06)** — user: „formularz chaos, liczy źle; wykrywanie wypłaty, od pierwszej
+liczy; nie na godzinę, pełny etat; ile godzin w miesiącu, ile przepracowanych, ile zarobiłem; która wypłata z byłej, a
+która z aktualnej pracy”. `Employer.payKind: 'etat'` (nowy pracodawca domyślnie), `paySenders` (nadawcy przelewów =
+`senderKey(note/storeName)`), `startDate`/`endDate` (była praca), `etatFraction`. Logika `utils/etat.ts` (testy
+`__tests__/etat.test.ts`): `plHolidays` (stałe + Pon. Wielkanocny + Boże Ciało, Wigilia od 2025), `workingDays`,
+`normHours`; `isEmployerPaycheck` (nadawca albo stary prefiks, w okresie: od miesiąca startu do końca + 45 dni);
+`etatSalary` (nadpisanie `salaryOverride` → mediana ≤3 ostatnich wypłat → umowa); `etatMonth` (wymiar, dni/godziny
+do teraz — dziś liczone od 8:00, zarobione = pensja × przepracowane/wymiar, następna wypłata z typowego dnia, `late`);
+`detectPaySources` (≥2 miesiące podobnych ±35% wpływów ≥800 zł albo tag 'wypłata', bez przypisanych);
+`startFromFirstPay`. Podpięte: `computeWorkRate`/`workMonthProgress` (`earned`, `nextPay.date`) → kafel Finansów i
+zegarek; `computePayMonths` (godziny = wymiar). Bank: `bankIngest` — nadawca z `paySenders` = wypłata tej pracy;
+`bankCommit` — ręcznie oznaczona wypłata dopisuje nadawcę do pracodawcy. UI `app/work.tsx`: karta „Wykryte wypłaty”
+(→ istniejąca praca / + nowa praca od miesiąca pierwszej wypłaty), widok etatu (zarobione w miesiącu, h X/Y + dni
+robocze, następna wypłata, rok), lista wypłat „za miesiąc · wpłynęło · nadawca”; edycja etatu: Nazwa, Rodzaj, nadawcy,
+pensja netto (puste = z wypłat), wymiar, okres od/do, „Pokazuj w Finansach”. Tryb godzinowy = stary formularz bez zmian.
+
 ## POJAZDY [PE]
 
 **Terminy, tankowanie z Dashboardu, bez dubli (2026-11-29, user: „do kiedy przegląd (kiedy robiony i do kiedy),

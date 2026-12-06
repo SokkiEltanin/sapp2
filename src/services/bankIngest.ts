@@ -2,6 +2,8 @@ import { parseBankNotification } from '@/utils/bankNotification';
 import { loadMerchantMemory, merchantFor } from '@/utils/merchantMemory';
 import { isKnownPaycheckSender, knownPaycheckSenderEmployer } from '@/utils/paycheckSenders';
 import { useBankQueue } from '@/store/bankQueueStore';
+import { useWorkStore } from '@/store/workStore';
+import { senderKey } from '@/utils/etat';
 
 // Port z sapp (src/services/bankIngest.ts), adaptacja do modelu sapp2 bez sztywnej
 // kategorii: sapp miał `guessCategory()` (słownik sklep→kategoria) jako ostateczny
@@ -47,13 +49,16 @@ export async function ingestBankNotification(title: string, text: string, notifK
   // przelew jest księgowany od razu, tak samo jak płatność kartą — bez tego zwykły
   // przelew ("Wpłynęło 37,00 PLN … od OLESIA NEZHUHA") po prostu siedział w kolejce.
   if (tx.direction === 'in') {
-    const isPaycheck = !!tx.isSalary || await isKnownPaycheckSender(tx.storeKey);
+    // Nadawca przypisany do pracodawcy w Pracy (etat, 2026-12-06) = wypłata TEJ pracy, od razu.
+    const sk = senderKey({ note: tx.store });
+    const bySender = sk ? useWorkStore.getState().employers.find((e) => (e.paySenders ?? []).some((x) => x && (sk === x || sk.includes(x)))) : undefined;
+    const isPaycheck = !!bySender || !!tx.isSalary || await isKnownPaycheckSender(tx.storeKey);
     // Który pracodawca (2026-11-09, bug fix — patrz bankCommit.ts's dłuższy komentarz
     // przy `payEmployer`) — zapamiętany z POPRZEDNIEGO razu gdy user ręcznie wybrał
     // pracodawcę dla tego samego nadawcy w bank-review.tsx. Bez tego kolejny przelew
     // od znanego nadawcy dalej trafiałby do kolejki jako "wypłata" bez przypisanego
     // prefiksu — ten sam bug, tylko przy autopilocie zamiast ręcznego przeglądu.
-    const paycheckEmployerId = isPaycheck ? await knownPaycheckSenderEmployer(tx.storeKey) : undefined;
+    const paycheckEmployerId = bySender?.id ?? (isPaycheck ? await knownPaycheckSenderEmployer(tx.storeKey) : undefined);
     // Duży przelew, który nie wygląda jak Twoja wypłata, jest wart jednego spojrzenia —
     // to jedyny przypadek gdzie ciche zaksięgowanie mogłoby zafałszować statystyki.
     const uncertain = !isPaycheck && tx.amount > 1500;

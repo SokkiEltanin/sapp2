@@ -4608,3 +4608,9 @@ widget i zegarek (tam kolor = pilność terminu) — do decyzji, czy własny kol
 Zbudowane (ARCHITECTURE §Lista zadań). Otwarte: czy filtr ma się pamiętać po wyjściu z ekranu (teraz
 resetuje się przy restarcie appki); TaskSearchSheet i TaskFilterSheet mają podobne chipy — kandydat do
 połączenia w jedno okno, jeśli user uzna lupę za zbędną.
+
+## Praca: etat i wykrywanie wypłat (2026-12-06)
+
+Zbudowane (ARCHITECTURE §PRACA „Etat…”). User do zrobienia: w Pracy przypisać wykrytych nadawców do aktualnej i byłej
+pracy, byłej ustawić „do” (koniec). Ograniczenia: urlop/L4 nie są odejmowane (wymiar = dni robocze); start dnia 8:00
+na sztywno; nadawca rozpoznawany po nazwie z powiadomienia banku — inna pisownia = dopisz drugiego nadawcę.
