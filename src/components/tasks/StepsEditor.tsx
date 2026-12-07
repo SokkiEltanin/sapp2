@@ -90,7 +90,7 @@ export default function StepsEditor({ steps, onChange, accent, placeholder = 'Do
                 <X size={14} color={colors.text.muted} />
               </TouchableOpacity>
               <Text onPress={editable ? () => { haptic.tap(); startEdit(st); } : undefined} suppressHighlighting
-                style={[s.title, st.done && s.titleDone, st.id === firstOpen && s.titleNext]} numberOfLines={2}>{st.title}</Text>
+                style={[s.title, st.done && s.titleDone, st.id === firstOpen && s.titleNext]}>{st.title}</Text>
             </>
           )}
           <TouchableOpacity onPress={() => toggle(st.id)} hitSlop={6} style={[s.dot, st.done && { backgroundColor: tint, borderColor: tint }, st.id === firstOpen && { borderColor: tint }]}
@@ -112,14 +112,16 @@ export default function StepsEditor({ steps, onChange, accent, placeholder = 'Do
 
 const makeS = themedStyles((c) => StyleSheet.create({
   wrap: { gap: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 7, position: 'relative' },
-  line: { position: 'absolute', right: 12, top: 33, height: 16, width: 2, backgroundColor: c.border.default, borderRadius: 1 },
+  // Długi krok zawija się w całości (2026-12-07, user: "ucina kamień milowy — kolejna linijka pod spodem"): kółko i ×
+  // przy pierwszej linijce, kreska osi od kółka do następnego kółka niezależnie od wysokości wiersza.
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3], paddingVertical: 7, position: 'relative' },
+  line: { position: 'absolute', right: 12, top: 33, bottom: -9, width: 2, backgroundColor: c.border.default, borderRadius: 1 },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   num: { fontSize: 11, fontFamily: 'Inter_900Black', color: c.text.muted },
-  title: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  title: { flex: 1, fontSize: 14, lineHeight: 20, marginTop: 3, fontFamily: 'Inter_700Bold', color: c.text.primary },
   titleDone: { color: c.text.muted, textDecorationLine: 'line-through' },
   titleNext: { color: c.text.bright, fontFamily: 'Inter_800ExtraBold' },
-  del: { width: 18, alignItems: 'center' },
+  del: { width: 18, height: 26, alignItems: 'center', justifyContent: 'center' },
   editInput: { flex: 1, minWidth: 0, borderWidth: 1, borderColor: c.text.secondary, borderRadius: radius.md, paddingHorizontal: spacing[2], paddingVertical: 6, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.bright },
   miniBtn: { width: 28, height: 30, marginRight: -4, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   miniOff: { opacity: 0.3 },

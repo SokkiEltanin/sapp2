@@ -713,7 +713,8 @@ krok), `progressLine`, `doneStats` (dziś / tydzień / seria dni), `cheer`.
   `Task.edgeColor` (krawędź kafelka, wygrywa z kolorem tagu; też akcent w szczegółach), `Task.edgeGlow` (lekki
   `LinearGradient` od krawędzi w prawo, ten sam kolor). Wybór w AddTaskCard (sekcja „Kolor”: Tekst / Krawędź /
   Gradient) przez `components/notes/ColorPicker` (TASK_COLORS + Moja paleta + kreator); zapisywane też w szkicu.
-- `StepsEditor` też w `AddTaskCard` (kroki przy tworzeniu/edycji). Układ wiersza (2026-11-22): × i edycja
+- `StepsEditor` też w `AddTaskCard` (kroki przy tworzeniu/edycji). Długi krok zawija się w całości (2026-12-07), kółko/× przy pierwszej
+  linijce, kreska osi rozciąga się do następnego kółka (`line` top 33 / bottom −9). Układ wiersza (2026-11-22): × i edycja
   (✓ ↑ ↓ + pole) po LEWEJ, kółko „zrobione” z osią kroków po PRAWEJ (pod kciukiem).
 - **Kopia robocza** (2026-11-16) `store/taskDraftStore.ts` (`task-draft-v1`, tylko to
   urządzenie): AddTaskCard zapisuje każdą zmianę pod kluczem 'new' / id zadania;
