@@ -1,6 +1,5 @@
 import { parseBankNotification } from '@/utils/bankNotification';
 import { loadMerchantMemory, merchantFor } from '@/utils/merchantMemory';
-import { isKnownPaycheckSender, knownPaycheckSenderEmployer } from '@/utils/paycheckSenders';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
 import { senderKey } from '@/utils/etat';
@@ -52,13 +51,21 @@ export async function ingestBankNotification(title: string, text: string, notifK
     // Nadawca przypisany do pracodawcy w Pracy (etat, 2026-12-06) = wypłata TEJ pracy, od razu.
     const sk = senderKey({ note: tx.store });
     const bySender = sk ? useWorkStore.getState().employers.find((e) => (e.paySenders ?? []).some((x) => x && (sk === x || sk.includes(x)))) : undefined;
-    const isPaycheck = !!bySender || !!tx.isSalary || await isKnownPaycheckSender(tx.storeKey);
+    // Bez zgadywania (2026-12-07, user: przelewy od mamy łapało jako wypłatę): tylko szablon nadawcy albo
+    // prefiks pracodawcy w treści. Słowo „wynagrodzenie” (`tx.isSalary`) i stara globalna lista nadawców już
+    // nie oznaczają wypłaty — ręcznie przełącznik w przeglądzie (uczy szablon pracy).
+    const hay = `${title} ${text}`.toLowerCase();
+    const byPrefix = bySender ? undefined : useWorkStore.getState().employers.find((e) => {
+      const wp = e.workPrefix?.trim().toLowerCase();
+      return !!wp && hay.includes(wp);
+    });
+    const isPaycheck = !!bySender || !!byPrefix;
     // Który pracodawca (2026-11-09, bug fix — patrz bankCommit.ts's dłuższy komentarz
     // przy `payEmployer`) — zapamiętany z POPRZEDNIEGO razu gdy user ręcznie wybrał
     // pracodawcę dla tego samego nadawcy w bank-review.tsx. Bez tego kolejny przelew
     // od znanego nadawcy dalej trafiałby do kolejki jako "wypłata" bez przypisanego
     // prefiksu — ten sam bug, tylko przy autopilocie zamiast ręcznego przeglądu.
-    const paycheckEmployerId = bySender?.id ?? (isPaycheck ? await knownPaycheckSenderEmployer(tx.storeKey) : undefined);
+    const paycheckEmployerId = bySender?.id ?? byPrefix?.id;
     // Duży przelew, który nie wygląda jak Twoja wypłata, jest wart jednego spojrzenia —
     // to jedyny przypadek gdzie ciche zaksięgowanie mogłoby zafałszować statystyki.
     const uncertain = !isPaycheck && tx.amount > 1500;

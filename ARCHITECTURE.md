@@ -1532,7 +1532,10 @@ Ręcznie → `payKind`/`workMode`; etat: wymiar, ręcznie: `hoursPerMonth`), 3 O
 pensja ręczna, ptaszek potwierdzania miesiąca (zostaje oko = wyklucz miesiąc). Logika: wypłata = zawsze
 `isEmployerPaycheck` (oba tryby); `computeWorkRate` = Σwypłat ÷ Σgodzin miesięcy, za które były (bez `excludedPayMonths`),
 inaczej null; `etatSalary` = mediana ≤3 ostatnich wypłat albo 0. Pola `rateOverride`/`salaryOverride`/`hoursOverride`/
-`confirmedMonths`/`monthlySalary`/kontrakt zostają w typach (stare dane), ale nic ich nie czyta.
+`confirmedMonths`/`monthlySalary`/kontrakt zostają w typach (stare dane), ale nic ich nie czyta. Bank (`bankIngest`) też bez
+zgadywania: przychód = wypłata tylko z szablonu nadawcy (`paySenders`) albo prefiksu pracy w treści powiadomienia;
+`tx.isSalary` („wynagrodzenie”) i globalna lista `paycheckSenders` już nie oznaczają wypłaty (ręczny przełącznik
+w przeglądzie zostaje i uczy szablon).
 
 ## POJAZDY [PE]
 
