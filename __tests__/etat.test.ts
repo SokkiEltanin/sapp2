@@ -1,4 +1,4 @@
-import { workingDays, plHolidays, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, normHours } from '@/utils/etat';
+import { workingDays, plHolidays, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, normHours, templateTagPatches } from '@/utils/etat';
 import type { Expense } from '@/types/finances';
 import type { Employer } from '@/types/work';
 
@@ -19,11 +19,21 @@ describe('etat', () => {
     I('2026-08-28', 3500, 'STARA FIRMA SP Z O O'), I('2026-09-28', 3500, 'STARA FIRMA SP Z O O'),
     I('2026-11-03', 120, 'MAMA'),
   ];
-  test('wykrywa nadawców wypłat, pomija przypisanych i drobne', () => {
-    const src = detectPaySources(pays, [{ paySenders: ['stara firma sp z o o'] }]);
+  test('propozycje szablonu tylko z przelewów oznaczonych jako wypłata (mama się nie łapie)', () => {
+    const mama = [I('2026-07-10', 1000, 'KATARZYNA R'), I('2026-08-10', 1000, 'KATARZYNA R'), I('2026-09-10', 1000, 'KATARZYNA R')];
+    const tagged = pays.map((p) => (p.note.startsWith('PRATT') ? { ...p, tags: ['wypłata'] } : p));
+    const src = detectPaySources([...tagged, ...mama], [{ paySenders: ['stara firma sp z o o'] }]);
     expect(src.map((x) => x.key)).toEqual(['pratt whitney rzeszow']);
     expect(src[0]).toMatchObject({ count: 2, avg: 6150, first: '2026-10-10' });
     expect(startFromFirstPay('2026-10-10')).toBe('2026-09-01');
+  });
+  test('szablon dopisuje i zdejmuje tag wypłaty', () => {
+    const e = emp({ workPrefix: '[PW]' });
+    const on = templateTagPatches(pays, e, 'pratt whitney rzeszow', true);
+    expect(on.map((p) => p.tags)).toEqual([['wypłata', '[PW]'], ['wypłata', '[PW]']]);
+    const tagged = pays.map((p) => ({ ...p, tags: on.find((x) => x.id === p.id)?.tags ?? p.tags }));
+    expect(templateTagPatches(tagged, e, 'pratt whitney rzeszow', true)).toEqual([]);
+    expect(templateTagPatches(tagged, e, 'pratt whitney rzeszow', false).map((p) => p.tags)).toEqual([[], []]);
   });
   test('wypłaty byłej i aktualnej pracy rozdzielone nadawcą i okresem', () => {
     const cur = emp({ paySenders: ['pratt whitney rzeszow'], startDate: '2026-09-01' });

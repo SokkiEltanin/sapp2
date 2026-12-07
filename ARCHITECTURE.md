@@ -1505,6 +1505,13 @@ zegarek; `computePayMonths` (godziny = wymiar). Bank: `bankIngest` — nadawca z
 robocze, następna wypłata, rok), lista wypłat „za miesiąc · wpłynęło · nadawca”; edycja etatu: Nazwa, Rodzaj, nadawcy,
 pensja netto (puste = z wypłat), wymiar, okres od/do, „Pokazuj w Finansach”. Tryb godzinowy = stary formularz bez zmian.
 
+**Wypłata = szablon, prefiks albo tag (2026-12-07)** — user: „mama mi przelewała, to nie wypłata — wykrywanie po
+szablonie, prefiksie lub tagu (tag sam się dodaje po szablonie)”. Zgadywanie po kwotach USUNIĘTE (karta „Wykryte
+wypłaty” z ekranu Praca zniknęła). Szablon wypłaty = `Employer.paySenders` (sekcja „Szablon wypłaty · przelew od” w
+edycji, oba tryby): propozycje `detectPaySources` tylko z przelewów już oznaczonych (`wypłata` / `incomeCategory:
+'pensja'`), albo nazwa wpisana ręcznie. `templateTagPatches` — dodanie szablonu dopisuje `payTagsOf(emp)` (`wypłata` +
+prefiks) do wcześniejszych przelewów od nadawcy, usunięcie zdejmuje; nowe z banku dostają tagi w `bankCommit`.
+
 **Potrącenia z wypłaty (2026-12-07)** — user: „LuxMed odejmą od wypłaty, nie będzie osobnej transakcji — żeby się
 liczyło”. `Employer.deductions: PayDeduction[]` (`name`, `amount`/mies., `since`/`until` = miesiąc, ZA który wypłata).
 `utils/payroll.ts`: `payrollPlan` — przy każdej wypłacie pracy (`employerPaychecks`, jedna na miesiąc) para wpisów z

@@ -4619,3 +4619,8 @@ na sztywno; nadawca rozpoznawany po nazwie z powiadomienia banku — inna pisown
 
 Zbudowane (ARCHITECTURE §PRACA „Potrącenia…”). Tylko dla pracy na etat. Wpisy z potrąceń są generowane — ręczna
 zmiana kwoty takiego wpisu wraca do ustawionej przy pracy (zmieniaj w Praca → Edytuj); usunięcie wpisu też wróci.
+
+## Wypłaty tylko z szablonu / prefiksu / tagu (2026-12-07)
+
+Zbudowane (ARCHITECTURE §PRACA „Wypłata = szablon…”). User do zrobienia: w każdej pracy ustawić szablon wypłaty
+(nadawca przelewu) — Praca → ołówek → „Szablon wypłaty”.

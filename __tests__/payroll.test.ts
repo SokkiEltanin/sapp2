@@ -21,7 +21,7 @@ describe('potrącenia z wypłaty', () => {
     const all = [...pays, ...plan];
     expect(accountBalance(all, 0)).toBe(12100);
     expect(employerPaychecks(all, emp)).toHaveLength(2);
-    expect(detectPaySources(all, [])).toHaveLength(1);
+    expect(detectPaySources(all, [])).toHaveLength(0); // wpis z potrącenia (kategoria pensja) nie jest propozycją szablonu
   });
   test('diff: brak zmian = nic; zmiana kwoty = update; usunięte potrącenie = remove', () => {
     const all = [...pays, ...plan];

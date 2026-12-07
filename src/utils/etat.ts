@@ -153,13 +153,15 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
 // ─── Wykrywanie wypłat ───────────────────────────────────────────────────────
 export interface PaySource { key: string; label: string; count: number; avg: number; first: string; last: string; months: number }
 
-/** Nadawcy, którzy wyglądają na pracodawcę: ≥2 miesiące podobnych (±35%) wpływów ≥ 800 zł albo oznaczone 'wypłata'.
- *  Pomija nadawców już przypisanych do któregoś pracodawcy. */
+/** Propozycje szablonu wypłaty: nadawcy przelewów JUŻ oznaczonych jako wypłata (tag 'wypłata' / kategoria pensja),
+ *  jeszcze bez szablonu. Bez zgadywania po samych kwotach (2026-12-07, user: "to moja mama mi przelewała xd —
+ *  wypłaty wykrywane po szablonie, prefiksie albo tagu"). */
 export function detectPaySources(expenses: Expense[], employers: Pick<Employer, 'paySenders'>[]): PaySource[] {
   const taken = employers.flatMap((e) => e.paySenders ?? []);
   const groups = new Map<string, { label: string; rows: Expense[]; tagged: boolean }>();
   for (const e of expenses) {
-    if (e.type !== 'income' || e.fvOverride === 'transfer' || e.payroll || !(e.amount >= 800)) continue;
+    if (e.type !== 'income' || e.fvOverride === 'transfer' || e.payroll || !(e.amount > 0)) continue;
+    if (!(e.tags ?? []).some((t) => t.toLowerCase() === 'wypłata') && e.incomeCategory !== 'pensja') continue;
     const key = senderKey(e);
     if (key.length < 3 || taken.some((t) => key === t || key.includes(t))) continue;
     const g = groups.get(key) ?? { label: e.storeName || e.note || key, rows: [], tagged: false };
@@ -169,14 +171,30 @@ export function detectPaySources(expenses: Expense[], employers: Pick<Employer, 
   }
   const out: PaySource[] = [];
   for (const [key, g] of groups) {
-    const med = median(g.rows.map((r) => r.amount));
-    const similar = g.rows.filter((r) => Math.abs(r.amount - med) <= med * 0.35);
+    const similar = g.rows;
     const months = new Set(similar.map((r) => r.date.slice(0, 7))).size;
-    if (months < 2 && !g.tagged) continue;
     const dates = similar.map((r) => r.date.slice(0, 10)).sort();
     out.push({ key, label: g.label, count: similar.length, avg: Math.round(similar.reduce((a, r) => a + r.amount, 0) / similar.length), first: dates[0], last: dates[dates.length - 1], months });
   }
   return out.sort((a, b) => b.last.localeCompare(a.last));
+}
+
+// ─── Szablon wypłaty: tag dopisywany do przelewów od nadawcy ──────────────────
+export const payTagsOf = (emp: Pick<Employer, 'workPrefix'>) => ['wypłata', ...(emp.workPrefix?.trim() ? [emp.workPrefix.trim()] : [])];
+
+/** Przychody od nadawcy `key` (w okresie pracy) — po dodaniu szablonu dostają tagi wypłaty, po usunięciu je tracą. */
+export function templateTagPatches(expenses: Expense[], emp: PayEmp, key: string, on: boolean): { id: string; tags: string[] }[] {
+  const want = payTagsOf(emp).map((t) => t.toLowerCase());
+  const single = { ...emp, paySenders: [key], workPrefix: undefined };
+  const out: { id: string; tags: string[] }[] = [];
+  for (const e of expenses) {
+    if (!isEmployerPaycheck(e, single)) continue;
+    const tags = e.tags ?? [];
+    const has = (t: string) => tags.some((x) => x.toLowerCase() === t);
+    if (on && !want.every(has)) out.push({ id: e.id, tags: [...tags, ...payTagsOf(emp).filter((t) => !has(t.toLowerCase()))] });
+    if (!on && want.some(has)) out.push({ id: e.id, tags: tags.filter((x) => !want.includes(x.toLowerCase())) });
+  }
+  return out;
 }
 
 /** Początek pracy z pierwszej wypłaty: 1. dzień miesiąca, ZA który była (pensja z dołu). */

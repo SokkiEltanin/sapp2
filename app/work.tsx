@@ -17,7 +17,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { computePayMonths, payMonthsSummary } from '@/utils/workSummary';
 import { workMonthProgress, upcomingShifts } from '@/utils/workMonth';
 import { activeIn } from '@/utils/payroll';
-import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, type PaySource } from '@/utils/etat';
+import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, templateTagPatches, payTagsOf, senderKey } from '@/utils/etat';
 import { openPicker } from '@/services/picker';
 import { haptic } from '@/utils/haptics';
 import { zl, money } from '@/utils/money';
@@ -125,23 +125,19 @@ export default function WorkScreen() {
   const em = useMemo(() => (viewing && etat ? etatMonth(viewing, expenses) : null), [viewing, etat, expenses]);
   const etatPays = useMemo(() => (viewing && etat ? employerPaychecks(expenses, viewing) : []), [viewing, etat, expenses]);
   const sources = useMemo(() => detectPaySources(expenses, employers), [expenses, employers]);
-  // Przypisanie wykrytego nadawcy: do istniejącej pracy albo nowa praca na etat od miesiąca pierwszej wypłaty.
-  const assignSource = (src: PaySource, empId: string | null) => {
-    haptic.success();
-    const start = startFromFirstPay(src.first);
-    if (!empId) {
-      const emp = addEmployer({ name: titleCase(src.label).slice(0, 40), monthlySalary: 0, hoursPerMonth: 168, workMode: 'calendar', payKind: 'etat', paySenders: [src.key], startDate: start });
-      setViewingId(emp.id);
-      return;
-    }
-    const e = employers.find((x) => x.id === empId);
-    if (!e) return;
-    updateEmployer(empId, {
-      paySenders: [...new Set([...(e.paySenders ?? []), src.key])],
-      ...(!e.startDate || start < e.startDate ? { startDate: start } : {}),
-      ...(!e.workPrefix?.trim() && !e.workColor ? { payKind: 'etat' as const } : {}),
+  const updateExpense = useExpensesStore((st) => st.updateExpense);
+  // Szablon wypłaty (2026-12-07): przelew od nadawcy = wypłata tej pracy. Dodanie dopisuje tag `wypłata` + prefiks
+  // do wcześniejszych przelewów od niego (nowe z banku dostają go same w bankIngest/bankCommit), usunięcie zdejmuje.
+  const [senderDraft, setSenderDraft] = useState('');
+  const setSender = (key: string, on: boolean, first?: string) => {
+    if (!viewing || !key) return;
+    haptic.tap();
+    const list = viewing.paySenders ?? [];
+    for (const p of templateTagPatches(expenses, viewing, key, on)) updateExpense(p.id, { tags: p.tags, updatedAt: new Date().toISOString() });
+    updateEmployer(viewing.id, {
+      paySenders: on ? [...new Set([...list, key])] : list.filter((x) => x !== key),
+      ...(on && first && !viewing.startDate ? { startDate: startFromFirstPay(first) } : {}),
     });
-    setViewingId(empId);
   };
   const pickDate = (field: 'startDate' | 'endDate') => {
     if (!viewing) return;
@@ -214,34 +210,6 @@ export default function WorkScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-          {sources.length > 0 && (
-            <View style={s.card}>
-              <Text style={s.label}>Wykryte wypłaty</Text>
-              {sources.slice(0, 3).map((src) => (
-                <View key={src.key} style={s.srcBox}>
-                  <View style={s.rowBetween}>
-                    <Banknote size={15} color={colors.accent.green} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.rowMain} numberOfLines={1}>{src.label}</Text>
-                      <Text style={s.rowSub}>{src.count}× ≈ {zl(src.avg)} · {dmy(src.first)} – {dmy(src.last)}</Text>
-                    </View>
-                  </View>
-                  <View style={s.chipRow}>
-                    {orderedEmployers.map((e) => (
-                      <TouchableOpacity key={e.id} style={s.chip} onPress={() => assignSource(src, e.id)} activeOpacity={0.8}>
-                        <Text style={s.chipTxt} numberOfLines={1}>→ {employerShortName(e.name)}</Text>
-                      </TouchableOpacity>
-                    ))}
-                    <TouchableOpacity style={[s.chip, s.chipOn]} onPress={() => assignSource(src, null)} activeOpacity={0.8}>
-                      <Text style={[s.chipTxt, s.chipTxtOn]}>+ nowa praca</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ))}
-              <Text style={s.note}>Stałe przelewy od tego samego nadawcy. Przypisz do pracy — byłej albo aktualnej.</Text>
-            </View>
-          )}
-
           {etat && em ? (
             <View style={s.card}>
               <View style={s.heroHead}>
@@ -411,27 +379,31 @@ export default function WorkScreen() {
               ))}
             </View>
 
+            <Text style={[s.label, s.spaced]}>Szablon wypłaty · przelew od</Text>
+            <View style={s.chipRow}>
+              {(viewing.paySenders ?? []).map((k) => (
+                <TouchableOpacity key={k} style={[s.chip, s.chipOn]} activeOpacity={0.8} onPress={() => setSender(k, false)} accessibilityLabel={`Usuń szablon ${k}`}>
+                  <Text style={[s.chipTxt, s.chipTxtOn]} numberOfLines={1}>{k.toUpperCase()}</Text>
+                  <X size={12} color={colors.bg.primary} />
+                </TouchableOpacity>
+              ))}
+              {sources.slice(0, 4).map((src) => (
+                <TouchableOpacity key={src.key} style={s.chip} activeOpacity={0.8} onPress={() => setSender(src.key, true, src.first)}>
+                  <Text style={s.chipTxt} numberOfLines={1}>+ {src.label} ({src.count}×)</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <View style={[s.twoCol, { alignItems: 'center' }]}>
+              <TextInput value={senderDraft} onChangeText={setSenderDraft} style={[s.input, { flex: 1 }]} placeholder="nadawca jak w powiadomieniu banku" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
+              <TouchableOpacity style={[s.addMini, !senderKey({ note: senderDraft }) && { opacity: 0.4 }]} disabled={!senderKey({ note: senderDraft })} accessibilityLabel="Dodaj szablon wypłaty"
+                onPress={() => { setSender(senderKey({ note: senderDraft }), true); setSenderDraft(''); }}>
+                <Plus size={16} color={colors.bg.primary} />
+              </TouchableOpacity>
+            </View>
+            <Text style={s.note}>Przelew od tego nadawcy = wypłata tej pracy, dostaje tag {payTagsOf(viewing).join(' + ')}. Bez szablonu liczy się przelew z tagiem {viewing.workPrefix?.trim() || 'prefiksu'} w opisie.</Text>
+
             {etat ? (
               <>
-                <Text style={[s.label, s.spaced]}>Wypłaty przychodzą od</Text>
-                <View style={s.chipRow}>
-                  {(viewing.paySenders ?? []).map((k) => (
-                    <TouchableOpacity key={k} style={[s.chip, s.chipOn]} activeOpacity={0.8}
-                      onPress={() => { haptic.tap(); updateEmployer(viewing.id, { paySenders: (viewing.paySenders ?? []).filter((x) => x !== k) }); }}>
-                      <Text style={[s.chipTxt, s.chipTxtOn]} numberOfLines={1}>{k.toUpperCase()}</Text>
-                      <X size={12} color={colors.bg.primary} />
-                    </TouchableOpacity>
-                  ))}
-                  {sources.slice(0, 4).map((src) => (
-                    <TouchableOpacity key={src.key} style={s.chip} activeOpacity={0.8} onPress={() => assignSource(src, viewing.id)}>
-                      <Text style={s.chipTxt} numberOfLines={1}>+ {src.label} ({src.count}×)</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-                {!(viewing.paySenders ?? []).length && !sources.length && (
-                  <Text style={s.note}>Oznacz wpływ z banku jako wypłatę tej pracy — nadawca zapamięta się sam.</Text>
-                )}
-
                 <Text style={[s.label, s.spaced]}>Pensja netto / mies.</Text>
                 <NumberInput value={viewing.salaryOverride} onChangeValue={(n) => updateEmployer(viewing.id, { salaryOverride: n || undefined })} style={s.input}
                   placeholder={etatPays.length ? `z wypłat: ${money(em?.salary ?? 0)} zł` : 'np. 6200'} placeholderTextColor={colors.text.muted} />
