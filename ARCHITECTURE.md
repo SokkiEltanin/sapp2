@@ -1504,6 +1504,18 @@ zegarek; `computePayMonths` (godziny = wymiar). Bank: `bankIngest` — nadawca z
 robocze, następna wypłata, rok), lista wypłat „za miesiąc · wpłynęło · nadawca”; edycja etatu: Nazwa, Rodzaj, nadawcy,
 pensja netto (puste = z wypłat), wymiar, okres od/do, „Pokazuj w Finansach”. Tryb godzinowy = stary formularz bez zmian.
 
+**Potrącenia z wypłaty (2026-12-07)** — user: „LuxMed odejmą od wypłaty, nie będzie osobnej transakcji — żeby się
+liczyło”. `Employer.deductions: PayDeduction[]` (`name`, `amount`/mies., `since`/`until` = miesiąc, ZA który wypłata).
+`utils/payroll.ts`: `payrollPlan` — przy każdej wypłacie pracy (`employerPaychecks`, jedna na miesiąc) para wpisów z
+datą wypłaty: wydatek „X (z wypłaty)” (`fvOverride: 'fixed'`, tag `potrącenie`) + przychód „Wypłata — potrącone na X”
+(`incomeCategory: 'pensja'`), oba z `Expense.payroll` → pomijane w `accountBalance` (saldo = konto), w wypłatach i
+wykrywaniu (`etat.ts`), w dopasowaniu banku (`bankNotification` findMatchingIncome/Expense). Id deterministyczne
+`pd_<prac>_<potr>_<mies>_x|w`; `payrollDiff` (add/update/remove tylko wpisów `payroll`) stosuje
+`hooks/usePayrollDeductions.ts` (w `_layout`, subskrypcja expenses+work, idempotentne). UI Praca → Edytuj (etat):
+„Potrącenia z wypłaty” (lista, × = koniec: z historią `until`, bez — usuwa; dodawanie od bieżącego miesiąca); karta
+etatu: „+ potrącane z pensji … · razem”, wiersze wypłat: „potrącone: …”. `etatMonth.deducted`. Testy
+`__tests__/payroll.test.ts`.
+
 ## POJAZDY [PE]
 
 **Terminy, tankowanie z Dashboardu, bez dubli (2026-11-29, user: „do kiedy przegląd (kiedy robiony i do kiedy),

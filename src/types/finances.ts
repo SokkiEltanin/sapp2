@@ -111,6 +111,8 @@ export interface Expense {
   // Kategoria PRZYCHODU (2026-11-14, utils/incomeCategory.ts): pensja / zwrot /
   // sprzedaz / prezent / odsetki / inne; brak = zgadywana z tagów i opisu.
   incomeCategory?: string;
+  // Wpis wygenerowany z potrącenia z wypłaty (utils/payroll.ts): para wydatek + część wypłaty, poza saldem konta.
+  payroll?: { emp: string; ded: string; month: string; side: 'expense' | 'income' };
   createdAt: string;
   updatedAt: string;
 }

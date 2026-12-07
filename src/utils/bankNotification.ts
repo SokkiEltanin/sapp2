@@ -109,7 +109,7 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
 export function findMatchingIncome(tx: ParsedBankTx, expenses: MatchExpense[], windowMin = 1440): MatchExpense | null {
   const txTime = new Date(tx.dateISO).getTime();
   for (const e of expenses) {
-    if (e.type !== 'income' || e.bankMatched) continue;
+    if (e.type !== 'income' || e.bankMatched || e.payroll) continue;
     if (!amountMatches(e, tx.amount)) continue;
     const et = new Date(e.date ?? '').getTime();
     if (!et) continue;
@@ -119,7 +119,7 @@ export function findMatchingIncome(tx: ParsedBankTx, expenses: MatchExpense[], w
 }
 
 // ── Dopasowanie sparsowanej transakcji do już istniejącego wydatku ───────────
-export interface MatchExpense { id: string; type?: string; amount: number; originalAmount?: number; date?: string; storeName?: string; note?: string; bankMatched?: boolean; receiptItems?: { price: number }[] }
+export interface MatchExpense { id: string; type?: string; amount: number; originalAmount?: number; date?: string; storeName?: string; note?: string; bankMatched?: boolean; payroll?: unknown; receiptItems?: { price: number }[] }
 
 // Gdy `e.amount` jest skonwertowaną wartością PLN (`plnOverride` przy potwierdzaniu
 // walutowej płatności), oryginalna, walutowa kwota zostaje na `e.originalAmount`.
@@ -156,7 +156,7 @@ export function findMatchingExpense(tx: ParsedBankTx, expenses: MatchExpense[], 
   const txTime = new Date(tx.dateISO).getTime();
   let best: { e: MatchExpense; score: number } | null = null;
   for (const e of expenses) {
-    if (e.type === 'income' || e.bankMatched) continue;
+    if (e.type === 'income' || e.bankMatched || e.payroll) continue;
     if (!amountMatches(e, tx.amount)) continue;
     const et = new Date(e.date ?? '').getTime();
     if (!et) continue;

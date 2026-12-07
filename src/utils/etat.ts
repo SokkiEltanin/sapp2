@@ -67,7 +67,7 @@ export function normHours(emp: Pick<Employer, 'etatFraction' | 'startDate' | 'en
 // ─── Wypłaty pracodawcy ──────────────────────────────────────────────────────
 type PayEmp = Pick<Employer, 'workPrefix' | 'paySenders' | 'startDate' | 'endDate'>;
 export function isEmployerPaycheck(e: Expense, emp: PayEmp): boolean {
-  if (e.type !== 'income' || e.fvOverride === 'transfer' || !(e.amount > 0)) return false;
+  if (e.type !== 'income' || e.fvOverride === 'transfer' || e.payroll || !(e.amount > 0)) return false;
   const key = senderKey(e);
   const bySender = !!key && (emp.paySenders ?? []).some((s) => s && (key === s || key.includes(s)));
   if (!bySender && !isPaycheck(e, emp.workPrefix)) return false;
@@ -98,6 +98,7 @@ export interface EtatMonth {
   daysTotal: number; daysDone: number;
   hoursTotal: number; hoursDone: number;
   salary: number; salarySource: 'wypłaty' | 'umowa' | 'brak';
+  deducted: number;                  // potrącenia z pensji w tym miesiącu (LuxMed…), już odjęte od `salary`
   earned: number;
   rate: number | null;               // zł/h (informacyjnie)
   nextPay: { date: string; month: string; amount: number; late: boolean } | null;
@@ -143,6 +144,7 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
   return {
     ym, daysTotal: days.length, daysDone, hoursTotal, hoursDone,
     salary: sal.amount, salarySource: sal.source, earned,
+    deducted: (emp.deductions ?? []).filter((d) => d.since <= ym && (!d.until || d.until >= ym)).reduce((a, d) => a + d.amount, 0),
     rate: hoursTotal > 0 && sal.amount > 0 ? Math.round((sal.amount / hoursTotal) * 100) / 100 : null,
     nextPay, former,
   };
@@ -157,7 +159,7 @@ export function detectPaySources(expenses: Expense[], employers: Pick<Employer, 
   const taken = employers.flatMap((e) => e.paySenders ?? []);
   const groups = new Map<string, { label: string; rows: Expense[]; tagged: boolean }>();
   for (const e of expenses) {
-    if (e.type !== 'income' || e.fvOverride === 'transfer' || !(e.amount >= 800)) continue;
+    if (e.type !== 'income' || e.fvOverride === 'transfer' || e.payroll || !(e.amount >= 800)) continue;
     const key = senderKey(e);
     if (key.length < 3 || taken.some((t) => key === t || key.includes(t))) continue;
     const g = groups.get(key) ?? { label: e.storeName || e.note || key, rows: [], tagged: false };

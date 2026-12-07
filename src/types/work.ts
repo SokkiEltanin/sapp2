@@ -18,6 +18,10 @@
 // eventu) — statyczne stawka/godziny/historia, bez animowanego "zarabiasz TERAZ"
 // zegara. Można dobudować później jako osobna, świadoma runda, jeśli faktycznie
 // potrzebne.
+// Potrącenie z pensji (2026-12-07, user: "pakiet medyczny LuxMed odejmą od wypłaty, nie będzie osobnej transakcji —
+// żeby się to liczyło"). Miesięczne, od miesiąca `since` (za który jest wypłata) do `until` włącznie.
+export interface PayDeduction { id: string; name: string; amount: number; since: string; until?: string | null }
+
 export interface ConfirmedMonth {
   salary: number;
   hours: number;
@@ -55,6 +59,7 @@ export interface Employer {
   startDate?: string;         // YYYY-MM-DD — od kiedy praca (domyślnie z pierwszej wypłaty)
   endDate?: string | null;    // YYYY-MM-DD — koniec = była praca
   etatFraction?: number;      // 1 = pełny etat (8 h/dzień), 0.75, 0.5
+  deductions?: PayDeduction[]; // potrącenia z wypłaty (LuxMed, Multisport…) — utils/payroll.ts
   createdAt: number;
   updatedAt?: number; // synchronizacja (2026-11-13)
 }

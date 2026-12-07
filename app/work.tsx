@@ -16,6 +16,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { computePayMonths, payMonthsSummary } from '@/utils/workSummary';
 import { workMonthProgress, upcomingShifts } from '@/utils/workMonth';
+import { activeIn } from '@/utils/payroll';
 import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, type PaySource } from '@/utils/etat';
 import { openPicker } from '@/services/picker';
 import { haptic } from '@/utils/haptics';
@@ -150,6 +151,25 @@ export default function WorkScreen() {
       onChange: (ev, d) => { if (ev.type === 'set' && d) { haptic.tap(); updateEmployer(viewing.id, { [field]: isoOf(d) }); } },
     });
   };
+  // Potrącenia z wypłaty (utils/payroll.ts). × = koniec: z historią zostaje (until = ostatni miesiąc), bez — usuwa.
+  const curYm = isoOf(new Date()).slice(0, 7);
+  const [dedName, setDedName] = useState('');
+  const [dedAmount, setDedAmount] = useState<number | undefined>(undefined);
+  const addDeduction = () => {
+    if (!viewing || !dedName.trim() || !(dedAmount && dedAmount > 0)) return;
+    haptic.success();
+    updateEmployer(viewing.id, { deductions: [...(viewing.deductions ?? []), { id: `d${Date.now().toString(36)}`, name: dedName.trim(), amount: Math.round(dedAmount * 100) / 100, since: curYm }] });
+    setDedName(''); setDedAmount(undefined);
+  };
+  const endDeduction = (id: string) => {
+    if (!viewing) return;
+    haptic.tap();
+    const used = expenses.filter((e) => e.payroll?.ded === id && e.payroll.side === 'expense').map((e) => e.payroll!.month).sort();
+    const list = viewing.deductions ?? [];
+    updateEmployer(viewing.id, {
+      deductions: used.length ? list.map((d) => (d.id === id ? { ...d, until: used[used.length - 1] } : d)) : list.filter((d) => d.id !== id),
+    });
+  };
   const rate = progress?.rate ?? null;
   const pct = progress?.hoursPlanned ? Math.min(100, ((progress.hoursDone ?? 0) / progress.hoursPlanned) * 100) : 0;
 
@@ -246,6 +266,11 @@ export default function WorkScreen() {
                     {em.salary > 0 ? `zarobione w ${MONTHS_LOC[Number(em.ym.slice(5, 7)) - 1]} z ${zl(em.salary)}` : 'brak pensji — przypisz wypłatę albo wpisz kwotę w Edytuj'}
                     {em.salary > 0 && em.salarySource === 'umowa' ? ' (z umowy)' : ''}
                   </Text>
+                  {em.deducted > 0 && (
+                    <Text style={s.paySub}>
+                      + potrącane z pensji {zl(em.deducted)} ({(viewing.deductions ?? []).filter((d) => activeIn(d, em.ym)).map((d) => d.name).join(', ')}) · razem {zl(em.salary + em.deducted)}
+                    </Text>
+                  )}
                   <View style={s.hoursBlock}>
                     <View style={s.track}><View style={[s.fill, { width: `${em.hoursTotal ? Math.min(100, (em.hoursDone / em.hoursTotal) * 100) : 0}%` }]} /></View>
                     <Text style={s.hoursText}>{hrs(em.hoursDone)} / {hrs(em.hoursTotal)} h · {em.daysDone} z {em.daysTotal} dni roboczych</Text>
@@ -333,6 +358,9 @@ export default function WorkScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={s.rowMain}>za {monthName(p.month)} {p.month.slice(0, 4)}</Text>
                   <Text style={s.rowSub} numberOfLines={1}>wpłynęło {dmy(p.date)} · {p.sender}</Text>
+                  {(viewing.deductions ?? []).some((d) => activeIn(d, p.month)) && (
+                    <Text style={s.rowSub} numberOfLines={1}>potrącone: {(viewing.deductions ?? []).filter((d) => activeIn(d, p.month)).map((d) => `${d.name} ${zl(d.amount)}`).join(', ')}</Text>
+                  )}
                 </View>
                 <Text style={s.payAmount}>{zl(p.amount)}</Text>
               </View>
@@ -436,6 +464,29 @@ export default function WorkScreen() {
                   )}
                 </View>
                 <Text style={s.note}>Wypłaty spoza okresu (np. z byłej pracy od tego samego nadawcy) się nie liczą.</Text>
+
+                {/* Potrącenia z wypłaty (2026-12-07, utils/payroll.ts): przy każdej wypłacie para wpisów poza saldem. */}
+                <Text style={[s.label, s.spaced]}>Potrącenia z wypłaty</Text>
+                {(viewing.deductions ?? []).map((d) => (
+                  <View key={d.id} style={s.row}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.rowMain} numberOfLines={1}>{d.name}</Text>
+                      <Text style={s.rowSub}>od wypłaty za {monthName(d.since)} {d.since.slice(0, 4)}{d.until ? ` do ${monthName(d.until)} ${d.until.slice(0, 4)}` : ''}</Text>
+                    </View>
+                    <Text style={s.rowRight}>{zl(d.amount)} / mies.</Text>
+                    <TouchableOpacity style={s.miniBtn} hitSlop={6} accessibilityLabel={`Zakończ ${d.name}`} onPress={() => endDeduction(d.id)}>
+                      <X size={13} color={colors.text.muted} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+                <View style={[s.twoCol, { alignItems: 'center' }]}>
+                  <TextInput value={dedName} onChangeText={setDedName} style={[s.input, { flex: 1.4 }]} placeholder="np. LuxMed" placeholderTextColor={colors.text.muted} />
+                  <NumberInput value={dedAmount} onChangeValue={setDedAmount} style={[s.input, { flex: 1 }]} placeholder="zł / mies." placeholderTextColor={colors.text.muted} />
+                  <TouchableOpacity style={[s.addMini, !(dedName.trim() && (dedAmount ?? 0) > 0) && { opacity: 0.4 }]} disabled={!(dedName.trim() && (dedAmount ?? 0) > 0)} onPress={addDeduction} accessibilityLabel="Dodaj potrącenie">
+                    <Plus size={16} color={colors.bg.primary} />
+                  </TouchableOpacity>
+                </View>
+                <Text style={s.note}>Liczone od wypłaty za {monthName(curYm)} — jako wydatek stały i część pensji, bez ruchu na koncie.</Text>
 
                 <TouchableOpacity style={[s.pillBtn, s.spaced, { alignSelf: 'flex-start' }, viewing.id === activeEmployerId && s.pillBtnOn]}
                   onPress={() => { haptic.success(); setActiveEmployer(viewing.id); }} activeOpacity={0.8} disabled={viewing.id === activeEmployerId}>
@@ -610,6 +661,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pillLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   pillLabelOn: { color: c.bg.primary },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  addMini: { width: 40, height: 40, marginTop: spacing[2], borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', minHeight: 34, paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full, backgroundColor: c.ui.in },
   chipOn: { backgroundColor: c.text.bright },

@@ -4614,3 +4614,8 @@ połączenia w jedno okno, jeśli user uzna lupę za zbędną.
 Zbudowane (ARCHITECTURE §PRACA „Etat…”). User do zrobienia: w Pracy przypisać wykrytych nadawców do aktualnej i byłej
 pracy, byłej ustawić „do” (koniec). Ograniczenia: urlop/L4 nie są odejmowane (wymiar = dni robocze); start dnia 8:00
 na sztywno; nadawca rozpoznawany po nazwie z powiadomienia banku — inna pisownia = dopisz drugiego nadawcę.
+
+## Potrącenia z wypłaty (2026-12-07)
+
+Zbudowane (ARCHITECTURE §PRACA „Potrącenia…”). Tylko dla pracy na etat. Wpisy z potrąceń są generowane — ręczna
+zmiana kwoty takiego wpisu wraca do ustawionej przy pracy (zmieniaj w Praca → Edytuj); usunięcie wpisu też wróci.

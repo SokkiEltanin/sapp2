@@ -31,7 +31,7 @@ export function affectsBalance(e: Expense): boolean {
 export function accountBalance(expenses: Expense[], offset: number): number {
   let net = 0;
   for (const e of expenses) {
-    if (!affectsBalance(e)) continue;
+    if (!affectsBalance(e) || e.payroll) continue; // potrącenie z wypłaty: pieniądze nie przeszły przez konto
     net += e.type === 'income' ? e.amount : -e.amount;
   }
   return offset + net;
