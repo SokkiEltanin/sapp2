@@ -15,38 +15,44 @@ const shift = (date: string, range = '08:00 - 16:00'): CalendarEvent => ({
 });
 
 describe('workMonthProgress — kafel Praca', () => {
-  const e = emp({ workPrefix: '[JD]', rateOverride: 25 });
-  const events = [shift('2026-11-03'), shift('2026-11-11'), shift('2026-11-20')]; // 3 × 8h
+  // Stawka tylko z wpływów (2026-12-07): 200 zł za wrzesień ÷ 8 h wrześniowej zmiany = 25 zł/h.
+  const e = emp({ workPrefix: '[JD]' });
+  const sept = [shift('2026-09-10')];
+  const pay0 = income({ amount: 200, tags: ['[jd]'], date: '2026-10-05' });
+  const events = [...sept, shift('2026-11-03'), shift('2026-11-11'), shift('2026-11-20')]; // 3 × 8h w listopadzie
 
   test('godziny: minione zmiany w całości, trwająca częściowo, przyszłe 0', () => {
-    const r = workMonthProgress(e, events, [], new Date(2026, 10, 11, 12, 0)); // 11.11 12:00
+    const r = workMonthProgress(e, events, [pay0], new Date(2026, 10, 11, 12, 0)); // 11.11 12:00
     expect(r.hoursPlanned).toBe(24);
     expect(r.hoursDone).toBeCloseTo(12); // 8 + 4
     expect(r.rate).toBe(25);
   });
 
-  test('bez wypłat w historii → prognoza za bieżący miesiąc z zaplanowanych godzin', () => {
-    const r = workMonthProgress(e, [...events, shift('2026-10-10')], [], new Date(2026, 10, 11, 12));
+  test('bez zmian w poprzednim miesiącu → prognoza za bieżący z zaplanowanych godzin', () => {
+    const r = workMonthProgress(e, events, [pay0], new Date(2026, 10, 11, 12));
     expect(r.nextPay).toEqual({ month: '2026-11', amount: 600 });
   });
 
   test('wypłata za poprzedni miesiąc jeszcze nie wpłynęła → najbliższa = za poprzedni', () => {
-    const exp = [income({ amount: 200, tags: ['[jd]'], date: '2026-10-05' })]; // za wrzesień
+    const exp = [pay0]; // za wrzesień
     const r = workMonthProgress(e, [...events, shift('2026-10-10'), shift('2026-10-12')], exp, new Date(2026, 10, 2));
     expect(r.nextPay).toEqual({ month: '2026-10', amount: 400 });
   });
 
   test('wypłata za poprzedni już jest → najbliższa = za bieżący', () => {
-    const exp = [income({ amount: 400, tags: ['[jd]'], date: '2026-11-05' })]; // za październik
+    const exp = [pay0, income({ amount: 200, tags: ['[jd]'], date: '2026-11-05' })]; // za październik
     const r = workMonthProgress(e, [...events, shift('2026-10-10')], exp, new Date(2026, 10, 11));
     expect(r.nextPay).toEqual({ month: '2026-11', amount: 600 });
   });
 
-  test('tryb ręczny: brak godzin, wypłata = pensja', () => {
-    const r = workMonthProgress(emp({ workMode: 'manual' }), events, [], new Date(2026, 10, 11));
+  test('godziny ręcznie: plan = godziny/mies., wypłata = stawka z wpływów × plan (pensja z umowy ignorowana)', () => {
+    const m = emp({ workMode: 'manual', workPrefix: '[JD]', hoursPerMonth: 160 });
+    const r = workMonthProgress(m, events, [income({ amount: 4000, tags: ['[jd]'], date: '2026-11-05' })], new Date(2026, 10, 11));
     expect(r.hoursDone).toBeNull();
-    expect(r.hoursPlanned).toBeNull();
-    expect(r.nextPay).toEqual({ month: '2026-11', amount: 5000 });
+    expect(r.hoursPlanned).toBe(160);
+    expect(r.rate).toBe(25);
+    expect(r.nextPay).toEqual({ month: '2026-11', amount: 4000 });
+    expect(workMonthProgress(emp({ workMode: 'manual' }), events, [], new Date(2026, 10, 11)).nextPay).toBeNull();
   });
 });
 

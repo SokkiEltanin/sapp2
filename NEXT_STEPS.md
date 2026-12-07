@@ -9,6 +9,10 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 
 ## Zdecydowane, jeszcze niezbudowane
 
+- **Praca (2026-12-07):** stawka/pensja liczą się wyłącznie z wpływów rozpoznanych jako wypłata (szablon, prefiks, tag).
+  Stara praca bez szablonu/prefiksu pokaże „brak stawki” — trzeba dodać szablon w Edytuj. Martwe pola
+  (`rateOverride`, `salaryOverride`, `confirmedMonths`, kontrakt) można kiedyś wyczyścić migracją.
+
 
 - **Domyślna ręka: prawa**, z możliwością przełączenia na lewą w ustawieniach
   (wtedy belka pewnie lustrzanie do lewej krawędzi — do dopracowania przy budowie).

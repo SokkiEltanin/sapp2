@@ -2,7 +2,6 @@ import type { Expense } from '@/types/finances';
 import type { Employer } from '@/types/work';
 import { normText } from './categoryRules';
 import { isPaycheck, paycheckTargetMonth } from './paycheck';
-import { employerNet } from './payCalc';
 
 // Praca na etat (2026-12-06, user: "formularz pracodawcy to chaos i liczy źle; zróbmy wykrywanie wypłaty i od
 // pierwszej zaczyna liczyć — nie na godzinę, bo pracuję na pełny etat. Ważniejsze: ile godzin w miesiącu, ile
@@ -11,7 +10,7 @@ import { employerNet } from './payCalc';
 // - Wypłata = przychód od NADAWCY przypisanego do pracodawcy (`paySenders`, nazwa z przelewu) albo stary prefiks.
 // - Była / aktualna praca = okres `startDate`–`endDate`; wypłata po końcu liczy się jeszcze do ~45 dni (ostatnia pensja).
 // - Miesiąc = wymiar czasu pracy: dni robocze (pn–pt bez świąt) × 8 h × etat. Zarobione = pensja × przepracowane / wymiar.
-// - Pensja = mediana ostatnich (≤3) wypłat; dopóki ich nie ma — z umowy (`monthlySalary`, netto/brutto).
+// - Pensja = mediana ostatnich (≤3) wypłat z wpływów; dopóki ich nie ma — brak (0).
 // Testy: __tests__/etat.test.ts.
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -85,12 +84,12 @@ export function employerPaychecks(expenses: Expense[], emp: PayEmp): EtatPay[] {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** Pensja netto: mediana ostatnich ≤3 wypłat, inaczej z umowy. */
+/** Pensja: mediana ostatnich ≤3 wypłat (wpływy), bez nich 0. */
 export function etatSalary(emp: Employer, pays: EtatPay[], now: Date = new Date()): { amount: number; source: 'wypłaty' | 'umowa' | 'brak' } {
-  if (emp.salaryOverride && emp.salaryOverride > 0) return { amount: emp.salaryOverride, source: 'umowa' };
+  // Tylko z wpływów (2026-12-07): bez kwoty z umowy / nadpisania — "wypłata musi się liczyć z wpływu z Finansów".
+  void emp; void now;
   if (pays.length) return { amount: Math.round(median(pays.slice(0, 3).map((p) => p.amount)) * 100) / 100, source: 'wypłaty' };
-  const net = emp.monthlySalary > 0 ? employerNet(emp, now) : 0;
-  return net > 0 ? { amount: net, source: 'umowa' } : { amount: 0, source: 'brak' };
+  return { amount: 0, source: 'brak' };
 }
 
 export interface EtatMonth {

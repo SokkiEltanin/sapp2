@@ -21,19 +21,20 @@ export interface PayMonthRow {
 
 // Jeden wiersz na realną wypłatę (docelowy miesiąc + kwota + godziny kalendarza tego
 // miesiąca), najnowsze pierwsze.
-export function computePayMonths(expenses: Expense[], events: CalendarEvent[], emp: Pick<Employer, 'workPrefix' | 'workColor' | 'excludedPayMonths'> & Partial<Pick<Employer, 'payKind' | 'paySenders' | 'startDate' | 'endDate' | 'etatFraction'>>): PayMonthRow[] {
+export function computePayMonths(expenses: Expense[], events: CalendarEvent[], emp: Pick<Employer, 'workPrefix' | 'workColor' | 'excludedPayMonths'> & Partial<Pick<Employer, 'payKind' | 'paySenders' | 'startDate' | 'endDate' | 'etatFraction' | 'workMode' | 'hoursPerMonth'>>): PayMonthRow[] {
   const wp = (emp.workPrefix ?? '').trim();
   const wc = emp.workColor;
   const etat = emp.payKind === 'etat';
   if (!wp && !wc && !(emp.paySenders ?? []).length) return [];
   const isWork = (e: CalendarEvent) => isWorkEvent(e, { workColor: wc, workPrefix: wp.toLowerCase() });
   // Etat: godziny = wymiar miesiąca (dni robocze × 8 h), wypłaty po nadawcy i okresie pracy (utils/etat.ts).
-  const hoursIn = (ym: string) => etat ? normHours(emp, ym) : events
+  const manual = !etat && (emp as Partial<Employer>).workMode === 'manual';
+  const hoursIn = (ym: string) => etat ? normHours(emp, ym) : manual ? ((emp as Partial<Employer>).hoursPerMonth ?? 0) : events
     .filter((e) => isWork(e) && (e.date ?? '').slice(0, 7) === ym)
     .reduce((s, e) => s + shiftHours(e), 0);
   const excluded = new Set(emp.excludedPayMonths ?? []);
   const paychecks = expenses
-    .filter((e) => (etat || (emp.paySenders ?? []).length ? isEmployerPaycheck(e, emp) : isPaycheck(e, wp)))
+    .filter((e) => isEmployerPaycheck(e, emp))
     .sort((a, b) => b.date.localeCompare(a.date));
   const countByMonth: Record<string, number> = {};
   for (const p of paychecks) { const m = paycheckTargetMonth(p); countByMonth[m] = (countByMonth[m] ?? 0) + 1; }

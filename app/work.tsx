@@ -4,13 +4,11 @@ import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, Plus, ChevronDown, ChevronUp, CheckCircle2, EyeOff, Eye, Pencil, Check, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
+import { ChevronLeft, Plus, CheckCircle2, EyeOff, Eye, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
-import Segmented from '@/components/design/Segmented';
 import NumberInput from '@/components/design/NumberInput';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
-import ContractCard from '@/components/work/ContractCard';
 import { useWorkStore } from '@/store/workStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -62,7 +60,6 @@ export default function WorkScreen() {
     [employers, activeEmployerId],
   );
   const [editOpen, setEditOpen] = useState(false);
-  const [overridesOpen, setOverridesOpen] = useState(false);
   const viewing = employers.find((e) => e.id === viewingId) ?? null;
   const isCalendar = (viewing?.workMode ?? 'calendar') === 'calendar';
 
@@ -77,7 +74,7 @@ export default function WorkScreen() {
     setEditOpen(true);
   };
   const isEmptyEmployer = (e: typeof viewing) => !!e && (isEtat(e)
-    ? !(e.paySenders ?? []).length && !e.salaryOverride && !e.startDate
+    ? !(e.paySenders ?? []).length && !e.workPrefix?.trim() && !e.startDate
     : (e.workMode ?? 'calendar') === 'calendar' && !e.workPrefix?.trim() && !e.workColor && !Object.keys(e.confirmedMonths ?? {}).length);
   const closeEdit = () => {
     setEditOpen(false);
@@ -105,13 +102,6 @@ export default function WorkScreen() {
     return payMonths.filter((r) => r.date.startsWith(y)).reduce((sum, r) => sum + r.amount, 0);
   }, [payMonths]);
 
-  const confirmMonth = (month: string, amount: number, hours: number) => {
-    if (!viewing) return;
-    haptic.success();
-    const cur = { ...(viewing.confirmedMonths ?? {}) };
-    if (cur[month]) delete cur[month]; else cur[month] = { salary: amount, hours };
-    updateEmployer(viewing.id, { confirmedMonths: cur });
-  };
   const toggleExcludeMonth = (month: string) => {
     if (!viewing) return;
     haptic.tap();
@@ -123,7 +113,14 @@ export default function WorkScreen() {
   // Etat (2026-12-06, utils/etat.ts): wymiar miesiąca, zarobione do teraz, wypłaty po nadawcy.
   const etat = !!viewing && isEtat(viewing);
   const em = useMemo(() => (viewing && etat ? etatMonth(viewing, expenses) : null), [viewing, etat, expenses]);
-  const etatPays = useMemo(() => (viewing && etat ? employerPaychecks(expenses, viewing) : []), [viewing, etat, expenses]);
+  const allPays = useMemo(() => (viewing ? employerPaychecks(expenses, viewing) : []), [viewing, expenses]);
+  const etatPays = etat ? allPays : [];
+  const hoursMode: 'etat' | 'calendar' | 'manual' = etat ? 'etat' : viewing?.workMode === 'manual' ? 'manual' : 'calendar';
+  const setHoursMode = (k: 'etat' | 'calendar' | 'manual') => {
+    if (!viewing) return;
+    haptic.select();
+    updateEmployer(viewing.id, k === 'etat' ? { payKind: 'etat' } : { payKind: 'hourly', workMode: k });
+  };
   const sources = useMemo(() => detectPaySources(expenses, employers), [expenses, employers]);
   const updateExpense = useExpensesStore((st) => st.updateExpense);
   // Szablon wypłaty (2026-12-07): przelew od nadawcy = wypłata tej pracy. Dodanie dopisuje tag `wypłata` + prefiks
@@ -279,7 +276,7 @@ export default function WorkScreen() {
             <Text style={s.payBig}>
               {progress?.nextPay ? `≈${money(progress.nextPay.amount)}` : '—'}<Text style={s.payCur}> zł</Text>
             </Text>
-            <Text style={s.paySub}>{progress?.nextPay ? `najbliższa wypłata · za ${monthName(progress.nextPay.month)}` : 'brak stawki — ustaw prefiks albo pensję w Edytuj'}</Text>
+            <Text style={s.paySub}>{progress?.nextPay ? `najbliższa wypłata · za ${monthName(progress.nextPay.month)}` : 'brak stawki — potrzebna wypłata i godziny (Edytuj)'}</Text>
 
             {progress?.hoursPlanned != null && (
               <View style={s.hoursBlock}>
@@ -334,10 +331,9 @@ export default function WorkScreen() {
               </View>
             ))) : payMonths.length === 0 ? (
               <Text style={s.note}>
-                {isCalendar ? `Brak przychodu z prefiksem ${viewing.workPrefix || '(ustaw w Edytuj)'}.` : 'Tryb ręczny — wypłaty nie są dopasowywane.'}
+                Brak wypłat — ustaw szablon albo prefiks w Edytuj.
               </Text>
             ) : payMonths.map((row) => {
-              const confirmed = !!viewing.confirmedMonths?.[row.month];
               const monthRate = row.hours > 0 ? row.amount / row.hours : null;
               return (
                 <View key={row.month} style={[s.row, row.excluded && { opacity: 0.45 }]}>
@@ -346,214 +342,164 @@ export default function WorkScreen() {
                     <Text style={s.rowSub}>{hrs(row.hours)} h{monthRate != null ? ` · ${zl(monthRate)}/h` : ''}{row.excluded ? ' · poza średnią' : ''}</Text>
                   </View>
                   <Text style={s.payAmount}>{zl(row.amount)}</Text>
-                  <TouchableOpacity style={[s.miniBtn, confirmed && s.miniBtnOn]} onPress={() => confirmMonth(row.month, row.amount, row.hours)} hitSlop={6} accessibilityLabel="Potwierdź miesiąc">
-                    <Check size={13} color={confirmed ? colors.bg.primary : colors.text.muted} />
-                  </TouchableOpacity>
                   <TouchableOpacity style={s.miniBtn} onPress={() => toggleExcludeMonth(row.month)} hitSlop={6} accessibilityLabel="Wyklucz ze średniej">
                     {row.excluded ? <EyeOff size={13} color={colors.text.muted} /> : <Eye size={13} color={colors.text.secondary} />}
                   </TouchableOpacity>
                 </View>
               );
             })}
-            {!etat && payMonths.length > 0 && <Text style={s.note}>Ptaszek = miesiąc potwierdzony · oko = liczony do średniej</Text>}
+            {!etat && payMonths.length > 0 && <Text style={s.note}>Oko = miesiąc liczony do stawki (wyłącz nietypowy, np. z premią)</Text>}
           </View>
 
           <View style={{ height: 40 }} />
         </ScrollView>
       )}
 
+      {/* Ustawienia pracy (2026-12-07, user: "formularz okropny, nie wiem co i jak, jak to się liczy — wypłata
+          z wpływu z Finansów, godziny z kalendarza albo ręcznie, brutto/netto wywalamy"). Cztery kroki z jedną
+          linijką wyjaśnienia każdy; bez umowy, nadpisań, koloru i "liczony w sumach". */}
       <AppBottomSheet visible={editOpen && !!viewing} onClose={closeEdit}>
         {viewing && (
           <>
-            <Text style={s.sheetTitle}>{etat ? 'Praca' : 'Edytuj pracodawcę'}</Text>
-            <Text style={s.label}>Nazwa</Text>
-            <TextInput value={viewing.name} onChangeText={(t) => updateEmployer(viewing.id, { name: t })} style={s.input} placeholder="Nazwa pracodawcy" placeholderTextColor={colors.text.muted} />
+            <Text style={s.sheetTitle}>Ustawienia pracy</Text>
+            <TextInput value={viewing.name} onChangeText={(t) => updateEmployer(viewing.id, { name: t })} style={[s.input, { marginTop: 0 }]} placeholder="Nazwa pracy, np. Pratt & Whitney" placeholderTextColor={colors.text.muted} />
 
-            <Text style={[s.label, s.spaced]}>Rodzaj</Text>
-            <View style={s.chipRow}>
-              {([['etat', 'Etat · stała pensja'], ['hourly', 'Godzinowo · z kalendarza']] as const).map(([k, l]) => (
-                <TouchableOpacity key={k} style={[s.chip, (etat ? 'etat' : 'hourly') === k && s.chipOn]} activeOpacity={0.8}
-                  onPress={() => { haptic.select(); updateEmployer(viewing.id, { payKind: k }); }}>
-                  <Text style={[s.chipTxt, (etat ? 'etat' : 'hourly') === k && s.chipTxtOn]}>{l}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <Text style={[s.label, s.spaced]}>Szablon wypłaty · przelew od</Text>
-            <View style={s.chipRow}>
-              {(viewing.paySenders ?? []).map((k) => (
-                <TouchableOpacity key={k} style={[s.chip, s.chipOn]} activeOpacity={0.8} onPress={() => setSender(k, false)} accessibilityLabel={`Usuń szablon ${k}`}>
-                  <Text style={[s.chipTxt, s.chipTxtOn]} numberOfLines={1}>{k.toUpperCase()}</Text>
-                  <X size={12} color={colors.bg.primary} />
-                </TouchableOpacity>
-              ))}
-              {sources.slice(0, 4).map((src) => (
-                <TouchableOpacity key={src.key} style={s.chip} activeOpacity={0.8} onPress={() => setSender(src.key, true, src.first)}>
-                  <Text style={s.chipTxt} numberOfLines={1}>+ {src.label} ({src.count}×)</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <View style={[s.twoCol, { alignItems: 'center' }]}>
-              <TextInput value={senderDraft} onChangeText={setSenderDraft} style={[s.input, { flex: 1 }]} placeholder="nadawca jak w powiadomieniu banku" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
-              <TouchableOpacity style={[s.addMini, !senderKey({ note: senderDraft }) && { opacity: 0.4 }]} disabled={!senderKey({ note: senderDraft })} accessibilityLabel="Dodaj szablon wypłaty"
-                onPress={() => { setSender(senderKey({ note: senderDraft }), true); setSenderDraft(''); }}>
-                <Plus size={16} color={colors.bg.primary} />
-              </TouchableOpacity>
-            </View>
-            <Text style={s.note}>Przelew od tego nadawcy = wypłata tej pracy, dostaje tag {payTagsOf(viewing).join(' + ')}. Bez szablonu liczy się przelew z tagiem {viewing.workPrefix?.trim() || 'prefiksu'} w opisie.</Text>
-
-            {etat ? (
-              <>
-                <Text style={[s.label, s.spaced]}>Pensja netto / mies.</Text>
-                <NumberInput value={viewing.salaryOverride} onChangeValue={(n) => updateEmployer(viewing.id, { salaryOverride: n || undefined })} style={s.input}
-                  placeholder={etatPays.length ? `z wypłat: ${money(em?.salary ?? 0)} zł` : 'np. 6200'} placeholderTextColor={colors.text.muted} />
-                <Text style={s.note}>{etatPays.length ? 'Puste = z ostatnich wypłat (mediana). Wpisz tylko, gdy pensja się zmieniła.' : 'Po pierwszej wypłacie liczy się sama z przelewów.'}</Text>
-
-                <Text style={[s.label, s.spaced]}>Wymiar</Text>
-                <View style={s.chipRow}>
-                  {FRACTIONS.map(([f, l]) => (
-                    <TouchableOpacity key={f} style={[s.chip, (viewing.etatFraction ?? 1) === f && s.chipOn]} activeOpacity={0.8}
-                      onPress={() => { haptic.select(); updateEmployer(viewing.id, { etatFraction: f === 1 ? undefined : f }); }}>
-                      <Text style={[s.chipTxt, (viewing.etatFraction ?? 1) === f && s.chipTxtOn]}>{l} · {8 * f} h/dzień</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-
-                <Text style={[s.label, s.spaced]}>Okres pracy</Text>
-                <View style={s.chipRow}>
-                  <TouchableOpacity style={s.chip} activeOpacity={0.8} onPress={() => pickDate('startDate')}>
-                    <CalendarDays size={13} color={colors.text.secondary} />
-                    <Text style={s.chipTxt}>od {viewing.startDate ? dmy(viewing.startDate) : '—'}</Text>
+            {/* 1. Wypłata */}
+            <View style={[s.step, s.spaced]}>
+              <Text style={s.stepTitle}>1 · Wypłata</Text>
+              <Text style={s.stepHint}>Liczona z wpływów w Finansach: przelew od nadawcy z szablonu albo z prefiksem / tagiem w opisie.</Text>
+              <Text style={s.fieldLabel}>Szablon · przelew od</Text>
+              <View style={s.chipRow}>
+                {(viewing.paySenders ?? []).map((k) => (
+                  <TouchableOpacity key={k} style={[s.chip, s.chipOn]} activeOpacity={0.8} onPress={() => setSender(k, false)} accessibilityLabel={`Usuń szablon ${k}`}>
+                    <Text style={[s.chipTxt, s.chipTxtOn]} numberOfLines={1}>{k.toUpperCase()}</Text>
+                    <X size={12} color={colors.bg.primary} />
                   </TouchableOpacity>
-                  <TouchableOpacity style={[s.chip, !!viewing.endDate && s.chipOn]} activeOpacity={0.8} onPress={() => pickDate('endDate')}>
-                    <CalendarDays size={13} color={viewing.endDate ? colors.bg.primary : colors.text.secondary} />
-                    <Text style={[s.chipTxt, !!viewing.endDate && s.chipTxtOn]}>{viewing.endDate ? `do ${dmy(viewing.endDate)}` : 'do teraz · zakończ'}</Text>
-                  </TouchableOpacity>
-                  {viewing.endDate && (
-                    <TouchableOpacity style={s.chip} activeOpacity={0.8} onPress={() => { haptic.tap(); updateEmployer(viewing.id, { endDate: null }); }}>
-                      <Text style={s.chipTxt}>wciąż pracuję</Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-                <Text style={s.note}>Wypłaty spoza okresu (np. z byłej pracy od tego samego nadawcy) się nie liczą.</Text>
-
-                {/* Potrącenia z wypłaty (2026-12-07, utils/payroll.ts): przy każdej wypłacie para wpisów poza saldem. */}
-                <Text style={[s.label, s.spaced]}>Potrącenia z wypłaty</Text>
-                {(viewing.deductions ?? []).map((d) => (
-                  <View key={d.id} style={s.row}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.rowMain} numberOfLines={1}>{d.name}</Text>
-                      <Text style={s.rowSub}>od wypłaty za {monthName(d.since)} {d.since.slice(0, 4)}{d.until ? ` do ${monthName(d.until)} ${d.until.slice(0, 4)}` : ''}</Text>
-                    </View>
-                    <Text style={s.rowRight}>{zl(d.amount)} / mies.</Text>
-                    <TouchableOpacity style={s.miniBtn} hitSlop={6} accessibilityLabel={`Zakończ ${d.name}`} onPress={() => endDeduction(d.id)}>
-                      <X size={13} color={colors.text.muted} />
-                    </TouchableOpacity>
-                  </View>
                 ))}
-                <View style={[s.twoCol, { alignItems: 'center' }]}>
-                  <TextInput value={dedName} onChangeText={setDedName} style={[s.input, { flex: 1.4 }]} placeholder="np. LuxMed" placeholderTextColor={colors.text.muted} />
-                  <NumberInput value={dedAmount} onChangeValue={setDedAmount} style={[s.input, { flex: 1 }]} placeholder="zł / mies." placeholderTextColor={colors.text.muted} />
-                  <TouchableOpacity style={[s.addMini, !(dedName.trim() && (dedAmount ?? 0) > 0) && { opacity: 0.4 }]} disabled={!(dedName.trim() && (dedAmount ?? 0) > 0)} onPress={addDeduction} accessibilityLabel="Dodaj potrącenie">
-                    <Plus size={16} color={colors.bg.primary} />
+                {sources.slice(0, 4).map((src) => (
+                  <TouchableOpacity key={src.key} style={s.chip} activeOpacity={0.8} onPress={() => setSender(src.key, true, src.first)}>
+                    <Text style={s.chipTxt} numberOfLines={1}>+ {src.label} ({src.count}×)</Text>
                   </TouchableOpacity>
-                </View>
-                <Text style={s.note}>Liczone od wypłaty za {monthName(curYm)} — jako wydatek stały i część pensji, bez ruchu na koncie.</Text>
-
-                <TouchableOpacity style={[s.pillBtn, s.spaced, { alignSelf: 'flex-start' }, viewing.id === activeEmployerId && s.pillBtnOn]}
-                  onPress={() => { haptic.success(); setActiveEmployer(viewing.id); }} activeOpacity={0.8} disabled={viewing.id === activeEmployerId}>
-                  <CheckCircle2 size={13} color={viewing.id === activeEmployerId ? colors.bg.primary : colors.text.secondary} />
-                  <Text style={[s.pillLabel, viewing.id === activeEmployerId && s.pillLabelOn]}>{viewing.id === activeEmployerId ? 'Pokazywana w Finansach' : 'Pokazuj w Finansach'}</Text>
+                ))}
+              </View>
+              <View style={[s.twoCol, { alignItems: 'center' }]}>
+                <TextInput value={senderDraft} onChangeText={setSenderDraft} style={[s.input, { flex: 1 }]} placeholder="nadawca jak w powiadomieniu banku" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
+                <TouchableOpacity style={[s.addMini, !senderKey({ note: senderDraft }) && { opacity: 0.4 }]} disabled={!senderKey({ note: senderDraft })} accessibilityLabel="Dodaj szablon wypłaty"
+                  onPress={() => { setSender(senderKey({ note: senderDraft }), true); setSenderDraft(''); }}>
+                  <Plus size={16} color={colors.bg.primary} />
                 </TouchableOpacity>
-              </>
-            ) : (<>
-
-            <View style={[s.rowBetween, s.spaced]}>
-              <TouchableOpacity
-                style={[s.pillBtn, viewing.id === activeEmployerId && s.pillBtnOn]}
-                onPress={() => { haptic.success(); setActiveEmployer(viewing.id); }}
-                activeOpacity={0.8}
-                disabled={viewing.id === activeEmployerId}
-              >
-                <CheckCircle2 size={13} color={viewing.id === activeEmployerId ? colors.bg.primary : colors.text.secondary} />
-                <Text style={[s.pillLabel, viewing.id === activeEmployerId && s.pillLabelOn]}>{viewing.id === activeEmployerId ? 'Aktywny' : 'Ustaw jako aktywny'}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.pillBtn} onPress={() => { haptic.tap(); toggleEmployerHidden(viewing.id); }} activeOpacity={0.8}>
-                {viewing.hidden ? <EyeOff size={13} color={colors.text.muted} /> : <Eye size={13} color={colors.text.secondary} />}
-                <Text style={s.pillLabel}>{viewing.hidden ? 'Ukryty w sumach' : 'Liczony w sumach'}</Text>
-              </TouchableOpacity>
+              </View>
+              <Text style={s.fieldLabel}>Prefiks / tag</Text>
+              <TextInput value={viewing.workPrefix ?? ''} onChangeText={(t) => updateEmployer(viewing.id, { workPrefix: t })} style={s.input} placeholder="np. [P&W]" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
+              <Text style={[s.status, !allPays.length && { color: colors.accent.orange }]}>
+                {allPays.length
+                  ? `Znalezione: ${allPays.length} ${allPays.length === 1 ? 'wypłata' : allPays.length < 5 ? 'wypłaty' : 'wypłat'} · ostatnia ${zl(allPays[0].amount)} (${dmy(allPays[0].date).slice(0, 5)})`
+                  : 'Jeszcze żadnej wypłaty — dodaj szablon albo prefiks.'}
+              </Text>
             </View>
 
-            <Text style={[s.label, s.spaced]}>Tryb liczenia</Text>
-            <Segmented
-              options={[{ key: 'calendar', label: 'Kalendarz' }, { key: 'manual', label: 'Ręczny' }]}
-              activeKey={viewing.workMode ?? 'calendar'}
-              onChange={(k) => updateEmployer(viewing.id, { workMode: k as 'calendar' | 'manual' })}
-            />
-            {isCalendar ? (
-              <>
-                <Text style={[s.label, s.spaced]}>Prefiks (np. "[JD]")</Text>
-                <TextInput value={viewing.workPrefix ?? ''} onChangeText={(t) => updateEmployer(viewing.id, { workPrefix: t })} style={s.input} placeholder="[JD]" placeholderTextColor={colors.text.muted} autoCapitalize="none" />
-                <Text style={s.note}>Zmiany w kalendarzu i wypłata w Finansach z tym prefiksem — reszta liczy się sama.</Text>
-              </>
-            ) : (
-              <View style={s.twoCol}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[s.label, s.spaced]}>Godziny / mies.</Text>
-                  <NumberInput value={viewing.hoursPerMonth} onChangeValue={(n) => updateEmployer(viewing.id, { hoursPerMonth: n ?? 0 })} style={s.input} placeholder="160" placeholderTextColor={colors.text.muted} />
-                </View>
+            {/* 2. Godziny */}
+            <View style={[s.step, s.spaced]}>
+              <Text style={s.stepTitle}>2 · Godziny</Text>
+              <View style={s.chipRow}>
+                {([['etat', 'Etat'], ['calendar', 'Z kalendarza'], ['manual', 'Ręcznie']] as const).map(([k, l]) => (
+                  <TouchableOpacity key={k} style={[s.chip, hoursMode === k && s.chipOn]} activeOpacity={0.8} onPress={() => setHoursMode(k)}>
+                    <Text style={[s.chipTxt, hoursMode === k && s.chipTxtOn]}>{l}</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
-            )}
+              {hoursMode === 'etat' && (
+                <>
+                  <Text style={s.stepHint}>Dni robocze (pn–pt bez świąt) × 8 h — w tym miesiącu {hrs(em?.hoursTotal ?? 0)} h. Zarobione = pensja × przepracowane ÷ wymiar.</Text>
+                  <View style={s.chipRow}>
+                    {FRACTIONS.map(([f, l]) => (
+                      <TouchableOpacity key={f} style={[s.chip, (viewing.etatFraction ?? 1) === f && s.chipOn]} activeOpacity={0.8}
+                        onPress={() => { haptic.select(); updateEmployer(viewing.id, { etatFraction: f === 1 ? undefined : f }); }}>
+                        <Text style={[s.chipTxt, (viewing.etatFraction ?? 1) === f && s.chipTxtOn]}>{l} · {8 * f} h/dzień</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </>
+              )}
+              {hoursMode === 'calendar' && (
+                <Text style={[s.stepHint, !viewing.workPrefix?.trim() && { color: colors.accent.orange }]}>
+                  {viewing.workPrefix?.trim()
+                    ? `Wydarzenia zaczynające się od ${viewing.workPrefix.trim()}, godziny z tytułu, np. „${viewing.workPrefix.trim()} 8:00-16:00”. W tym miesiącu: ${hrs(progress?.hoursPlanned ?? 0)} h. Stawka = wypłaty ÷ godziny.`
+                    : 'Wpisz prefiks wyżej — po nim rozpoznam zmiany w kalendarzu.'}
+                </Text>
+              )}
+              {hoursMode === 'manual' && (
+                <>
+                  <NumberInput value={viewing.hoursPerMonth || undefined} onChangeValue={(n) => updateEmployer(viewing.id, { hoursPerMonth: n ?? 0 })} style={s.input}
+                    placeholder="godzin w miesiącu, np. 120" placeholderTextColor={colors.text.muted} />
+                  <Text style={s.stepHint}>Stawka = wypłata ÷ te godziny.</Text>
+                </>
+              )}
+            </View>
 
-            {/* Umowa i wypłata (2026-12-02): pensja netto/brutto, rodzaj umowy, student do… — components/work/ContractCard.tsx.
-                W trybie ręcznym pensja liczy stawkę; w kalendarzowym jest zapasowa (do pierwszych realnych wypłat). */}
-            <ContractCard emp={viewing} onChange={(p) => updateEmployer(viewing.id, p)} />
-
-            <TouchableOpacity style={[s.summaryRow, s.spaced]} onPress={() => { haptic.tap(); setOverridesOpen((v) => !v); }} activeOpacity={0.7}>
-              <Text style={s.label}>Nadpisania (opcjonalne)</Text>
-              {overridesOpen ? <ChevronUp size={16} color={colors.text.muted} /> : <ChevronDown size={16} color={colors.text.muted} />}
-            </TouchableOpacity>
-            {overridesOpen && (
-              <>
-                <View style={s.twoCol}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[s.label, s.spaced]}>Stała zł/h</Text>
-                    <NumberInput value={viewing.rateOverride} onChangeValue={(n) => updateEmployer(viewing.id, { rateOverride: n || undefined })} style={s.input} placeholder="35" placeholderTextColor={colors.text.muted} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[s.label, s.spaced]}>Kwota wypłaty</Text>
-                    <NumberInput value={viewing.salaryOverride} onChangeValue={(n) => updateEmployer(viewing.id, { salaryOverride: n || undefined })} style={s.input} placeholder="4200" placeholderTextColor={colors.text.muted} />
-                  </View>
-                </View>
-                <View style={s.twoCol}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[s.label, s.spaced]}>Godziny (ost. mies.)</Text>
-                    <NumberInput value={viewing.hoursOverride} onChangeValue={(n) => updateEmployer(viewing.id, { hoursOverride: n || undefined })} style={s.input} placeholder="160" placeholderTextColor={colors.text.muted} />
-                  </View>
-                  {isCalendar && (
-                    <View style={{ flex: 1 }}>
-                      <Text style={[s.label, s.spaced]}>Kolor wydarzeń</Text>
-                      <TextInput value={viewing.workColor ?? ''} onChangeText={(t) => updateEmployer(viewing.id, { workColor: t || undefined })} style={s.input} placeholder="#FF0000" placeholderTextColor={colors.text.muted} autoCapitalize="none" />
-                    </View>
-                  )}
-                </View>
-                {isCalendar && (
-                  <View style={s.twoCol}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[s.label, s.spaced]}>Godziny zapasowe</Text>
-                      <NumberInput value={viewing.hoursPerMonth} onChangeValue={(n) => updateEmployer(viewing.id, { hoursPerMonth: n ?? 0 })} style={s.input} placeholder="160" placeholderTextColor={colors.text.muted} />
-                    </View>
-                  </View>
+            {/* 3. Okres */}
+            <View style={[s.step, s.spaced]}>
+              <Text style={s.stepTitle}>3 · Okres pracy</Text>
+              <View style={s.chipRow}>
+                <TouchableOpacity style={s.chip} activeOpacity={0.8} onPress={() => pickDate('startDate')}>
+                  <CalendarDays size={13} color={colors.text.secondary} />
+                  <Text style={s.chipTxt}>od {viewing.startDate ? dmy(viewing.startDate) : '—'}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[s.chip, !!viewing.endDate && s.chipOn]} activeOpacity={0.8} onPress={() => pickDate('endDate')}>
+                  <CalendarDays size={13} color={viewing.endDate ? colors.bg.primary : colors.text.secondary} />
+                  <Text style={[s.chipTxt, !!viewing.endDate && s.chipTxtOn]}>{viewing.endDate ? `do ${dmy(viewing.endDate)}` : 'do teraz · zakończ'}</Text>
+                </TouchableOpacity>
+                {viewing.endDate && (
+                  <TouchableOpacity style={s.chip} activeOpacity={0.8} onPress={() => { haptic.tap(); updateEmployer(viewing.id, { endDate: null }); }}>
+                    <Text style={s.chipTxt}>wciąż pracuję</Text>
+                  </TouchableOpacity>
                 )}
-                <Text style={s.note}>Zapasowe działają tylko, dopóki nie ma realnych zmian i wypłat.</Text>
-              </>
-            )}
-            </>)}
-            {/* Usunąć można tylko pracodawcę bez wypłat — z danymi zostaje "Ukryty w sumach". */}
-            {payMonths.length === 0 && etatPays.length === 0 && !Object.keys(viewing.confirmedMonths ?? {}).length && (
+              </View>
+              <Text style={s.stepHint}>Data „do” = była praca. Wypłaty spoza okresu się nie liczą.</Text>
+            </View>
+
+            {/* 4. Potrącenia (utils/payroll.ts) */}
+            <View style={[s.step, s.spaced]}>
+              <Text style={s.stepTitle}>4 · Potrącenia z wypłaty</Text>
+              <Text style={s.stepHint}>Np. LuxMed — liczone jako wydatek stały przy każdej wypłacie, bez ruchu na koncie.</Text>
+              {(viewing.deductions ?? []).map((d) => (
+                <View key={d.id} style={s.row}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.rowMain} numberOfLines={1}>{d.name}</Text>
+                    <Text style={s.rowSub}>od wypłaty za {monthName(d.since)} {d.since.slice(0, 4)}{d.until ? ` do ${monthName(d.until)} ${d.until.slice(0, 4)}` : ''}</Text>
+                  </View>
+                  <Text style={s.rowRight}>{zl(d.amount)} / mies.</Text>
+                  <TouchableOpacity style={s.miniBtn} hitSlop={6} accessibilityLabel={`Zakończ ${d.name}`} onPress={() => endDeduction(d.id)}>
+                    <X size={13} color={colors.text.muted} />
+                  </TouchableOpacity>
+                </View>
+              ))}
+              <View style={[s.twoCol, { alignItems: 'center' }]}>
+                <TextInput value={dedName} onChangeText={setDedName} style={[s.input, { flex: 1.4 }]} placeholder="nazwa" placeholderTextColor={colors.text.muted} />
+                <NumberInput value={dedAmount} onChangeValue={setDedAmount} style={[s.input, { flex: 1 }]} placeholder="zł / mies." placeholderTextColor={colors.text.muted} />
+                <TouchableOpacity style={[s.addMini, !(dedName.trim() && (dedAmount ?? 0) > 0) && { opacity: 0.4 }]} disabled={!(dedName.trim() && (dedAmount ?? 0) > 0)} onPress={addDeduction} accessibilityLabel="Dodaj potrącenie">
+                  <Plus size={16} color={colors.bg.primary} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={[s.chipRow, s.spaced]}>
+              <TouchableOpacity style={[s.chip, viewing.id === activeEmployerId && s.chipOn]} onPress={() => { haptic.success(); setActiveEmployer(viewing.id); }} activeOpacity={0.8} disabled={viewing.id === activeEmployerId}>
+                <CheckCircle2 size={13} color={viewing.id === activeEmployerId ? colors.bg.primary : colors.text.secondary} />
+                <Text style={[s.chipTxt, viewing.id === activeEmployerId && s.chipTxtOn]}>{viewing.id === activeEmployerId ? 'Pokazywana w Finansach' : 'Pokazuj w Finansach'}</Text>
+              </TouchableOpacity>
+              {viewing.hidden && (
+                <TouchableOpacity style={s.chip} onPress={() => { haptic.tap(); toggleEmployerHidden(viewing.id); }} activeOpacity={0.8}>
+                  <Text style={s.chipTxt}>ukryta w sumach · pokaż</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* Usunąć można tylko pracę bez wypłat. */}
+            {allPays.length === 0 && (
               <TouchableOpacity style={[s.deleteBtn, s.spaced]} onPress={deleteViewing} activeOpacity={0.8}>
                 <Trash2 size={14} color={colors.accent.red} />
-                <Text style={s.deleteTxt}>Usuń pracodawcę</Text>
+                <Text style={s.deleteTxt}>Usuń pracę</Text>
               </TouchableOpacity>
             )}
           </>
@@ -634,6 +580,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pillLabelOn: { color: c.bg.primary },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   addMini: { width: 40, height: 40, marginTop: spacing[2], borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
+  step: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3] },
+  stepTitle: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.bright },
+  stepHint: { fontSize: 11.5, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 4 },
+  fieldLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
+  status: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.green, marginTop: spacing[2] },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', minHeight: 34, paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full, backgroundColor: c.ui.in },
   chipOn: { backgroundColor: c.text.bright },

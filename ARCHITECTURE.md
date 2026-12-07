@@ -1524,6 +1524,16 @@ wykrywaniu (`etat.ts`), w dopasowaniu banku (`bankNotification` findMatchingInco
 etatu: „+ potrącane z pensji … · razem”, wiersze wypłat: „potrącone: …”. `etatMonth.deducted`. Testy
 `__tests__/payroll.test.ts`.
 
+**Formularz pracy + stawka tylko z wpływów (2026-12-07)** — user: „formularz okropny, nie wiem co i jak; wypłata z wpływu
+z Finansów, godziny z kalendarza albo ręcznie; brutto/netto wywalamy”. Edytuj = 4 kroki z jedną linijką wyjaśnienia:
+1 Wypłata (szablony nadawców + Prefiks/tag, status „znalezione N · ostatnia X”), 2 Godziny (Etat / Z kalendarza /
+Ręcznie → `payKind`/`workMode`; etat: wymiar, ręcznie: `hoursPerMonth`), 3 Okres od/do, 4 Potrącenia; dalej
+„Pokazuj w Finansach”, Usuń tylko bez wypłat. Usunięte z UI: umowa/brutto (`ContractCard`), nadpisania, kolor,
+pensja ręczna, ptaszek potwierdzania miesiąca (zostaje oko = wyklucz miesiąc). Logika: wypłata = zawsze
+`isEmployerPaycheck` (oba tryby); `computeWorkRate` = Σwypłat ÷ Σgodzin miesięcy, za które były (bez `excludedPayMonths`),
+inaczej null; `etatSalary` = mediana ≤3 ostatnich wypłat albo 0. Pola `rateOverride`/`salaryOverride`/`hoursOverride`/
+`confirmedMonths`/`monthlySalary`/kontrakt zostają w typach (stare dane), ale nic ich nie czyta.
+
 ## POJAZDY [PE]
 
 **Terminy, tankowanie z Dashboardu, bez dubli (2026-11-29, user: „do kiedy przegląd (kiedy robiony i do kiedy),

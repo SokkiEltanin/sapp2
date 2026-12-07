@@ -3,8 +3,8 @@ import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
 import { computeWorkRate } from './workRate';
 import { shiftsForEmployerInMonth } from './workSummary';
-import { isPaycheck, paycheckTargetMonth } from './paycheck';
-import { isEtat, etatMonth } from './etat';
+import { paycheckTargetMonth } from './paycheck';
+import { isEtat, etatMonth, isEmployerPaycheck } from './etat';
 
 // Kafel "Praca" w Finansach (2026-11-11, user: "więcej info w kafelku pracy może
 // ile wypłaty przyszłej oraz ile godzin przepracowanych z ilu oraz ile średnio na
@@ -45,7 +45,10 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
   const wr = computeWorkRate(emp, events, expenses, now);
   const ym = ymOf(now);
   if (!wr.isCalendarMode) {
-    return { rate: wr.rate, hoursDone: null, hoursPlanned: null, nextPay: wr.salaryUsed > 0 ? { month: ym, amount: wr.salaryUsed } : null, isCalendarMode: false };
+    // Godziny ręcznie: plan = `hoursPerMonth`, wypłata ≈ stawka z wpływów × plan.
+    const planned = emp.hoursPerMonth > 0 ? emp.hoursPerMonth : null;
+    const amount = wr.rate != null && planned ? wr.rate * planned : wr.salaryUsed;
+    return { rate: wr.rate, hoursDone: null, hoursPlanned: planned, nextPay: amount > 0 ? { month: ym, amount } : null, isCalendarMode: false };
   }
 
   const shifts = shiftsForEmployerInMonth(events, emp, ym);
@@ -67,7 +70,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
   const rate = wr.rate;
   let nextPay: WorkMonthProgress['nextPay'] = null;
   if (rate != null && rate > 0) {
-    const paychecks = expenses.filter((e) => isPaycheck(e, emp.workPrefix));
+    const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp));
     const paidMonths = new Set(paychecks.map(paycheckTargetMonth));
     const prevYm = ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
     const prevHours = shiftsForEmployerInMonth(events, emp, prevYm).reduce((s, x) => s + x.hours, 0);

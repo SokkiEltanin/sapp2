@@ -29,19 +29,22 @@ describe('dane dla zegarka', () => {
 
 describe('zegarek: zmiany pracy i humor', () => {
   const { wearShifts, wearMoodToday } = require('@/utils/wearSnapshot');
-  const emp = { id: 'e', name: 'JD', workPrefix: '[JD]', monthlySalary: 3000, hoursPerMonth: 100, rateOverride: 30, createdAt: 0 };
+  const emp = { id: 'e', name: 'JD', workPrefix: '[JD]', monthlySalary: 3000, hoursPerMonth: 100, createdAt: 0 };
+  // stawka z wpływu: 240 zł za październik ÷ 8 h z kalendarza = 30 zł/h
+  const pay = [{ id: 'p', type: 'income', amount: 240, tags: ['[jd]'], note: '', date: '2026-11-05', source: 'manual', createdAt: '', updatedAt: '' }] as any;
   it('zmiana dziś z godzin w tytule, przez północ, bez zakończonych i ukrytych pracodawców', () => {
     const ev = [
       Ev({ title: '[JD] 13:00-20:00', startTime: '09:00', endTime: '17:00' }),
       Ev({ title: '[JD] 06:00-10:00', startTime: '06:00', endTime: '10:00' }), // już minęła
       Ev({ title: '[JD] 22:00-06:00', date: '2026-11-15', startTime: '22:00', endTime: '06:00' }),
       Ev({ title: 'Kino', startTime: '18:00', endTime: '20:00' }),
+      Ev({ title: '[JD] 08:00-16:00', date: '2026-10-10', startTime: '08:00', endTime: '16:00' }),
     ] as any;
-    const s = wearShifts([emp], ev, [], NOW);
+    const s = wearShifts([emp], ev, pay, NOW);
     expect(s.map((x: any) => [new Date(x.s).toString().slice(16, 21), new Date(x.e).getDate(), new Date(x.e).toString().slice(16, 21), x.rate])).toEqual([
       ['13:00', 14, '20:00', 30], ['22:00', 16, '06:00', 30],
     ]);
-    expect(wearShifts([{ ...emp, hidden: true }], ev, [], NOW)).toEqual([]);
+    expect(wearShifts([{ ...emp, hidden: true }], ev, pay, NOW)).toEqual([]);
   });
   it('humor dziś: liczba wpisów i ostatni', () => {
     const m = wearMoodToday([
