@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Keyboard } from 'react-native';
 import { Check, Pencil, Trash2, Clock, AlertCircle, Flag } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -54,7 +54,7 @@ export default function TaskDetailSheet({ taskId, onClose, onClosed, onEdit, onD
         <Text style={s.ghostTxt}>Edytuj</Text>
       </TouchableOpacity>
       <View style={{ flex: 1 }} />
-      <TouchableOpacity style={s.doneBtn} onPress={() => { haptic.tap(); onClose(); }} accessibilityLabel="Gotowe — zamknij (zmiany zapisują się same)">
+      <TouchableOpacity style={s.doneBtn} onPress={() => { haptic.tap(); Keyboard.dismiss(); onClose(); }} accessibilityLabel="Gotowe — zamknij (zmiany zapisują się same)">
         <Check size={16} color={colors.bg.primary} />
         <Text style={s.doneTxt}>Gotowe</Text>
       </TouchableOpacity>

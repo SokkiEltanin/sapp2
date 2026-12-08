@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { Check, Plus, X, ChevronUp, ChevronDown } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -34,6 +34,17 @@ export default function StepsEditor({ steps, onChange, accent, placeholder = 'Do
     setEditId(st.id); setDraft(st.title);
   };
   const finish = () => { commit(); setEditId(null); };
+  // 2026-12-08, user: „klikam Gotowe i nie zapisuje, muszę wyjść z okna albo Done na klawiaturze”.
+  // Tekst kroku zapisuje się w trakcie pisania (po 300 ms przerwy) i przy zamknięciu edytora —
+  // nie zależy już od blur/Enter.
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  useEffect(() => {
+    if (!editId) return;
+    const t = setTimeout(() => commitRef.current(), 300);
+    return () => clearTimeout(t);
+  }, [draft, editId]);
+  useEffect(() => () => commitRef.current(), []);
   const move = (id: string, dir: -1 | 1) => {
     haptic.select();
     const list = withDraft(steps);
