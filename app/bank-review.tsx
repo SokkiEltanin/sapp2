@@ -10,7 +10,7 @@ import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { findExpenseForBankTx } from '@/utils/bankNotification';
-import { commitBankTx } from '@/services/bankCommit';
+import { acceptPendingBankTx } from '@/services/bankCommit';
 import { loadMerchantMemory, setMerchantAuto, AUTO_THRESHOLD, type MerchantMemory } from '@/utils/merchantMemory';
 import { haptic } from '@/utils/haptics';
 import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finances/MerchantTemplateSheet';
@@ -33,7 +33,7 @@ const curLabel = (cur?: string) => (!cur || cur === 'PLN') ? 'zł' : cur;
 
 export default function BankReview() {
   const s = makeS();
-  const { pending, update, remove, updateHistoryEntry } = useBankQueue();
+  const { pending, update, remove } = useBankQueue();
   const employers = useWorkStore((st) => st.employers);
   const activeEmployerId = useWorkStore((st) => st.activeEmployerId);
   const expenses = useExpensesStore((st) => st.expenses);
@@ -56,13 +56,7 @@ export default function BankReview() {
     haptic.success();
     setSubmittingIds((prev) => new Set(prev).add(p.id));
     try {
-      const corrected = JSON.stringify([...p.tags].sort()) !== JSON.stringify([...p.suggestedTags].sort());
-      const res = await commitBankTx(p, { corrected });
-      if (res.ok) {
-        updateHistoryEntry(p.id, { tags: p.tags, matched: res.matched, expenseId: res.expenseId });
-        reloadMem();
-        remove(p.id);
-      }
+      if (await acceptPendingBankTx(p)) reloadMem();
     } finally {
       setSubmittingIds((prev) => { if (!prev.has(p.id)) return prev; const next = new Set(prev); next.delete(p.id); return next; });
     }

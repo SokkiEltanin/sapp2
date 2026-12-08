@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Plus, Package, Car, ChevronRight, RefreshCw, Target } from 'lucide-react-native';
+import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X } from 'lucide-react-native';
+import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
+import { acceptPendingBankTx } from '@/services/bankCommit';
 import { spacing, radius, themedStyles } from '@/theme';
 import { Screen, Row, Tile, Cap, FitList, Item, Price, StackBar } from '@/ui/layout';
 import { C, T, S } from '@/ui/theme';
@@ -214,6 +216,17 @@ export default function FinancesScreen() {
   // Płatności w obcej walucie bez kwoty PLN (2026-11-11) — widoczny licznik w
   // nagłówku "Ostatnich transakcji", stuknięcie otwiera najstarszą do
   // uzupełnienia (po zapisie licznik spada, kolejne stuknięcie → następna).
+  // Do zatwierdzenia z banku (2026-12-08, user: „mogą się pokazywać na Finansach w kafelkach jako do
+  // zatwierdzenia/odrzucenia”) — na górze Ostatnich transakcji, ✓ / ✗ od razu; stuknięcie = pełny przegląd.
+  const bankPending = useBankQueue((st) => st.pending);
+  const removePending = useBankQueue((st) => st.remove);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const acceptPending = async (p: PendingBankTx) => {
+    if (acceptingId) return;
+    haptic.success(); setAcceptingId(p.id);
+    try { await acceptPendingBankTx(p); } finally { setAcceptingId(null); }
+  };
+  const PENDING_SHOWN = 3;
   const pendingFx = useMemo(
     () => expenses.filter((e) => pendingFxOf(e)).sort((a, b) => a.date.localeCompare(b.date)),
     [expenses],
@@ -411,6 +424,30 @@ export default function FinancesScreen() {
               </View>
             )}
           </TouchableOpacity>
+          {bankPending.slice(0, PENDING_SHOWN).map((p) => (
+            <View key={p.id} style={s.pendRow}>
+              <TouchableOpacity style={s.txTextCol} activeOpacity={0.6} onPress={() => { haptic.tap(); router.push('/bank-review' as any); }}>
+                <Text style={T.row} numberOfLines={1}>{p.store || (p.direction === 'in' ? 'Przychód' : 'Płatność')}</Text>
+                <Text style={[T.rowSub, { color: C.warnTxt }]} numberOfLines={1}>
+                  {['do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.isPaycheck ? 'wypłata' : p.tags.join(', ')].filter(Boolean).join(' · ')}
+                </Text>
+              </TouchableOpacity>
+              <Text style={[s.txAmt, p.direction === 'in' && { color: C.ok }]}>
+                {p.direction === 'in' ? '+' : '−'}{money(p.amount)}{p.currency && p.currency !== 'PLN' ? ` ${p.currency}` : ''}
+              </Text>
+              <TouchableOpacity style={s.pendNo} hitSlop={4} onPress={() => { haptic.tap(); removePending(p.id); }} accessibilityLabel={`Odrzuć ${p.store}`}>
+                <X size={15} color={C.mut} />
+              </TouchableOpacity>
+              <TouchableOpacity style={[s.pendYes, acceptingId === p.id && { opacity: 0.5 }]} hitSlop={4} disabled={!!acceptingId} onPress={() => acceptPending(p)} accessibilityLabel={`Zatwierdź ${p.store}`}>
+                <Check size={15} color={C.bg} />
+              </TouchableOpacity>
+            </View>
+          ))}
+          {bankPending.length > PENDING_SHOWN && (
+            <TouchableOpacity onPress={() => { haptic.tap(); router.push('/bank-review' as any); }} activeOpacity={0.6} style={s.pendMore}>
+              <Text style={T.capR}>jeszcze {bankPending.length - PENDING_SHOWN} do zatwierdzenia ›</Text>
+            </TouchableOpacity>
+          )}
           {/* Wyższe wiersze (2026-11-24, user: "kafelki troszkę większe, tekst ledwo się mieści") —
               mniej wierszy, ale nazwa i podpis mają oddech. */}
           <FitList
@@ -543,6 +580,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   txTextCol: { flex: 1, minWidth: 0 },
   txSubRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   txPin: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.hi },
+  pendRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
+  pendNo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.in2 },
+  pendYes: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.ok },
+  pendMore: { alignSelf: 'flex-end', marginBottom: 6 },
   txAmt: { fontSize: 13, fontFamily: 'Inter_900Black', color: C.hi, fontVariant: ['tabular-nums'] },
 
   fab: {

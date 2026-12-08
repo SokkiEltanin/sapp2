@@ -1195,6 +1195,9 @@ sprzedawcy) → `store/bankQueueStore.ts` (kolejka do przeglądu) →
 `services/bankCommit.ts` (zamienia w prawdziwy `Expense`, dedup, uczy
 `merchantMemory`). Przegląd ręczny: `app/bank-review.tsx` (nowy route, nie modal —
 jak `settings.tsx`), wejście z Ustawień → Finanse → "Płatności do zatwierdzenia".
+Od 2026-12-08 kolejka też na Finansach: kafel „Ostatnie transakcje” pokazuje na górze do 3 płatności
+„do zatwierdzenia” (przerywana ramka, ✗ = odrzuć, ✓ = `acceptPendingBankTx` w `bankCommit.ts`, wspólne z
+przeglądem), stuknięcie / „jeszcze N” → `bank-review`.
 User musi RAZ ręcznie przyznać "Dostęp do powiadomień" (przycisk w Ustawieniach
 otwiera systemowy ekran, `Linking.sendIntent`) — appka nie może tego zrobić sama.
 

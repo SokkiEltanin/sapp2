@@ -167,3 +167,14 @@ export async function undoBankHistoryEntry(entry: BankIngestHistoryEntry): Promi
   useBankQueue.getState().updateHistoryEntry(entry.id, { undone: true });
   return true;
 }
+
+/** Zatwierdź płatność z kolejki (przegląd banku i kafel Finansów, 2026-12-08) — commit + historia + usunięcie z kolejki. */
+export async function acceptPendingBankTx(p: PendingBankTx): Promise<boolean> {
+  const corrected = JSON.stringify([...p.tags].sort()) !== JSON.stringify([...p.suggestedTags].sort());
+  const res = await commitBankTx(p, { corrected });
+  if (!res.ok) return false;
+  const q = useBankQueue.getState();
+  q.updateHistoryEntry(p.id, { tags: p.tags, matched: res.matched, expenseId: res.expenseId });
+  q.remove(p.id);
+  return true;
+}
