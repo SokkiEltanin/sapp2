@@ -833,7 +833,7 @@ Nowa ciekawostka: dopisz id → motyw w `ART_BY_FACT` (test `__tests__/factArt.t
 **Auto na Dashboardzie + notatka na kaflu Ciekawostki (2026-11-29):** rząd Dashboardu `note` (id bez zmian,
 zapisane układy) = kafel auta + odliczanie. Auto: `components/vehicles/CarSpin.tsx` pokazuje 24 widoki z
 3 warstwy z `assets/car/` (reszta auta + maska lakieru barwiona `tintColor` na `Vehicle.paint` + matowe cieniowanie; `scripts/car-render/`), lakier wybierany w Pojazdy → Edytuj z podglądem, przeciągnięcie = obrót,
-stuknięcie = Pojazdy, jeden obrót na start sesji; liczby z `vehicleStats` (przebieg, `consumption`,
+stuknięcie = Pojazdy, jeden obrót na start sesji; od 2026-12-08 też felgi (`Vehicle.rims` kołpak/alu × `rimColor`) i światła (`lights` wył./postojowe/mijania/drogowe = opacity warstw, `blinker` lewy/prawy/awaryjne = miganie co 400 ms tylko przy aktywnym kaflu) — osobne arkusze `octavia-wheel-*` / `octavia-light-*`, wybór w Pojazdy → Edytuj (`OptionChips`); liczby z `vehicleStats` (przebieg, `consumption`,
 `consumptionThisMonth`, `kmThisMonth`) dla głównego auta, w czterech rogach kafla. Przypięta notatka jest teraz w Daily na kaflu
 Ciekawostki: przełącznik ciekawostka/notatka; „Przeczytane” w FactSheet → `store/factTileStore.ts` `readId` →
 kafel domyślnie pokazuje notatkę, aż przyjdzie nowa ciekawostka. Widget pogody: duża = odczuwalna (`feels`).

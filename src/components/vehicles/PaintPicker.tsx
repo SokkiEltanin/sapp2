@@ -133,6 +133,20 @@ const makeS = themedStyles((c) => StyleSheet.create({
 const GLOSS_PRESETS: { v: number; l: string }[] = [{ v: 0, l: 'Mat' }, { v: 0.5, l: 'Satyna' }, { v: 1, l: 'Metalik' }];
 export const glossLabel = (g: number) => (g < 0.15 ? 'mat' : g < 0.75 ? 'satyna' : 'metalik');
 
+/** Rząd chipów wyboru (felgi, kolor felg, światła, migacze — 2026-12-08), styl jak presety połysku. */
+export function OptionChips<T extends string>({ value, options, onChange }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  const s = makeS();
+  return (
+    <View style={[s.glossRow, { flexWrap: 'wrap' }]}>
+      {options.map(([v, l]) => (
+        <TouchableOpacity key={v} style={[s.glossChip, value === v && s.glossChipOn]} onPress={() => { haptic.tap(); onChange(v); }} activeOpacity={0.8} accessibilityLabel={l}>
+          <Text style={[s.glossTxt, value === v && s.glossTxtOn]} numberOfLines={1}>{l}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
 export function GlossPicker({ value, onChange }: { value: number; onChange: (g: number) => void }) {
   const s = makeS();
   return (

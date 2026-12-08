@@ -137,6 +137,9 @@ export interface Vehicle {
   // Połysk lakieru 0..1 (2026-11-29, user: "poziom matowienia / metaliku"): 0 = mat, 0.5 = satyna, 1 = metalik.
   // Brak = mat (tak było dotąd). W appce = przezroczystość warstwy odblasków (assets/car/octavia-spec.webp).
   gloss?: number;
+  // Wygląd auta na kaflu (2026-12-08, user: „inne felgi do wyboru, tryb świateł i ich mocy, z migaczami”).
+  // Warstwy w assets/car (octavia-wheel-*, octavia-light-*), patrz CarSpin. Brak = kołpaki srebrne, światła wył.
+  rims?: CarRims; rimColor?: CarRimColor; lights?: CarLights; blinker?: CarBlinker;
   // Od kiedy pojazd jest usera (2026-11-29, user: po "+2857 km w miesiącu" z historii poprzedniego właściciela):
   // średnie km/mies., koszt na km i termin oleju z km liczą się od tej daty; wpisy serwisu sprzed niej są
   // w książce serwisowej jako "przed zakupem" (poza sumami). `ownedKm` = przebieg przy zakupie (odczyt licznika).
@@ -154,3 +157,9 @@ export interface Vehicle {
   createdAt: number;
   updatedAt: number;
 }
+
+export type CarRims = 'hub' | 'alu';
+export type CarRimColor = 'silver' | 'graphite' | 'black';
+export type CarLights = 'off' | 'parking' | 'low' | 'high';
+export type CarBlinker = 'off' | 'left' | 'right' | 'hazard';
+export type CarLook = Pick<Vehicle, 'rims' | 'rimColor' | 'lights' | 'blinker'>;

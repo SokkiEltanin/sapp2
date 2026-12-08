@@ -12,6 +12,7 @@ import CarLamps, { type CarLamp } from '@/components/vehicles/CarLamps';
 import { LinearGradient } from 'expo-linear-gradient';
 import WeatherScene, { SKY } from '@/components/weather/WeatherScene';
 import type { WeatherToneKey } from '@/utils/weather';
+import type { CarLook } from '@/types/vehicles';
 import { C, T, F } from './theme';
 import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, splitTag } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
@@ -49,7 +50,7 @@ export type DashData = {
   // spalaniem ogólnie i w tym miesiącu"). Notatka przeszła na kafel Ciekawostki w Daily.
   // `null` = brak samochodu w Pojazdach.
   car: {
-    id: string; name: string; paint?: string; gloss?: number; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null;
+    id: string; name: string; paint?: string; gloss?: number; look?: CarLook; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null;
     /** kontrolki terminów (OC / przegląd / olej), które wymagają uwagi — components/vehicles/CarLamps.tsx */
     lamps: CarLamp[];
     /** opis kontrolek dla czytnika ekranu, np. "Przegląd 193 dni po terminie" */
@@ -268,7 +269,7 @@ export function DashboardScreen(d: DashData) {
                   Pojazdy), dane w rogach (2026-11-29, user: "informacje w każdym rogu"): lewy górny przebieg,
                   prawy górny spalanie średnio, lewy dolny km w tym miesiącu, prawy dolny spalanie w tym miesiącu. */}
               <View style={st.carStage}>
-                <CarSpin onTap={() => d.onOpen('car')} paint={d.car?.paint} gloss={d.car?.gloss} />
+                <CarSpin onTap={() => d.onOpen('car')} paint={d.car?.paint} gloss={d.car?.gloss} look={d.car?.look} />
               </View>
               {(wideCar || !d.car) && <Text style={st.carName} numberOfLines={1}>{d.car?.name ?? 'Auto'}</Text>}
               {d.car ? (

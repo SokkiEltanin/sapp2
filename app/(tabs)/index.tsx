@@ -318,7 +318,7 @@ export default function Dashboard() {
       .sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'late' ? -1 : 1));
     const lamps = dl.map((x) => ({ kind: x.kind, tone: x.tone as 'soon' | 'late' }));
     const lampsText = dl.map((x) => `${MAINT_KIND_SHORT[x.kind]} ${deadlineText(x)}`).join(', ');
-    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
+    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker }, odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
   }, [vehicles, expenses]);
   // Tankowanie wprost z kafla auta (2026-11-29, user: "przycisk tankowania na kaflu do formularza").
   const [fuelVehicle, setFuelVehicle] = useState<Vehicle | null>(null);

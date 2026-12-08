@@ -21,12 +21,17 @@ const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-4, 3, -
 const amb = new THREE.AmbientLight(0xffffff, 0.5); scene.add(amb);
 const cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 100);
 const pivot = new THREE.Group(); scene.add(pivot);
-const MODE = { value: 0 };            // 0 podgląd, 1 MASK, 2 SHADE, 3 REST, 4 SPEC (połysk: biały z alfą)
+const MODE = { value: 0 };            // 0 podgląd, 1 MASK, 2 SHADE, 3 REST (bez kół), 4 SPEC, 5 WHEEL (same koła), 6 LIGHT
+// Felgi i światła (2026-12-08): WHEEL = koła w wariancie (styl 0 kołpak / 1 alu 5-ramion z tekstury karoserii,
+// kolor 0 srebrny / 1 grafit / 2 czarny); LIGHT = świecące części lamp (rodzaj 1 przód, 2 tył, 3 migacz prawy = strefa A, 4 lewy = B).
+const RIM = { style: { value: 0 }, color: { value: 0 } };
+const LIGHT = { value: 0 };
+let wheelMat = null;
 const PREVIEW = { value: new THREE.Color(P.get('paint') || '#3a3f46') };
 const GAIN = +(P.get('gain') || 1.0);
 const GAMMA = +(P.get('gamma') || 1.6);
 const SCALE = +(P.get('scale') || 0.6);
-const others = []; let shadow; let bodyMat;
+const others = []; let shadow; let bodyMat; let bodySrcMap = null;
 new GLTFLoader().load('/model.glb', (g) => {
   const m = g.scene;
   m.traverse((o) => {
@@ -36,15 +41,38 @@ new GLTFLoader().load('/model.glb', (g) => {
       o.material = new THREE.MeshStandardMaterial({ color: 0x07090c, metalness: 0, roughness: 0.6, envMapIntensity: 0.25 });
       others.push(o.material);
     } else if (name.includes('police')) {
-      src.color = new THREE.Color(0x8d939a); src.roughness = 0.7; src.metalness = 0.1;
-      others.push(src);
+      // koła (jedyny materiał „police” w modelu): kołpak z tekstury police; alu = ta sama tarcza przemapowana
+      // na felgę 5-ramienną z tekstury karoserii (C1/R1 → C2/R2, w UV). Kolor felgi w shaderze.
+      if (!wheelMat) {
+        src.color = new THREE.Color(0x8d939a); src.roughness = 0.7; src.metalness = 0.1;
+        wheelMat = src; others.push(src);
+        src.onBeforeCompile = (sh) => {
+          sh.uniforms.rimStyle = RIM.style; sh.uniforms.rimColor = RIM.color; sh.uniforms.alloyMap = { value: bodySrcMap };
+          sh.fragmentShader = 'uniform float rimStyle;\nuniform float rimColor;\nuniform sampler2D alloyMap;\n' + sh.fragmentShader
+            .replace('#include <map_fragment>', `
+              vec2 C1 = vec2(${(+P.get('c1x') || 0.2969).toFixed(4)}, ${(+P.get('c1y') || 0.1108).toFixed(4)});
+              vec2 C2 = vec2(${(+P.get('c2x') || 0.2080).toFixed(4)}, ${(+P.get('c2y') || 0.0781).toFixed(4)});
+              float R1 = ${(+P.get('r1') || 0.1196).toFixed(4)}, R2 = ${(+P.get('r2') || 0.0752).toFixed(4)};
+              float dd = distance(vMapUv, C1) / R1;
+              vec4 texel = texture2D(map, vMapUv);
+              if (rimStyle > 0.5 && dd < 0.80) texel = texture2D(alloyMap, C2 + (vMapUv - C1) * (R2 / R1));
+              vec3 tc = texel.rgb;
+              float lum = dot(tc, vec3(0.299, 0.587, 0.114));
+              if (dd < 0.78 && lum > 0.16) {
+                if (rimColor > 1.5) tc = vec3(lum) * vec3(0.10, 0.10, 0.11);
+                else if (rimColor > 0.5) tc = vec3(lum) * vec3(0.36, 0.37, 0.40);
+                else if (rimStyle > 0.5) tc = vec3(lum) * 1.25;
+              }
+              diffuseColor *= vec4(tc, texel.a);`);
+        };
+      } else o.material = wheelMat;
     } else {
       // karoseria: matowa (bez połysku), lakier rozpoznany z tekstury
       const mat = new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap || null, metalness: 0, roughness: 0.75, envMapIntensity: 0.35 });
-      bodyMat = mat;
+      bodyMat = mat; bodySrcMap = src.map;
       mat.onBeforeCompile = (sh) => {
-        sh.uniforms.mode = MODE; sh.uniforms.preview = PREVIEW;
-        sh.fragmentShader = 'uniform float mode;\nuniform vec3 preview;\n' + sh.fragmentShader
+        sh.uniforms.mode = MODE; sh.uniforms.preview = PREVIEW; sh.uniforms.lightKind = LIGHT;
+        sh.fragmentShader = 'uniform float mode;\nuniform vec3 preview;\nuniform float lightKind;\n' + sh.fragmentShader
           .replace('#include <map_fragment>', `
             vec4 texel = texture2D( map, vMapUv );
             vec3 tc = texel.rgb;
@@ -58,7 +86,22 @@ new GLTFLoader().load('/model.glb', (g) => {
             if (!cream && sat < 0.14 && lum > 0.1 && lum < 0.42) c = vec3(0.018, 0.022, 0.028);
             // lakier liczony na białym (cieniowanie), kolor dokłada appka; w podglądzie kolor z parametru
             if (cream) c = mode < 0.5 ? preview : vec3(1.0);
-            diffuseColor *= vec4(c, texel.a);`)
+            diffuseColor *= vec4(c, texel.a);
+            // Światła (strefy w pikselach tekstury 1024: reflektor A/B, krzyżyk migacza A/B, lampa tylna A/B)
+            vec2 px = vMapUv * 1024.0;
+            bool inR = px.x > 237.0 && px.x < 299.0;
+            bool crossA = inR && px.y > 279.0 && px.y < 341.0, crossB = inR && px.y > 585.0 && px.y < 647.0;
+            bool headA = px.x > 86.0 && px.x < 375.0 && px.y > 236.0 && px.y < 376.0 && !crossA;
+            bool headB = px.x > 86.0 && px.x < 375.0 && px.y > 552.0 && px.y < 690.0 && !crossB;
+            bool tailA = px.x > 840.0 && px.x < 993.0 && px.y > 135.0 && px.y < 242.0 && px.y < 245.0;
+            bool tailB = px.x > 840.0 && px.x < 993.0 && px.y > 682.0 && px.y < 796.0 && px.y < 792.0;
+            bool red = tc.r > 0.06 && tc.r > tc.g * 3.0 && tc.r > tc.b * 3.0; // tc liniowe (sRGB zdekodowane)
+            bool pale = !cream && !red && sat < 0.4 && lum > 0.08 && px.x > 855.0 && px.x < 945.0;
+            vec4 lit = vec4(0.0);
+            if (lightKind > 0.5 && lightKind < 1.5 && (headA || headB) && !cream && lum > 0.3) lit = vec4(1.0, 0.97, 0.9, 1.0);
+            else if (lightKind > 1.5 && lightKind < 2.5 && (tailA || tailB) && red) lit = vec4(1.0, 0.12, 0.08, 1.0);
+            else if (lightKind > 2.5 && lightKind < 3.5 && ((crossA && lum > 0.25) || (tailA && pale))) lit = vec4(1.0, 0.58, 0.06, 1.0);
+            else if (lightKind > 3.5 && ((crossB && lum > 0.25) || (tailB && pale))) lit = vec4(1.0, 0.58, 0.06, 1.0);`)
           .replace('#include <dithering_fragment>', `#include <dithering_fragment>
             if (mode > 0.5 && mode < 1.5) gl_FragColor = isPaint > 0.5 ? vec4(1.0) : vec4(0.0);
             else if (mode > 1.5 && mode < 2.5) {
@@ -66,7 +109,9 @@ new GLTFLoader().load('/model.glb', (g) => {
               gl_FragColor = isPaint > 0.5 ? vec4(0.0, 0.0, 0.0, 1.0 - L) : vec4(0.0);
             }
             else if (mode > 2.5 && mode < 3.5 && isPaint > 0.5) gl_FragColor = vec4(0.0);
-            else if (mode > 3.5) {
+            else if (mode > 4.5 && mode < 5.5) gl_FragColor = vec4(0.0);
+            else if (mode > 5.5) gl_FragColor = lit;
+            else if (mode > 3.5 && mode < 4.5) {
               // SPEC (2026-11-29, user: "poziom matowienia / metaliku"): tylko jasne odbicia na lakierze
               // (metaliczny biały lakier w otoczeniu), próg + wzmocnienie → biały z alfą; w appce opacity = połysk.
               float L = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -86,8 +131,10 @@ new GLTFLoader().load('/model.glb', (g) => {
   shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.scale.set(size.x * 1.35, size.z * 1.18, 1); shadow.position.y = 0.003; pivot.add(shadow);
   const L = Math.max(size.x, size.z);
-  window.frame = (deg, mode) => {
+  window.frame = (deg, mode, opt = {}) => {
     MODE.value = mode;
+    RIM.style.value = opt.style || 0; RIM.color.value = opt.color || 0; LIGHT.value = opt.light || 0;
+    if (wheelMat) { wheelMat.colorWrite = mode === 0 || mode === 5; wheelMat.normalScale.set(opt.style ? 0 : 1, opt.style ? 0 : 1); }
     // cieniowanie lakieru: światło kierunkowe z góry/boku, mało rozproszonego → wyraźna bryła
     const sh = mode === 2;
     key.intensity = sh ? +(P.get('skey') || 2.2) : 2.0; rim.intensity = sh ? 0.5 : 0.6; amb.intensity = sh ? +(P.get('samb') || 0.18) : 0.5;
@@ -97,13 +144,13 @@ new GLTFLoader().load('/model.glb', (g) => {
       bodyMat.metalness = sp ? 1.0 : 0; bodyMat.roughness = sp ? +(P.get('srough') || 0.28) : 0.75;
     }
     if (sp) { key.intensity = +(P.get('spkey') || 3.0); rim.intensity = 1.0; amb.intensity = 0.0; }
-    for (const mt of others) mt.colorWrite = !(mode === 1 || mode === 2 || mode === 4);
-    shadow.visible = !(mode === 1 || mode === 2 || mode === 4);
+    for (const mt of others) if (mt !== wheelMat) mt.colorWrite = mode === 0 || mode === 3;
+    shadow.visible = mode === 0 || mode === 3;
     pivot.rotation.y = deg * Math.PI / 180;
     const d = L * 1.45, el = 16 * Math.PI / 180;
     cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * 0.42, 0);
     // MASK/SHADE bez tone mappingu (czyste wartości); REST i podgląd z nim
-    renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 || mode === 6 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     renderer.render(scene, cam);
     return renderer.domElement.toDataURL('image/png');
   };

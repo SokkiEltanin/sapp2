@@ -34,7 +34,7 @@ import {
 } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
-import PaintPicker, { GlossPicker, glossLabel } from '@/components/vehicles/PaintPicker';
+import PaintPicker, { GlossPicker, glossLabel, OptionChips } from '@/components/vehicles/PaintPicker';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { zl, money } from '@/utils/money';
@@ -253,7 +253,7 @@ export default function VehiclesScreen() {
               <>
                 <View style={s.stage}>
                   <View style={s.stageCar}>
-                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} />
+                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={viewing} />
                   </View>
                   {([['tl', s.cTL], ['tr', s.cTR], ['bl', s.cBL], ['br', s.cBR]] as const).map(([k, pos]) => {
                     const c = corners[k];
@@ -584,11 +584,18 @@ export default function VehiclesScreen() {
               <>
                 <Text style={[s.label, s.spaced]}>Lakier · {CAR_PAINTS.find((p) => p.c === (viewing.paint ?? DEFAULT_CAR_PAINT))?.l ?? 'własny'}</Text>
                 <View style={s.paintPreview}>
-                  <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} />
+                  <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={viewing} />
                 </View>
                 <PaintPicker value={viewing.paint ?? DEFAULT_CAR_PAINT} onChange={(hex) => updateVehicle(viewing.id, { paint: hex })} />
                 <Text style={[s.label, s.spaced]}>Połysk · {glossLabel(viewing.gloss ?? 0)}</Text>
                 <GlossPicker value={viewing.gloss ?? 0} onChange={(g) => updateVehicle(viewing.id, { gloss: g })} />
+                {/* Felgi i światła (2026-12-08) — warstwy w assets/car, podgląd od razu w aucie wyżej. */}
+                <Text style={[s.label, s.spaced]}>Felgi</Text>
+                <OptionChips value={viewing.rims ?? 'hub'} options={[['hub', 'Kołpaki'], ['alu', 'Alu 5-ramion']] as const} onChange={(v) => updateVehicle(viewing.id, { rims: v })} />
+                <OptionChips value={viewing.rimColor ?? 'silver'} options={[['silver', 'Srebrne'], ['graphite', 'Grafit'], ['black', 'Czarne']] as const} onChange={(v) => updateVehicle(viewing.id, { rimColor: v })} />
+                <Text style={[s.label, s.spaced]}>Światła</Text>
+                <OptionChips value={viewing.lights ?? 'off'} options={[['off', 'Wył.'], ['parking', 'Postojowe'], ['low', 'Mijania'], ['high', 'Drogowe']] as const} onChange={(v) => updateVehicle(viewing.id, { lights: v })} />
+                <OptionChips value={viewing.blinker ?? 'off'} options={[['off', 'Bez migacza'], ['left', '◀ Lewy'], ['right', 'Prawy ▶'], ['hazard', 'Awaryjne']] as const} onChange={(v) => updateVehicle(viewing.id, { blinker: v })} />
               </>
             )}
 

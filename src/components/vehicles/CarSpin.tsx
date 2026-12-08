@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Image, PanResponder, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { useActive } from '@/components/design/pixelAnim';
-import { DEFAULT_CAR_PAINT } from '@/types/vehicles';
+import { DEFAULT_CAR_PAINT, type CarLook } from '@/types/vehicles';
 
 // Auto na Dashboardzie (2026-11-29, user: "zamiast kafelka notatek prosty model 3D mojego auta —
 // Skoda Octavia II — lekki i dobrze wyglądający"). Bez silnika 3D w appce: 24 widoki co 15°
@@ -16,6 +16,21 @@ const MASK = require('../../../assets/car/octavia-mask.webp');
 const SHADE = require('../../../assets/car/octavia-shade.webp');
 // Odblaski lakieru (2026-11-29, user: "poziom matowienia / metaliku") — biały z alfą, opacity = `gloss`.
 const SPEC = require('../../../assets/car/octavia-spec.webp');
+// Felgi i światła (2026-12-08): REST już bez kół; koła = osobny arkusz wariantu (wzór × kolor), światła =
+// świecące części z wpieczoną poświatą — moc = opacity, migacz = miganie opacity co 400 ms (tylko gdy kafel aktywny).
+const WHEELS: Record<string, number> = {
+  'hub-silver': require('../../../assets/car/octavia-wheel-hub-silver.webp'),
+  'hub-graphite': require('../../../assets/car/octavia-wheel-hub-graphite.webp'),
+  'hub-black': require('../../../assets/car/octavia-wheel-hub-black.webp'),
+  'alu-silver': require('../../../assets/car/octavia-wheel-alu-silver.webp'),
+  'alu-graphite': require('../../../assets/car/octavia-wheel-alu-graphite.webp'),
+  'alu-black': require('../../../assets/car/octavia-wheel-alu-black.webp'),
+};
+const L_FRONT = require('../../../assets/car/octavia-light-front.webp');
+const L_REAR = require('../../../assets/car/octavia-light-rear.webp');
+const L_LEFT = require('../../../assets/car/octavia-light-left.webp');
+const L_RIGHT = require('../../../assets/car/octavia-light-right.webp');
+const POWER = { off: [0, 0], parking: [0.35, 0.55], low: [0.8, 0.8], high: [1, 0.85] } as const; // [przód, tył]
 const N = 24, COLS = 6, ROWS = 4;
 const FRAME_RATIO = 2;   // klatka 480×240
 export const CAR_HERO_FRAME = 3; // 45°: przód z lewej, jak na zdjęciu katalogowym
@@ -28,11 +43,18 @@ export function carRecentlyDragged(): boolean {
 
 /** `onTap` = krótkie stuknięcie w auto (bez przeciągania) — np. otwórz Pojazdy; `paint` = kolor lakieru;
  *  `gloss` = połysk 0 (mat) … 1 (metalik). */
-export default memo(function CarSpin({ onTap, paint, gloss = 0 }: { onTap?: () => void; paint?: string; gloss?: number }) {
+export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?: () => void; paint?: string; gloss?: number; look?: CarLook }) {
+  const blinker = look?.blinker ?? 'off';
+  const [blinkOn, setBlinkOn] = useState(true);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const [frame, setFrame] = useState(CAR_HERO_FRAME);
   const frameRef = useRef(CAR_HERO_FRAME);
   const active = useActive();
+  useEffect(() => {
+    if (blinker === 'off' || !active) { setBlinkOn(true); return; }
+    const id = setInterval(() => setBlinkOn((b) => !b), 400);
+    return () => clearInterval(id);
+  }, [blinker, active]);
   const set = (f: number) => { const v = ((Math.round(f) % N) + N) % N; frameRef.current = v; setFrame(v); };
 
   // jeden obrót na start (≈1,7 s), potem spoczynek w widoku startowym
@@ -82,18 +104,31 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0 }: { onTap?: () =
   };
 
   const col = frame % COLS, row = Math.floor(frame / COLS);
+  const [pf, pr] = POWER[look?.lights ?? 'off'];
+  const blinkL = blinkOn && (blinker === 'left' || blinker === 'hazard');
+  const blinkR = blinkOn && (blinker === 'right' || blinker === 'hazard');
+  const layers: [number, number][] = [
+    [REST, 1], [MASK, 1], [SHADE, 1],
+    ...(gloss > 0.01 ? [[SPEC, Math.min(1, gloss)] as [number, number]] : []),
+    [WHEELS[`${look?.rims ?? 'hub'}-${look?.rimColor ?? 'silver'}`] ?? WHEELS['hub-silver'], 1],
+    ...(pr > 0 ? [[L_REAR, pr] as [number, number]] : []),
+    ...(pf > 0 ? [[L_FRONT, pf] as [number, number]] : []),
+    ...(look?.lights === 'high' ? [[L_FRONT, 0.6] as [number, number]] : []),
+    ...(blinkL ? [[L_LEFT, 1] as [number, number]] : []),
+    ...(blinkR ? [[L_RIGHT, 1] as [number, number]] : []),
+  ];
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} {...pan.panHandlers}>
       {box && dispW > 0 && (
         <View style={{ position: 'absolute', left: (box.w - dispW) / 2, top: (box.h - dispH) / 2, width: dispW, height: dispH, overflow: 'hidden' }} pointerEvents="none">
-          {(gloss > 0.01 ? [REST, MASK, SHADE, SPEC] : [REST, MASK, SHADE]).map((src, i) => (
+          {layers.map(([src, opacity], i) => (
             <Image
               key={i}
               source={src}
               style={[
                 { position: 'absolute', width: dispW * COLS, height: dispH * ROWS, left: -col * dispW, top: -row * dispH },
                 src === MASK && { tintColor: paint || DEFAULT_CAR_PAINT },
-                src === SPEC && { opacity: Math.min(1, gloss) },
+                opacity < 1 && { opacity },
               ]}
               fadeDuration={0}
             />
