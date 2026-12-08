@@ -791,6 +791,8 @@ otwiera go teraz przycisk "+" przy `Segmented`, nie floating FAB.
   `useHealthSync`: dedup `inFlight` + throttle 5 min) wołany z Dashboardu I
   Zadań (2026-11-08, user: "jak wchodzę do apki to kalendarz sie nie ładuje
   na dashbordzie" — wcześniej TYLKO ten ekran odświeżał `gcalEvents`).
+  2026-12-08 ("nie aktualizuje się na bieżąco"): sync był tylko przy montażu — teraz też przy wejściu na
+  zakładkę (`useFocusEffect`), powrocie z tła (AppState) i co 2 min na wierzchu; throttle 5 → 2 min.
 - Zewnętrzna referencja zachowania kalendarza: TickTick (pasek kalendarza u góry +
   lista pod spodem) — zachowana.
 

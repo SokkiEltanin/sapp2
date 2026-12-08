@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { useCallback, useEffect } from 'react';
+import { AppState, Platform } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { useCalendarStore } from '@/store/calendarStore';
 import { googleCalendarService } from '@/services/googleCalendarService';
 
@@ -14,7 +15,7 @@ import { googleCalendarService } from '@/services/googleCalendarService';
 // osobnego sprawdzania "czy połączone". Throttle (5 min, jak w health) —
 // "rozsądnie bez lagów": każde wejście na Dashboard/Zadania odświeża, ale nie
 // częściej niż raz na 5 min nawet przy szybkim przełączaniu zakładek.
-const THROTTLE_MS = 5 * 60_000;
+const THROTTLE_MS = 2 * 60_000; // 2026-12-08: 5 → 2 min (świeższe eventy po powrocie do appki)
 let lastSyncedAt = 0;
 let inFlight: Promise<void> | null = null;
 
@@ -38,6 +39,15 @@ export function refreshGoogleCalendarNow(): Promise<void> {
   return syncNow().catch(() => {});
 }
 
+// 2026-12-08, user: „czasami nie aktualizuje się na bieżąco zakładka eventów”: sync szedł TYLKO przy
+// zamontowaniu ekranu (Dashboard montuje się raz), więc zmiany w Google Calendar nie dochodziły, dopóki
+// appka nie została zabita. Teraz też przy wejściu na zakładkę, powrocie appki z tła i co 2 min,
+// gdy appka jest na wierzchu (throttle bez zmian).
 export function useGoogleCalendarSync(): void {
-  useEffect(() => { syncNow().catch(() => {}); }, []);
+  useFocusEffect(useCallback(() => { syncNow().catch(() => {}); }, []));
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') syncNow().catch(() => {}); });
+    const timer = setInterval(() => { if (AppState.currentState === 'active') syncNow().catch(() => {}); }, THROTTLE_MS + 1000);
+    return () => { sub.remove(); clearInterval(timer); };
+  }, []);
 }
