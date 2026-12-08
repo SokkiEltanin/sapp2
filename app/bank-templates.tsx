@@ -11,6 +11,10 @@ import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finance
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
+import { useWorkStore } from '@/store/workStore';
+import PayEmployerSheet from '@/components/work/PayEmployerSheet';
+import { assignPaySender, paySenderEmployer } from '@/services/paySender';
+import { senderKey } from '@/utils/etat';
 
 // Szablony płatności (2026-12-08, user: „w ustawieniach finanse szablony — tworzyć szablony i żebym mógł
 // wybrać z wcześniej złapanych powiadomień”). Szablon = sklep na automacie w merchantMemory (ten sam co
@@ -37,12 +41,17 @@ export default function BankTemplates() {
 
   // Złapane sklepy: jeden wiersz na storeKey (najnowsza nazwa/kwota/tagi), bez przychodów i już-szablonów.
   const captured = useMemo(() => {
-    const by = new Map<string, { key: string; store: string; tags: string[]; count: number; last: number; amount: number; currency: string }>();
+    // 2026-12-08 (user: „pokazują się tylko niektóre”): też przychody (przelewy przychodzące) — dla nich
+    // szablon = wypłata z wybranej pracy (`PayEmployerSheet`), klucz = nadawca (`senderKey`).
+    type Cap = { key: string; store: string; tags: string[]; count: number; last: number; amount: number; currency: string; income: boolean };
+    const by = new Map<string, Cap>();
     for (const h of history) {
-      if (h.direction !== 'out' || !h.storeKey || mem[h.storeKey]?.auto) continue;
-      const cur = by.get(h.storeKey);
+      const income = h.direction === 'in';
+      const key = income ? `in:${senderKey({ note: h.store })}` : h.storeKey;
+      if (!key || key === 'in:' || (!income && mem[h.storeKey]?.auto)) continue;
+      const cur = by.get(key);
       if (cur) { cur.count++; if (h.at > cur.last) Object.assign(cur, { store: h.store, tags: h.tags, last: h.at, amount: h.amount, currency: h.currency }); }
-      else by.set(h.storeKey, { key: h.storeKey, store: h.store, tags: h.tags, count: 1, last: h.at, amount: h.amount, currency: h.currency });
+      else by.set(key, { key, store: h.store, tags: h.tags, count: 1, last: h.at, amount: h.amount, currency: h.currency, income });
     }
     const needle = q.trim().toLowerCase();
     return [...by.values()]
@@ -50,6 +59,12 @@ export default function BankTemplates() {
       .sort((a, b) => b.count - a.count || b.last - a.last);
   }, [history, mem, q]);
 
+  const employers = useWorkStore((st) => st.employers);
+  const payTemplates = useMemo(
+    () => employers.flatMap((e) => (e.paySenders ?? []).map((k) => ({ key: k, emp: e }))),
+    [employers],
+  );
+  const [paySender, setPaySender] = useState<string | null>(null);
   const manualKey = keyOf(q);
   const pick = (t: TemplateTarget) => { haptic.tap(); setPickOpen(false); setQ(''); setTarget(t); };
 
@@ -64,7 +79,7 @@ export default function BankTemplates() {
       </View>
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={s.lead}>Płatność ze sklepu z szablonem księguje się sama, bez pytania, z jego tagami.</Text>
+        <Text style={s.lead}>Płatność ze sklepu z szablonem księguje się sama, z jego tagami. Przelew przychodzący z szablonem = wypłata wybranej pracy.</Text>
 
         <TouchableOpacity style={s.newBtn} activeOpacity={0.85} onPress={() => { haptic.tap(); setPickOpen(true); }}>
           <Plus size={16} color={colors.bg.primary} />
@@ -89,11 +104,30 @@ export default function BankTemplates() {
             </TouchableOpacity>
           ))}
         </View>
+
+        {/* Szablony wypłat = nadawcy przypisani do prac (`Employer.paySenders`). */}
+        <View style={s.card}>
+          <View style={s.cardHead}>
+            <Zap size={15} color={colors.accent.green} />
+            <Text style={s.cardTitle}>Wypłaty (przelewy od)</Text>
+            <Text style={s.count}>{payTemplates.length || 'brak'}</Text>
+          </View>
+          {payTemplates.length === 0 && <Text style={s.muted}>„Nowy szablon” → wybierz przelew przychodzący → praca.</Text>}
+          {payTemplates.map((t) => (
+            <TouchableOpacity key={`${t.emp.id}_${t.key}`} style={s.row} activeOpacity={0.7} onPress={() => { haptic.tap(); setPaySender(t.key); }}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.name} numberOfLines={1}>{t.key.toUpperCase()}</Text>
+                <Text style={s.sub} numberOfLines={1}>wypłata · {t.emp.name}{t.emp.endDate ? ' (była)' : ''}</Text>
+              </View>
+              <ChevronRight size={16} color={colors.text.muted} />
+            </TouchableOpacity>
+          ))}
+        </View>
       </ScrollView>
 
       <AppBottomSheet visible={pickOpen} onClose={() => { setPickOpen(false); setQ(''); }} maxHeightRatio={0.85}>
         <Text style={s.sheetTitle}>Nowy szablon</Text>
-        <Text style={s.muted}>Wybierz sklep ze złapanych powiadomień albo wpisz nazwę.</Text>
+        <Text style={s.muted}>Wybierz ze złapanych powiadomień (płatności i przelewy przychodzące) albo wpisz nazwę sklepu.</Text>
         <View style={s.searchRow}>
           <Search size={15} color={colors.text.muted} />
           <TextInput value={q} onChangeText={setQ} style={s.searchInput} placeholder="szukaj albo wpisz nazwę sklepu" placeholderTextColor={colors.text.muted} />
@@ -109,11 +143,12 @@ export default function BankTemplates() {
           </TouchableOpacity>
         )}
         {captured.map((c) => (
-          <TouchableOpacity key={c.key} style={s.row} activeOpacity={0.7} onPress={() => pick({ storeKey: c.key, store: c.store, tags: c.tags })}>
+          <TouchableOpacity key={c.key} style={s.row} activeOpacity={0.7}
+            onPress={() => (c.income ? (haptic.tap(), setPickOpen(false), setQ(''), setPaySender(c.store)) : pick({ storeKey: c.key, store: c.store, tags: c.tags }))}>
             <View style={{ flex: 1 }}>
               <Text style={s.name} numberOfLines={1}>{c.store}</Text>
               <Text style={s.sub} numberOfLines={1}>
-                {c.count}× złapane · ostatnio {c.currency === 'PLN' ? zl(c.amount) : `${c.amount} ${c.currency}`}{c.tags.length ? ` · ${c.tags.join(', ')}` : ''}
+                {c.income ? (() => { const id = paySenderEmployer(c.store); const e = employers.find((x) => x.id === id); return e ? `wypłata · ${e.name} · ` : 'przychód · '; })() : ''}{c.count}× · ostatnio {c.currency === 'PLN' ? zl(c.amount) : `${c.amount} ${c.currency}`}{c.tags.length ? ` · ${c.tags.join(', ')}` : ''}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.text.muted} />
@@ -126,6 +161,8 @@ export default function BankTemplates() {
         )}
       </AppBottomSheet>
 
+      <PayEmployerSheet sender={paySender} current={paySender ? paySenderEmployer(paySender) : null}
+        onPick={(id) => paySender && assignPaySender(paySender, id)} onClose={() => setPaySender(null)} />
       <MerchantTemplateSheet target={target} onClose={() => setTarget(null)} onSaved={() => { setTarget(null); reloadMem(); }} />
     </SafeAreaView>
   );

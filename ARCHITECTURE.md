@@ -1201,6 +1201,10 @@ przeglądem), stuknięcie / „jeszcze N” → `bank-review`.
 Szablony płatności (2026-12-08): Ustawienia → Finanse → „Szablony płatności” = `app/bank-templates.tsx` — lista
 szablonów (merchantMemory `auto`) + „Nowy szablon”: sklep ze złapanych powiadomień (historia banku, wydatki, bez
 już-szablonów, z licznikiem) albo wpisany ręcznie (klucz = pierwsze słowo) → `MerchantTemplateSheet`.
+Przelewy przychodzące też (klucz `in:<senderKey>`) → `components/work/PayEmployerSheet` („z której pracy?” / „zwykły
+przychód”) → `services/paySender.ts` `assignPaySender` (paySenders + `templateTagPatches`, działa wstecz na już
+zaksięgowanych); karta „Wypłaty (przelewy od)” listuje `Employer.paySenders`. Kafel „do zatwierdzenia” w Finansach:
+przy przychodzie chip „wypłata?” → ten sam sheet, ustawia `isPaycheck`/`paycheckEmployerId` w kolejce (✓ uczy nadawcę).
 User musi RAZ ręcznie przyznać "Dostęp do powiadomień" (przycisk w Ustawieniach
 otwiera systemowy ekran, `Linking.sendIntent`) — appka nie może tego zrobić sama.
 

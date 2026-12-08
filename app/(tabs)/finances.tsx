@@ -7,6 +7,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X } from 'lucide-react-native';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { acceptPendingBankTx } from '@/services/bankCommit';
+import PayEmployerSheet from '@/components/work/PayEmployerSheet';
 import { spacing, radius, themedStyles } from '@/theme';
 import { Screen, Row, Tile, Cap, FitList, Item, Price, StackBar } from '@/ui/layout';
 import { C, T, S } from '@/ui/theme';
@@ -227,6 +228,9 @@ export default function FinancesScreen() {
     try { await acceptPendingBankTx(p); } finally { setAcceptingId(null); }
   };
   const PENDING_SHOWN = 3;
+  // Przelew przychodzący: „wypłata?” → z której pracy (2026-12-08). Przy ✓ bankCommit uczy nadawcę jako szablon.
+  const updatePending = useBankQueue((st) => st.update);
+  const [payFor, setPayFor] = useState<PendingBankTx | null>(null);
   const pendingFx = useMemo(
     () => expenses.filter((e) => pendingFxOf(e)).sort((a, b) => a.date.localeCompare(b.date)),
     [expenses],
@@ -432,6 +436,13 @@ export default function FinancesScreen() {
                   {['do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.isPaycheck ? 'wypłata' : p.tags.join(', ')].filter(Boolean).join(' · ')}
                 </Text>
               </TouchableOpacity>
+              {p.direction === 'in' && (
+                <TouchableOpacity style={[s.payChip, p.isPaycheck && s.payChipOn]} hitSlop={4} onPress={() => { haptic.tap(); setPayFor(p); }}>
+                  <Text style={[s.payChipTxt, p.isPaycheck && { color: C.bg }]} numberOfLines={1}>
+                    {p.isPaycheck ? (workEmployers.find((e) => e.id === p.paycheckEmployerId)?.name ?? 'wypłata') : 'wypłata?'}
+                  </Text>
+                </TouchableOpacity>
+              )}
               <Text style={[s.txAmt, p.direction === 'in' && { color: C.ok }]}>
                 {p.direction === 'in' ? '+' : '−'}{money(p.amount)}{p.currency && p.currency !== 'PLN' ? ` ${p.currency}` : ''}
               </Text>
@@ -477,6 +488,10 @@ export default function FinancesScreen() {
           />
         </Tile>
       </Row>
+
+      <PayEmployerSheet sender={payFor?.store ?? null} current={payFor?.isPaycheck ? payFor.paycheckEmployerId ?? null : null}
+        onPick={(id) => payFor && updatePending(payFor.id, id ? { isPaycheck: true, paycheckEmployerId: id } : { isPaycheck: false, paycheckEmployerId: undefined })}
+        onClose={() => setPayFor(null)} />
 
       <TouchableOpacity
         style={s.fab}
@@ -583,6 +598,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pendRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
   pendNo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.in2 },
   pendYes: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.ok },
+  payChip: { maxWidth: 90, borderWidth: 1, borderColor: C.ok, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 3 },
+  payChipOn: { backgroundColor: C.ok },
+  payChipTxt: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: C.ok },
   pendMore: { alignSelf: 'flex-end', marginBottom: 6 },
   txAmt: { fontSize: 13, fontFamily: 'Inter_900Black', color: C.hi, fontVariant: ['tabular-nums'] },
 
