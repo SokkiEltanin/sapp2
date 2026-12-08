@@ -543,6 +543,7 @@ export default function SettingsScreen() {
     'bank-test': testBankCapture,
     'bank-review': leave(() => router.push('/bank-review' as any)),
     'bank-history': leave(() => router.push('/bank-history' as any)),
+    'bank-templates': leave(() => router.push('/bank-templates' as any)),
     'import-sapp': leave(() => router.push('/import-sapp' as any)),
     'haptics-enabled': toggleHaptics,
     'mood-reminder': () => { haptic.toggle(!useMoodReminderStore.getState().enabled); useMoodReminderStore.getState().set({ enabled: !useMoodReminderStore.getState().enabled }); },

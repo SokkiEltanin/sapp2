@@ -1198,6 +1198,9 @@ jak `settings.tsx`), wejście z Ustawień → Finanse → "Płatności do zatwie
 Od 2026-12-08 kolejka też na Finansach: kafel „Ostatnie transakcje” pokazuje na górze do 3 płatności
 „do zatwierdzenia” (przerywana ramka, ✗ = odrzuć, ✓ = `acceptPendingBankTx` w `bankCommit.ts`, wspólne z
 przeglądem), stuknięcie / „jeszcze N” → `bank-review`.
+Szablony płatności (2026-12-08): Ustawienia → Finanse → „Szablony płatności” = `app/bank-templates.tsx` — lista
+szablonów (merchantMemory `auto`) + „Nowy szablon”: sklep ze złapanych powiadomień (historia banku, wydatki, bez
+już-szablonów, z licznikiem) albo wpisany ręcznie (klucz = pierwsze słowo) → `MerchantTemplateSheet`.
 User musi RAZ ręcznie przyznać "Dostęp do powiadomień" (przycisk w Ustawieniach
 otwiera systemowy ekran, `Linking.sendIntent`) — appka nie może tego zrobić sama.
 
