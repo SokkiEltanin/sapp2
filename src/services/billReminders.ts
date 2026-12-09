@@ -1,3 +1,4 @@
+import type { Expense } from '@/types/finances';
 import { Platform } from 'react-native';
 import type { Subscription } from '@/types/subscriptions';
 import { planBillReminders, BILL_REMINDER_PREFIX } from '@/utils/billReminders';
@@ -16,14 +17,14 @@ import { planBillReminders, BILL_REMINDER_PREFIX } from '@/utils/billReminders';
 const CHANNEL_ID = 'bill-reminders-v1';
 let chain: Promise<void> = Promise.resolve();
 
-export function syncBillReminders(subs: Subscription[]): Promise<void> {
+export function syncBillReminders(subs: Subscription[], expenses: Expense[] = []): Promise<void> {
   // Szeregowo — kilka zmian store'u pod rząd nie może się przeplatać
   // (anuluj-starych vs zaplanuj-nowych z dwóch wywołań naraz).
-  chain = chain.then(() => doSync(subs)).catch(() => {});
+  chain = chain.then(() => doSync(subs, expenses)).catch(() => {});
   return chain;
 }
 
-async function doSync(subs: Subscription[]): Promise<void> {
+async function doSync(subs: Subscription[], expenses: Expense[]): Promise<void> {
   if (Platform.OS !== 'android') return;
   let notifeeModule: typeof import('@notifee/react-native');
   try {
@@ -34,7 +35,7 @@ async function doSync(subs: Subscription[]): Promise<void> {
   const notifee = notifeeModule.default;
   const { AndroidImportance, AuthorizationStatus, TriggerType } = notifeeModule;
 
-  const planned = planBillReminders(subs);
+  const planned = planBillReminders(subs, new Date(), expenses);
   const wanted = new Set(planned.map((p) => p.id));
 
   const existing = await notifee.getTriggerNotificationIds();

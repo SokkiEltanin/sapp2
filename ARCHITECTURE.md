@@ -1891,6 +1891,11 @@ w backupie), przekazywane jako `dismissed` do `detectRecurringBills`/
 musi je podać, inaczej odrzucony rachunek wraca. Kafel Finansów ma podpis
 "dni · z historii" dla `kind:'bill'`.
 
+**Opłacone nie wiszą (2026-12-09)** — `paidInCycle` (recurringBills.ts): wydatek z okna [termin − 20 dni, dziś]
+pasujący do opłaty (ten sam rachunek BILL_TYPES, słowo ≥4 litery z nazwy/tagu albo kwota ±1%) = termin opłacony →
+`upcomingPayments` pokazuje następny cykl (subskrypcje i wykryte rachunki). To samo w `planBillReminders`
+(przypomnienie o opłaconym terminie znika; `useBillReminderSync` przelicza przy zmianie zbioru opłaconych).
+
 **Pliki**: `src/types/subscriptions.ts` (`Subscription`/`BillingCycle`),
 `src/store/subscriptionsStore.ts` (`subscriptions[]`, AsyncStorage-persist, ten
 sam wzorzec co workStore/vehiclesStore), `src/utils/recurringBills.ts`

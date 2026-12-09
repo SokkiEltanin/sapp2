@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useExpensesStore } from '@/store/expensesStore';
+import { paidInCycle } from '@/utils/recurringBills';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { syncBillReminders } from '@/services/billReminders';
 import { useThresholdsStore } from '@/store/thresholdsStore';
@@ -20,8 +22,14 @@ export function useBillReminderSync() {
 
   // Godzina przypomnień z Ustawień (progi) też przelicza plan.
   const reminderHour = useThresholdsStore((st) => st.t.reminderHour);
+  // Opłacone już w tym cyklu (2026-12-09) — przeliczamy tylko, gdy zmieni się, KTÓRE są opłacone (nie przy każdym wydatku).
+  const expenses = useExpensesStore((st) => st.expenses);
+  const paidKey = useMemo(() => {
+    const now = new Date();
+    return subscriptions.map((s) => (paidInCycle(expenses, s.nextBillingDate, now, { name: s.name, tags: s.tags, amount: s.amount }) ? '1' : '0')).join('');
+  }, [subscriptions, expenses]);
   useEffect(() => {
     if (!hydrated) return;
-    syncBillReminders(subscriptions);
-  }, [hydrated, subscriptions, reminderHour]);
+    syncBillReminders(subscriptions, useExpensesStore.getState().expenses);
+  }, [hydrated, subscriptions, reminderHour, paidKey]);
 }

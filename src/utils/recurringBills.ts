@@ -318,16 +318,47 @@ export interface UpcomingPayment {
 // stałych w JEDNĄ, posortowaną listę — zasila "Najbliższa opłata" (Finanse) i
 // Dashboard's "Stałe opłaty" wśród "Najbliższych eventów", zamiast każde z osobna
 // czytać tylko Subskrypcje.
+// Już opłacone w tym cyklu (2026-12-09, user: „jak opłaciłem internet, prąd, mieszkanie, to w najbliższych płatnościach
+// nie pokazuj — tylko kolejne, których nie opłaciłem”). Płatność za termin `due` = wydatek z ostatnich dni przed nim
+// (od due − PAID_WINDOW_DAYS do dziś), który pasuje do opłaty: ten sam rachunek z BILL_TYPES (PGE → prąd), słowo
+// z nazwy (≥4 litery) w opisie/sklepie/tagach albo ta sama kwota (±1%). Wtedy termin przeskakuje o cykl dalej.
+// Dotyczy też Subskrypcji dodanych ręcznie (ich `nextBillingDate` sam przesuwa się dopiero po terminie).
+export const PAID_WINDOW_DAYS = 20;
+const tokensOf = (name: string) => name.toLowerCase().split(/[^a-z0-9ąćęłńóśźż]+/).filter((w) => w.length >= 4);
+export function paidInCycle(
+  expenses: Expense[], due: string, today: Date,
+  m: { name: string; tags?: string[]; amount: number; billTag?: string },
+): boolean {
+  const from = new Date(`${due}T00:00:00`); from.setDate(from.getDate() - PAID_WINDOW_DAYS);
+  const fromS = ymdLocal(from), toS = ymdLocal(today);
+  const tag = m.billTag ?? billTypeOf(`${m.name} ${(m.tags ?? []).join(' ')}`)?.tag;
+  const words = [...tokensOf(m.name), ...(m.tags ?? []).map((t) => t.toLowerCase()).filter((t) => t.length >= 4)];
+  return expenses.some((e) => {
+    if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll) return false;
+    const d = (e.date ?? '').slice(0, 10);
+    if (d < fromS || d > toS) return false;
+    if (m.amount > 0 && Math.abs(e.amount - m.amount) <= m.amount * 0.01) return true;
+    if (tag && billTagFor(e)?.tag === tag) return true;
+    const hay = `${e.note ?? ''} ${e.storeName ?? ''} ${(e.tags ?? []).join(' ')}`.toLowerCase();
+    return words.some((w) => hay.includes(w));
+  });
+}
+
 export function upcomingPayments(expenses: Expense[], subs: Subscription[], now: Date = new Date(), dismissed: readonly string[] = []): UpcomingPayment[] {
   const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const days = (due: string) => Math.round((new Date(`${due}T00:00:00`).getTime() - today.getTime()) / 86400000);
   const out: UpcomingPayment[] = [];
-  for (const { sub, daysUntil } of upcomingSubscriptions(subs, now)) {
-    out.push({ id: sub.id, kind: 'subscription', name: sub.name, amount: sub.amount, daysUntil, dueDate: sub.nextBillingDate, fx: pendingFxOf(sub) });
+  for (const { sub } of upcomingSubscriptions(subs, now)) {
+    let due = sub.nextBillingDate;
+    if (paidInCycle(expenses, due, today, { name: sub.name, tags: sub.tags, amount: sub.amount })) due = advanceNextBillingDate(due, sub.billingCycle);
+    out.push({ id: sub.id, kind: 'subscription', name: sub.name, amount: sub.amount, daysUntil: days(due), dueDate: due, fx: pendingFxOf(sub) });
   }
   for (const b of detectRecurringBills(expenses, subs, dismissed, now)) {
-    const dueDate = nextBillingDate(b.dayOfMonth, today);
-    const daysUntil = Math.round((new Date(`${dueDate}T00:00:00`).getTime() - today.getTime()) / 86400000);
-    out.push({ id: `bill_${b.tag}`, kind: 'bill', name: b.name, amount: b.lastAmount, daysUntil, dueDate, icon: b.icon });
+    let dueDate = nextBillingDate(b.dayOfMonth, today);
+    if (paidInCycle(expenses, dueDate, today, { name: b.name, amount: b.lastAmount, billTag: b.kind === 'bill' ? b.tag : undefined })) {
+      dueDate = ymdLocal(addMonthsClipped(new Date(`${dueDate}T00:00:00`), 1));
+    }
+    out.push({ id: `bill_${b.tag}`, kind: 'bill', name: b.name, amount: b.lastAmount, daysUntil: days(dueDate), dueDate, icon: b.icon });
   }
   return out.sort((a, b) => a.daysUntil - b.daysUntil);
 }

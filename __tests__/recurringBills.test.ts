@@ -278,3 +278,27 @@ describe('endDate — koniec trwania wpisany/wybrany z kalendarza (2026-11-13)',
     expect(upcomingPayments([], [s1, s2], new Date(2026, 10, 13)).map((p) => p.id)).toEqual(['b']);
   });
 });
+
+describe('upcomingPayments — już opłacone w tym cyklu nie wiszą (2026-12-09)', () => {
+  const now = new Date(2026, 11, 9);
+  test('subskrypcja opłacona przed terminem → następny cykl', () => {
+    const subs = [sub({ id: 's1', name: 'Internet Netia', amount: 60, nextBillingDate: '2026-12-10' })];
+    const expenses = [exp({ id: 'p', storeName: 'NETIA SA', amount: 60, date: '2026-12-03' })];
+    expect(upcomingPayments(expenses, subs, now)[0].dueDate).toBe('2027-01-10');
+    expect(upcomingPayments([], subs, now)[0].dueDate).toBe('2026-12-10');
+  });
+  test('rachunek opłacony przelewem bez nazwy, ta sama kwota → następny miesiąc', () => {
+    const expenses = [
+      exp({ id: 'a', storeName: 'Czynsz', amount: 1200, date: '2026-10-10' }),
+      exp({ id: 'b', storeName: 'Czynsz', amount: 1200, date: '2026-11-10' }),
+      exp({ id: 'c', storeName: 'Przelew do JAN KOWALSKI', amount: 1200, date: '2026-12-02' }),
+    ];
+    const p = upcomingPayments(expenses, [], now).find((x) => x.id === 'bill_czynsz')!;
+    expect(p.dueDate).toBe('2027-01-10');
+  });
+  test('płatność sprzed okna (poprzedni cykl) się nie liczy', () => {
+    const subs = [sub({ id: 's1', name: 'Internet', amount: 60, nextBillingDate: '2026-12-10' })];
+    const expenses = [exp({ id: 'p', storeName: 'Internet', amount: 60, date: '2026-11-10' })];
+    expect(upcomingPayments(expenses, subs, now)[0].dueDate).toBe('2026-12-10');
+  });
+});
