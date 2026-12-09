@@ -321,3 +321,12 @@ describe('paidInCycle — nie myli rachunków (2026-12-09)', () => {
     expect(out.find((x) => x.id === 's1')!.dueDate).toBe('2027-01-07');
   });
 });
+
+describe('paidInCycle — wspólne tagi opłaty nie łapią cudzych wydatków (2026-12-09)', () => {
+  test('prąd z tagiem „mieszkanie” nie jest opłacony zakupem do domu z tym tagiem', () => {
+    const now = new Date(2026, 11, 9);
+    const subs = [sub({ id: 'p', name: 'Prąd', amount: 161.29, tags: ['mieszkanie'], nextBillingDate: '2026-12-10' })];
+    const expenses = [exp({ id: 'x', storeName: 'IKEA', tags: ['mieszkanie'], amount: 180, date: '2026-11-28' })];
+    expect(upcomingPayments(expenses, subs, now)[0].dueDate).toBe('2026-12-10');
+  });
+});

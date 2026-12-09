@@ -12,8 +12,9 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useExpensesStore } from '@/store/expensesStore';
+import type { Expense } from '@/types/finances';
 import { CYCLE_LABEL, CYCLE_SHORT, type BillingCycle, type Subscription } from '@/types/subscriptions';
-import { billTagFor, advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, nextBillingDate, upcomingPayments, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
+import { billTagFor, advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, nextBillingDate, upcomingPayments, paidBy, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
 import { todayISO, ymd } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { pendingFxOf, formatFx } from '@/utils/fx';
@@ -128,6 +129,18 @@ export default function SubscriptionsScreen() {
     const list = upcomingPayments(expenses, subscriptions, now, dismissedBills).filter((p) => p.dueDate.startsWith(ym) && p.daysUntil >= 0);
     return { sum: list.reduce((a, p) => a + p.amount, 0), count: list.length };
   }, [expenses, subscriptions, dismissedBills]);
+  // Opłacone w tym cyklu (2026-12-09, user: „nie pokazuje, co jest już opłacone, tylko termin”) — to samo
+  // dopasowanie co najbliższe płatności (`paidBy`), z wydatkiem, który opłacił, do pokazania w wierszu.
+  const paidMap = useMemo(() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const m = new Map<string, Expense>();
+    for (const sub of subscriptions) {
+      if (!sub.active) continue;
+      const e = paidBy(expenses, sub.nextBillingDate, today, { name: sub.name, tags: sub.tags, amount: sub.amount });
+      if (e) m.set(sub.id, e);
+    }
+    return m;
+  }, [subscriptions, expenses]);
   const nameRef = useRef<TextInput>(null);
   const amountRef = useRef<TextInput>(null);
 
@@ -294,7 +307,7 @@ export default function SubscriptionsScreen() {
               </View>
             </View>
             {active.map((sub) => (
-              <SubRow key={sub.id} sub={sub} s={s} onEdit={openEdit} onDelete={deleteSubscription} onToggle={(id) => updateSubscription(id, { active: false })} />
+              <SubRow key={sub.id} sub={sub} s={s} paid={paidMap.get(sub.id) ?? null} onEdit={openEdit} onDelete={deleteSubscription} onToggle={(id) => updateSubscription(id, { active: false })} />
             ))}
           </View>
         )}
@@ -467,14 +480,15 @@ function DetectedRow({ bill, s, onAdd, onDismiss }: {
   );
 }
 
-function SubRow({ sub, s, onEdit, onDelete, onToggle }: {
-  sub: Subscription; s: ReturnType<typeof makeS>;
+function SubRow({ sub, s, paid, onEdit, onDelete, onToggle }: {
+  sub: Subscription; s: ReturnType<typeof makeS>; paid?: Expense | null;
   onEdit: (sub: Subscription) => void; onDelete: (id: string) => void; onToggle: (id: string) => void;
 }) {
   const bill = billTagFor({ note: sub.note, tags: sub.tags, storeName: sub.name });
   const Icon = bill ? (LucideIcons as any)[bill.icon] : null;
   const days = daysUntil(sub.nextBillingDate);
-  const color = urgencyColor(days);
+  const color = paid ? colors.accent.green : urgencyColor(days);
+  const nextDue = paid ? advanceNextBillingDate(sub.nextBillingDate, sub.billingCycle) : sub.nextBillingDate;
   const fx = pendingFxOf(sub);
   const end = subscriptionEndDate(sub);
 
@@ -488,13 +502,18 @@ function SubRow({ sub, s, onEdit, onDelete, onToggle }: {
         <Text style={s.itemSub} numberOfLines={1}>
           {fx ? (
             <Text style={s.fxText}>{formatFx(fx)}{CYCLE_SHORT[sub.billingCycle]} · wpisz PLN</Text>
-          ) : `${zl(sub.amount)}${CYCLE_SHORT[sub.billingCycle]}`} · {end ? toDisplayDate(sub.nextBillingDate).slice(0, 5) : toDisplayDate(sub.nextBillingDate)}
+          ) : `${zl(sub.amount)}${CYCLE_SHORT[sub.billingCycle]}`} · {paid ? `następna ${toDisplayDate(nextDue)}` : end ? toDisplayDate(sub.nextBillingDate).slice(0, 5) : toDisplayDate(sub.nextBillingDate)}
           {end ? ` · do ${toDisplayDate(end).slice(0, 5)}.${end.slice(2, 4)}` : ''}
         </Text>
+        {paid && (
+          <Text style={[s.itemSub, { color: colors.accent.green }]} numberOfLines={1}>
+            ✓ opłacone {toDisplayDate(paid.date.slice(0, 10)).slice(0, 5)} · {paid.storeName || paid.note || 'wydatek'} · {zl(paid.amount)}
+          </Text>
+        )}
       </TouchableOpacity>
       <View style={s.itemActions}>
         <View style={[s.daysBadge, { backgroundColor: sub.active ? color + '20' : 'transparent' }]}>
-          <Text style={[s.daysBadgeLabel, { color: sub.active ? color : colors.text.muted }]}>{sub.active ? nextLabel(days) : 'off'}</Text>
+          <Text style={[s.daysBadgeLabel, { color: sub.active ? color : colors.text.muted }]}>{!sub.active ? 'off' : paid ? '✓ opłacone' : nextLabel(days)}</Text>
         </View>
         <View style={s.actionBtns}>
           <TouchableOpacity onPress={() => { haptic.tap(); onToggle(sub.id); }} style={s.iconBtn} hitSlop={6}>

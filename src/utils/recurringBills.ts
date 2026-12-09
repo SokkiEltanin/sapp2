@@ -335,16 +335,26 @@ export interface UpcomingPayment {
 // z nazwy (≥4 litery) w opisie/sklepie/tagach albo ta sama kwota (±1%). Wtedy termin przeskakuje o cykl dalej.
 // Dotyczy też Subskrypcji dodanych ręcznie (ich `nextBillingDate` sam przesuwa się dopiero po terminie).
 export const PAID_WINDOW_DAYS = 20;
-const tokensOf = (name: string) => name.toLowerCase().split(/[^a-z0-9ąćęłńóśźż]+/).filter((w) => w.length >= 4);
+export const tokensOf = (name: string) => name.toLowerCase().split(/[^a-z0-9ąćęłńóśźż]+/).filter((w) => w.length >= 4);
 export function paidInCycle(
   expenses: Expense[], due: string, today: Date,
   m: { name: string; tags?: string[]; amount: number; billTag?: string },
 ): boolean {
+  return !!paidBy(expenses, due, today, m);
+}
+
+/** Wydatek, który opłacił termin `due` (do pokazania „opłacone · czym”), albo null. */
+export function paidBy(
+  expenses: Expense[], due: string, today: Date,
+  m: { name: string; tags?: string[]; amount: number; billTag?: string },
+): Expense | null {
   const from = new Date(`${due}T00:00:00`); from.setDate(from.getDate() - PAID_WINDOW_DAYS);
   const fromS = ymdLocal(from), toS = ymdLocal(today);
   const tag = m.billTag ?? billTypeOf(`${m.name} ${(m.tags ?? []).join(' ')}`)?.tag;
-  const words = [...tokensOf(m.name), ...(m.tags ?? []).map((t) => t.toLowerCase()).filter((t) => t.length >= 4)];
-  return expenses.some((e) => {
+  // Tylko słowa z NAZWY opłaty — tagi bywają wspólne (np. „mieszkanie” na prądzie i czynszu, i na zakupach do domu),
+  // więc łapały cudze wydatki (2026-12-09, user: „prąd dalej niewidoczny, choć nieopłacony”).
+  const words = tokensOf(m.name).filter((w) => !GENERIC_WORDS.has(w));
+  return expenses.find((e) => {
     if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll) return false;
     const d = (e.date ?? '').slice(0, 10);
     if (d < fromS || d > toS) return false;
@@ -357,8 +367,9 @@ export function paidInCycle(
     if (tag && other === tag) return true;
     const hay = `${e.note ?? ''} ${e.storeName ?? ''} ${(e.tags ?? []).join(' ')}`.toLowerCase();
     return words.some((w) => hay.includes(w));
-  });
+  }) ?? null;
 }
+const GENERIC_WORDS = new Set(['opłata', 'oplata', 'rachunek', 'abonament', 'mieszkanie', 'media', 'subskrypcja']);
 
 export function upcomingPayments(expenses: Expense[], subs: Subscription[], now: Date = new Date(), dismissed: readonly string[] = []): UpcomingPayment[] {
   const today = new Date(now); today.setHours(0, 0, 0, 0);

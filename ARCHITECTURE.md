@@ -1897,7 +1897,8 @@ pasujący do opłaty (ten sam rachunek BILL_TYPES, słowo ≥4 litery z nazwy/ta
 (przypomnienie o opłaconym terminie znika; `useBillReminderSync` przelicza przy zmianie zbioru opłaconych).
 Poprawka tego samego dnia (prąd zniknął, choć nieopłacony): płatność z tagiem INNEGO rachunku albo o kwocie spoza
 0,4–2,5× nie opłaca terminu; `detectRecurringBills` przy ≥3 wpisach pomija odstające kwoty (czynsz z „prąd” w opisie
-nie przesuwa terminu prądu).
+nie przesuwa terminu prądu). Potem: słowa tylko z NAZWY opłaty (bez jej tagów i bez ogólnych „mieszkanie/opłata/media”), `paidBy` zwraca
+wydatek; ekran Stałe opłaty pokazuje „✓ opłacone” + „opłacone DD.MM · czym · kwota” i „następna …”.
 
 **Pliki**: `src/types/subscriptions.ts` (`Subscription`/`BillingCycle`),
 `src/store/subscriptionsStore.ts` (`subscriptions[]`, AsyncStorage-persist, ten
