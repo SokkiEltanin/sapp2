@@ -50,7 +50,7 @@ async function doSync(tasks: Task[]): Promise<void> {
     // zadań i każde otwarcie appki), patrz NEXT_STEPS.
     if (nativeAlarm) {
       const next = alarms[0];
-      setAlarmPayload({ title: next.title, body: next.body, color: ALARM_COLOR, sound: true, vibrate: true, notifId: next.id });
+      setAlarmPayload({ title: next.title, body: next.body, kicker: 'Zadanie', color: ALARM_COLOR, sound: true, vibrate: true, notifId: next.id });
     }
   }
   for (const p of planned) {

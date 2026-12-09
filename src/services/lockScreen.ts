@@ -44,6 +44,6 @@ export const ALARM_ACTIVITY = 'com.sokki.sapp2.AlarmActivity';
 export function hasAlarmActivity(): boolean {
   return !!NativeModules.LockScreen?.setAlarmPayload;
 }
-export function setAlarmPayload(p: { title: string; body?: string; color?: string; sound: boolean; vibrate: boolean; notifId?: string }) {
+export function setAlarmPayload(p: { title: string; body?: string; color?: string; sound: boolean; vibrate: boolean; notifId?: string; kicker?: string }) {
   try { NativeModules.LockScreen?.setAlarmPayload?.(JSON.stringify(p)); } catch { /* brak modułu */ }
 }

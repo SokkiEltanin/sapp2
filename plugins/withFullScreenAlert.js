@@ -183,58 +183,93 @@ class AlarmActivity : Activity() {
 
     val p = payload()
     val accent = try { Color.parseColor(p.optString("color", "#EF4444")) } catch (e: Exception) { Color.parseColor("#EF4444") }
-    setContentView(buildUi(p.optString("title", "Alarm"), p.optString("body", ""), accent, p.optString("notifId", "")))
+    window.statusBarColor = Color.TRANSPARENT
+    setContentView(buildUi(p.optString("title", "Przypomnienie"), p.optString("body", ""), accent, p.optString("notifId", ""), p.optString("kicker", "Przypomnienie")))
     if (p.optBoolean("sound", true)) startSound()
     if (p.optBoolean("vibrate", true)) startVibration()
     // bezpiecznik: sam się wyłącza po 2 min
     handler.postDelayed({ stopAll(); finish() }, 120000L)
   }
 
-  private fun buildUi(title: String, body: String, accent: Int, notifId: String): View {
+  // Wygląd (2026-12-09, user: "alerty pełnoekranowe mnie straszą"): zamiast czarnego ekranu z
+  // napisem ALARM i jaskrawym tytułem — duża godzina, delikatna poświata w kolorze akcentu,
+  // spokojnie pulsująca kropka, biały tytuł, przyciski na dole. Dźwięk narasta (patrz startSound).
+  private fun buildUi(title: String, body: String, accent: Int, notifId: String, kickerText: String): View {
+    val soft = (accent and 0x00FFFFFF) or 0x2E000000
     val root = LinearLayout(this)
     root.orientation = LinearLayout.VERTICAL
-    root.gravity = Gravity.CENTER
-    root.setBackgroundColor(Color.parseColor("#0B0B0B"))
-    root.setPadding(dp(28f), dp(28f), dp(28f), dp(28f))
+    root.gravity = Gravity.CENTER_HORIZONTAL
+    root.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+      intArrayOf(soft, Color.parseColor("#0E0E10"), Color.parseColor("#0B0B0B")))
+    root.setPadding(dp(28f), dp(72f), dp(28f), dp(36f))
 
-    val ring = View(this)
-    ring.background = GradientDrawable().apply {
-      shape = GradientDrawable.OVAL
-      setColor((accent and 0x00FFFFFF) or 0x33000000)
-      setStroke(dp(3f), accent)
+    val now = java.util.Date()
+    val clock = TextView(this)
+    clock.text = java.text.SimpleDateFormat("HH:mm", java.util.Locale("pl")).format(now)
+    clock.setTextColor(Color.WHITE)
+    clock.textSize = 68f
+    clock.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+    root.addView(clock)
+
+    val date = TextView(this)
+    date.text = java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale("pl")).format(now)
+    date.setTextColor(Color.parseColor("#8A8A8E"))
+    date.textSize = 15f
+    root.addView(date)
+
+    root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+
+    val halo = android.widget.FrameLayout(this)
+    val pulse = View(this)
+    pulse.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(soft) }
+    halo.addView(pulse, android.widget.FrameLayout.LayoutParams(dp(96f), dp(96f), Gravity.CENTER))
+    val dot = View(this)
+    dot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
+    halo.addView(dot, android.widget.FrameLayout.LayoutParams(dp(18f), dp(18f), Gravity.CENTER))
+    root.addView(halo, LinearLayout.LayoutParams(dp(120f), dp(120f)))
+    android.animation.ObjectAnimator.ofPropertyValuesHolder(pulse,
+      android.animation.PropertyValuesHolder.ofFloat("scaleX", 0.7f, 1.15f),
+      android.animation.PropertyValuesHolder.ofFloat("scaleY", 0.7f, 1.15f),
+      android.animation.PropertyValuesHolder.ofFloat("alpha", 1f, 0.35f)).apply {
+      duration = 1600L
+      repeatCount = android.animation.ValueAnimator.INFINITE
+      repeatMode = android.animation.ValueAnimator.REVERSE
+      interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+      start()
     }
-    root.addView(ring, LinearLayout.LayoutParams(dp(112f), dp(112f)).apply { bottomMargin = dp(24f) })
 
     val kicker = TextView(this)
-    kicker.text = "ALARM"
-    kicker.setTextColor(Color.parseColor("#8A8A8A"))
+    kicker.text = kickerText.uppercase()
+    kicker.setTextColor(accent)
     kicker.textSize = 12f
-    kicker.letterSpacing = 0.15f
+    kicker.letterSpacing = 0.12f
     kicker.typeface = Typeface.DEFAULT_BOLD
-    root.addView(kicker)
+    root.addView(kicker, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20f) })
 
     val t = TextView(this)
     t.text = title
-    t.setTextColor(accent)
-    t.textSize = 30f
+    t.setTextColor(Color.WHITE)
+    t.textSize = 26f
     t.typeface = Typeface.DEFAULT_BOLD
     t.gravity = Gravity.CENTER
-    root.addView(t, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8f) })
+    root.addView(t, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6f) })
 
     if (body.isNotEmpty()) {
       val b = TextView(this)
       b.text = body
-      b.setTextColor(Color.parseColor("#BDBDBD"))
+      b.setTextColor(Color.parseColor("#A1A1A6"))
       b.textSize = 15f
       b.gravity = Gravity.CENTER
-      root.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
+      root.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8f) })
     }
 
-    val off = button("Wyłącz", accent, Color.BLACK, true)
-    off.setOnClickListener { stopAll(); cancelNotification(notifId); finish() }
-    root.addView(off, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(60f)).apply { topMargin = dp(40f) })
+    root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1.3f))
 
-    val open = button("Otwórz appkę", Color.TRANSPARENT, Color.parseColor("#E5E5E5"), false)
+    val off = button("Gotowe", accent, Color.parseColor("#111111"), true)
+    off.setOnClickListener { stopAll(); cancelNotification(notifId); finish() }
+    root.addView(off, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(58f)))
+
+    val open = button("Otwórz appkę", Color.TRANSPARENT, Color.parseColor("#D4D4D8"), false)
     open.setOnClickListener {
       stopAll(); cancelNotification(notifId)
       try {
@@ -244,7 +279,7 @@ class AlarmActivity : Activity() {
       packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it) }
       finish()
     }
-    root.addView(open, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52f)).apply { topMargin = dp(12f) })
+    root.addView(open, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52f)).apply { topMargin = dp(10f) })
     return root
   }
 
@@ -256,9 +291,9 @@ class AlarmActivity : Activity() {
     b.typeface = Typeface.DEFAULT_BOLD
     b.setTextColor(fg)
     b.background = GradientDrawable().apply {
-      cornerRadius = dp(18f).toFloat()
+      cornerRadius = dp(29f).toFloat()
       setColor(bg)
-      if (!filled) setStroke(dp(1f), Color.parseColor("#3A3A3A"))
+      if (!filled) setStroke(dp(1f), Color.parseColor("#2E2E33"))
     }
     return b
   }
@@ -277,8 +312,20 @@ class AlarmActivity : Activity() {
       mp.setDataSource(this, uri)
       mp.isLooping = true
       mp.prepare()
+      // narastanie: start cicho, pełna głośność po ~20 s — nie wyrywa z zaskoczenia
+      mp.setVolume(0.08f, 0.08f)
       mp.start()
       player = mp
+      var vol = 0.08f
+      val ramp = object : Runnable {
+        override fun run() {
+          val m = player ?: return
+          vol = minOf(1f, vol + 0.05f)
+          try { m.setVolume(vol, vol) } catch (e: Exception) { return }
+          if (vol < 1f) handler.postDelayed(this, 1000L)
+        }
+      }
+      handler.postDelayed(ramp, 1000L)
     } catch (e: Exception) {}
   }
 
@@ -286,7 +333,7 @@ class AlarmActivity : Activity() {
     try {
       @Suppress("DEPRECATION")
       val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-      val effect = VibrationEffect.createWaveform(longArrayOf(0L, 700L, 500L), 0)
+      val effect = VibrationEffect.createWaveform(longArrayOf(0L, 300L, 250L, 300L, 1600L), 0)
       @Suppress("DEPRECATION")
       v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
       vibrator = v

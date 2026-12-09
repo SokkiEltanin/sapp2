@@ -97,7 +97,7 @@ export async function runNotifyTest(k: NotifyTestKey, delayMs: number): Promise<
     const { hasAlarmActivity, setAlarmPayload, ALARM_ACTIVITY } = await import('./lockScreen');
     if (hasAlarmActivity()) {
       // Natywny ekran alarmu: od razu nad blokadą, dźwięk budzika, wibracja (bez JS).
-      setAlarmPayload({ title: meta.label, body: 'Test alarmu', color: meta.color, sound: k !== 'fsVibe', vibrate: true, notifId: id });
+      setAlarmPayload({ title: meta.label, body: 'Test alarmu', kicker: 'Test', color: meta.color, sound: k !== 'fsVibe', vibrate: true, notifId: id });
       android.fullScreenAction = { id: 'default', launchActivity: ALARM_ACTIVITY };
       android.pressAction = { id: 'default', launchActivity: ALARM_ACTIVITY };
     } else {

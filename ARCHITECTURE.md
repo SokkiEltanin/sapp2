@@ -2470,6 +2470,7 @@ szczoteczek końcówek". Rzeczy zużywające się co N dni/tyg./mies.
   Godzina także przy Dziś/Jutro/Za tydzień (2026-11-25, `AddTaskCard` „O godzinie…”), `Task.alarm`:
   'notify' (domyślnie) / 'alarm' (kanał `task-alarm-v1`, kategoria ALARM, pełny ekran →
   natywny `AlarmActivity`; opis = najbliższy alarm przez `setAlarmPayload`) / 'off' (bez przypomnienia).
+  Wygląd ekranu alarmu (2026-12-09): duża godzina + data, poświata/pulsująca kropka w kolorze akcentu, biały tytuł, `kicker` z payloadu (np. "Zadanie"), przyciski "Gotowe"/"Otwórz appkę" na dole; dźwięk narasta od 8% do 100% przez ~20 s, krótsza wibracja. Zmiana natywna → tylko nowy APK.
 - **Akcje powiadomień w tle**: `index.js` (własny `main`, potem `expo-router/entry`)
   rejestruje `services/notifeeBackground.ts` przy ładowaniu paczki — notifee przy
   zamkniętej appce uruchamia sam JS bez ekranów. Nowa akcja „bez otwierania appki” =
