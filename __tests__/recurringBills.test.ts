@@ -287,14 +287,16 @@ describe('upcomingPayments — już opłacone w tym cyklu nie wiszą (2026-12-09
     expect(upcomingPayments(expenses, subs, now)[0].dueDate).toBe('2027-01-10');
     expect(upcomingPayments([], subs, now)[0].dueDate).toBe('2026-12-10');
   });
-  test('rachunek opłacony przelewem bez nazwy, ta sama kwota → następny miesiąc', () => {
+  test('rachunek: sama kwota bez nazwy/rodzaju NIE wystarcza (Urząd Skarbowy „opłacał” prąd) — trzeba tagu', () => {
     const expenses = [
       exp({ id: 'a', storeName: 'Czynsz', amount: 1200, date: '2026-10-10' }),
       exp({ id: 'b', storeName: 'Czynsz', amount: 1200, date: '2026-11-10' }),
       exp({ id: 'c', storeName: 'Przelew do JAN KOWALSKI', amount: 1200, date: '2026-12-02' }),
     ];
     const p = upcomingPayments(expenses, [], now).find((x) => x.id === 'bill_czynsz')!;
-    expect(p.dueDate).toBe('2027-01-10');
+    expect(p.dueDate).toBe('2026-12-10');
+    const tagged = expenses.map((e) => (e.id === 'c' ? { ...e, tags: ['czynsz'] } : e));
+    expect(upcomingPayments(tagged, [], now).find((x) => x.id === 'bill_czynsz')!.dueDate).toBe('2027-01-02'); // rozpoznany → termin od dnia płatności
   });
   test('płatność sprzed okna (poprzedni cykl) się nie liczy', () => {
     const subs = [sub({ id: 's1', name: 'Internet', amount: 60, nextBillingDate: '2026-12-10' })];
@@ -329,4 +331,10 @@ describe('paidInCycle — wspólne tagi opłaty nie łapią cudzych wydatków (2
     const expenses = [exp({ id: 'x', storeName: 'IKEA', tags: ['mieszkanie'], amount: 180, date: '2026-11-28' })];
     expect(upcomingPayments(expenses, subs, now)[0].dueDate).toBe('2026-12-10');
   });
+});
+
+test('przelew do Urzędu Skarbowego w kwocie prądu nie opłaca prądu (2026-12-09)', () => {
+  const subs = [sub({ id: 'p', name: 'Prąd', amount: 161.29, nextBillingDate: '2026-12-10' })];
+  const expenses = [exp({ id: 'x', storeName: 'URZĄD SKARBOWY', amount: 161.29, date: '2026-11-29' })];
+  expect(upcomingPayments(expenses, subs, new Date(2026, 11, 9))[0].dueDate).toBe('2026-12-10');
 });

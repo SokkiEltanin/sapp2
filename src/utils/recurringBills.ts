@@ -363,8 +363,11 @@ export function paidBy(
     const other = billTagFor(e)?.tag;
     if (tag && other && other !== tag) return false;
     if (m.amount > 0 && (e.amount < m.amount * 0.4 || e.amount > m.amount * 2.5)) return false;
-    if (m.amount > 0 && Math.abs(e.amount - m.amount) <= m.amount * 0.01) return true;
     if (tag && other === tag) return true;
+    // Sama kwota tylko dla opłat BEZ rodzaju rachunku (np. Claude płacony jako „Anthropic”) — prąd/czynsz/internet
+    // muszą być rozpoznane jako ten rachunek albo mieć jego nazwę (2026-12-09: przelew do Urzędu Skarbowego
+    // „opłacił” prąd samą kwotą).
+    if (!tag && m.amount > 0 && Math.abs(e.amount - m.amount) <= m.amount * 0.01) return true;
     const hay = `${e.note ?? ''} ${e.storeName ?? ''} ${(e.tags ?? []).join(' ')}`.toLowerCase();
     return words.some((w) => hay.includes(w));
   }) ?? null;

@@ -506,9 +506,14 @@ function SubRow({ sub, s, paid, onEdit, onDelete, onToggle }: {
           {end ? ` · do ${toDisplayDate(end).slice(0, 5)}.${end.slice(2, 4)}` : ''}
         </Text>
         {paid && (
-          <Text style={[s.itemSub, { color: colors.accent.green }]} numberOfLines={1}>
-            ✓ opłacone {toDisplayDate(paid.date.slice(0, 10)).slice(0, 5)} · {paid.storeName || paid.note || 'wydatek'} · {zl(paid.amount)}
-          </Text>
+          // Stuknięcie = ten wydatek w Finansach do edycji (2026-12-09, user: „złapało jako prąd coś, co nie jest
+          // prądem — przenieś mnie do tej płatności”).
+          <TouchableOpacity hitSlop={6} activeOpacity={0.6} accessibilityLabel="Otwórz płatność"
+            onPress={() => { haptic.tap(); router.navigate({ pathname: '/finances', params: { expense: paid.id } } as any); }}>
+            <Text style={[s.itemSub, { color: colors.accent.green, textDecorationLine: 'underline' }]} numberOfLines={1}>
+              ✓ opłacone {toDisplayDate(paid.date.slice(0, 10)).slice(0, 5)} · {paid.storeName || paid.note || 'wydatek'} · {zl(paid.amount)} ›
+            </Text>
+          </TouchableOpacity>
         )}
       </TouchableOpacity>
       <View style={s.itemActions}>
