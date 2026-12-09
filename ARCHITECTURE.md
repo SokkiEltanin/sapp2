@@ -598,6 +598,7 @@ wszystkich metryk z danymi; Rok: rok do dziś vs ten sam okres rok temu; Prąd 1
 zima lis–lut vs lato maj–sie, ten miesiąc rok temu). Logika `utils/monthPace.ts`
 (`monthPace`, `windowSum`, `yearPace`, `monthlySeries`, `seasonCompare`, klucze jak
 budżety + `fixed:<tag>`), UI `components/daily/MonthPace.tsx`.
+Wiersz „Wydatki” = klucz `'spend'` (jedzenie + zmienne, BEZ stałych — 2026-12-09: stałe mają osobny wiersz).
 
 **Przebudowany na nowy system komponentów (Faza 3.3, 2026-11-01)** — układ 1:1 z
 `design/app-design.html`'s `#daily` (4 kolumny, `grid-template-rows: auto auto

@@ -10,15 +10,17 @@ import { round2 } from './money';
 // całe... wydatki, słodycze... prąd: ile i kiedy wydaję i czy się zwiększa w zimę").
 // 16 listopada → 1–16 lis vs 1–16 paź / wrz / sie (krótszy miesiąc = do jego końca).
 // Klucze metryk jak zakresy budżetów + 'fixed:<tag>' (prąd, czynsz…).
-export type PaceKey = BudgetScope | `fixed:${string}`;
+// 'spend' = Wydatki BEZ stałych (2026-12-09, user: „w Wydatkach pokazuje mieszkanie, a to stały — ma osobną linię”).
+export type PaceKey = BudgetScope | `fixed:${string}` | 'spend';
 
 export const PACE_LABEL: Record<string, string> = {
-  all: 'Wydatki', food: 'Jedzenie', variable: 'Zmienne', fixed: 'Stałe',
+  all: 'Wydatki', spend: 'Wydatki', food: 'Jedzenie', variable: 'Zmienne', fixed: 'Stałe',
   'food:słodycze': 'Słodycze', 'food:napoje': 'Napoje', 'food:przekąski': 'Przekąski', 'fixed:prąd': 'Prąd',
 };
 
 export function metricAmount(e: Expense, key: PaceKey): number {
   if (e.type !== 'expense') return 0;
+  if (key === 'spend') { const s = fvSplitOf(e); return s.food + s.variable; }
   if (key.startsWith('fixed:')) return fixedCategoryOf(e) === key.slice(6) ? fvSplitOf(e).fixed : 0;
   return amountInScope(e, key as BudgetScope);
 }

@@ -15,8 +15,8 @@ import { haptic } from '@/utils/haptics';
 // w zimę"). Kafel: 3 metryki "do dziś" vs średnia z tych samych dni 3 poprzednich
 // miesięcy + prąd 12 miesięcy. Sheet: wszystkie metryki, rok do dziś, prąd sezonowo.
 const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
-const TILE_KEYS: PaceKey[] = ['all', 'food', 'food:słodycze'];
-const SHEET_KEYS: PaceKey[] = ['all', 'food', 'variable', 'fixed', 'food:słodycze', 'food:przekąski', 'food:napoje'];
+const TILE_KEYS: PaceKey[] = ['spend', 'food', 'food:słodycze'];
+const SHEET_KEYS: PaceKey[] = ['spend', 'food', 'variable', 'fixed', 'food:słodycze', 'food:przekąski', 'food:napoje'];
 
 export const windowLabel = (now: Date) => `1–${now.getDate()} ${MONTHS_GEN[now.getMonth()]}`;
 
