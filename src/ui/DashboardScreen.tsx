@@ -24,7 +24,7 @@ import { haptic } from '@/utils/haptics';
  * Rzędy: 4×stat | 96px | auto | flex 1 | flex 1.3  → zawsze wypełnia ekran, nic się nie rozjeżdża.
  */
 export type DashData = {
-  next?: { title: string; start: Date } | null;
+  next?: { title: string; start: Date; end?: Date } | null;
   // Baterie (2026-11-16, user: "paski naładowania urządzeń zamiast kafelka Ciekawostek").
   batteries: {
     phone: { level: number; charging: boolean } | null;
@@ -109,7 +109,15 @@ export function DashboardScreen(d: DashData) {
   // kafelek renderował TYLKO `.title`, tag po prostu znikał bez śladu.
   const { tag: nextTag, title: nextTitle } = d.next ? splitTag(d.next.title) : { tag: undefined, title: '' };
   const nextCountdownParts = d.next ? countdownParts(d.next.start, now) : null;
-  const nextCountdown = nextCountdownParts ? (nextCountdownParts.past ? 'teraz' : formatCountdown(nextCountdownParts)) : '';
+  // W trakcie (2026-12-09, user: „da się w trakcie pokazać, ile zostało na białym kafelku?”): duża liczba = ile do
+  // końca, pod nią „do 14:30”, na dole pasek postępu. Bez końca (event punktowy) dalej „teraz”.
+  const nextEnd = d.next?.end && d.next.end.getTime() > d.next.start.getTime() ? d.next.end : null;
+  const during = !!(d.next && nextEnd && now >= d.next.start && now < nextEnd);
+  const leftMin = during ? Math.max(1, Math.ceil((nextEnd!.getTime() - now.getTime()) / 60000)) : 0;
+  const nextProgress = during ? (now.getTime() - d.next!.start.getTime()) / (nextEnd!.getTime() - d.next!.start.getTime()) : 0;
+  const nextCountdown = during
+    ? (leftMin >= 60 ? `${Math.floor(leftMin / 60)} h ${leftMin % 60} min` : `${leftMin} min`)
+    : nextCountdownParts ? (nextCountdownParts.past ? 'teraz' : formatCountdown(nextCountdownParts)) : '';
 
   // Rzędy jako sekcje (2026-11-14): kolejność i ukrywanie z Ustawień → Ogólne →
   // Układ Dashboardu (store/dashboardLayoutStore.ts, utils/dashboardLayout.ts).
@@ -161,9 +169,18 @@ export function DashboardScreen(d: DashData) {
                   ) : null}
                   <View>
                     <FitText style={[T.num, st.nextNum]} numberOfLines={1} minimumFontScale={0.45}>{nextCountdown}</FitText>
-                    <Text style={[T.unit, st.nextWhen]} numberOfLines={1}>{whenAt(d.next.start, now)}</Text>
+                    <Text style={[T.unit, st.nextWhen]} numberOfLines={1}>
+                      {during ? `zostało · do ${nextEnd!.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
+                    </Text>
                   </View>
-                  <Text style={st.nextTitle} numberOfLines={2} ellipsizeMode="tail">{nextTitle}</Text>
+                  <View>
+                    <Text style={st.nextTitle} numberOfLines={2} ellipsizeMode="tail">{nextTitle}</Text>
+                    {during && (
+                      <View style={st.nextBar}>
+                        <View style={[st.nextBarFill, { width: `${Math.round(Math.min(1, nextProgress) * 100)}%` }]} />
+                      </View>
+                    )}
+                  </View>
                 </>
               ) : (
                 <>
@@ -530,6 +547,8 @@ const st = StyleSheet.create({
   nextTagCorner: { position: 'absolute', top: 9, right: 9 },
   nextNum: { color: '#000', paddingRight: 34 },
   nextWhen: { color: 'rgba(0,0,0,.55)' },
+  nextBar: { height: 4, borderRadius: 2, backgroundColor: 'rgba(0,0,0,.12)', marginTop: 6, overflow: 'hidden' },
+  nextBarFill: { height: 4, borderRadius: 2, backgroundColor: '#000' },
   nextTitle: { fontFamily: F.xb, fontSize: 12.5, lineHeight: 15, letterSpacing: 0.2, color: '#000' },
   carStage: { position: 'absolute', left: 36, right: 36, top: 40, bottom: 42 }, // boki: kontrolki (L) i tankowanie (P)
   // nazwa między przebiegiem a spalaniem — wąsko (wcześniej nachodziła na "km" przebiegu na wąskim telefonie)

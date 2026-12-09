@@ -366,7 +366,7 @@ export default function Dashboard() {
   }, [screenDays, screenAccess, screenT, appIcons, appCats, now]);
 
   const data: DashData = {
-    next: upcomingEvent ? { title: upcomingEvent.e.title, start: upcomingEvent.start } : null,
+    next: upcomingEvent ? { title: upcomingEvent.e.title, start: upcomingEvent.start, end: upcomingEvent.end } : null,
     batteries: { ...batteries, lowPct: watchLow },
     weather,
     weatherHint,
