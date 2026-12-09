@@ -1,5 +1,5 @@
 import { receiptSavings, applyReceiptDiscount, parseDiscountInput } from '@/utils/receiptDiscount';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { X, Receipt, Banknote, ArrowLeftRight, ClipboardPaste, Plus, Trash2, CalendarDays, Fuel } from 'lucide-react-native';
@@ -64,7 +64,7 @@ const stripParsedName = ({ parsedName, ...it }: ReceiptItem): ReceiptItem =>
   parsedName && normalizeProductName(parsedName) !== normalizeProductName(it.name) ? { ...it, parsedName } : it;
 
 export default function AddExpenseModal({
-  visible, onClose, editingExpense, initialPasteText, onInitialPasteTextConsumed,
+  visible, onClose, editingExpense: editingExpenseProp, initialPasteText, onInitialPasteTextConsumed,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -83,6 +83,14 @@ export default function AddExpenseModal({
   onInitialPasteTextConsumed?: () => void;
 }) {
   const s = makeS();
+  // Zamykanie bez „mrugania” (2026-12-09, user: „jak cofam, pod spodem pokazuje się jakiś formularz — wygląda na tanią
+  // appkę”): rodzic czyści `editingExpense` od razu, a arkusz jeszcze zjeżdża — tytuł skakał na „Nowy wydatek”, a pola
+  // się czyściły. Teraz w czasie animacji zamykania zostaje ostatnia edytowana transakcja i jej pola; czyszczenie
+  // formularza dopiero po schowaniu (`onClosed`), albo przy ponownym otwarciu, jeśli animacja nie zdążyła się skończyć.
+  const lastEditing = useRef<Expense | null>(editingExpenseProp ?? null);
+  if (visible) lastEditing.current = editingExpenseProp ?? null;
+  const editingExpense = visible ? editingExpenseProp : lastEditing.current;
+  const needsReset = useRef(false);
   const expenses = useExpensesStore((st) => st.expenses);
   const addExpense = useExpensesStore((st) => st.addExpense);
   const updateExpense = useExpensesStore((st) => st.updateExpense);
@@ -97,6 +105,10 @@ export default function AddExpenseModal({
   const [aliases, setAliases] = useState<Record<string, string>>({});
   const [priceMemory, setPriceMemory] = useState<PriceMemory>({});
   const [foodSubcatMemory, setFoodSubcatMemory] = useState<Record<string, string>>({});
+  // Ponowne otwarcie zanim arkusz się schował → wyczyść resztki poprzedniego formularza (przed innymi efektami).
+  useEffect(() => {
+    if (visible && needsReset.current) { needsReset.current = false; reset(); }
+  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!visible) return;
     loadNameAliases().then(setAliases);
@@ -202,7 +214,8 @@ export default function AddExpenseModal({
     setPanel(null); setOpenItem(null);
   }, [visible, editingExpense]);
 
-  const handleClose = () => { reset(); onClose(); };
+  const handleClose = () => { needsReset.current = true; onClose(); };
+  const handleClosed = () => { if (needsReset.current) { needsReset.current = false; reset(); } };
 
   const handleDelete = () => {
     if (editingExpense) {
@@ -514,7 +527,7 @@ export default function AddExpenseModal({
 
   return (
     <>
-    <AppBottomSheet visible={visible} onClose={handleClose} header={header} footer={footer}>
+    <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer}>
       {fuelVehicle && editingExpense && (
         <TouchableOpacity style={s.fuelLink} onPress={() => { haptic.tap(); setFuelSheetFor(fuelVehicle); }} activeOpacity={0.8}>
           <Fuel size={14} color={colors.accent.orange} />

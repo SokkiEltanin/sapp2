@@ -186,6 +186,7 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   dziedziczy `android:windowSoftInputMode="adjustResize"` z manifestu
   Activity, więc bez tego klawiatura całkowicie zasłaniała sheet zamiast
   go przesunąć (2026-11-04, user: zrzut z zasłoniętym "Nowe zadanie").
+- **AddExpenseModal przy zamykaniu** trzyma ostatni `editingExpense` (ref) i resetuje formularz dopiero w `onClosed` — inaczej podczas animacji zjazdu (gest wstecz) mrugał pusty "Nowy wydatek" (2026-12-09).
 - **Wszystkie popupy w appce** używają `AppBottomSheet` (MoodModal/
   AddExpenseModal/ProductsModal/TransactionsModal/WydatkiModal/HabitsModal/
   FoodCategoryItemsModal/DayDetailModal/MonthViewModal/AddTaskCard-composer/
