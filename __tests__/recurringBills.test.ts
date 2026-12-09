@@ -302,3 +302,22 @@ describe('upcomingPayments — już opłacone w tym cyklu nie wiszą (2026-12-09
     expect(upcomingPayments(expenses, subs, now)[0].dueDate).toBe('2026-12-10');
   });
 });
+
+describe('paidInCycle — nie myli rachunków (2026-12-09)', () => {
+  const now = new Date(2026, 11, 9);
+  const prad = [
+    exp({ id: 'a', storeName: 'PGE', amount: 150, date: '2026-10-10' }),
+    exp({ id: 'b', storeName: 'PGE', amount: 161.29, date: '2026-11-10' }),
+  ];
+  test('czynsz z „prąd” w opisie (inna kwota) nie opłaca prądu', () => {
+    const expenses = [...prad, exp({ id: 'c', storeName: 'Adam Jeziorski', note: 'czynsz + prąd', amount: 2136.09, date: '2026-12-08' })];
+    expect(upcomingPayments(expenses, [], now).find((x) => x.id === 'bill_prąd')!.dueDate).toBe('2026-12-10');
+  });
+  test('internet za 60 zł nie opłaca subskrypcji o innej nazwie i kwocie', () => {
+    const subs = [sub({ id: 's1', name: 'Claude', amount: 97.67, nextBillingDate: '2027-01-07' })];
+    const expenses = [...prad, exp({ id: 'c', storeName: 'P4 Sp. z o.o.', tags: ['Internet'], amount: 60, date: '2026-12-08' })];
+    const out = upcomingPayments(expenses, subs, now);
+    expect(out.find((x) => x.id === 'bill_prąd')!.dueDate).toBe('2026-12-10');
+    expect(out.find((x) => x.id === 's1')!.dueDate).toBe('2027-01-07');
+  });
+});

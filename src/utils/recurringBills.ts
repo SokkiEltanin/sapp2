@@ -217,15 +217,26 @@ const DAY_MS = 86400000;
 // nie ma liczyć się podwójnie w `upcomingPayments` niżej.
 export function detectRecurringBills(expenses: Expense[], subs: Subscription[], dismissed: readonly string[] = [], now: Date = new Date()): BillCandidate[] {
   const byTag: Record<string, { months: Set<string>; lastDate: string; lastAmount: number }> = {};
+  const raw: Record<string, { date: string; amount: number }[]> = {};
   for (const e of expenses) {
-    if (e.type === 'income' || e.fvOverride === 'transfer') continue; // przelew własny to nie rachunek
+    if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll) continue; // przelew własny to nie rachunek
     const t = billTagFor(e);
     if (!t) continue;
     const date = (e.date ?? '').slice(0, 10);
     if (!date) continue;
-    const g = (byTag[t.tag] ??= { months: new Set(), lastDate: '', lastAmount: 0 });
-    g.months.add(date.slice(0, 7));
-    if (date > g.lastDate) { g.lastDate = date; g.lastAmount = e.amount; }
+    (raw[t.tag] ??= []).push({ date, amount: e.amount });
+  }
+  // Odstające kwoty (2026-12-09, user: „nie opłaciłem prądu, a zniknął”): czynsz 2136 zł z „prąd” w opisie nie
+  // jest płatnością za prąd (~160 zł) — liczą się wpisy w 0,4–2,5× mediany, reszta nie przesuwa terminu.
+  for (const [tag, list] of Object.entries(raw)) {
+    const am = list.map((x) => x.amount).sort((a, b) => a - b);
+    const med = am[Math.floor(am.length / 2)];
+    for (const x of list) {
+      if (list.length >= 3 && med > 0 && (x.amount < med * 0.4 || x.amount > med * 2.5)) continue;
+      const g = (byTag[tag] ??= { months: new Set(), lastDate: '', lastAmount: 0 });
+      g.months.add(x.date.slice(0, 7));
+      if (x.date > g.lastDate) { g.lastDate = x.date; g.lastAmount = x.amount; }
+    }
   }
 
   const out: BillCandidate[] = [];
@@ -337,8 +348,13 @@ export function paidInCycle(
     if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll) return false;
     const d = (e.date ?? '').slice(0, 10);
     if (d < fromS || d > toS) return false;
+    // 2026-12-09 (user: „nie opłaciłem prądu, a zniknął”): płatność za INNY rachunek (np. czynsz z „prąd” w opisie)
+    // albo o zupełnie innej kwocie (2136 zł ≠ ~160 zł za prąd) nie opłaca tego terminu.
+    const other = billTagFor(e)?.tag;
+    if (tag && other && other !== tag) return false;
+    if (m.amount > 0 && (e.amount < m.amount * 0.4 || e.amount > m.amount * 2.5)) return false;
     if (m.amount > 0 && Math.abs(e.amount - m.amount) <= m.amount * 0.01) return true;
-    if (tag && billTagFor(e)?.tag === tag) return true;
+    if (tag && other === tag) return true;
     const hay = `${e.note ?? ''} ${e.storeName ?? ''} ${(e.tags ?? []).join(' ')}`.toLowerCase();
     return words.some((w) => hay.includes(w));
   });
