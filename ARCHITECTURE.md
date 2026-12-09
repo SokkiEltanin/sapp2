@@ -2180,7 +2180,7 @@ podładować; paski naładowania zamiast Ciekawostki na Dashboardzie”.
   „Miesiąc” w Daily („karty N · rekordy ›”), przycisk w MonthPaceSheet; nowa karta otwiera się
   sama raz (Daily: latestCard > cardsSeen → highlight, zamknięcie = markSeen).
 - Dashboard: `hooks/useMinuteClock.ts` — „teraz” co minutę + AppState/visibilitychange.
-- Biały kafel „Teraz” w trakcie eventu (2026-12-09): duża liczba = ile zostało do końca, „zostało · do HH:MM”, pasek postępu pod tytułem (`DashData.next.end`); event bez końca dalej „teraz”.
+- Biały kafel „Teraz” w trakcie eventu (2026-12-09): ZIELONY (`nextTileLive`), duża liczba = ile zostało do końca, „● trwa · do HH:MM”, pasek postępu pod tytułem (`DashData.next.end`); event bez końca dalej „teraz”.
 - **Podsumowanie roku (2026-12-06)** — `utils/yearCard.ts` `buildYearCard(year, {expenses, log, tasks, moods,
   vehicles, cards})`: wydatki/wpływy/bilans + top 5 kategorii (trendSeries, jak karty miesięcy), auto (km z
   `ownReadings`: max w roku − ostatni odczyt przed rokiem; koszt = `expenseMatchesVehicle` bez `isOthersMoney`),

@@ -151,7 +151,7 @@ export function DashboardScreen(d: DashData) {
                 </>
               )}
             </Tile>
-            <Tile span={2} hot={!!d.next} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen('next')}>
+            <Tile span={2} hot={!!d.next} center={!d.next} style={d.next ? [st.nextTile, during && st.nextTileLive] : undefined} onPress={() => d.onOpen('next')}>
               {d.next ? (
                 <>
                   {/* Układ jak kafel snu (2026-11-11, user: "zróbmy go w taki
@@ -170,7 +170,7 @@ export function DashboardScreen(d: DashData) {
                   <View>
                     <FitText style={[T.num, st.nextNum]} numberOfLines={1} minimumFontScale={0.45}>{nextCountdown}</FitText>
                     <Text style={[T.unit, st.nextWhen]} numberOfLines={1}>
-                      {during ? `zostało · do ${nextEnd!.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
+                      {during ? `● trwa · do ${nextEnd!.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
                     </Text>
                   </View>
                   <View>
@@ -538,6 +538,8 @@ const st = StyleSheet.create({
   // dole (`space-between`, jak sen ma pasek), tag w prawym górnym rogu.
   // `paddingRight` przy liczbie — żeby długie "7 dni 23h" nie wjechało pod tag.
   nextTile: { justifyContent: 'space-between', minHeight: 96 },
+  // W trakcie (2026-12-09, user: „żeby w trakcie kafelek zmieniał kolor / pokazywał, że jest aktywny”): zielony.
+  nextTileLive: { backgroundColor: '#86EFAC' },
   insTile: { justifyContent: 'space-between', minHeight: 96 },
   insHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   insNew: { backgroundColor: C.hi, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
