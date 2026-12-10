@@ -63,10 +63,10 @@ type DeadlineChoice = (typeof DEADLINE_OPTIONS)[number]['key'] | 'custom';
 type HM = { h: number; m: number };
 const hm2 = (n: number) => String(n).padStart(2, '0');
 const fmtHM = (t: HM) => `${hm2(t.h)}:${hm2(t.m)}`;
-const ALARM_OPTIONS: { key: TaskAlarm; label: string; hint: string }[] = [
-  { key: 'notify', label: 'Powiadomienie', hint: 'zwykłe powiadomienie z przyciskami „Zrobione” i „Za godzinę”' },
-  { key: 'alarm', label: 'Alarm', hint: 'ekran alarmu na pełny ekran z dźwiękiem budzika, też przy zablokowanym telefonie' },
-  { key: 'off', label: 'Bez', hint: 'bez przypomnienia — tylko godzina na liście' },
+const ALARM_OPTIONS: { key: TaskAlarm; label: string }[] = [
+  { key: 'notify', label: 'Powiadomienie' },
+  { key: 'alarm', label: 'Alarm' },
+  { key: 'off', label: 'Bez' },
 ];
 
 function formatCustomLabel(d: Date, hasTime: boolean): string {
@@ -378,28 +378,38 @@ export default function AddTaskCard({
               </TouchableOpacity>
             ))}
           </View>
-          <Text style={s.hint}>
-            {timedDeadline.getTime() <= Date.now()
-              ? 'Ta godzina już minęła — przypomnienie się nie pokaże.'
-              : `${ALARM_OPTIONS.find((o) => o.key === alarm)?.hint ?? ''}`}
-          </Text>
+          {timedDeadline.getTime() <= Date.now() && (
+            <Text style={s.hint}>Ta godzina już minęła — przypomnienie się nie pokaże.</Text>
+          )}
         </>
       )}
-      <Text style={s.sectionLabel}>Kolor</Text>
-      <View style={s.chips}>
-        {([['text', 'Tekst', textColor], ['edge', 'Krawędź', edgeColor]] as const).map(([k, l, col]) => (
-          <TouchableOpacity key={k} style={[s.chip, s.colorChip, colorFor === k && s.chipActive]} activeOpacity={0.7}
-            onPress={() => { haptic.select(); setColorFor(colorFor === k ? null : k); }}>
-            <View style={[s.colorDot, col ? { backgroundColor: col } : s.colorDotNone]} />
-            <Text style={[s.chipLabel, colorFor === k && s.chipLabelActive]}>{l}</Text>
-          </TouchableOpacity>
-        ))}
-        {edgeColor && (
-          <TouchableOpacity style={[s.chip, edgeGlow && s.chipActive]} activeOpacity={0.7} onPress={() => { haptic.select(); setEdgeGlow((x) => !x); }}>
-            <Text style={[s.chipLabel, edgeGlow && s.chipLabelActive]}>Gradient</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+      {/* Kolor zwinięty w jedną linię (2026-12-10, user: "zajmuje miejsce i chaos") —
+          po prawej podgląd kropek; tap rozwija Tekst/Krawędź/Gradient + paletę. */}
+      <TouchableOpacity style={s.colorRow} activeOpacity={0.7}
+        onPress={() => { haptic.select(); setColorFor(colorFor ? null : 'text'); }}>
+        <Text style={[s.sectionLabel, { marginTop: 0 }]}>Kolor</Text>
+        <View style={s.colorPeek}>
+          <View style={[s.colorDot, textColor ? { backgroundColor: textColor } : s.colorDotNone]} />
+          <View style={[s.colorDot, edgeColor ? { backgroundColor: edgeColor } : s.colorDotNone]} />
+          <Text style={s.colorPeekLabel}>{textColor || edgeColor ? 'zmień' : 'domyślny'} {colorFor ? '▴' : '▾'}</Text>
+        </View>
+      </TouchableOpacity>
+      {colorFor && (
+        <View style={s.chips}>
+          {([['text', 'Tekst', textColor], ['edge', 'Krawędź', edgeColor]] as const).map(([k, l, col]) => (
+            <TouchableOpacity key={k} style={[s.chip, s.colorChip, colorFor === k && s.chipActive]} activeOpacity={0.7}
+              onPress={() => { haptic.select(); setColorFor(k); }}>
+              <View style={[s.colorDot, col ? { backgroundColor: col } : s.colorDotNone]} />
+              <Text style={[s.chipLabel, colorFor === k && s.chipLabelActive]}>{l}</Text>
+            </TouchableOpacity>
+          ))}
+          {edgeColor && (
+            <TouchableOpacity style={[s.chip, edgeGlow && s.chipActive]} activeOpacity={0.7} onPress={() => { haptic.select(); setEdgeGlow((x) => !x); }}>
+              <Text style={[s.chipLabel, edgeGlow && s.chipLabelActive]}>Gradient</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
       {colorFor && (
         <View style={{ gap: spacing[2] }}>
           <ColorPicker base={TASK_COLORS} size={26} value={colorFor === 'text' ? textColor : edgeColor}
@@ -449,6 +459,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   tagChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: c.bg.elevated },
   tagEditChip: { borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default, backgroundColor: 'transparent' },
   tagEditOn: { backgroundColor: c.accent.red, borderColor: c.accent.red, borderStyle: 'solid' },
+  colorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing[1], paddingVertical: 2 },
+  colorPeek: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: c.bg.elevated },
+  colorPeekLabel: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginLeft: 2 },
   sectionLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
   chip: { paddingHorizontal: spacing[2], paddingVertical: 5, borderRadius: radius.sm, backgroundColor: c.bg.elevated },
   chipActive: { backgroundColor: c.text.bright },
