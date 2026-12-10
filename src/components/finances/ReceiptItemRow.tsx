@@ -84,7 +84,14 @@ export default function ReceiptItemRow({
 
   const setNum = (field: 'quantity' | 'unitPrice' | 'price', n: number | undefined) => {
     const v = n ?? 0;
-    if (field === 'price') { onChange({ price: round(v, 2) }); return; }
+    // Wpisana cena łączna (promocje typu "2 za 7,99") → cena za sztukę = (łączna + zniżka) / ilość
+    // (2026-12-10, user: "wpisuję ilość i cenę za wszystkie, a nie pokazuje jednostkowej").
+    if (field === 'price') {
+      const price = round(v, 2);
+      const q = item.quantity > 0 ? item.quantity : 1;
+      onChange({ price, unitPrice: round((price + (item.discount ?? 0)) / q, 2) });
+      return;
+    }
     const quantity = round(field === 'quantity' ? v : item.quantity, 3);
     const unitPrice = round(field === 'unitPrice' ? v : item.unitPrice, 2);
     // Zniżka zostaje przy zmianie ilości/ceny jednostkowej (cena = ilość × jedn. − zniżka).
