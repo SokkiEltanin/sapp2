@@ -1903,6 +1903,7 @@ nie przesuwa terminu prądu). Potem: słowa tylko z NAZWY opłaty (bez jej tagó
 wydatek; ekran Stałe opłaty pokazuje „✓ opłacone” + „opłacone DD.MM · czym · kwota” i „następna …”. Sama kwota (±1%) liczy się
 tylko dla opłat bez rodzaju rachunku (np. Claude/„Anthropic”) — Urząd Skarbowy „opłacał” prąd. Stuknięcie linii
 „opłacone …” → `/finances?expense=<id>` (edycja tego wydatku).
+2026-12-10: nieopłacony termin NIE przeskakuje sam na kolejny cykl — `rollOverdueSubscription` przesuwa dopiero po `OVERDUE_GRACE_DAYS` (10), a rachunek z historii trzyma termin z tego/poprzedniego miesiąca (dzisiejszy i zaległy do 10 dni), dopóki `paidBy` nie znajdzie płatności. Kafelek Finanse pokazuje „zaległe”.
 
 **Pliki**: `src/types/subscriptions.ts` (`Subscription`/`BillingCycle`),
 `src/store/subscriptionsStore.ts` (`subscriptions[]`, AsyncStorage-persist, ten

@@ -384,7 +384,7 @@ export default function FinancesScreen() {
           ) : (
             <>
               <Text style={[T.num, s.workPay]} numberOfLines={1}>
-                {nextDue.daysUntil <= 0 ? 'dziś' : nextDue.daysUntil === 1 ? 'jutro' : nextDue.daysUntil}
+                {nextDue.daysUntil < 0 ? 'zaległe' : nextDue.daysUntil === 0 ? 'dziś' : nextDue.daysUntil === 1 ? 'jutro' : nextDue.daysUntil}
                 {nextDue.daysUntil > 1 && <Text style={s.workPayCur}> dni</Text>}
               </Text>
               <Text style={s.workSub} numberOfLines={1}>{fmtDueDate(nextDue.dueDate)}</Text>

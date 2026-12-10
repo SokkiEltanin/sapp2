@@ -104,11 +104,16 @@ export function advanceNextBillingDate(current: string, cycle: BillingCycle): st
 // tutaj — jeśli/kiedy sapp2 dostanie bank-auto-match dla subskrypcji, zerowanie
 // będzie tam, analogicznie do sapp's bankCommit.ts (na razie: czyste dane, bez
 // UI "martwa subskrypcja", patrz types/subscriptions.ts).
+export const OVERDUE_GRACE_DAYS = 10;
 export function rollOverdueSubscription(
   sub: Pick<Subscription, 'nextBillingDate' | 'billingCycle' | 'missedCycles'>,
   todayISO: string,
 ): { nextBillingDate: string; missedCycles: number } | null {
-  if (sub.nextBillingDate > todayISO) return null;
+  // Termin z ostatnich OVERDUE_GRACE_DAYS (łącznie z dzisiejszym) zostaje — nieopłacony ma wisieć jako
+  // „zaległy”, a nie cicho przeskakiwać na kolejny miesiąc (2026-12-10, user: „prąd dziś nieopłacony,
+  // a pokazało, że opłacony”). Opłacony przesuwa `upcomingPayments` przez `paidBy`.
+  const grace = new Date(`${todayISO}T00:00:00`); grace.setDate(grace.getDate() - OVERDUE_GRACE_DAYS);
+  if (sub.nextBillingDate >= ymdLocal(grace)) return null;
   let next = sub.nextBillingDate;
   let missed = 0;
   do { next = advanceNextBillingDate(next, sub.billingCycle); missed++; } while (next <= todayISO);
@@ -384,8 +389,14 @@ export function upcomingPayments(expenses: Expense[], subs: Subscription[], now:
     out.push({ id: sub.id, kind: 'subscription', name: sub.name, amount: sub.amount, daysUntil: days(due), dueDate: due, fx: pendingFxOf(sub) });
   }
   for (const b of detectRecurringBills(expenses, subs, dismissed, now)) {
-    let dueDate = nextBillingDate(b.dayOfMonth, today);
-    if (paidInCycle(expenses, dueDate, today, { name: b.name, amount: b.lastAmount, billTag: b.kind === 'bill' ? b.tag : undefined })) {
+    const bm = { name: b.name, amount: b.lastAmount, billTag: b.kind === 'bill' ? b.tag : undefined };
+    // Termin w tym miesiącu (też dzisiejszy i zaległy do OVERDUE_GRACE_DAYS) zostaje, dopóki nie ma płatności —
+    // wcześniej w dniu terminu skakał na następny miesiąc, jakby był opłacony (2026-12-10).
+    let dueDate = ymdLocal(new Date(today.getFullYear(), today.getMonth(), b.dayOfMonth));
+    const prev = ymdLocal(new Date(today.getFullYear(), today.getMonth() - 1, b.dayOfMonth));
+    if (days(prev) >= -OVERDUE_GRACE_DAYS && !paidInCycle(expenses, prev, today, bm)) dueDate = prev;
+    else if (days(dueDate) < -OVERDUE_GRACE_DAYS) dueDate = nextBillingDate(b.dayOfMonth, today);
+    if (paidInCycle(expenses, dueDate, today, bm)) {
       dueDate = ymdLocal(addMonthsClipped(new Date(`${dueDate}T00:00:00`), 1));
     }
     out.push({ id: `bill_${b.tag}`, kind: 'bill', name: b.name, amount: b.lastAmount, daysUntil: days(dueDate), dueDate, icon: b.icon });

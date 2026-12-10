@@ -338,3 +338,26 @@ test('przelew do Urzędu Skarbowego w kwocie prądu nie opłaca prądu (2026-12-
   const expenses = [exp({ id: 'x', storeName: 'URZĄD SKARBOWY', amount: 161.29, date: '2026-11-29' })];
   expect(upcomingPayments(expenses, subs, new Date(2026, 11, 9))[0].dueDate).toBe('2026-12-10');
 });
+
+describe('nieopłacony termin nie przeskakuje sam na następny miesiąc (2026-12-10)', () => {
+  const expenses = [
+    exp({ id: 'a', storeName: 'PGE', amount: 160, date: '2026-10-10' }),
+    exp({ id: 'b', storeName: 'PGE', amount: 160, date: '2026-11-10' }),
+  ];
+  test('rachunek w dniu terminu, bez płatności → dziś', () => {
+    const p = upcomingPayments(expenses, [], new Date(2026, 11, 10, 15))[0];
+    expect(p.dueDate).toBe('2026-12-10');
+    expect(p.daysUntil).toBe(0);
+  });
+  test('rachunek 3 dni po terminie, bez płatności → zaległy', () => {
+    expect(upcomingPayments(expenses, [], new Date(2026, 11, 13))[0].daysUntil).toBe(-3);
+  });
+  test('opłacony po terminie → następny miesiąc', () => {
+    const paid = [...expenses, exp({ id: 'c', storeName: 'PGE', amount: 162, date: '2026-12-12' })];
+    expect(upcomingPayments(paid, [], new Date(2026, 11, 13))[0].dueDate.startsWith('2027-01')).toBe(true);
+  });
+  test('subskrypcja: dziś i niedawno zaległa nie jest przesuwana', () => {
+    expect(rollOverdueSubscription({ nextBillingDate: '2026-12-10', billingCycle: 'monthly', missedCycles: 0 }, '2026-12-10')).toBeNull();
+    expect(rollOverdueSubscription({ nextBillingDate: '2026-12-05', billingCycle: 'monthly', missedCycles: 0 }, '2026-12-10')).toBeNull();
+  });
+});
