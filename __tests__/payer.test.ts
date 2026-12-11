@@ -2,7 +2,7 @@ import { fvSplitOf } from '@/utils/fixedVariable';
 import { summarize } from '@/utils/txFilter';
 import { summarizeVehicle } from '@/utils/vehicleMatch';
 import { serviceBook } from '@/utils/serviceBook';
-import { payerLabel, isOthersMoney } from '@/utils/payer';
+import { payerLabel, isOthersMoney, setSharedPayers } from '@/utils/payer';
 import { affectsBalance } from '@/utils/balance';
 import type { Expense } from '@/types/finances';
 
@@ -18,7 +18,8 @@ describe('kto zapłacił: podarowane / inna osoba', () => {
   test('etykiety i rozpoznanie', () => {
     const people = [{ id: 'p_owner', name: 'Poprzedni właściciel' }];
     expect(payerLabel(undefined, people)).toBe('Ja');
-    expect(payerLabel('partner', people)).toBe('Olesia');
+    expect(payerLabel('partner', people)).toBe('Partner'); // brak osoby → ogólna etykieta
+    expect(payerLabel('partner', [{ id: 'partner', name: 'Olesia' }])).toBe('Olesia');
     expect(payerLabel('gift', people)).toBe('Podarowane');
     expect(payerLabel('p_owner', people)).toBe('Poprzedni właściciel');
     expect(payerLabel('p_usunieta', people)).toBe('Inna osoba');
@@ -42,5 +43,16 @@ describe('kto zapłacił: podarowane / inna osoba', () => {
       { payerOf: (id) => (id === 'g' ? 'gift' : undefined) });
     expect(book[0].items[0].payer).toBe('gift');
     expect(book[0].service).toBe(0);
+  });
+});
+
+describe('osoby ze wspólnym budżetem (2026-12-11)', () => {
+  afterEach(() => setSharedPayers(['partner']));
+  test('przełącznik „wspólny” decyduje, czy to cudze pieniądze', () => {
+    setSharedPayers(['p_ania']);
+    expect(isOthersMoney({ payer: 'p_ania' })).toBe(false);
+    expect(isOthersMoney({ payer: 'partner' })).toBe(true);
+    expect(isOthersMoney({ payer: 'me' })).toBe(false);
+    expect(isOthersMoney({ payer: 'gift' })).toBe(true);
   });
 });

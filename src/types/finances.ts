@@ -74,7 +74,7 @@ export interface Expense {
   // (patrz `fvSplitOf` w utils/fixedVariable.ts). `null` = brak nadpisania.
   fvOverride?: FvOverride | null;
   paymentMethod?: PaymentMethod;
-  // Kto faktycznie zapłacił — `undefined`/`'me'` (domyślnie) = ja. `'partner'` = Olesia.
+  // Kto faktycznie zapłacił — `undefined`/`'me'` (domyślnie) = ja. `'partner'` = dawna wbudowana partnerka (teraz osoba w peopleStore, `shared`).
   // Napędza `utils/balance.ts`'s `affectsBalance` — saldo ma odzwierciedlać WYŁĄCZNIE
   // stan konta bankowego usera, więc płatność Olesi nigdy go nie rusza, niezależnie
   // od metody (user, 2026-11-01: "chcę saldo żeby odzwierciedlało ile mam na koncie").

@@ -150,7 +150,13 @@ const docBindings: DocBinding[] = [
       if (v.thresholds && typeof v.thresholds === 'object') useThresholdsStore.getState().set(v.thresholds);
       if (v.profile && typeof v.profile === 'object') useProfileStore.setState(cleanProfile(v.profile));
       if (v.appCats && typeof v.appCats === 'object') useAppCategoryStore.setState({ cats: v.appCats.cats ?? {}, fun: v.appCats.fun ?? {} });
-      if (Array.isArray(v.people)) usePeopleStore.setState({ people: v.people.filter((p: any) => p && typeof p.id === 'string' && typeof p.name === 'string') });
+      if (Array.isArray(v.people)) {
+        const remote = v.people.filter((p: any) => p && typeof p.id === 'string' && typeof p.name === 'string');
+        // Chmura sprzed przeniesienia „Olesi” do osób (2026-12-11) nie zna 'partner' — nie gub jej, póki wydatki jej używają.
+        const local = usePeopleStore.getState().people.find((p) => p.id === 'partner');
+        const used = local && !remote.some((p: any) => p.id === 'partner') && useExpensesStore.getState().expenses.some((e) => e.payer === 'partner');
+        usePeopleStore.setState({ people: used ? [local!, ...remote] : remote });
+      }
       if (Array.isArray(v.notePalette)) useNotesStore.setState({ palette: v.notePalette.filter((c: unknown) => typeof c === 'string') });
       if (v.categories && typeof v.categories === 'object') useCategoriesStore.getState().setPrefs({ added: { food: v.categories.added?.food ?? [], var: v.categories.added?.var ?? [] }, overrides: v.categories.overrides ?? {} });
     },

@@ -1,3 +1,4 @@
+import { isOthersMoney } from './payer';
 import { FUEL_TYPE_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { maintKindOf } from './vehicleDeadlines';
 
@@ -64,7 +65,7 @@ export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'> & Partia
     let g = years[years.length - 1];
     if (!g || g.year !== y) { g = { year: y, service: 0, fuel: 0, items: [] }; years.push(g); }
     g.items.push(it);
-    if (it.cost && !it.beforeOwned && !(it.payer && it.payer !== 'me' && it.payer !== 'partner')) { if (it.type === 'fuel') g.fuel += it.cost; else g.service += it.cost; }
+    if (it.cost && !it.beforeOwned && !isOthersMoney({ payer: it.payer })) { if (it.type === 'fuel') g.fuel += it.cost; else g.service += it.cost; }
   }
   return years;
 }

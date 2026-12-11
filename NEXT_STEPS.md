@@ -7,6 +7,14 @@ aktualizuj po skończeniu/odkryciu czegoś nowego (patrz `CLAUDE.md`).
 bieżąco, bez sensu zapisywać — jak coś nie działa, piszę”). Tu tylko prawdziwe zadania, decyzje,
 znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist weryfikacji.
 
+## Pod sprzedaż (start 2026-12-11)
+
+- [x] Płatnicy bez sztywnej „Olesi” — osoby z edycją i „wspólnym budżetem”.
+- [ ] Przykłady w polach z danymi usera (np. „Pratt & Whitney”, „[P&W]” w Pracy) → neutralne.
+- [ ] Aktualizacje APK z prywatnego repo (`appUpdate.ts` RELEASES_API) → docelowo sklep / własny serwer.
+- [ ] Jeden model auta (Octavia) — więcej modeli (patrz niżej, „NA PÓŹNIEJ”).
+- [ ] Banki: lista pakietów/parsery pod Pekao — sprawdzić inne popularne banki.
+
 ## Zdecydowane, jeszcze niezbudowane
 
 - **Nowy rejestr humoru (2026-12-11): WSTRZYMANE** — user sam rozpisze, jak ma wyglądać, i podeśle; do tego czasu nic nie zmieniać.

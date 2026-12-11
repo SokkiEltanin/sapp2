@@ -1640,7 +1640,13 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   (formularz wydatku → „Kto płacił”, WorkSheet i DeadlineSheet przy koszcie; × usuwa osobę z „Cofnij”, „+ osoba”).
   Podarowane / inna osoba: zostaje w historii i książce serwisowej („zapłacił: …”), ale NIE liczy się do wydatków
   (`fvSplitOf`, `nonFoodByCategory`, `txFilter.summarize`), kosztów auta (`summarizeVehicle`, `vehicleYearSummary`,
-  `costPerKm`), sum roku w książce ani salda (`affectsBalance` — tylko 'me'). Olesia jak dotąd: wydatki tak, saldo nie.
+  `costPerKm`), sum roku w książce ani salda (`affectsBalance` — tylko 'me').
+  Pod sprzedaż (2026-12-11): nic na sztywno — wbudowane tylko „Ja” i „Podarowane”; `Person.shared` = wspólny budżet
+  (wydatki tak, saldo nie). `payer.ts` trzyma kopię wspólnych id (`setSharedPayers`, subskrypcja w peopleStore), więc
+  `isOthersMoney` zostaje czystą funkcją. Migracja peopleStore v1→v2 zamienia dawną wbudowaną „Olesię” w osobę
+  {id 'partner', shared} (tylko istniejące instalacje); sync `prefs` nie gubi 'partner', póki wydatki go używają;
+  import z sapp dopisuje ją z nazwą ze starej appki. Zarządzanie: Ustawienia → Finanse → „Osoby (kto płacił)”
+  (`components/settings/PeopleSheet.tsx`: dodaj, zmień nazwę, przełącznik „wspólny”, usuń → wydatki wracają na „Ja” z Cofnij).
 - Kapsułki wspólne dla obu okien: `components/vehicles/Pills.tsx` (`DatePill`, `InputPill`, `Hints`, `PartsPicker`,
   `LinkRow`).
 - Każdy wydatek z tankowania/serwisu dostaje tag pojazdu i `vehicleId` (drugie auto nie wpada głównemu przez

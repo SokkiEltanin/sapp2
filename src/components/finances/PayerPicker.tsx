@@ -9,7 +9,7 @@ import { offerUndo } from '@/services/undo';
 import { haptic } from '@/utils/haptics';
 
 // "Kto płacił" (2026-11-29, user: "akumulator płacił wcześniejszy właściciel — dodać osobę albo że podarowane,
-// i móc je usuwać"). Ja / Olesia / Podarowane + osoby dodane przez usera (× usuwa, z "Cofnij"), "+ osoba"
+// i móc je usuwać"). Ja / Podarowane + osoby usera (2026-12-11: pełna edycja w Ustawienia → Finanse → Osoby) (× usuwa, z "Cofnij"), "+ osoba"
 // wpisuje nową i od razu ją wybiera. Wspólne dla formularza wydatku i formularzy pojazdu.
 export default function PayerPicker({ value, onChange, small }: { value: string; onChange: (key: string) => void; small?: boolean }) {
   const s = makeS();

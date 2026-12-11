@@ -1,3 +1,4 @@
+import { usePeopleStore } from '@/store/peopleStore';
 import { fixItemTag } from '@/utils/importedTagFix';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useMoodStore } from '@/store/moodStore';
@@ -115,7 +116,11 @@ function mapReceiptItem(it: SappExpense['receiptItems'] extends (infer T)[] | un
 // `undefined`), cokolwiek innego → 'partner'.
 function mapPayer(p?: string): 'me' | 'partner' | undefined {
   if (!p) return undefined;
-  return p.trim().toLowerCase() === 'ja' ? 'me' : 'partner';
+  if (p.trim().toLowerCase() === 'ja') return 'me';
+  // 'partner' to zwykła osoba (2026-12-11) — dopisz ją z nazwą z sapp, jeśli jeszcze jej nie ma.
+  const st = usePeopleStore.getState();
+  if (!st.people.some((x) => x.id === 'partner')) usePeopleStore.setState({ people: [{ id: 'partner', name: p.trim() || 'Partner', shared: true }, ...st.people] });
+  return 'partner';
 }
 
 function mapExpense(e: SappExpense): Expense {

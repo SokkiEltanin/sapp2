@@ -31,7 +31,7 @@ import {
   PenLine,
   Eraser,
 } from 'lucide-react-native';
-import { Smartphone as SmartphoneIcon, RefreshCw } from 'lucide-react-native';
+import { Smartphone as SmartphoneIcon, RefreshCw, Users } from 'lucide-react-native';
 import type { BgInterval } from '@/store/backgroundStore';
 import type { AnimMode } from '@/store/animStore';
 import { screenTimeAvailable } from '@/services/screenTime';
@@ -193,6 +193,7 @@ export function buildSections(
         { kind: 'switch' as const, tier: 'sub' as const, key: 'bank-auto-all', label: 'Dodawaj automatycznie', description: 'każda płatność kartą księguje się bez przeglądu', icon: Zap, value: bank.autoAll },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-test', label: 'Sprawdź teraz (diagnostyka)', description: 'czy nasłuch w ogóle coś odbiera — log na dole ekranu', icon: Stethoscope },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-review', label: 'Płatności do zatwierdzenia', description: bank.pending > 0 ? `${bank.pending} czeka — stuknij, żeby przejrzeć` : 'pusto — nic nie czeka na zatwierdzenie', icon: Rocket },
+        { kind: 'action' as const, tier: 'sub' as const, key: 'people', label: 'Osoby (kto płacił)', description: 'dodaj, zmień nazwę, usuń; wspólny budżet albo cudze pieniądze', icon: Users },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-templates', label: 'Szablony płatności', description: 'sklepy księgowane same z tagami — nowy ze złapanych powiadomień albo ręcznie', icon: Zap },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-history', label: 'Historia', description: 'co już złapaliśmy — cofnij błędną pozycję albo zapisz sklep jako szablon', icon: History },
       ] : []),
