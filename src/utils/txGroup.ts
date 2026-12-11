@@ -102,7 +102,12 @@ export const FLOW_COLOR = { out: '#EF4444', in: '#22C55E', own: '#6E6E6E', other
 export function txColor(e: Expense): string {
   if (isOwnTransfer(e)) return FLOW_COLOR.own;
   if (e.type === 'income') return FLOW_COLOR.in;
-  return e.payer && e.payer !== 'me' ? FLOW_COLOR.other : FLOW_COLOR.out;
+  return otherPayer(e) ? FLOW_COLOR.other : FLOW_COLOR.out;
+}
+
+/** Wydatek zapłacony przez kogoś innego niż ja (Olesia, podarowane, inna osoba). */
+export function otherPayer(e: Expense): boolean {
+  return e.type === 'expense' && !!e.payer && e.payer !== 'me';
 }
 
 /** Kubeł wydatku słowem (do białej kropki z podpisem); przychód/przelew własny = null. */

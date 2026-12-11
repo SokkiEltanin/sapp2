@@ -33,7 +33,7 @@ import { workMonthProgress } from '@/utils/workMonth';
 import { upcomingPayments } from '@/utils/recurringBills';
 import { accountBalance, affectsBalance } from '@/utils/balance';
 import { isOwnTransfer } from '@/utils/fixedVariable';
-import { txDetail, txColor, bucketLabel, grayRamp } from '@/utils/txGroup';
+import { txDetail, txColor, bucketLabel, grayRamp, otherPayer, FLOW_COLOR } from '@/utils/txGroup';
 import { useBalanceStore } from '@/store/balanceStore';
 import { useWydatkiData } from '@/hooks/useWydatkiData';
 import { haptic } from '@/utils/haptics';
@@ -477,12 +477,15 @@ export default function FinancesScreen() {
                 <View style={s.txTextCol}>
                   <Text style={T.row} numberOfLines={1}>{e.storeName || e.note || (isOwnTransfer(e) ? 'Przelew własny' : e.type === 'income' ? 'Przychód' : 'Wydatek')}</Text>
                   <View style={s.txSubRow}>
-                    {bucketLabel(e) ? <View style={s.txPin} /> : null}
-                    <Text style={[T.rowSub, { flex: 1 }]} numberOfLines={1}>{[bucketLabel(e), txWhen(e.date), e.type === 'expense' && e.payer && e.payer !== 'me' ? payerLabel(e.payer, people) : '', txDetail(e)].filter(Boolean).join(' · ')}</Text>
+                    {/* Inny płatnik (2026-12-11): pigułka z imieniem na początku linii + fioletowa kwota. */}
+                    {otherPayer(e) ? (
+                      <View style={s.payerPill}><Text style={s.payerPillText} numberOfLines={1}>{payerLabel(e.payer, people)}</Text></View>
+                    ) : bucketLabel(e) ? <View style={s.txPin} /> : null}
+                    <Text style={[T.rowSub, { flex: 1 }]} numberOfLines={1}>{[bucketLabel(e), txWhen(e.date), txDetail(e)].filter(Boolean).join(' · ')}</Text>
                   </View>
                 </View>
                 {pendingFxOf(e) ? <Price amount={0} fx={pendingFxOf(e)} /> : (
-                  <Text style={[s.txAmt, e.type === 'income' && { color: C.ok }, isOwnTransfer(e) && { color: C.mut }]}>
+                  <Text style={[s.txAmt, e.type === 'income' && { color: C.ok }, isOwnTransfer(e) && { color: C.mut }, otherPayer(e) && { color: FLOW_COLOR.other }]}>
                     {e.type === 'income' ? '+' : '−'}{money(e.amount)}
                   </Text>
                 )}
@@ -597,6 +600,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   txTextCol: { flex: 1, minWidth: 0 },
   txSubRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  payerPill: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: FLOW_COLOR.other + '26', maxWidth: 110 },
+  payerPillText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: FLOW_COLOR.other },
   txPin: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.hi },
   pendRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
   pendNo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.in2 },

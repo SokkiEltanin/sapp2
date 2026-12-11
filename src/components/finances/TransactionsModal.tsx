@@ -15,7 +15,7 @@ import { filterTransactions, summarize, activeFilterCount, datePreset, EMPTY_FIL
 import { EXPENSE_CATEGORIES } from '@/utils/expenseCategory';
 import { toDisplayDate } from '@/utils/dateInput';
 import RangeCalendar from '@/components/design/RangeCalendar';
-import { groupTransactions, txDetail, txColor, bucketLabel, type GroupMode } from '@/utils/txGroup';
+import { groupTransactions, txDetail, txColor, bucketLabel, otherPayer, FLOW_COLOR, type GroupMode } from '@/utils/txGroup';
 import { zl } from '@/utils/money';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel } from '@/utils/payer';
@@ -283,8 +283,8 @@ const TxRow = memo(function TxRow({ hit, mode, onSelect }: { hit: TxHit; mode: G
   const when = mode === 'day' ? time : `${toDisplayDate(e.date.slice(0, 10)).slice(0, 5)}${time ? ` ${time}` : ''}`;
   const people = usePeopleStore((st) => st.people);
   // kto płacił, gdy nie ja (Olesia / podarowane / inna osoba — 2026-11-29)
-  const paid = e.type === 'expense' && e.payer && e.payer !== 'me' ? `płacił: ${payerLabel(e.payer, people)}` : '';
-  const sub = [bucketLabel(e), when, detail, e.fvOverride === 'transfer' ? 'przelew własny' : '', paid, match ? `„${match}”` : ''].filter(Boolean).join(' · ');
+  const paid = otherPayer(e) ? payerLabel(e.payer, people) : '';
+  const sub = [bucketLabel(e), when, detail, e.fvOverride === 'transfer' ? 'przelew własny' : '', match ? `„${match}”` : ''].filter(Boolean).join(' · ');
   return (
     // Łuk koloru po lewym rogu jak w Zadaniach i Ostatnich transakcjach (2026-11-25).
     <View style={s.rowOuter}>
@@ -298,14 +298,16 @@ const TxRow = memo(function TxRow({ hit, mode, onSelect }: { hit: TxHit; mode: G
           {pendingFxOf(e) ? (
             <Text style={s.fxAmount}>{formatFx(pendingFxOf(e)!)} · wpisz PLN</Text>
           ) : (
-            <Text style={[s.rowAmount, e.type === 'income' && s.rowAmountIncome, e.fvOverride === 'transfer' && { color: colors.text.muted }]}>
+            <Text style={[s.rowAmount, e.type === 'income' && s.rowAmountIncome, e.fvOverride === 'transfer' && { color: colors.text.muted }, !!paid && { color: FLOW_COLOR.other }]}>
               {e.type === 'income' ? '+' : '−'}{zl(Math.abs(e.amount))}
             </Text>
           )}
         </View>
-        {sub ? (
+        {sub || paid ? (
           <View style={s.subRow}>
-            {bucketLabel(e) ? <View style={s.pin} /> : null}
+            {paid ? (
+              <View style={s.payerPill}><Text style={s.payerPillText} numberOfLines={1}>{paid}</Text></View>
+            ) : bucketLabel(e) ? <View style={s.pin} /> : null}
             <Text style={[s.rowSub, { flex: 1 }]} numberOfLines={1}>{sub}</Text>
           </View>
         ) : null}
@@ -319,6 +321,8 @@ const plTx = (n: number) => (n === 1 ? 'transakcja' : n % 10 >= 2 && n % 10 <= 4
 
 const makeS = themedStyles((c) => StyleSheet.create({
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  payerPill: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: FLOW_COLOR.other + '26', maxWidth: 110 },
+  payerPillText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: FLOW_COLOR.other },
   pin: { width: 5, height: 5, borderRadius: 3, backgroundColor: c.text.bright },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
