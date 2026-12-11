@@ -95,12 +95,14 @@ export const BUCKET_COLOR = { fixed: '#60A5FA', food: '#FBBF24', variable: '#C08
 
 // Kierunek pieniędzy (2026-11-23, user: "kolory na finansach: czerwony i zielony — wychodzi
 // i przychodzi, minimalistycznie; rodzaj kategorii to biały pin z podpisem, kolory dopiero w środku").
-export const FLOW_COLOR = { out: '#EF4444', in: '#22C55E', own: '#6E6E6E' } as const;
+// `other` (2026-12-11, user: „jak ktoś inny płacił, niech się lekko wyróżnia”) — wydatek z innym płatnikiem.
+export const FLOW_COLOR = { out: '#EF4444', in: '#22C55E', own: '#6E6E6E', other: '#A78BFA' } as const;
 
 /** Pasek/kropka przy wierszu: wydatek czerwony, przychód zielony, przelew własny szary. */
 export function txColor(e: Expense): string {
   if (isOwnTransfer(e)) return FLOW_COLOR.own;
-  return e.type === 'income' ? FLOW_COLOR.in : FLOW_COLOR.out;
+  if (e.type === 'income') return FLOW_COLOR.in;
+  return e.payer && e.payer !== 'me' ? FLOW_COLOR.other : FLOW_COLOR.out;
 }
 
 /** Kubeł wydatku słowem (do białej kropki z podpisem); przychód/przelew własny = null. */

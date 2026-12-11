@@ -23,6 +23,8 @@ import { budgetStatuses } from '@/utils/budgets';
 import { useCategoriesVersion } from '@/store/categoriesStore';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useExpensesStore } from '@/store/expensesStore';
+import { usePeopleStore } from '@/store/peopleStore';
+import { payerLabel } from '@/utils/payer';
 import { useShareReceiptStore } from '@/store/shareReceiptStore';
 import { useWorkStore } from '@/store/workStore';
 import { useCalendarStore } from '@/store/calendarStore';
@@ -210,6 +212,7 @@ export default function FinancesScreen() {
     setEditingBalance(false);
   };
 
+  const people = usePeopleStore((st) => st.people);
   const recent = useMemo(
     () => [...expenses].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [expenses],
@@ -475,7 +478,7 @@ export default function FinancesScreen() {
                   <Text style={T.row} numberOfLines={1}>{e.storeName || e.note || (isOwnTransfer(e) ? 'Przelew własny' : e.type === 'income' ? 'Przychód' : 'Wydatek')}</Text>
                   <View style={s.txSubRow}>
                     {bucketLabel(e) ? <View style={s.txPin} /> : null}
-                    <Text style={[T.rowSub, { flex: 1 }]} numberOfLines={1}>{[bucketLabel(e), txWhen(e.date), txDetail(e)].filter(Boolean).join(' · ')}</Text>
+                    <Text style={[T.rowSub, { flex: 1 }]} numberOfLines={1}>{[bucketLabel(e), txWhen(e.date), e.type === 'expense' && e.payer && e.payer !== 'me' ? payerLabel(e.payer, people) : '', txDetail(e)].filter(Boolean).join(' · ')}</Text>
                   </View>
                 </View>
                 {pendingFxOf(e) ? <Price amount={0} fx={pendingFxOf(e)} /> : (
