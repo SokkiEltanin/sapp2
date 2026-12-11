@@ -2,9 +2,8 @@ import FitText from '@/ui/FitText';
 import MoneyScene from '@/components/finances/MoneyScene';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Platform } from 'react-native';
-import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import GlassAddButton from '@/ui/GlassAddButton';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X } from 'lucide-react-native';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
@@ -501,20 +500,7 @@ export default function FinancesScreen() {
         onPick={(id) => payFor && updatePending(payFor.id, id ? { isPaycheck: true, paycheckEmployerId: id } : { isPaycheck: false, paycheckEmployerId: undefined })}
         onClose={() => setPayFor(null)} />
 
-      <TouchableOpacity
-        style={s.fab}
-        onPress={() => { haptic.tap(); setAddOpen(true); }}
-        activeOpacity={0.8}
-        accessibilityLabel="Nowy wydatek lub przychód"
-      >
-        {/* Szkło (2026-12-11, user: „glossy glassmorphism”): rozmycie pod spodem + jasny połysk u góry + cienka
-            jasna ramka. Pozycja i rozmiar = przycisk „+” w Zadaniach (48, R.btn, 24 od prawej, 20 od dołu). */}
-        <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill}
-          experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined} />
-        <LinearGradient colors={['rgba(255,255,255,0.32)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.14)']}
-          locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} pointerEvents="none" />
-        <Plus size={20} color="#fff" strokeWidth={2.5} />
-      </TouchableOpacity>
+      <GlassAddButton style={s.fab} onPress={() => { haptic.tap(); setAddOpen(true); }} accessibilityLabel="Nowy wydatek lub przychód" />
 
       <LazyMount visible={addOpen || !!editingExpense}>
         <AddExpenseModal
@@ -622,11 +608,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   fab: {
     position: 'absolute', right: S.x + S.pad, bottom: S.gap + S.pad,
-    width: 48, height: 48, borderRadius: R.btn, overflow: 'hidden',
-    backgroundColor: 'rgba(40,40,44,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)',
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8,
-    elevation: 6,
   },
 
   editCard: { gap: spacing[2] },

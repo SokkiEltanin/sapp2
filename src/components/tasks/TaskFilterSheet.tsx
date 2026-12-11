@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { colors } from '@/theme/colors';
+import { Search } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import RangeCalendar from '@/components/design/RangeCalendar';
@@ -16,8 +17,8 @@ import { haptic } from '@/utils/haptics';
 // (tylko do zrobienia); szukanie z ukończonymi zostaje w TaskSearchSheet.
 const DUE: [TaskDueFilter, string][] = [['any', 'Każdy'], ['now', 'Teraz'], ['overdue', 'Zaległe'], ['today', 'Dziś'], ['week', '7 dni'], ['none', 'Bez terminu']];
 
-export default function TaskFilterSheet({ visible, onClose, value, onChange, knownTags }: {
-  visible: boolean; onClose: () => void; value: TaskFilter; onChange: (f: TaskFilter) => void; knownTags: string[];
+export default function TaskFilterSheet({ visible, onClose, value, onChange, knownTags, onSearch }: {
+  visible: boolean; onClose: () => void; onSearch?: () => void; value: TaskFilter; onChange: (f: TaskFilter) => void; knownTags: string[];
 }) {
   const s = makeS();
   const tasks = useCalendarStore((st) => st.tasks);
@@ -43,6 +44,13 @@ export default function TaskFilterSheet({ visible, onClose, value, onChange, kno
         )}
       </View>
     }>
+      {/* Szukanie (2026-12-11): przeniesione tu z paska Zadań — otwiera TaskSearchSheet (też ukończone). */}
+      {onSearch && (
+        <TouchableOpacity style={s.search} onPress={() => { haptic.tap(); onSearch(); }} activeOpacity={0.75} accessibilityLabel="Szukaj zadań">
+          <Search size={16} color={colors.text.muted} />
+          <Text style={s.searchTxt}>Szukaj zadań, też ukończonych…</Text>
+        </TouchableOpacity>
+      )}
       <Text style={s.label}>Termin</Text>
       <View style={s.chips}>{DUE.map(([k, l]) => chip(value.due === k, l, () => set({ due: k }), k))}</View>
 
@@ -79,6 +87,8 @@ export default function TaskFilterSheet({ visible, onClose, value, onChange, kno
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
+  search: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], height: 44, borderRadius: radius.md, paddingHorizontal: spacing[3], backgroundColor: c.bg.elevated, marginBottom: spacing[2] },
+  searchTxt: { flex: 1, fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2], paddingBottom: spacing[2] },
   title: { flex: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright },
   count: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },

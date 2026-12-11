@@ -783,7 +783,7 @@ otwiera go teraz przycisk "+" przy `Segmented`, nie floating FAB.
   „Filtry” (liczba aktywnych + × czyści) → `components/tasks/TaskFilterSheet.tsx`: termin (Każdy / Teraz =
   zaległe+dziś / Zaległe / Dziś / 7 dni / Bez terminu), tag, kolor (użyte `edgeColor`/`textColor`), zakres dat
   terminu (`RangeCalendar`, jak w Transakcjach). Filtr żyje w stanie ekranu (nie zapisuje się). Szukanie z
-  ukończonymi dalej w `TaskSearchSheet` (lupa).
+  ukończonymi dalej w `TaskSearchSheet` — od 2026-12-11 otwierane polem „Szukaj zadań” na górze okna Filtrów (`onSearch`); dół Zadań = minimalistyczne „Filtry” po lewej + szklany `ui/GlassAddButton` po prawej (ten sam co w Finansach).
 - **Offline-first, ŚWIADOMIE bez auto-sync do Firestore** przy CRUD z tego
   ekranu — leci tylko przez `useCalendarStore` (AsyncStorage). Pełny
   dwukierunkowy Firestore sync to osobny krok (patrz NEXT_STEPS.md), już

@@ -1,0 +1,32 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, TouchableOpacity, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Plus } from 'lucide-react-native';
+import { R } from './theme';
+
+// Szklany „+” (2026-12-11, user: „glossy glassmorphism”) — Finanse i Zadania, to samo miejsce i rozmiar:
+// rozmycie pod spodem, jasny połysk u góry, cienka jasna ramka, biały plus.
+export default function GlassAddButton({ onPress, style, accessibilityLabel, children }: {
+  onPress: () => void; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; children?: ReactNode;
+}) {
+  return (
+    <TouchableOpacity style={[st.btn, style]} onPress={onPress} activeOpacity={0.8} accessibilityLabel={accessibilityLabel}>
+      <BlurView intensity={40} tint="dark" style={[StyleSheet.absoluteFill, st.clip]}
+        experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined} />
+      <LinearGradient colors={['rgba(255,255,255,0.32)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.14)']}
+        locations={[0, 0.55, 1]} style={[StyleSheet.absoluteFill, st.clip]} pointerEvents="none" />
+      <Plus size={20} color="#fff" strokeWidth={2.5} />
+      {children}
+    </TouchableOpacity>
+  );
+}
+
+const st = StyleSheet.create({
+  btn: {
+    width: 48, height: 48, borderRadius: R.btn,
+    backgroundColor: 'rgba(40,40,44,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)',
+    alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+  },
+  clip: { borderRadius: R.btn - 1, overflow: 'hidden' },
+});

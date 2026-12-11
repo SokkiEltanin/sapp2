@@ -3,7 +3,7 @@ import { offerUndo } from '@/services/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, TouchableOpacity, type TextInput } from 'react-native';
-import { Plus, Search, CheckCheck, Flame, History, SlidersHorizontal, X } from 'lucide-react-native';
+import { CheckCheck, Flame, History, SlidersHorizontal, X } from 'lucide-react-native';
 import TaskHistorySheet from '@/components/tasks/TaskHistorySheet';
 import TaskSearchSheet from '@/components/tasks/TaskSearchSheet';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -12,6 +12,7 @@ import { Screen, Row, Tile, FitList } from '@/ui/layout';
 import { C, T, R } from '@/ui/theme';
 import { haptic } from '@/utils/haptics';
 import TaskFilterSheet from '@/components/tasks/TaskFilterSheet';
+import GlassAddButton from '@/ui/GlassAddButton';
 import { filterTasks, taskFilterCount, EMPTY_TASK_FILTER, type TaskFilter } from '@/utils/taskFilter';
 import { useCalendarStore } from '@/store/calendarStore';
 import { todayISO } from '@/utils/date';
@@ -232,33 +233,36 @@ export default function TasksScreen() {
               </TouchableOpacity>
             </View>
           )}
+          {/* Dół (2026-12-11, user): tylko minimalistyczne Filtry po lewej i szklany „+” po prawej;
+              szukanie przeniesione do okna Filtrów. */}
           <View style={s.bottomRow}>
-            <TouchableOpacity style={[s.filterBtn, nFilters > 0 && s.filterBtnOn]} onPress={() => { haptic.tap(); setFilterOpen(true); }} activeOpacity={0.8} accessibilityLabel="Filtry zadań">
-              <SlidersHorizontal size={16} color={nFilters > 0 ? C.bg : C.txt} />
-              <Text style={[s.filterTxt, nFilters > 0 && { color: C.bg }]} numberOfLines={1}>
-                {nFilters > 0 ? `Filtry · ${nFilters}` : 'Filtry'}<Text style={{ fontFamily: 'Inter_600SemiBold', opacity: 0.6 }}>{`  ${activeList.length}`}</Text>
-              </Text>
-              {nFilters > 0 && (
-                <TouchableOpacity style={s.filterClear} hitSlop={6} onPress={() => { haptic.tap(); setTaskFilter(EMPTY_TASK_FILTER); }} accessibilityLabel="Wyczyść filtry">
-                  <X size={16} color={C.bg} />
-                </TouchableOpacity>
+            <TouchableOpacity style={s.filterBtn} onPress={() => { haptic.tap(); setFilterOpen(true); }} activeOpacity={0.7} accessibilityLabel="Filtry i szukanie zadań">
+              <SlidersHorizontal size={16} color={nFilters > 0 ? C.hi : C.mut} />
+              <Text style={[s.filterTxt, nFilters > 0 && { color: C.hi }]} numberOfLines={1}>Filtry</Text>
+              {nFilters > 0 ? (
+                <View style={s.filterBadge}><Text style={s.filterBadgeTxt}>{nFilters}</Text></View>
+              ) : (
+                <Text style={s.filterCount}>{activeList.length}</Text>
               )}
             </TouchableOpacity>
-            <TouchableOpacity style={s.searchBtn} onPress={() => { haptic.tap(); setSearchOpen(true); }} activeOpacity={0.8} accessibilityLabel="Szukaj zadań">
-              <Search size={16} color={C.txt} />
-            </TouchableOpacity>
-            <TouchableOpacity style={s.addBtn} onPress={() => { haptic.tap(); setComposerOpen(true); }} activeOpacity={0.8}
+            {nFilters > 0 && (
+              <TouchableOpacity style={s.filterClear} hitSlop={6} onPress={() => { haptic.tap(); setTaskFilter(EMPTY_TASK_FILTER); }} accessibilityLabel="Wyczyść filtry">
+                <X size={15} color={C.mut} />
+              </TouchableOpacity>
+            )}
+            <View style={{ flex: 1 }} />
+            <GlassAddButton onPress={() => { haptic.tap(); setComposerOpen(true); }}
               accessibilityLabel={hasDraft ? 'Dokończ szkic zadania' : 'Nowe zadanie'}>
-              <Plus size={18} color={C.bg} />
               {/* Niedokończony szkic (store/taskDraftStore.ts) — kropka na "+". */}
               {hasDraft && <View style={s.draftDot} />}
-            </TouchableOpacity>
+            </GlassAddButton>
           </View>
         </Tile>
       </Row>
 
       <LazyMount visible={filterOpen}>
-        <TaskFilterSheet visible={filterOpen} onClose={() => setFilterOpen(false)} value={taskFilter} onChange={setTaskFilter} knownTags={knownTags} />
+        <TaskFilterSheet visible={filterOpen} onClose={() => setFilterOpen(false)}
+          onSearch={() => { setFilterOpen(false); setTimeout(() => setSearchOpen(true), 220); }} value={taskFilter} onChange={setTaskFilter} knownTags={knownTags} />
       </LazyMount>
 
       <LazyMount visible={searchOpen}>
@@ -350,12 +354,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   statTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: C.mut, marginRight: 4 },
   listTile: { gap: spacing[2] },
   bottomRow: { flexDirection: 'row', gap: spacing[2], alignItems: 'center' },
-  filterBtn: {
-    flex: 1, height: 48, borderRadius: R.btn, backgroundColor: C.in2, flexDirection: 'row', alignItems: 'center',
-    gap: spacing[2], paddingLeft: spacing[4], paddingRight: spacing[2],
-  },
-  filterBtnOn: { backgroundColor: C.hi },
-  filterTxt: { flex: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: C.txt },
+  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 48, paddingHorizontal: 4 },
+  filterTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: C.mut },
+  filterCount: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: C.mut, opacity: 0.6 },
+  filterBadge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: C.hi, alignItems: 'center', justifyContent: 'center' },
+  filterBadgeTxt: { fontSize: 11.5, fontFamily: 'Inter_800ExtraBold', color: C.bg },
   filterClear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   undoBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[3],
@@ -363,15 +366,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   undoText: { flex: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary },
   undoBtn: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.text.bright },
-  searchBtn: {
-    width: 48, height: 48, borderRadius: R.btn, borderWidth: 1, borderColor: C.line,
-    alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-  },
   draftDot: { position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent.orange, borderWidth: 1.5, borderColor: C.txt },
-  addBtn: {
-    width: 48, height: 48, borderRadius: R.btn, backgroundColor: C.hi,
-    alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-  },
   confirmBody: { gap: spacing[2], paddingVertical: spacing[1] },
   confirmTitle: { fontSize: 18, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   confirmText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.secondary },
