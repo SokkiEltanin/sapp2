@@ -299,6 +299,7 @@ export function buildSections(
       { kind: 'value', key: 'info-version', label: 'Wersja', description: `build ${BUILD_INFO.buildNumber} · ${BUILD_INFO.buildDate}`, icon: Info, value: BUILD_INFO.version },
       { kind: 'value', key: 'info-ota', label: 'Paczka JS', description: `runtime ${runtimeShort()} — OTA musi mieć ten sam`, icon: Info, value: runningUpdateLabel() },
       { kind: 'action', key: 'app-health', label: 'Stan appki', description: appStatus, icon: Stethoscope },
+      ...(Platform.OS === 'android' ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bg-activity', label: 'Praca w tle (bateria)', description: 'co appka robi, gdy jest schowana — do porównania ze zużyciem baterii', icon: Stethoscope }] : []),
       // Odświeżanie w tle (2026-11-22, user: "w ustawieniach: co 15 min, co 1 h, co 3 h, nigdy").
       ...(Platform.OS === 'android' ? [{
         kind: 'choice' as const, key: 'bg-refresh', label: 'Odświeżanie w tle', icon: RefreshCw, value: String(bg.interval),

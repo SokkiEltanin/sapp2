@@ -21,7 +21,13 @@ export async function runBackgroundRefresh(): Promise<boolean> {
   ]);
   await hydrate([useScreenTimeStore, useCalendarStore, useMoodStore, useWorkStore, useExpensesStore, useMoodReminderStore, useDeviceBatteryStore, useBackgroundStore, useTaskNudgeStore] as any);
   let ok = true;
-  const step = async (name: string, fn: () => Promise<unknown> | unknown) => { try { await fn(); } catch (e) { ok = false; logError(`tło: ${name}`, e); } };
+  const { bgLog, batteryPct, flushBgLog } = await import('./bgActivity');
+  const t0 = Date.now();
+  const step = async (name: string, fn: () => Promise<unknown> | unknown) => {
+    const s0 = Date.now();
+    try { await fn(); } catch (e) { ok = false; logError(`tło: ${name}`, e); }
+    bgLog('krok', name, Date.now() - s0, undefined, s0);
+  };
 
   await step('kolejki', async () => (await import('./widgetToggleDrain')).drainWidgetToggleQueue());
   await step('humor', async () => (await import('./moodReminders')).syncMoodReminders());
@@ -58,6 +64,8 @@ export async function runBackgroundRefresh(): Promise<boolean> {
     if (AppState.currentState !== 'active') cs.stopCloudSync();
   });
   useBackgroundStore.getState().markRun(ok);
+  bgLog('zadanie', ok ? 'odświeżanie w tle' : 'odświeżanie w tle (z błędem)', Date.now() - t0, await batteryPct(), t0);
+  await flushBgLog();
   return ok;
 }
 

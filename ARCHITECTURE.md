@@ -1794,6 +1794,7 @@ Daily: „N% celu”, zielone słupki = cel. `healthConnectService.read` czyta k
 **Synchronizacja między urządzeniami** (2026-11-13, user: telefon + komputer;
 "synchronizacja danych, wydatków i w ogóle, żeby był podgląd"): local-first —
 Bateria (2026-12-11): `hooks/useCloudSync.ts` zatrzymuje nasłuch Firestore minutę po zejściu appki w tło i startuje go po powrocie (proces żyje cały dzień przez nasłuch powiadomień banku, więc wcześniej nasłuch szedł non stop); odczyty baterii w `useDeviceBatteries` tylko gdy appka aktywna. W tle chmura = zadanie co godzinę (`backgroundRefresh`).
+Rejestr pracy appki (2026-12-11, „Praca w tle (bateria)” w Ustawieniach → Aplikacja): `services/bgActivity.ts` (dziennik w AsyncStorage `bg-activity-v1`, 4 dni, zapis zbiorczy), `hooks/useBgActivityTracker.ts` (sesje na ekranie + tyknięcie co 5 min, gdy JS żyje w tle, z % baterii), wpisy z `backgroundRefresh` (zadanie + kroki z czasem), `useCloudSync` (nasłuch po schowaniu), `notifeeBackground` (powiadomienia w tle), `index.js` (start JS na ekranie / w tle). Podsumowanie dnia: `utils/bgActivitySummary.ts`, okno `components/settings/BgActivitySheet.tsx` z „Kopiuj raport”.
 ekrany czytają tylko lokalne store'y. `services/cloudSync.ts`:
 - **Pamięć produktów (2026-12-06)** — `store/productMemoryStore.ts` (`product-memory-v1`: aliasy nazw,
   kategorie jedzenia i nie-jedzenia, ceny, wagi; dawniej 5 luźnych kluczy `product_*`, wlewanych i

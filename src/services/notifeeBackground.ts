@@ -33,6 +33,11 @@ export function registerNotifeeBackground(): void {
     const notifee = mod.default;
     const { EventType } = mod;
     notifee.onBackgroundEvent(async ({ type, detail }: { type: number; detail: Detail }) => {
+      try {
+        const bg = await import('./bgActivity');
+        bg.bgLog('powiadomienie', `${EventType[type] ?? type}: ${detail.notification?.id ?? '?'}`.slice(0, 80));
+        bg.flushBgLog().catch(() => {});
+      } catch { /* */ }
       if (type === EventType.ACTION_PRESS) await handleBackgroundAction(detail);
       // Przypomnienie o humorze właśnie się pokazało, a humor wpisano na zegarku (kolejka jeszcze
       // nieprzeniesiona do appki) → przenieś i schowaj powiadomienie (2026-11-22).

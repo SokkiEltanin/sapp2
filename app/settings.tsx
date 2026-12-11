@@ -4,6 +4,8 @@ import { usePwaInstall, pwaInstallLabel, promptPwaInstall } from '@/services/pwa
 import { useCalendarStore } from '@/store/calendarStore';
 import DashboardLayoutSheet from '@/components/settings/DashboardLayoutSheet';
 import AppHealthSheet from '@/components/settings/AppHealthSheet';
+import BgActivitySheet from '@/components/settings/BgActivitySheet';
+import LazyMount from '@/components/design/LazyMount';
 import ThresholdsSheet from '@/components/settings/ThresholdsSheet';
 import ProfileSheet from '@/components/profile/ProfileSheet';
 import { useProfileStore } from '@/store/profileStore';
@@ -157,6 +159,7 @@ export default function SettingsScreen() {
   const upd = useAppUpdateStore();
   const errEntries = useErrorLog((x) => x.entries);
   const [healthOpen, setHealthOpen] = useState(false);
+  const [bgActOpen, setBgActOpen] = useState(false);
   // Powiadomienie strażnika → /settings?health=1 = od razu Stan appki (2026-11-25).
   const { health: healthParam } = useLocalSearchParams<{ health?: string }>();
   useEffect(() => { if (healthParam === '1') { setHealthOpen(true); router.setParams({ health: undefined } as any); } }, [healthParam]);
@@ -578,6 +581,7 @@ export default function SettingsScreen() {
     'category-rules': leave(() => setRulesOpen(true)),
     'update-check': updateCheck,
     'app-health': leave(() => setHealthOpen(true)),
+    'bg-activity': leave(() => setBgActOpen(true)),
     thresholds: leave(() => setThresholdsOpen(true)),
     'dash-layout': leave(() => setLayoutOpen(true)),
     'profile-edit': leave(() => setProfileOpen(true)),
@@ -770,6 +774,9 @@ export default function SettingsScreen() {
       <CategoriesSheet visible={categoriesOpen} onClose={() => setCategoriesOpen(false)} />
       <CategoryRulesSheet visible={rulesOpen} onClose={() => setRulesOpen(false)} />
       <AppHealthSheet visible={healthOpen} onClose={() => setHealthOpen(false)} rows={healthRows} />
+      <LazyMount visible={bgActOpen}>
+        <BgActivitySheet visible={bgActOpen} onClose={() => setBgActOpen(false)} />
+      </LazyMount>
       <ThresholdsSheet visible={thresholdsOpen} onClose={() => setThresholdsOpen(false)} />
       <ProfileSheet visible={profileOpen} onClose={() => setProfileOpen(false)} />
       <DashboardLayoutSheet visible={layoutOpen} onClose={() => setLayoutOpen(false)} />

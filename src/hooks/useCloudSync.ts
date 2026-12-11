@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState, InteractionManager } from 'react-native';
 import { startCloudSync, stopCloudSync } from '@/services/cloudSync';
+import { bgLog } from '@/services/bgActivity';
 
 // Synchronizacja włączona, dopóki ktoś jest zalogowany (2026-11-13) — patrz
 // services/cloudSync.ts. Wylogowanie zatrzymuje nasłuch.
@@ -40,7 +41,11 @@ export function useCloudSync(uid: string | null | undefined): void {
         start(500);
       } else if (s === 'background' && !stopT) {
         if (startT) { clearTimeout(startT); startT = null; }
-        stopT = setTimeout(() => { stopT = null; if (running) { running = false; stopCloudSync(); } }, STOP_AFTER_BG_MS);
+        const bgAt = Date.now();
+        stopT = setTimeout(() => {
+          stopT = null;
+          if (running) { running = false; stopCloudSync(); bgLog('chmura', 'nasłuch chmury po zejściu w tło', Date.now() - bgAt, undefined, bgAt); }
+        }, STOP_AFTER_BG_MS);
       }
     });
     return () => {

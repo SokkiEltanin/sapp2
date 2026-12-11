@@ -65,6 +65,7 @@ import '@/store/categoriesStore';
 import '@/store/thresholdsStore';
 import { useAutoBackup } from '@/hooks/useAutoBackup';
 import { useCloudSync } from '@/hooks/useCloudSync';
+import { useBgActivityTracker } from '@/hooks/useBgActivityTracker';
 import { useShareReceiptLaunch } from '@/hooks/useShareReceiptLaunch';
 import { useImportedTagFix } from '@/hooks/useImportedTagFix';
 import { useWatchBatteryCfg } from '@/hooks/useDeviceBatteries';
@@ -219,6 +220,7 @@ export default function RootLayout() {
   useAutoBackup(!!user);
   // Synchronizacja zadań/kalendarza/humoru między urządzeniami (2026-11-13).
   useCloudSync(user?.uid);
+  useBgActivityTracker();
 
   // Udostępnij paragon przez Android Share Sheet (2026-11-09, user: "a zrobisz jak w
   // sapp udostępnianie paragonu po share?") — patrz komentarz w
