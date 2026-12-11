@@ -9,6 +9,8 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 
 ## Zdecydowane, jeszcze niezbudowane
 
+- **Nowy rejestr humoru (2026-12-11): WSTRZYMANE** — user sam rozpisze, jak ma wyglądać, i podeśle; do tego czasu nic nie zmieniać.
+
 - **Praca (2026-12-07):** stawka/pensja liczą się wyłącznie z wpływów rozpoznanych jako wypłata (szablon, prefiks, tag).
   Stara praca bez szablonu/prefiksu pokaże „brak stawki” — trzeba dodać szablon w Edytuj. Martwe pola
   (`rateOverride`, `salaryOverride`, `confirmedMonths`, kontrakt) można kiedyś wyczyścić migracją.
@@ -55,11 +57,11 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - [ ] NA PÓŹNIEJ (user 2026-11-29, gdy appka będzie do sprzedaży): więcej modeli aut do wyboru (każdy model = 3 arkusze
   z `scripts/car-render/`, wybór modelu przy pojeździe). Auto w karcie głównej Pojazdów + Terminy już są (niżej);
   zostało: oś czasu tankowań i serwisów zamiast list.
-- [ ] Pojazdy → Terminy (2026-11-29): wpisać prawdziwe daty przeglądu (z dowodu), OC (od–do) i ostatniej wymiany oleju
+- [x] (user 2026-12-11: wpisane) Pojazdy → Terminy (2026-11-29): wpisać prawdziwe daty przeglądu (z dowodu), OC (od–do) i ostatniej wymiany oleju
   (przebieg). Sprawdzić na telefonie: przypomnienia OC/przeglądu 14 i 2 dni przed o godzinie z Ustawień, stuknięcie
   otwiera Pojazdy; na Dashboardzie pod nazwą auta „OC za N dni”, gdy ≤30 dni.
 - [x] `__tests__/cloudBackup.test.ts` — mock `react-native` + test dostosowany do 2 wersji kopii (meta + meta_prev).
-- [ ] Pojazdy → Edytuj → „Moje od”: ustawić prawdziwą datę zakupu i przebieg przy zakupie.
+- [x] (user 2026-12-11: wpisane) Pojazdy → Edytuj → „Moje od”: ustawić prawdziwą datę zakupu i przebieg przy zakupie.
 
 **2026-11-27 — Deszcz w scenie pogody zależny od realnego natężenia** (OTA). `utils/weather.ts` `precipIntensity`
 (mm/h z bieżącej i prognozy na tę godzinę, skala log) → `WeatherScene intensity`: liczba kropli 5–26, długość smugi,
@@ -84,7 +86,7 @@ alarmu jest już w APK #360).
 
 **2026-11-23 — Formularz wydatku uporządkowany + wzorce dni pracy** (ARCHITECTURE „FORMULARZ WYDATKU: PIGUŁKI…”,
 „WZORCE: ROZBICIE DNI PRACY”). OTA.
-- [ ] Do decyzji (zaproponowane 2026-11-23): prognoza końca miesiąca w Finansach, podsumowanie tygodnia, ten sam styl
+- [x] ODRZUCONE przez usera 2026-12-11 (też: limit Słodycze, „te same dni / cały miesiąc”): prognoza końca miesiąca w Finansach, podsumowanie tygodnia, ten sam styl
   w Zdrowiu/Pojazdach/Subskrypcjach, Ustawienia z grupami i szukaniem, bateria per appka (szacunek, APK).
 
 **2026-11-22 — Wydatek: wklejka paragonu sama się rozpoznaje i zwija; bez pływającego przycisku; data z banku
@@ -266,7 +268,7 @@ kurczy) → padding = wysokość klawiatury (`useKeyboardHeight`) w app/note.tsx
 **2026-11-15 — Dashboard: klikalne kafle + mocniejsze wibracje:**
 
 **2026-11-15 — budżety na podkategorie jedzenia** (słodycze, przekąski, napoje…):
-- [ ] Finanse → Budżet → Nowy budżet → sekcja „Jedzenie”: dodać limit na Słodycze,
+- [x] ODRZUCONE 2026-12-11: Finanse → Budżet → Nowy budżet → sekcja „Jedzenie”: dodać limit na Słodycze,
   sprawdzić kwotę wydaną vs Wydatki → Jedzenie → Słodycze (mają być równe).
 
 **2026-11-15 — sen bez faz:** źródło nocy z fazami (zegarek) wygrywa teraz z dłuższą
