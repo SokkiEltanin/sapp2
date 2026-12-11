@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { InteractionManager } from 'react-native';
+import { AppState, InteractionManager } from 'react-native';
 import { startCloudSync, stopCloudSync } from '@/services/cloudSync';
 
 // Synchronizacja włączona, dopóki ktoś jest zalogowany (2026-11-13) — patrz
@@ -7,18 +7,47 @@ import { startCloudSync, stopCloudSync } from '@/services/cloudSync';
 // Start odłożony (2026-11-13, wydajność): pierwsze porównanie liczy skróty WSZYSTKICH
 // elementów (przy tysiącach wydatków to zauważalna chwila na JS) — najpierw pierwszy
 // ekran i animacje, potem synchronizacja w tle.
+// Bateria (2026-12-11, user: „Sapp 17,8% baterii przy 7 min na ekranie”): proces żyje cały dzień
+// (nasłuch powiadomień banku trzyma go w pamięci), więc nasłuch Firestore też trwał non stop.
+// Teraz minutę po zejściu appki w tło nasłuch się zatrzymuje, a po powrocie startuje od nowa
+// (porównanie skrótów dogania zmiany). W tle chmurę odświeża zadanie co godzinę (backgroundRefresh).
 const START_DELAY_MS = 2500;
+const STOP_AFTER_BG_MS = 60_000;
 
 export function useCloudSync(uid: string | null | undefined): void {
   useEffect(() => {
     if (!uid || uid === 'web-preview') { stopCloudSync(); return; } // atrapa podglądu web
     let cancelled = false;
+    let running = false;
     let task: { cancel: () => void } | null = null;
-    const t = setTimeout(() => {
-      task = InteractionManager.runAfterInteractions(() => {
-        if (!cancelled) startCloudSync(uid).catch(() => {});
-      });
-    }, START_DELAY_MS);
-    return () => { cancelled = true; clearTimeout(t); task?.cancel(); stopCloudSync(); };
+    let startT: ReturnType<typeof setTimeout> | null = null;
+    let stopT: ReturnType<typeof setTimeout> | null = null;
+    const start = (delay: number) => {
+      if (running || startT) return;
+      startT = setTimeout(() => {
+        startT = null;
+        task = InteractionManager.runAfterInteractions(() => {
+          if (cancelled || AppState.currentState !== 'active') return;
+          running = true;
+          startCloudSync(uid).catch(() => {});
+        });
+      }, delay);
+    };
+    start(START_DELAY_MS);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') {
+        if (stopT) { clearTimeout(stopT); stopT = null; }
+        start(500);
+      } else if (s === 'background' && !stopT) {
+        if (startT) { clearTimeout(startT); startT = null; }
+        stopT = setTimeout(() => { stopT = null; if (running) { running = false; stopCloudSync(); } }, STOP_AFTER_BG_MS);
+      }
+    });
+    return () => {
+      cancelled = true; sub.remove();
+      if (startT) clearTimeout(startT);
+      if (stopT) clearTimeout(stopT);
+      task?.cancel(); stopCloudSync();
+    };
   }, [uid]);
 }

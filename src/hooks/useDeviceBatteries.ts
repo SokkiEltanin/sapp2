@@ -35,7 +35,8 @@ function useOwnBattery(): Bat {
     read();
     const subs: { remove: () => void }[] = [];
     try { subs.push(Battery.addBatteryLevelListener(read), Battery.addBatteryStateListener(read)); } catch {}
-    const iv = setInterval(read, 120_000);
+    // tylko gdy appka na ekranie (2026-12-11, bateria) — w tle odczyt robi zadanie co godzinę
+    const iv = setInterval(() => { if (AppState.currentState === 'active') read(); }, 120_000);
     return () => { alive = false; clearInterval(iv); subs.forEach((x) => { try { x.remove(); } catch {} }); };
   }, []);
   return b;
@@ -60,7 +61,7 @@ export function useDeviceBatteries() {
     if (Platform.OS !== 'android') return;
     read();
     refresh();
-    const iv = setInterval(read, 60_000);
+    const iv = setInterval(() => { if (AppState.currentState === 'active') read(); }, 60_000);
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); });
     return () => { clearInterval(iv); sub.remove(); timers.current.forEach(clearTimeout); };
   }, [read, refresh]);
