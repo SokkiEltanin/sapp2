@@ -13,7 +13,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import WeatherScene, { SKY } from '@/components/weather/WeatherScene';
 import type { WeatherToneKey } from '@/utils/weather';
 import type { CarLook } from '@/types/vehicles';
-import { C, T, F } from './theme';
+import { C, T, F, R } from './theme';
+import Svg, { Rect } from 'react-native-svg';
 import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, splitTag } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
@@ -151,9 +152,10 @@ export function DashboardScreen(d: DashData) {
                 </>
               )}
             </Tile>
-            <Tile span={2} hot={!!d.next} center={!d.next} style={d.next ? [st.nextTile, during && st.nextTileLive] : undefined} onPress={() => d.onOpen('next')}>
+            <Tile span={2} hot={!!d.next && !during} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen('next')}>
               {d.next ? (
                 <>
+                  {during && <ProgressBorder progress={nextProgress} />}
                   {/* Układ jak kafel snu (2026-11-11, user: "zróbmy go w taki
                       sposób jak jest sen zrobiony, że na górze będzie ilość
                       godzin, dni, w jakim czasie się pojawia ten event i pod nim
@@ -168,18 +170,14 @@ export function DashboardScreen(d: DashData) {
                     </View>
                   ) : null}
                   <View>
-                    <FitText style={[T.num, st.nextNum]} numberOfLines={1} minimumFontScale={0.45}>{nextCountdown}</FitText>
-                    <Text style={[T.unit, st.nextWhen]} numberOfLines={1}>
+                    <FitText style={[T.num, st.nextNum, during && { color: C.hi }]} numberOfLines={1} minimumFontScale={0.45}>{nextCountdown}</FitText>
+                    <Text style={[T.unit, st.nextWhen, during && { color: C.mut }]} numberOfLines={1}>
                       {during ? `● trwa · do ${nextEnd!.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
                     </Text>
                   </View>
-                  <View>
-                    <Text style={st.nextTitle} numberOfLines={2} ellipsizeMode="tail">{nextTitle}</Text>
-                    {during && (
-                      <View style={st.nextBar}>
-                        <View style={[st.nextBarFill, { width: `${Math.round(Math.min(1, nextProgress) * 100)}%` }]} />
-                      </View>
-                    )}
+                  <View style={st.nextFoot}>
+                    <Text style={[st.nextTitle, during && { color: C.hi }, { flex: 1 }]} numberOfLines={2} ellipsizeMode="tail">{nextTitle}</Text>
+                    {during && <Text style={st.nextPct}>{Math.round(Math.min(1, nextProgress) * 100)}%</Text>}
                   </View>
                 </>
               ) : (
@@ -369,6 +367,29 @@ export function DashboardScreen(d: DashData) {
   );
 }
 
+/** Ramka kafla jako pasek postępu: zielona linia biegnie zgodnie z zegarem od lewego górnego rogu. */
+function ProgressBorder({ progress }: { progress: number }) {
+  const [size, setSize] = React.useState<{ w: number; h: number } | null>(null);
+  const sw = 2.5, i = sw / 2;
+  const r = R.tile - i;
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {size && (() => {
+        const w = size.w - sw, h = size.h - sw;
+        const len = 2 * (w + h - 4 * r) + 2 * Math.PI * r;
+        const p = Math.max(0, Math.min(1, progress));
+        return (
+          <Svg width={size.w} height={size.h}>
+            <Rect x={i} y={i} width={w} height={h} rx={r} ry={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={sw} />
+            <Rect x={i} y={i} width={w} height={h} rx={r} ry={r} fill="none" stroke={C.ok} strokeWidth={sw}
+              strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />
+          </Svg>
+        );
+      })()}
+    </View>
+  );
+}
+
 const INS_TONE = { good: C.ok, bad: '#FB923C', neutral: C.txt };
 const WD_LETTER = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
 function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
@@ -538,8 +559,9 @@ const st = StyleSheet.create({
   // dole (`space-between`, jak sen ma pasek), tag w prawym górnym rogu.
   // `paddingRight` przy liczbie — żeby długie "7 dni 23h" nie wjechało pod tag.
   nextTile: { justifyContent: 'space-between', minHeight: 96 },
-  // W trakcie (2026-12-09, user: „żeby w trakcie kafelek zmieniał kolor / pokazywał, że jest aktywny”): zielony.
-  nextTileLive: { backgroundColor: '#86EFAC' },
+  // W trakcie (2026-12-11, user): szary kafel jak inne, ramka = pasek postępu (ProgressBorder), procent w prawym dolnym.
+  nextFoot: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  nextPct: { fontFamily: F.xb, fontSize: 12.5, color: C.ok, fontVariant: ['tabular-nums'] },
   insTile: { justifyContent: 'space-between', minHeight: 96 },
   insHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   insNew: { backgroundColor: C.hi, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
@@ -549,8 +571,6 @@ const st = StyleSheet.create({
   nextTagCorner: { position: 'absolute', top: 9, right: 9 },
   nextNum: { color: '#000', paddingRight: 34 },
   nextWhen: { color: 'rgba(0,0,0,.55)' },
-  nextBar: { height: 4, borderRadius: 2, backgroundColor: 'rgba(0,0,0,.12)', marginTop: 6, overflow: 'hidden' },
-  nextBarFill: { height: 4, borderRadius: 2, backgroundColor: '#000' },
   nextTitle: { fontFamily: F.xb, fontSize: 12.5, lineHeight: 15, letterSpacing: 0.2, color: '#000' },
   carStage: { position: 'absolute', left: 36, right: 36, top: 40, bottom: 42 }, // boki: kontrolki (L) i tankowanie (P)
   // nazwa między przebiegiem a spalaniem — wąsko (wcześniej nachodziła na "km" przebiegu na wąskim telefonie)
