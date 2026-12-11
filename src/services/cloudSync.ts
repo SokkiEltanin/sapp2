@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  collection, doc, onSnapshot, writeBatch, setDoc, query, where, serverTimestamp, Timestamp,
+  collection, doc, onSnapshot, writeBatch, setDoc, query, where, serverTimestamp, Timestamp, enableNetwork, disableNetwork,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { create } from 'zustand';
@@ -381,6 +381,14 @@ class CollectionSync<T extends SyncItem> {
     if (this.queueLocalDiff()) this.schedule(300);
   }
 
+  /** Wyślij od razu to, co czeka (przed zejściem appki w tło — zegary w tle stoją). */
+  flushNow() {
+    if (this.stopped || !this.ready) return;
+    if (this.diffTimer) { clearTimeout(this.diffTimer); this.diffTimer = null; this.queueLocalDiff(); }
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    this.flush().catch(() => {});
+  }
+
   private schedule(ms: number) {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => { this.flush().catch(() => {}); }, ms);
@@ -479,6 +487,10 @@ class DocSync {
     saveDocHashes();
   }
 
+  flushNow() {
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; this.push(false).catch(() => {}); }
+  }
+
   private async push(force: boolean) {
     if (this.b.readOnly?.()) return;
     const h = this.localHash();
@@ -507,7 +519,7 @@ function remoteDocData(raw: Record<string, any>): Record<string, any> {
   return rest;
 }
 
-let running: { stop: () => void }[] = [];
+let running: { stop: () => void; flushNow: () => void }[] = [];
 let generation = 0;
 
 // Czekamy na wczytanie lokalnych store'ów z AsyncStorage — scalenie na pustym
@@ -519,6 +531,7 @@ function hydrated(store: AnyStore): Promise<void> {
 
 export async function startCloudSync(uid: string): Promise<void> {
   stopCloudSync();
+  await setCloudNetwork(true);
   const gen = ++generation;
   const stores = new Set<AnyStore>([...bindings.map((b) => b.store), ...docBindings.flatMap((d) => d.stores)]);
   await Promise.all([...stores].map(hydrated));
@@ -533,6 +546,25 @@ export async function startCloudSync(uid: string): Promise<void> {
   running = [...cols, ...docs];
   cols.forEach((c) => { c.start().catch(fail); });
   docs.forEach((d) => d.start());
+}
+
+// Sieć Firestore (2026-12-11, bateria: „Sapp 9 h w tle, 1 h 55 min CPU, 126 tys. pakietów”). Long polling
+// (`experimentalForceLongPolling`) odpytuje serwer w kółko, a samo odpięcie nasłuchu nie zamyka strumieni —
+// a zegary JS w tle stoją, więc nic „po minucie” się nie wykona. Dlatego przy schowaniu appki: wyślij czekające
+// zmiany i od razu wyłącz sieć Firestore; przy powrocie włącz (czekające zapisy pójdą same).
+let netOn = true;
+export async function setCloudNetwork(on: boolean): Promise<void> {
+  if (on === netOn) return;
+  netOn = on;
+  try { await (on ? enableNetwork(db) : disableNetwork(db)); } catch { /* */ }
+}
+
+/** Schowanie appki: wypchnij czekające zmiany, zatrzymaj nasłuch, wyłącz sieć Firestore. */
+export function pauseCloudSync(): void {
+  running.forEach((r) => r.flushNow());
+  stopCloudSync();
+  // chwila na wysłanie paczki (zapisy i tak czekają w kliencie do następnego włączenia sieci)
+  Promise.resolve().then(() => setCloudNetwork(false));
 }
 
 export function stopCloudSync(): void {

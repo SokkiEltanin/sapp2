@@ -61,7 +61,7 @@ export async function runBackgroundRefresh(): Promise<boolean> {
     const cs = await import('./cloudSync');
     await cs.startCloudSync(uid);
     await new Promise((r) => setTimeout(r, 12_000));
-    if (AppState.currentState !== 'active') cs.stopCloudSync();
+    if (AppState.currentState !== 'active') cs.pauseCloudSync();
   });
   useBackgroundStore.getState().markRun(ok);
   bgLog('zadanie', ok ? 'odświeżanie w tle' : 'odświeżanie w tle (z błędem)', Date.now() - t0, await batteryPct(), t0);

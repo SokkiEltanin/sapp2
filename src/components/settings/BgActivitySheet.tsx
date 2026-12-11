@@ -25,9 +25,8 @@ export default function BgActivitySheet({ visible, onClose }: { visible: boolean
 
   const rows: [string, string][] = [
     ['Na ekranie', `${dur(sum.screenMs)} · ${sum.screenSessions}× otwarta`],
-    ['JS żył w tle', sum.bgAliveTicks ? `~${dur(sum.bgAliveTicks * 5 * 60000)} (${sum.bgAliveTicks} tyknięć co 5 min)` : 'nie'],
     ['Odświeżanie w tle', sum.taskRuns ? `${sum.taskRuns}× · łącznie ${dur(sum.taskMs)}` : 'nie było'],
-    ['Chmura po schowaniu', sum.cloudN ? `${sum.cloudN}× · ${dur(sum.cloudMs)}` : 'nie było'],
+    ['Chmura wyłączona po schowaniu', sum.cloudN ? `${sum.cloudN}×` : 'ani razu'],
     ['Powiadomienia w tle', String(sum.notifN)],
     ['Starty JS', `${sum.startsFg} na ekranie · ${sum.startsBg} w tle`],
     ['Bateria (z rejestru)', sum.batteryFrom != null ? `${sum.batteryFrom}% → ${sum.batteryTo}%` : '—'],
