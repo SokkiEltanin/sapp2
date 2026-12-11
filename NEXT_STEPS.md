@@ -7,13 +7,34 @@ aktualizuj po skończeniu/odkryciu czegoś nowego (patrz `CLAUDE.md`).
 bieżąco, bez sensu zapisywać — jak coś nie działa, piszę”). Tu tylko prawdziwe zadania, decyzje,
 znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist weryfikacji.
 
-## Pod sprzedaż (start 2026-12-11)
+## Pod sprzedaż (start 2026-12-11) — kolejność ustalona z userem
 
+**A. Żeby działało u obcej osoby**
 - [x] Płatnicy bez sztywnej „Olesi” — osoby z edycją i „wspólnym budżetem”.
-- [ ] Przykłady w polach z danymi usera (np. „Pratt & Whitney”, „[P&W]” w Pracy) → neutralne.
-- [ ] Aktualizacje APK z prywatnego repo (`appUpdate.ts` RELEASES_API) → docelowo sklep / własny serwer.
-- [ ] Jeden model auta (Octavia) — więcej modeli (patrz niżej, „NA PÓŹNIEJ”).
-- [ ] Banki: lista pakietów/parsery pod Pekao — sprawdzić inne popularne banki.
+- [ ] 1. Przykłady w polach z danymi usera („Pratt & Whitney”, „[P&W]” w Pracy) → neutralne.
+- [ ] 2. Banki: powiadomienia/parsery poza Pekao (PKO, mBank, ING, Santander, Millennium, Alior, Revolut…).
+- [ ] 3. Pierwsze uruchomienie (onboarding): imię, moduły, uprawnienia po kolei z wyjaśnieniem, bank, praca.
+- [ ] 4. Moduły do włączania/wyłączania (auto, zegarek, praca, humor, notatki…) — ukryte nie zostawiają pustych kafli.
+- [ ] 5. Ukryć rzeczy tylko dla usera: import ze starej sapp, ekrany testowe (alert-test, notify-test, health-debug).
+- [ ] 6. Puste stany: każdy ekran/kafel bez danych ma sensowny tekst i przycisk „dodaj”.
+
+**B. Sklep i prawo**
+- [ ] 7. Aktualizacje: z prywatnego GitHuba (`appUpdate.ts`) → Google Play (bez własnego instalatora APK).
+- [ ] 8. Uprawnienia pod zasady Play: nasłuch powiadomień, pełny ekran, Health Connect — uzasadnienia, mniej zbędnych.
+- [ ] 9. Polityka prywatności, regulamin, usuwanie konta i danych z chmury, eksport danych (RODO).
+- [ ] 10. Logowanie: sprawdzić metody, reset hasła, wylogowanie czyści dane.
+- [ ] 11. Raporty błędów z telefonów użytkowników (zamiast lokalnego dziennika).
+
+**C. Jakość**
+- [ ] 12. Bateria (w toku — rejestr pracy w tle) i wydajność na słabszych telefonach.
+- [ ] 13. Inne rozmiary ekranu (mały telefon, tablet) — teraz strojone pod Samsunga Ultra.
+- [ ] 14. Jasny motyw (teraz tylko ciemny).
+- [ ] 15. Więcej modeli aut (teraz tylko Octavia).
+
+**D. Biznes**
+- [ ] 16. Nazwa, ikona, pakiet (`com.sokki.sapp2`), zrzuty i opis do sklepu.
+- [ ] 17. Model płatności (darmowa + premium / subskrypcja) i co jest w premium.
+- [ ] 18. Język angielski (później).
 
 ## Zdecydowane, jeszcze niezbudowane
 
