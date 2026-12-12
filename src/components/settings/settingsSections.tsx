@@ -70,7 +70,7 @@ export type Icon = ComponentType<{ size?: number; color?: string }>;
 // odznaka "Zgoda" + ikona tarczy, żeby user widział od razu co to za rodzaj akcji.
 export type SettingsItem =
   | { kind: 'action'; key: string; label: string; description: string; icon: Icon; tier?: 'sub'; permission?: boolean }
-  | { kind: 'value'; key: string; label: string; description: string; icon: Icon; value: string; tier?: 'sub' }
+  | { kind: 'value'; key: string; label: string; description: string; icon: Icon; value: string; tier?: 'sub'; tappable?: boolean }
   | { kind: 'switch'; key: string; label: string; description: string; icon: Icon; value: boolean; tier?: 'sub'; time?: string }
   // Wybór jednej z kilku opcji pigułkami w wierszu (2026-12-06, user: "ustawienia niewygodne") —
   // zamiast "stuknij, żeby zmienić" przeskakującego po kolei. `value` = klucz wybranej; '' = żadna
@@ -125,6 +125,7 @@ export function buildSections(
   bg: { interval: BgInterval; lastRun: number },
   anim: AnimMode,
   mods: Record<ModuleKey, boolean>,
+  dev: boolean,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   return [
@@ -158,7 +159,7 @@ export function buildSections(
           : 'stuknij, aby połączyć (sen, kroki, tętno, waga, woda)',
         icon: Watch,
       },
-      { kind: 'action' as const, tier: 'sub' as const, key: 'health-diag', label: 'Test: wszystko z zegarka', description: 'co łapiemy z Health Connect (Samsung Health, zegarek…) — z kopiowaniem raportu', icon: Stethoscope },
+      ...(dev ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'health-diag', label: 'Test: wszystko z zegarka', description: 'co łapiemy z Health Connect (Samsung Health, zegarek…) — z kopiowaniem raportu', icon: Stethoscope }] : []),
       ] : []),
       // Czas z telefonem (2026-11-22): kafel na Dashboardzie potrzebuje systemowego dostępu.
       ...(Platform.OS === 'android' && on('screenTime') ? [{
@@ -208,7 +209,7 @@ export function buildSections(
       // eksportuje cały JSON snapshot), ta pozycja to WYŁĄCZNIE strona
       // IMPORTU w sapp2 (app/import-sapp.tsx), patrz src/services/
       // dataImportFromSapp.ts po pełny opis mapowania pól.
-      { kind: 'action' as const, key: 'import-sapp', label: 'Importuj dane z sapp', description: 'wydatki/paragony, humor i stałe opłaty z eksportu sapp', icon: Download },
+      ...(dev ? [{ kind: 'action' as const, key: 'import-sapp', label: 'Importuj dane z sapp', description: 'wydatki/paragony, humor i stałe opłaty z eksportu sapp', icon: Download }] : []),
     ],
   },
   // Kopia zapasowa w chmurze (2026-11-11) — WSZYSTKIE dane sapp2 żyły dotąd
@@ -247,7 +248,7 @@ export function buildSections(
   // a testy/diagnostyka/build-info (rzadko potrzebne) nie zajmowały pierwszego ekranu.
   {
     id: 'alerty', title: 'Powiadomienia', icon: Bell, group: 'main',
-    summary: `${thresholds} · testy`,
+    summary: dev ? `${thresholds} · testy` : thresholds,
     items: [
       // Od 2026-11-17 jeden wpis → osobny ekran testów (app/notify-test.tsx): 5 testów
       // w kolorach, po JEDNYM powiadomieniu (stare odpalały się podwójnie), zgody na górze.
@@ -258,7 +259,7 @@ export function buildSections(
       ...(on('mood') ? [{ kind: 'switch' as const, key: 'mood-reminder', label: 'Humor wieczorem', description: 'przypomnienie, gdy dziś nic nie wpisano', icon: Bell, value: moodRem.enabled, time: moodRem.enabled ? hhmm(moodRem.hour, moodRem.minute) : undefined }] : []),
       // Wieczorna zachęta do zadań (2026-11-29): "Seria N dni — zrób jedno zadanie", tylko gdy dziś nic nie odhaczone.
       { kind: 'switch', key: 'task-nudge', label: 'Zachęta do zadań', description: 'gdy dziś nic nie odhaczone', icon: Bell, value: taskNudge.enabled, time: taskNudge.enabled ? hhmm(taskNudge.hour, taskNudge.minute) : undefined },
-      { kind: 'action', key: 'notify-test', label: 'Testy powiadomień', description: 'zwykłe, TAK/NIE, pełny ekran, wybudzenie + zgody systemowe', icon: Bell },
+      ...(dev ? [{ kind: 'action' as const, key: 'notify-test', label: 'Testy powiadomień', description: 'zwykłe, TAK/NIE, pełny ekran, wybudzenie + zgody systemowe', icon: Bell }] : []),
     ],
   },
   // Widget pulpitu "Zadania" (2026-11-13, user: "ma ustawienia przezroczystości?").
@@ -309,7 +310,7 @@ export function buildSections(
     summary: `wersja ${BUILD_INFO.version} · ${update}`,
     items: [
       { kind: 'action', key: 'update-check', label: 'Sprawdź aktualizacje', description: update, icon: Download },
-      { kind: 'value', key: 'info-version', label: 'Wersja', description: `build ${BUILD_INFO.buildNumber} · ${BUILD_INFO.buildDate}`, icon: Info, value: BUILD_INFO.version },
+      { kind: 'value', key: 'info-version', label: 'Wersja', description: `build ${BUILD_INFO.buildNumber} · ${BUILD_INFO.buildDate}`, icon: Info, value: BUILD_INFO.version, tappable: true },
       { kind: 'value', key: 'info-ota', label: 'Paczka JS', description: `runtime ${runtimeShort()} — OTA musi mieć ten sam`, icon: Info, value: runningUpdateLabel() },
       { kind: 'action', key: 'app-health', label: 'Stan appki', description: appStatus, icon: Stethoscope },
       ...(Platform.OS === 'android' ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bg-activity', label: 'Praca w tle (bateria)', description: 'co appka robi, gdy jest schowana — do porównania ze zużyciem baterii', icon: Stethoscope }] : []),
@@ -332,15 +333,18 @@ export function buildSections(
   // build"), osobna sekcja dla czterech statycznych wierszy była przerostem.
   {
     id: 'diagnostyka', title: 'Diagnostyka', icon: Stethoscope, group: 'advanced',
-    summary: `${errors} · testy połączeń`,
+    summary: dev ? `${errors} · testy połączeń` : errors,
     items: [
       { kind: 'action', key: 'error-log', label: 'Dziennik błędów', description: errors, icon: AlertTriangle },
-      { kind: 'value', key: 'info-commit', label: 'Commit', description: 'z którego zbudowano ten APK', icon: Copy, value: BUILD_INFO.commit },
+      ...(dev ? [
+      { kind: 'value' as const, key: 'info-commit', label: 'Commit', description: 'z którego zbudowano ten APK', icon: Copy, value: BUILD_INFO.commit },
       // Testy logowania Google z Androida — na komputerze nie mają sensu (inne logowanie).
       ...(Platform.OS === 'web' ? [] : [{ kind: 'action' as const, tier: 'sub' as const, key: 'google', label: 'Zaloguj przez Google (test)', description: 'sprawdź czy Google Sign-In działa', icon: LogIn }]),
-      { kind: 'action', tier: 'sub', key: 'firestore', label: 'Firestore (test)', description: 'zapis/odczyt testowego dokumentu', icon: Database },
-      { kind: 'action', tier: 'sub', key: 'calendar', label: Platform.OS === 'web' ? 'Kalendarz z telefonu' : 'Kalendarz Google (test)', description: Platform.OS === 'web' ? 'ile wydarzeń przyszło z telefonu' : 'odczyt nadchodzących wydarzeń', icon: CalendarDays },
+      { kind: 'action' as const, tier: 'sub' as const, key: 'firestore', label: 'Firestore (test)', description: 'zapis/odczyt testowego dokumentu', icon: Database },
+      { kind: 'action' as const, tier: 'sub' as const, key: 'calendar', label: Platform.OS === 'web' ? 'Kalendarz z telefonu' : 'Kalendarz Google (test)', description: Platform.OS === 'web' ? 'ile wydarzeń przyszło z telefonu' : 'odczyt nadchodzących wydarzeń', icon: CalendarDays },
       ...(Platform.OS === 'web' ? [] : [{ kind: 'action' as const, tier: 'sub' as const, key: 'calendar-sync', label: 'Sync kalendarza (test)', description: 'round-trip dodaj/zmień/usuń, Firestore + Google', icon: CalendarDays }]),
+      { kind: 'switch' as const, key: 'dev-mode', label: 'Tryb deweloperski', description: 'testy i import ze starej appki w Ustawieniach', icon: Stethoscope, value: true },
+      ] : []),
     ],
   },
   ];

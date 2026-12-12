@@ -56,7 +56,7 @@ export default function SettingsRow({ item, isLast, onPress, onChoose }: {
   );
 
   const rowStyle = [s.item, sub && s.itemSub, !isLast && s.divider];
-  if (item.kind === 'value') return <View style={rowStyle}>{head}</View>;
+  if (item.kind === 'value' && !item.tappable) return <View style={rowStyle}>{head}</View>;
   if (choice) {
     return (
       <View style={[rowStyle, s.choiceRow]}>

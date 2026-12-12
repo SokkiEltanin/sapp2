@@ -227,6 +227,8 @@ export default function SettingsScreen() {
   const bgLastRun = useBackgroundStore((st) => st.lastRun);
   const animMode = useAnimStore((st) => st.mode);
   const mods = useModulesStore((st) => st.on);
+  const devMode = useModulesStore((st) => st.dev);
+  const devTaps = useRef({ n: 0, at: 0 });
   const sections = useMemo(
     () => buildSections(
       user?.email ?? null,
@@ -251,8 +253,9 @@ export default function SettingsScreen() {
       { interval: bgInterval, lastRun: bgLastRun },
       animMode,
       mods,
+      devMode,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [mods, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -539,6 +542,13 @@ export default function SettingsScreen() {
     go?.();
   };
   const handlers: Record<string, () => void> = {
+    // 7 szybkich stuknięć w „Wersja” = tryb deweloperski (testy, import ze starej appki).
+    'info-version': () => {
+      const t = devTaps.current; const now = Date.now();
+      t.n = now - t.at < 1500 ? t.n + 1 : 1; t.at = now;
+      if (t.n >= 7 && !useModulesStore.getState().dev) { useModulesStore.getState().setDev(true); append('Tryb deweloperski włączony — testy w Diagnostyce i Powiadomieniach.'); }
+    },
+    'dev-mode': () => useModulesStore.getState().setDev(false),
     'account-logout': leave(handleLogout),
     'health-connect': connectHealthConnect,
     google: testGoogleSignIn,

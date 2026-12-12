@@ -83,6 +83,7 @@ import { UpdateBanner } from '@/components/UpdateBanner';
 import { UndoToast } from '@/components/UndoToast';
 import { haptic } from '@/utils/haptics';
 import { useOnboardingStore } from '@/store/onboardingStore';
+import { useModulesStore } from '@/store/modulesStore';
 import { useProfileStore } from '@/store/profileStore';
 
 // ŚWIADOMIE bez importu @react-native-google-signin/google-signin tutaj — to natywny
@@ -184,6 +185,7 @@ function useAuthGate(user: User | null, initializing: boolean) {
     }
     if (!onbDone && (useExpensesStore.getState().expenses.length > 0 || useProfileStore.getState().name.trim())) {
       useOnboardingStore.getState().finish();
+      useModulesStore.getState().setDev(true);
       if (onLoginScreen) router.replace('/');
       return;
     }

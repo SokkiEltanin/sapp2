@@ -18,6 +18,11 @@ interface ModulesState {
   on: Record<ModuleKey, boolean>;
   set: (k: ModuleKey, v: boolean) => void;
   setAll: (on: Partial<Record<ModuleKey, boolean>>) => void;
+  // Tryb deweloperski (2026-12-12, pod sprzedaż): ekrany testowe/diagnostyczne i import ze starej appki w
+  // Ustawieniach. Włącza się 7 stuknięciami w „Wersja” (Ustawienia → Aplikacja); istniejące instalacje dostają
+  // go w bramce app/_layout.tsx razem z pominięciem przewodnika.
+  dev: boolean;
+  setDev: (v: boolean) => void;
 }
 
 const ALL_ON: Record<ModuleKey, boolean> = { vehicles: true, work: true, watch: true, screenTime: true, mood: true };
@@ -28,10 +33,12 @@ export const useModulesStore = create<ModulesState>()(
       on: ALL_ON,
       set: (k, v) => set({ on: { ...get().on, [k]: v } }),
       setAll: (on) => set({ on: { ...get().on, ...on } }),
+      dev: false,
+      setDev: (v) => set({ dev: v }),
     }),
     {
       name: 'modules-v1', storage: createJSONStorage(() => safeStorage),
-      merge: (p: any, cur) => ({ ...cur, on: { ...ALL_ON, ...(p?.on ?? {}) } }),
+      merge: (p: any, cur) => ({ ...cur, on: { ...ALL_ON, ...(p?.on ?? {}) }, dev: p?.dev === true }),
     },
   ),
 );
