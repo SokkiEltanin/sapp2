@@ -388,6 +388,9 @@ export default function Dashboard() {
       amount: x.amount,
       fx: x.fx,
       steps: x.steps,
+      // Pilne (2026-12-12): zadanie na dziś / po terminie albo start za <60 min — jedyne czerwone w liście.
+      urgent: (x.kind === 'deadline' && new Date(x.at).getTime() <= new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).getTime())
+        || (x.minutes != null && x.minutes < 60),
     })),
     onOpen: (what, id) => {
       if (what === 'battery') { batteries.refresh(); setBatteryOpen(true); }

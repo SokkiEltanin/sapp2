@@ -245,10 +245,19 @@ export function Item({ children, onPress, done, accent }: { children: React.Reac
   );
 }
 
-export function Tag({ label, kind }: { label: string; kind?: 'ur' | 'fr' | 'jd' | 'warn' | 'default' }) {
+/** Rozjaśnienie koloru w stronę bieli (ciemne kolory kalendarza czytelne na ciemnym tle). */
+function lighten(hex: string, t: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0');
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
+}
+
+// `color` (2026-12-12): prefiks wydarzenia w jego kolorze (przyciemnione tło + kolorowy tekst).
+export function Tag({ label, kind, color }: { label: string; kind?: 'ur' | 'fr' | 'jd' | 'warn' | 'default'; color?: string }) {
   const k = kind ?? 'default';
-  const bg = { ur: C.ur, fr: C.txt, jd: '#333', warn: C.warnBg, default: C.in2 }[k];
-  const fg = { ur: C.urTxt, fr: '#000', jd: C.txt, warn: C.warnTxt, default: C.txt }[k];
+  const hex = color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
+  const bg = hex ? hex + '2E' : { ur: C.ur, fr: C.txt, jd: '#333', warn: C.warnBg, default: C.in2 }[k];
+  const fg = hex ? lighten(hex, 0.35) : { ur: C.urTxt, fr: '#000', jd: C.txt, warn: C.warnTxt, default: C.txt }[k];
   return (
     <View style={[st.tag, { backgroundColor: bg }]}>
       <Text style={[st.tagT, { color: fg }]} numberOfLines={1}>{label}</Text>

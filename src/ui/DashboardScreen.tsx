@@ -6,7 +6,7 @@ import { useModulesStore } from '@/store/modulesStore';
 import { visibleSections, type DashSection } from '@/utils/dashboardLayout';
 import React from 'react';
 import { View, Text, StyleSheet, Platform, Image, Pressable, useWindowDimensions } from 'react-native';
-import { ListTodo, CalendarClock, Waypoints, MapPin, Smartphone, Watch, Zap, Laptop, LockOpen, Thermometer, Fuel } from 'lucide-react-native';
+import { Waypoints, MapPin, Smartphone, Watch, Zap, Laptop, LockOpen, Thermometer, Fuel } from 'lucide-react-native';
 import { fmtShort, fmtDur } from '@/utils/screenTime';
 import { batteryTone, ageLabel } from '@/utils/deviceBattery';
 import CarSpin, { carRecentlyDragged } from '@/components/vehicles/CarSpin';
@@ -74,7 +74,7 @@ export type DashData = {
   // Lewy górny kafel (2026-11-22, user: "zamiast WYMIAN na Dashboardzie dać zależności"): najsilniejszy
   // wzorzec zachowań (utils/insights.ts). Wymiany: przycisk w Finansach + wyszukiwarka.
   insight: { text: string | null; tone: 'good' | 'bad' | 'neutral'; strength: string | null; count: number; days?: number; isNew?: boolean };
-  upcoming: { id: string; when: string; title: string; kind: 'event' | 'deadline' | 'bill'; color: string; minutes?: number; amount?: number; fx?: { amount: number; currency: string }; steps?: string }[];
+  upcoming: { id: string; when: string; title: string; kind: 'event' | 'deadline' | 'bill'; color: string; minutes?: number; amount?: number; fx?: { amount: number; currency: string }; steps?: string; urgent?: boolean }[];
   onOpen: (what: string, id?: string) => void; // otwiera bottom sheet
 };
 
@@ -332,30 +332,24 @@ export function DashboardScreen(d: DashData) {
     upcoming: <>
           <Row flex={1.3}>
             <Tile span={4}>
-              <Cap l="Najbliższe eventy" r={`${d.upcoming.filter((x) => x.kind === 'deadline' || (x.minutes ?? 999) < 60).length} ważne · ${d.upcoming.length} razem`} />
+              <Cap l="Najbliższe eventy" r={`${d.upcoming.filter((x) => x.urgent).length} pilne · ${d.upcoming.length} razem`} />
               <FitList
                 data={d.upcoming}
                 scroll
                 emptyText="Nic zaplanowanego"
                 renderItem={(x) => {
                   const { tag, title } = splitTag(x.title);
-                  const important = x.kind === 'deadline' || (x.minutes ?? 999) < 60;
-                  // 2026-11-08, user: "zadania muszą wyróżniać sie lekko od eventow
-                  // z kalendarza" — kolorowy pasek + pogrubienie dla "ważnych" już
-                  // było, ale samo w sobie nie mówiło jednoznacznie "to ZADANIE" (bar
-                  // event-u może mieć dowolny kolor, pogrubienie dostawał też bliski
-                  // event). Osobna, stała (niezależna od pilności) ikonka per `kind`.
-                  const KindIcon = x.kind === 'deadline' ? ListTodo : CalendarClock;
+                  // Czytelnie (2026-12-12, user: „za dużo kresek i kolorów”): biel, kolor tylko w prefiksie (kolor
+                  // wydarzenia), czerwony tylko dla pilnych (pasek + TERMIN/MIN). Bez ikonek rodzaju.
+                  const urgent = !!x.urgent;
                   return (
-                    // kolor wydarzenia = łuk lewego rogu, jak w Zadaniach i transakcjach (2026-11-25)
-                    <Item onPress={() => d.onOpen(x.kind, x.id)} accent={x.color}>
-                      <Text style={st.when} numberOfLines={1}>{x.when}</Text>
-                      <KindIcon size={11} color={x.kind === 'deadline' ? C.warn : C.dim} style={st.kindIcon} />
-                      {tag ? <Tag label={tag} kind={isHl(tag) ? 'ur' : 'default'} /> : null}
-                      <Text style={[T.row, { flex: 1 }, important && { color: C.hi, fontFamily: F.xb }]} numberOfLines={1}>{title}</Text>
-                      {x.minutes != null && x.minutes < 60 ? <Tag label={`${x.minutes} MIN`} kind="fr" /> : null}
+                    <Item onPress={() => d.onOpen(x.kind, x.id)} accent={urgent ? C.warn : undefined}>
+                      <Text style={[st.when, urgent && { color: C.warnTxt }]} numberOfLines={1}>{x.when}</Text>
+                      {tag ? <Tag label={tag} kind={isHl(tag) ? 'ur' : 'default'} color={isHl(tag) ? undefined : x.color} /> : null}
+                      <Text style={[T.row, { flex: 1 }, urgent && { color: C.hi, fontFamily: F.xb }]} numberOfLines={1}>{title}</Text>
+                      {x.minutes != null && x.minutes < 60 ? <Tag label={`${x.minutes} MIN`} kind="warn" /> : null}
                       {x.steps ? <Tag label={x.steps} /> : null}
-                      {x.kind === 'deadline' ? <Tag label="TERMIN" kind="warn" /> : null}
+                      {x.kind === 'deadline' ? <Tag label="TERMIN" kind={urgent ? 'warn' : 'default'} /> : null}
                       {x.kind === 'bill' && x.amount != null ? <Price amount={-x.amount} fx={x.fx} /> : null}
                     </Item>
                   );
