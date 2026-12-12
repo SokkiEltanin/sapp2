@@ -21,17 +21,17 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 - [ ] 6. Puste stany: każdy ekran/kafel bez danych ma sensowny tekst i przycisk „dodaj”.
 
 **B. Sklep i prawo**
-- [ ] 7. Aktualizacje: z prywatnego GitHuba (`appUpdate.ts`) → Google Play (bez własnego instalatora APK).
+- [ ] 7. Aktualizacje przez Google Play — ODŁOŻONE (2026-12-12): na razie appka dla znajomych, zostaje GitHub (`appUpdate.ts`). Wrócić przy wejściu do sklepu (razem z 8–9).
 - [ ] 8. Uprawnienia pod zasady Play: nasłuch powiadomień, pełny ekran, Health Connect — uzasadnienia, mniej zbędnych.
 - [ ] 9. Polityka prywatności, regulamin, usuwanie konta i danych z chmury, eksport danych (RODO).
 - [ ] 10. Logowanie: sprawdzić metody, reset hasła, wylogowanie czyści dane.
 - [ ] 11. Raporty błędów z telefonów użytkowników (zamiast lokalnego dziennika).
 
-**C. Jakość**
+**C. Jakość** — następne po punkcie 6 (2026-12-12), z testami.
 - [ ] 12. Bateria (w toku — 2026-12-12 usunięta chmura z zadania w tle; porównać kolejny dzień rejestru z Samsungiem) i wydajność na słabszych telefonach.
 - [ ] 13. Inne rozmiary ekranu (mały telefon, tablet) — teraz strojone pod Samsunga Ultra.
 - [ ] 14. Jasny motyw (teraz tylko ciemny).
-- [ ] 15. Więcej modeli aut (teraz tylko Octavia).
+- [ ] 15. Auto bez Octavii na sztywno: zamiast modeli (tysiące, ~1,2 MB każdy) 4–5 typów nadwozia (hatchback, sedan, kombi, SUV, van) w neutralnej bryle + kolor z maski jak teraz; dane auta (spalanie, terminy) i tak nie zależą od modelu.
 
 **D. Biznes**
 - [ ] 16. Nazwa, ikona, pakiet (`com.sokki.sapp2`), zrzuty i opis do sklepu.
