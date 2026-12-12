@@ -14,7 +14,17 @@
         "y1": 0.6,
         "to": "paint"
       }
-    ]
+    ],
+    "rims": "CAR_Cerchione",
+    "lights": {
+      "front": {
+        "mat": "DAMAGE_GLASS|FariAnteriori|Fanali_ANTERIORI",
+        "y1": 0.44
+      },
+      "rear": {
+        "mat": "LuciPosteriori|Fanali_POSTERIORI"
+      }
+    }
   },
   "sedan": {
     "paint": "2023Paint_Material1",
@@ -39,7 +49,16 @@
         "y1": 0.75,
         "to": "paint"
       }
-    ]
+    ],
+    "rims": "Wheel1A",
+    "lights": {
+      "front": {
+        "mat": "LightA|Loght_Glass"
+      },
+      "rear": {
+        "mat": "Red_Glass|LightA"
+      }
+    }
   },
   "kombi": {
     "paint": "Carpaint",
@@ -66,7 +85,20 @@
         "y1": 0.66,
         "to": "paint"
       }
-    ]
+    ],
+    "rims": "e_wheel|Alu_Patern",
+    "lights": {
+      "front": {
+        "mat": "^e_glass\\.005$|E_Light|E_Lens",
+        "y1": 0.45
+      },
+      "rear": {
+        "mat": "glass_Red|light_Rear"
+      },
+      "blink": {
+        "mat": "Blinker"
+      }
+    }
   },
   "liftback": {
     "paint": "^CarPaint$",
@@ -91,7 +123,19 @@
         "y1": 0.72,
         "to": "paint"
       }
-    ]
+    ],
+    "rims": "^disk$",
+    "lights": {
+      "front": {
+        "mat": "Ligth|light_glass"
+      },
+      "rear": {
+        "mat": "red_glass"
+      },
+      "blink": {
+        "mat": "orange_glass"
+      }
+    }
   },
   "suv": {
     "paint": "Marina_Bay_Blue_Metallic|paint1Mtl",
@@ -117,7 +161,16 @@
         "y1": 0.75,
         "to": "paint"
       }
-    ]
+    ],
+    "rims": "CSB_Rim|Rims1",
+    "lights": {
+      "front": {
+        "mat": "^Lights$|HeadLights_Glass"
+      },
+      "rear": {
+        "mat": "^Lights$"
+      }
+    }
   },
   "pickup": {
     "paint": "^carpaint$",
@@ -142,12 +195,33 @@
         "to": "paint"
       }
     ],
-    "hide": "Material__29"
+    "hide": "Material__29",
+    "rims": "black_rim",
+    "lights": {
+      "front": {
+        "mat": "clearglass"
+      },
+      "rear": {
+        "mat": "redglass|^material$"
+      }
+    }
   },
   "van": {
     "paint": "Car_Paint",
     "glass": "Glass_Window",
     "hideNode": "^text_|^Ford_\\d|Logo_base|interior_logo|^_78$|^_183$|^_244$",
-    "hide": "MetalOrnamental_Blue"
+    "hide": "MetalOrnamental_Blue",
+    "rims": "Metal_Steel",
+    "lights": {
+      "front": {
+        "mat": "LightBulb|Light_White|Rainbow"
+      },
+      "rear": {
+        "mat": "Plastic_Red|Rainbow"
+      },
+      "blink": {
+        "mat": "^yellow$"
+      }
+    }
   }
 }

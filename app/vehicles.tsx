@@ -34,6 +34,7 @@ import {
 } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, CAR_BODIES, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
+import BodyPicker from '@/components/vehicles/BodyPicker';
 import PaintPicker, { GlossPicker, glossLabel, OptionChips } from '@/components/vehicles/PaintPicker';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
@@ -582,26 +583,26 @@ export default function VehiclesScreen() {
             {/* Lakier auta na Dashboardzie (2026-11-29, user: "wybór koloru w Pojazdach z podglądem") */}
             {viewing.kind === 'car' && (
               <>
-                <Text style={[s.label, s.spaced]}>Lakier · {CAR_PAINTS.find((p) => p.c === (viewing.paint ?? DEFAULT_CAR_PAINT))?.l ?? 'własny'}</Text>
-                <View style={s.paintPreview}>
+                {/* Kolejność 2026-12-12: podgląd → nadwozie (karty z miniaturą) → lakier → połysk → felgi → światła.
+                    Kolor felg i światła działają w każdym nadwoziu; wzór felgi (kołpak/alu) tylko w Klasyku. */}
+                <View style={[s.paintPreview, s.spaced]}>
                   <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={viewing} />
                 </View>
+                <Text style={[s.label, s.spaced]}>Nadwozie · {CAR_BODIES.find((b) => b.key === (viewing.body ?? 'octavia'))?.label}</Text>
+                <BodyPicker value={viewing.body ?? 'octavia'} paint={viewing.paint ?? DEFAULT_CAR_PAINT} onChange={(v) => updateVehicle(viewing.id, { body: v })} />
+                {(() => { const cr = CAR_BODIES.find((b) => b.key === (viewing.body ?? 'octavia'))?.credit; return cr ? <Text style={s.bodyCredit}>Model 3D: {cr} · Sketchfab</Text> : null; })()}
+                <Text style={[s.label, s.spaced]}>Lakier · {CAR_PAINTS.find((p) => p.c === (viewing.paint ?? DEFAULT_CAR_PAINT))?.l ?? 'własny'}</Text>
                 <PaintPicker value={viewing.paint ?? DEFAULT_CAR_PAINT} onChange={(hex) => updateVehicle(viewing.id, { paint: hex })} />
                 <Text style={[s.label, s.spaced]}>Połysk · {glossLabel(viewing.gloss ?? 0)}</Text>
                 <GlossPicker value={viewing.gloss ?? 0} onChange={(g) => updateVehicle(viewing.id, { gloss: g })} />
-                {/* Nadwozie (2026-12-12): bryła bez logo; „Klasyk” = stara Octavia z felgami i światłami. */}
-                <Text style={[s.label, s.spaced]}>Nadwozie</Text>
-                <OptionChips value={viewing.body ?? 'octavia'} options={CAR_BODIES.map((b) => [b.key, b.label] as const)} onChange={(v) => updateVehicle(viewing.id, { body: v })} />
-                {(() => { const cr = CAR_BODIES.find((b) => b.key === (viewing.body ?? 'octavia'))?.credit; return cr ? <Text style={s.bodyCredit}>Model 3D: {cr} · Sketchfab</Text> : null; })()}
-                {(viewing.body ?? 'octavia') === 'octavia' && (<>
-                {/* Felgi i światła (2026-12-08) — warstwy w assets/car, podgląd od razu w aucie wyżej. */}
                 <Text style={[s.label, s.spaced]}>Felgi</Text>
-                <OptionChips value={viewing.rims ?? 'hub'} options={[['hub', 'Kołpaki'], ['alu', 'Alu 5-ramion']] as const} onChange={(v) => updateVehicle(viewing.id, { rims: v })} />
+                {(viewing.body ?? 'octavia') === 'octavia' && (
+                  <OptionChips value={viewing.rims ?? 'hub'} options={[['hub', 'Kołpaki'], ['alu', 'Alu 5-ramion']] as const} onChange={(v) => updateVehicle(viewing.id, { rims: v })} />
+                )}
                 <OptionChips value={viewing.rimColor ?? 'silver'} options={[['silver', 'Srebrne'], ['graphite', 'Grafit'], ['black', 'Czarne']] as const} onChange={(v) => updateVehicle(viewing.id, { rimColor: v })} />
                 <Text style={[s.label, s.spaced]}>Światła</Text>
                 <OptionChips value={viewing.lights ?? 'off'} options={[['off', 'Wył.'], ['parking', 'Postojowe'], ['low', 'Mijania'], ['high', 'Drogowe']] as const} onChange={(v) => updateVehicle(viewing.id, { lights: v })} />
                 <OptionChips value={viewing.blinker ?? 'off'} options={[['off', 'Bez migacza'], ['left', '◀ Lewy'], ['right', 'Prawy ▶'], ['hazard', 'Awaryjne']] as const} onChange={(v) => updateVehicle(viewing.id, { blinker: v })} />
-                </>)}
               </>
             )}
 

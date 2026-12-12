@@ -36,5 +36,8 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
    (szyby → ciemne), `hide` / `hideNode` (znaczki, tablice), `rotate` (klatka 0 = przód), `zones` (znaczki wtopione
    w większe części: trójkąty w pasie środka przodu/tyłu → `paint` / `dark` / `hide`; `hl` = zielone do szukania).
 2. `node serve.js &`, potem `node body-sheet.js <typ>` i `python3 compress.py ../../assets/car/<typ>-*.webp`.
+   Felgi i światła: `rims` (regex materiałów felg → tryb 5) i `lights: { front: {mat, y0?, y1?}, rear: {...}, blink?: {mat} }`
+   (tryb 6; bez `blink` migacze = zewnętrzne 30% lamp, `blinkOuter`). Po `body-sheet.js` uruchom
+   `python3 wheels.py ../../assets/car/*-wheel.webp` (srebrne/grafit/czarne), potem `compress.py`.
    Podgląd/szukanie: `body.html?m=<typ>&hl=<regex>` (zielone części), `&pick=1` + `window.pick(deg, [[x,y]])`.
 3. Dopisz typ w `CAR_BODIES` i `BODY` w CarSpin.

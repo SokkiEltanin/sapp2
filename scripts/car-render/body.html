@@ -12,6 +12,8 @@ const W = +(P.get('w') || 480), H = +(P.get('h') || 240);
 const CFG = (await (await fetch('/bodies.json')).json())[P.get('m')];
 const re = (s) => (s ? new RegExp(s, 'i') : null);
 const HL = re(P.get('hl'));
+const RIMS = re(CFG.rims);
+const rimMats = new Set();
 const PAINT = re(CFG.paint), HIDE = re(CFG.hide), HIDE_NODE = re(CFG.hideNode), GLASS = re(CFG.glass);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); renderer.setPixelRatio(1);
@@ -61,7 +63,7 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
     if (HL && (HL.test(name) || HL.test(o.name) || HL.test(o.parent?.name || ''))) { o.material = new THREE.MeshBasicMaterial({ color: 0x00ff44 }); others.push(o.material); return; }
     if (PAINT.test(name)) { o.material = paintMat; stats.paint++; return; }
     if (GLASS && GLASS.test(name)) { o.material = glassMat; stats.glass++; return; }
-    for (const x of mats) { if (x) { x.transparent = x.transparent && x.opacity < 1 && !CFG.opaque; others.push(x); } }
+    for (const x of mats) { if (x) { x.transparent = x.transparent && x.opacity < 1 && !CFG.opaque; others.push(x); if (RIMS && RIMS.test(name)) rimMats.add(x); } }
     stats.other++;
   });
   if (CFG.rotate) m.rotation.y = CFG.rotate * Math.PI / 180;
@@ -95,6 +97,39 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
       if (z.to !== 'hide') { const g2 = g.clone(); g2.setIndex(move); const o2 = new THREE.Mesh(g2, toMat[z.to]); o.add(o2); }
     }
   }
+  // Światła (CFG.lights): trójkąty materiałów lamp → osobne siatki (przód biały, tył czerwony, migacze bursztyn).
+  // front/rear: { mat, y0, y1 } (wysokość jak w strefach); blink: { mat } albo brak = zewnętrzne 30% lamp.
+  const LS = { front: [], rear: [], left: [], right: [] };
+  const LCOL = { front: 0xfff6e6, rear: 0xff2414, left: 0xff9410, right: 0xff9410 };
+  if (CFG.lights) {
+    const F = CFG.lights.front, R = CFG.lights.rear, B = CFG.lights.blink;
+    const FR = re(F?.mat), RR = re(R?.mat), BR = re(B?.mat);
+    const cand = []; m.traverse((o) => { if (o.isMesh && o.visible && o.userData.srcMat !== undefined) cand.push(o); });
+    const tris = { front: [], rear: [], left: [], right: [] }; // [mesh, i0,i1,i2, x]
+    const v = new THREE.Vector3(), t = new THREE.Vector3();
+    for (const o of cand) {
+      const nm = o.userData.srcMat; const isF = FR && FR.test(nm), isR = RR && RR.test(nm), isB = BR && BR.test(nm);
+      if (!isF && !isR && !isB) continue;
+      const g = o.geometry; const pos = g.attributes.position; const idx = g.index ? g.index.array : [...Array(pos.count).keys()];
+      for (let i = 0; i < idx.length; i += 3) {
+        t.set(0, 0, 0); for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, idx[i + k]).applyMatrix4(o.matrixWorld); t.add(v); }
+        t.multiplyScalar(1 / 3).sub(c); const h = (t.y + size.y / 2) / size.y; const rec = [o, idx[i], idx[i + 1], idx[i + 2], t.x];
+        if (isB) (t.x > 0 ? tris.left : tris.right).push(rec);
+        if (isF && t.z > 0 && h > (F.y0 ?? 0) && h < (F.y1 ?? 1)) tris.front.push(rec);
+        if (isR && t.z < 0 && h > (R.y0 ?? 0) && h < (R.y1 ?? 1)) tris.rear.push(rec);
+      }
+    }
+    if (!BR) for (const k of ['front', 'rear']) {
+      const mx = Math.max(0, ...tris[k].map((r) => Math.abs(r[4])));
+      for (const r of tris[k]) if (Math.abs(r[4]) > mx * (CFG.lights.blinkOuter ?? 0.7)) (r[4] > 0 ? tris.left : tris.right).push(r);
+    }
+    for (const k of Object.keys(tris)) {
+      const byMesh = new Map(); for (const r of tris[k]) { if (!byMesh.has(r[0])) byMesh.set(r[0], []); byMesh.get(r[0]).push(r[1], r[2], r[3]); }
+      const mat = new THREE.MeshBasicMaterial({ color: LCOL[k], depthFunc: THREE.LessEqualDepth, toneMapped: false });
+      for (const [o, ix] of byMesh) { const g2 = o.geometry.clone(); g2.setIndex(ix); const o2 = new THREE.Mesh(g2, mat); o2.visible = false; o.add(o2); LS[k].push(o2); }
+    }
+    window.lightStats = Object.fromEntries(Object.entries(tris).map(([k, a]) => [k, a.length]));
+  }
   const holder = new THREE.Group(); holder.add(m); m.position.sub(c); m.position.y += size.y / 2; pivot.add(holder);
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
   const g2 = cv.getContext('2d'); const gr = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -105,18 +140,28 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
   // Kadr jak Octavia: dłuższy bok auta = ta sama szerokość klatki (CFG.zoom koryguje, np. van wyższy).
   const L = Math.max(size.x, size.z) * (CFG.zoom || 1);
   window.stats = { ...stats, size: [size.x, size.y, size.z].map((v) => +v.toFixed(2)) };
-  window.frame = (deg, mode) => {
+  window.frame = (deg, mode, opt = {}) => {
     MODE.value = mode;
     const sh = mode === 2, sp = mode === 4;
     key.intensity = sh ? 2.2 : sp ? 3.0 : 2.0; rim.intensity = sh ? 0.5 : sp ? 1.0 : 0.6; amb.intensity = sh ? 0.18 : sp ? 0 : 0.5;
     paintMat.envMapIntensity = sp ? 0.7 : sh ? 0.25 : 0.35; paintMat.metalness = sp ? 1 : 0; paintMat.roughness = sp ? 0.22 : 0.75;
-    for (const mt of others) mt.colorWrite = mode === 0 || mode === 3;
+    for (const mt of others) mt.colorWrite = mode === 0 || (mode === 3 && !rimMats.has(mt));
+    for (const k of Object.keys(LS)) for (const o2 of LS[k]) o2.visible = mode === 6 && opt.light === k;
     shadow.visible = mode === 0 || mode === 3;
     pivot.rotation.y = deg * Math.PI / 180;
     const d = L * 1.45, el = 16 * Math.PI / 180;
     cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * 0.42, 0);
-    renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
-    if (mode === 1 || mode === 2 || mode === 4) {
+    renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 || mode === 6 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+    if (mode === 5 || mode === 6) {
+      // Koła (5) / światła (6): głębia wszystkiego, potem kolor tylko felg / wybranych lamp.
+      paintMat.colorWrite = false; for (const mt of others) mt.colorWrite = false;
+      const lit = mode === 6 ? LS[opt.light] || [] : []; for (const o2 of lit) o2.visible = false;
+      renderer.render(scene, cam);
+      if (mode === 5) for (const mt of rimMats) { mt.colorWrite = true; mt.depthFunc = THREE.LessEqualDepth; }
+      for (const o2 of lit) o2.visible = true;
+      renderer.autoClear = false; renderer.clearColor(); renderer.render(scene, cam); renderer.autoClear = true;
+      paintMat.colorWrite = true;
+    } else if (mode === 1 || mode === 2 || mode === 4) {
       // Dwa przebiegi: najpierw sama głębia wszystkiego, potem lakier tylko tam, gdzie jest najbliżej — inaczej
       // lakier wnętrza (boczki drzwi) prześwituje przez szyby, bo kolejność rysowania jest dowolna.
       paintMat.colorWrite = false; renderer.render(scene, cam);
