@@ -142,6 +142,20 @@ export function buildSections(
       { kind: 'action', key: 'account-logout', label: 'Wyloguj', description: 'wyloguj z konta google', icon: LogOut },
     ],
   },
+  // Ekrany i moduły (2026-12-12, user: „ustawienia dashboardu w dwóch miejscach się gryzą”): wszystko, co
+  // zmienia wygląd ekranów, w jednym miejscu — moduły, układ Dashboardu, tagi, animacje.
+  {
+    id: 'ekrany', title: 'Ekrany i moduły', icon: LayoutGrid, group: 'main',
+    summary: `${MODULES.filter((m) => on(m.key)).length} z ${MODULES.length} modułów · układ Dashboardu`,
+    items: [
+      ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: LayoutGrid, value: on(m.key) })),
+      { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
+      { kind: 'action', key: 'highlight-tags', label: 'Wyróżnione tagi', description: 'które tagi wydarzeń mają kolorowy chip', icon: LayoutGrid },
+      { kind: 'choice' as const, key: 'anim-mode', label: 'Animacje kafli', icon: Rocket, value: anim,
+        options: (['on', 'system', 'off'] as const).map((k) => ({ key: k, label: ANIM_SHORT[k] })),
+        description: 'pogoda i pieniądze w Saldzie' },
+    ],
+  },
   // Faza 3.12 (2026-11-02, user: "masz w sapp jak były połączenia z health czemu
   // nie możesz tego zrobić na podstawie jak tam") — Health Connect, port z sapp
   // (patrz src/services/healthConnectService.ts). Jeden wiersz, `permission: true`
@@ -180,15 +194,18 @@ export function buildSections(
   // (app/bank-history.tsx) — cofnij/"Stwórz szablon" opisane tam i w bank-review.tsx.
   {
     id: 'finanse', title: 'Finanse', icon: Landmark, group: 'main',
-    summary: !bank.enabled ? 'powiadomienia z banku wyłączone · import z sapp'
+    summary: !bank.enabled ? 'kategorie, osoby · bank wyłączony'
       : bank.pending > 0 ? `${bank.pending} płatności z banku do zatwierdzenia` : 'powiadomienia z banku włączone',
     items: [
       // Kategorie (2026-11-14): nazwy, kolory, nowe, usuwanie z przeniesieniem użyć.
       { kind: 'action', key: 'categories', label: 'Kategorie wydatków', description: 'jedzenie, stałe i zmienne: nazwy, kolory, nowe, usuwanie', icon: Tags },
       { kind: 'action', tier: 'sub', key: 'category-rules', label: 'Reguły kategorii', description: rulesCount ? `${rulesCount} ${plural(rulesCount, 'reguła', 'reguły', 'reguł')} · sklep albo pozycja zawiera… → kategoria` : 'np. „apteka” → Zdrowie i leki, „kabel” → Elektronika', icon: Tags },
       {
+        kind: 'action', key: 'people', label: 'Osoby (kto płacił)', description: 'dodaj, zmień nazwę, usuń; wspólny budżet albo cudze pieniądze', icon: Users,
+      },
+      {
         kind: 'switch', key: 'bank-enabled', label: 'Powiadomienia z banku',
-        description: 'łap płatności kartą/przelewy z Pekao i PKO automatycznie',
+        description: 'płatności kartą i przelewy z aplikacji banku same trafiają do wydatków',
         icon: Landmark, value: bank.enabled,
       },
       // `tier: 'sub'` (2026-11-01, user: "nie rozróżniam nazwy kategorii od
@@ -197,9 +214,8 @@ export function buildSections(
       ...(bank.enabled ? [
         { kind: 'action' as const, tier: 'sub' as const, permission: true, key: 'bank-notif-access', label: 'Dostęp do powiadomień', description: 'ekran systemowy — przyznaj Sapp RAZ, inaczej nasłuch nic nie złapie', icon: Bell },
         { kind: 'switch' as const, tier: 'sub' as const, key: 'bank-auto-all', label: 'Dodawaj automatycznie', description: 'każda płatność kartą księguje się bez przeglądu', icon: Zap, value: bank.autoAll },
-        { kind: 'action' as const, tier: 'sub' as const, key: 'bank-test', label: 'Sprawdź teraz (diagnostyka)', description: 'czy nasłuch w ogóle coś odbiera — log na dole ekranu', icon: Stethoscope },
+        ...(dev ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bank-test', label: 'Sprawdź teraz (diagnostyka)', description: 'czy nasłuch w ogóle coś odbiera — log na dole ekranu', icon: Stethoscope }] : []),
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-review', label: 'Płatności do zatwierdzenia', description: bank.pending > 0 ? `${bank.pending} czeka — stuknij, żeby przejrzeć` : 'pusto — nic nie czeka na zatwierdzenie', icon: Rocket },
-        { kind: 'action' as const, tier: 'sub' as const, key: 'people', label: 'Osoby (kto płacił)', description: 'dodaj, zmień nazwę, usuń; wspólny budżet albo cudze pieniądze', icon: Users },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-templates', label: 'Szablony płatności', description: 'sklepy księgowane same z tagami — nowy ze złapanych powiadomień albo ręcznie', icon: Zap },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-history', label: 'Historia', description: 'co już złapaliśmy — cofnij błędną pozycję albo zapisz sklep jako szablon', icon: History },
       ] : []),
@@ -210,35 +226,6 @@ export function buildSections(
       // IMPORTU w sapp2 (app/import-sapp.tsx), patrz src/services/
       // dataImportFromSapp.ts po pełny opis mapowania pól.
       ...(dev ? [{ kind: 'action' as const, key: 'import-sapp', label: 'Importuj dane z sapp', description: 'wydatki/paragony, humor i stałe opłaty z eksportu sapp', icon: Download }] : []),
-    ],
-  },
-  // Kopia zapasowa w chmurze (2026-11-11) — WSZYSTKIE dane sapp2 żyły dotąd
-  // tylko w pamięci telefonu (patrz src/services/cloudBackup.ts).
-  {
-    id: 'dane', title: 'Dane', icon: CloudUpload, group: 'main',
-    summary: backup.error ? `kopia: błąd — ${backup.error}` : backup.lastAt ? `kopia w chmurze: ${fmtBackupDate(backup.lastAt)}` : 'brak kopii w chmurze',
-    items: [
-      {
-        kind: 'switch', key: 'backup-auto', label: 'Kopia w chmurze',
-        description: `${backup.lastAt ? `ostatnia: ${fmtBackupDate(backup.lastAt)}` : 'jeszcze nie było kopii'}${backup.auto ? ' · automatycznie co 6h' : ' · automat wyłączony'}`,
-        icon: CloudUpload, value: backup.auto,
-      },
-      { kind: 'action', tier: 'sub', key: 'backup-now', label: 'Zrób kopię teraz', description: backup.busy ? 'trwa…' : backup.error ? `nie udało się: ${backup.error}` : 'wszystkie dane appki na Twoje konto (Firestore)', icon: CloudUpload },
-      // Co jest w kopii (2026-11-29): każda część danych — ile teraz, ile w ostatniej kopii (BackupContentsSheet).
-      { kind: 'action', tier: 'sub', key: 'backup-contents', label: 'Co jest w kopii', description: 'każde dane osobno: ile teraz w telefonie, ile w ostatniej kopii', icon: CloudUpload },
-      { kind: 'action', tier: 'sub', key: 'backup-restore', label: 'Przywróć z kopii', description: 'np. po zmianie telefonu — najpierw pokaże, co jest w kopii', icon: CloudDownload },
-      // Kopia do pliku (2026-11-14) — bez konta i internetu; co tydzień sama do folderu.
-      {
-        kind: 'action', key: 'file-export', label: 'Kopia do pliku',
-        description: Platform.OS === 'web' ? 'pobierz wszystkie dane jako plik JSON'
-          : backup.fileDir ? `${folderLabel(backup.fileDir)} · co tydzień sama, 4 ostatnie${backup.fileLastAt ? ` · ostatnia ${fmtBackupDate(backup.fileLastAt)}` : ''}`
-          : 'wybierz folder (np. Download) — potem co tydzień automatycznie',
-        icon: Download,
-      },
-      ...(backup.fileDir && Platform.OS !== 'web' ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'file-folder', label: 'Zmień folder kopii', description: 'zapisz kopię teraz w innym folderze', icon: Download }] : []),
-      { kind: 'action', tier: 'sub', key: 'file-import', label: 'Wczytaj kopię z pliku', description: 'plik sapp2-kopia-….json — najpierw pokaże, co w nim jest', icon: CloudDownload },
-      // Synchronizacja na żywo między urządzeniami (2026-11-13, services/cloudSync.ts).
-      { kind: 'value', key: 'sync-status', label: 'Synchronizacja urządzeń', description: 'zadania, kalendarz, humor, wydatki, opłaty, wymiany, pojazdy, praca, sen i kroki — telefon i komputer', icon: CloudUpload, value: sync },
     ],
   },
   // Faza 3.13 (2026-11-02, user: "podziel ustawienia na kategorie porozmieszczaj to
@@ -273,15 +260,10 @@ export function buildSections(
       { kind: 'action', key: 'widget-note', label: 'Widget Notatka', description: `przypięta notatka · tło ${lookLabel(widget.note)} · tekst ${scaleLabel(widget.note.textScale)}`, icon: LayoutGrid },
     ],
   },
-  // Moduły (2026-12-12, pod sprzedaż): co ma być w appce — wyłączony znika z Dashboardu, Finansów, Daily i Ustawień.
+  // Telefon: wibracje i praca w tle (bateria) — jak appka zachowuje się na tym urządzeniu.
   {
-    id: 'moduly', title: 'Moduły', icon: LayoutGrid, group: 'main',
-    summary: `${MODULES.filter((m) => on(m.key)).length} z ${MODULES.length} włączonych`,
-    items: MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: LayoutGrid, value: on(m.key) })),
-  },
-  {
-    id: 'ogolne', title: 'Wygląd i działanie', icon: Vibrate, group: 'main',
-    summary: `wibracje ${hapticsEnabled ? HAPTIC_STRENGTH_LABEL[hapticStrength] : 'wyłączone'} · układ Dashboardu`,
+    id: 'telefon', title: 'Wibracje i bateria', icon: Vibrate, group: 'main',
+    summary: `wibracje ${hapticsEnabled ? HAPTIC_STRENGTH_LABEL[hapticStrength] : 'wyłączone'}${Platform.OS === 'android' ? ` · tło ${BG_SHORT[bg.interval]}` : ''}`,
     items: [
       { kind: 'switch', key: 'haptics-enabled', label: 'Wibracje', description: 'przyciski, przełączniki, kółka, zapis', icon: Vibrate, value: hapticsEnabled },
       ...(hapticsEnabled ? [
@@ -292,8 +274,13 @@ export function buildSections(
         { kind: 'choice' as const, tier: 'sub' as const, key: 'haptics-try', label: 'Wypróbuj', description: 'wybór, przełącznik, zegar = wzorce telefonu; nic nie czuć → w telefonie włącz „Wibracje przy dotyku”', icon: Vibrate, value: '',
           options: [{ key: 'tap', label: 'klik' }, { key: 'select', label: 'wybór' }, { key: 'toggle', label: 'przełącznik' }, { key: 'tick', label: 'zegar' }, { key: 'success', label: 'zapis' }, { key: 'error', label: 'błąd' }] },
       ] : []),
-      { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
-      { kind: 'action', key: 'highlight-tags', label: 'Wyróżnione tagi', description: 'które tagi wydarzeń mają kolorowy chip', icon: LayoutGrid },
+      // Odświeżanie w tle (2026-11-22, user: "w ustawieniach: co 15 min, co 1 h, co 3 h, nigdy").
+      ...(Platform.OS === 'android' ? [{
+        kind: 'choice' as const, key: 'bg-refresh', label: 'Odświeżanie w tle', icon: RefreshCw, value: String(bg.interval),
+        options: ([0, 15, 60, 180] as const).map((k) => ({ key: String(k), label: BG_SHORT[k] })),
+        description: `zegarek, czas z telefonem, przypomnienia${bg.lastRun ? ` · ostatnio ${new Date(bg.lastRun).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`,
+      }] : []),
+      ...(Platform.OS === 'android' ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bg-activity', label: 'Praca w tle (bateria)', description: 'co appka robi, gdy jest schowana — do porównania ze zużyciem baterii', icon: Stethoscope }] : []),
     ],
   },
   // Notatki i S-Pen (2026-11-18) — store/penStore.ts, lokalnie na tym urządzeniu.
@@ -308,6 +295,35 @@ export function buildSections(
       ] : []),
     ],
   },
+  // Kopia zapasowa w chmurze (2026-11-11) — WSZYSTKIE dane sapp2 żyły dotąd
+  // tylko w pamięci telefonu (patrz src/services/cloudBackup.ts).
+  {
+    id: 'dane', title: 'Dane', icon: CloudUpload, group: 'main',
+    summary: backup.error ? `kopia: błąd — ${backup.error}` : backup.lastAt ? `kopia w chmurze: ${fmtBackupDate(backup.lastAt)}` : 'brak kopii w chmurze',
+    items: [
+      {
+        kind: 'switch', key: 'backup-auto', label: 'Kopia w chmurze',
+        description: `${backup.lastAt ? `ostatnia: ${fmtBackupDate(backup.lastAt)}` : 'jeszcze nie było kopii'}${backup.auto ? ' · automatycznie co 6h' : ' · automat wyłączony'}`,
+        icon: CloudUpload, value: backup.auto,
+      },
+      { kind: 'action', tier: 'sub', key: 'backup-now', label: 'Zrób kopię teraz', description: backup.busy ? 'trwa…' : backup.error ? `nie udało się: ${backup.error}` : 'wszystkie dane appki na Twoje konto (Firestore)', icon: CloudUpload },
+      // Co jest w kopii (2026-11-29): każda część danych — ile teraz, ile w ostatniej kopii (BackupContentsSheet).
+      { kind: 'action', tier: 'sub', key: 'backup-contents', label: 'Co jest w kopii', description: 'każde dane osobno: ile teraz w telefonie, ile w ostatniej kopii', icon: CloudUpload },
+      { kind: 'action', tier: 'sub', key: 'backup-restore', label: 'Przywróć z kopii', description: 'np. po zmianie telefonu — najpierw pokaże, co jest w kopii', icon: CloudDownload },
+      // Kopia do pliku (2026-11-14) — bez konta i internetu; co tydzień sama do folderu.
+      {
+        kind: 'action', key: 'file-export', label: 'Kopia do pliku',
+        description: Platform.OS === 'web' ? 'pobierz wszystkie dane jako plik JSON'
+          : backup.fileDir ? `${folderLabel(backup.fileDir)} · co tydzień sama, 4 ostatnie${backup.fileLastAt ? ` · ostatnia ${fmtBackupDate(backup.fileLastAt)}` : ''}`
+          : 'wybierz folder (np. Download) — potem co tydzień automatycznie',
+        icon: Download,
+      },
+      ...(backup.fileDir && Platform.OS !== 'web' ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'file-folder', label: 'Zmień folder kopii', description: 'zapisz kopię teraz w innym folderze', icon: Download }] : []),
+      { kind: 'action', tier: 'sub', key: 'file-import', label: 'Wczytaj kopię z pliku', description: 'plik sapp2-kopia-….json — najpierw pokaże, co w nim jest', icon: CloudDownload },
+      // Synchronizacja na żywo między urządzeniami (2026-11-13, services/cloudSync.ts).
+      { kind: 'value', key: 'sync-status', label: 'Synchronizacja urządzeń', description: 'zadania, kalendarz, humor, wydatki, opłaty, wymiany, pojazdy, praca, sen i kroki — telefon i komputer', icon: CloudUpload, value: sync },
+    ],
+  },
   {
     id: 'aplikacja', title: 'Aplikacja', icon: Rocket, group: 'main',
     summary: `wersja ${BUILD_INFO.version} · ${update}`,
@@ -316,17 +332,6 @@ export function buildSections(
       { kind: 'value', key: 'info-version', label: 'Wersja', description: `build ${BUILD_INFO.buildNumber} · ${BUILD_INFO.buildDate}`, icon: Info, value: BUILD_INFO.version, tappable: true },
       { kind: 'value', key: 'info-ota', label: 'Paczka JS', description: `runtime ${runtimeShort()} — OTA musi mieć ten sam`, icon: Info, value: runningUpdateLabel() },
       { kind: 'action', key: 'app-health', label: 'Stan appki', description: appStatus, icon: Stethoscope },
-      ...(Platform.OS === 'android' ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bg-activity', label: 'Praca w tle (bateria)', description: 'co appka robi, gdy jest schowana — do porównania ze zużyciem baterii', icon: Stethoscope }] : []),
-      // Odświeżanie w tle (2026-11-22, user: "w ustawieniach: co 15 min, co 1 h, co 3 h, nigdy").
-      ...(Platform.OS === 'android' ? [{
-        kind: 'choice' as const, key: 'bg-refresh', label: 'Odświeżanie w tle', icon: RefreshCw, value: String(bg.interval),
-        options: ([0, 15, 60, 180] as const).map((k) => ({ key: String(k), label: BG_SHORT[k] })),
-        description: `zegarek, czas z telefonem, komputer${bg.lastRun ? ` · ostatnio ${new Date(bg.lastRun).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`,
-      }] : []),
-      // Animacje kafli (2026-11-24) — pogoda i pieniądze; "według systemu" słucha "ogranicz ruch".
-      { kind: 'choice' as const, key: 'anim-mode', label: 'Animacje kafli', icon: Rocket, value: anim,
-        options: (['on', 'system', 'off'] as const).map((k) => ({ key: k, label: ANIM_SHORT[k] })),
-        description: 'pogoda i pieniądze w Saldzie' },
       // Tylko na komputerze (services/pwaInstall.ts).
       ...(pwa ? [{ kind: 'action' as const, key: 'pwa-install', label: 'Zainstaluj na komputerze', description: pwa, icon: Download }] : []),
     ],

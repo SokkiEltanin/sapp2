@@ -6,6 +6,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
 import { DASH_SECTIONS, DEFAULT_ORDER, normalizeOrder } from '@/utils/dashboardLayout';
 import { haptic } from '@/utils/haptics';
+import { useModulesStore } from '@/store/modulesStore';
 
 // Układ Dashboardu (2026-11-14): kolejność rzędów (strzałki) i ukrywanie (oko).
 export default function DashboardLayoutSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -13,6 +14,10 @@ export default function DashboardLayoutSheet({ visible, onClose }: { visible: bo
   const order = normalizeOrder(useDashboardLayoutStore((st) => st.order));
   const hidden = useDashboardLayoutStore((st) => st.hidden);
   const { move, toggle, reset } = useDashboardLayoutStore.getState();
+  // Spójnie z Modułami (2026-12-12): rząd wyłączonego modułu tu nie występuje, opisy bez wyłączonych części.
+  const mods = useModulesStore((st) => st.on);
+  const label = (id: string, l: string) => id === 'note' && mods.vehicles === false ? 'Odliczanie'
+    : id === 'factWeather' && mods.watch === false ? 'Bateria i pogoda' : l;
   const changed = hidden.length > 0 || order.some((id, i) => id !== DEFAULT_ORDER[i]);
 
   return (
@@ -24,13 +29,14 @@ export default function DashboardLayoutSheet({ visible, onClose }: { visible: bo
     }>
       {order.map((id, i) => {
         const meta = DASH_SECTIONS.find((x) => x.id === id)!;
-        const off = hidden.includes(id);
+        const modOff = id === 'screen' && mods.screenTime === false;
+        const off = hidden.includes(id) || modOff;
         return (
           <View key={id} style={[s.row, off && s.rowOff]}>
             <Text style={s.idx}>{i + 1}</Text>
             <View style={s.main}>
-              <Text style={s.label}>{meta.label}</Text>
-              <Text style={s.hint} numberOfLines={1}>{off ? 'ukryty' : meta.hint}</Text>
+              <Text style={s.label}>{label(id, meta.label)}</Text>
+              <Text style={s.hint} numberOfLines={1}>{modOff ? 'moduł wyłączony — włącz go wyżej w Ekrany i moduły' : off ? 'ukryty' : meta.hint}</Text>
             </View>
             <TouchableOpacity style={s.btn} onPress={() => { haptic.tap(); move(id, -1); }} disabled={i === 0} accessibilityLabel={`${meta.label}: wyżej`}>
               <ChevronUp size={17} color={i === 0 ? colors.text.muted : colors.text.primary} />
@@ -38,7 +44,7 @@ export default function DashboardLayoutSheet({ visible, onClose }: { visible: bo
             <TouchableOpacity style={s.btn} onPress={() => { haptic.tap(); move(id, 1); }} disabled={i === order.length - 1} accessibilityLabel={`${meta.label}: niżej`}>
               <ChevronDown size={17} color={i === order.length - 1 ? colors.text.muted : colors.text.primary} />
             </TouchableOpacity>
-            <TouchableOpacity style={[s.btn, !off && s.btnOn]} onPress={() => { haptic.toggle(off); toggle(id); }} accessibilityLabel={`${meta.label}: ${off ? 'pokaż' : 'ukryj'}`}>
+            <TouchableOpacity style={[s.btn, !off && s.btnOn]} onPress={() => { haptic.toggle(off); toggle(id); }} disabled={modOff} accessibilityLabel={`${meta.label}: ${off ? 'pokaż' : 'ukryj'}`}>
               {off ? <EyeOff size={16} color={colors.text.muted} /> : <Eye size={16} color={colors.bg.primary} />}
             </TouchableOpacity>
           </View>
