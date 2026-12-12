@@ -104,6 +104,9 @@ export default function SettingsScreen() {
   const [openSectionId, setOpenSectionId] = useState<string | null>(null);
 
   const append = (line: string) => setLog((prev) => [line, ...prev].slice(0, 12));
+  // Komunikaty należą do sekcji, w której powstały (2026-12-12, user: „czemu w danych osobowych są logi”) —
+  // zmiana/zamknięcie sekcji czyści.
+  useEffect(() => { setLog([]); }, [openSectionId]);
 
   // User: "dodaj tam kopiowanie logów, będzie szybciej" — zamiast screenshotów przy
   // każdej rundzie diagnostyki. Kopiuje dokładnie to co widać (najnowsze na górze,
@@ -649,15 +652,20 @@ export default function SettingsScreen() {
 
   const headerTitle = query ? 'Szukaj' : 'Ustawienia';
   const openSection = sections.find((sec) => sec.id === openSectionId) ?? null;
-  const renderLog = () => (log.length > 0 ? (
-    <View style={s.logBox}>
-      <TouchableOpacity style={s.logCopyBtn} onPress={() => { haptic.tap(); copyLog(); }} activeOpacity={0.7}>
-        <Copy size={13} color={colors.text.muted} />
-        <Text style={s.logCopyLabel}>Kopiuj log</Text>
-      </TouchableOpacity>
-      {log.map((line, i) => <Text key={i} style={s.logLine}>{line}</Text>)}
-    </View>
-  ) : null);
+  // Zwykły użytkownik: tylko ostatni komunikat jako krótka informacja. Tryb deweloperski: pełny log + kopiowanie.
+  const renderLog = () => {
+    if (log.length === 0) return null;
+    if (!devMode) return <View style={s.statusBox}><Text style={s.statusTxt}>{log[0]}</Text></View>;
+    return (
+      <View style={s.logBox}>
+        <TouchableOpacity style={s.logCopyBtn} onPress={() => { haptic.tap(); copyLog(); }} activeOpacity={0.7}>
+          <Copy size={13} color={colors.text.muted} />
+          <Text style={s.logCopyLabel}>Kopiuj log</Text>
+        </TouchableOpacity>
+        {log.map((line, i) => <Text key={i} style={s.logLine}>{line}</Text>)}
+      </View>
+    );
+  };
 
   // Wybór pigułką (2026-12-06, SettingsRow 'choice') — zamiast przeskakiwania "stuknij, żeby zmienić".
   const choices: Record<string, (opt: string) => void> = {
@@ -868,6 +876,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   itemLabel: { flexShrink: 1, fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   itemDescription: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
 
+  statusBox: { backgroundColor: c.bg.elevated, borderRadius: radius.tile, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
+  statusTxt: { fontSize: 12.5, lineHeight: 18, color: c.text.secondary, fontFamily: 'Inter_600SemiBold' },
   logBox: { backgroundColor: c.bg.elevated, borderRadius: radius.tile, padding: spacing[3], gap: 6 },
   logCopyBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end',
