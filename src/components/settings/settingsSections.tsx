@@ -32,6 +32,7 @@ import {
   Eraser,
 } from 'lucide-react-native';
 import { Smartphone as SmartphoneIcon, RefreshCw, Users } from 'lucide-react-native';
+import { MODULES, type ModuleKey } from '@/store/modulesStore';
 import type { BgInterval } from '@/store/backgroundStore';
 import type { AnimMode } from '@/store/animStore';
 import { screenTimeAvailable } from '@/services/screenTime';
@@ -123,7 +124,9 @@ export function buildSections(
   screenAccess: boolean | null,
   bg: { interval: BgInterval; lastRun: number },
   anim: AnimMode,
+  mods: Record<ModuleKey, boolean>,
 ): SettingsSection[] {
+  const on = (k: ModuleKey) => mods[k] !== false;
   return [
   // Zakładki (2026-11-17, user: "popraw ustawienia, zrób lepsze zakładki — czemu w
   // diagnostyce jest aktualizacja aplikacji; dodaj profil: imię, data urodzenia"):
@@ -147,16 +150,18 @@ export function buildSections(
     id: 'polaczenia', title: 'Połączenia', icon: Watch, group: 'main',
     summary: health.connected ? 'Galaxy Watch / Health Connect połączony' : 'zegarek niepołączony',
     items: [
+      ...(on('watch') ? [
       {
-        kind: 'action', key: 'health-connect', label: 'Galaxy Watch / Health Connect', permission: true,
+        kind: 'action' as const, key: 'health-connect', label: 'Galaxy Watch / Health Connect', permission: true,
         description: health.connected
           ? (health.lastSyncedAt ? `połączono — ostatnia sync. ${new Date(health.lastSyncedAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : 'połączono')
           : 'stuknij, aby połączyć (sen, kroki, tętno, waga, woda)',
         icon: Watch,
       },
-      { kind: 'action', tier: 'sub', key: 'health-diag', label: 'Test: wszystko z zegarka', description: 'co łapiemy z Health Connect (Samsung Health, zegarek…) — z kopiowaniem raportu', icon: Stethoscope },
+      { kind: 'action' as const, tier: 'sub' as const, key: 'health-diag', label: 'Test: wszystko z zegarka', description: 'co łapiemy z Health Connect (Samsung Health, zegarek…) — z kopiowaniem raportu', icon: Stethoscope },
+      ] : []),
       // Czas z telefonem (2026-11-22): kafel na Dashboardzie potrzebuje systemowego dostępu.
-      ...(Platform.OS === 'android' ? [{
+      ...(Platform.OS === 'android' && on('screenTime') ? [{
         kind: 'action' as const, key: 'usage-access', label: 'Dostęp do danych o użyciu', permission: true,
         description: !screenTimeAvailable() ? 'wymaga nowego APK — czas w appkach i odblokowania na Dashboardzie'
           : screenAccess ? 'włączony — czas z telefonem liczy się na Dashboardzie' : 'ekran systemowy — włącz Sapp, żeby liczyć czas w appkach i odblokowania',
@@ -250,7 +255,7 @@ export function buildSections(
       // Wieczorne przypomnienie o humorze (2026-11-18) — tylko w dni bez wpisu, z przyciskami
       // Słabo / OK / Dobrze zapisującymi humor bez otwierania appki.
       // Godzina jako pigułka w wierszu przełącznika (2026-12-06), nie osobny wiersz.
-      { kind: 'switch', key: 'mood-reminder', label: 'Humor wieczorem', description: 'przypomnienie, gdy dziś nic nie wpisano', icon: Bell, value: moodRem.enabled, time: moodRem.enabled ? hhmm(moodRem.hour, moodRem.minute) : undefined },
+      ...(on('mood') ? [{ kind: 'switch' as const, key: 'mood-reminder', label: 'Humor wieczorem', description: 'przypomnienie, gdy dziś nic nie wpisano', icon: Bell, value: moodRem.enabled, time: moodRem.enabled ? hhmm(moodRem.hour, moodRem.minute) : undefined }] : []),
       // Wieczorna zachęta do zadań (2026-11-29): "Seria N dni — zrób jedno zadanie", tylko gdy dziś nic nie odhaczone.
       { kind: 'switch', key: 'task-nudge', label: 'Zachęta do zadań', description: 'gdy dziś nic nie odhaczone', icon: Bell, value: taskNudge.enabled, time: taskNudge.enabled ? hhmm(taskNudge.hour, taskNudge.minute) : undefined },
       { kind: 'action', key: 'notify-test', label: 'Testy powiadomień', description: 'zwykłe, TAK/NIE, pełny ekran, wybudzenie + zgody systemowe', icon: Bell },
@@ -266,6 +271,12 @@ export function buildSections(
       { kind: 'action', key: 'widget-weather', label: 'Widget Pogoda', description: `tło ${lookLabel(widget.weather)} · tekst ${scaleLabel(widget.weather.textScale)}`, icon: LayoutGrid },
       { kind: 'action', key: 'widget-note', label: 'Widget Notatka', description: `przypięta notatka · tło ${lookLabel(widget.note)} · tekst ${scaleLabel(widget.note.textScale)}`, icon: LayoutGrid },
     ],
+  },
+  // Moduły (2026-12-12, pod sprzedaż): co ma być w appce — wyłączony znika z Dashboardu, Finansów, Daily i Ustawień.
+  {
+    id: 'moduly', title: 'Moduły', icon: LayoutGrid, group: 'main',
+    summary: `${MODULES.filter((m) => on(m.key)).length} z ${MODULES.length} włączonych`,
+    items: MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: LayoutGrid, value: on(m.key) })),
   },
   {
     id: 'ogolne', title: 'Wygląd i działanie', icon: Vibrate, group: 'main',

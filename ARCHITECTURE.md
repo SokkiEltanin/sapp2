@@ -1800,6 +1800,13 @@ Daily: „N% celu”, zielone słupki = cel. `healthConnectService.read` czyta k
 **Synchronizacja między urządzeniami** (2026-11-13, user: telefon + komputer;
 "synchronizacja danych, wydatków i w ogóle, żeby był podgląd"): local-first —
 Bateria (2026-12-11): schowanie appki → `pauseCloudSync()` (wypchnij czekające zmiany, zatrzymaj nasłuch, `disableNetwork` Firestore — long polling odpytywał serwer non stop: 9 h w tle, 1 h 55 min CPU); powrót → `startCloudSync` (`enableNetwork`). UWAGA: zegary JS (`setTimeout`/`setInterval`) na Androidzie w tle STOJĄ — nic „po N sekundach” się tam nie wykona, decyzje w tle robić od razu w obsłudze AppState. Odczyty baterii w `useDeviceBatteries` tylko gdy appka aktywna. W tle chmura = zadanie co godzinę (`backgroundRefresh`, potem znowu `pauseCloudSync`).
+Moduły (2026-12-12, pod sprzedaż): `store/modulesStore.ts` (`useModule`, `moduleOn`; domyślnie wszystko włączone,
+klucz `modules-v1`). Pojazdy: kafel auta na Dashboardzie (odliczanie zajmuje rząd) + przycisk auta w Finansach.
+Praca: kafel Praca w Finansach (opłata na cały rząd). Zegarek i zdrowie: pasek zegarka w bateriach, Kroki w Daily,
+Health Connect w Ustawieniach, krok „zegarek” w tle. Czas z telefonem: rząd na Dashboardzie, odczyty (`refreshScreenTime`),
+dostęp w Ustawieniach. Humor: kafel w Daily, przypomnienia (`syncMoodReminders` kasuje), wpis w Powiadomieniach.
+Ustawienia → Moduły (przełączniki `mod-<klucz>`); puste sekcje Ustawień znikają. NOWY moduł = klucz w MODULES +
+wszystkie miejsca wyżej (zasada „bez dead-endów”).
 Wyróżnione tagi (2026-12-12, pod sprzedaż): niebieski chip (`Tag kind='ur'`) nie dla sztywnych UR/PUR, tylko dla tagów z `store/tagPrefsStore.ts` (`useIsHighlightTag`; Ustawienia → Wygląd → „Wyróżnione tagi”, `components/settings/HighlightTagsSheet.tsx`). Istniejąca instalacja: `seedHighlightTags` z Dashboardu przenosi UR/PUR raz, gdy są w danych.
 Rejestr pracy appki (2026-12-11, „Praca w tle (bateria)” w Ustawieniach → Aplikacja): `services/bgActivity.ts` (dziennik w AsyncStorage `bg-activity-v1`, 4 dni, zapis zbiorczy), `hooks/useBgActivityTracker.ts` (sesje na ekranie z % baterii; tyknięcia w tle usunięte — zegary JS w tle stoją), wpisy z `backgroundRefresh` (zadanie + kroki z czasem), `useCloudSync` (nasłuch po schowaniu), `notifeeBackground` (powiadomienia w tle), `index.js` (start JS na ekranie / w tle). Podsumowanie dnia: `utils/bgActivitySummary.ts`, okno `components/settings/BgActivitySheet.tsx` z „Kopiuj raport”.
 ekrany czytają tylko lokalne store'y. `services/cloudSync.ts`:

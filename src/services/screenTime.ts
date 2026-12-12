@@ -1,3 +1,4 @@
+import { moduleOn } from '@/store/modulesStore';
 import { NativeModules, Platform } from 'react-native';
 import { useScreenTimeStore, useAppIconsStore } from '@/store/screenTimeStore';
 import { daysToFetch, fromRaw, type RawScreenDay } from '@/utils/screenTime';
@@ -23,7 +24,7 @@ let running = false;
 /** Odczyt dziś + brakujących/niepełnych dni z ostatniego tygodnia. `force` = bez limitu 60 s. */
 export async function refreshScreenTime(force = false): Promise<void> {
   const m = M();
-  if (!m?.getDays || running) return;
+  if (!m?.getDays || running || !moduleOn('screenTime')) return; // moduł wyłączony (2026-12-12)
   if (!force && Date.now() - last < 60_000) return;
   const st = useScreenTimeStore.getState();
   const access = hasScreenAccess();

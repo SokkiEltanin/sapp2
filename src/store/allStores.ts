@@ -29,6 +29,7 @@ import { usePeopleStore } from './peopleStore';
 import { useProfileStore } from './profileStore';
 import { useReplacementsStore } from './replacementsStore';
 import { useTagPrefsStore } from './tagPrefsStore';
+import { useModulesStore } from './modulesStore';
 import { useScreenTimeStore } from './screenTimeStore';
 import { useAppIconsStore } from './screenTimeStore';
 import { useSubscriptionsStore } from './subscriptionsStore';
@@ -77,6 +78,7 @@ export const ALL_PERSISTED_STORES = [
   useProfileStore,
   useReplacementsStore,
   useTagPrefsStore,
+  useModulesStore,
   useScreenTimeStore,
   useAppIconsStore,
   useSubscriptionsStore,

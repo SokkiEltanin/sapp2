@@ -41,7 +41,9 @@ export async function runBackgroundRefresh(): Promise<boolean> {
     const logs = await (await import('./watchBattery')).readBatteryLogs();
     useDeviceBatteryStore.getState().setLogs(logs.phone, logs.watch);
   });
+  const { moduleOn } = await import('@/store/modulesStore');
   await step('zegarek', async () => {
+    if (!moduleOn('watch')) return; // moduł wyłączony (2026-12-12)
     const c = useCalendarStore.getState();
     (await import('./wearSync')).syncWear(c.tasks, [...c.events, ...c.gcalEvents], {
       employers: useWorkStore.getState().employers, expenses: useExpensesStore.getState().expenses, mood: useMoodStore.getState().entries,

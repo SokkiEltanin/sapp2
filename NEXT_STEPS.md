@@ -14,7 +14,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 - [x] 1. Przykłady w polach (Praca) neutralne; niebieski chip UR/PUR na sztywno → „Wyróżnione tagi” w Ustawieniach.
 - [~] 2. Banki (2026-12-12): pakiety + parser pod mBank, ING, PKO, Santander, Millennium, Alior, Revolut na TYPOWYCH formatach (`__tests__/bankNotificationBanks.test.ts`). Brakuje prawdziwych treści powiadomień z tych banków — dopisać testy, gdy się pojawią. Natywna lista pakietów = nowy APK.
 - [ ] 3. Pierwsze uruchomienie (onboarding): imię, moduły, uprawnienia po kolei z wyjaśnieniem, bank, praca.
-- [ ] 4. Moduły do włączania/wyłączania (auto, zegarek, praca, humor, notatki…) — ukryte nie zostawiają pustych kafli.
+- [x] 4. Moduły (2026-12-12): Pojazdy, Praca, Zegarek i zdrowie, Czas z telefonem, Humor — Ustawienia → Moduły (`store/modulesStore.ts`). Notatki jako moduł — później, jeśli trzeba.
 - [ ] 5. Ukryć rzeczy tylko dla usera: import ze starej sapp, ekrany testowe (alert-test, notify-test, health-debug).
 - [ ] 6. Puste stany: każdy ekran/kafel bez danych ma sensowny tekst i przycisk „dodaj”.
 

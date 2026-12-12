@@ -25,6 +25,7 @@ import { useCategoriesVersion } from '@/store/categoriesStore';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useExpensesStore } from '@/store/expensesStore';
 import { usePeopleStore } from '@/store/peopleStore';
+import { useModule } from '@/store/modulesStore';
 import { payerLabel } from '@/utils/payer';
 import { useShareReceiptStore } from '@/store/shareReceiptStore';
 import { useWorkStore } from '@/store/workStore';
@@ -214,6 +215,9 @@ export default function FinancesScreen() {
   };
 
   const people = usePeopleStore((st) => st.people);
+  // Moduły (2026-12-12): bez Pojazdów znika przycisk auta, bez Pracy kafel Praca (opłata zajmuje cały rząd).
+  const carOn = useModule('vehicles');
+  const workOn = useModule('work');
   const recent = useMemo(
     () => [...expenses].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [expenses],
@@ -301,9 +305,11 @@ export default function FinancesScreen() {
           <Tile span={1} center style={s.sideBtn} onPress={() => setProductsOpen(true)} accessibilityLabel="Produkty">
             <Package size={19} color={C.txt} />
           </Tile>
-          <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/vehicles')} accessibilityLabel="Pojazdy">
-            <Car size={19} color={C.txt} />
-          </Tile>
+          {carOn && (
+            <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/vehicles')} accessibilityLabel="Pojazdy">
+              <Car size={19} color={C.txt} />
+            </Tile>
+          )}
           {/* Wymiany domowe (2026-11-13): filtry, końcówki szczoteczki… — zakupy z
               paragonów podpowiadają wymianę, stąd przy Finansach (jak Pojazdy). */}
           <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/replacements' as any)} accessibilityLabel="Wymiany">
@@ -348,6 +354,7 @@ export default function FinancesScreen() {
       </Row>
 
       <Row>
+        {workOn && (
         <Tile span={2} onPress={() => { haptic.tap(); router.push('/work'); }}>
           <Cap l="Praca" r={work?.rate != null ? `${money(work.rate)} zł/h` : undefined} />
           {!work ? (
@@ -377,11 +384,12 @@ export default function FinancesScreen() {
             </>
           )}
         </Tile>
+        )}
         {/* 2026-11-11 (user: "żeby pisało ile dni, jaka data... taki jak z pracą
             kafelek, żeby więcej informacji było") — ten sam układ co Praca obok:
             nazwa w nagłówku (+ "z historii" dla przewidywanych z wydatków),
             duże dni, data z dniem tygodnia, kwota + ile kolejnych w 30 dni. */}
-        <Tile span={2} onPress={() => { haptic.tap(); router.push('/subscriptions'); }}>
+        <Tile span={workOn ? 2 : 4} onPress={() => { haptic.tap(); router.push('/subscriptions'); }}>
           <Cap l={nextDue ? nextDue.name : 'Najbliższa opłata'} r={nextDue?.kind === 'bill' ? 'z historii' : undefined} />
           {!nextDue ? (
             <Text style={[T.small, s.workEmpty]}>Brak stałych opłat</Text>

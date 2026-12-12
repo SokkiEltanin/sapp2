@@ -2,6 +2,7 @@ import FitText from '@/ui/FitText';
 import { Fragment } from 'react';
 import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
 import { useIsHighlightTag } from '@/store/tagPrefsStore';
+import { useModulesStore } from '@/store/modulesStore';
 import { visibleSections, type DashSection } from '@/utils/dashboardLayout';
 import React from 'react';
 import { View, Text, StyleSheet, Platform, Image, Pressable, useWindowDimensions } from 'react-native';
@@ -106,7 +107,10 @@ export function DashboardScreen(d: DashData) {
   const hidden = useDashboardLayoutStore((st) => st.hidden);
   // Nazwa auta tylko, gdy kafel jest szeroki — na wąskim telefonie nachodziła na przebieg (2026-11-29).
   const wideCar = useWindowDimensions().width >= 400;
-  const shown = visibleSections(order, hidden);
+  const mods = useModulesStore((st) => st.on);
+  // Moduły (2026-12-12): wyłączony „Czas z telefonem” chowa cały rząd; auto/zegarek — tylko swój kafel.
+  const shown = visibleSections(order, hidden).filter((id) => !(id === 'screen' && mods.screenTime === false));
+  const carOn = mods.vehicles !== false, watchOn = mods.watch !== false;
   // 2026-11-08, user: "kafelek ten biały w prawym gornym musi pokazywać tag
   // tez" — `splitTag` już wyciągał tag ([UR]/[PUR] itp. prefiks tytułu), ale
   // kafelek renderował TYLKO `.title`, tag po prostu znikał bez śladu.
@@ -200,7 +204,7 @@ export function DashboardScreen(d: DashData) {
               {Platform.OS === 'web' && <BatteryRow icon="laptop" b={d.batteries.phone} lowPct={d.batteries.lowPct} />}
               <BatteryRow icon="phone" b={Platform.OS === 'web' ? d.batteries.remotePhone ?? null : d.batteries.phone} lowPct={d.batteries.lowPct}
                 at={Platform.OS === 'web' ? d.batteries.remotePhone?.t : undefined} />
-              <BatteryRow icon="watch" b={d.batteries.watch} lowPct={d.batteries.lowPct} at={d.batteries.watch?.t} />
+              {watchOn && <BatteryRow icon="watch" b={d.batteries.watch} lowPct={d.batteries.lowPct} at={d.batteries.watch?.t} />}
             </Tile>
             <Tile span={2} onPress={() => d.onOpen('weather')} accessibilityLabel={d.weather ? `Pogoda: ${d.weather.label}, odczuwalna ${d.weather.feels}, termometr ${d.weather.temp}` : 'Pogoda'} style={[{ justifyContent: 'flex-end', overflow: 'hidden' }, d.weather && st.wxGlassEdge]}>
               {d.weather ? (
@@ -281,7 +285,7 @@ export function DashboardScreen(d: DashData) {
     </>,
     note: <>
           <Row flex={1}>
-            <Tile span={3} onPress={() => { if (!carRecentlyDragged()) d.onOpen('car'); }} style={{ overflow: 'hidden' }} accessibilityLabel={d.car ? `Auto ${d.car.name}` : 'Auto — dodaj w Pojazdach'}>
+            {carOn && <Tile span={3} onPress={() => { if (!carRecentlyDragged()) d.onOpen('car'); }} style={{ overflow: 'hidden' }} accessibilityLabel={d.car ? `Auto ${d.car.name}` : 'Auto — dodaj w Pojazdach'}>
               {/* Grafitowa Octavia w pixel-arcie (components/vehicles/CarSpin.tsx: przeciągnij = obrót, stuknij =
                   Pojazdy), dane w rogach (2026-11-29, user: "informacje w każdym rogu"): lewy górny przebieg,
                   prawy górny spalanie średnio, lewy dolny km w tym miesiącu, prawy dolny spalanie w tym miesiącu. */}
@@ -319,8 +323,8 @@ export function DashboardScreen(d: DashData) {
               ) : (
                 <Text style={[T.small, st.carEmpty]} pointerEvents="none">Dodaj auto w Pojazdach — tu będzie przebieg i spalanie</Text>
               )}
-            </Tile>
-            <Tile onPress={() => d.onOpen('countdown')} style={{ paddingHorizontal: 10 }}>
+            </Tile>}
+            <Tile span={carOn ? 1 : 4} onPress={() => d.onOpen('countdown')} style={{ paddingHorizontal: 10 }}>
               <CountdownBody c={d.countdown} />
             </Tile>
           </Row>

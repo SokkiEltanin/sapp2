@@ -1,0 +1,44 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { safeStorage } from '@/services/safeStorage';
+
+// Moduły (2026-12-12, pod sprzedaż): części appki, które nie każdemu są potrzebne. Wyłączony moduł znika z
+// Dashboardu, Finansów, Daily i Ustawień — bez pustych kafli (sąsiedni kafel zajmuje miejsce). Domyślnie wszystko
+// włączone (istniejące instalacje bez zmian); nowy użytkownik wybiera w pierwszym uruchomieniu.
+export type ModuleKey = 'vehicles' | 'work' | 'watch' | 'screenTime' | 'mood';
+export const MODULES: { key: ModuleKey; label: string; hint: string }[] = [
+  { key: 'vehicles', label: 'Pojazdy', hint: 'auto/rower: przebieg, spalanie, tankowania, terminy OC i przeglądu' },
+  { key: 'work', label: 'Praca', hint: 'godziny, zmiany z kalendarza, wypłaty' },
+  { key: 'watch', label: 'Zegarek i zdrowie', hint: 'Galaxy Watch / Health Connect: bateria zegarka, kroki, sen' },
+  { key: 'screenTime', label: 'Czas z telefonem', hint: 'ile czasu w appkach, odblokowania' },
+  { key: 'mood', label: 'Humor', hint: 'dziennik humoru i przypomnienie wieczorem' },
+];
+
+interface ModulesState {
+  on: Record<ModuleKey, boolean>;
+  set: (k: ModuleKey, v: boolean) => void;
+  setAll: (on: Partial<Record<ModuleKey, boolean>>) => void;
+}
+
+const ALL_ON: Record<ModuleKey, boolean> = { vehicles: true, work: true, watch: true, screenTime: true, mood: true };
+
+export const useModulesStore = create<ModulesState>()(
+  persist(
+    (set, get) => ({
+      on: ALL_ON,
+      set: (k, v) => set({ on: { ...get().on, [k]: v } }),
+      setAll: (on) => set({ on: { ...get().on, ...on } }),
+    }),
+    {
+      name: 'modules-v1', storage: createJSONStorage(() => safeStorage),
+      merge: (p: any, cur) => ({ ...cur, on: { ...ALL_ON, ...(p?.on ?? {}) } }),
+    },
+  ),
+);
+
+export function useModule(k: ModuleKey): boolean {
+  return useModulesStore((s) => s.on[k] !== false);
+}
+export function moduleOn(k: ModuleKey): boolean {
+  return useModulesStore.getState().on[k] !== false;
+}

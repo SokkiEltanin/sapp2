@@ -37,6 +37,7 @@ import { moodStreak } from '@/utils/moodReminder';
 import { addQuickMood } from '@/services/moodReminders';
 import { todayISO } from '@/utils/date';
 import { useMoodStore } from '@/store/moodStore';
+import { useModule } from '@/store/modulesStore';
 import { useHealthStore } from '@/store/healthStore';
 import { useHealthSync } from '@/hooks/useHealthSync';
 import { useProfileStore } from '@/store/profileStore';
@@ -68,6 +69,9 @@ export default function DailyScreen() {
   const connected = useHealthStore((st) => st.connected);
   useHealthSync();
   const [moodOpen, setMoodOpen] = useState(false);
+  // Moduły (2026-12-12): kroki = Zegarek i zdrowie, humor = Humor; jeden wyłączony → drugi na cały rząd.
+  const watchOn = useModule('watch');
+  const moodOn = useModule('mood');
   // Stuknięcie w przypomnienie o humorze → Daily z otwartym wpisem (hooks/useNotifeeAlertLaunch.ts).
   const { mood: moodParam, good: goodParam } = useLocalSearchParams<{ mood?: string; good?: string }>();
   useEffect(() => { if (moodParam) setMoodOpen(true); }, [moodParam]);
@@ -294,8 +298,8 @@ export default function DailyScreen() {
         </Tile>
       </Row>
 
-      <Row>
-        <Tile span={2} onPress={() => setBodyOpen(true)}>
+      {(watchOn || moodOn) && <Row>
+        {watchOn && <Tile span={moodOn ? 2 : 4} onPress={() => setBodyOpen(true)}>
           <Cap l="Kroki" r={stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
           <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString('pl-PL') : '0'}</FitText>
           <View style={st.stepsBars}>
@@ -307,12 +311,12 @@ export default function DailyScreen() {
               </View>
             ))}
           </View>
-        </Tile>
+        </Tile>}
         {/* Kafel znikał po szybkim wpisie wieczorem (2026-11-25 i 11-30): w jednej chwili znikała zielona ramka
             wieczoru i podmieniała się cała zawartość, a kafel ma natywną animację wciśnięcia — Android (Fabric)
             gubił wtedy zawartość. Ramka ma teraz zawsze ten sam kształt (zmienia się tylko kolor), a przejście
             "bez wpisu → z wpisem" buduje kafel od nowa (`key`). */}
-        <Tile key={lastToday ? 'mood-logged' : 'mood-empty'} span={2} onPress={() => setMoodOpen(true)} style={[st.moodFrame, moodEvening && st.moodEvening]}>
+        {moodOn && <Tile key={lastToday ? 'mood-logged' : 'mood-empty'} span={watchOn ? 2 : 4} onPress={() => setMoodOpen(true)} style={[st.moodFrame, moodEvening && st.moodEvening]}>
           {/* Mini przycisk → zakładka humoru (2026-11-18): średnia, rok w pikselach, zależności.
               Reszta kafla dalej = zapisz humor. */}
           <View style={st.moodCap}>
@@ -349,8 +353,8 @@ export default function DailyScreen() {
               </View>
             </>
           )}
-        </Tile>
-      </Row>
+        </Tile>}
+      </Row>}
 
       <LazyMount visible={good.open}>
         <GoodThingSheet visible={good.open} date={good.date} onClose={() => setGood({ open: false, date: null })} />

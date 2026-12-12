@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useMoodStore } from '@/store/moodStore';
+import { useModule } from '@/store/modulesStore';
 import { useMoodReminderStore } from '@/store/moodReminderStore';
 import { syncMoodReminders } from '@/services/moodReminders';
 import { useHydrated, type Persisted } from './useReplaceReminderSync';
@@ -11,11 +12,12 @@ export function useMoodReminderSync() {
   const enabled = useMoodReminderStore((st) => st.enabled);
   const hour = useMoodReminderStore((st) => st.hour);
   const minute = useMoodReminderStore((st) => st.minute);
+  const moodOn = useModule('mood');
   const a = useHydrated(useMoodStore as unknown as Persisted);
   const b = useHydrated(useMoodReminderStore as unknown as Persisted);
   useEffect(() => {
     if (!a || !b) return;
     const t = setTimeout(() => { syncMoodReminders(); }, 1000);
     return () => clearTimeout(t);
-  }, [a, b, entries, enabled, hour, minute]);
+  }, [a, b, entries, enabled, hour, minute, moodOn]);
 }

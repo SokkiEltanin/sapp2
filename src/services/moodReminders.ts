@@ -1,3 +1,4 @@
+import { moduleOn } from '@/store/modulesStore';
 import { Platform } from 'react-native';
 import { planMoodReminders, MOOD_REMINDER_PREFIX, MOOD_QUICK, MOOD_QUICK_PREFIX } from '@/utils/moodReminder';
 import { useMoodStore } from '@/store/moodStore';
@@ -22,7 +23,8 @@ async function doSync(): Promise<void> {
   const notifee = mod.default;
   const { AndroidImportance, AuthorizationStatus, TriggerType } = mod;
   const cfg = useMoodReminderStore.getState();
-  const planned = planMoodReminders(useMoodStore.getState().entries, new Date(), cfg);
+  // moduł Humor wyłączony (2026-12-12) → żadnych przypomnień (istniejące kasowane niżej)
+  const planned = moduleOn('mood') ? planMoodReminders(useMoodStore.getState().entries, new Date(), cfg) : [];
   const wanted = new Set(planned.map((p) => p.id));
   for (const id of await notifee.getTriggerNotificationIds()) {
     if (id.startsWith(MOOD_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
