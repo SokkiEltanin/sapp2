@@ -1,0 +1,141 @@
+<!doctype html><html><head><style>html,body{margin:0;background:transparent}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
+<body><script type="module">
+// Typy nadwozia (2026-12-12, user: „bryły bez logo: SUV, hatchback…”): ogólny renderer dla modeli z osobnym
+// materiałem lakieru (models/<typ>/scene.gltf, konfiguracja w bodies.json). Warstwy jak przy Octavii (index.html):
+// 1 MASK, 2 SHADE, 3 REST (z kołami, bez lakieru), 4 SPEC; 0 = podgląd. Znaczki/tablice ukryte, szyby ciemne.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w') || 480), H = +(P.get('h') || 240);
+const CFG = (await (await fetch('/bodies.json')).json())[P.get('m')];
+const re = (s) => (s ? new RegExp(s, 'i') : null);
+const HL = re(P.get('hl'));
+const PAINT = re(CFG.paint), HIDE = re(CFG.hide), HIDE_NODE = re(CFG.hideNode), GLASS = re(CFG.glass);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(3, 6, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-4, 3, -4); scene.add(rim);
+const amb = new THREE.AmbientLight(0xffffff, 0.5); scene.add(amb);
+const cam = new THREE.PerspectiveCamera(28, W / H, 0.01, 1000);
+const pivot = new THREE.Group(); scene.add(pivot);
+const MODE = { value: 0 };
+const PREVIEW = { value: new THREE.Color(P.get('paint') || '#3a3f46') };
+const GAIN = +(P.get('gain') || 1.0), GAMMA = +(P.get('gamma') || 1.3), SCALE = +(P.get('scale') || 0.6);
+const others = []; let shadow;
+const paintMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.75, envMapIntensity: 0.35 });
+paintMat.onBeforeCompile = (sh) => {
+  sh.uniforms.mode = MODE; sh.uniforms.preview = PREVIEW;
+  sh.fragmentShader = 'uniform float mode;\nuniform vec3 preview;\n' + sh.fragmentShader
+    .replace('#include <color_fragment>', '#include <color_fragment>\n if (mode < 0.5) diffuseColor.rgb = preview;')
+    .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      if (mode > 0.5 && mode < 1.5) gl_FragColor = vec4(1.0);
+      else if (mode > 1.5 && mode < 2.5) {
+        float L = clamp(pow(dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)) * ${SCALE.toFixed(3)}, ${GAMMA.toFixed(3)}) * ${GAIN.toFixed(3)}, 0.0, 1.0);
+        gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - L);
+      }
+      else if (mode > 2.5 && mode < 3.5) gl_FragColor = vec4(0.0);
+      else if (mode > 3.5 && mode < 4.5) {
+        float L = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+        gl_FragColor = vec4(1.0, 1.0, 1.0, clamp((L - ${(+(P.get('sthr') || 0.8)).toFixed(3)}) * ${(+(P.get('sgain') || 2.2)).toFixed(3)}, 0.0, 1.0));
+      }`);
+};
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x07090c, metalness: 0, roughness: 0.6, envMapIntensity: 0.25 });
+others.push(glassMat);
+const stats = { paint: 0, glass: 0, hidden: 0, other: 0 };
+new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
+  const m = g.scene;
+  m.traverse((o) => {
+    if (HIDE_NODE && o.name && HIDE_NODE.test(o.name)) { o.visible = false; stats.hidden++; }
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const name = mats.map((x) => x?.name || '').join(' ');
+    o.userData.srcMat = name;
+    if (HIDE && HIDE.test(name)) { o.visible = false; stats.hidden++; return; }
+    if (HL && (HL.test(name) || HL.test(o.name) || HL.test(o.parent?.name || ''))) { o.material = new THREE.MeshBasicMaterial({ color: 0x00ff44 }); others.push(o.material); return; }
+    if (PAINT.test(name)) { o.material = paintMat; stats.paint++; return; }
+    if (GLASS && GLASS.test(name)) { o.material = glassMat; stats.glass++; return; }
+    for (const x of mats) { if (x) { x.transparent = x.transparent && x.opacity < 1 && !CFG.opaque; others.push(x); } }
+    stats.other++;
+  });
+  if (CFG.rotate) m.rotation.y = CFG.rotate * Math.PI / 180;
+  m.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  m.traverse((o) => { if (o.isMesh && o.visible) box.expandByObject(o); });
+  const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+  // Strefy znaczków (CFG.zones): trójkąty części pasujących do `mat` w pasie środka przodu/tyłu (|x| < w·L,
+  // z za ±(0.5−d)·L, wysokość y0..y1 · wys. auta) przechodzą na lakier („paint”), czarny plastik („dark”),
+  // znikają („hide”) albo zielone do szukania („hl”). Współrzędne po obrocie, przód = +z.
+  const LL = Math.max(size.x, size.z);
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0b0c0e, metalness: 0, roughness: 0.55 }); others.push(darkMat);
+  const hlMat = new THREE.MeshBasicMaterial({ color: 0x00ff44 }); others.push(hlMat);
+  const toMat = { paint: paintMat, dark: darkMat, hl: hlMat };
+  for (const z of CFG.zones || []) {
+    const MR = re(z.mat); const meshes = [];
+    m.traverse((o) => { if (o.isMesh && o.visible && o.material !== paintMat && (z.all || o.material !== glassMat) && MR.test(o.userData.srcMat ?? o.material.name ?? '')) meshes.push(o); });
+    for (const o of meshes) {
+      const g = o.geometry; const pos = g.attributes.position; const idx = g.index ? g.index.array : [...Array(pos.count).keys()];
+      const keep = [], move = []; const v = new THREE.Vector3(), t = new THREE.Vector3();
+      for (let i = 0; i < idx.length; i += 3) {
+        t.set(0, 0, 0);
+        for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, idx[i + k]).applyMatrix4(o.matrixWorld); t.add(v); }
+        t.multiplyScalar(1 / 3).sub(c);
+        const side = z.side === 'front' ? t.z / LL : -t.z / LL; const h = (t.y + size.y / 2) / size.y;
+        const hit = Math.abs(t.x) < z.w * LL && side > 0.5 - (z.d || 0.1) && h > (z.y0 ?? 0) && h < (z.y1 ?? 1);
+        (hit ? move : keep).push(idx[i], idx[i + 1], idx[i + 2]);
+      }
+      if (!move.length) continue;
+      g.setIndex(keep);
+      if (z.to !== 'hide') { const g2 = g.clone(); g2.setIndex(move); const o2 = new THREE.Mesh(g2, toMat[z.to]); o.add(o2); }
+    }
+  }
+  const holder = new THREE.Group(); holder.add(m); m.position.sub(c); m.position.y += size.y / 2; pivot.add(holder);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g2 = cv.getContext('2d'); const gr = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
+  shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.scale.set(size.x * 1.35, size.z * 1.18, 1); shadow.position.y = size.y * 0.002; pivot.add(shadow);
+  // Kadr jak Octavia: dłuższy bok auta = ta sama szerokość klatki (CFG.zoom koryguje, np. van wyższy).
+  const L = Math.max(size.x, size.z) * (CFG.zoom || 1);
+  window.stats = { ...stats, size: [size.x, size.y, size.z].map((v) => +v.toFixed(2)) };
+  window.frame = (deg, mode) => {
+    MODE.value = mode;
+    const sh = mode === 2, sp = mode === 4;
+    key.intensity = sh ? 2.2 : sp ? 3.0 : 2.0; rim.intensity = sh ? 0.5 : sp ? 1.0 : 0.6; amb.intensity = sh ? 0.18 : sp ? 0 : 0.5;
+    paintMat.envMapIntensity = sp ? 0.7 : sh ? 0.25 : 0.35; paintMat.metalness = sp ? 1 : 0; paintMat.roughness = sp ? 0.22 : 0.75;
+    for (const mt of others) mt.colorWrite = mode === 0 || mode === 3;
+    shadow.visible = mode === 0 || mode === 3;
+    pivot.rotation.y = deg * Math.PI / 180;
+    const d = L * 1.45, el = 16 * Math.PI / 180;
+    cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * 0.42, 0);
+    renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+    if (mode === 1 || mode === 2 || mode === 4) {
+      // Dwa przebiegi: najpierw sama głębia wszystkiego, potem lakier tylko tam, gdzie jest najbliżej — inaczej
+      // lakier wnętrza (boczki drzwi) prześwituje przez szyby, bo kolejność rysowania jest dowolna.
+      paintMat.colorWrite = false; renderer.render(scene, cam);
+      paintMat.colorWrite = true; paintMat.depthFunc = THREE.LessEqualDepth;
+      renderer.autoClear = false; renderer.clearColor();
+      renderer.render(scene, cam); renderer.autoClear = true;
+    } else renderer.render(scene, cam);
+    return renderer.domElement.toDataURL('image/png');
+  };
+  // Debug (?pick=1): każda część w kolorze = numer → window.pick(deg, x, y) zwraca nazwę części pod pikselem.
+  if (P.get('pick')) {
+    const list = []; m.traverse((o) => { if (o.isMesh && o.visible) { list.push(o); const id = list.length; o.userData.mat = (Array.isArray(o.material) ? o.material[0] : o.material)?.name; o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(((id >> 16) & 255) / 255, ((id >> 8) & 255) / 255, (id & 255) / 255) }); } });
+    shadow.visible = false;
+    window.pick = (deg, pts) => { MODE.value = 9; pivot.rotation.y = deg * Math.PI / 180; const d = L * 1.45, el = 16 * Math.PI / 180;
+      cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * 0.42, 0);
+      renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.render(scene, cam);
+      const gl = renderer.getContext(); return pts.map(([x, y]) => { const px = new Uint8Array(4); gl.readPixels(x, H - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const o = list[(px[0] << 16 | px[1] << 8 | px[2]) - 1]; return o ? `${o.name} | ${o.parent?.name} | ${o.userData.mat}` : '-'; }); };
+  }
+  window.ready = true;
+}, undefined, (e) => { window.err = String(e); });
+</script></body></html>

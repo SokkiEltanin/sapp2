@@ -140,6 +140,9 @@ export interface Vehicle {
   // Wygląd auta na kaflu (2026-12-08, user: „inne felgi do wyboru, tryb świateł i ich mocy, z migaczami”).
   // Warstwy w assets/car (octavia-wheel-*, octavia-light-*), patrz CarSpin. Brak = kołpaki srebrne, światła wył.
   rims?: CarRims; rimColor?: CarRimColor; lights?: CarLights; blinker?: CarBlinker;
+  // Typ nadwozia na kaflu (2026-12-12): bryła bez logo (assets/car/<typ>-*.webp); brak = 'octavia' (stara Octavia II,
+  // jedyna z wyborem felg i światłami). Lista i autorzy modeli: CAR_BODIES niżej.
+  body?: CarBody;
   // Od kiedy pojazd jest usera (2026-11-29, user: po "+2857 km w miesiącu" z historii poprzedniego właściciela):
   // średnie km/mies., koszt na km i termin oleju z km liczą się od tej daty; wpisy serwisu sprzed niej są
   // w książce serwisowej jako "przed zakupem" (poza sumami). `ownedKm` = przebieg przy zakupie (odczyt licznika).
@@ -162,4 +165,17 @@ export type CarRims = 'hub' | 'alu';
 export type CarRimColor = 'silver' | 'graphite' | 'black';
 export type CarLights = 'off' | 'parking' | 'low' | 'high';
 export type CarBlinker = 'off' | 'left' | 'right' | 'hazard';
-export type CarLook = Pick<Vehicle, 'rims' | 'rimColor' | 'lights' | 'blinker'>;
+export type CarLook = Pick<Vehicle, 'rims' | 'rimColor' | 'lights' | 'blinker' | 'body'>;
+export type CarBody = 'octavia' | 'hatchback' | 'sedan' | 'kombi' | 'liftback' | 'suv' | 'pickup' | 'van';
+// Modele 3D ze Sketchfab (licencje CC-BY / Sketchfab Standard / CC-BY-NC-SA) — znaczki i tablice usunięte przy renderze
+// (scripts/car-render/bodies.json). Autor musi być podany w appce (Pojazdy → Edytuj, pod wyborem nadwozia).
+export const CAR_BODIES: { key: CarBody; label: string; credit?: string }[] = [
+  { key: 'hatchback', label: 'Hatchback', credit: 'Luquita (CC BY)' },
+  { key: 'sedan', label: 'Sedan', credit: 'Ddiaz Design (CC BY-NC-SA)' },
+  { key: 'kombi', label: 'Kombi', credit: 'geyges (Sketchfab Standard)' },
+  { key: 'liftback', label: 'Liftback', credit: 'Ddiaz Design (CC BY-NC-SA)' },
+  { key: 'suv', label: 'SUV', credit: 'David_Holiday (CC BY)' },
+  { key: 'pickup', label: 'Pickup', credit: 'Asadawut.Kaewma (CC BY)' },
+  { key: 'van', label: 'Van', credit: 'geyges (Sketchfab Standard)' },
+  { key: 'octavia', label: 'Klasyk' },
+];

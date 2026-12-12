@@ -1,0 +1,153 @@
+{
+  "hatchback": {
+    "paint": "CAR_Livrea",
+    "glass": "^CAR_Vetro$|DAMAGE_GLASS|INT_Vetro_Laterale",
+    "hide": "CAR_Loghi|EXT_PLATE|INT_Logo",
+    "hideNode": "^Plate_LODA",
+    "zones": [
+      {
+        "mat": ".",
+        "side": "front",
+        "w": 0.025,
+        "d": 0.12,
+        "y0": 0.35,
+        "y1": 0.6,
+        "to": "paint"
+      }
+    ]
+  },
+  "sedan": {
+    "paint": "2023Paint_Material1",
+    "glass": "Window_Material1",
+    "hide": "BadgeA_|ManufacturerPlate|CalliperBadge",
+    "zones": [
+      {
+        "mat": ".",
+        "side": "front",
+        "w": 0.06,
+        "d": 0.12,
+        "y0": 0.2,
+        "y1": 0.55,
+        "to": "dark"
+      },
+      {
+        "mat": ".",
+        "side": "rear",
+        "w": 0.06,
+        "d": 0.25,
+        "y0": 0.45,
+        "y1": 0.75,
+        "to": "paint"
+      }
+    ]
+  },
+  "kombi": {
+    "paint": "Carpaint",
+    "glass": "^e_glass\\.005$|e_glass_Darken",
+    "hide": "Texts_Texture|text_ui|Material\\.006",
+    "rotate": 90,
+    "zones": [
+      {
+        "mat": ".",
+        "side": "front",
+        "w": 0.03,
+        "d": 0.25,
+        "y0": 0.4,
+        "y1": 0.53,
+        "to": "paint",
+        "all": true
+      },
+      {
+        "mat": ".",
+        "side": "rear",
+        "w": 0.11,
+        "d": 0.22,
+        "y0": 0.45,
+        "y1": 0.66,
+        "to": "paint"
+      }
+    ]
+  },
+  "liftback": {
+    "paint": "^CarPaint$",
+    "glass": "^winsows$",
+    "hide": "^badges$|^plate$",
+    "zones": [
+      {
+        "mat": ".",
+        "side": "front",
+        "w": 0.03,
+        "d": 0.15,
+        "y0": 0.45,
+        "y1": 0.68,
+        "to": "paint"
+      },
+      {
+        "mat": ".",
+        "side": "rear",
+        "w": 0.04,
+        "d": 0.22,
+        "y0": 0.45,
+        "y1": 0.72,
+        "to": "paint"
+      }
+    ]
+  },
+  "suv": {
+    "paint": "Marina_Bay_Blue_Metallic|paint1Mtl",
+    "glass": "^Windows$|^Interior1?$|HeadLights_Glass|^Color_I",
+    "hideNode": "logo_bmw",
+    "hide": "^edge_color",
+    "zones": [
+      {
+        "mat": ".",
+        "side": "front",
+        "w": 0.03,
+        "d": 0.15,
+        "y0": 0.5,
+        "y1": 0.7,
+        "to": "paint"
+      },
+      {
+        "mat": ".",
+        "side": "rear",
+        "w": 0.05,
+        "d": 0.22,
+        "y0": 0.45,
+        "y1": 0.75,
+        "to": "paint"
+      }
+    ]
+  },
+  "pickup": {
+    "paint": "^carpaint$",
+    "glass": "windows_glass",
+    "zones": [
+      {
+        "mat": ".",
+        "side": "front",
+        "w": 0.06,
+        "d": 0.12,
+        "y0": 0.35,
+        "y1": 0.65,
+        "to": "dark"
+      },
+      {
+        "mat": ".",
+        "side": "rear",
+        "w": 0.07,
+        "d": 0.15,
+        "y0": 0.45,
+        "y1": 0.78,
+        "to": "paint"
+      }
+    ],
+    "hide": "Material__29"
+  },
+  "van": {
+    "paint": "Car_Paint",
+    "glass": "Glass_Window",
+    "hideNode": "^text_|^Ford_\\d|Logo_base|interior_logo|^_78$|^_183$|^_244$",
+    "hide": "MetalOrnamental_Blue"
+  }
+}

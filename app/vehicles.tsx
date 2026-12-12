@@ -32,7 +32,7 @@ import {
   vehicleMatchReason, detachPatch,
   mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses, COST_MIN_KM,
 } from '@/utils/vehicleMatch';
-import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, CAR_BODIES, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
 import PaintPicker, { GlossPicker, glossLabel, OptionChips } from '@/components/vehicles/PaintPicker';
 import { haptic } from '@/utils/haptics';
@@ -589,6 +589,11 @@ export default function VehiclesScreen() {
                 <PaintPicker value={viewing.paint ?? DEFAULT_CAR_PAINT} onChange={(hex) => updateVehicle(viewing.id, { paint: hex })} />
                 <Text style={[s.label, s.spaced]}>Połysk · {glossLabel(viewing.gloss ?? 0)}</Text>
                 <GlossPicker value={viewing.gloss ?? 0} onChange={(g) => updateVehicle(viewing.id, { gloss: g })} />
+                {/* Nadwozie (2026-12-12): bryła bez logo; „Klasyk” = stara Octavia z felgami i światłami. */}
+                <Text style={[s.label, s.spaced]}>Nadwozie</Text>
+                <OptionChips value={viewing.body ?? 'octavia'} options={CAR_BODIES.map((b) => [b.key, b.label] as const)} onChange={(v) => updateVehicle(viewing.id, { body: v })} />
+                {(() => { const cr = CAR_BODIES.find((b) => b.key === (viewing.body ?? 'octavia'))?.credit; return cr ? <Text style={s.bodyCredit}>Model 3D: {cr} · Sketchfab</Text> : null; })()}
+                {(viewing.body ?? 'octavia') === 'octavia' && (<>
                 {/* Felgi i światła (2026-12-08) — warstwy w assets/car, podgląd od razu w aucie wyżej. */}
                 <Text style={[s.label, s.spaced]}>Felgi</Text>
                 <OptionChips value={viewing.rims ?? 'hub'} options={[['hub', 'Kołpaki'], ['alu', 'Alu 5-ramion']] as const} onChange={(v) => updateVehicle(viewing.id, { rims: v })} />
@@ -596,6 +601,7 @@ export default function VehiclesScreen() {
                 <Text style={[s.label, s.spaced]}>Światła</Text>
                 <OptionChips value={viewing.lights ?? 'off'} options={[['off', 'Wył.'], ['parking', 'Postojowe'], ['low', 'Mijania'], ['high', 'Drogowe']] as const} onChange={(v) => updateVehicle(viewing.id, { lights: v })} />
                 <OptionChips value={viewing.blinker ?? 'off'} options={[['off', 'Bez migacza'], ['left', '◀ Lewy'], ['right', 'Prawy ▶'], ['hazard', 'Awaryjne']] as const} onChange={(v) => updateVehicle(viewing.id, { blinker: v })} />
+                </>)}
               </>
             )}
 
@@ -827,6 +833,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   swatch: { width: 26, height: 26, borderRadius: 13 },
   swatchOn: { borderWidth: 2, borderColor: c.text.primary },
   paintPreview: { height: 130, marginTop: spacing[2], borderRadius: radius.md, backgroundColor: c.bg.primary, overflow: 'hidden' },
+  bodyCredit: { fontSize: 10.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 6 },
 
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   spaced: { marginTop: spacing[3] },

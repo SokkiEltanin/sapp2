@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Image, PanResponder, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { useActive } from '@/components/design/pixelAnim';
-import { DEFAULT_CAR_PAINT, type CarLook } from '@/types/vehicles';
+import { DEFAULT_CAR_PAINT, type CarLook, type CarBody } from '@/types/vehicles';
 
 // Auto na Dashboardzie (2026-11-29, user: "zamiast kafelka notatek prosty model 3D mojego auta —
 // Skoda Octavia II — lekki i dobrze wyglądający"). Bez silnika 3D w appce: 24 widoki co 15°
@@ -30,6 +30,16 @@ const L_FRONT = require('../../../assets/car/octavia-light-front.webp');
 const L_REAR = require('../../../assets/car/octavia-light-rear.webp');
 const L_LEFT = require('../../../assets/car/octavia-light-left.webp');
 const L_RIGHT = require('../../../assets/car/octavia-light-right.webp');
+// Typy nadwozia (2026-12-12): te same 4 warstwy, koła wpieczone w REST, bez świateł (scripts/car-render/body.html).
+const BODY: Record<Exclude<CarBody, 'octavia'>, { rest: number; mask: number; shade: number; spec: number }> = {
+  hatchback: { rest: require('../../../assets/car/hatchback-rest.webp'), mask: require('../../../assets/car/hatchback-mask.webp'), shade: require('../../../assets/car/hatchback-shade.webp'), spec: require('../../../assets/car/hatchback-spec.webp') },
+  sedan: { rest: require('../../../assets/car/sedan-rest.webp'), mask: require('../../../assets/car/sedan-mask.webp'), shade: require('../../../assets/car/sedan-shade.webp'), spec: require('../../../assets/car/sedan-spec.webp') },
+  kombi: { rest: require('../../../assets/car/kombi-rest.webp'), mask: require('../../../assets/car/kombi-mask.webp'), shade: require('../../../assets/car/kombi-shade.webp'), spec: require('../../../assets/car/kombi-spec.webp') },
+  liftback: { rest: require('../../../assets/car/liftback-rest.webp'), mask: require('../../../assets/car/liftback-mask.webp'), shade: require('../../../assets/car/liftback-shade.webp'), spec: require('../../../assets/car/liftback-spec.webp') },
+  suv: { rest: require('../../../assets/car/suv-rest.webp'), mask: require('../../../assets/car/suv-mask.webp'), shade: require('../../../assets/car/suv-shade.webp'), spec: require('../../../assets/car/suv-spec.webp') },
+  pickup: { rest: require('../../../assets/car/pickup-rest.webp'), mask: require('../../../assets/car/pickup-mask.webp'), shade: require('../../../assets/car/pickup-shade.webp'), spec: require('../../../assets/car/pickup-spec.webp') },
+  van: { rest: require('../../../assets/car/van-rest.webp'), mask: require('../../../assets/car/van-mask.webp'), shade: require('../../../assets/car/van-shade.webp'), spec: require('../../../assets/car/van-spec.webp') },
+};
 const POWER = { off: [0, 0], parking: [0.35, 0.55], low: [0.8, 0.8], high: [1, 0.85] } as const; // [przód, tył]
 const N = 24, COLS = 6, ROWS = 4;
 const FRAME_RATIO = 2;   // klatka 480×240
@@ -107,7 +117,12 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
   const [pf, pr] = POWER[look?.lights ?? 'off'];
   const blinkL = blinkOn && (blinker === 'left' || blinker === 'hazard');
   const blinkR = blinkOn && (blinker === 'right' || blinker === 'hazard');
-  const layers: [number, number][] = [
+  const bodySet = look?.body && look.body !== 'octavia' ? BODY[look.body] : null;
+  const maskSrc = bodySet ? bodySet.mask : MASK;
+  const layers: [number, number][] = bodySet ? [
+    [bodySet.rest, 1], [bodySet.mask, 1], [bodySet.shade, 1],
+    ...(gloss > 0.01 ? [[bodySet.spec, Math.min(1, gloss)] as [number, number]] : []),
+  ] : [
     [REST, 1], [MASK, 1], [SHADE, 1],
     ...(gloss > 0.01 ? [[SPEC, Math.min(1, gloss)] as [number, number]] : []),
     [WHEELS[`${look?.rims ?? 'hub'}-${look?.rimColor ?? 'silver'}`] ?? WHEELS['hub-silver'], 1],
@@ -127,7 +142,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
               source={src}
               style={[
                 { position: 'absolute', width: dispW * COLS, height: dispH * ROWS, left: -col * dispW, top: -row * dispH },
-                src === MASK && { tintColor: paint || DEFAULT_CAR_PAINT },
+                src === maskSrc && { tintColor: paint || DEFAULT_CAR_PAINT },
                 opacity < 1 && { opacity },
               ]}
               fadeDuration={0}

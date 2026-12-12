@@ -49,7 +49,8 @@ export const useVehiclesStore = create<VehiclesState>()(
 
       addVehicle: (input) => {
         const now = Date.now();
-        const v: Vehicle = { ...input, id: genId('veh'), maintenance: [], fuelLog: [], odometerLog: [], createdAt: now, updatedAt: now };
+        // Nowe auto (2026-12-12): domyślnie neutralny hatchback zamiast Octavii z logo (stare auta bez `body` = Klasyk).
+        const v: Vehicle = { ...(input.kind === 'car' && !input.body ? { body: 'hatchback' as const } : {}), ...input, id: genId('veh'), maintenance: [], fuelLog: [], odometerLog: [], createdAt: now, updatedAt: now };
         set({ vehicles: [...get().vehicles, v] });
         return v;
       },

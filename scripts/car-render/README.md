@@ -21,3 +21,20 @@ Odtworzenie / inny model:
    Lakier rozpoznawany z tekstury modelu (kremowe piksele) — dla innego modelu trzeba poprawić warunek `cream`.
 
 Klatka 0 = przód do kamery, kolejne obracają auto w prawo; widok startowy na kaflu = klatka 3 (45°).
+
+## Typy nadwozia (2026-12-12)
+
+Bryły bez logo: hatchback, sedan, kombi, liftback, suv, pickup, van → `assets/car/<typ>-{rest,mask,shade,spec}.webp`
+(koła wpieczone w REST, bez świateł; w appce `Vehicle.body`, `CarSpin` → `BODY`). Modele ze Sketchfab (poza repo,
+`scripts/car-render/models/<typ>/scene.gltf` — `.gitignore`), autorzy w `CAR_BODIES` (src/types/vehicles.ts):
+hatchback = Fiat Abarth 500 (Luquita, CC BY), sedan = Audi RS3 (Ddiaz Design, CC BY-NC-SA), kombi = Škoda Octavia
+Combi 2024 (geyges, Sketchfab Standard), liftback = BMW 335i GT (Ddiaz Design, CC BY-NC-SA), suv = BMW X5 M
+(David_Holiday, CC BY), pickup = Ford Ranger (Asadawut.Kaewma, CC BY), van = Ford Transit L2H2 (geyges, Sketchfab Standard).
+NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
+
+1. Rozpakuj model do `models/<typ>/`, dopisz typ w `bodies.json`: `paint` (regex materiału lakieru), `glass`
+   (szyby → ciemne), `hide` / `hideNode` (znaczki, tablice), `rotate` (klatka 0 = przód), `zones` (znaczki wtopione
+   w większe części: trójkąty w pasie środka przodu/tyłu → `paint` / `dark` / `hide`; `hl` = zielone do szukania).
+2. `node serve.js &`, potem `node body-sheet.js <typ>` i `python3 compress.py ../../assets/car/<typ>-*.webp`.
+   Podgląd/szukanie: `body.html?m=<typ>&hl=<regex>` (zielone części), `&pick=1` + `window.pick(deg, [[x,y]])`.
+3. Dopisz typ w `CAR_BODIES` i `BODY` w CarSpin.
