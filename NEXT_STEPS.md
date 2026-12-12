@@ -26,7 +26,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 - [ ] 11. Raporty błędów z telefonów użytkowników (zamiast lokalnego dziennika).
 
 **C. Jakość**
-- [ ] 12. Bateria (w toku — rejestr pracy w tle) i wydajność na słabszych telefonach.
+- [ ] 12. Bateria (w toku — 2026-12-12 usunięta chmura z zadania w tle; porównać kolejny dzień rejestru z Samsungiem) i wydajność na słabszych telefonach.
 - [ ] 13. Inne rozmiary ekranu (mały telefon, tablet) — teraz strojone pod Samsunga Ultra.
 - [ ] 14. Jasny motyw (teraz tylko ciemny).
 - [ ] 15. Więcej modeli aut (teraz tylko Octavia).

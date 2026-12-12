@@ -4,7 +4,7 @@ import { logError } from './errorLog';
 // Odświeżanie w tle (2026-11-22): system (WorkManager przez expo-background-task) co ~N minut
 // budzi sam JS, bez ekranów. Robimy to, co zwykle dzieje się po otwarciu appki: czas z telefonem,
 // kolejki z widgetu/zegarka (w tym humor z zegarka → przypomnienie 21:00 się kasuje), świeże dane
-// dla zegarka, bateria, krótka synchronizacja z chmurą (komputer widzi aktualne dane).
+// dla zegarka, bateria. Bez chmury (patrz niżej).
 // Gdy appka jest na wierzchu — nic (wszystko i tak działa na żywo). Interwał: store/backgroundStore.ts.
 export const BG_TASK = 'soen-background-refresh';
 
@@ -49,22 +49,9 @@ export async function runBackgroundRefresh(): Promise<boolean> {
       employers: useWorkStore.getState().employers, expenses: useExpensesStore.getState().expenses, mood: useMoodStore.getState().entries,
     });
   });
-  // Chmura: krótki przebieg synchronizacji (tylko zalogowany), potem stop — żeby komputer miał świeże dane.
-  await step('chmura', async () => {
-    const { auth } = await import('@/firebase');
-    const { onAuthStateChanged } = await import('firebase/auth');
-    // w tle logowanie odtwarza się z pamięci asynchronicznie — czekamy na pierwszy stan (max 5 s)
-    const user = await new Promise<any>((res) => {
-      const t = setTimeout(() => res(auth.currentUser), 5000);
-      const u = onAuthStateChanged(auth, (x) => { clearTimeout(t); u(); res(x); });
-    });
-    const uid = user?.uid;
-    if (!uid) return;
-    const cs = await import('./cloudSync');
-    await cs.startCloudSync(uid);
-    await new Promise((r) => setTimeout(r, 12_000));
-    if (AppState.currentState !== 'active') cs.pauseCloudSync();
-  });
+  // Chmury w tle NIE ruszamy (2026-12-12, rejestr baterii): krok włączał sieć Firestore i czekał setTimeoutem,
+  // a zegary JS w tle stoją — sieć zostawała włączona do następnego wybudzenia (minuty long-pollingu, ~80 tys.
+  // pakietów i 1,5 h wake locków na dobę). Zmiany z tła wysyłają się po otwarciu appki.
   useBackgroundStore.getState().markRun(ok);
   bgLog('zadanie', ok ? 'odświeżanie w tle' : 'odświeżanie w tle (z błędem)', Date.now() - t0, await batteryPct(), t0);
   await flushBgLog();

@@ -298,11 +298,14 @@ export function buildSections(
   },
   // Notatki i S-Pen (2026-11-18) — store/penStore.ts, lokalnie na tym urządzeniu.
   {
-    id: 'notatki', title: 'Notatki i S-Pen', icon: PenLine, group: 'main',
+    // Tylko gdy appka wykryła rysik (2026-12-12, pod sprzedaż) — bez rysika sekcji nie ma.
+    id: 'notatki', title: 'Notatki i rysik', icon: PenLine, group: 'main',
     summary: `${pen.fingerScroll ? 'palec przewija' : 'palec rysuje'} · przycisk ${pen.buttonEraser ? '= gumka' : 'wyłączony'}`,
     items: [
-      { kind: 'switch', key: 'pen-finger-scroll', label: 'Palcem przewijam, S-Penem rysuję', description: pen.stylusSeen ? 'S-Pen wykryty — palec przesuwa stronę, rysuje tylko rysik' : 'zadziała, gdy appka pierwszy raz wykryje S-Pen', icon: PenLine, value: pen.fingerScroll },
-      { kind: 'switch', key: 'pen-button-eraser', label: 'Przycisk S-Pena = gumka', description: 'trzymaj przycisk na rysiku i przeciągnij po kresce', icon: Eraser, value: pen.buttonEraser },
+      ...(pen.stylusSeen ? [
+      { kind: 'switch' as const, key: 'pen-finger-scroll', label: 'Palcem przewijam, rysikiem rysuję', description: 'palec przesuwa stronę, rysuje tylko rysik', icon: PenLine, value: pen.fingerScroll },
+      { kind: 'switch' as const, key: 'pen-button-eraser', label: 'Przycisk rysika = gumka', description: 'trzymaj przycisk na rysiku i przeciągnij po kresce (np. S-Pen)', icon: Eraser, value: pen.buttonEraser },
+      ] : []),
     ],
   },
   {
