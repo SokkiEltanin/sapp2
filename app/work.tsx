@@ -362,7 +362,7 @@ export default function WorkScreen() {
         {viewing && (
           <>
             <Text style={s.sheetTitle}>Ustawienia pracy</Text>
-            <TextInput value={viewing.name} onChangeText={(t) => updateEmployer(viewing.id, { name: t })} style={[s.input, { marginTop: 0 }]} placeholder="Nazwa pracy, np. Pratt & Whitney" placeholderTextColor={colors.text.muted} />
+            <TextInput value={viewing.name} onChangeText={(t) => updateEmployer(viewing.id, { name: t })} style={[s.input, { marginTop: 0 }]} placeholder="Nazwa pracy, np. Sklep, Biuro, Magazyn" placeholderTextColor={colors.text.muted} />
 
             {/* 1. Wypłata */}
             <View style={[s.step, s.spaced]}>
@@ -390,7 +390,7 @@ export default function WorkScreen() {
                 </TouchableOpacity>
               </View>
               <Text style={s.fieldLabel}>Prefiks / tag</Text>
-              <TextInput value={viewing.workPrefix ?? ''} onChangeText={(t) => updateEmployer(viewing.id, { workPrefix: t })} style={s.input} placeholder="np. [P&W]" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
+              <TextInput value={viewing.workPrefix ?? ''} onChangeText={(t) => updateEmployer(viewing.id, { workPrefix: t })} style={s.input} placeholder="np. [PRACA]" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
               <Text style={[s.status, !allPays.length && { color: colors.accent.orange }]}>
                 {allPays.length
                   ? `Znalezione: ${allPays.length} ${allPays.length === 1 ? 'wypłata' : allPays.length < 5 ? 'wypłaty' : 'wypłat'} · ostatnia ${zl(allPays[0].amount)} (${dmy(allPays[0].date).slice(0, 5)})`

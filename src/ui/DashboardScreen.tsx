@@ -1,6 +1,7 @@
 import FitText from '@/ui/FitText';
 import { Fragment } from 'react';
 import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
+import { useIsHighlightTag } from '@/store/tagPrefsStore';
 import { visibleSections, type DashSection } from '@/utils/dashboardLayout';
 import React from 'react';
 import { View, Text, StyleSheet, Platform, Image, Pressable, useWindowDimensions } from 'react-native';
@@ -100,6 +101,7 @@ function whenAt(start: Date, now: Date): string {
 
 export function DashboardScreen(d: DashData) {
   const now = new Date();
+  const isHl = useIsHighlightTag();
   const order = useDashboardLayoutStore((st) => st.order);
   const hidden = useDashboardLayoutStore((st) => st.hidden);
   // Nazwa auta tylko, gdy kafel jest szeroki — na wąskim telefonie nachodziła na przebieg (2026-11-29).
@@ -166,7 +168,7 @@ export function DashboardScreen(d: DashData) {
                       prawym górnym rogu jak księżyc. */}
                   {nextTag ? (
                     <View style={st.nextTagCorner}>
-                      <Tag label={nextTag} kind={nextTag === 'PUR' || nextTag === 'UR' ? 'ur' : 'default'} />
+                      <Tag label={nextTag} kind={isHl(nextTag) ? 'ur' : 'default'} />
                     </View>
                   ) : null}
                   <View>
@@ -345,7 +347,7 @@ export function DashboardScreen(d: DashData) {
                     <Item onPress={() => d.onOpen(x.kind, x.id)} accent={x.color}>
                       <Text style={st.when} numberOfLines={1}>{x.when}</Text>
                       <KindIcon size={11} color={x.kind === 'deadline' ? C.warn : C.dim} style={st.kindIcon} />
-                      {tag ? <Tag label={tag} kind={tag === 'PUR' || tag === 'UR' ? 'ur' : 'default'} /> : null}
+                      {tag ? <Tag label={tag} kind={isHl(tag) ? 'ur' : 'default'} /> : null}
                       <Text style={[T.row, { flex: 1 }, important && { color: C.hi, fontFamily: F.xb }]} numberOfLines={1}>{title}</Text>
                       {x.minutes != null && x.minutes < 60 ? <Tag label={`${x.minutes} MIN`} kind="fr" /> : null}
                       {x.steps ? <Tag label={x.steps} /> : null}

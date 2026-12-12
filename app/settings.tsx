@@ -6,6 +6,7 @@ import DashboardLayoutSheet from '@/components/settings/DashboardLayoutSheet';
 import AppHealthSheet from '@/components/settings/AppHealthSheet';
 import BgActivitySheet from '@/components/settings/BgActivitySheet';
 import PeopleSheet from '@/components/settings/PeopleSheet';
+import HighlightTagsSheet from '@/components/settings/HighlightTagsSheet';
 import LazyMount from '@/components/design/LazyMount';
 import ThresholdsSheet from '@/components/settings/ThresholdsSheet';
 import ProfileSheet from '@/components/profile/ProfileSheet';
@@ -162,6 +163,7 @@ export default function SettingsScreen() {
   const [healthOpen, setHealthOpen] = useState(false);
   const [bgActOpen, setBgActOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
+  const [hlTagsOpen, setHlTagsOpen] = useState(false);
   // Powiadomienie strażnika → /settings?health=1 = od razu Stan appki (2026-11-25).
   const { health: healthParam } = useLocalSearchParams<{ health?: string }>();
   useEffect(() => { if (healthParam === '1') { setHealthOpen(true); router.setParams({ health: undefined } as any); } }, [healthParam]);
@@ -585,6 +587,7 @@ export default function SettingsScreen() {
     'app-health': leave(() => setHealthOpen(true)),
     'bg-activity': leave(() => setBgActOpen(true)),
     people: leave(() => setPeopleOpen(true)),
+    'highlight-tags': leave(() => setHlTagsOpen(true)),
     thresholds: leave(() => setThresholdsOpen(true)),
     'dash-layout': leave(() => setLayoutOpen(true)),
     'profile-edit': leave(() => setProfileOpen(true)),
@@ -777,6 +780,9 @@ export default function SettingsScreen() {
       <CategoriesSheet visible={categoriesOpen} onClose={() => setCategoriesOpen(false)} />
       <CategoryRulesSheet visible={rulesOpen} onClose={() => setRulesOpen(false)} />
       <AppHealthSheet visible={healthOpen} onClose={() => setHealthOpen(false)} rows={healthRows} />
+      <LazyMount visible={hlTagsOpen}>
+        <HighlightTagsSheet visible={hlTagsOpen} onClose={() => setHlTagsOpen(false)} />
+      </LazyMount>
       <LazyMount visible={peopleOpen}>
         <PeopleSheet visible={peopleOpen} onClose={() => setPeopleOpen(false)} />
       </LazyMount>

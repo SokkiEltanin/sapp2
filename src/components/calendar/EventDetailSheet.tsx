@@ -1,3 +1,4 @@
+import { useIsHighlightTag } from '@/store/tagPrefsStore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Timer, Pencil, CalendarDays, Clock } from 'lucide-react-native';
@@ -47,6 +48,7 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
   onEdit: (e: CalendarEvent) => void;
   onOpenCalendar: (e: CalendarEvent) => void;
 }) {
+  const isHl = useIsHighlightTag();
   const s = makeS();
   // Stuknięcie w "Tego dnia" przełącza okno na tamto wydarzenie (bez zamykania).
   const [shownId, setShownId] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
       {ev && info && t && (
         <>
           <View style={s.titleRow}>
-            {t.tag ? <Tag label={t.tag} kind={t.tag === 'PUR' || t.tag === 'UR' ? 'ur' : 'default'} /> : null}
+            {t.tag ? <Tag label={t.tag} kind={isHl(t.tag) ? 'ur' : 'default'} /> : null}
             <Text style={s.title} numberOfLines={3}>{t.title || ev.title}</Text>
           </View>
           <Text style={s.when}>{cap(info.when)} · {info.hours}{info.length ? ` · ${info.length}` : ''}</Text>

@@ -11,7 +11,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 
 **A. Żeby działało u obcej osoby**
 - [x] Płatnicy bez sztywnej „Olesi” — osoby z edycją i „wspólnym budżetem”.
-- [ ] 1. Przykłady w polach z danymi usera („Pratt & Whitney”, „[P&W]” w Pracy) → neutralne.
+- [x] 1. Przykłady w polach (Praca) neutralne; niebieski chip UR/PUR na sztywno → „Wyróżnione tagi” w Ustawieniach.
 - [ ] 2. Banki: powiadomienia/parsery poza Pekao (PKO, mBank, ING, Santander, Millennium, Alior, Revolut…).
 - [ ] 3. Pierwsze uruchomienie (onboarding): imię, moduły, uprawnienia po kolei z wyjaśnieniem, bank, praca.
 - [ ] 4. Moduły do włączania/wyłączania (auto, zegarek, praca, humor, notatki…) — ukryte nie zostawiają pustych kafli.

@@ -10,6 +10,7 @@ import WydatkiModal from '@/components/dashboard/WydatkiModal';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { colors } from '@/theme/colors';
+import { useTagPrefsStore, seedHighlightTags, allKnownTags } from '@/store/tagPrefsStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useWeather } from '@/hooks/useWeather';
@@ -155,6 +156,8 @@ export default function Dashboard() {
   const foodMonths = useMemo(() => foodByMonth(expenses, 6, dayNow), [expenses, dayNow]);
 
   const allEvents = useMemo(() => [...calendarEvents, ...gcalEvents], [calendarEvents, gcalEvents]);
+  // wyróżnione tagi: jednorazowe przeniesienie UR/PUR dla istniejącej instalacji (store/tagPrefsStore.ts)
+  useEffect(() => { if (!useTagPrefsStore.getState().seeded) seedHighlightTags(allKnownTags(calendarTasks, allEvents)); }, [calendarTasks, allEvents]);
 
   const upcomingEvent = useMemo(() => {
     const list = allEvents

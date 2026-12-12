@@ -28,6 +28,7 @@ import { useProductMemoryStore } from './productMemoryStore';
 import { usePeopleStore } from './peopleStore';
 import { useProfileStore } from './profileStore';
 import { useReplacementsStore } from './replacementsStore';
+import { useTagPrefsStore } from './tagPrefsStore';
 import { useScreenTimeStore } from './screenTimeStore';
 import { useAppIconsStore } from './screenTimeStore';
 import { useSubscriptionsStore } from './subscriptionsStore';
@@ -75,6 +76,7 @@ export const ALL_PERSISTED_STORES = [
   usePeopleStore,
   useProfileStore,
   useReplacementsStore,
+  useTagPrefsStore,
   useScreenTimeStore,
   useAppIconsStore,
   useSubscriptionsStore,

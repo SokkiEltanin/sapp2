@@ -281,6 +281,7 @@ export function buildSections(
           options: [{ key: 'tap', label: 'klik' }, { key: 'select', label: 'wybór' }, { key: 'toggle', label: 'przełącznik' }, { key: 'tick', label: 'zegar' }, { key: 'success', label: 'zapis' }, { key: 'error', label: 'błąd' }] },
       ] : []),
       { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
+      { kind: 'action', key: 'highlight-tags', label: 'Wyróżnione tagi', description: 'które tagi wydarzeń mają kolorowy chip', icon: LayoutGrid },
     ],
   },
   // Notatki i S-Pen (2026-11-18) — store/penStore.ts, lokalnie na tym urządzeniu.

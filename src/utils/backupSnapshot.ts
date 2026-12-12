@@ -112,7 +112,7 @@ export const BACKUP_PARTS: BackupPart[] = [
 export const BACKUP_SETTINGS_KEYS = [
   'anim-v1', 'background-refresh-v1', 'countdown-storage', 'dashboard-layout-v1', 'fact-tile-v1', 'guardian-v1',
   'insight-seen-v1', 'mood-reminder-v1', 'note-view-v1', 'pen-v1', 'task-draft-v1', 'task-nudge-v1', 'thresholds-v1',
-  'weather-store-v1', 'widget-settings-v1', 'haptics_enabled_v1', 'haptics_strength_v1', 'error-log-v1',
+  'weather-store-v1', 'widget-settings-v1', 'tag-prefs-v1', 'haptics_enabled_v1', 'haptics_strength_v1', 'error-log-v1',
 ];
 
 const stateOf = (raw: string | undefined): any => {
