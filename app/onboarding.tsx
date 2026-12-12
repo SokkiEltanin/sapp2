@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform, Linking } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { Bell, Landmark, Watch, Smartphone, Check } from 'lucide-react-native';
+import Logo from '@/ui/Logo';
+import Toggle from '@/components/design/Toggle';
+import { colors } from '@/theme/colors';
+import { spacing, radius, themedStyles } from '@/theme';
+import { useProfileStore } from '@/store/profileStore';
+import { useModulesStore, MODULES, type ModuleKey } from '@/store/modulesStore';
+import { useOnboardingStore } from '@/store/onboardingStore';
+import { useBankQueue } from '@/store/bankQueueStore';
+import { fixStatus } from '@/services/notifyTests';
+import { ensureHealthConnect, isHealthConnectAvailable } from '@/services/healthConnectService';
+import { useHealthStore } from '@/store/healthStore';
+import { screenTimeAvailable, openScreenAccess } from '@/services/screenTime';
+import { haptic } from '@/utils/haptics';
+
+// Pierwsze uruchomienie (2026-12-12, pod sprzedaż): imię → moduły → uprawnienia (każde z "po co" i bez
+// przymusu) → gotowe. Bramka w app/_layout.tsx kieruje tu nowego usera po zalogowaniu; istniejących pomija.
+// Wszystko da się potem zmienić w Ustawieniach (Profil, Moduły, Finanse → bank, Zegarek, Czas z telefonem).
+type PermKey = 'notif' | 'bank' | 'health' | 'screen';
+const PERMS: { key: PermKey; icon: typeof Bell; title: string; why: string; module?: ModuleKey }[] = [
+  { key: 'notif', icon: Bell, title: 'Powiadomienia', why: 'Przypomnienia o zadaniach, rachunkach i terminach.' },
+  { key: 'bank', icon: Landmark, title: 'Płatności z banku', why: 'Appka czyta powiadomienia z aplikacji banku i sama dopisuje wydatki. Nic nie wysyła dalej.' },
+  { key: 'health', icon: Watch, title: 'Zegarek i zdrowie', why: 'Kroki, sen i bateria zegarka z Health Connect.', module: 'watch' },
+  { key: 'screen', icon: Smartphone, title: 'Czas z telefonem', why: 'Ile czasu spędzasz w appkach. Dane zostają na telefonie.', module: 'screenTime' },
+];
+
+export default function OnboardingScreen() {
+  const s = makeS();
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState(useProfileStore.getState().name);
+  const mods = useModulesStore((st) => st.on);
+  const setMod = useModulesStore((st) => st.set);
+  const [granted, setGranted] = useState<Partial<Record<PermKey, boolean>>>({});
+  const android = Platform.OS === 'android';
+  const perms = PERMS.filter((p) => !p.module || mods[p.module] !== false);
+
+  const finish = () => {
+    haptic.tap();
+    useOnboardingStore.getState().finish();
+    router.replace('/');
+  };
+  const next = () => {
+    haptic.tap();
+    if (step === 0 && name.trim()) useProfileStore.getState().setProfile({ name: name.trim() });
+    // Na webie uprawnień nie ma — od razu "gotowe".
+    setStep((n) => (n === 1 && !android ? 3 : n + 1));
+  };
+
+  const ask = async (k: PermKey) => {
+    haptic.tap();
+    try {
+      if (k === 'notif') await fixStatus('permission');
+      else if (k === 'bank') {
+        useBankQueue.getState().setEnabled(true);
+        await Linking.sendIntent('android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS');
+      } else if (k === 'health') {
+        if (!(await isHealthConnectAvailable())) return;
+        const r = await ensureHealthConnect();
+        if (!r.ok) return;
+        useHealthStore.getState().setConnected(true);
+      } else if (k === 'screen') {
+        if (!screenTimeAvailable()) return;
+        openScreenAccess();
+      }
+      setGranted((g) => ({ ...g, [k]: true }));
+    } catch { /* odmowa/brak modułu — user może wrócić do tego w Ustawieniach */ }
+  };
+
+  return (
+    <SafeAreaView style={s.safe}>
+      <View style={s.dots}>
+        {[0, 1, 2, 3].filter((i) => android || i !== 2).map((i) => <View key={i} style={[s.dot, i === step && s.dotOn]} />)}
+      </View>
+      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+        {step === 0 && (
+          <>
+            <View style={s.logoWrap}><Logo size={36} /></View>
+            <Text style={s.title}>Cześć!</Text>
+            <Text style={s.sub}>Sapp zbiera w jednym miejscu wydatki, zadania, kalendarz i notatki. Kilka pytań na start — wszystko zmienisz później w Ustawieniach.</Text>
+            <Text style={s.label}>Jak masz na imię?</Text>
+            <TextInput
+              style={s.input} value={name} onChangeText={setName} placeholder="Imię"
+              placeholderTextColor={colors.text.muted} autoCapitalize="words" returnKeyType="next" onSubmitEditing={next}
+            />
+          </>
+        )}
+        {step === 1 && (
+          <>
+            <Text style={s.title}>Czego używasz?</Text>
+            <Text style={s.sub}>Wyłączone moduły znikają z ekranów. Finanse, zadania, kalendarz i notatki są zawsze.</Text>
+            {MODULES.map((m) => (
+              <TouchableOpacity key={m.key} style={s.row} activeOpacity={0.8} onPress={() => setMod(m.key, !(mods[m.key] !== false))}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.rowTitle}>{m.label}</Text>
+                  <Text style={s.rowWhy}>{m.hint}</Text>
+                </View>
+                <Toggle value={mods[m.key] !== false} onValueChange={() => setMod(m.key, !(mods[m.key] !== false))} />
+              </TouchableOpacity>
+            ))}
+          </>
+        )}
+        {step === 2 && (
+          <>
+            <Text style={s.title}>Uprawnienia</Text>
+            <Text style={s.sub}>Każde jest opcjonalne. Bez nich appka działa, tylko część rzeczy wpisujesz ręcznie.</Text>
+            {perms.map((p) => {
+              const Icon = p.icon;
+              const ok = granted[p.key];
+              return (
+                <View key={p.key} style={s.row}>
+                  <Icon size={18} color={colors.text.secondary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.rowTitle}>{p.title}</Text>
+                    <Text style={s.rowWhy}>{p.why}</Text>
+                  </View>
+                  <TouchableOpacity style={[s.pill, ok && s.pillOk]} onPress={() => ask(p.key)} activeOpacity={0.8}>
+                    {ok ? <Check size={14} color={colors.accent.green} /> : <Text style={s.pillTxt}>Zezwól</Text>}
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <View style={s.logoWrap}><Check size={32} color={colors.accent.green} /></View>
+            <Text style={s.title}>Gotowe{name.trim() ? `, ${name.trim()}` : ''}</Text>
+            <Text style={s.sub}>Zacznij od dodania pierwszego wydatku albo zadania przyciskiem „+".</Text>
+          </>
+        )}
+      </ScrollView>
+      <View style={s.foot}>
+        {step < 3 ? (
+          <>
+            <TouchableOpacity onPress={finish} hitSlop={10}><Text style={s.skip}>Pomiń</Text></TouchableOpacity>
+            <TouchableOpacity style={s.btn} onPress={next} activeOpacity={0.8}><Text style={s.btnTxt}>Dalej</Text></TouchableOpacity>
+          </>
+        ) : (
+          <TouchableOpacity style={[s.btn, { flex: 1 }]} onPress={finish} activeOpacity={0.8}><Text style={s.btnTxt}>Zaczynamy</Text></TouchableOpacity>
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const makeS = themedStyles((c) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: c.bg.primary },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: spacing[4] },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.ui.in2 },
+  dotOn: { width: 18, backgroundColor: c.text.primary },
+  body: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing[6], paddingVertical: spacing[6], gap: spacing[3] },
+  logoWrap: {
+    width: 84, height: 84, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', alignSelf: 'center',
+    backgroundColor: `${colors.accent.orange}1A`, marginBottom: spacing[2],
+  },
+  title: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary, textAlign: 'center' },
+  sub: { fontSize: 13, fontFamily: 'Inter_400Regular', color: c.text.muted, textAlign: 'center', lineHeight: 19, marginBottom: spacing[3] },
+  label: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  input: {
+    backgroundColor: c.bg.card, borderRadius: radius.lg, paddingHorizontal: spacing[4], paddingVertical: spacing[3],
+    fontSize: 15, fontFamily: 'Inter_600SemiBold', color: c.text.primary,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3] },
+  rowTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  rowWhy: { fontSize: 11, fontFamily: 'Inter_400Regular', color: c.text.muted, lineHeight: 15, marginTop: 2 },
+  pill: { borderRadius: radius.full, paddingHorizontal: spacing[3], paddingVertical: 6, backgroundColor: c.text.primary, minWidth: 64, alignItems: 'center' },
+  pillOk: { backgroundColor: `${colors.accent.green}22` },
+  pillTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.bg.primary },
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[4], paddingHorizontal: spacing[6], paddingBottom: spacing[5], paddingTop: spacing[2] },
+  skip: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  btn: { backgroundColor: c.text.primary, borderRadius: radius.lg, paddingHorizontal: spacing[6], paddingVertical: spacing[3], alignItems: 'center', minWidth: 140 },
+  btnTxt: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.bg.primary },
+}));

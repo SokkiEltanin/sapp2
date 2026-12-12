@@ -82,6 +82,8 @@ installErrorLog();
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { UndoToast } from '@/components/UndoToast';
 import { haptic } from '@/utils/haptics';
+import { useOnboardingStore } from '@/store/onboardingStore';
+import { useProfileStore } from '@/store/profileStore';
 
 // ŚWIADOMIE bez importu @react-native-google-signin/google-signin tutaj — to natywny
 // moduł, Expo Go go nie ma, a import na poziomie modułu (nie wołanie funkcji) wywaliłby
@@ -150,19 +152,48 @@ function useRemountOnDimensionChange(): number {
   return key;
 }
 
+// Gotowość stanów potrzebnych bramce (odczyt z AsyncStorage jest asynchroniczny).
+function useOnbHydrated(): boolean {
+  const all = () => [useOnboardingStore, useExpensesStore, useProfileStore].every((st) => st.persist.hasHydrated());
+  const [ok, setOk] = useState(all);
+  useEffect(() => {
+    if (ok) return;
+    const offs = [useOnboardingStore, useExpensesStore, useProfileStore].map((st) => st.persist.onFinishHydration(() => { if (all()) setOk(true); }));
+    if (all()) setOk(true);
+    return () => offs.forEach((f) => f());
+  }, [ok]);
+  return ok;
+}
+
 function useAuthGate(user: User | null, initializing: boolean) {
   const segments = useSegments();
   const router = useRouter();
+  const onbDone = useOnboardingStore((st) => st.done);
+  const onbHydrated = useOnbHydrated();
   useEffect(() => {
     if (initializing) return;
     const onLoginScreen = segments[0] === 'login';
-    if (!user && !onLoginScreen) router.replace('/login');
-    else if (user && onLoginScreen) router.replace('/');
-  }, [user, initializing, segments, router]);
+    const onOnboarding = segments[0] === 'onboarding';
+    if (!user && !onLoginScreen) { router.replace('/login'); return; }
+    if (!user) return;
+    // Pierwsze uruchomienie (store/onboardingStore.ts): czekamy na odczyt stanów z dysku. Istniejąca
+    // instalacja (są wydatki albo imię) = przewodnik uznany za zrobiony, bez pokazywania.
+    if (!onbHydrated || !useExpensesStore.persist.hasHydrated() || !useProfileStore.persist.hasHydrated()) {
+      if (onLoginScreen) router.replace('/');
+      return;
+    }
+    if (!onbDone && (useExpensesStore.getState().expenses.length > 0 || useProfileStore.getState().name.trim())) {
+      useOnboardingStore.getState().finish();
+      if (onLoginScreen) router.replace('/');
+      return;
+    }
+    if (!onbDone && !onOnboarding) router.replace('/onboarding');
+    else if (onbDone && (onLoginScreen || onOnboarding)) router.replace('/');
+  }, [user, initializing, segments, router, onbDone, onbHydrated]);
 }
 
 // Ekrany, które na komputerze zostają pełnoekranowe (reszta = panel z prawej).
-const FULL_SCREEN_ROUTES = new Set(['(tabs)', 'login', 'alert-test', '+not-found', 'index']);
+const FULL_SCREEN_ROUTES = new Set(['(tabs)', 'login', 'onboarding', 'alert-test', '+not-found', 'index']);
 const DESK_PANEL_STYLE = {
   backgroundColor: colors.bg.primary, width: WEB_MAX_W, maxWidth: '100%' as const, height: '100%' as const,
   marginLeft: 'auto' as const, borderLeftWidth: 1, borderLeftColor: '#262626',

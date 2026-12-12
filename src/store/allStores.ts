@@ -22,6 +22,7 @@ import { useInsightSeenStore } from './insightSeenStore';
 import { useMoodReminderStore } from './moodReminderStore';
 import { useMoodStore } from './moodStore';
 import { useNoteViewStore } from './noteViewStore';
+import { useOnboardingStore } from './onboardingStore';
 import { useNotesStore } from './notesStore';
 import { usePenStore } from './penStore';
 import { useProductMemoryStore } from './productMemoryStore';
@@ -71,6 +72,7 @@ export const ALL_PERSISTED_STORES = [
   useMoodReminderStore,
   useMoodStore,
   useNoteViewStore,
+  useOnboardingStore,
   useNotesStore,
   usePenStore,
   useProductMemoryStore,
