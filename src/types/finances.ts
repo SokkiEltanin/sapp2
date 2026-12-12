@@ -108,6 +108,9 @@ export interface Expense {
   // albo gotowe dania"): dla kwoty jedzenia NIE rozpisanej na pozycje paragonu (zamiast
   // "Inne jedzenie"). Klucz z FOOD_SUBCATS (utils/food.ts). foodSplitOf/foodByCategory.
   foodSubcat?: string;
+  // Podkategoria STAŁYCH ustawiona wprost (2026-12-12, reguła „sklep → Stałe · Prąd”); bez niej
+  // utils/fixedCategory.ts zgaduje z nazwy rachunku / subskrypcji.
+  fixedCategory?: string;
   // Kategoria PRZYCHODU (2026-11-14, utils/incomeCategory.ts): pensja / zwrot /
   // sprzedaz / prezent / odsetki / inne; brak = zgadywana z tagów i opisu.
   incomeCategory?: string;

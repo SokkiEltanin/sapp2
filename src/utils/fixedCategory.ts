@@ -25,6 +25,7 @@ export const FIXED_OTHER = '__fixed_other';
 // Rachunek (prąd, internet…) wygrywa nawet dla subskrypcji (abonament internetu =
 // Internet); reszta subskrypcji → Subskrypcje; reszta stałych → "Inne stałe".
 export function fixedCategoryOf(e: Expense): string {
+  if (e.fixedCategory) return e.fixedCategory;
   const bill = billTagFor(e);
   if (bill) return bill.tag;
   if (e.subscriptionId) return 'subskrypcje';

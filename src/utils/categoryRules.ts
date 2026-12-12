@@ -17,7 +17,7 @@ function ordered(rules: CategoryRule[], field: CategoryRule['field']): CategoryR
 
 export function ruleForStore(e: Pick<Expense, 'storeName' | 'note'>, rules: CategoryRule[]): CategoryRule | undefined {
   const hay = `${normText(e.storeName)} ${normText(e.note)}`;
-  return ordered(rules, 'store').find((r) => r.kind === 'var' && hay.includes(normText(r.match)));
+  return ordered(rules, 'store').find((r) => r.kind !== 'own' && hay.includes(normText(r.match)));
 }
 
 /** Reguła „zawsze przelew własny” pasująca do nazwy/opisu (wydatek i wpływ). */
@@ -51,12 +51,16 @@ export function applyCategoryRules(e: Expense, rules: CategoryRule[]): Expense |
     });
   }
   let expenseCategory = e.expenseCategory;
-  if (!expenseCategory) {
-    const r = ruleForStore(e, rules);
-    if (r) { expenseCategory = r.tag; changed = true; }
+  let bucket: Partial<Expense> = {};
+  const r = ruleForStore(e, rules);
+  if (r?.kind === 'var' && !expenseCategory) { expenseCategory = r.tag; changed = true; }
+  // Stałe / Jedzenie z reguły sklepu: tylko bez pozycji paragonu (te mają własny podział) i bez ręcznego kubła.
+  else if ((r?.kind === 'fixed' || r?.kind === 'food') && !e.fvOverride && !e.receiptItems?.length) {
+    bucket = r.kind === 'fixed' ? { fvOverride: 'fixed', fixedCategory: r.tag } : { fvOverride: 'food', ...(r.tag ? { foodSubcat: r.tag } : {}) };
+    changed = true;
   }
   if (!changed) return null;
-  return { ...e, receiptItems: items, ...(expenseCategory ? { expenseCategory } : {}) };
+  return { ...e, receiptItems: items, ...(expenseCategory ? { expenseCategory } : {}), ...bucket };
 }
 
 /** Ile wydatków reguła by uzupełniła (podgląd przed dodaniem). */

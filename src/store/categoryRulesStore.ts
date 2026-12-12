@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { CategoryRule, RuleField } from '@/types/categoryRules';
+import type { CategoryRule, RuleField, RuleKind } from '@/types/categoryRules';
 import { safeStorage } from '@/services/safeStorage';
 
 // Reguły kategoryzacji (2026-11-14) — patrz types/categoryRules.ts. Synchronizowane
@@ -9,7 +9,7 @@ const genId = () => `rule_${Date.now().toString(36)}${Math.random().toString(36)
 
 interface RulesState {
   rules: CategoryRule[];
-  add: (r: { field: RuleField; match: string; kind: 'food' | 'var' | 'own'; tag: string }) => CategoryRule;
+  add: (r: { field: RuleField; match: string; kind: RuleKind; tag: string }) => CategoryRule;
   remove: (id: string) => void;
 }
 

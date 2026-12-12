@@ -2,7 +2,7 @@ import { applyCategoryRules, applyRulesToAll, ruleImpact, normText, storeMatchOf
 import type { CategoryRule } from '@/types/categoryRules';
 import type { Expense } from '@/types/finances';
 
-const R = (field: 'store' | 'item', match: string, kind: 'food' | 'var', tag: string): CategoryRule =>
+const R = (field: 'store' | 'item', match: string, kind: 'food' | 'var' | 'fixed', tag: string): CategoryRule =>
   ({ id: match, field, match, kind, tag, createdAt: '', updatedAt: '' });
 const E = (x: Partial<Expense>): Expense =>
   ({ id: 'e', type: 'expense', amount: 50, date: '2026-11-10', note: '', tags: [], source: 'manual', createdAt: '', updatedAt: '', ...x } as Expense);
@@ -13,6 +13,17 @@ describe('reguły kategoryzacji', () => {
     const r = applyCategoryRules(E({ storeName: 'APTEKA Gemini Łódź' }), [R('store', 'apteka', 'var', 'zdrowie')]);
     expect(r?.expenseCategory).toBe('zdrowie');
     expect(normText('Łódź  Żabka')).toBe('lodz zabka');
+  });
+
+  it('sklep → Stałe / Jedzenie: kubeł i podkategoria, tylko bez pozycji i ręcznego kubła', () => {
+    const f = applyCategoryRules(E({ storeName: 'PGE Obrót' }), [R('store', 'pge', 'fixed', 'prąd')]);
+    expect(f?.fvOverride).toBe('fixed');
+    expect(f?.fixedCategory).toBe('prąd');
+    const j = applyCategoryRules(E({ storeName: 'Dobre Precle' }), [R('store', 'precle', 'food', 'fastfood')]);
+    expect(j?.fvOverride).toBe('food');
+    expect(j?.foodSubcat).toBe('fastfood');
+    expect(applyCategoryRules(E({ storeName: 'PGE', fvOverride: 'variable' }), [R('store', 'pge', 'fixed', 'prąd')])).toBeNull();
+    expect(applyCategoryRules(E({ storeName: 'PGE', receiptItems: [item('x')] as any }), [R('store', 'pge', 'fixed', 'prąd')])).toBeNull();
   });
 
   it('ręczna kategoria wygrywa', () => {

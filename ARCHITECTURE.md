@@ -2030,6 +2030,7 @@ pierwszy; TYLKO puste pola — ręczny wybór wygrywa; przychody pomijane). Stos
 + przy dodaniu reguły na całej historii (`applyRulesToAll`, updatedAt → sync). UI:
 Ustawienia → Finanse → Reguły kategorii (`components/settings/CategoryRulesSheet.tsx`),
 skrót "Zawsze tak dla „sklep”" pod wyborem kategorii w `AddExpenseModal`.
+Grupy reguł (2026-12-12): `kind` 'var' (expenseCategory) · 'fixed' (sklep → `fvOverride 'fixed'` + `Expense.fixedCategory`, które `fixedCategoryOf` czyta przed zgadywaniem) · 'food' (pozycja → foodSubcat; sklep → `fvOverride 'food'` + `foodSubcat`) · 'own'. Stałe/Jedzenie ze sklepu tylko bez pozycji paragonu i bez ręcznego kubła. Kreator: krok „Gdy” (podgląd pasujących nazw, podpowiedzi częstych sklepów bez kategorii), krok „Przypisz do” (grupa → kategoria), lista reguł wg grup.
 Odmiana liczebników: `utils/plural.ts`.
 
 ## LINKI Z WIDGETÓW I COFANIE (2026-11-14)
