@@ -267,11 +267,23 @@ export function fuelSegments(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): Ma
 
 // Średnie zużycie L/100km — suma litrów z odcinków "pełny → pełny" / suma ich km.
 // Pierwsze tankowanie do pełna każdego paliwa to tylko punkt odniesienia.
+// Wiarygodność (2026-12-12, user: „skąd 50,3 l/100?” — 17 l po 34 km): spalanie dopiero z ≥ CONS_MIN_KM km odcinków
+// i tylko w rozsądnym zakresie; inaczej null + powód w „Skąd te liczby” (`consumptionWhy`).
+export const CONS_MIN_KM = 150;
+export const CONS_RANGE: [number, number] = [2, 30];
+export function plausibleConsumption(liters: number, km: number): number | null {
+  if (km < CONS_MIN_KM) return null;
+  const c = (liters / km) * 100;
+  return c >= CONS_RANGE[0] && c <= CONS_RANGE[1] ? c : null;
+}
+export function fuelTotals(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): { liters: number; km: number } {
+  let liters = 0, km = 0;
+  for (const seg of fuelSegments(v, fuelType).values()) { liters += seg.liters; km += seg.km; }
+  return { liters, km };
+}
 export function avgFuelConsumption(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): number | null {
-  let totalLiters = 0, totalKm = 0;
-  for (const seg of fuelSegments(v, fuelType).values()) { totalLiters += seg.liters; totalKm += seg.km; }
-  if (totalKm <= 0) return null;
-  return (totalLiters / totalKm) * 100;
+  const t = fuelTotals(v, fuelType);
+  return t.km > 0 ? plausibleConsumption(t.liters, t.km) : null;
 }
 
 // ── Widok "dane, nie konfiguracja" (2026-11-12, CLAUDE.md zasada 10) ─────────
@@ -297,6 +309,7 @@ export interface VehicleStats {
   kmPerMonth: number | null;      // średnio, z całego okresu śledzenia (≥14 dni)
   consumption: number | null;     // l/100km, główne paliwo (najczęściej tankowane)
   consumptionThisMonth: number | null; // l/100km z tankowań w tym miesiącu (główne paliwo)
+  consumptionWhy: { kind: 'short' | 'odd'; km: number; raw: number } | null; // czemu brak spalania mimo odcinków
   mainFuel: string | null;
   avgPricePerLiter: number | null; // z ostatnich 3 tankowań
   costPer100km: number | null;    // wszystkie wydatki pojazdu / km × 100 (okno ≥ COST_MIN_KM)
@@ -357,7 +370,12 @@ export function vehicleStats(
   // Spalanie w tym miesiącu (2026-11-29, kafel auta na Dashboardzie): odcinki zakończone tankowaniem w tym miesiącu.
   const monthRows = fills.filter((f) => f.fuelType === mainFuel && f.date.slice(0, 10) >= monthStart && f.seg);
   const mKm = monthRows.reduce((s, f) => s + (f.seg?.km ?? 0), 0);
-  const consumptionThisMonth = mKm > 0 ? (monthRows.reduce((s, f) => s + (f.seg?.liters ?? 0), 0) / mKm) * 100 : null;
+  const consumptionThisMonth = mKm > 0 ? plausibleConsumption(monthRows.reduce((s, f) => s + (f.seg?.liters ?? 0), 0), mKm) : null;
+  // Dlaczego brak spalania (do „Skąd te liczby”): za krótko albo wynik nierealny (zwykle tankowanie nie do pełna).
+  const tot = mainFuel ? fuelTotals(v, mainFuel) : { liters: 0, km: 0 };
+  const consumptionWhy: VehicleStats['consumptionWhy'] = consumption != null || tot.km <= 0 ? null
+    : tot.km < CONS_MIN_KM ? { kind: 'short', km: tot.km, raw: (tot.liters / tot.km) * 100 }
+    : { kind: 'odd', km: tot.km, raw: (tot.liters / tot.km) * 100 };
 
   const recentMain = fills.filter((f) => f.fuelType === mainFuel && f.pricePerLiter != null).slice(0, 3);
   const avgPricePerLiter = recentMain.length
@@ -369,7 +387,7 @@ export function vehicleStats(
   const fuelPer100km = consumption != null && avgPricePerLiter != null ? (consumption * avgPricePerLiter) : null;
   const lastFillDaysAgo = fills.length ? dayDiff(fills[0].date, today) : null;
 
-  return { odometer, kmThisMonth, kmPerMonth, consumption, consumptionThisMonth, mainFuel, avgPricePerLiter, costPer100km, cost: cpk, fuelPer100km, lastFillDaysAgo, fills };
+  return { odometer, kmThisMonth, kmPerMonth, consumption, consumptionThisMonth, consumptionWhy, mainFuel, avgPricePerLiter, costPer100km, cost: cpk, fuelPer100km, lastFillDaysAgo, fills };
 }
 
 // Wydatki "na paliwo" tego pojazdu BEZ wpisu tankowania (np. złapane

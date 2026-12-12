@@ -292,10 +292,22 @@ describe('vehicleMatch — avgFuelConsumption', () => {
       fuelLog: [
         { id: 'b1', date: '2026-08-01', odometerKm: 1000, fuelType: 'benzyna', liters: 10, amount: 60 } as FuelLog,
         { id: 'l1', date: '2026-08-05', odometerKm: 1100, fuelType: 'lpg', liters: 8, amount: 30 } as FuelLog,
-        { id: 'l2', date: '2026-08-10', odometerKm: 1200, fuelType: 'lpg', liters: 9, amount: 32 } as FuelLog,
+        { id: 'l2', date: '2026-08-10', odometerKm: 1300, fuelType: 'lpg', liters: 18, amount: 64 } as FuelLog,
       ],
     });
-    expect(avgFuelConsumption(car, 'lpg')).toBeCloseTo(9); // 100km, 9l LPG
+    expect(avgFuelConsumption(car, 'lpg')).toBeCloseTo(9); // 200km, 18l LPG
+  });
+  test('za krótki odcinek albo nierealny wynik → brak spalania (2026-12-12: 17 l po 34 km = 50 l/100)', () => {
+    const short = v({ fuelLog: [
+      { id: 'a', date: '2026-12-02', odometerKm: 278067, fuelType: 'benzyna', liters: 17, amount: 99 } as FuelLog,
+      { id: 'b', date: '2026-12-12', odometerKm: 278101, fuelType: 'benzyna', liters: 17.2, amount: 100 } as FuelLog,
+    ] });
+    expect(avgFuelConsumption(short)).toBeNull();
+    const odd = v({ fuelLog: [
+      { id: 'a', date: '2026-12-02', odometerKm: 1000, fuelType: 'benzyna', liters: 40, amount: 240 } as FuelLog,
+      { id: 'b', date: '2026-12-12', odometerKm: 1200, fuelType: 'benzyna', liters: 80, amount: 480 } as FuelLog,
+    ] });
+    expect(avgFuelConsumption(odd)).toBeNull(); // 40 l/100
   });
 });
 

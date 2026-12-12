@@ -8,7 +8,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { offerUndo } from '@/services/undo';
 import { odometerReadings, ownReadings, type OdoReading } from '@/utils/vehicleDeadlines';
-import { kmThisMonthInfo, COST_MIN_KM, type VehicleStats, type VehicleSummary } from '@/utils/vehicleMatch';
+import { kmThisMonthInfo, COST_MIN_KM, CONS_MIN_KM, type VehicleStats, type VehicleSummary } from '@/utils/vehicleMatch';
 import { isOthersMoney, payerLabel } from '@/utils/payer';
 import { FUEL_TYPE_LABEL, type FuelType, type Vehicle } from '@/types/vehicles';
 import { haptic } from '@/utils/haptics';
@@ -70,7 +70,11 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
       <Text style={s.p}>
         {stats?.consumption != null
           ? `${stats.consumption.toFixed(1).replace('.', ',')} l/100 km${stats.mainFuel ? ` (${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]})` : ''} — od pełnego do pełnego: litry wlane do pełna (plus dolewki po drodze) dzielone przez km od poprzedniego tankowania do pełna. Stanu baku nie znam — przy tankowaniu do pełna nie jest potrzebny.`
-          : `Potrzeba dwóch tankowań do pełna z przebiegiem (jest ${stats?.fills.filter((f) => !f.partial).length ?? 0}). Pierwsze to punkt startu — wlane wtedy litry nie mówią, ile spaliłeś wcześniej. Dolewki doliczam do następnego pełnego.`}
+          : stats?.consumptionWhy?.kind === 'short'
+            ? `Na razie za mało jazdy: ${stats.consumptionWhy.km} km od pełnego do pełnego (wyszłoby ${stats.consumptionWhy.raw.toFixed(1).replace('.', ',')} l/100). Liczę od ${CONS_MIN_KM} km — na krótkim odcinku każde niedolanie do pełna daje absurdalny wynik. Jeśli któreś tankowanie nie było do pełna, oznacz je jako dolewkę.`
+            : stats?.consumptionWhy?.kind === 'odd'
+              ? `Wynik wychodzi nierealny (${stats.consumptionWhy.raw.toFixed(1).replace('.', ',')} l/100 na ${stats.consumptionWhy.km} km) — pewnie któreś tankowanie nie było do pełna albo przebieg jest źle wpisany. Popraw je w tankowaniach (dolewka / przebieg).`
+              : `Potrzeba dwóch tankowań do pełna z przebiegiem (jest ${stats?.fills.filter((f) => !f.partial).length ?? 0}). Pierwsze to punkt startu — wlane wtedy litry nie mówią, ile spaliłeś wcześniej. Dolewki doliczam do następnego pełnego.`}
       </Text>
 
       <Text style={s.h}>Koszt 100 km</Text>
