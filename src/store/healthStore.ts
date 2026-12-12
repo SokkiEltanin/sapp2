@@ -20,6 +20,8 @@ interface HealthState {
   history: Record<string, HealthDaySnapshot>;
   manualWeights: ManualWeight[];
   lastSyncedAt: string | null; // ISO
+  brand: string | null;        // marka zegarka (utils/watchBrands.ts), 2026-12-12
+  setBrand: (b: string | null) => void;
   setConnected: (v: boolean) => void;
   setToday: (snap: HealthDaySnapshot) => void;
   setDay: (snap: HealthDaySnapshot) => void;
@@ -40,6 +42,8 @@ export const useHealthStore = create<HealthState>()(
       history: {},
       manualWeights: [],
       lastSyncedAt: null,
+      brand: null,
+      setBrand: (b) => set({ brand: b }),
       setConnected: (v) => set({ connected: v }),
       setToday: (snap) => set((st) => ({ today: snap, history: trim({ ...st.history, [snap.date]: snap }), lastSyncedAt: new Date().toISOString() })),
       setDay: (snap) => set((st) => ({ history: trim({ ...st.history, [snap.date]: snap }) })),
@@ -51,7 +55,7 @@ export const useHealthStore = create<HealthState>()(
       storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({
         connected: state.connected, today: state.today, history: state.history,
-        manualWeights: state.manualWeights, lastSyncedAt: state.lastSyncedAt,
+        manualWeights: state.manualWeights, lastSyncedAt: state.lastSyncedAt, brand: state.brand,
       }),
     },
   ),

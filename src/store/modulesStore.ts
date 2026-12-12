@@ -9,7 +9,7 @@ export type ModuleKey = 'vehicles' | 'work' | 'watch' | 'screenTime' | 'mood';
 export const MODULES: { key: ModuleKey; label: string; hint: string }[] = [
   { key: 'vehicles', label: 'Pojazdy', hint: 'auto/rower: przebieg, spalanie, tankowania, terminy OC i przeglądu' },
   { key: 'work', label: 'Praca', hint: 'godziny, zmiany z kalendarza, wypłaty' },
-  { key: 'watch', label: 'Zegarek i zdrowie', hint: 'Galaxy Watch / Health Connect: bateria zegarka, kroki, sen' },
+  { key: 'watch', label: 'Zegarek i zdrowie', hint: 'zegarek lub opaska (Health Connect): kroki, sen, bateria zegarka' },
   { key: 'screenTime', label: 'Czas z telefonem', hint: 'ile czasu w appkach, odblokowania' },
   { key: 'mood', label: 'Humor', hint: 'dziennik humoru i przypomnienie wieczorem' },
 ];

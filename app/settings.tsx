@@ -133,6 +133,7 @@ export default function SettingsScreen() {
   const healthConnected = useHealthStore((st) => st.connected);
   const healthLastSyncedAt = useHealthStore((st) => st.lastSyncedAt);
   const setHealthConnected = useHealthStore((st) => st.setConnected);
+  const healthBrand = useHealthStore((st) => st.brand);
   const setHealthToday = useHealthStore((st) => st.setToday);
   const [backupAuto, setBackupAuto] = useState(true);
   const [backupLastAt, setBackupLastAt] = useState<string | null>(null);
@@ -238,7 +239,7 @@ export default function SettingsScreen() {
       { enabled: bankEnabled, autoAll: bankAutoAll, pending: bankPending },
       hapticsEnabled,
       hapticStrength,
-      { connected: healthConnected, lastSyncedAt: healthLastSyncedAt },
+      { connected: healthConnected, lastSyncedAt: healthLastSyncedAt, brand: healthBrand },
       { auto: backupAuto, lastAt: backupLastAt, busy: backupBusy, error: backupError, fileDir: fileInfo.dir, fileLastAt: fileInfo.lastAt },
       { tasks: widgetTasks, weather: widgetWeather, note: widgetNote },
       syncLabel,
@@ -258,7 +259,7 @@ export default function SettingsScreen() {
       mods,
       devMode,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -669,6 +670,7 @@ export default function SettingsScreen() {
 
   // Wybór pigułką (2026-12-06, SettingsRow 'choice') — zamiast przeskakiwania "stuknij, żeby zmienić".
   const choices: Record<string, (opt: string) => void> = {
+    'watch-brand': (k) => { haptic.tap(); useHealthStore.getState().setBrand(k); },
     'haptics-strength': (k) => {
       const v = k as HapticStrength;
       setHapticStrength(v).catch(() => {});

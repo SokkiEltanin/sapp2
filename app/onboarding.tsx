@@ -24,7 +24,7 @@ type PermKey = 'notif' | 'bank' | 'health' | 'screen';
 const PERMS: { key: PermKey; icon: typeof Bell; title: string; why: string; module?: ModuleKey }[] = [
   { key: 'notif', icon: Bell, title: 'Powiadomienia', why: 'Przypomnienia o zadaniach, rachunkach i terminach.' },
   { key: 'bank', icon: Landmark, title: 'Płatności z banku', why: 'Appka czyta powiadomienia z aplikacji banku i sama dopisuje wydatki. Nic nie wysyła dalej.' },
-  { key: 'health', icon: Watch, title: 'Zegarek i zdrowie', why: 'Kroki, sen i bateria zegarka z Health Connect.', module: 'watch' },
+  { key: 'health', icon: Watch, title: 'Zegarek i zdrowie', why: 'Kroki i sen z zegarka lub opaski (przez Health Connect). Markę wybierzesz w Ustawieniach → Połączenia.', module: 'watch' },
   { key: 'screen', icon: Smartphone, title: 'Czas z telefonem', why: 'Ile czasu spędzasz w appkach. Dane zostają na telefonie.', module: 'screenTime' },
 ];
 

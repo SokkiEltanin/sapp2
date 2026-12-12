@@ -32,6 +32,7 @@ import {
   Eraser,
 } from 'lucide-react-native';
 import { Smartphone as SmartphoneIcon, RefreshCw, Users } from 'lucide-react-native';
+import { WATCH_BRANDS, watchBrand, watchHowTo } from '@/utils/watchBrands';
 import { MODULES, type ModuleKey } from '@/store/modulesStore';
 import type { BgInterval } from '@/store/backgroundStore';
 import type { AnimMode } from '@/store/animStore';
@@ -107,7 +108,7 @@ export function buildSections(
   bank: { enabled: boolean; autoAll: boolean; pending: number },
   hapticsEnabled: boolean,
   hapticStrength: HapticStrength,
-  health: { connected: boolean; lastSyncedAt: string | null },
+  health: { connected: boolean; lastSyncedAt: string | null; brand: string | null },
   backup: { auto: boolean; lastAt: string | null; busy: boolean; error: string | null; fileDir: string | null; fileLastAt: string | null },
   widget: { tasks: WidgetLook; weather: WidgetLook; note: WidgetLook },
   sync: string,
@@ -163,17 +164,23 @@ export function buildSections(
   // zwykłego ustawienia appki które appka sama kontroluje.
   {
     id: 'polaczenia', title: 'Połączenia', icon: Watch, group: 'main',
-    summary: health.connected ? 'Galaxy Watch / Health Connect połączony' : 'zegarek niepołączony',
+    summary: health.connected ? `${watchBrand(health.brand)?.label ?? 'zegarek'} połączony` : 'zegarek niepołączony',
     items: [
       ...(on('watch') ? [
+      // Marka zegarka (2026-12-12): od niej zależy, którą appkę połączyć z Health Connect (utils/watchBrands.ts).
       {
-        kind: 'action' as const, key: 'health-connect', label: 'Galaxy Watch / Health Connect', permission: true,
+        kind: 'choice' as const, key: 'watch-brand', label: 'Twój zegarek', icon: Watch, value: health.brand ?? '',
+        options: WATCH_BRANDS.map((b) => ({ key: b.key, label: b.short })),
+        description: watchHowTo(watchBrand(health.brand)),
+      },
+      {
+        kind: 'action' as const, key: 'health-connect', label: `Połącz ${watchBrand(health.brand)?.label ?? 'zegarek'}`, permission: true,
         description: health.connected
           ? (health.lastSyncedAt ? `połączono — ostatnia sync. ${new Date(health.lastSyncedAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : 'połączono')
           : 'stuknij, aby połączyć (sen, kroki, tętno, waga, woda)',
         icon: Watch,
       },
-      ...(dev ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'health-diag', label: 'Test: wszystko z zegarka', description: 'co łapiemy z Health Connect (Samsung Health, zegarek…) — z kopiowaniem raportu', icon: Stethoscope }] : []),
+      ...(dev ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'health-diag', label: 'Test: wszystko z zegarka', description: 'co łapiemy z Health Connect — z kopiowaniem raportu', icon: Stethoscope }] : []),
       ] : []),
       // Czas z telefonem (2026-11-22): kafel na Dashboardzie potrzebuje systemowego dostępu.
       ...(Platform.OS === 'android' && on('screenTime') ? [{
