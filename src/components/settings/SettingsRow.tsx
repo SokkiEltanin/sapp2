@@ -50,7 +50,8 @@ export default function SettingsRow({ item, isLast, onPress, onChoose }: {
           <Text style={s.timeTxt}>{item.time}</Text>
         </TouchableOpacity>
       )}
-      {item.kind === 'switch' && <Toggle value={item.value} onValueChange={() => onPress(item.key)} />}
+      {/* Stuknięcie obsługuje cały wiersz — Toggle bez dotyku, inaczej oba odpalały i stan wracał (2026-12-12). */}
+      {item.kind === 'switch' && <View pointerEvents="none"><Toggle value={item.value} onValueChange={() => {}} /></View>}
       {item.kind === 'action' && <ChevronRight size={15} color={colors.text.muted} />}
     </>
   );

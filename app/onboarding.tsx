@@ -98,7 +98,7 @@ export default function OnboardingScreen() {
                   <Text style={s.rowTitle}>{m.label}</Text>
                   <Text style={s.rowWhy}>{m.hint}</Text>
                 </View>
-                <Toggle value={mods[m.key] !== false} onValueChange={() => setMod(m.key, !(mods[m.key] !== false))} />
+                <View pointerEvents="none"><Toggle value={mods[m.key] !== false} onValueChange={() => {}} /></View>
               </TouchableOpacity>
             ))}
           </>
