@@ -1,7 +1,8 @@
 // Port z sapp (src/utils/bankNotification.ts) 1:1, logika bez zmian — parsuje push
 // z banku na strukturalną transakcję i dopasowuje ją do już dodanego wydatku (ta sama
 // kwota, blisko w czasie, pasujący sklep), żeby nie zdublować. Dostrojony pod Bank
-// Pekao S.A. (PeoPay/Pekao24) + PKO BP (IKO) — te same banki co w sapp, ten sam user.
+// Pekao S.A. (PeoPay/Pekao24) + PKO BP (IKO); od 2026-12-12 też typowe formaty mBank/ING/Santander/Millennium/
+// Alior/Revolut (kwota z pominięciem salda, sprzedawca po kwocie albo w tytule, data z kropkami).
 //
 // Przykładowa treść Pekao:
 //   "Zapłacono kwotę 10,18 PLN karta *8743 dnia 03-07-2026 godz. 06:37:30
@@ -22,8 +23,13 @@ export interface ParsedBankTx {
   raw: string;
 }
 
-// Pakiety apek bankowych, których powiadomień słuchamy (Pekao PeoPay/Pekao24 + PKO IKO).
-export const BANK_PACKAGES = ['pl.pekao24.peopay', 'eu.eleader.mobilebanking.pekao', 'pl.pkobp.iko'];
+// Pakiety apek bankowych, których powiadomień słuchamy. Pod sprzedaż (2026-12-12): poza Pekao/PKO też mBank, ING,
+// Santander, Millennium, Alior, Revolut — natywny nasłuch łapie też inne banki po treści (looksLikeBankPayment).
+// Zsynchronizowane z plugins/withBankNotificationListener.js.
+export const BANK_PACKAGES = [
+  'pl.pekao24.peopay', 'eu.eleader.mobilebanking.pekao', 'pl.pkobp.iko',
+  'pl.mbank', 'pl.ing.mojeing', 'pl.bzwbk.bzwbk24', 'wit.android.bcpBankingApp.millenniumPL', 'pl.aliorbank.aib', 'com.revolut.revolut',
+];
 
 const num = (s: string) => parseFloat(s.replace(/\s/g, '').replace(',', '.'));
 
@@ -33,27 +39,40 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
   const body = `${title ?? ''} ${text ?? ''}`.replace(/\s+/g, ' ').trim();
   if (!body) return null;
 
-  // Kwota + waluta: "kwotę 10,18 PLN" / "22,14 EUR" (płatności za granicą nie są w PLN).
+  // Kwota + waluta: "kwotę 10,18 PLN" / "22,14 EUR" / "25,99 zł" / Revolut "€12.50". Pomija saldo/dostępne środki
+  // (mBank/ING dopisują „Dostępne: 1 234,56 PLN” — 2026-12-12, inne banki).
   const CUR = 'PLN|zł|z\\u0142|EUR|USD|GBP|CHF|CZK|SEK|NOK|DKK|HUF';
-  const amtM = body.match(new RegExp(`kwot[ęe]\\s+([\\d\\s]+[.,]\\d{2})\\s*(${CUR})`, 'i'))
-    ?? body.match(new RegExp(`([\\d\\s]+[.,]\\d{2})\\s*(${CUR})`, 'i'));
+  const SYM: Record<string, string> = { '€': 'EUR', '$': 'USD', '£': 'GBP' };
+  const isBalance = (at: number) => /(saldo|dost[ęe]pn|available|balance|limit)[^\d]{0,20}$/i.test(body.slice(Math.max(0, at - 30), at));
+  let amtM: { v: string; cur: string } | null = null;
+  const kw = body.match(new RegExp(`kwot[ęey]\\s+([\\d\\s]+[.,]\\d{2})\\s*(${CUR})`, 'i'));
+  if (kw) amtM = { v: kw[1], cur: kw[2] };
+  if (!amtM) {
+    const re = new RegExp(`([€$£])\\s?(\\d[\\d\\s]*[.,]\\d{2})|(\\d[\\d\\s]*[.,]\\d{2})\\s*(${CUR})`, 'gi');
+    for (let m = re.exec(body); m; m = re.exec(body)) {
+      if (isBalance(m.index)) continue;
+      amtM = m[1] ? { v: m[2], cur: SYM[m[1]] } : { v: m[3], cur: m[4] };
+      break;
+    }
+  }
   if (!amtM) return null;
-  const amount = num(amtM[1]);
+  const amount = num(amtM.v);
   if (!(amount > 0)) return null;
-  const currency = /z[łl]/i.test(amtM[2]) ? 'PLN' : amtM[2].toUpperCase();
+  const currency = /z[łl]/i.test(amtM.cur) ? 'PLN' : amtM.cur.toUpperCase();
+  const amtAt = body.indexOf(amtM.v);
 
   // Przychodzące (pieniądze WCHODZĄ) vs wychodzące (płatność kartą/zakup). Jeśli żadne
   // nie zostanie rozpoznane, pomiń push.
-  const inTrig = /przelew\s+przychodz|uznanie\s+rachunku|wp[łl]y[wn]|wynagrodzen|zasilenie|otrzyma[łl]e[śs]|zaksi[ęe]gowano\s+wp[łl]at|\bwp[łl]ata\b|na\s+(?:konto|rachunek)/i.test(body);
+  const inTrig = /przelew\s+przychodz|uznanie\s+rachunku|wp[łl]y[wn]|wynagrodzen|zasilenie|otrzyma[łl]e[śs]|otrzymano|zaksi[ęe]gowano\s+wp[łl]at|\bwp[łl]ata\b|na\s+(?:konto|rachunek)|\bzwrot\b|\breceived\b|\brefund/i.test(body);
   // "Wykonano przelew … z konta … na konto …" to pieniądze, które WYSŁAŁEŚ — wychodzące.
   const paidOut = /zap[łl]acono|wykonano\s+przelew|zlecono\s+przelew|z\s+konta\s+\*?\d/i.test(body);
-  const outTrig = /zap[łl]acono|transakcj|p[łl]atno[śs][cć]|platnosc|blik|zakup|wykonano\s+przelew|zlecono\s+przelew/i.test(body);
+  const outTrig = /zap[łl]acono|transakcj|p[łl]atno[śs][cć]|platnosc|blik|zakup|wykonano\s+przelew|zlecono\s+przelew|autoryzac|obci[ąa][żz]eni|kart[ąa]\b|\bpaid\b|\bspent\b|\bpayment\b/i.test(body);
   if (!inTrig && !outTrig) return null;
   const direction: 'in' | 'out' = (inTrig && !paidOut) ? 'in' : 'out';
 
   // Data + czas: "dnia 03-07-2026 godz. 06:37:30" (fallback: teraz, LOKALNIE nie UTC).
   let dateISO = localISO();
-  const dtM = body.match(/(\d{2})-(\d{2})-(\d{4}).*?(\d{2}):(\d{2})(?::(\d{2}))?/);
+  const dtM = body.match(/(\d{2})[-.](\d{2})[-.](\d{4}).*?(\d{2}):(\d{2})(?::(\d{2}))?/);
   if (dtM) {
     const [, dd, mm, yyyy, hh, mi, ss] = dtM;
     dateISO = `${yyyy}-${mm}-${dd}T${hh}:${mi}:${ss ?? '00'}`;
@@ -63,7 +82,7 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
   if (direction === 'in') {
     const isSalary = /wynagrodzen|wyp[łl]at|pensj|sal(?:ary|ariu)/i.test(body);
     const senderM = body.match(/(?:nadawca:?|\bod\s+nadawcy:?|\bod:)\s*(.+?)(?:\s*(?:tytu[łl]|tyt\.?|kwot|dnia|nr\b|rachun|\.\s*Bank|$))/i)
-      ?? body.match(/\bod\s+([A-ZŁŚŻĆŃÓĄĘ][^.,;]+?)(?:\s*(?:tytu[łl]|tyt\.?|kwot|dnia|nr\b|rachun|\.\s*Bank|$))/);
+      ?? body.match(/\bod\s+([A-ZŁŚŻĆŃÓĄĘ][^.,;]+?)(?:[,;]?\s*(?:tytu[łl]|tyt\.?|kwot|dnia|nr\b|rachun|\.\s*Bank|$)|[,;.])/);
     const titleM = body.match(/tytu[łl][:\s]+(.+?)(?:\s*(?:dnia|nr\b|kwot|rachun|\.\s*Bank|$))/i);
     let store = (senderM?.[1] ?? titleM?.[1] ?? (isSalary ? 'Wynagrodzenie' : 'Przelew')).replace(/\s+/g, ' ').trim();
     if (store.length > 40) store = store.slice(0, 40).trim();
@@ -84,7 +103,7 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
 
   // ── Płatność kartą/BLIK wychodząca → wydatek ────────────────────────────────
   let store = '';
-  const stM = body.match(/\bw\s+(.+?)(?:\s+POL\b|\.\s*Bank|\.\s*$|$)/i);
+  const stM = body.match(/\bw\s+(.+?)(?:\s+POL\b|\.\s*Bank|\.\s*$|\.\s|[,;]\s*(?:saldo|dost)|\s+(?:saldo|dost[ęe]pn)|$)/i);
   if (stM) {
     const seen = new Set<string>();
     store = stM[1].split(/\s+/)
@@ -95,6 +114,16 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
       .replace(/^[\s\-–—.,;:*]+/, '')
       .trim();
   }
+  // Inne banki (2026-12-12): sprzedawca zaraz po kwocie („Zakup kartą: -25,99 PLN, BIEDRONKA 123 WARSZAWA. Dostępne…”,
+  // „Płatność kartą 25,99 PLN BIEDRONKA…”), a Revolut ma go w tytule powiadomienia („Biedronka” / „Paid 25.99 PLN”).
+  if (!store && amtAt >= 0) {
+    const after = body.slice(amtAt + amtM.v.length).replace(new RegExp(`^\\s*(?:${CUR})`, 'i'), '');
+    const m = after.match(/^[\s,:;\-–—]*(?:w\s+|u\s+|at\s+)?(.+?)(?:\.\s|[,;]\s*(?:dost|saldo|karta|nr)|\s+(?:dost[ęe]pn|saldo|karta\s*\*|nr\s+karty|bank\b)|$)/i);
+    const cand = (m?.[1] ?? '').replace(/\s*(POL|POLSKA|PL)\s*$/i, '').replace(/[\s\-–—.,;:*]+$/, '').trim();
+    if (cand && /[a-ząęółśżźćń]{2}/i.test(cand) && !/^(dnia|godz|z\s+konta|kart)/i.test(cand)) store = cand.slice(0, 40).trim();
+  }
+  const t0 = (title ?? '').trim();
+  if (!store && t0 && t0.length <= 40 && !/\d/.test(t0) && !/bank|powiadom|p[łl]atno|transakc|zakup|kart|mbank|\bing\b|pko|iko|revolut|pekao|santander|millennium|alior|blik|paid|payment/i.test(t0)) store = t0;
   const storeKey = (store.split(/\s+/)[0] ?? '').toLowerCase();
 
   const method: ParsedBankTx['method'] = /blik/i.test(body) ? 'blik'

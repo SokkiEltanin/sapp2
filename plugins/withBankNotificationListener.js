@@ -19,7 +19,11 @@ const SERVICE_CLASS = 'Sapp2NotificationListener';
 
 // Apki bankowe, których powiadomień słuchamy — zsynchronizowane z BANK_PACKAGES w
 // src/utils/bankNotification.ts.
-const BANK_PACKAGES = ['pl.pekao24.peopay', 'eu.eleader.mobilebanking.pekao', 'pl.pkobp.iko'];
+const BANK_PACKAGES = [
+  'pl.pekao24.peopay', 'eu.eleader.mobilebanking.pekao', 'pl.pkobp.iko',
+  // pod sprzedaż (2026-12-12): mBank, ING, Santander, Millennium, Alior, Revolut
+  'pl.mbank', 'pl.ing.mojeing', 'pl.bzwbk.bzwbk24', 'wit.android.bcpBankingApp.millenniumPL', 'pl.aliorbank.aib', 'com.revolut.revolut',
+];
 
 function kotlinSource(pkg) {
   const pkgSet = BANK_PACKAGES.map((p) => `"${p}"`).join(', ');
@@ -93,9 +97,11 @@ class ${SERVICE_CLASS} : NotificationListenerService() {
   private fun looksLikeBankPayment(body: String): Boolean {
     val b = body.lowercase()
     if (b.contains("pekao") || b.contains("peopay")) return true
-    val money = b.contains("pln") || b.contains("eur")
+    val money = b.contains("pln") || b.contains("eur") || b.contains(" zł")
+    // + inne banki (2026-12-12): „Zakup kartą”, „Wpływ”, „Autoryzacja” — parser JS i tak odrzuca resztę
     val ctx = b.contains("kwot") || b.contains("konto") || b.contains("transakcj") ||
-      b.contains("blik") || b.contains("przelew")
+      b.contains("blik") || b.contains("przelew") || b.contains("kartą") || b.contains("wpływ") ||
+      b.contains("zakup") || b.contains("autoryzac")
     return money && ctx
   }
 

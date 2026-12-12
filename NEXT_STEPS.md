@@ -12,7 +12,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 **A. Żeby działało u obcej osoby**
 - [x] Płatnicy bez sztywnej „Olesi” — osoby z edycją i „wspólnym budżetem”.
 - [x] 1. Przykłady w polach (Praca) neutralne; niebieski chip UR/PUR na sztywno → „Wyróżnione tagi” w Ustawieniach.
-- [ ] 2. Banki: powiadomienia/parsery poza Pekao (PKO, mBank, ING, Santander, Millennium, Alior, Revolut…).
+- [~] 2. Banki (2026-12-12): pakiety + parser pod mBank, ING, PKO, Santander, Millennium, Alior, Revolut na TYPOWYCH formatach (`__tests__/bankNotificationBanks.test.ts`). Brakuje prawdziwych treści powiadomień z tych banków — dopisać testy, gdy się pojawią. Natywna lista pakietów = nowy APK.
 - [ ] 3. Pierwsze uruchomienie (onboarding): imię, moduły, uprawnienia po kolei z wyjaśnieniem, bank, praca.
 - [ ] 4. Moduły do włączania/wyłączania (auto, zegarek, praca, humor, notatki…) — ukryte nie zostawiają pustych kafli.
 - [ ] 5. Ukryć rzeczy tylko dla usera: import ze starej sapp, ekrany testowe (alert-test, notify-test, health-debug).
