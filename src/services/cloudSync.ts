@@ -529,6 +529,11 @@ function hydrated(store: AnyStore): Promise<void> {
   return new Promise((res) => { const u = store.persist.onFinishHydration(() => { u(); res(); }); });
 }
 
+/** Nazwy kolekcji synchronizacji pod users/{uid} — do usuwania konta (services/accountDelete.ts). */
+export function syncCollectionNames(): string[] {
+  return [...bindings.map((b) => b.name), 'sync_docs'];
+}
+
 export async function startCloudSync(uid: string): Promise<void> {
   stopCloudSync();
   await setCloudNetwork(true);

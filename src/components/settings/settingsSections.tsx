@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import {
   Info,
+  Trash2,
   Stethoscope,
   Clock,
   Bell,
@@ -144,6 +145,8 @@ export function buildSections(
       { kind: 'action', key: 'profile-edit', label: 'Profil', description: profile || 'imię, data urodzenia, wzrost', icon: UserIcon },
       { kind: 'value', key: 'account-email', label: 'Zalogowano jako', description: 'konto google', icon: UserIcon, value: email ?? '—' },
       { kind: 'action', key: 'account-logout', label: 'Wyloguj', description: 'dane zostają w telefonie; inne konto po zalogowaniu zaczyna od czystej appki', icon: LogOut },
+      // RODO (2026-12-13, pkt 9): dane z chmury + konto Firebase + telefon (DeleteAccountSheet, services/accountDelete.ts).
+      { kind: 'action', key: 'account-delete', label: 'Usuń konto i dane', description: 'wszystko z chmury i z telefonu, na zawsze', icon: Trash2 },
     ],
   },
   // Ekrany i moduły (2026-12-12, user: „ustawienia dashboardu w dwóch miejscach się gryzą”): wszystko, co

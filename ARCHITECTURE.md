@@ -500,6 +500,13 @@ KAŻDEGO POPUPU, i teraz Health Connect) nadal NIE był możliwy do
 zweryfikowania w tym środowisku — PRIORYTET na następny test na telefonie,
 lista w NEXT_STEPS.md "Faza 3.12".
 
+## USUWANIE KONTA (2026-12-13)
+- `services/accountDelete.ts` `deleteAccount(onStep)`: `signInWithGoogle` (świeże logowanie, ten sam uid) → `stopCloudSync`
+  → batch-delete każdej kolekcji z `accountCollections()` (= `syncCollectionNames()` z cloudSync + LEGACY events/tasks/
+  expenses/backup) → `deleteUser` → `signOutGoogle` → `AsyncStorage.clear` → `restartApp`.
+- **Nowa kolekcja pod `users/{uid}` poza bindings cloudSync → dopisz do `LEGACY`**, inaczej zostanie po usunięciu konta.
+- UI: `components/settings/DeleteAccountSheet.tsx` (dwa stuknięcia, przycisk „Najpierw zapisz kopię do pliku”).
+
 ## RAPORTY BŁĘDÓW DO CHMURY (2026-12-13)
 - `services/errorReports.ts` subskrybuje `useErrorLog` (dziennik z `services/errorLog.ts`) i po 8 s wysyła nowe wpisy
   `addDoc(errorReports)`: uid, platforma, wersja/build/commit, where, msg, stack ≤2000, n. Wybór w `utils/errorReports.ts`

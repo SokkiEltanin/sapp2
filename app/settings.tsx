@@ -4,6 +4,7 @@ import { usePwaInstall, pwaInstallLabel, promptPwaInstall } from '@/services/pwa
 import { useCalendarStore } from '@/store/calendarStore';
 import DashboardLayoutSheet from '@/components/settings/DashboardLayoutSheet';
 import AppHealthSheet from '@/components/settings/AppHealthSheet';
+import DeleteAccountSheet from '@/components/settings/DeleteAccountSheet';
 import BgActivitySheet from '@/components/settings/BgActivitySheet';
 import PeopleSheet from '@/components/settings/PeopleSheet';
 import { useModulesStore, MODULES, moduleOn } from '@/store/modulesStore';
@@ -239,6 +240,7 @@ export default function SettingsScreen() {
   const devMode = useModulesStore((st) => st.dev);
   const devTaps = useRef({ n: 0, at: 0 });
   const [reportsOn, setReportsOn] = useState(true);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   useEffect(() => { AsyncStorage.getItem(REPORT_OFF_KEY).then((v) => setReportsOn(v !== '1')).catch(() => {}); }, []);
   const sections = useMemo(
     () => buildSections(
@@ -563,6 +565,7 @@ export default function SettingsScreen() {
     'error-reports': () => { const next = !reportsOn; setReportsOn(next); setErrorReports(next).catch(() => {}); },
     'dev-mode': () => useModulesStore.getState().setDev(false),
     'account-logout': leave(handleLogout),
+    'account-delete': () => setDeleteOpen(true),
     'health-connect': connectHealthConnect,
     google: testGoogleSignIn,
     firestore: testFirestore,
@@ -819,6 +822,7 @@ export default function SettingsScreen() {
       <WidgetAppearanceSheet visible={!!widgetOpen} widget={widgetOpen ?? 'tasks'} onClose={() => setWidgetOpen(null)} />
       <CategoriesSheet visible={categoriesOpen} onClose={() => setCategoriesOpen(false)} />
       <CategoryRulesSheet visible={rulesOpen} onClose={() => setRulesOpen(false)} />
+      <DeleteAccountSheet visible={deleteOpen} onClose={() => setDeleteOpen(false)} onExport={() => fileExport(false)} />
       <AppHealthSheet visible={healthOpen} onClose={() => setHealthOpen(false)} rows={healthRows} />
       <LazyMount visible={hlTagsOpen}>
         <HighlightTagsSheet visible={hlTagsOpen} onClose={() => setHlTagsOpen(false)} />
