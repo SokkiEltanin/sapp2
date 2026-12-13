@@ -33,10 +33,9 @@ import {
   vehicleMatchReason, detachPatch,
   mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses, COST_MIN_KM,
 } from '@/utils/vehicleMatch';
-import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, CAR_PAINTS, CAR_BODIES, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
-import BodyPicker from '@/components/vehicles/BodyPicker';
-import PaintPicker, { GlossPicker, glossLabel, OptionChips } from '@/components/vehicles/PaintPicker';
+import CarLookEditor from '@/components/vehicles/CarLookEditor';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { zl, money } from '@/utils/money';
@@ -570,7 +569,9 @@ export default function VehiclesScreen() {
             <Text style={s.label}>Nazwa</Text>
             <TextInput value={viewing.name} onChangeText={(t) => updateVehicle(viewing.id, { name: t })} style={s.input} placeholder="Nazwa pojazdu" placeholderTextColor={colors.text.muted} />
 
-            <View style={[s.swatchRow, s.spaced]}>
+            {/* Kolor znacznika (chipy, akcenty w listach) — osobno od lakieru auta niżej. */}
+            <Text style={[s.label, s.spaced]}>Kolor znacznika</Text>
+            <View style={s.swatchRow}>
               {SWATCHES.map((c) => (
                 <TouchableOpacity key={c} style={[s.swatch, { backgroundColor: c }, viewing.color === c && s.swatchOn]} onPress={() => { haptic.tap(); updateVehicle(viewing.id, { color: c }); }} activeOpacity={0.8} />
               ))}
@@ -579,29 +580,14 @@ export default function VehiclesScreen() {
             {/* Lakier auta na Dashboardzie (2026-11-29, user: "wybór koloru w Pojazdach z podglądem") */}
             {viewing.kind === 'car' && (
               <>
-                {/* Kolejność 2026-12-12: podgląd → nadwozie (karty z miniaturą) → lakier → połysk → felgi → światła.
-                    Kolor felg i światła działają w każdym nadwoziu; wzór felgi (kołpak/alu) tylko w Klasyku. */}
-                <View style={[s.paintPreview, s.spaced]}>
-                  <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={viewing} />
-                </View>
-                <Text style={[s.label, s.spaced]}>Nadwozie · {CAR_BODIES.find((b) => b.key === (viewing.body ?? 'octavia'))?.label}</Text>
-                <BodyPicker value={viewing.body ?? 'octavia'} paint={viewing.paint ?? DEFAULT_CAR_PAINT} onChange={(v) => updateVehicle(viewing.id, { body: v })} />
-                {(() => { const cr = CAR_BODIES.find((b) => b.key === (viewing.body ?? 'octavia'))?.credit; return cr ? <Text style={s.bodyCredit}>Model 3D: {cr} · Sketchfab</Text> : null; })()}
-                <Text style={[s.label, s.spaced]}>Lakier · {CAR_PAINTS.find((p) => p.c === (viewing.paint ?? DEFAULT_CAR_PAINT))?.l ?? 'własny'}</Text>
-                <PaintPicker value={viewing.paint ?? DEFAULT_CAR_PAINT} onChange={(hex) => updateVehicle(viewing.id, { paint: hex })} />
-                <Text style={[s.label, s.spaced]}>Połysk · {glossLabel(viewing.gloss ?? 0)}</Text>
-                <GlossPicker value={viewing.gloss ?? 0} onChange={(g) => updateVehicle(viewing.id, { gloss: g })} />
-                <Text style={[s.label, s.spaced]}>Felgi</Text>
-                {(viewing.body ?? 'octavia') === 'octavia' && (
-                  <OptionChips value={viewing.rims ?? 'hub'} options={[['hub', 'Kołpaki'], ['alu', 'Alu 5-ramion']] as const} onChange={(v) => updateVehicle(viewing.id, { rims: v })} />
-                )}
-                <OptionChips value={viewing.rimColor ?? 'silver'} options={[['silver', 'Srebrne'], ['graphite', 'Grafit'], ['black', 'Czarne']] as const} onChange={(v) => updateVehicle(viewing.id, { rimColor: v })} />
-                <Text style={[s.label, s.spaced]}>Światła</Text>
-                <OptionChips value={viewing.lights ?? 'off'} options={[['off', 'Wył.'], ['parking', 'Postojowe'], ['low', 'Mijania'], ['high', 'Drogowe']] as const} onChange={(v) => updateVehicle(viewing.id, { lights: v })} />
-                <OptionChips value={viewing.blinker ?? 'off'} options={[['off', 'Bez migacza'], ['left', '◀ Lewy'], ['right', 'Prawy ▶'], ['hazard', 'Awaryjne']] as const} onChange={(v) => updateVehicle(viewing.id, { blinker: v })} />
+                {/* Wygląd auta (2026-12-13): jeden uporządkowany blok — components/vehicles/CarLookEditor.tsx. */}
+                <View style={s.sectionSep}><Text style={s.sectionSepTxt}>Wygląd na Dashboardzie</Text></View>
+                <CarLookEditor v={viewing} onChange={(patch) => updateVehicle(viewing.id, patch)} />
               </>
             )}
 
+            {/* Dane pojazdu (2026-12-13): oddzielone od wyglądu, żeby formularz nie był jedną długą listą chipów. */}
+            {viewing.kind === 'car' && <View style={s.sectionSep}><Text style={s.sectionSepTxt}>Dane pojazdu</Text></View>}
             {/* Od kiedy moje (2026-11-29): średnie i koszty od zakupu, historia sprzed — "przed zakupem" */}
             {vehicleHasFuel(viewing.kind) && (
               <>
@@ -824,11 +810,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   iconLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 
   sheetTitle: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[3] },
-  swatchRow: { flexDirection: 'row', gap: spacing[2] },
+  swatchRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
+  sectionSep: { marginTop: spacing[5], paddingTop: spacing[3], borderTopWidth: 1, borderTopColor: c.border.default },
+  sectionSepTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.primary },
   swatch: { width: 26, height: 26, borderRadius: 13 },
   swatchOn: { borderWidth: 2, borderColor: c.text.primary },
-  paintPreview: { height: 130, marginTop: spacing[2], borderRadius: radius.md, backgroundColor: c.bg.primary, overflow: 'hidden' },
-  bodyCredit: { fontSize: 10.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 6 },
 
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   spaced: { marginTop: spacing[3] },

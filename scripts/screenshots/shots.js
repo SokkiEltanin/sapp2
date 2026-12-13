@@ -24,7 +24,8 @@ const seed = {
     { id: 't3', title: 'Oddać książki do biblioteki', status: 'pending', priority: 'low', tags: [], scheduledDate: d(-2), scheduledTime: '18:00', createdAt: iso, updatedAt: iso },
   ] },
 };
-(async () => {
+module.exports = { seed };
+if (require.main === module) (async () => {
   const b = await chromium.launch();
   for (const [w, h] of SIZES) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });

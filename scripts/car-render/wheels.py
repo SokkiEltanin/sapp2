@@ -3,7 +3,7 @@
 import sys, os
 import numpy as np
 from PIL import Image
-V = {'silver': (0.35, 0.65), 'graphite': (0.16, 0.34), 'black': (0.04, 0.14)}
+V = {'silver': (0.22, 0.50), 'graphite': (0.11, 0.27), 'black': (0.035, 0.11)}  # 2026-12-13: przyciemnione (user: „białe felgi brzydkie”)
 for f in sys.argv[1:]:
     a = np.asarray(Image.open(f).convert('RGBA')).astype(np.float32) / 255
     L = a[..., :3] @ np.array([0.299, 0.587, 0.114], np.float32)

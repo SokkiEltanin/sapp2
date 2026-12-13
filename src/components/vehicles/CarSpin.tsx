@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Image, PanResponder, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { useActive } from '@/components/design/pixelAnim';
-import { DEFAULT_CAR_PAINT, type CarLook, type CarBody } from '@/types/vehicles';
+import { DEFAULT_CAR_PAINT, rimColorOf, type CarLook, type CarBody } from '@/types/vehicles';
 
 // Auto na Dashboardzie (2026-11-29, user: "zamiast kafelka notatek prosty model 3D mojego auta —
 // Skoda Octavia II — lekki i dobrze wyglądający"). Bez silnika 3D w appce: 24 widoki co 15°
@@ -151,8 +151,8 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
   const maskSrc = bodySet ? bodySet.mask : MASK;
   const lit = bodySet ?? { front: L_FRONT, rear: L_REAR, left: L_LEFT, right: L_RIGHT };
   const wheel = bodySet
-    ? bodySet.wheel[look?.rimColor ?? 'silver'] ?? bodySet.wheel.silver
-    : WHEELS[`${look?.rims ?? 'hub'}-${look?.rimColor ?? 'silver'}`] ?? WHEELS['hub-silver'];
+    ? bodySet.wheel[rimColorOf(look)] ?? bodySet.wheel.graphite
+    : WHEELS[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? WHEELS['hub-silver'];
   const b = bodySet ?? { rest: REST, mask: MASK, shade: SHADE, spec: SPEC };
   const layers: [number, number][] = [
     [b.rest, 1], [b.mask, 1], [b.shade, 1],
@@ -190,7 +190,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
 export const CarThumb = memo(function CarThumb({ body, paint, w }: { body: CarBody; paint: string; w: number }) {
   const h = w / FRAME_RATIO;
   const set = body !== 'octavia' ? BODY[body] : null;
-  const srcs = set ? [set.rest, set.mask, set.shade, set.wheel.silver] : [REST, MASK, SHADE, WHEELS['alu-silver']];
+  const srcs = set ? [set.rest, set.mask, set.shade, set.wheel.graphite] : [REST, MASK, SHADE, WHEELS['hub-silver']];
   const col = CAR_HERO_FRAME % COLS, row = Math.floor(CAR_HERO_FRAME / COLS);
   return (
     <View style={{ width: w, height: h, overflow: 'hidden' }} pointerEvents="none">
