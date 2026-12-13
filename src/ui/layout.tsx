@@ -163,14 +163,14 @@ export function StatTile({ value, unit, label, onPress, hot, span = 1 }: {
     <Tile span={span} onPress={onPress} hot={hot} center style={st.stat}>
       {hot ? <PulseDot /> : null}
       <FitText
-        style={[T.num, String(value ?? '').length > 4 && { fontSize: 24, lineHeight: 32, letterSpacing: -1 }, hot && { color: '#000' }, empty && { color: C.dim }]}
+        style={[T.num, String(value ?? '').length > 4 && { fontSize: 24, lineHeight: 32, letterSpacing: -1 }, hot && { color: C.inv }, empty && { color: C.dim }]}
         numberOfLines={1}
         minimumFontScale={0.6}
       >
         {empty ? '0' : String(value)}
       </FitText>
-      <Text style={[T.unit, hot && { color: 'rgba(0,0,0,.55)' }]} numberOfLines={1}>{empty ? 'brak' : unit}</Text>
-      <Text style={[T.lab, hot && { color: '#000' }]} numberOfLines={1}>{label}</Text>
+      <Text style={[T.unit, hot && { color: C.invMut }]} numberOfLines={1}>{empty ? 'brak' : unit}</Text>
+      <Text style={[T.lab, hot && { color: C.inv }]} numberOfLines={1}>{label}</Text>
     </Tile>
   );
 }
@@ -282,8 +282,8 @@ function lighten(hex: string, t: number): string {
 export function Tag({ label, kind, color }: { label: string; kind?: 'ur' | 'fr' | 'jd' | 'warn' | 'default'; color?: string }) {
   const k = kind ?? 'default';
   const hex = color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
-  const bg = hex ? hex + '2E' : { ur: C.ur, fr: C.txt, jd: '#333', warn: C.warnBg, default: C.in2 }[k];
-  const fg = hex ? lighten(hex, 0.35) : { ur: C.urTxt, fr: '#000', jd: C.txt, warn: C.warnTxt, default: C.txt }[k];
+  const bg = hex ? hex + '2E' : { ur: C.ur, fr: C.txt, jd: C.dim, warn: C.warnBg, default: C.in2 }[k];
+  const fg = hex ? lighten(hex, 0.35) : { ur: C.urTxt, fr: C.inv, jd: C.txt, warn: C.warnTxt, default: C.txt }[k];
   return (
     <View style={[st.tag, { backgroundColor: bg }]}>
       <Text style={[st.tagT, { color: fg }]} numberOfLines={1}>{label}</Text>
@@ -422,8 +422,8 @@ const st = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   stat: { paddingHorizontal: 4, paddingTop: 14, paddingBottom: 12 },
   pulseWrap: { position: 'absolute', top: 9, right: 9, width: 6, height: 6, alignItems: 'center', justifyContent: 'center' },
-  pulse: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#000' },
-  pulseRing: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: '#000' },
+  pulse: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.inv },
+  pulseRing: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: C.inv },
   cap: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 },
   ghost: { backgroundColor: C.ghost, borderRadius: R.inner, justifyContent: 'center', paddingHorizontal: 10 },
   ghostAct: { borderWidth: 1, borderStyle: 'dashed', borderColor: C.dim },
@@ -437,7 +437,7 @@ const st = StyleSheet.create({
   tag: { borderRadius: R.tag, paddingHorizontal: 6, paddingVertical: 3, minWidth: 26, alignItems: 'center' },
   tagT: { fontFamily: F.xb, fontSize: 9, letterSpacing: 0.3, includeFontPadding: false },
   price: { backgroundColor: C.txt, borderRadius: R.tag, paddingHorizontal: 7, paddingVertical: 3, minWidth: 58, alignItems: 'flex-end' },
-  priceT: { fontFamily: F.xb, fontSize: 10, color: '#000', fontVariant: ['tabular-nums'], includeFontPadding: false },
+  priceT: { fontFamily: F.xb, fontSize: 10, color: C.inv, fontVariant: ['tabular-nums'], includeFontPadding: false },
   barsRow: { flexDirection: 'row', gap: 6 },
   barVal: { flex: 1, textAlign: 'center', fontFamily: F.xb, fontSize: 11, color: C.mut, marginBottom: 6 },
   barLab: { flex: 1, textAlign: 'center', fontFamily: F.xb, fontSize: 9, letterSpacing: 0.5, color: C.mut },

@@ -573,9 +573,9 @@ const st = StyleSheet.create({
   insText: { fontFamily: F.b, fontSize: 12, lineHeight: 15, color: C.hi, marginTop: 4 },
   insFoot: { fontFamily: F.xb, fontSize: 9.5, letterSpacing: 0.6, textTransform: 'uppercase', color: C.mut, marginTop: 2 },
   nextTagCorner: { position: 'absolute', top: 9, right: 9 },
-  nextNum: { color: '#000', paddingRight: 34 },
-  nextWhen: { color: 'rgba(0,0,0,.55)' },
-  nextTitle: { fontFamily: F.xb, fontSize: 12.5, lineHeight: 15, letterSpacing: 0.2, color: '#000' },
+  nextNum: { color: C.inv, paddingRight: 34 },
+  nextWhen: { color: C.invMut },
+  nextTitle: { fontFamily: F.xb, fontSize: 12.5, lineHeight: 15, letterSpacing: 0.2, color: C.inv },
   carStage: { position: 'absolute', left: 36, right: 36, top: 40, bottom: 42 }, // boki: kontrolki (L) i tankowanie (P)
   // nazwa między przebiegiem a spalaniem — wąsko (wcześniej nachodziła na "km" przebiegu na wąskim telefonie)
   carName: { position: 'absolute', top: 13, left: '30%', right: '30%', textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0.3, color: C.mut },

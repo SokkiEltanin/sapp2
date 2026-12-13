@@ -43,8 +43,8 @@ export function DesktopTabs({ layout }: { layout: DesktopLayout }) {
               accessibilityLabel={label}
               style={StyleSheet.flatten([st.btn, st.tab, i === 0 && st.tabFirst, i === TABS.length - 1 && st.tabLast, on && st.btnOn])}
             >
-              <Icon size={20} strokeWidth={2.2} color={on ? '#000' : C.mut} />
-              <Text style={StyleSheet.flatten([st.btnLabel, on && { color: '#000' }])} numberOfLines={1}>{label}</Text>
+              <Icon size={20} strokeWidth={2.2} color={on ? C.inv : C.mut} />
+              <Text style={StyleSheet.flatten([st.btnLabel, on && { color: C.inv }])} numberOfLines={1}>{label}</Text>
             </TabTrigger>
           );
         })}
@@ -92,7 +92,7 @@ function RailButton({ Icon, label, onPress, boxed }: { Icon: LucideIcon; label: 
 }
 
 const st = StyleSheet.create({
-  root: { flex: 1, flexDirection: 'row', backgroundColor: '#050505' },
+  root: { flex: 1, flexDirection: 'row', backgroundColor: C.bg },
   rail: { width: DESKTOP_RAIL_W, flexDirection: 'column', justifyContent: 'flex-start', paddingVertical: 12, paddingHorizontal: 6, gap: 6, alignItems: 'stretch' },
   tab: { backgroundColor: C.tile, borderRadius: 13 },
   tabFirst: { marginTop: 6 },
@@ -106,6 +106,6 @@ const st = StyleSheet.create({
   help: { position: 'absolute', left: DESKTOP_RAIL_W + 8, bottom: 12, zIndex: 10, width: 300, padding: 14, gap: 8, borderRadius: R.tile, backgroundColor: C.tile, borderWidth: 1, borderColor: '#2a2a2a' },
   helpTitle: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: C.txt, marginBottom: 2 },
   helpRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  helpKey: { minWidth: 92, fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: '#000', backgroundColor: C.txt, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, textAlign: 'center' },
+  helpKey: { minWidth: 92, fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: C.inv, backgroundColor: C.txt, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, textAlign: 'center' },
   helpVal: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: C.mut },
 });

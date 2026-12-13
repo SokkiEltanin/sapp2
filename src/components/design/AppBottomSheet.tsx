@@ -8,6 +8,7 @@ import { DESKTOP_MIN_W } from '@/utils/desktopColumns';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { colors } from '@/theme/colors';
+import { isLight } from '@/theme/mode';
 import { spacing, radius } from '@/theme';
 
 // Popup uniwersalny z design/app-design.html §Komponenty "BottomSheet".
@@ -291,7 +292,7 @@ export default function AppBottomSheet({
 
 const makeS = (maxHeightRatio: number) => StyleSheet.create({
   root: { flex: 1 },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: isLight ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.6)' },
   sheetOuter: {
     flex: 1, justifyContent: 'flex-end',
     paddingHorizontal: spacing[2], paddingBottom: spacing[2],

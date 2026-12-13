@@ -203,5 +203,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chipLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelOn: { color: c.bg.primary },
   colorChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  swatch: { width: 12, height: 12, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  swatch: { width: 12, height: 12, borderRadius: 6, borderWidth: 1, borderColor: c.border.default },
 }));

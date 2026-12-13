@@ -110,7 +110,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rimRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   rimBtn: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.bg.primary, borderWidth: 1.5, borderColor: 'transparent' },
   rimBtnOn: { borderColor: c.text.bright, backgroundColor: c.bg.elevated },
-  rimDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  rimDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border.default },
   rimHub: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: 'rgba(0,0,0,0.45)' },
   rimTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   rimTxtOn: { color: c.text.primary },

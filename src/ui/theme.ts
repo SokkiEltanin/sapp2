@@ -24,6 +24,9 @@ const C_DARK = {
   rem: '#8C8C8C',
   light: '#4A4A4A',
   awake: '#EF4444',
+  // tekst/ikona na odwróconym tle (C.txt / C.hi): aktywna zakładka, „hot” kafel, cena
+  inv: '#000000',
+  invMut: 'rgba(0,0,0,.55)',
 };
 // Jasny motyw (2026-12-13) — patrz theme/mode.ts i theme/colors.ts.
 const C_LIGHT: typeof C_DARK = {
@@ -31,6 +34,7 @@ const C_LIGHT: typeof C_DARK = {
   txt: '#26262A', hi: '#0B0B0C', mut: '#86868D', dim: '#C4C4C9', ok: '#16A34A', okLine: '#BBF7D0', warn: '#DC2626',
   warnBg: '#FEE2E2', warnTxt: '#B91C1C', ur: '#DCE5FF', urTxt: '#1E3A8A', deep: '#26262A', rem: '#6E6E75', light: '#B5B5BB',
   awake: '#DC2626',
+  inv: '#FFFFFF', invMut: 'rgba(255,255,255,.62)',
 };
 export const C = isLight ? C_LIGHT : C_DARK;
 

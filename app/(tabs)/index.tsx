@@ -540,7 +540,7 @@ const ns = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: S.gap, flexWrap: 'wrap' },
   title: { flex: 1 },
   btn: { marginTop: S.gap, height: 48, borderRadius: R.btn, backgroundColor: C.hi, alignItems: 'center', justifyContent: 'center' },
-  btnLabel: { fontFamily: F.xb, fontSize: 13, color: '#000' },
+  btnLabel: { fontFamily: F.xb, fontSize: 13, color: C.inv },
   countdownClearBtn: { marginBottom: S.gap, paddingVertical: 6 },
   countdownClearLabel: { fontFamily: F.b, fontSize: 12.5, color: C.warn },
   cdDay: { marginTop: S.gap * 2 },

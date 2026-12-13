@@ -387,6 +387,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   accessBtn: { marginTop: spacing[1], backgroundColor: c.text.primary, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 10 },
   accessHow: { fontSize: 11.5, lineHeight: 16, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, textAlign: 'center', marginTop: spacing[2] },
   accessLink: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, textDecorationLine: 'underline' },
-  accessBtnTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: '#000' },
+  accessBtnTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.inverse },
   note: { fontSize: 10.5, lineHeight: 15, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[3] },
 }));

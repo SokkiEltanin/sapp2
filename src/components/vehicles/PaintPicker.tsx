@@ -108,7 +108,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
   swatch: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   swatchOn: { borderColor: c.text.primary },
-  dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: c.border.default },
   customDot: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.primary, borderStyle: 'dashed', borderColor: c.border.default },
   panel: { marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.bg.primary, gap: 6 },
   lab: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2 },
@@ -116,7 +116,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   barFill: { borderRadius: 14 },
   knob: { position: 'absolute', width: 22, height: 22, marginLeft: -11, borderRadius: 11, borderWidth: 3, borderColor: '#fff', backgroundColor: 'rgba(0,0,0,0.25)' },
   hexRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
-  hexDot: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  hexDot: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: c.border.default },
   hexInput: {
     width: 96, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary, fontVariant: ['tabular-nums'],
     borderWidth: 1, borderColor: c.border.default, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 6,

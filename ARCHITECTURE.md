@@ -526,7 +526,8 @@ lista w NEXT_STEPS.md "Faza 3.12".
   Wszystkie style (`themedStyles`, `StyleSheet` z `C`) liczą się raz, więc zmiana = `writeThemePref` + restart
   (`Updates.reloadAsync` / `location.reload`) — handler `theme` w `app/settings.tsx`.
 - Nowy kolor w komponencie: bierz z `colors`/`C`, nie hardkoduj `#000`/`rgba(255,255,255,…)`; jeśli efekt
-  musi się różnić (np. szkło `GlassAddButton`), rozgałęź po `isLight`. StatusBar w `_layout` też po `isLight`.
+  musi się różnić (np. szkło `GlassAddButton`), rozgałęź po `isLight`. Tekst/ikona na tle `C.txt`/`C.hi` (odwrócone)
+  = `C.inv` (`colors.text.inverse`), nigdy `#000` — w jasnym motywie to tło jest ciemne. StatusBar w `_layout` też po `isLight`.
 - Zrzuty jasnego motywu: `THEME=light node scripts/screenshots/shots.js`.
 
 ## DASHBOARD [GE]

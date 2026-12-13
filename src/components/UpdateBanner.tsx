@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Linking } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Download, RefreshCw, X } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
+import { colors } from '@/theme/colors';
 import { useAppUpdateStore, applyOtaUpdate } from '@/services/appUpdate';
 import { haptic } from '@/utils/haptics';
 
@@ -23,26 +24,26 @@ export function UpdateBanner() {
     <View pointerEvents="box-none" style={[s.wrap, { top: insets.top + 6 }]}>
       <View style={s.pill}>
         <TouchableOpacity onPress={() => { haptic.tap(); onPress?.(); }} style={s.main} accessibilityRole="button">
-          {ota ? <RefreshCw size={14} color="#000" /> : <Download size={14} color="#000" />}
+          {ota ? <RefreshCw size={14} color={colors.text.inverse} /> : <Download size={14} color={colors.text.inverse} />}
           <Text style={s.txt} numberOfLines={1}>
             {ota ? 'Aktualizacja gotowa · Uruchom ponownie' : `Nowy APK #${apk!.build} · Pobierz`}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => { haptic.tap(); useAppUpdateStore.setState({ dismissed: true }); }} hitSlop={10} accessibilityLabel="Ukryj">
-          <X size={14} color="#000" />
+          <X size={14} color={colors.text.inverse} />
         </TouchableOpacity>
       </View>
     </View>
   );
 }
 
-const makeS = themedStyles(() => StyleSheet.create({
+const makeS = themedStyles((c) => StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 50 },
   pill: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: '#FFFFFF',
+    flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.text.bright,
     borderRadius: radius.full, paddingLeft: spacing[3], paddingRight: spacing[3], paddingVertical: spacing[2],
     maxWidth: '92%',
   },
   main: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], flexShrink: 1 },
-  txt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: '#000', flexShrink: 1 },
+  txt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.inverse, flexShrink: 1 },
 }));

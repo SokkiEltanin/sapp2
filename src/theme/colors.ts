@@ -31,6 +31,7 @@ const DARK = {
   text: {
     // User: "#D6D6D6 to jest domyślny biały do appki" — nie czysty #FFFFFF.
     primary: '#D6D6D6',
+    inverse: '#000000', // na tle text.primary (odwrócone przyciski)
     secondary: '#ADADAD', // było '#A7ADBD' (niebieskawe)
     // `#6E6E6E` — wyrównane do `mut` z design/app-design.html (Faza 3.1, było `#6B7180`,
     // lekko niebieskawe — spec chce neutralny szary, zero odcienia).
@@ -106,7 +107,7 @@ const DARK = {
 const LIGHT: typeof DARK = {
   bg: { primary: '#EEEEF0', elevated: '#FFFFFF', card: '#FFFFFF' },
   border: { default: '#DCDCE0', subtle: '#E7E7EA' },
-  text: { primary: '#26262A', secondary: '#4E4E55', muted: '#86868D', bright: '#0B0B0C' },
+  text: { primary: '#26262A', secondary: '#4E4E55', muted: '#86868D', bright: '#0B0B0C', inverse: '#FFFFFF' },
   accent: { blue: '#2F6BEA', orange: '#EA6A0C', green: '#16A34A', red: '#DC2626', purple: '#7C5CE0' },
   stat: { woda: '#2B8AE0', slodycze: '#C43A3D', event: '#B9861F', sen: '#6A5BE0', finanse: '#2E8F7A', cwiczenia: '#3E9E33' },
   chart: { muted: '#A0A0A6', barBg: '#F0F0F2' },

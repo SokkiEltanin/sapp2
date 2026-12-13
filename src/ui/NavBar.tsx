@@ -50,7 +50,7 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
           const on = r.name === active;
           return (
             <Pressable key={r.key} onPress={() => go(r.name)} style={[st.btn, on && st.on]}>
-              <Icon size={20} strokeWidth={2.2} color={on ? '#000' : C.mut} />
+              <Icon size={20} strokeWidth={2.2} color={on ? C.inv : C.mut} />
             </Pressable>
           );
         })}

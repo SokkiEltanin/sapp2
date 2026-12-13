@@ -7,6 +7,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import { usePicker, resolvePicker, monthGrid, dayAllowed } from '@/services/picker';
 import { haptic } from '@/utils/haptics';
 import WheelColumn from './WheelColumn';
+import { isLight } from '@/theme/mode';
 
 // Własny picker daty/godziny (services/picker.ts) — zamiast systemowego dialogu
 // Androida. Data: kalendarz miesiąca od poniedziałku; godzina: dwa kółka (WheelColumn)
@@ -163,7 +164,7 @@ export default function PickerHost() {
 const makeS = themedStyles((c) => StyleSheet.create({
   wheels: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginVertical: spacing[3] },
   colon: { fontSize: 30, fontFamily: 'Inter_900Black', color: c.text.bright, marginBottom: 4 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center' },
+  backdrop: { flex: 1, backgroundColor: isLight ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: c.bg.card, borderRadius: radius.sheet, borderWidth: 1, borderColor: c.border.subtle, padding: spacing[4] },
   kicker: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
   bigDate: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.bright, marginTop: 4, marginBottom: spacing[3] },
