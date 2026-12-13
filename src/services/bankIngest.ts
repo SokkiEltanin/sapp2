@@ -1,4 +1,5 @@
 import { parseBankNotification } from '@/utils/bankNotification';
+import { isMissedCandidate } from '@/utils/bankMissed';
 import { loadMerchantMemory, merchantFor } from '@/utils/merchantMemory';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
@@ -30,7 +31,10 @@ export async function ingestBankNotification(title: string, text: string, notifK
   if (!store.enabled) return false;
   if (notifKey && store.wasNotificationSeen(notifKey)) return false;
   const tx = parseBankNotification(title, text);
-  if (!tx) return false;
+  if (!tx) {
+    if (isMissedCandidate(title, text)) store.addMissed(title, text, notifKey ? notifKey.split(':')[0] : null);
+    return false;
+  }
   if (notifKey) store.markNotificationSeen(notifKey);
 
   // Waluta obca (płatność kartą za granicą) — JUŻ NIE blokuje auto-księgowanie

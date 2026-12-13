@@ -12,7 +12,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 **A. Żeby działało u obcej osoby**
 - [x] Płatnicy bez sztywnej „Olesi” — osoby z edycją i „wspólnym budżetem”.
 - [x] 1. Przykłady w polach (Praca) neutralne; niebieski chip UR/PUR na sztywno → „Wyróżnione tagi” w Ustawieniach.
-- [~] 2. Banki (2026-12-12): pakiety + parser pod mBank, ING, PKO, Santander, Millennium, Alior, Revolut na TYPOWYCH formatach (`__tests__/bankNotificationBanks.test.ts`). Brakuje prawdziwych treści powiadomień z tych banków — dopisać testy, gdy się pojawią. Natywna lista pakietów = nowy APK.
+- [~] 2. Banki — zbieranie niezłapanych (2026-12-13): powiadomienia z kwotą, których parser nie rozpozna, lądują w `bankQueueStore.missed` (max 20, kody BLIK/hasła pomijane, konta/karty maskowane — `utils/bankMissed.ts`); Ustawienia → Finanse → „Niezłapane z banku” → „Wyślij autorowi” (udostępnianie). Z przysłanych tekstów dopisywać wzorce + testy w `__tests__/bankNotificationBanks.test.ts`. Banki (2026-12-12): pakiety + parser pod mBank, ING, PKO, Santander, Millennium, Alior, Revolut na TYPOWYCH formatach (`__tests__/bankNotificationBanks.test.ts`). Brakuje prawdziwych treści powiadomień z tych banków — dopisać testy, gdy się pojawią. Natywna lista pakietów = nowy APK.
 - [x] 3. Pierwsze uruchomienie (onboarding): imię, moduły, uprawnienia z wyjaśnieniem (`app/onboarding.tsx`). Pracodawca nadal w ekranie Praca.
 - [x] 4. Moduły (2026-12-12): Pojazdy, Praca, Zegarek i zdrowie, Czas z telefonem, Humor — Ustawienia → Ekrany i moduły (`store/modulesStore.ts`). Notatki jako moduł — później, jeśli trzeba.
 - [x] 5. Ukryte za trybem deweloperskim (7× „Wersja” w Ustawieniach → Aplikacja; także test banku): import ze starej sapp, testy powiadomień, test zegarka, testy w Diagnostyce.
@@ -36,7 +36,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 - [x] 15. Typy nadwozia (2026-12-12): hatchback, sedan, kombi, liftback, SUV, pickup, van — bryły bez znaczków z modeli Sketchfab (scripts/car-render/README.md), wybór w Pojazdy → Edytuj → Nadwozie; stara Octavia = „Klasyk”. Każde nadwozie ma kolor felg, światła i migacze; wybór na kartach z miniaturą. Jednoślady (2026-12-13): motocykl sportowy i motorower, skuter i hulajnoga, rower (Sketchfab Standard) — lakier wszędzie, felgi: motocykl, hulajnoga, skuter (wycięte strefą, domyślnie grafit); światła: motocykl i hulajnoga. Sedan i liftback mają licencję NC — przy sprzedaży podmienić. SUV (BMW X5) ma niedoskonałe szyby boczne.
 
 **D. Biznes**
-- [ ] 16. Nazwa, ikona, pakiet (`com.sokki.sapp2`), zrzuty i opis do sklepu.
+- [ ] 16. Konto dewelopera Play: formularz WSTRZYMANY (2026-12-13) — profil płatności zapisany; przed „Utwórz konto i zapłać” (25 USD) przygotować dokument z adresem (nowy dowód bez adresu). Potem test zamknięty 12 osób × 14 dni. Nazwa, ikona, pakiet (`com.sokki.sapp2`), zrzuty i opis do sklepu.
 - [ ] 17. Model płatności — DECYZJA (user 2026-12-13): cała appka płatna jednorazowo ~24,99 zł, bez premium/subskrypcji. Przy wejściu do sklepu: konto dewelopera, działalność nierejestrowana / sprawdzić umowę UoP, status handlowca w Play (adres publiczny), zaktualizować regulamin pkt 1 (`public/terms.html`).
 - [ ] 18. Język angielski (później).
 

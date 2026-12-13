@@ -30,7 +30,7 @@ export default function DeleteAccountSheet({ visible, onClose, onExport }: { vis
     <AppBottomSheet visible={visible} onClose={close} header={<Text style={s.title}>Usuń konto i dane</Text>}>
       <Text style={s.p}>Znikną na zawsze:</Text>
       <Text style={s.li}>• wszystkie dane w chmurze (zadania, wydatki, pojazdy, notatki, humor, kopie zapasowe…)</Text>
-      <Text style={s.li}>• Twoje konto w Sapp</Text>
+      <Text style={s.li}>• Twoje konto w Sapp2</Text>
       <Text style={s.li}>• dane na tym telefonie</Text>
       <Text style={s.p}>Na innych urządzeniach z tym kontem appka Cię wyloguje, ale dane, które już tam są, zostaną w pamięci — wyczyść je tam ręcznie (odinstaluj appkę). Konto Google zostaje.</Text>
       <TouchableOpacity onPress={() => { haptic.tap(); onExport(); }} disabled={!!step} style={s.ghost}>

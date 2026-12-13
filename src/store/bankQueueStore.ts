@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { ParsedBankTx } from '@/utils/bankNotification';
 import { safeStorage } from '@/services/safeStorage';
+import { pushMissed, type MissedBankNotif } from '@/utils/bankMissed';
 
 // Port z sapp (src/store/bankQueueStore.ts), JEDNA adaptacja: sapp pamiętał
 // `category: ExpenseCategory` per transakcja — sapp2 ma `tags: string[]` (jak Expense,
@@ -81,6 +82,10 @@ interface BankQueueState {
   remove: (id: string) => void;
   clear: () => void;
   clearHistory: () => void;
+  // Niezłapane powiadomienia z kwotą (utils/bankMissed.ts) — do wysłania autorowi, max 20, tylko lokalnie.
+  missed: MissedBankNotif[];
+  addMissed: (title: string, text: string, pkg: string | null) => void;
+  clearMissed: () => void;
   updateHistoryEntry: (id: string, patch: Partial<BankIngestHistoryEntry>) => void;
 }
 
@@ -92,6 +97,9 @@ export const useBankQueue = create<BankQueueState>()(
       autoAll: false,
       seenNotifications: [],
       history: [],
+      missed: [],
+      addMissed: (title, text, pkg) => set((s) => ({ missed: pushMissed(s.missed ?? [], title, text, pkg) })),
+      clearMissed: () => set({ missed: [] }),
       setEnabled: (v) => set({ enabled: v }),
       wasNotificationSeen: (key) => get().seenNotifications.includes(key),
       markNotificationSeen: (key) => set((s) => ({

@@ -3070,3 +3070,5 @@ w telefonie). Zadanie: tytuł, „kroki x/y · termin” + ▾, cienki pasek pos
 - Zrzuty w kilku rozmiarach: scripts/screenshots (README) — web dev z przykładowymi danymi, bez logowania.
 
 **Pułapka `onLayout` (2026-12-13, crash Daily „Cannot read property 'layout' of null”):** wymiary czytaj z `e.nativeEvent.layout` od razu w handlerze, do zmiennej — NIGDY wewnątrz funkcji `setX((prev) => …)`: updater wykonuje się później, gdy zdarzenie jest już wyczyszczone.
+
+**Niezłapane z banku (2026-12-13):** `bankIngest.ts` — gdy `parseBankNotification` zwróci null, a tekst ma kwotę i nie jest kodem (`utils/bankMissed.ts isMissedCandidate`), zapis do `useBankQueue.missed` (zamaskowane cyfry, dedup, max 20). UI: `components/settings/BankMissedSheet.tsx` (Ustawienia → Finanse → „Niezłapane z banku”, `Share.share(missedReport)`).

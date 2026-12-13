@@ -5,6 +5,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import DashboardLayoutSheet from '@/components/settings/DashboardLayoutSheet';
 import AppHealthSheet from '@/components/settings/AppHealthSheet';
 import DeleteAccountSheet from '@/components/settings/DeleteAccountSheet';
+import BankMissedSheet from '@/components/settings/BankMissedSheet';
 import BgActivitySheet from '@/components/settings/BgActivitySheet';
 import PeopleSheet from '@/components/settings/PeopleSheet';
 import { useModulesStore, MODULES, moduleOn } from '@/store/modulesStore';
@@ -246,13 +247,15 @@ export default function SettingsScreen() {
   const devTaps = useRef({ n: 0, at: 0 });
   const [reportsOn, setReportsOn] = useState(true);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [missedOpen, setMissedOpen] = useState(false);
+  const bankMissed = useBankQueue((st) => (st.missed ?? []).length);
   const calLinked = useCalendarLink((st) => st.connected);
   useEffect(() => { refreshCalendarLink(); }, []);
   useEffect(() => { AsyncStorage.getItem(REPORT_OFF_KEY).then((v) => setReportsOn(v !== '1')).catch(() => {}); }, []);
   const sections = useMemo(
     () => buildSections(
       user?.email ?? null,
-      { enabled: bankEnabled, autoAll: bankAutoAll, pending: bankPending },
+      { enabled: bankEnabled, autoAll: bankAutoAll, pending: bankPending, missed: bankMissed },
       hapticsEnabled,
       hapticStrength,
       { connected: healthConnected, lastSyncedAt: healthLastSyncedAt, brand: healthBrand },
@@ -277,7 +280,7 @@ export default function SettingsScreen() {
       reportsOn,
       calLinked,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -592,6 +595,7 @@ export default function SettingsScreen() {
     'usage-access': () => { if (screenTimeAvailable()) openScreenAccess(); },
     'bank-auto-all': toggleBankAutoAll,
     'bank-test': testBankCapture,
+    'bank-missed': () => setMissedOpen(true),
     'bank-review': leave(() => router.push('/bank-review' as any)),
     'bank-history': leave(() => router.push('/bank-history' as any)),
     'bank-templates': leave(() => router.push('/bank-templates' as any)),
@@ -837,6 +841,7 @@ export default function SettingsScreen() {
       <WidgetAppearanceSheet visible={!!widgetOpen} widget={widgetOpen ?? 'tasks'} onClose={() => setWidgetOpen(null)} />
       <CategoriesSheet visible={categoriesOpen} onClose={() => setCategoriesOpen(false)} />
       <CategoryRulesSheet visible={rulesOpen} onClose={() => setRulesOpen(false)} />
+      <BankMissedSheet visible={missedOpen} onClose={() => setMissedOpen(false)} />
       <DeleteAccountSheet visible={deleteOpen} onClose={() => setDeleteOpen(false)} onExport={() => fileExport(false)} />
       <AppHealthSheet visible={healthOpen} onClose={() => setHealthOpen(false)} rows={healthRows} />
       <LazyMount visible={hlTagsOpen}>
