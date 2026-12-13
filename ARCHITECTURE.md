@@ -2998,3 +2998,10 @@ w telefonie). Zadanie: tytuł, „kroki x/y · termin” + ▾, cienki pasek pos
   Finanse → dodaj transakcję).
 - `/settings?section=<id>` otwiera od razu daną sekcję Ustawień (np. `finanse`, `polaczenia`) — do linków z pustych stanów.
 - Nowy ekran/lista: pusty stan = EmptyState (co to daje + jak zacząć), nie samo „Brak”.
+
+## ROZMIARY EKRANU (2026-12-13)
+- `Screen` (ui/layout.tsx): gdy wysokość treści < `MIN_SCREEN_H` (640 + wcięcie u góry), ekran z kaflami przewija się
+  w pionie z proporcjami „normalnego” telefonu zamiast zgniatać rzędy `flex`.
+- Wąskie kafle: tekst w 1 linii + `FitText`/`numberOfLines`, liczba linijek zajawki Ciekawostki liczona z wysokości,
+  stosiki monet w Saldzie znikają przy kaflu < 240 px, „+” w Finansach w stopce kafla (jak w Zadaniach), nie pływa nad listą.
+- Zrzuty w kilku rozmiarach: scripts/screenshots (README) — web dev z przykładowymi danymi, bez logowania.

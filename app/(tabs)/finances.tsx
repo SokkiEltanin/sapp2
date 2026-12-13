@@ -5,7 +5,7 @@ import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import GlassAddButton from '@/ui/GlassAddButton';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X } from 'lucide-react-native';
+import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X, SlidersHorizontal } from 'lucide-react-native';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { acceptPendingBankTx } from '@/services/bankCommit';
 import PayEmployerSheet from '@/components/work/PayEmployerSheet';
@@ -502,6 +502,16 @@ export default function FinancesScreen() {
               </Item>
             )}
           />
+          {/* Dół kafla jak w Zadaniach (2026-12-13): „+” w swoim rzędzie zamiast pływać nad listą — na każdym
+              rozmiarze ekranu zasłaniał kwotę ostatniej transakcji. Po lewej wejście w szukanie/filtry. */}
+          <View style={s.txFoot}>
+            <TouchableOpacity style={s.txFootBtn} onPress={() => { haptic.tap(); setTransactionsOpen(true); }} activeOpacity={0.7} accessibilityLabel="Szukaj i filtruj transakcje">
+              <SlidersHorizontal size={16} color={C.mut} />
+              <Text style={s.txFootTxt} numberOfLines={1}>Szukaj i filtry</Text>
+            </TouchableOpacity>
+            <View style={{ flex: 1 }} />
+            <GlassAddButton onPress={() => { haptic.tap(); setAddOpen(true); }} accessibilityLabel="Nowy wydatek lub przychód" />
+          </View>
         </Tile>
       </Row>
 
@@ -509,7 +519,6 @@ export default function FinancesScreen() {
         onPick={(id) => payFor && updatePending(payFor.id, id ? { isPaycheck: true, paycheckEmployerId: id } : { isPaycheck: false, paycheckEmployerId: undefined })}
         onClose={() => setPayFor(null)} />
 
-      <GlassAddButton style={s.fab} onPress={() => { haptic.tap(); setAddOpen(true); }} accessibilityLabel="Nowy wydatek lub przychód" />
 
       <LazyMount visible={addOpen || !!editingExpense}>
         <AddExpenseModal
@@ -616,9 +625,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pendMore: { alignSelf: 'flex-end', marginBottom: 6 },
   txAmt: { fontSize: 13, fontFamily: 'Inter_900Black', color: C.hi, fontVariant: ['tabular-nums'] },
 
-  fab: {
-    position: 'absolute', right: S.x + S.pad, bottom: S.gap + S.pad,
-  },
+  txFoot: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  txFootBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 48, paddingHorizontal: 4 },
+  txFootTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: C.mut },
 
   editCard: { gap: spacing[2] },
   editTitle: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.primary },

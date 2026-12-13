@@ -36,3 +36,4 @@ yarn-error.*
 *.apk
 *.aab
 scripts/car-render/models/
+scripts/screenshots/out/

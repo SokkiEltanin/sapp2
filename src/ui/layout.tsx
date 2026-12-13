@@ -30,10 +30,26 @@ export function useAppWidth(): number {
 }
 const HotCtx = createContext(false);
 
+/** Minimalna wysokość treści ekranu z kaflami — niżej ekran przewija się zamiast zgniatać rzędy. */
+export const MIN_SCREEN_H = 640;
+
 export function Screen({ title, right, children }: { title?: string; right?: React.ReactNode; children: React.ReactNode }) {
   const width = useAppWidth();
   const insets = useSafeAreaInsets();
   const col = (width - S.x * 2 - S.gap * 3) / 4;
+  const [h, setH] = useState(0);
+  const short = h > 0 && h < MIN_SCREEN_H + insets.top;
+  const body = (
+    <View style={[st.screen, { paddingTop: insets.top + 2 }]}>
+      {title ? (
+        <View style={st.head}>
+          <Text style={T.h1}>{title}</Text>
+          {right}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
   return (
     <ColCtx.Provider value={col}>
       {/* `insets.top` (2026-11-02, user zrzutem z realnego telefonu: Dashboard
@@ -43,14 +59,15 @@ export function Screen({ title, right, children }: { title?: string; right?: Rea
           appce `<Tabs>` nic nie rezerwuje miejsca na prawdziwy pasek statusu
           Androida nad treścią ekranu. Dotyczy KAŻDEGO ekranu przez `Screen`
           (Dashboard/Daily/Finanse/Zadania) — jeden fix tutaj naprawia wszystkie. */}
-      <View style={[st.screen, { paddingTop: insets.top + 2 }]}>
-        {title ? (
-          <View style={st.head}>
-            <Text style={T.h1}>{title}</Text>
-            {right}
-          </View>
-        ) : null}
-        {children}
+      {/* Niskie ekrany (2026-12-13, JAKOŚĆ pkt 13 — zrzuty 320×640): rzędy z `flex` dzielą wysokość okna, więc na
+          małym telefonie kafle się zgniatały (tekst poza kaflem, auto na numerach). Poniżej MIN_SCREEN_H ekran
+          zachowuje proporcje „normalnego” telefonu i przewija się w pionie. */}
+      <View style={{ flex: 1, backgroundColor: C.bg }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+        {short ? (
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ height: MIN_SCREEN_H + insets.top }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+            {body}
+          </ScrollView>
+        ) : body}
       </View>
     </ColCtx.Provider>
   );

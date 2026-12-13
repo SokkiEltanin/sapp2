@@ -85,6 +85,12 @@ export default memo(function MoneyScene({ balance }: { balance: number }) {
   if (!size) return <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none" />;
 
   const { w, h } = size;
+  // Mały telefon (2026-12-13, zrzut 320 px): stosiki wchodziły na „−wydatki” — przy wąskim kaflu tylko poświata.
+  if (w < 240) return (
+    <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
+      <LinearGradient colors={['rgba(251,191,36,0)', 'rgba(251,191,36,0.10)']} start={{ x: 0.35, y: 0.2 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+    </View>
+  );
   const px = Math.max(2, Math.round(Math.min(w / 90, h / 50)));
   const stacks = stacksOf(coinsFor(balance));
   const gap = px * 2;

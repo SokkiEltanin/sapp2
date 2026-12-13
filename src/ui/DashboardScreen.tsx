@@ -480,9 +480,11 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
   if (!c) {
     return (
       <View style={{ flex: 1, justifyContent: 'space-between' }}>
-        <Text style={T.cap}>Odliczanie</Text>
+        {/* Wąski kafel (1/4 szerokości): na małym telefonie „Odliczanie” i „wydarzenie” łamały się w środku
+            słowa (zrzut 320 px, 2026-12-13) — nagłówek dopasowuje rozmiar, podpis to dwa krótkie słowa. */}
+        <FitText style={T.cap} numberOfLines={1} minimumFontScale={0.5}>Odliczanie</FitText>
         <Text style={[T.num, { fontSize: 34, color: C.dim }]}>0</Text>
-        <Text style={T.small}>Stuknij i wybierz wydarzenie</Text>
+        <Text style={T.small}>Stuknij,{'\n'}wybierz</Text>
       </View>
     );
   }

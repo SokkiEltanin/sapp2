@@ -728,7 +728,7 @@ function DeadlineCell({ d, onPress }: { d: VehicleDeadline; onPress: () => void 
 const makeS = themedStyles((c) => StyleSheet.create({
   stage: { height: 210, marginTop: spacing[2], marginHorizontal: -spacing[2] },
   stageCar: { position: 'absolute', left: 0, right: 0, top: 44, bottom: 40 },
-  corner: { position: 'absolute', maxWidth: '50%' },
+  corner: { position: 'absolute', maxWidth: '46%' },
   cTL: { top: 4, left: spacing[2] },
   cTR: { top: 4, right: spacing[2], alignItems: 'flex-end' },
   cBL: { bottom: 2, left: spacing[2] },

@@ -69,6 +69,9 @@ export default function DailyScreen() {
   const connected = useHealthStore((st) => st.connected);
   useHealthSync();
   const [moodOpen, setMoodOpen] = useState(false);
+  // Ile linijek zajawki zmieści się pod tematem (2026-12-13, mały telefon: tekst wychodził poza kafel).
+  const [factBox, setFactBox] = useState({ body: 0, head: 0 });
+  const factLines = factBox.body > 0 ? Math.max(1, Math.min(5, Math.floor((factBox.body - factBox.head - 10) / 22))) : 5;
   // Moduły (2026-12-12): kroki = Zegarek i zdrowie, humor = Humor; jeden wyłączony → drugi na cały rząd.
   const watchOn = useModule('watch');
   const moodOn = useModule('mood');
@@ -194,7 +197,7 @@ export default function DailyScreen() {
           {sleep ? (
             <>
               <View style={st.sleepTop}>
-                <Text style={T.numXl}>{fmtDur(sleep.total)}</Text>
+                <Text style={[T.numXl, st.sleepBig]} numberOfLines={1}>{fmtDur(sleep.total)}</Text>
                 <Text style={[T.small, st.sleepWhen]} numberOfLines={2}>{health!.sleepFrom} – {health!.sleepTo}{sleep.efficiency != null ? `\nwydajność ${sleep.efficiency}%` : ''}</Text>
               </View>
               {sleep.hasPhases && (
@@ -218,8 +221,8 @@ export default function DailyScreen() {
             </>
           ) : (
             <View style={st.sleepTop}>
-              <Text style={[T.numXl, { color: C.dim }]}>0h 00m</Text>
-              <Text style={[T.small, st.sleepWhen]}>{connected ? 'Brak danych z dzisiejszej nocy' : 'Połącz zegarek w Ustawieniach'}</Text>
+              <Text style={[T.numXl, st.sleepBig, { color: C.dim }]} numberOfLines={1}>0h 00m</Text>
+              <Text style={[T.small, st.sleepWhen]} numberOfLines={2}>{connected ? 'Brak danych z dzisiejszej nocy' : 'Połącz zegarek w Ustawieniach'}</Text>
             </View>
           )}
         </Tile>
@@ -262,12 +265,12 @@ export default function DailyScreen() {
               </View>
             )
           ) : (
-            <View style={st.factBody}>
-              <View style={st.factHead}>
+            <View style={st.factBody} onLayout={(e) => setFactBox((b) => ({ ...b, body: e.nativeEvent.layout.height }))}>
+              <View style={st.factHead} onLayout={(e) => setFactBox((b) => ({ ...b, head: e.nativeEvent.layout.height }))}>
                 {fact && <FactIcon fact={fact} px={3} />}
                 <FitText style={[st.factTopic, { flex: 1 }]} numberOfLines={2} minimumFontScale={0.7}>{fact ? fact.topic : 'Wszystko przeczytane'}</FitText>
               </View>
-              <Text style={st.factTeaser} numberOfLines={5}>{fact ? fact.teaser : 'Dotknij, żeby wybrać inne dziedziny albo zacząć od nowa.'}</Text>
+              <Text style={st.factTeaser} numberOfLines={factLines}>{fact ? fact.teaser : 'Dotknij, żeby wybrać inne dziedziny albo zacząć od nowa.'}</Text>
             </View>
           )}
           <View style={st.factFoot}>
@@ -394,7 +397,7 @@ export default function DailyScreen() {
 
 const st = StyleSheet.create({
   factTile: { gap: 8 },
-  factBody: { flex: 1, justifyContent: 'center', gap: 10, paddingHorizontal: 4 },
+  factBody: { flex: 1, justifyContent: 'center', gap: 10, paddingHorizontal: 4, overflow: 'hidden' },
   factHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   factTopic: { fontSize: 30, lineHeight: 35, fontFamily: 'Inter_900Black', letterSpacing: -0.5, color: C.hi },
   factTeaser: { fontSize: 15, lineHeight: 22, fontFamily: 'Inter_600SemiBold', color: C.txt },
@@ -410,7 +413,8 @@ const st = StyleSheet.create({
   factKnowArmed: { borderColor: C.hi, backgroundColor: C.in2 },
   factKnowTxt: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: C.mut },
   sleepTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
-  sleepWhen: { textAlign: 'right', marginBottom: 4 },
+  sleepWhen: { textAlign: 'right', marginBottom: 4, flexShrink: 1 },
+  sleepBig: { flexShrink: 0 },
   phaseLegend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, marginTop: 8 },
   phaseItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   phaseDot: { width: 7, height: 7, borderRadius: 4 },
