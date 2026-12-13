@@ -12,11 +12,14 @@ const LAYERS = [[1, 'mask', 1.0], [2, 'shade', 0.9], [3, 'rest', 0.85], [4, 'spe
 (async () => {
   const N = 24, COLS = 6, FW = 480, FH = 240;
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const CFGS = require('./bodies.json');
   for (const t of TYPES) {
+    // bez felg / świateł w konfiguracji (rower, skuter…) — tych warstw nie ma (CarSpin je pomija)
+    const cf = CFGS[t]; const has = (n) => (n === 'wheel' ? !!cf.rims : n.startsWith('light-') ? !!cf.lights && !(cf.lights.noBlink && /left|right/.test(n)) : true);
     const p = await b.newPage();
     await p.goto(`http://localhost:8123/body.html?m=${t}&w=${FW}&h=${FH}`, { waitUntil: 'load' });
     await p.waitForFunction(() => window.ready || window.err, null, { timeout: 240000 });
-    for (const [mode, name, q, opt = {}] of LAYERS) {
+    for (const [mode, name, q, opt = {}] of LAYERS.filter(([, n]) => has(n))) {
       const url = await p.evaluate(async ({ N, COLS, FW, FH, mode, q, opt }) => {
         const sheet = document.createElement('canvas'); sheet.width = COLS * FW; sheet.height = Math.ceil(N / COLS) * FH;
         const ctx = sheet.getContext('2d');

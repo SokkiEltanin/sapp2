@@ -223,5 +223,84 @@
         "mat": "^yellow$"
       }
     }
+  },
+  "rower": {
+    "paint": "^$",
+    "rotate": 90,
+    "key": {
+      "mat": "Bake_mat",
+      "h": [
+        195,
+        235
+      ],
+      "s": 0.3,
+      "v": 0.15
+    }
+  },
+  "skuter": {
+    "paint": "^$",
+    "key": {
+      "mat": "M_Vespa1",
+      "h": [
+        125,
+        180
+      ],
+      "s": 0.06,
+      "v": 0.3
+    }
+  },
+  "hulajnoga": {
+    "paint": "WhiteMetal",
+    "rotate": 90,
+    "rims": "GreyMetalWheel",
+    "lights": {
+      "front": {
+        "mat": "^Light$"
+      },
+      "rear": {
+        "mat": "^Light$|RedPlastic",
+        "y1": 0.35
+      },
+      "noBlink": true
+    }
+  },
+  "motocykl": {
+    "paint": "^$",
+    "rotate": 180,
+    "key": {
+      "mat": "Main_Decals$",
+      "h": [
+        215,
+        265
+      ],
+      "s": 0.45,
+      "v": 0.2
+    },
+    "hideNode": "^Object_35$",
+    "rims": "^Rims$",
+    "lights": {
+      "front": {
+        "mat": "^Headlights$|DRLs"
+      },
+      "rear": {
+        "mat": "^Taillight"
+      },
+      "blink": {
+        "mat": "Indicator"
+      }
+    }
+  },
+  "motorower": {
+    "paint": "^$",
+    "rotate": 90,
+    "key": {
+      "mat": ".",
+      "h": [
+        340,
+        25
+      ],
+      "s": 0.35,
+      "v": 0.25
+    }
   }
 }

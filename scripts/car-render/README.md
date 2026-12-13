@@ -39,5 +39,8 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
    Felgi i światła: `rims` (regex materiałów felg → tryb 5) i `lights: { front: {mat, y0?, y1?}, rear: {...}, blink?: {mat} }`
    (tryb 6; bez `blink` migacze = zewnętrzne 30% lamp, `blinkOuter`). Po `body-sheet.js` uruchom
    `python3 wheels.py ../../assets/car/*-wheel.webp` (srebrne/grafit/czarne), potem `compress.py`.
+   Lakier wpieczony w teksturę (jeden materiał — rower, Vespa): `key: { mat, h: [h0, h1], s, v }` — texele o tym odcieniu
+   (stopnie, zakres może przechodzić przez 0, np. [340, 25]) to lakier; części bez tekstury w tym kolorze idą w całości.
+   `noBlink` w `lights` = bez migaczy. Kadr mieści też wysokość (rower, hulajnoga).
    Podgląd/szukanie: `body.html?m=<typ>&hl=<regex>` (zielone części), `&pick=1` + `window.pick(deg, [[x,y]])`.
 3. Dopisz typ w `CAR_BODIES` i `BODY` w CarSpin.

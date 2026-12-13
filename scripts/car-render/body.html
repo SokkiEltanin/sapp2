@@ -31,6 +31,7 @@ const MODE = { value: 0 };
 const PREVIEW = { value: new THREE.Color(P.get('paint') || '#3a3f46') };
 const GAIN = +(P.get('gain') || 1.0), GAMMA = +(P.get('gamma') || 1.3), SCALE = +(P.get('scale') || 0.6);
 const others = []; let shadow;
+const PM = []; // lakier: paintMat + klony z maską z tekstury (CFG.key)
 const paintMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.75, envMapIntensity: 0.35 });
 paintMat.onBeforeCompile = (sh) => {
   sh.uniforms.mode = MODE; sh.uniforms.preview = PREVIEW;
@@ -48,6 +49,7 @@ paintMat.onBeforeCompile = (sh) => {
         gl_FragColor = vec4(1.0, 1.0, 1.0, clamp((L - ${(+(P.get('sthr') || 0.8)).toFixed(3)}) * ${(+(P.get('sgain') || 2.2)).toFixed(3)}, 0.0, 1.0));
       }`);
 };
+PM.push(paintMat);
 const glassMat = new THREE.MeshStandardMaterial({ color: 0x07090c, metalness: 0, roughness: 0.6, envMapIntensity: 0.25 });
 others.push(glassMat);
 const stats = { paint: 0, glass: 0, hidden: 0, other: 0 };
@@ -66,6 +68,45 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
     for (const x of mats) { if (x) { x.transparent = x.transparent && x.opacity < 1 && !CFG.opaque; others.push(x); if (RIMS && RIMS.test(name)) rimMats.add(x); } }
     stats.other++;
   });
+  // Lakier z tekstury (CFG.key, 2026-12-13 — rower/Vespa mają jeden materiał z wpieczonym kolorem): texele o odcieniu
+  // h0..h1 (stopnie) i nasyceniu ≥ s to lakier — ta sama siatka rysowana dwa razy: lakier z maską (alphaMap) i reszta
+  // z maską odwrotną. { mat, h: [h0, h1], s, v }.
+  if (CFG.key) {
+    const KR = re(CFG.key.mat); const done = new Map(); const meshes = [];
+    const hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0;
+      if (mx > mn) h = mx === r ? 60 * (((g - b) / (mx - mn)) % 6) : mx === g ? 60 * ((b - r) / (mx - mn) + 2) : 60 * ((r - g) / (mx - mn) + 4);
+      if (h < 0) h += 360; return [h, mx ? (mx - mn) / mx : 0, mx]; };
+    const [kh0, kh1] = CFG.key.h; const inHue = (h) => (kh0 <= kh1 ? h >= kh0 && h <= kh1 : h >= kh0 || h <= kh1);
+    m.traverse((o) => {
+      if (!o.isMesh || !o.visible || !KR.test(o.userData.srcMat || '') || o.material === paintMat || o.material === glassMat) return;
+      if (o.material.map) { meshes.push(o); return; }
+      // bez tekstury: cała część jest lakierem, jeśli jej kolor ma ten odcień (np. motorower — czerwone błotniki)
+      const c0 = o.material.color; if (!c0) return; const [h, sat, v] = hsv(c0.r, c0.g, c0.b);
+      if (inHue(h) && sat >= (CFG.key.s ?? 0.2) && v >= (CFG.key.v ?? 0.1)) { o.material = paintMat; stats.paint++; }
+    });
+    for (const o of meshes) {
+      const src = o.material; let pair = done.get(src);
+      if (!pair) {
+        const img = src.map.image; const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+        const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0); const d = ctx.getImageData(0, 0, cv.width, cv.height);
+        const inv = new ImageData(cv.width, cv.height); const sMin = CFG.key.s ?? 0.2, vMin = CFG.key.v ?? 0.1;
+        for (let i = 0; i < d.data.length; i += 4) {
+          const [h, sat, mx] = hsv(d.data[i] / 255, d.data[i + 1] / 255, d.data[i + 2] / 255);
+          const k = inHue(h) && sat >= sMin && mx >= vMin ? 255 : 0;
+          d.data[i] = d.data[i + 1] = d.data[i + 2] = k; d.data[i + 3] = 255;
+          inv.data[i] = inv.data[i + 1] = inv.data[i + 2] = 255 - k; inv.data[i + 3] = 255;
+        }
+        const tex = (data) => { const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; c2.getContext('2d').putImageData(data, 0, 0);
+          const t = new THREE.CanvasTexture(c2); t.flipY = src.map.flipY; t.wrapS = src.map.wrapS; t.wrapT = src.map.wrapT; t.colorSpace = THREE.NoColorSpace; return t; };
+        const pm = paintMat.clone(); pm.onBeforeCompile = paintMat.onBeforeCompile; pm.alphaMap = tex(d); pm.alphaTest = 0.5; PM.push(pm);
+        const rest = src.clone(); rest.alphaMap = tex(inv); rest.alphaTest = 0.5; rest.transparent = false;
+        const i = others.indexOf(src); if (i >= 0) others[i] = rest; else others.push(rest);
+        pair = { pm, rest }; done.set(src, pair);
+      }
+      o.material = pair.rest;
+      const o2 = new THREE.Mesh(o.geometry, pair.pm); o.add(o2); stats.paint++;
+    }
+  }
   if (CFG.rotate) m.rotation.y = CFG.rotate * Math.PI / 180;
   m.updateMatrixWorld(true);
   const box = new THREE.Box3();
@@ -138,13 +179,14 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
   shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.scale.set(size.x * 1.35, size.z * 1.18, 1); shadow.position.y = size.y * 0.002; pivot.add(shadow);
   // Kadr jak Octavia: dłuższy bok auta = ta sama szerokość klatki (CFG.zoom koryguje, np. van wyższy).
-  const L = Math.max(size.x, size.z) * (CFG.zoom || 1);
+  // + wysokie pojazdy (rower, hulajnoga — 2026-12-13): kadr 2:1 musi zmieścić też wysokość.
+  const L = Math.max(size.x, size.z, size.y * 1.9) * (CFG.zoom || 1);
   window.stats = { ...stats, size: [size.x, size.y, size.z].map((v) => +v.toFixed(2)) };
   window.frame = (deg, mode, opt = {}) => {
     MODE.value = mode;
     const sh = mode === 2, sp = mode === 4;
     key.intensity = sh ? 2.2 : sp ? 3.0 : 2.0; rim.intensity = sh ? 0.5 : sp ? 1.0 : 0.6; amb.intensity = sh ? 0.18 : sp ? 0 : 0.5;
-    paintMat.envMapIntensity = sp ? 0.7 : sh ? 0.25 : 0.35; paintMat.metalness = sp ? 1 : 0; paintMat.roughness = sp ? 0.22 : 0.75;
+    for (const p of PM) { p.envMapIntensity = sp ? 0.7 : sh ? 0.25 : 0.35; p.metalness = sp ? 1 : 0; p.roughness = sp ? 0.22 : 0.75; }
     for (const mt of others) mt.colorWrite = mode === 0 || (mode === 3 && !rimMats.has(mt));
     for (const k of Object.keys(LS)) for (const o2 of LS[k]) o2.visible = mode === 6 && opt.light === k;
     shadow.visible = mode === 0 || mode === 3;
@@ -154,18 +196,18 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
     renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 || mode === 6 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     if (mode === 5 || mode === 6) {
       // Koła (5) / światła (6): głębia wszystkiego, potem kolor tylko felg / wybranych lamp.
-      paintMat.colorWrite = false; for (const mt of others) mt.colorWrite = false;
+      for (const p of PM) p.colorWrite = false; for (const mt of others) mt.colorWrite = false;
       const lit = mode === 6 ? LS[opt.light] || [] : []; for (const o2 of lit) o2.visible = false;
       renderer.render(scene, cam);
       if (mode === 5) for (const mt of rimMats) { mt.colorWrite = true; mt.depthFunc = THREE.LessEqualDepth; }
       for (const o2 of lit) o2.visible = true;
       renderer.autoClear = false; renderer.clearColor(); renderer.render(scene, cam); renderer.autoClear = true;
-      paintMat.colorWrite = true;
+      for (const p of PM) p.colorWrite = true;
     } else if (mode === 1 || mode === 2 || mode === 4) {
       // Dwa przebiegi: najpierw sama głębia wszystkiego, potem lakier tylko tam, gdzie jest najbliżej — inaczej
       // lakier wnętrza (boczki drzwi) prześwituje przez szyby, bo kolejność rysowania jest dowolna.
-      paintMat.colorWrite = false; renderer.render(scene, cam);
-      paintMat.colorWrite = true; paintMat.depthFunc = THREE.LessEqualDepth;
+      for (const p of PM) p.colorWrite = false; renderer.render(scene, cam);
+      for (const p of PM) { p.colorWrite = true; p.depthFunc = THREE.LessEqualDepth; }
       renderer.autoClear = false; renderer.clearColor();
       renderer.render(scene, cam); renderer.autoClear = true;
     } else renderer.render(scene, cam);

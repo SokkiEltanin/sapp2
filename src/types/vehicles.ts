@@ -168,16 +168,32 @@ export type CarBlinker = 'off' | 'left' | 'right' | 'hazard';
 export type CarLook = Pick<Vehicle, 'rims' | 'rimColor' | 'lights' | 'blinker' | 'body'>;
 /** Kolor felg z domyślnym (2026-12-13, user: „białe felgi brzydkie, domyślnie ciemniejsze”): Klasyk srebrne kołpaki, bryły grafit. */
 export const rimColorOf = (l?: CarLook | null): CarRimColor => l?.rimColor ?? ((l?.body ?? 'octavia') === 'octavia' ? 'silver' : 'graphite');
-export type CarBody = 'octavia' | 'hatchback' | 'sedan' | 'kombi' | 'liftback' | 'suv' | 'pickup' | 'van';
+export type CarBody = 'octavia' | 'hatchback' | 'sedan' | 'kombi' | 'liftback' | 'suv' | 'pickup' | 'van'
+  | 'motocykl' | 'motorower' | 'skuter' | 'hulajnoga' | 'rower';
 // Modele 3D ze Sketchfab (licencje CC-BY / Sketchfab Standard / CC-BY-NC-SA) — znaczki i tablice usunięte przy renderze
 // (scripts/car-render/bodies.json). Autor musi być podany w appce (Pojazdy → Edytuj, pod wyborem nadwozia).
-export const CAR_BODIES: { key: CarBody; label: string; credit?: string }[] = [
-  { key: 'hatchback', label: 'Hatchback', credit: 'Luquita (CC BY)' },
-  { key: 'sedan', label: 'Sedan', credit: 'Ddiaz Design (CC BY-NC-SA)' },
-  { key: 'kombi', label: 'Kombi', credit: 'geyges (Sketchfab Standard)' },
-  { key: 'liftback', label: 'Liftback', credit: 'Ddiaz Design (CC BY-NC-SA)' },
-  { key: 'suv', label: 'SUV', credit: 'David_Holiday (CC BY)' },
-  { key: 'pickup', label: 'Pickup', credit: 'Asadawut.Kaewma (CC BY)' },
-  { key: 'van', label: 'Van', credit: 'geyges (Sketchfab Standard)' },
-  { key: 'octavia', label: 'Klasyk' },
+// `kind` = rodzaj pojazdu, w którym bryła jest do wyboru (2026-12-13: jednoślady — user: „rower, skuter, motocykl, motor”).
+export const CAR_BODIES: { key: CarBody; label: string; kind: VehicleKind; credit?: string }[] = [
+  { key: 'hatchback', label: 'Hatchback', kind: 'car', credit: 'Luquita (CC BY)' },
+  { key: 'sedan', label: 'Sedan', kind: 'car', credit: 'Ddiaz Design (CC BY-NC-SA)' },
+  { key: 'kombi', label: 'Kombi', kind: 'car', credit: 'geyges (Sketchfab Standard)' },
+  { key: 'liftback', label: 'Liftback', kind: 'car', credit: 'Ddiaz Design (CC BY-NC-SA)' },
+  { key: 'suv', label: 'SUV', kind: 'car', credit: 'David_Holiday (CC BY)' },
+  { key: 'pickup', label: 'Pickup', kind: 'car', credit: 'Asadawut.Kaewma (CC BY)' },
+  { key: 'van', label: 'Van', kind: 'car', credit: 'geyges (Sketchfab Standard)' },
+  { key: 'octavia', label: 'Klasyk', kind: 'car' },
+  { key: 'motocykl', label: 'Sportowy', kind: 'motorcycle', credit: 'Hari (Sketchfab Standard)' },
+  { key: 'motorower', label: 'Motorower', kind: 'motorcycle', credit: 'clownworldhouse (Sketchfab Standard)' },
+  { key: 'skuter', label: 'Skuter', kind: 'scooter', credit: 'Marina Belov (Sketchfab Standard)' },
+  { key: 'hulajnoga', label: 'Hulajnoga', kind: 'scooter', credit: 'assetfactory (Sketchfab Standard)' },
+  { key: 'rower', label: 'Rower', kind: 'bike', credit: 'Leanid (Sketchfab Standard)' },
 ];
+/** Bryły do wyboru dla rodzaju pojazdu („Inny” = brak modelu). */
+export const bodiesFor = (kind: VehicleKind) => CAR_BODIES.filter((b) => b.kind === kind);
+/** Bryła pojazdu z domyślną: zapisana, jeśli pasuje do rodzaju; auto bez wyboru = Klasyk (stare auta), reszta = pierwsza z listy. */
+export function bodyOf(v: Pick<Vehicle, 'kind' | 'body'>): CarBody | null {
+  const list = bodiesFor(v.kind);
+  if (!list.length) return null;
+  if (v.body && list.some((b) => b.key === v.body)) return v.body;
+  return v.kind === 'car' ? 'octavia' : list[0].key;
+}

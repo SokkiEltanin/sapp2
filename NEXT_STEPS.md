@@ -28,10 +28,10 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 - [ ] 11. Raporty błędów z telefonów użytkowników (zamiast lokalnego dziennika).
 
 **C. Jakość** — następne po punkcie 6 (2026-12-12), z testami.
-- [ ] 12. Bateria (w toku — 2026-12-12 usunięta chmura z zadania w tle; porównać kolejny dzień rejestru z Samsungiem) i wydajność na słabszych telefonach.
+- [x] 12. Bateria (2026-12-13): po usunięciu chmury z zadania w tle Sapp na Samsungu 23% → 3,9% dziennie (11.12 vs 12.12, ~20 min ekranu) — tło już nie drenuje. Wydajność na słabszych telefonach — sprawdzić przy okazji.
 - [~] 13. Rozmiary ekranu (2026-12-13): zrzuty 320×640 / 360×760 / 412×915 / 560 (scripts/screenshots) — niskie ekrany przewijają się zamiast zgniatać kafle (`Screen`, `MIN_SCREEN_H`), poprawione kafle Odliczanie, Saldo, Sen, Ciekawostka, „+” w Finansach w swoim rzędzie, rogi auta w Pojazdach. Zostaje: prawdziwy tablet (web ma limit 560 px) — sprawdzić na urządzeniu/emulatorze.
 - [ ] 14. Jasny motyw (teraz tylko ciemny).
-- [x] 15. Typy nadwozia (2026-12-12): hatchback, sedan, kombi, liftback, SUV, pickup, van — bryły bez znaczków z modeli Sketchfab (scripts/car-render/README.md), wybór w Pojazdy → Edytuj → Nadwozie; stara Octavia = „Klasyk”. Każde nadwozie ma kolor felg, światła i migacze; wybór na kartach z miniaturą. Sedan i liftback mają licencję NC — przy sprzedaży podmienić. SUV (BMW X5) ma niedoskonałe szyby boczne.
+- [x] 15. Typy nadwozia (2026-12-12): hatchback, sedan, kombi, liftback, SUV, pickup, van — bryły bez znaczków z modeli Sketchfab (scripts/car-render/README.md), wybór w Pojazdy → Edytuj → Nadwozie; stara Octavia = „Klasyk”. Każde nadwozie ma kolor felg, światła i migacze; wybór na kartach z miniaturą. Jednoślady (2026-12-13): motocykl sportowy i motorower, skuter i hulajnoga, rower (Sketchfab Standard) — lakier wszędzie, felgi/światła tylko motocykl i hulajnoga (modele bez osobnych części). Sedan i liftback mają licencję NC — przy sprzedaży podmienić. SUV (BMW X5) ma niedoskonałe szyby boczne.
 
 **D. Biznes**
 - [ ] 16. Nazwa, ikona, pakiet (`com.sokki.sapp2`), zrzuty i opis do sklepu.

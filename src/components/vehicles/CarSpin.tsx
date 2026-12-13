@@ -32,7 +32,9 @@ const L_LEFT = require('../../../assets/car/octavia-light-left.webp');
 const L_RIGHT = require('../../../assets/car/octavia-light-right.webp');
 // Typy nadwozia (2026-12-12): te same warstwy co Klasyk (scripts/car-render/body.html) — REST bez felg, felgi w 3 kolorach,
 // światła przód/tył/migacze. Wzór felgi (kołpak/alu) tylko w Klasyku — w bryłach felga jest z modelu.
-type BodySet = { rest: number; mask: number; shade: number; spec: number; wheel: Record<string, number>; front: number; rear: number; left: number; right: number };
+// Jednoślady (2026-12-13): felgi/światła tylko tam, gdzie model je ma (motocykl: wszystko, hulajnoga: felgi + przód/tył,
+// rower/skuter/motorower: sam lakier) — brak warstwy = brak opcji w edytorze (CarLookEditor, `bodyHas`).
+type BodySet = { rest: number; mask: number; shade: number; spec: number; wheel?: Record<string, number>; front?: number; rear?: number; left?: number; right?: number };
 const BODY: Record<Exclude<CarBody, 'octavia'>, BodySet> = {
   hatchback: {
     rest: require('../../../assets/car/hatchback-rest.webp'), mask: require('../../../assets/car/hatchback-mask.webp'), shade: require('../../../assets/car/hatchback-shade.webp'), spec: require('../../../assets/car/hatchback-spec.webp'),
@@ -69,7 +71,33 @@ const BODY: Record<Exclude<CarBody, 'octavia'>, BodySet> = {
     wheel: { silver: require('../../../assets/car/van-wheel-silver.webp'), graphite: require('../../../assets/car/van-wheel-graphite.webp'), black: require('../../../assets/car/van-wheel-black.webp') },
     front: require('../../../assets/car/van-light-front.webp'), rear: require('../../../assets/car/van-light-rear.webp'), left: require('../../../assets/car/van-light-left.webp'), right: require('../../../assets/car/van-light-right.webp'),
   },
+  motocykl: {
+    rest: require('../../../assets/car/motocykl-rest.webp'), mask: require('../../../assets/car/motocykl-mask.webp'), shade: require('../../../assets/car/motocykl-shade.webp'), spec: require('../../../assets/car/motocykl-spec.webp'),
+    wheel: { silver: require('../../../assets/car/motocykl-wheel-silver.webp'), graphite: require('../../../assets/car/motocykl-wheel-graphite.webp'), black: require('../../../assets/car/motocykl-wheel-black.webp') },
+    front: require('../../../assets/car/motocykl-light-front.webp'), rear: require('../../../assets/car/motocykl-light-rear.webp'), left: require('../../../assets/car/motocykl-light-left.webp'), right: require('../../../assets/car/motocykl-light-right.webp'),
+  },
+  hulajnoga: {
+    rest: require('../../../assets/car/hulajnoga-rest.webp'), mask: require('../../../assets/car/hulajnoga-mask.webp'), shade: require('../../../assets/car/hulajnoga-shade.webp'), spec: require('../../../assets/car/hulajnoga-spec.webp'),
+    wheel: { silver: require('../../../assets/car/hulajnoga-wheel-silver.webp'), graphite: require('../../../assets/car/hulajnoga-wheel-graphite.webp'), black: require('../../../assets/car/hulajnoga-wheel-black.webp') },
+    front: require('../../../assets/car/hulajnoga-light-front.webp'), rear: require('../../../assets/car/hulajnoga-light-rear.webp'),
+  },
+  skuter: {
+    rest: require('../../../assets/car/skuter-rest.webp'), mask: require('../../../assets/car/skuter-mask.webp'), shade: require('../../../assets/car/skuter-shade.webp'), spec: require('../../../assets/car/skuter-spec.webp'),
+  },
+  rower: {
+    rest: require('../../../assets/car/rower-rest.webp'), mask: require('../../../assets/car/rower-mask.webp'), shade: require('../../../assets/car/rower-shade.webp'), spec: require('../../../assets/car/rower-spec.webp'),
+  },
+  motorower: {
+    rest: require('../../../assets/car/motorower-rest.webp'), mask: require('../../../assets/car/motorower-mask.webp'), shade: require('../../../assets/car/motorower-shade.webp'), spec: require('../../../assets/car/motorower-spec.webp'),
+  },
 };
+/** Co da się zmienić w danej bryle (edytor pokazuje tylko te opcje). */
+export function bodyHas(body: CarBody | null) {
+  if (!body) return { rims: false, lights: false, blinkers: false };
+  if (body === 'octavia') return { rims: true, lights: true, blinkers: true };
+  const b = BODY[body];
+  return { rims: !!b.wheel, lights: !!b.front, blinkers: !!b.left };
+}
 const POWER = { off: [0, 0], parking: [0.35, 0.55], low: [0.8, 0.8], high: [1, 0.85] } as const; // [przód, tył]
 const N = 24, COLS = 6, ROWS = 4;
 const FRAME_RATIO = 2;   // klatka 480×240
@@ -149,20 +177,21 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
   const blinkR = blinkOn && (blinker === 'right' || blinker === 'hazard');
   const bodySet = look?.body && look.body !== 'octavia' ? BODY[look.body] : null;
   const maskSrc = bodySet ? bodySet.mask : MASK;
-  const lit = bodySet ?? { front: L_FRONT, rear: L_REAR, left: L_LEFT, right: L_RIGHT };
+  const lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>> = bodySet ?? { front: L_FRONT, rear: L_REAR, left: L_LEFT, right: L_RIGHT };
   const wheel = bodySet
-    ? bodySet.wheel[rimColorOf(look)] ?? bodySet.wheel.graphite
+    ? (bodySet.wheel ? bodySet.wheel[rimColorOf(look)] ?? bodySet.wheel.graphite : undefined)
     : WHEELS[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? WHEELS['hub-silver'];
   const b = bodySet ?? { rest: REST, mask: MASK, shade: SHADE, spec: SPEC };
+  const L = (src: number | undefined, o: number): [number, number][] => (src != null && o > 0 ? [[src, o]] : []);
   const layers: [number, number][] = [
     [b.rest, 1], [b.mask, 1], [b.shade, 1],
-    ...(gloss > 0.01 ? [[b.spec, Math.min(1, gloss)] as [number, number]] : []),
-    [wheel, 1],
-    ...(pr > 0 ? [[lit.rear, pr] as [number, number]] : []),
-    ...(pf > 0 ? [[lit.front, pf] as [number, number]] : []),
-    ...(look?.lights === 'high' ? [[lit.front, 0.6] as [number, number]] : []),
-    ...(blinkL ? [[lit.left, 1] as [number, number]] : []),
-    ...(blinkR ? [[lit.right, 1] as [number, number]] : []),
+    ...L(b.spec, gloss > 0.01 ? Math.min(1, gloss) : 0),
+    ...L(wheel, 1),
+    ...L(lit.rear, pr),
+    ...L(lit.front, pf),
+    ...L(lit.front, look?.lights === 'high' ? 0.6 : 0),
+    ...L(lit.left, blinkL ? 1 : 0),
+    ...L(lit.right, blinkR ? 1 : 0),
   ];
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} {...pan.panHandlers}>
@@ -190,7 +219,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
 export const CarThumb = memo(function CarThumb({ body, paint, w }: { body: CarBody; paint: string; w: number }) {
   const h = w / FRAME_RATIO;
   const set = body !== 'octavia' ? BODY[body] : null;
-  const srcs = set ? [set.rest, set.mask, set.shade, set.wheel.graphite] : [REST, MASK, SHADE, WHEELS['hub-silver']];
+  const srcs = set ? [set.rest, set.mask, set.shade, ...(set.wheel ? [set.wheel.graphite] : [])] : [REST, MASK, SHADE, WHEELS['hub-silver']];
   const col = CAR_HERO_FRAME % COLS, row = Math.floor(CAR_HERO_FRAME / COLS);
   return (
     <View style={{ width: w, height: h, overflow: 'hidden' }} pointerEvents="none">

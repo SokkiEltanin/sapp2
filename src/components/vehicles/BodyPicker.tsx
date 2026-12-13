@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Text, ScrollView, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
-import { CAR_BODIES, type CarBody } from '@/types/vehicles';
+import { bodiesFor, type CarBody, type VehicleKind } from '@/types/vehicles';
 import { CarThumb } from '@/components/vehicles/CarSpin';
 
 // Wybór nadwozia (2026-12-12, user: "ulepsz wybór modelu"): poziomy pasek kart z miniaturą bryły w kolorze
@@ -11,14 +11,14 @@ import { CarThumb } from '@/components/vehicles/CarSpin';
 // trzecia karta zawsze wystaje, więc widać, że jest ich więcej.
 const GAP = 8, VISIBLE = 2.6, SHEET_PAD = 60;
 
-export default memo(function BodyPicker({ value, paint, onChange }: { value: CarBody; paint: string; onChange: (b: CarBody) => void }) {
+export default memo(function BodyPicker({ kind, value, paint, onChange }: { kind: VehicleKind; value: CarBody; paint: string; onChange: (b: CarBody) => void }) {
   const s = makeS();
   const win = useWindowDimensions().width;
   const inner = Math.min(win, Platform.OS === 'web' ? 560 : win) - SHEET_PAD;
   const cardW = Math.floor((inner - GAP * 2) / VISIBLE);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row} style={s.scroll}>
-      {CAR_BODIES.map((b) => {
+      {bodiesFor(kind).map((b) => {
         const on = b.key === value;
         return (
           <TouchableOpacity key={b.key} style={[s.card, { width: cardW }, on && s.cardOn]} activeOpacity={0.8} accessibilityLabel={`Nadwozie: ${b.label}`}

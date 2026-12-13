@@ -40,7 +40,7 @@ import type { PendingFx } from '@/utils/fx';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { vehicleStats, mainCarId } from '@/utils/vehicleMatch';
 import { vehicleDeadlines, deadlineText, MAINT_KIND_SHORT } from '@/utils/vehicleDeadlines';
-import type { Vehicle } from '@/types/vehicles';
+import { bodyOf, vehicleHasFuel, type Vehicle } from '@/types/vehicles';
 import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useDeviceBatteries } from '@/hooks/useDeviceBatteries';
 import { useThresholdsStore } from '@/store/thresholdsStore';
@@ -313,7 +313,8 @@ export default function Dashboard() {
   const car = useMemo(() => {
     const cars = vehicles.filter((v) => v.kind === 'car');
     const mainId = mainCarId(vehicles);
-    const v = cars.find((x) => x.id === mainId) ?? cars[0];
+    // Bez auta (2026-12-13): pierwszy jednoślad z modelem 3D (motocykl, skuter, rower…).
+    const v = cars.find((x) => x.id === mainId) ?? cars[0] ?? vehicles.find((x) => bodyOf(x));
     if (!v) return null;
     const s = vehicleStats(v, expenses, mainId);
     // Kontrolki (2026-11-29): terminy OC / przegląd / olej ≤30 dni albo po terminie, czerwone najpierw.
@@ -321,7 +322,7 @@ export default function Dashboard() {
       .sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'late' ? -1 : 1));
     const lamps = dl.map((x) => ({ kind: x.kind, tone: x.tone as 'soon' | 'late' }));
     const lampsText = dl.map((x) => `${MAINT_KIND_SHORT[x.kind]} ${deadlineText(x)}`).join(', ');
-    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker, body: v.body }, odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
+    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker, body: bodyOf(v) ?? undefined }, hasFuel: vehicleHasFuel(v.kind), odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
   }, [vehicles, expenses]);
   // Tankowanie wprost z kafla auta (2026-11-29, user: "przycisk tankowania na kaflu do formularza").
   const [fuelVehicle, setFuelVehicle] = useState<Vehicle | null>(null);

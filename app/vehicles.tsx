@@ -33,7 +33,7 @@ import {
   vehicleMatchReason, detachPatch,
   mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses, COST_MIN_KM,
 } from '@/utils/vehicleMatch';
-import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, DEFAULT_CAR_PAINT, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, DEFAULT_CAR_PAINT, bodyOf, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
 import CarLookEditor from '@/components/vehicles/CarLookEditor';
 import { haptic } from '@/utils/haptics';
@@ -249,7 +249,7 @@ export default function VehiclesScreen() {
               <>
                 <View style={s.stage}>
                   <View style={s.stageCar}>
-                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={viewing} />
+                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined }} />
                   </View>
                   {([['tl', s.cTL], ['tr', s.cTR], ['bl', s.cBL], ['br', s.cBR]] as const).map(([k, pos]) => {
                     const c = corners[k];
@@ -266,6 +266,13 @@ export default function VehiclesScreen() {
                 <Text style={s.infoLink} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityRole="button">skąd te liczby?</Text>
               </>
             ) : (
+            <>
+            {/* Jednoślady (2026-12-13): model 3D nad liczbami, jak auto (bez liczb w rogach — inne statystyki). */}
+            {bodyOf(viewing) && (
+              <View style={s.bikeStage}>
+                <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined }} />
+              </View>
+            )}
             <View style={s.grid}>
               {tiles.map((t) => (
                 <TouchableOpacity key={t.k} style={s.gridCell} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }}>
@@ -275,6 +282,7 @@ export default function VehiclesScreen() {
                 </TouchableOpacity>
               ))}
             </View>
+            </>
             )}
           </View>
 
@@ -578,16 +586,16 @@ export default function VehiclesScreen() {
             </View>
 
             {/* Lakier auta na Dashboardzie (2026-11-29, user: "wybór koloru w Pojazdach z podglądem") */}
-            {viewing.kind === 'car' && (
+            {bodyOf(viewing) && (
               <>
                 {/* Wygląd auta (2026-12-13): jeden uporządkowany blok — components/vehicles/CarLookEditor.tsx. */}
-                <View style={s.sectionSep}><Text style={s.sectionSepTxt}>Wygląd na Dashboardzie</Text></View>
+                <View style={s.sectionSep}><Text style={s.sectionSepTxt}>Wygląd</Text></View>
                 <CarLookEditor v={viewing} onChange={(patch) => updateVehicle(viewing.id, patch)} />
               </>
             )}
 
             {/* Dane pojazdu (2026-12-13): oddzielone od wyglądu, żeby formularz nie był jedną długą listą chipów. */}
-            {viewing.kind === 'car' && <View style={s.sectionSep}><Text style={s.sectionSepTxt}>Dane pojazdu</Text></View>}
+            {bodyOf(viewing) && <View style={s.sectionSep}><Text style={s.sectionSepTxt}>Dane pojazdu</Text></View>}
             {/* Od kiedy moje (2026-11-29): średnie i koszty od zakupu, historia sprzed — "przed zakupem" */}
             {vehicleHasFuel(viewing.kind) && (
               <>
@@ -713,6 +721,7 @@ function DeadlineCell({ d, onPress }: { d: VehicleDeadline; onPress: () => void 
 
 const makeS = themedStyles((c) => StyleSheet.create({
   stage: { height: 210, marginTop: spacing[2], marginHorizontal: -spacing[2] },
+  bikeStage: { height: 150, marginTop: spacing[2], marginHorizontal: -spacing[2] },
   stageCar: { position: 'absolute', left: 0, right: 0, top: 44, bottom: 40 },
   corner: { position: 'absolute', maxWidth: '46%' },
   cTL: { top: 4, left: spacing[2] },

@@ -5,8 +5,8 @@ import { ArrowLeft, ArrowRight, TriangleAlert } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
-import { CAR_BODIES, CAR_PAINTS, DEFAULT_CAR_PAINT, rimColorOf, type Vehicle, type CarRimColor, type CarLights, type CarBlinker } from '@/types/vehicles';
-import CarSpin from '@/components/vehicles/CarSpin';
+import { CAR_BODIES, CAR_PAINTS, DEFAULT_CAR_PAINT, rimColorOf, bodyOf, bodiesFor, type Vehicle, type CarRimColor, type CarLights, type CarBlinker } from '@/types/vehicles';
+import CarSpin, { bodyHas } from '@/components/vehicles/CarSpin';
 import BodyPicker from '@/components/vehicles/BodyPicker';
 import PaintPicker, { GlossPicker, glossLabel } from '@/components/vehicles/PaintPicker';
 import Segmented from '@/components/design/Segmented';
@@ -30,19 +30,23 @@ const AMBER = '#FFA21A';
 
 export default memo(function CarLookEditor({ v, onChange }: { v: Vehicle; onChange: (patch: Partial<Vehicle>) => void }) {
   const s = makeS();
-  const body = v.body ?? 'octavia';
+  const body = bodyOf(v) ?? 'octavia';
+  const has = bodyHas(body);
+  const look = { ...v, body };
   const paint = v.paint ?? DEFAULT_CAR_PAINT;
   const credit = CAR_BODIES.find((b) => b.key === body)?.credit;
-  const rimColor = rimColorOf(v);
+  const rimColor = rimColorOf(look);
   const blinker = v.blinker ?? 'off';
   return (
     <View>
       <View style={s.preview}>
-        <CarSpin paint={paint} gloss={v.gloss ?? 0} look={v} />
+        <CarSpin paint={paint} gloss={v.gloss ?? 0} look={look} />
       </View>
 
-      <Text style={s.label}>Nadwozie · <Text style={s.val}>{CAR_BODIES.find((b) => b.key === body)?.label}</Text></Text>
-      <BodyPicker value={body} paint={paint} onChange={(b) => onChange({ body: b })} />
+      {bodiesFor(v.kind).length > 1 && (<>
+        <Text style={s.label}>{v.kind === 'car' ? 'Nadwozie' : 'Model'} · <Text style={s.val}>{CAR_BODIES.find((b) => b.key === body)?.label}</Text></Text>
+        <BodyPicker kind={v.kind} value={body} paint={paint} onChange={(b) => onChange({ body: b })} />
+      </>)}
       {credit ? <Text style={s.credit}>Model 3D: {credit} · Sketchfab</Text> : null}
 
       <Text style={s.label}>Lakier · <Text style={s.val}>{CAR_PAINTS.find((p) => p.c === paint)?.l ?? 'własny'}</Text></Text>
@@ -51,6 +55,7 @@ export default memo(function CarLookEditor({ v, onChange }: { v: Vehicle; onChan
       <Text style={s.label}>Połysk · <Text style={s.val}>{glossLabel(v.gloss ?? 0)}</Text></Text>
       <GlossPicker value={v.gloss ?? 0} onChange={(g) => onChange({ gloss: g })} />
 
+      {has.rims && (<>
       <Text style={s.label}>Felgi · <Text style={s.val}>{RIM.find((r) => r.k === rimColor)?.l}</Text></Text>
       {body === 'octavia' && (
         <View style={s.segRow}>
@@ -72,12 +77,14 @@ export default memo(function CarLookEditor({ v, onChange }: { v: Vehicle; onChan
           );
         })}
       </View>
+      </>)}
 
+      {has.lights && (<>
       <Text style={s.label}>Światła</Text>
       <View style={s.segRow}>
         <Segmented options={LIGHTS} activeKey={v.lights ?? 'off'} onChange={(k) => onChange({ lights: k as CarLights })} />
       </View>
-      <View style={s.blinkRow}>
+      {has.blinkers && <View style={s.blinkRow}>
         <Text style={s.blinkLab}>Migacz</Text>
         {BLINK.map(({ k, Icon, l }) => {
           const on = blinker === k;
@@ -88,7 +95,8 @@ export default memo(function CarLookEditor({ v, onChange }: { v: Vehicle; onChan
             </TouchableOpacity>
           );
         })}
-      </View>
+      </View>}
+      </>)}
     </View>
   );
 });

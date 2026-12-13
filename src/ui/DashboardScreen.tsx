@@ -53,7 +53,7 @@ export type DashData = {
   // spalaniem ogólnie i w tym miesiącu"). Notatka przeszła na kafel Ciekawostki w Daily.
   // `null` = brak samochodu w Pojazdach.
   car: {
-    id: string; name: string; paint?: string; gloss?: number; look?: CarLook; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null;
+    id: string; name: string; paint?: string; gloss?: number; look?: CarLook; hasFuel?: boolean; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null;
     /** kontrolki terminów (OC / przegląd / olej), które wymagają uwagi — components/vehicles/CarLamps.tsx */
     lamps: CarLamp[];
     /** opis kontrolek dla czytnika ekranu, np. "Przegląd 193 dni po terminie" */
@@ -316,9 +316,11 @@ export function DashboardScreen(d: DashData) {
                   <View style={st.lampsL} pointerEvents="none" accessibilityLabel={d.car.lampsText}>
                     <CarLamps lamps={d.car.lamps} />
                   </View>
-                  <Pressable style={({ pressed }) => [st.fuelBtn, pressed && st.fuelBtnOn]} onPress={() => { haptic.tap(); d.onOpen('fuel'); }} hitSlop={8} accessibilityLabel="Zatankuj">
-                    <Fuel size={15} color={C.hi} />
-                  </Pressable>
+                  {d.car.hasFuel !== false && (
+                    <Pressable style={({ pressed }) => [st.fuelBtn, pressed && st.fuelBtnOn]} onPress={() => { haptic.tap(); d.onOpen('fuel'); }} hitSlop={8} accessibilityLabel="Zatankuj">
+                      <Fuel size={15} color={C.hi} />
+                    </Pressable>
+                  )}
                 </>
               ) : (
                 <Text style={[T.small, st.carEmpty]} pointerEvents="none">Dodaj auto w Pojazdach — tu będzie przebieg i spalanie</Text>
