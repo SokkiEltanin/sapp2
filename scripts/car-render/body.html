@@ -21,10 +21,25 @@ renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.A
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(3, 6, 4); scene.add(key);
-const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-4, 3, -4); scene.add(rim);
-const amb = new THREE.AmbientLight(0xffffff, 0.5); scene.add(amb);
+// Garaż (2026-12-13, user: „ciekawsze światło, jakby garażowe, a nie jednostajne”): ciemne pomieszczenie, trzy
+// świetlówki pod sufitem wzdłuż auta i jasna brama z boku — w lakierze długie pasy odblasków, boki ciemniejsze.
+// `?garage=0` = dawne studio (RoomEnvironment).
+const GARAGE = P.get('garage') !== '0';
+function garageEnv() {
+  const s = new THREE.Scene();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(24, 9, 24), new THREE.MeshBasicMaterial({ color: 0x121214, side: THREE.BackSide }));
+  room.position.y = 3.5; s.add(room);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshBasicMaterial({ color: 0x2a2a2d }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.9; s.add(floor);
+  const lamp = (k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.98, 0.95).multiplyScalar(k) });
+  for (const x of [-2.6, 0, 2.6]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 10), lamp(9)); m.position.set(x, 7.6, 0); s.add(m); }
+  const gate = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), lamp(1.6)); gate.position.set(-11.9, 1.6, 0); gate.rotation.y = Math.PI / 2; s.add(gate);
+  return s;
+}
+scene.environment = pmrem.fromScene(GARAGE ? garageEnv() : new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, GARAGE ? 2.6 : 2.0); key.position.set(GARAGE ? 0.6 : 3, 8, GARAGE ? 1.2 : 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffffff, GARAGE ? 0.9 : 0.6); rim.position.set(-6, 2.5, -3); scene.add(rim);
+const amb = new THREE.AmbientLight(0xffffff, GARAGE ? 0.28 : 0.5); scene.add(amb);
 const cam = new THREE.PerspectiveCamera(28, W / H, 0.01, 1000);
 const pivot = new THREE.Group(); scene.add(pivot);
 const MODE = { value: 0 };
@@ -169,8 +184,20 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
     }
     for (const k of Object.keys(tris)) {
       const byMesh = new Map(); for (const r of tris[k]) { if (!byMesh.has(r[0])) byMesh.set(r[0], []); byMesh.get(r[0]).push(r[1], r[2], r[3]); }
-      const mat = new THREE.MeshBasicMaterial({ color: LCOL[k], depthFunc: THREE.LessEqualDepth, toneMapped: false });
-      for (const [o, ix] of byMesh) { const g2 = o.geometry.clone(); g2.setIndex(ix); const o2 = new THREE.Mesh(g2, mat); o2.visible = false; o.add(o2); LS[k].push(o2); }
+      // Lampa ze strukturą (2026-12-13, user: „światła kijowo wyglądają” — płaska elipsa jak naklejka): tekstura
+      // oryginalnej lampy (odbłyśnik, soczewka) rozjaśniona w kolorze światła; bez tekstury — płaski kolor jak dawniej.
+      for (const [o, ix] of byMesh) {
+        const src = Array.isArray(o.material) ? o.material[0] : o.material;
+        // Żarówka „prawdziwa” (domyślnie): oryginalny materiał lampy (odbłyśnik, soczewka, normalne) oświetlony sceną
+        // + świecenie w kolorze lampy — widać strukturę zamiast płaskiej plamy. `?lamp=flat` = płaski kolor jak dawniej.
+        let mat;
+        if (P.get('lamp') !== 'flat' && src?.isMeshStandardMaterial) {
+          mat = src.clone(); mat.emissive = new THREE.Color(LCOL[k]); mat.emissiveIntensity = +(P.get('lem') || (k === 'front' ? 0.55 : 0.9));
+          mat.emissiveMap = null; mat.transparent = false; mat.opacity = 1; mat.depthFunc = THREE.LessEqualDepth; mat.toneMapped = false;
+          if (mat.color) mat.color.lerp(new THREE.Color(LCOL[k]), 0.5);
+        } else mat = new THREE.MeshBasicMaterial({ color: LCOL[k], depthFunc: THREE.LessEqualDepth, toneMapped: false });
+        const g2 = o.geometry.clone(); g2.setIndex(ix); const o2 = new THREE.Mesh(g2, mat); o2.visible = false; o.add(o2); LS[k].push(o2);
+      }
     }
     window.lightStats = Object.fromEntries(Object.entries(tris).map(([k, a]) => [k, a.length]));
   }
@@ -188,8 +215,13 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
   window.frame = (deg, mode, opt = {}) => {
     MODE.value = mode;
     const sh = mode === 2, sp = mode === 4;
-    key.intensity = sh ? 2.2 : sp ? 3.0 : 2.0; rim.intensity = sh ? 0.5 : sp ? 1.0 : 0.6; amb.intensity = sh ? 0.18 : sp ? 0 : 0.5;
-    for (const p of PM) { p.envMapIntensity = sp ? 0.7 : sh ? 0.25 : 0.35; p.metalness = sp ? 1 : 0; p.roughness = sp ? 0.22 : 0.75; }
+    if (GARAGE) {
+      key.intensity = sh ? 3.0 : sp ? 1.6 : 2.6; rim.intensity = sh ? 1.0 : sp ? 0.3 : 1.0; amb.intensity = sh ? 0.16 : sp ? 0 : 0.38;
+      for (const p of PM) { p.envMapIntensity = sp ? 1.1 : sh ? 0.55 : 0.4; p.metalness = sp ? 1 : 0; p.roughness = sp ? 0.14 : 0.7; }
+    } else {
+      key.intensity = sh ? 2.2 : sp ? 3.0 : 2.0; rim.intensity = sh ? 0.5 : sp ? 1.0 : 0.6; amb.intensity = sh ? 0.18 : sp ? 0 : 0.5;
+      for (const p of PM) { p.envMapIntensity = sp ? 0.7 : sh ? 0.25 : 0.35; p.metalness = sp ? 1 : 0; p.roughness = sp ? 0.22 : 0.75; }
+    }
     for (const mt of others) mt.colorWrite = mode === 0 || (mode === 3 && !rimMats.has(mt));
     for (const k of Object.keys(LS)) for (const o2 of LS[k]) o2.visible = mode === 6 && opt.light === k;
     shadow.visible = mode === 0 || mode === 3;

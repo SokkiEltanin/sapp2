@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, ArrowRight, TriangleAlert } from 'lucide-react-native';
@@ -28,8 +28,31 @@ const BLINK: { k: Exclude<CarBlinker, 'off'>; Icon: typeof ArrowLeft; l: string 
 ];
 const AMBER = '#FFA21A';
 
-export default memo(function CarLookEditor({ v, onChange }: { v: Vehicle; onChange: (patch: Partial<Vehicle>) => void }) {
+// Szkic lokalny (2026-12-13, user: „formularz wyboru auta i świateł laguje mocno”): suwaki koloru wołały zapis
+// pojazdu przy każdym ruchu palca → cały ekran Pojazdy + zapis do pamięci + synchronizacja co klatkę. Teraz podgląd
+// czyta szkic (od razu), a do magazynu idzie jeden zapis 0,4 s po ostatniej zmianie (i przy zamknięciu edytora).
+export default memo(function CarLookEditor({ v: committed, onChange: commit }: { v: Vehicle; onChange: (patch: Partial<Vehicle>) => void }) {
   const s = makeS();
+  const [draft, setDraft] = useState<Partial<Vehicle>>({});
+  const pending = useRef<Partial<Vehicle>>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  const flush = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const p = pending.current;
+    pending.current = {};
+    if (Object.keys(p).length) commitRef.current(p);
+  };
+  useEffect(() => { setDraft({}); return flush; }, [committed.id]);
+  const onChange = (patch: Partial<Vehicle>) => {
+    setDraft((d) => ({ ...d, ...patch }));
+    pending.current = { ...pending.current, ...patch };
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(flush, 400);
+  };
+  const v = { ...committed, ...draft };
   const body = bodyOf(v) ?? 'octavia';
   const has = bodyHas(body);
   const look = { ...v, body };
@@ -45,7 +68,7 @@ export default memo(function CarLookEditor({ v, onChange }: { v: Vehicle; onChan
 
       {bodiesFor(v.kind).length > 1 && (<>
         <Text style={s.label}>{v.kind === 'car' ? 'Nadwozie' : 'Model'} · <Text style={s.val}>{CAR_BODIES.find((b) => b.key === body)?.label}</Text></Text>
-        <BodyPicker kind={v.kind} value={body} paint={paint} onChange={(b) => onChange({ body: b })} />
+        <BodyPicker kind={v.kind} value={body} paint={committed.paint ?? DEFAULT_CAR_PAINT} onChange={(b) => onChange({ body: b })} />
       </>)}
       {credit ? <Text style={s.credit}>Model 3D: {credit} · Sketchfab</Text> : null}
 

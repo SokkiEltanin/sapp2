@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Image, PanResponder, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { useActive } from '@/components/design/pixelAnim';
 import { DEFAULT_CAR_PAINT, rimColorOf, type CarLook, type CarBody } from '@/types/vehicles';
+import { HERO, type HeroSet } from './carHero';
 
 // Auto na Dashboardzie (2026-11-29, user: "zamiast kafelka notatek prosty model 3D mojego auta —
 // Skoda Octavia II — lekki i dobrze wyglądający"). Bez silnika 3D w appce: 24 widoki co 15°
@@ -102,8 +103,9 @@ export function bodyHas(body: CarBody | null) {
 const POWER = { off: [0, 0], parking: [0.35, 0.55], low: [0.8, 0.8], high: [1, 0.85] } as const; // [przód, tył]
 const N = 24, COLS = 6, ROWS = 4;
 const FRAME_RATIO = 2;   // klatka 480×240
-/** Siła odblasku lakieru przy połysku 1 (2026-12-13, user: „metalik o 5–8% mniej, żeby tak nie odblaskiwał”). */
-const SPEC_MAX = 0.93;
+/** Siła odblasku lakieru przy połysku 1 (2026-12-13, user: „metalik o 5–8% mniej”, potem „suwak idzie za daleko,
+ *  metalik odbija dosłownie wszystko” — z garażowym światłem odblaski są ostrzejsze, więc max ~połowa). */
+const SPEC_MAX = 0.55;
 export const CAR_HERO_FRAME = 3; // 45°: przód z lewej, jak na zdjęciu katalogowym
 let introDone = false;   // raz na uruchomienie appki
 let lastDragAt = 0;
@@ -186,16 +188,23 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
     : WHEELS[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? WHEELS['hub-silver'];
   const b = bodySet ?? { rest: REST, mask: MASK, shade: SHADE, spec: SPEC };
   const L = (src: number | undefined, o: number): [number, number][] => (src != null && o > 0 ? [[src, o]] : []);
-  const layers: [number, number][] = [
+  const build = (b: { rest: number; mask: number; shade: number; spec: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined): [number, number][] => [
     [b.rest, 1], [b.mask, 1], [b.shade, 1],
     ...L(b.spec, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0),
     ...L(wheel, 1),
     ...L(lit.rear, pr),
     ...L(lit.front, pf),
-    ...L(lit.front, look?.lights === 'high' ? 0.6 : 0),
+    ...L(lit.front, look?.lights === 'high' ? 0.35 : 0),
     ...L(lit.left, blinkL ? 1 : 0),
     ...L(lit.right, blinkR ? 1 : 0),
   ];
+  const layers = build(b, lit, wheel);
+  // Auto stoi w widoku startowym → ostra klatka HERO 960×480 (carHero.ts) zamiast wycinka arkusza 480×240.
+  const hero: HeroSet | undefined = HERO[(look?.body ?? 'octavia') as CarBody];
+  const atRest = frame === CAR_HERO_FRAME && !!hero;
+  const heroLayers = atRest && hero
+    ? build(hero, hero, hero.wheel ? (bodySet ? hero.wheel[rimColorOf(look)] ?? hero.wheel.graphite : hero.wheel[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? hero.wheel['hub-silver']) : undefined)
+    : [];
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} {...pan.panHandlers}>
       {box && dispW > 0 && (
@@ -207,6 +216,19 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
               style={[
                 { position: 'absolute', width: dispW * COLS, height: dispH * ROWS, left: -col * dispW, top: -row * dispH },
                 src === maskSrc && { tintColor: paint || DEFAULT_CAR_PAINT },
+                // pod klatką HERO arkusz zostaje zamontowany (płynny start obracania), ale niewidoczny
+                { opacity: atRest ? 0 : opacity },
+              ]}
+              fadeDuration={0}
+            />
+          ))}
+          {heroLayers.map(([src, opacity], i) => (
+            <Image
+              key={`h${i}`}
+              source={src}
+              style={[
+                { position: 'absolute', width: dispW, height: dispH, left: 0, top: 0 },
+                src === hero?.mask && { tintColor: paint || DEFAULT_CAR_PAINT },
                 opacity < 1 && { opacity },
               ]}
               fadeDuration={0}
@@ -221,7 +243,21 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
 /** Statyczna miniatura (widok 45°) danego nadwozia w kolorze lakieru — do wyboru nadwozia (BodyPicker). */
 export const CarThumb = memo(function CarThumb({ body, paint, w }: { body: CarBody; paint: string; w: number }) {
   const h = w / FRAME_RATIO;
+  // Miniatury z klatki HERO (jeden mały obraz na warstwę) — wcześniej każda miniatura ładowała pełne arkusze 2880×960
+  // (×4 warstwy × kilkanaście nadwozi = setki MB) i przebarwiała je przy każdym ruchu suwaka koloru (lag edytora).
+  const hero = HERO[body];
   const set = body !== 'octavia' ? BODY[body] : null;
+  if (hero) {
+    const wheel = hero.wheel ? hero.wheel.graphite ?? hero.wheel['hub-silver'] : undefined;
+    const srcs = [hero.rest, hero.mask, hero.shade, ...(wheel ? [wheel] : [])];
+    return (
+      <View style={{ width: w, height: h, overflow: 'hidden' }} pointerEvents="none">
+        {srcs.map((src, i) => (
+          <Image key={i} source={src} fadeDuration={0} style={[{ position: 'absolute', width: w, height: h }, i === 1 && { tintColor: paint }]} />
+        ))}
+      </View>
+    );
+  }
   const srcs = set ? [set.rest, set.mask, set.shade, ...(set.wheel ? [set.wheel.graphite] : [])] : [REST, MASK, SHADE, WHEELS['hub-silver']];
   const col = CAR_HERO_FRAME % COLS, row = Math.floor(CAR_HERO_FRAME / COLS);
   return (

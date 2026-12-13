@@ -10,7 +10,11 @@ const LAYERS = [[1, 'mask', 1.0], [2, 'shade', 0.9], [3, 'rest', 0.85], [4, 'spe
   .concat(['front', 'rear', 'left', 'right'].map((n) => [6, `light-${n}`, 0.9, { light: n, bloom: n === 'front' ? 7 : 6 }]))
   .filter(([, n]) => !process.argv[3] || process.argv[3].split(',').includes(n));
 (async () => {
-  const N = 24, COLS = 6, FW = 480, FH = 240;
+  // HERO=1 (2026-12-13, user: „modele rozmyte”): tylko klatka spoczynkowa 45° (CarSpin CAR_HERO_FRAME=3) w 960×480 →
+  // <typ>-hero-<warstwa>.webp; appka pokazuje ją, gdy auto stoi, arkusz tylko przy obracaniu.
+  const HERO = !!process.env.HERO;
+  const N = HERO ? 1 : 24, COLS = HERO ? 1 : 6, FW = HERO ? 960 : 480, FH = HERO ? 480 : 240;
+  const DEG = (i) => (HERO ? 45 : i * 15);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const CFGS = require('./bodies.json');
   for (const t of TYPES) {
@@ -20,19 +24,19 @@ const LAYERS = [[1, 'mask', 1.0], [2, 'shade', 0.9], [3, 'rest', 0.85], [4, 'spe
     await p.goto(`http://localhost:8123/body.html?m=${t}&w=${FW}&h=${FH}`, { waitUntil: 'load' });
     await p.waitForFunction(() => window.ready || window.err, null, { timeout: 240000 });
     for (const [mode, name, q, opt = {}] of LAYERS.filter(([, n]) => has(n))) {
-      const url = await p.evaluate(async ({ N, COLS, FW, FH, mode, q, opt }) => {
+      const url = await p.evaluate(async ({ N, COLS, FW, FH, mode, q, opt, HERO }) => {
+        const DEG = (i) => (HERO ? 45 : i * 15);
         const sheet = document.createElement('canvas'); sheet.width = COLS * FW; sheet.height = Math.ceil(N / COLS) * FH;
         const ctx = sheet.getContext('2d');
         for (let i = 0; i < N; i++) {
-          const im = new Image(); im.src = window.frame(i * 360 / N, mode, opt); await im.decode();
+          const im = new Image(); im.src = window.frame(DEG(i), mode, opt); await im.decode();
           const x = (i % COLS) * FW, y = Math.floor(i / COLS) * FH;
           ctx.save(); ctx.beginPath(); ctx.rect(x, y, FW, FH); ctx.clip();
-          if (opt.bloom) { ctx.filter = `blur(${opt.bloom}px)`; ctx.drawImage(im, x, y); ctx.drawImage(im, x, y); ctx.filter = 'none'; }
           ctx.drawImage(im, x, y); ctx.restore();
         }
-        return sheet.toDataURL('image/webp', q);
-      }, { N, COLS, FW, FH, mode, q, opt });
-      fs.writeFileSync(path.join(OUT, `${t}-${name}.webp`), Buffer.from(url.split(',')[1], 'base64'));
+        return sheet.toDataURL(opt.light ? 'image/png' : 'image/webp', q);
+      }, { N, COLS, FW, FH, mode, q, opt, HERO });
+      fs.writeFileSync(path.join(OUT, `${t}-${HERO ? 'hero-' : ''}${name}.webp`), Buffer.from(url.split(',')[1], 'base64'));
     }
     console.log(t, 'ok');
     await p.close();

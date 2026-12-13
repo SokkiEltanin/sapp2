@@ -47,3 +47,15 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
 4. Kadr (2026-12-13): pojazd nie może dotykać dolnej krawędzi klatki (ucięte koła w appce). Sprawdź min. odstęp
    nieprzezroczystych pikseli od dołu/góry klatek (≥ ~10 px z 240); popraw `zoom` (oddala) i `lookY` (cel kamery jako
    ułamek wysokości, domyślnie 0.42 — mniej = pojazd wyżej w kadrze) w `bodies.json`.
+
+## Klatka HERO, garażowe światło, lampy (2026-12-13)
+
+- **HERO** (user: „modele rozmyte”): `HERO=1 node body-sheet.js <typy>` / `HERO=1 node sheet.js` renderują tylko widok
+  spoczynkowy 45° w 960×480 → `assets/car/<typ>-hero-<warstwa>.webp`. Potem `python3 scripts/car-render/hero-map.py`
+  (z katalogu repo) generuje `src/components/vehicles/carHero.ts`. CarSpin pokazuje HERO, gdy auto stoi (arkusz tylko
+  przy obracaniu), CarThumb tylko HERO.
+- **Garaż** (`body.html`, domyślnie; `?garage=0` = dawne studio): ciemne pomieszczenie, 3 świetlówki pod sufitem, jasna
+  brama z boku — pasy odblasków w lakierze. Octavia (`index.html`) ma jeszcze stare światło.
+- **Lampy**: renderer zapisuje sam rdzeń lamp (materiał lampy z modelu + świecenie, `?lamp=flat` = płaski kolor),
+  poświatę, przygaszony brzeg klosza i „żarówkę” w środku robi `python3 lights.py assets/car/*-light-*.webp`
+  (każda klatka osobno). Kolejność: render → `wheels.py` → `lights.py` → `compress.py` (bez świateł i felg).
