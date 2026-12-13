@@ -247,7 +247,37 @@
       ],
       "s": 0.06,
       "v": 0.3
-    }
+    },
+    "rims": "^$",
+    "zones": [
+      {
+        "mat": "M_Vespa1",
+        "side": "front",
+        "w": 0.05,
+        "d": 0.3,
+        "y0": 0,
+        "y1": 0.33,
+        "to": "rim"
+      },
+      {
+        "mat": "M_Vespa1",
+        "side": "back",
+        "w": 0.06,
+        "d": 0.4,
+        "y0": 0,
+        "y1": 0.27,
+        "to": "rim"
+      },
+      {
+        "mat": "M_Vespa1",
+        "side": "back",
+        "w": 0.1,
+        "d": 0.05,
+        "y0": 0.18,
+        "y1": 0.42,
+        "to": "hide"
+      }
+    ]
   },
   "hulajnoga": {
     "paint": "WhiteMetal",

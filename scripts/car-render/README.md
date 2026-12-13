@@ -41,6 +41,6 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
    `python3 wheels.py ../../assets/car/*-wheel.webp` (srebrne/grafit/czarne), potem `compress.py`.
    Lakier wpieczony w teksturę (jeden materiał — rower, Vespa): `key: { mat, h: [h0, h1], s, v }` — texele o tym odcieniu
    (stopnie, zakres może przechodzić przez 0, np. [340, 25]) to lakier; części bez tekstury w tym kolorze idą w całości.
-   `noBlink` w `lights` = bez migaczy. Kadr mieści też wysokość (rower, hulajnoga).
+   Strefa `to: "rim"` = wycięte trójkąty to felgi (warstwa kół z kolorami — Vespa ma koła w teksturze). `noBlink` w `lights` = bez migaczy. Kadr mieści też wysokość (rower, hulajnoga).
    Podgląd/szukanie: `body.html?m=<typ>&hl=<regex>` (zielone części), `&pick=1` + `window.pick(deg, [[x,y]])`.
 3. Dopisz typ w `CAR_BODIES` i `BODY` w CarSpin.

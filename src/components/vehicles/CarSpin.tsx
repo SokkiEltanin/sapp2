@@ -33,7 +33,7 @@ const L_RIGHT = require('../../../assets/car/octavia-light-right.webp');
 // Typy nadwozia (2026-12-12): te same warstwy co Klasyk (scripts/car-render/body.html) — REST bez felg, felgi w 3 kolorach,
 // światła przód/tył/migacze. Wzór felgi (kołpak/alu) tylko w Klasyku — w bryłach felga jest z modelu.
 // Jednoślady (2026-12-13): felgi/światła tylko tam, gdzie model je ma (motocykl: wszystko, hulajnoga: felgi + przód/tył,
-// rower/skuter/motorower: sam lakier) — brak warstwy = brak opcji w edytorze (CarLookEditor, `bodyHas`).
+// skuter: felgi wycięte strefą z tekstury, rower/motorower: sam lakier) — brak warstwy = brak opcji w edytorze (CarLookEditor, `bodyHas`).
 type BodySet = { rest: number; mask: number; shade: number; spec: number; wheel?: Record<string, number>; front?: number; rear?: number; left?: number; right?: number };
 const BODY: Record<Exclude<CarBody, 'octavia'>, BodySet> = {
   hatchback: {
@@ -83,6 +83,7 @@ const BODY: Record<Exclude<CarBody, 'octavia'>, BodySet> = {
   },
   skuter: {
     rest: require('../../../assets/car/skuter-rest.webp'), mask: require('../../../assets/car/skuter-mask.webp'), shade: require('../../../assets/car/skuter-shade.webp'), spec: require('../../../assets/car/skuter-spec.webp'),
+    wheel: { silver: require('../../../assets/car/skuter-wheel-silver.webp'), graphite: require('../../../assets/car/skuter-wheel-graphite.webp'), black: require('../../../assets/car/skuter-wheel-black.webp') },
   },
   rower: {
     rest: require('../../../assets/car/rower-rest.webp'), mask: require('../../../assets/car/rower-mask.webp'), shade: require('../../../assets/car/rower-shade.webp'), spec: require('../../../assets/car/rower-spec.webp'),

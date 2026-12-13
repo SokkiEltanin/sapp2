@@ -135,7 +135,10 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
       }
       if (!move.length) continue;
       g.setIndex(keep);
-      if (z.to !== 'hide') { const g2 = g.clone(); g2.setIndex(move); const o2 = new THREE.Mesh(g2, toMat[z.to]); o.add(o2); }
+      // „rim” (2026-12-13, Vespa — koła wpieczone w teksturę): wycięte trójkąty = felgi (warstwa kół z wariantami kolorów).
+      let mt = toMat[z.to];
+      if (z.to === 'rim') { mt = o.material.clone(); others.push(mt); rimMats.add(mt); }
+      if (z.to !== 'hide') { const g2 = g.clone(); g2.setIndex(move); const o2 = new THREE.Mesh(g2, mt); o.add(o2); }
     }
   }
   // Światła (CFG.lights): trójkąty materiałów lamp → osobne siatki (przód biały, tył czerwony, migacze bursztyn).
