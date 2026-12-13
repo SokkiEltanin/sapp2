@@ -308,3 +308,59 @@ export function partText(p: PartStatus): string {
   return daysText(p.due.daysLeft ?? 0);
 }
 
+
+// ── Kontrolki przy aucie (2026-12-13, user: „ROZRZĄD ma się pokazać, jak od ostatniej wymiany minął okres, tak
+// samo filtry itp.; każda kontrolka po kliknięciu otwiera panel z tym, co do zrobienia”). Jak deska rozdzielcza:
+// świeci tylko to, co wymaga uwagi — termin (przegląd/OC/olej), praca z interwałem (rozrząd, klocki, płyny…)
+// i część z przypomnieniem (filtry, świece…), gdy niedługo (≤30 dni / ≤1000 km) albo po terminie. Brak wpisu
+// przeglądu/OC/oleju = szara kontrolka (żeby dało się go wpisać).
+export type LampTarget =
+  | { type: 'deadline'; kind: MaintKind }
+  | { type: 'work'; entry: VehicleMaintenance }
+  | { type: 'part'; name: string; entry: VehicleMaintenance };
+export interface VehicleLamp {
+  key: string;
+  label: string;
+  tone: 'late' | 'soon' | 'missing';
+  text: string;               // „po terminie 3 dni”, „za 2 tyg.”, „brak wpisu”
+  due: DueInfo | null;
+  target: LampTarget;
+}
+
+function dueText(due: DueInfo | null): string {
+  if (!due || due.dueDate == null) return '';
+  if (due.kmLeft != null && (due.byKm || due.kmLeft <= OIL_SOON_KM)) return due.kmLeft <= 0 ? `${fmtKm(-due.kmLeft)} km po limicie` : `za ${fmtKm(due.kmLeft)} km`;
+  return daysText(due.daysLeft ?? 0);
+}
+
+export function vehicleLamps(
+  v: Pick<Vehicle, 'maintenance'> & OdoSource & Partial<Pick<Vehicle, 'partIntervals'>>,
+  now: Date = new Date(),
+): VehicleLamp[] {
+  const out: VehicleLamp[] = [];
+  for (const d of vehicleDeadlines(v, now)) {
+    if (!d.entry) { out.push({ key: `dl:${d.kind}`, label: MAINT_KIND_SHORT[d.kind], tone: 'missing', text: 'brak wpisu — stuknij i wpisz', due: null, target: { type: 'deadline', kind: d.kind } }); continue; }
+    if (d.tone === 'late' || d.tone === 'soon') out.push({ key: `dl:${d.kind}`, label: MAINT_KIND_SHORT[d.kind], tone: d.tone, text: deadlineText(d), due: d.due, target: { type: 'deadline', kind: d.kind } });
+  }
+  // prace z interwałem (bez przeglądu/OC/oleju — te wyżej): najnowszy wpis per nazwa
+  const ctx = { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) };
+  const latest = new Map<string, VehicleMaintenance>();
+  for (const m of v.maintenance ?? []) {
+    if (maintKindOf(m)) continue;
+    const cur = latest.get(m.label);
+    if (!cur || m.date.slice(0, 10) > cur.date.slice(0, 10)) latest.set(m.label, m);
+  }
+  for (const m of latest.values()) {
+    if (!m.intervalMonths && !m.intervalKm && !m.dueDate) continue;
+    const due = maintenanceDue(m, ctx, now);
+    const tone = toneOf(due);
+    if (tone === 'late' || tone === 'soon') out.push({ key: `work:${m.label}`, label: m.label, tone, text: dueText(due), due, target: { type: 'work', entry: m } });
+  }
+  for (const p of partStatuses(v, now)) {
+    if (p.tone !== 'late' && p.tone !== 'soon') continue;
+    if (latest.has(p.name)) continue; // ta sama nazwa jako praca — już jest
+    out.push({ key: `part:${p.name}`, label: p.name, tone: p.tone, text: partText(p), due: p.due, target: { type: 'part', name: p.name, entry: p.last } });
+  }
+  const rank = { late: 0, soon: 1, missing: 2 } as const;
+  return out.sort((a, b) => rank[a.tone] - rank[b.tone] || (a.due?.daysLeft ?? 1e9) - (b.due?.daysLeft ?? 1e9));
+}

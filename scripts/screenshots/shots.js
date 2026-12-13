@@ -17,7 +17,11 @@ const seed = {
   'profile-v1': { name: 'Ola', birthDate: null, heightCm: null, sex: null },
   'expenses-store-v1': { expenses },
   'vehicles-storage': { vehicles: [{ id: 'v1', name: 'Golf', kind: 'car', tag: 'golf', color: '#6C9EFF', paint: '#2B4C7E', gloss: 0.5, body: 'hatchback', isMainCar: true, fuelTypes: ['pb95'],
-    maintenance: [], fuelLog: [], odometerLog: [{ id: 'o1', date: d(30), km: 151200 }, { id: 'o2', date: d(1), km: 152480 }], createdAt: now, updatedAt: now }] },
+    maintenance: [
+      { id: 'm1', label: 'Rozrząd', date: '2020-05-10', intervalMonths: 60, intervalKm: 90000, odometerKm: 60000 },
+      { id: 'm2', label: 'OC', kind: 'oc', date: d(355), dueDate: d(-10) },
+      { id: 'm3', label: 'Przegląd techniczny', kind: 'przeglad', date: d(100), dueDate: d(-265) },
+    ], fuelLog: [], odometerLog: [{ id: 'o1', date: d(30), km: 151200 }, { id: 'o2', date: d(1), km: 152480 }], createdAt: now, updatedAt: now }] },
   'calendar-store-v1': { events: [], tasks: [
     { id: 't1', title: '[DOM] Wymienić filtr w okapie', status: 'pending', priority: 'medium', tags: ['DOM'], createdAt: iso, updatedAt: iso },
     { id: 't2', title: 'Zadzwonić do mechanika', status: 'pending', priority: 'high', tags: [], deadline: d(0), createdAt: iso, updatedAt: iso },

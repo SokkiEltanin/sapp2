@@ -44,3 +44,6 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
    Strefa `to: "rim"` = wycięte trójkąty to felgi (warstwa kół z kolorami — Vespa ma koła w teksturze). `noBlink` w `lights` = bez migaczy. Kadr mieści też wysokość (rower, hulajnoga).
    Podgląd/szukanie: `body.html?m=<typ>&hl=<regex>` (zielone części), `&pick=1` + `window.pick(deg, [[x,y]])`.
 3. Dopisz typ w `CAR_BODIES` i `BODY` w CarSpin.
+4. Kadr (2026-12-13): pojazd nie może dotykać dolnej krawędzi klatki (ucięte koła w appce). Sprawdź min. odstęp
+   nieprzezroczystych pikseli od dołu/góry klatek (≥ ~10 px z 240); popraw `zoom` (oddala) i `lookY` (cel kamery jako
+   ułamek wysokości, domyślnie 0.42 — mniej = pojazd wyżej w kadrze) w `bodies.json`.

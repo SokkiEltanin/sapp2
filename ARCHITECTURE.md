@@ -1487,6 +1487,11 @@ opis. **POJAZDY** [PE] — ZBUDOWANA (2026-11-09), patrz `## POJAZDY [PE]`
 w kratkach `OdoDigits` → okno licznika, kontrolki terminów `LampIcon` przy aucie → `DeadlineSheet`, ten miesiąc,
 cena litra) → do uzupełnienia → oś czasu → części → wydatki pojazdu → tankowania. Zatankuj / Licznik / Serwis przypięte
 w `footer` na dole. Edycja pojazdu w nagłówku (ołówek). Karta „Terminy” tylko dla pojazdów bez widoku auta.
+**Kontrolki przy aucie** (`utils/vehicleDeadlines.ts` `vehicleLamps`, UI `components/vehicles/LampSheets.tsx`): świeci, co
+wymaga uwagi — termin (przegląd/OC/olej; brak wpisu = szara), praca z interwałem (najnowszy wpis per nazwa: rozrząd,
+klocki, płyny…) i część z `partIntervals`; tylko `soon`/`late`. Stuknięcie: termin → `DeadlineSheet`, część → `PartSheet`,
+praca → `WorkDueSheet` („Zrobione dziś” = `renewMaintenance` + `logMaintenance`). >4 → „+N” → `LampListSheet`.
+Ikona z nazwy (`LampGlyph`: rozrząd = zębatka, filtr, klocki…).
 niżej. **SUBSKRYPCJE / "Stałe opłaty"** [PE] — ZBUDOWANA (2026-11-09), patrz
 `## SUBSKRYPCJE / "Stałe opłaty" [PE]` niżej.
 

@@ -195,7 +195,7 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
     shadow.visible = mode === 0 || mode === 3;
     pivot.rotation.y = deg * Math.PI / 180;
     const d = L * 1.45, el = 16 * Math.PI / 180;
-    cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * 0.42, 0);
+    cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * (CFG.lookY ?? 0.42), 0);
     renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 || mode === 6 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     if (mode === 5 || mode === 6) {
       // Koła (5) / światła (6): głębia wszystkiego, potem kolor tylko felg / wybranych lamp.
@@ -221,7 +221,7 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
     const list = []; m.traverse((o) => { if (o.isMesh && o.visible) { list.push(o); const id = list.length; o.userData.mat = (Array.isArray(o.material) ? o.material[0] : o.material)?.name; o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(((id >> 16) & 255) / 255, ((id >> 8) & 255) / 255, (id & 255) / 255) }); } });
     shadow.visible = false;
     window.pick = (deg, pts) => { MODE.value = 9; pivot.rotation.y = deg * Math.PI / 180; const d = L * 1.45, el = 16 * Math.PI / 180;
-      cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * 0.42, 0);
+      cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * (CFG.lookY ?? 0.42), 0);
       renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.render(scene, cam);
       const gl = renderer.getContext(); return pts.map(([x, y]) => { const px = new Uint8Array(4); gl.readPixels(x, H - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
         const o = list[(px[0] << 16 | px[1] << 8 | px[2]) - 1]; return o ? `${o.name} | ${o.parent?.name} | ${o.userData.mat}` : '-'; }); };

@@ -24,6 +24,7 @@ import { DatePill, InputPill } from '@/components/vehicles/Pills';
 import { serviceBook, filterBook, bookGap, type BookFilter } from '@/utils/serviceBook';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel, isOthersMoney } from '@/utils/payer';
+import { vehicleLamps, type VehicleLamp } from '@/utils/vehicleDeadlines';
 import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, partStatuses, partText, type VehicleDeadline, type DeadlineTone } from '@/utils/vehicleDeadlines';
 import PartSheet from '@/components/vehicles/PartSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
@@ -35,7 +36,7 @@ import {
 } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, DEFAULT_CAR_PAINT, bodyOf, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
-import { LampIcon } from '@/components/vehicles/CarLamps';
+import { LampGlyph, LAMP_COLOR, WorkDueSheet, LampListSheet } from '@/components/vehicles/LampSheets';
 import CarLookEditor from '@/components/vehicles/CarLookEditor';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
@@ -145,6 +146,17 @@ export default function VehiclesScreen() {
   // Terminy: przegląd, OC, olej (pojazdy z silnikiem).
   const deadlines = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? vehicleDeadlines(viewing) : []), [viewing]);
   const isCar = viewing?.kind === 'car';
+  // Kontrolki przy aucie (2026-12-13): wszystko, co wymaga uwagi — terminy, prace z interwałem, części.
+  const lamps = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? vehicleLamps(viewing) : []), [viewing]);
+  const [lampList, setLampList] = useState(false);
+  const [workLamp, setWorkLamp] = useState<VehicleLamp | null>(null);
+  const openLamp = (l: VehicleLamp) => {
+    haptic.tap();
+    setLampList(false);
+    if (l.target.type === 'deadline') setDeadlineFor({ kind: l.target.kind });
+    else if (l.target.type === 'part') setPartFor({ name: l.target.name });
+    else setWorkLamp(l);
+  };
   const parts = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? partStatuses(viewing) : []), [viewing]);
   // Rogi auta: przebieg, spalanie, ten miesiąc, paliwo na 100 km; reszta liczb w linijce pod autem.
   const corners = useMemo(() => {
@@ -262,18 +274,23 @@ export default function VehiclesScreen() {
                   <View style={s.hCar}>
                     <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined }} />
                   </View>
-                  {/* Kontrolki terminów: kolor = stan (zielony ok, pomarańczowy niedługo, czerwony po terminie, szary brak). */}
+                  {/* Kontrolki (2026-12-13): świeci to, co wymaga uwagi (czerwony po terminie, pomarańczowy niedługo,
+                      szary = brak wpisu przeglądu/OC/oleju). Stuknięcie = panel z tym, co zrobić. Max 4, reszta pod „+N”. */}
                   <View style={s.lamps}>
-                    {deadlines.map((d) => {
-                      const col = d.entry ? toneColor(d.tone) : null;
+                    {(lamps.length > 4 ? lamps.slice(0, 3) : lamps).map((l) => {
+                      const col = l.tone === 'missing' ? null : LAMP_COLOR[l.tone];
                       return (
-                        <TouchableOpacity key={d.kind} style={[s.lamp, col ? { backgroundColor: col, borderColor: col } : null]} hitSlop={6}
-                          onPress={() => { haptic.tap(); setDeadlineFor({ kind: d.kind }); }}
-                          accessibilityLabel={`${MAINT_KIND_SHORT[d.kind]}: ${d.entry ? deadlineText(d) : 'brak — stuknij i wpisz'}`}>
-                          <LampIcon kind={d.kind} size={13} color={col ? '#FFFFFF' : colors.text.muted} />
+                        <TouchableOpacity key={l.key} style={[s.lamp, col ? { backgroundColor: col, borderColor: col } : null]} hitSlop={6}
+                          onPress={() => openLamp(l)} accessibilityLabel={`${l.label}: ${l.text}`}>
+                          <LampGlyph lamp={l} size={13} color={col ? '#FFFFFF' : colors.text.muted} />
                         </TouchableOpacity>
                       );
                     })}
+                    {lamps.length > 4 && (
+                      <TouchableOpacity style={s.lamp} hitSlop={6} onPress={() => { haptic.tap(); setLampList(true); }} accessibilityLabel={`Wszystkie kontrolki: ${lamps.length}`}>
+                        <Text style={s.lampMore}>+{lamps.length - 3}</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 </View>
                 <View style={s.hBottom}>
@@ -566,6 +583,9 @@ export default function VehiclesScreen() {
       )}
 
       {/* ── Sheety ── */}
+      <LampListSheet lamps={lamps} open={lampList} onClose={() => setLampList(false)} onPick={openLamp} />
+      <WorkDueSheet vehicle={viewing} lamp={workLamp} onClose={() => setWorkLamp(null)}
+        onEdit={(m) => { setWorkLamp(null); setWorkEdit(m); setMaintOpen(true); }} />
       <AttachExpenseSheet vehicle={attachOpen ? viewing : null} mainId={mainId} onClose={() => setAttachOpen(false)} />
       {viewing && (
         <VehicleExpenseSheet expense={expSheet} vehicle={viewing} vehicles={vehicles} mainId={mainId}
@@ -779,6 +799,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hStage: { height: 170, marginHorizontal: -spacing[2], marginVertical: spacing[1] },
   hCar: { ...StyleSheet.absoluteFillObject, right: 28 },
   lamps: { position: 'absolute', right: spacing[2], top: 6, gap: 9 },
+  lampMore: { fontSize: 10.5, fontFamily: 'Inter_900Black', color: c.text.secondary },
   lamp: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   odo: { flexDirection: 'row', gap: 3, padding: 4, borderRadius: 10, borderWidth: 1, borderColor: c.text.muted + '66' },
   odoCell: { width: 17, height: 25, borderRadius: 4, backgroundColor: c.ui.in2, alignItems: 'center', justifyContent: 'center' },
