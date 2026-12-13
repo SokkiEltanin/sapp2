@@ -54,7 +54,7 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
   spoczynkowy 45° w 960×480 → `assets/car/<typ>-hero-<warstwa>.webp`. Potem `python3 scripts/car-render/hero-map.py`
   (z katalogu repo) generuje `src/components/vehicles/carHero.ts`. CarSpin pokazuje HERO, gdy auto stoi (arkusz tylko
   przy obracaniu), CarThumb tylko HERO.
-- **Garaż** (`body.html`, domyślnie; `?garage=0` = dawne studio): ciemne pomieszczenie, 3 świetlówki pod sufitem, jasna
+- **Garaż** (`body.html` i `index.html` — Klasyk, domyślnie; `?garage=0` = dawne studio): ciemne pomieszczenie, 3 świetlówki pod sufitem, jasna
   brama z boku — pasy odblasków w lakierze. Octavia (`index.html`) ma jeszcze stare światło.
 - **Lampy**: renderer zapisuje sam rdzeń lamp (materiał lampy z modelu + świecenie, `?lamp=flat` = płaski kolor),
   poświatę, przygaszony brzeg klosza i „żarówkę” w środku robi `python3 lights.py assets/car/*-light-*.webp`

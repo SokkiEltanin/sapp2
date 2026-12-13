@@ -15,9 +15,22 @@ renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.A
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(3, 6, 4); scene.add(key);
-const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-4, 3, -4); scene.add(rim);
+// Garaż (2026-12-13) — to samo światło co body.html (świetlówki pod sufitem + brama); `?garage=0` = dawne studio.
+const GARAGE = P.get('garage') !== '0';
+function garageEnv() {
+  const s = new THREE.Scene();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(24, 9, 24), new THREE.MeshBasicMaterial({ color: 0x121214, side: THREE.BackSide }));
+  room.position.y = 3.5; s.add(room);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshBasicMaterial({ color: 0x2a2a2d }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.9; s.add(floor);
+  const lamp = (k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.98, 0.95).multiplyScalar(k) });
+  for (const x of [-2.6, 0, 2.6]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 10), lamp(9)); m.position.set(x, 7.6, 0); s.add(m); }
+  const gate = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), lamp(1.6)); gate.position.set(-11.9, 1.6, 0); gate.rotation.y = Math.PI / 2; s.add(gate);
+  return s;
+}
+scene.environment = pmrem.fromScene(GARAGE ? garageEnv() : new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(GARAGE ? 0.6 : 3, GARAGE ? 8 : 6, GARAGE ? 1.2 : 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(GARAGE ? -6 : -4, GARAGE ? 2.5 : 3, GARAGE ? -3 : -4); scene.add(rim);
 const amb = new THREE.AmbientLight(0xffffff, 0.5); scene.add(amb);
 const cam = new THREE.PerspectiveCamera(28, W / H, 0.1, 100);
 const pivot = new THREE.Group(); scene.add(pivot);
@@ -144,6 +157,10 @@ new GLTFLoader().load('/model.glb', (g) => {
       bodyMat.metalness = sp ? 1.0 : 0; bodyMat.roughness = sp ? +(P.get('srough') || 0.28) : 0.75;
     }
     if (sp) { key.intensity = +(P.get('spkey') || 3.0); rim.intensity = 1.0; amb.intensity = 0.0; }
+    if (GARAGE) {
+      key.intensity = sh ? 3.0 : sp ? 1.6 : 2.6; rim.intensity = sh ? 1.0 : sp ? 0.3 : 1.0; amb.intensity = sh ? 0.16 : sp ? 0 : 0.38;
+      if (bodyMat) { bodyMat.envMapIntensity = sp ? 1.1 : sh ? 0.55 : 0.4; bodyMat.roughness = sp ? 0.14 : 0.7; }
+    }
     for (const mt of others) if (mt !== wheelMat) mt.colorWrite = mode === 0 || mode === 3;
     shadow.visible = mode === 0 || mode === 3;
     pivot.rotation.y = deg * Math.PI / 180;
