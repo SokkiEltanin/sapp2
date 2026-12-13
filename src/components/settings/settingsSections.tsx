@@ -354,6 +354,8 @@ export function buildSections(
       { kind: 'value', key: 'info-version', label: 'Wersja', description: `build ${BUILD_INFO.buildNumber} · ${BUILD_INFO.buildDate}`, icon: Info, value: BUILD_INFO.version, tappable: true },
       { kind: 'value', key: 'info-ota', label: 'Paczka JS', description: `runtime ${runtimeShort()} — OTA musi mieć ten sam`, icon: Info, value: runningUpdateLabel() },
       { kind: 'action', key: 'app-health', label: 'Stan appki', description: appStatus, icon: Stethoscope },
+      // public/privacy.html → GitHub Pages (2026-12-13, wymagane przez Google do publikacji logowania).
+      { kind: 'action', key: 'privacy', label: 'Polityka prywatności', description: 'jakie dane, gdzie i jak je usunąć', icon: Info },
       // Tylko na komputerze (services/pwaInstall.ts).
       ...(pwa ? [{ kind: 'action' as const, key: 'pwa-install', label: 'Zainstaluj na komputerze', description: pwa, icon: Download }] : []),
     ],

@@ -28,6 +28,7 @@ import ErrorLogSheet from '@/components/settings/ErrorLogSheet';
 import { useAppUpdateStore, checkForAppUpdate, applyOtaUpdate, runningUpdateLabel } from '@/services/appUpdate';
 import { THEME_PREF, writeThemePref, type ThemePref } from '@/theme/mode';
 import { REPORT_OFF_KEY, setErrorReports } from '@/services/errorReports';
+
 import { useCalendarLink, refreshCalendarLink, linkGoogleCalendar, unlinkGoogleCalendar } from '@/hooks/useCalendarLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -100,6 +101,8 @@ import {
   type SettingsItem,
   type Icon,
 } from '@/components/settings/settingsSections';
+
+const PRIVACY_URL = 'https://sokkieltanin.github.io/sapp2/privacy.html';
 
 export default function SettingsScreen() {
   const s = makeS();
@@ -570,6 +573,7 @@ export default function SettingsScreen() {
     'dev-mode': () => useModulesStore.getState().setDev(false),
     'account-logout': leave(handleLogout),
     'account-delete': () => setDeleteOpen(true),
+    privacy: () => { Linking.openURL(PRIVACY_URL).catch(() => {}); },
     'gcal-link': async () => {
       if (calLinked) { await unlinkGoogleCalendar(); append('Kalendarz Google odłączony — wydarzenia z Google znikną przy następnym odświeżeniu.'); return; }
       append('Łączę z Kalendarzem Google…');
