@@ -108,7 +108,7 @@ export type SettingsSection = {
 // zostają kolorowe.
 export function buildSections(
   email: string | null,
-  bank: { enabled: boolean; autoAll: boolean; pending: number; missed: number },
+  bank: { enabled: boolean; autoAll: boolean; pending: number; missed: number; templates: number },
   hapticsEnabled: boolean,
   hapticStrength: HapticStrength,
   health: { connected: boolean; lastSyncedAt: string | null; brand: string | null },
@@ -239,7 +239,7 @@ export function buildSections(
         ...(dev ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bank-test', label: 'Sprawdź teraz (diagnostyka)', description: 'czy nasłuch w ogóle coś odbiera — log na dole ekranu', icon: Stethoscope }] : []),
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-review', label: 'Płatności do zatwierdzenia', description: bank.pending > 0 ? `${bank.pending} czeka — stuknij, żeby przejrzeć` : 'pusto — nic nie czeka na zatwierdzenie', icon: Rocket },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-templates', label: 'Szablony płatności', description: 'sklepy księgowane same z tagami — nowy ze złapanych powiadomień albo ręcznie', icon: Zap },
-        { kind: 'action' as const, tier: 'sub' as const, key: 'bank-missed', label: 'Niezłapane z banku', description: bank.missed > 0 ? `${bank.missed} — wyślij autorowi, dopisze Twój bank` : 'pusto — wszystko rozpoznane', icon: Bell },
+        { kind: 'action' as const, tier: 'sub' as const, key: 'bank-missed', label: 'Niezłapane i nauka formatu', description: bank.missed > 0 ? `${bank.missed} niezłapanych — naucz appkę albo wyślij autorowi` : bank.templates > 0 ? `wszystko rozpoznane · ${bank.templates} Twoich wzorów` : 'pusto — wszystko rozpoznane', icon: Bell },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-history', label: 'Historia', description: 'co już złapaliśmy — cofnij błędną pozycję albo zapisz sklep jako szablon', icon: History },
       ] : []),
       // 2026-11-09, user: "musimy dodac zeby eksport zrobic z sapp danych do

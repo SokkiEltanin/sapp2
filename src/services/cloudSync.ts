@@ -17,6 +17,7 @@ import { useWorkStore } from '@/store/workStore';
 import { useHealthStore } from '@/store/healthStore';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
+import { useBankQueue } from '@/store/bankQueueStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { useAppCategoryStore } from '@/store/appCategoryStore';
 import { useFactsStore } from '@/store/factsStore';
@@ -103,6 +104,7 @@ const bindings: Binding<any>[] = [
   listBinding('sync_note_folders', S(useNotesStore), 'folders'),
   listBinding('sync_rules', S(useCategoryRulesStore), 'rules'),
   listBinding('sync_good', S(useGoodThingsStore), 'items'), // jedna dobra rzecz z dnia (2026-11-22)
+  listBinding('sync_bank_templates', S(useBankQueue), 'templates'), // wzory powiadomień banku uczone przez usera (2026-12-13)
 ];
 
 // Pojedyncze dokumenty: get → obiekt, set ← obiekt z chmury.

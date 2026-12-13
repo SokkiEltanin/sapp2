@@ -249,13 +249,14 @@ export default function SettingsScreen() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [missedOpen, setMissedOpen] = useState(false);
   const bankMissed = useBankQueue((st) => (st.missed ?? []).length);
+  const bankTemplates = useBankQueue((st) => (st.templates ?? []).length);
   const calLinked = useCalendarLink((st) => st.connected);
   useEffect(() => { refreshCalendarLink(); }, []);
   useEffect(() => { AsyncStorage.getItem(REPORT_OFF_KEY).then((v) => setReportsOn(v !== '1')).catch(() => {}); }, []);
   const sections = useMemo(
     () => buildSections(
       user?.email ?? null,
-      { enabled: bankEnabled, autoAll: bankAutoAll, pending: bankPending, missed: bankMissed },
+      { enabled: bankEnabled, autoAll: bankAutoAll, pending: bankPending, missed: bankMissed, templates: bankTemplates },
       hapticsEnabled,
       hapticStrength,
       { connected: healthConnected, lastSyncedAt: healthLastSyncedAt, brand: healthBrand },
@@ -280,7 +281,7 @@ export default function SettingsScreen() {
       reportsOn,
       calLinked,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {

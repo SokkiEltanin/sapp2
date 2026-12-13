@@ -1,5 +1,6 @@
 import { parseBankNotification } from '@/utils/bankNotification';
 import { isMissedCandidate } from '@/utils/bankMissed';
+import { parseWithTemplates } from '@/utils/bankTemplates';
 import { loadMerchantMemory, merchantFor } from '@/utils/merchantMemory';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
@@ -30,9 +31,11 @@ export async function ingestBankNotification(title: string, text: string, notifK
   const store = useBankQueue.getState();
   if (!store.enabled) return false;
   if (notifKey && store.wasNotificationSeen(notifKey)) return false;
-  const tx = parseBankNotification(title, text);
+  const pkg = notifKey ? notifKey.split(':')[0] : null;
+  // Wzory usera mają pierwszeństwo (utils/bankTemplates.ts) — bank zmienił format = nowy przykład w appce.
+  const tx = parseWithTemplates(store.templates ?? [], title, text, pkg) ?? parseBankNotification(title, text);
   if (!tx) {
-    if (isMissedCandidate(title, text)) store.addMissed(title, text, notifKey ? notifKey.split(':')[0] : null);
+    if (isMissedCandidate(title, text)) store.addMissed(title, text, pkg);
     return false;
   }
   if (notifKey) store.markNotificationSeen(notifKey);
@@ -115,4 +118,17 @@ export async function ingestBankNotification(title: string, text: string, notifK
     matchedSource: learned ? 'learned' : 'guess',
     ...(uncertain ? { flagReason } : {}),
   });
+}
+
+/** Po zapisaniu wzoru: przepuść niezłapane jeszcze raz — rozpoznane idą do kolejki i znikają z listy. */
+export async function retryMissedBankNotifications(): Promise<number> {
+  const st = useBankQueue.getState();
+  let n = 0;
+  for (const m of [...(st.missed ?? [])]) {
+    const tx = parseWithTemplates(useBankQueue.getState().templates ?? [], m.title, m.text, m.pkg) ?? parseBankNotification(m.title, m.text);
+    if (!tx) continue;
+    useBankQueue.getState().removeMissed(m.at);
+    if (await ingestBankNotification(m.title, m.text, m.pkg ? `${m.pkg}:${m.at}` : undefined)) n++;
+  }
+  return n;
 }

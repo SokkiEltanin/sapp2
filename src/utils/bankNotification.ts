@@ -33,7 +33,7 @@ export const BANK_PACKAGES = [
 
 // Kwota: ostatni [.,] przed 2 cyframi = przecinek dziesiętny, reszta separatorów = tysiące
 // („1 234,56”, Citi „1,111.11”, „1.234,56” — 2026-12-13).
-const num = (s: string) => {
+export const num = (s: string) => {
   const t = s.replace(/[\s\u00a0]/g, '');
   const m = t.match(/^(.*)[.,](\d{2})$/);
   return m ? parseFloat(`${m[1].replace(/[.,]/g, '')}.${m[2]}`) : parseFloat(t.replace(',', '.'));
@@ -41,6 +41,14 @@ const num = (s: string) => {
 
 // Przelew własny po imieniu USUNIĘTY (2026-11-14, user: "jak robię sam odznaczę, ale
 // stworzę szablon pod to") — zostaje rozpoznanie po słowach (Revolut, oszczędności…).
+/** Data + czas z treści: "dnia 03-07-2026 godz. 06:37:30" (fallback: teraz, LOKALNIE nie UTC). */
+export function bankDateISO(body: string): string {
+  const dtM = body.match(/(\d{2})[-.](\d{2})[-.](\d{4}).*?(\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (!dtM) return localISO();
+  const [, dd, mm, yyyy, hh, mi, ss] = dtM;
+  return `${yyyy}-${mm}-${dd}T${hh}:${mi}:${ss ?? '00'}`;
+}
+
 export function parseBankNotification(title: string, text: string): ParsedBankTx | null {
   const body = `${title ?? ''} ${text ?? ''}`.replace(/\s+/g, ' ').trim();
   if (!body) return null;
@@ -77,12 +85,7 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
   const direction: 'in' | 'out' = (inTrig && !paidOut) ? 'in' : 'out';
 
   // Data + czas: "dnia 03-07-2026 godz. 06:37:30" (fallback: teraz, LOKALNIE nie UTC).
-  let dateISO = localISO();
-  const dtM = body.match(/(\d{2})[-.](\d{2})[-.](\d{4}).*?(\d{2}):(\d{2})(?::(\d{2}))?/);
-  if (dtM) {
-    const [, dd, mm, yyyy, hh, mi, ss] = dtM;
-    dateISO = `${yyyy}-${mm}-${dd}T${hh}:${mi}:${ss ?? '00'}`;
-  }
+  const dateISO = bankDateISO(body);
 
   // ── Przelew przychodzący → przychód ─────────────────────────────────────────
   if (direction === 'in') {

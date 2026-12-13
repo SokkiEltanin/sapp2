@@ -15,6 +15,8 @@ import { loadMerchantMemory, setMerchantAuto, AUTO_THRESHOLD, type MerchantMemor
 import { haptic } from '@/utils/haptics';
 import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finances/MerchantTemplateSheet';
 import { zl } from '@/utils/money';
+import BankTeachSheet, { type TeachInput } from '@/components/settings/BankTeachSheet';
+import { applyTemplate } from '@/utils/bankTemplates';
 
 // Port z sapp (app/bank-review.tsx), styl sapp2 (themedStyles, bez PressableScale/
 // haptyki/toastów — żadnego z nich appka jeszcze nie ma). Największa różnica: sapp ma
@@ -34,6 +36,9 @@ const curLabel = (cur?: string) => (!cur || cur === 'PLN') ? 'zł' : cur;
 export default function BankReview() {
   const s = makeS();
   const { pending, update, remove } = useBankQueue();
+  // Popraw rozpoznawanie (2026-12-13): uczy wzoru z tej treści i od razu przelicza tę pozycję.
+  const [teach, setTeach] = useState<TeachInput | null>(null);
+  const [teachFor, setTeachFor] = useState<string | null>(null);
   const employers = useWorkStore((st) => st.employers);
   const activeEmployerId = useWorkStore((st) => st.activeEmployerId);
   const expenses = useExpensesStore((st) => st.expenses);
@@ -252,6 +257,12 @@ export default function BankReview() {
                 </>
               )}
 
+              {!!p.raw && (
+                <TouchableOpacity onPress={() => { haptic.tap(); setTeachFor(p.id); setTeach({ body: p.raw, pkg: null }); }} hitSlop={8} style={s.fixLink}>
+                  <Text style={s.fixLinkTxt}>Źle odczytane? Popraw rozpoznawanie</Text>
+                </TouchableOpacity>
+              )}
+
               {linked && (
                 <View style={s.linkedRow}>
                   <Check size={13} color={colors.accent.green} />
@@ -295,6 +306,11 @@ export default function BankReview() {
         )}
         <View style={{ height: 40 }} />
       </ScrollView>
+      <BankTeachSheet input={teach} onClose={() => { setTeach(null); setTeachFor(null); }} onSaved={(t) => {
+        const p = pending.find((x) => x.id === teachFor);
+        const tx = p ? applyTemplate(t, p.raw, '') : null;
+        if (p && tx) update(p.id, { amount: tx.amount, currency: tx.currency, store: tx.store, storeKey: tx.storeKey, method: tx.method, direction: tx.direction, isSalary: tx.isSalary });
+      }} />
       <MerchantTemplateSheet target={templateTarget} onClose={() => setTemplateTarget(null)} onSaved={reloadMem} />
     </SafeAreaView>
   );
@@ -346,6 +362,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   linkedText: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.accent.green, lineHeight: 16 },
   storeInline: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, paddingVertical: 2, marginTop: spacing[1] },
   tagInline: { minWidth: 70, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.primary, paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
+  fixLink: { marginTop: spacing[2] },
+  fixLinkTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.blue },
   templateLink: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: spacing[1] },
   trustRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[3] },
   trustText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.muted },

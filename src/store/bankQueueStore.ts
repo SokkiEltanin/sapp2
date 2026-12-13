@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { ParsedBankTx } from '@/utils/bankNotification';
 import { safeStorage } from '@/services/safeStorage';
 import { pushMissed, type MissedBankNotif } from '@/utils/bankMissed';
+import type { BankTemplate } from '@/utils/bankTemplates';
 
 // Port z sapp (src/store/bankQueueStore.ts), JEDNA adaptacja: sapp pamiętał
 // `category: ExpenseCategory` per transakcja — sapp2 ma `tags: string[]` (jak Expense,
@@ -86,6 +87,11 @@ interface BankQueueState {
   missed: MissedBankNotif[];
   addMissed: (title: string, text: string, pkg: string | null) => void;
   clearMissed: () => void;
+  removeMissed: (at: string) => void;
+  // Wzory uczone przez usera (utils/bankTemplates.ts) — synchronizowane (cloudSync 'sync_bank_templates').
+  templates: BankTemplate[];
+  saveTemplate: (t: BankTemplate) => void;
+  removeTemplate: (id: string) => void;
   updateHistoryEntry: (id: string, patch: Partial<BankIngestHistoryEntry>) => void;
 }
 
@@ -100,6 +106,10 @@ export const useBankQueue = create<BankQueueState>()(
       missed: [],
       addMissed: (title, text, pkg) => set((s) => ({ missed: pushMissed(s.missed ?? [], title, text, pkg) })),
       clearMissed: () => set({ missed: [] }),
+      removeMissed: (at) => set((s) => ({ missed: (s.missed ?? []).filter((m) => m.at !== at) })),
+      templates: [],
+      saveTemplate: (t) => set((s) => ({ templates: [t, ...(s.templates ?? []).filter((x) => x.id !== t.id)] })),
+      removeTemplate: (id) => set((s) => ({ templates: (s.templates ?? []).filter((x) => x.id !== id) })),
       setEnabled: (v) => set({ enabled: v }),
       wasNotificationSeen: (key) => get().seenNotifications.includes(key),
       markNotificationSeen: (key) => set((s) => ({
