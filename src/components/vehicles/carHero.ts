@@ -2,7 +2,7 @@
 // Klatka spoczynkowa 45° (CAR_HERO_FRAME) w 960×480: ostrzejsza niż arkusz 480×240, a jako jeden mały obraz
 // tańsza w pamięci — CarSpin pokazuje ją, gdy auto stoi; CarThumb (wybór nadwozia) tylko ją.
 import type { CarBody } from '@/types/vehicles';
-export type HeroSet = { rest: number; mask: number; shade: number; spec: number; wheel?: Record<string, number>; front?: number; rear?: number; left?: number; right?: number };
+export type HeroSet = { rest: number; mask: number; shade: number; spec: number; wheel?: Record<string, number>; front?: number; rear?: number; left?: number; right?: number; beamLow?: number; beamHigh?: number };
 export const HERO: Partial<Record<CarBody, HeroSet>> = {
   hatchback: {
     rest: require('../../../assets/car/hatchback-hero-rest.webp'),
@@ -14,6 +14,8 @@ export const HERO: Partial<Record<CarBody, HeroSet>> = {
     rear: require('../../../assets/car/hatchback-hero-light-rear.webp'),
     left: require('../../../assets/car/hatchback-hero-light-left.webp'),
     right: require('../../../assets/car/hatchback-hero-light-right.webp'),
+    beamLow: require('../../../assets/car/hatchback-hero-beam-low.webp'),
+    beamHigh: require('../../../assets/car/hatchback-hero-beam-high.webp'),
   },
   hulajnoga: {
     rest: require('../../../assets/car/hulajnoga-hero-rest.webp'),
@@ -23,6 +25,8 @@ export const HERO: Partial<Record<CarBody, HeroSet>> = {
     wheel: { 'black': require('../../../assets/car/hulajnoga-hero-wheel-black.webp'), 'graphite': require('../../../assets/car/hulajnoga-hero-wheel-graphite.webp'), 'silver': require('../../../assets/car/hulajnoga-hero-wheel-silver.webp') },
     front: require('../../../assets/car/hulajnoga-hero-light-front.webp'),
     rear: require('../../../assets/car/hulajnoga-hero-light-rear.webp'),
+    beamLow: require('../../../assets/car/hulajnoga-hero-beam-low.webp'),
+    beamHigh: require('../../../assets/car/hulajnoga-hero-beam-high.webp'),
   },
   kombi: {
     rest: require('../../../assets/car/kombi-hero-rest.webp'),
@@ -34,6 +38,8 @@ export const HERO: Partial<Record<CarBody, HeroSet>> = {
     rear: require('../../../assets/car/kombi-hero-light-rear.webp'),
     left: require('../../../assets/car/kombi-hero-light-left.webp'),
     right: require('../../../assets/car/kombi-hero-light-right.webp'),
+    beamLow: require('../../../assets/car/kombi-hero-beam-low.webp'),
+    beamHigh: require('../../../assets/car/kombi-hero-beam-high.webp'),
   },
   liftback: {
     rest: require('../../../assets/car/liftback-hero-rest.webp'),
@@ -45,6 +51,8 @@ export const HERO: Partial<Record<CarBody, HeroSet>> = {
     rear: require('../../../assets/car/liftback-hero-light-rear.webp'),
     left: require('../../../assets/car/liftback-hero-light-left.webp'),
     right: require('../../../assets/car/liftback-hero-light-right.webp'),
+    beamLow: require('../../../assets/car/liftback-hero-beam-low.webp'),
+    beamHigh: require('../../../assets/car/liftback-hero-beam-high.webp'),
   },
   motocykl: {
     rest: require('../../../assets/car/motocykl-hero-rest.webp'),
@@ -56,6 +64,8 @@ export const HERO: Partial<Record<CarBody, HeroSet>> = {
     rear: require('../../../assets/car/motocykl-hero-light-rear.webp'),
     left: require('../../../assets/car/motocykl-hero-light-left.webp'),
     right: require('../../../assets/car/motocykl-hero-light-right.webp'),
+    beamLow: require('../../../assets/car/motocykl-hero-beam-low.webp'),
+    beamHigh: require('../../../assets/car/motocykl-hero-beam-high.webp'),
   },
   motorower: {
     rest: require('../../../assets/car/motorower-hero-rest.webp'),
@@ -84,6 +94,8 @@ export const HERO: Partial<Record<CarBody, HeroSet>> = {
     rear: require('../../../assets/car/pickup-hero-light-rear.webp'),
     left: require('../../../assets/car/pickup-hero-light-left.webp'),
     right: require('../../../assets/car/pickup-hero-light-right.webp'),
+    beamLow: require('../../../assets/car/pickup-hero-beam-low.webp'),
+    beamHigh: require('../../../assets/car/pickup-hero-beam-high.webp'),
   },
   rower: {
     rest: require('../../../assets/car/rower-hero-rest.webp'),
@@ -101,6 +113,8 @@ export const HERO: Partial<Record<CarBody, HeroSet>> = {
     rear: require('../../../assets/car/sedan-hero-light-rear.webp'),
     left: require('../../../assets/car/sedan-hero-light-left.webp'),
     right: require('../../../assets/car/sedan-hero-light-right.webp'),
+    beamLow: require('../../../assets/car/sedan-hero-beam-low.webp'),
+    beamHigh: require('../../../assets/car/sedan-hero-beam-high.webp'),
   },
   skuter: {
     rest: require('../../../assets/car/skuter-hero-rest.webp'),
@@ -119,6 +133,8 @@ export const HERO: Partial<Record<CarBody, HeroSet>> = {
     rear: require('../../../assets/car/suv-hero-light-rear.webp'),
     left: require('../../../assets/car/suv-hero-light-left.webp'),
     right: require('../../../assets/car/suv-hero-light-right.webp'),
+    beamLow: require('../../../assets/car/suv-hero-beam-low.webp'),
+    beamHigh: require('../../../assets/car/suv-hero-beam-high.webp'),
   },
   van: {
     rest: require('../../../assets/car/van-hero-rest.webp'),
@@ -130,5 +146,7 @@ export const HERO: Partial<Record<CarBody, HeroSet>> = {
     rear: require('../../../assets/car/van-hero-light-rear.webp'),
     left: require('../../../assets/car/van-hero-light-left.webp'),
     right: require('../../../assets/car/van-hero-light-right.webp'),
+    beamLow: require('../../../assets/car/van-hero-beam-low.webp'),
+    beamHigh: require('../../../assets/car/van-hero-beam-high.webp'),
   },
 };

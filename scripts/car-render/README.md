@@ -59,3 +59,10 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
 - **Lampy**: renderer zapisuje sam rdzeń lamp (materiał lampy z modelu + świecenie, `?lamp=flat` = płaski kolor),
   poświatę, przygaszony brzeg klosza i „żarówkę” w środku robi `python3 lights.py assets/car/*-light-*.webp`
   (każda klatka osobno). Kolejność: render → `wheels.py` → `lights.py` → `compress.py` (bez świateł i felg).
+
+## Snop mijania / drogowych (2026-12-13)
+- `body.html` tryb 7 (`opt.beam: 'low' | 'high'`): dwa SpotLighty na wysokości przednich lamp (środki trójkątów lamp,
+  jedna lampa przy osi = motocykl/hulajnoga) oświetlają ziemię przed autem + otwarty stożek „smugi w powietrzu”
+  (addytywnie, słabnie z odległością i gdy patrzymy wzdłuż snopa). Auto tylko zasłania (przebieg głębi). Wynik = jasność.
+- `node body-sheet.js <typy> beam-low,beam-high` (i z `HERO=1`), potem `python3 beams.py *-beam-*.webp` — PO `lights.py`
+  (drogowe biorą rdzenie lamp z `light-front` na poziomą smugę). `?bk=` / `?ck=` = mnożniki ziemi / stożka do prób.

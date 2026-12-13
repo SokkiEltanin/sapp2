@@ -8,6 +8,8 @@ const ALL = Object.keys(require('./bodies.json'));
 const TYPES = (process.argv[2] || ALL.join(',')).split(',');
 const LAYERS = [[1, 'mask', 1.0], [2, 'shade', 0.9], [3, 'rest', 0.85], [4, 'spec', 0.85], [5, 'wheel', 0.9]]
   .concat(['front', 'rear', 'left', 'right'].map((n) => [6, `light-${n}`, 0.9, { light: n, bloom: n === 'front' ? 7 : 6 }]))
+  // snop mijania / drogowych (tryb 7, obróbka beams.py)
+  .concat(['low', 'high'].map((n) => [7, `beam-${n}`, 0.9, { beam: n }]))
   .filter(([, n]) => !process.argv[3] || process.argv[3].split(',').includes(n));
 (async () => {
   // HERO=1 (2026-12-13, user: „modele rozmyte”): tylko klatka spoczynkowa 45° (CarSpin CAR_HERO_FRAME=3) w 960×480 →
@@ -19,7 +21,7 @@ const LAYERS = [[1, 'mask', 1.0], [2, 'shade', 0.9], [3, 'rest', 0.85], [4, 'spe
   const CFGS = require('./bodies.json');
   for (const t of TYPES) {
     // bez felg / świateł w konfiguracji (rower, skuter…) — tych warstw nie ma (CarSpin je pomija)
-    const cf = CFGS[t]; const has = (n) => (n === 'wheel' ? !!cf.rims : n.startsWith('light-') ? !!cf.lights && !(cf.lights.noBlink && /left|right/.test(n)) : true);
+    const cf = CFGS[t]; const has = (n) => (n === 'wheel' ? !!cf.rims : n.startsWith('light-') ? !!cf.lights && !(cf.lights.noBlink && /left|right/.test(n)) : n.startsWith('beam-') ? !!cf.lights : true);
     const p = await b.newPage();
     await p.goto(`http://localhost:8123/body.html?m=${t}&w=${FW}&h=${FH}`, { waitUntil: 'load' });
     await p.waitForFunction(() => window.ready || window.err, null, { timeout: 240000 });
@@ -34,7 +36,7 @@ const LAYERS = [[1, 'mask', 1.0], [2, 'shade', 0.9], [3, 'rest', 0.85], [4, 'spe
           ctx.save(); ctx.beginPath(); ctx.rect(x, y, FW, FH); ctx.clip();
           ctx.drawImage(im, x, y); ctx.restore();
         }
-        return sheet.toDataURL(opt.light ? 'image/png' : 'image/webp', q);
+        return sheet.toDataURL(opt.light || opt.beam ? 'image/png' : 'image/webp', q);
       }, { N, COLS, FW, FH, mode, q, opt, HERO });
       fs.writeFileSync(path.join(OUT, `${t}-${HERO ? 'hero-' : ''}${name}.webp`), Buffer.from(url.split(',')[1], 'base64'));
     }

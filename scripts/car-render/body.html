@@ -159,6 +159,7 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
   // Światła (CFG.lights): trójkąty materiałów lamp → osobne siatki (przód biały, tył czerwony, migacze bursztyn).
   // front/rear: { mat, y0, y1 } (wysokość jak w strefach); blink: { mat } albo brak = zewnętrzne 30% lamp.
   const LS = { front: [], rear: [], left: [], right: [] };
+  const FRONT_PTS = []; // środki trójkątów przednich lamp (współrzędne wyśrodkowane) — pozycja reflektorów dla snopa
   const LCOL = { front: 0xfff6e6, rear: 0xff2414, left: 0xff9410, right: 0xff9410 };
   if (CFG.lights) {
     const F = CFG.lights.front, R = CFG.lights.rear, B = CFG.lights.blink;
@@ -174,7 +175,7 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
         t.set(0, 0, 0); for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, idx[i + k]).applyMatrix4(o.matrixWorld); t.add(v); }
         t.multiplyScalar(1 / 3).sub(c); const h = (t.y + size.y / 2) / size.y; const rec = [o, idx[i], idx[i + 1], idx[i + 2], t.x];
         if (isB) (t.x > 0 ? tris.left : tris.right).push(rec);
-        if (isF && t.z > 0 && h > (F.y0 ?? 0) && h < (F.y1 ?? 1)) tris.front.push(rec);
+        if (isF && t.z > 0 && h > (F.y0 ?? 0) && h < (F.y1 ?? 1)) { tris.front.push(rec); FRONT_PTS.push([t.x, t.y + size.y / 2, t.z]); }
         if (isR && t.z < 0 && h > (R.y0 ?? 0) && h < (R.y1 ?? 1)) tris.rear.push(rec);
       }
     }
@@ -202,6 +203,37 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
     window.lightStats = Object.fromEntries(Object.entries(tris).map(([k, a]) => [k, a.length]));
   }
   const holder = new THREE.Group(); holder.add(m); m.position.sub(c); m.position.y += size.y / 2; pivot.add(holder);
+  // Snop reflektorów (2026-12-13, user: „mijania i drogowe fatalnie — jakby prawdziwe światła, smugi”): tryb 7 =
+  // plama światła na ziemi przed autem z dwóch reflektorów (SpotLight na wysokości lamp), auto tylko zasłania (głębia).
+  // Wynik = jasność ziemi; beams.py robi z niej ciepłe światło z alfą. opt.beam: 'low' krótko i szeroko, 'high' daleko.
+  const BEAM = { lights: [], ground: null };
+  {
+    const hasF = FRONT_PTS.length > 0;
+    const avg = (a, i) => a.reduce((q, p) => q + p[i], 0) / a.length;
+    const side = FRONT_PTS.filter((p) => p[0] > 0);
+    const fy = hasF ? avg(FRONT_PTS, 1) : size.y * 0.35;
+    const fz = hasF ? Math.max(...FRONT_PTS.map((p) => p[2])) - size.z * 0.02 : size.z / 2;
+    const fx = side.length ? avg(side, 0) : size.x * 0.32;
+    // jedna lampa (motocykl, hulajnoga) — przednie lampy blisko osi
+    const single = CFG.lights?.single || (hasF && Math.max(...FRONT_PTS.map((p) => Math.abs(p[0]))) < size.x * 0.18);
+    const xs = single ? [0] : [-fx, fx];
+    for (const x of xs) {
+      const sp = new THREE.SpotLight(0xfff0d8, 0, 0, 0.5, 0.75, 0); sp.position.set(x, fy, fz);
+      sp.target.position.set(x, 0, fz + 1); pivot.add(sp); pivot.add(sp.target); BEAM.lights.push(sp);
+      // smuga w powietrzu: otwarty stożek od lampy, jaśniejszy przy lampie i w osi (addytywnie, bez zapisu głębi)
+      const cg = new THREE.ConeGeometry(1, 1, 48, 1, true); cg.translate(0, -0.5, 0);
+      const cm = new THREE.ShaderMaterial({
+        uniforms: { k: { value: 0.0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        vertexShader: 'varying float t; varying vec3 vN; varying vec3 vV; varying float sd; void main(){ t = -position.y; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vec3 ax = normalize((modelViewMatrix * vec4(0.0,-1.0,0.0,0.0)).xyz); sd = 1.0 - pow(abs(dot(ax, vV)), 3.0); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform float k; varying float t; varying vec3 vN; varying vec3 vV; varying float sd; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float a = k * pow(1.0 - t, 2.2) * pow(f, 3.0) * sd * sd; gl_FragColor = vec4(vec3(a), 1.0); }',
+      });
+      const cone = new THREE.Mesh(cg, cm); cone.visible = false; cone.position.set(x, fy, fz); pivot.add(cone); sp.userData.cone = cone;
+    }
+    const gm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0 });
+    BEAM.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), gm); BEAM.ground.rotation.x = -Math.PI / 2;
+    BEAM.ground.scale.set(size.z * 12, size.z * 12, 1); BEAM.ground.position.y = 0; BEAM.ground.visible = false; scene.add(BEAM.ground);
+    BEAM.fy = fy; BEAM.fz = fz; window.BEAM = BEAM; window.SIZE = size;
+  }
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
   const g2 = cv.getContext('2d'); const gr = g2.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
@@ -228,7 +260,7 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
     pivot.rotation.y = deg * Math.PI / 180;
     const d = L * 1.45, el = 16 * Math.PI / 180;
     cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * (CFG.lookY ?? 0.42), 0);
-    renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 || mode === 6 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 || mode === 6 || mode === 7 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     if (mode === 5 || mode === 6) {
       // Koła (5) / światła (6): głębia wszystkiego, potem kolor tylko felg / wybranych lamp.
       for (const p of PM) p.colorWrite = false; for (const mt of others) mt.colorWrite = false;
@@ -238,6 +270,25 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
       for (const o2 of lit) o2.visible = true;
       renderer.autoClear = false; renderer.clearColor(); renderer.render(scene, cam); renderer.autoClear = true;
       for (const p of PM) p.colorWrite = true;
+    } else if (mode === 7) {
+      const hi = opt.beam === 'high'; const Lc = Math.max(size.x, size.z);
+      key.intensity = rim.intensity = amb.intensity = 0; const envKeep = scene.environment; scene.environment = null;
+      for (const sp of BEAM.lights) {
+        sp.intensity = (hi ? 2.2 : 1.6) * (+(P.get('bk') || 1)); sp.angle = hi ? 0.42 : 0.62; sp.penumbra = hi ? 0.8 : 0.7;
+        sp.decay = 0; sp.target.position.set(sp.position.x * (hi ? 1.1 : 1.4), 0, BEAM.fz + Lc * (hi ? 2.6 : 0.9));
+        const cone = sp.userData.cone; const len = Lc * (hi ? 1.3 : 0.75);
+        const dir = new THREE.Vector3(0, hi ? -0.04 : -0.16, 1).normalize();
+        cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+        const r = len * Math.tan(hi ? 0.2 : 0.3); cone.scale.set(r, len, r);
+        cone.material.uniforms.k.value = (hi ? 0.24 : 0.14) * (+(P.get('ck') || 1)); cone.visible = true;
+      }
+      shadow.visible = false;
+      const all = [...PM, ...others]; for (const mt of all) mt.colorWrite = false;
+      for (const k of Object.keys(LS)) for (const o2 of LS[k]) o2.visible = false;
+      renderer.setClearColor(0x000000, 1); renderer.render(scene, cam);
+      BEAM.ground.visible = true; renderer.autoClear = false; renderer.clearColor(); renderer.render(scene, cam); renderer.autoClear = true;
+      BEAM.ground.visible = false; renderer.setClearColor(0x000000, 0); scene.environment = envKeep; for (const sp of BEAM.lights) sp.userData.cone.visible = false;
+      for (const mt of all) mt.colorWrite = true; for (const sp of BEAM.lights) sp.intensity = 0;
     } else if (mode === 1 || mode === 2 || mode === 4) {
       // Dwa przebiegi: najpierw sama głębia wszystkiego, potem lakier tylko tam, gdzie jest najbliżej — inaczej
       // lakier wnętrza (boczki drzwi) prześwituje przez szyby, bo kolejność rysowania jest dowolna.

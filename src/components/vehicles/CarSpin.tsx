@@ -35,52 +35,61 @@ const L_RIGHT = require('../../../assets/car/octavia-light-right.webp');
 // światła przód/tył/migacze. Wzór felgi (kołpak/alu) tylko w Klasyku — w bryłach felga jest z modelu.
 // Jednoślady (2026-12-13): felgi/światła tylko tam, gdzie model je ma (motocykl: wszystko, hulajnoga: felgi + przód/tył,
 // skuter: felgi wycięte strefą z tekstury, rower/motorower: sam lakier) — brak warstwy = brak opcji w edytorze (CarLookEditor, `bodyHas`).
-type BodySet = { rest: number; mask: number; shade: number; spec: number; wheel?: Record<string, number>; front?: number; rear?: number; left?: number; right?: number };
+type BodySet = { rest: number; mask: number; shade: number; spec: number; wheel?: Record<string, number>; front?: number; rear?: number; left?: number; right?: number; beamLow?: number; beamHigh?: number };
 const BODY: Record<Exclude<CarBody, 'octavia'>, BodySet> = {
   hatchback: {
     rest: require('../../../assets/car/hatchback-rest.webp'), mask: require('../../../assets/car/hatchback-mask.webp'), shade: require('../../../assets/car/hatchback-shade.webp'), spec: require('../../../assets/car/hatchback-spec.webp'),
     wheel: { silver: require('../../../assets/car/hatchback-wheel-silver.webp'), graphite: require('../../../assets/car/hatchback-wheel-graphite.webp'), black: require('../../../assets/car/hatchback-wheel-black.webp') },
-    front: require('../../../assets/car/hatchback-light-front.webp'), rear: require('../../../assets/car/hatchback-light-rear.webp'), left: require('../../../assets/car/hatchback-light-left.webp'), right: require('../../../assets/car/hatchback-light-right.webp'),
+    front: require('../../../assets/car/hatchback-light-front.webp'), rear: require('../../../assets/car/hatchback-light-rear.webp'),
+    beamLow: require('../../../assets/car/hatchback-beam-low.webp'), beamHigh: require('../../../assets/car/hatchback-beam-high.webp'), left: require('../../../assets/car/hatchback-light-left.webp'), right: require('../../../assets/car/hatchback-light-right.webp'),
   },
   sedan: {
     rest: require('../../../assets/car/sedan-rest.webp'), mask: require('../../../assets/car/sedan-mask.webp'), shade: require('../../../assets/car/sedan-shade.webp'), spec: require('../../../assets/car/sedan-spec.webp'),
     wheel: { silver: require('../../../assets/car/sedan-wheel-silver.webp'), graphite: require('../../../assets/car/sedan-wheel-graphite.webp'), black: require('../../../assets/car/sedan-wheel-black.webp') },
-    front: require('../../../assets/car/sedan-light-front.webp'), rear: require('../../../assets/car/sedan-light-rear.webp'), left: require('../../../assets/car/sedan-light-left.webp'), right: require('../../../assets/car/sedan-light-right.webp'),
+    front: require('../../../assets/car/sedan-light-front.webp'), rear: require('../../../assets/car/sedan-light-rear.webp'),
+    beamLow: require('../../../assets/car/sedan-beam-low.webp'), beamHigh: require('../../../assets/car/sedan-beam-high.webp'), left: require('../../../assets/car/sedan-light-left.webp'), right: require('../../../assets/car/sedan-light-right.webp'),
   },
   kombi: {
     rest: require('../../../assets/car/kombi-rest.webp'), mask: require('../../../assets/car/kombi-mask.webp'), shade: require('../../../assets/car/kombi-shade.webp'), spec: require('../../../assets/car/kombi-spec.webp'),
     wheel: { silver: require('../../../assets/car/kombi-wheel-silver.webp'), graphite: require('../../../assets/car/kombi-wheel-graphite.webp'), black: require('../../../assets/car/kombi-wheel-black.webp') },
-    front: require('../../../assets/car/kombi-light-front.webp'), rear: require('../../../assets/car/kombi-light-rear.webp'), left: require('../../../assets/car/kombi-light-left.webp'), right: require('../../../assets/car/kombi-light-right.webp'),
+    front: require('../../../assets/car/kombi-light-front.webp'), rear: require('../../../assets/car/kombi-light-rear.webp'),
+    beamLow: require('../../../assets/car/kombi-beam-low.webp'), beamHigh: require('../../../assets/car/kombi-beam-high.webp'), left: require('../../../assets/car/kombi-light-left.webp'), right: require('../../../assets/car/kombi-light-right.webp'),
   },
   liftback: {
     rest: require('../../../assets/car/liftback-rest.webp'), mask: require('../../../assets/car/liftback-mask.webp'), shade: require('../../../assets/car/liftback-shade.webp'), spec: require('../../../assets/car/liftback-spec.webp'),
     wheel: { silver: require('../../../assets/car/liftback-wheel-silver.webp'), graphite: require('../../../assets/car/liftback-wheel-graphite.webp'), black: require('../../../assets/car/liftback-wheel-black.webp') },
-    front: require('../../../assets/car/liftback-light-front.webp'), rear: require('../../../assets/car/liftback-light-rear.webp'), left: require('../../../assets/car/liftback-light-left.webp'), right: require('../../../assets/car/liftback-light-right.webp'),
+    front: require('../../../assets/car/liftback-light-front.webp'), rear: require('../../../assets/car/liftback-light-rear.webp'),
+    beamLow: require('../../../assets/car/liftback-beam-low.webp'), beamHigh: require('../../../assets/car/liftback-beam-high.webp'), left: require('../../../assets/car/liftback-light-left.webp'), right: require('../../../assets/car/liftback-light-right.webp'),
   },
   suv: {
     rest: require('../../../assets/car/suv-rest.webp'), mask: require('../../../assets/car/suv-mask.webp'), shade: require('../../../assets/car/suv-shade.webp'), spec: require('../../../assets/car/suv-spec.webp'),
     wheel: { silver: require('../../../assets/car/suv-wheel-silver.webp'), graphite: require('../../../assets/car/suv-wheel-graphite.webp'), black: require('../../../assets/car/suv-wheel-black.webp') },
-    front: require('../../../assets/car/suv-light-front.webp'), rear: require('../../../assets/car/suv-light-rear.webp'), left: require('../../../assets/car/suv-light-left.webp'), right: require('../../../assets/car/suv-light-right.webp'),
+    front: require('../../../assets/car/suv-light-front.webp'), rear: require('../../../assets/car/suv-light-rear.webp'),
+    beamLow: require('../../../assets/car/suv-beam-low.webp'), beamHigh: require('../../../assets/car/suv-beam-high.webp'), left: require('../../../assets/car/suv-light-left.webp'), right: require('../../../assets/car/suv-light-right.webp'),
   },
   pickup: {
     rest: require('../../../assets/car/pickup-rest.webp'), mask: require('../../../assets/car/pickup-mask.webp'), shade: require('../../../assets/car/pickup-shade.webp'), spec: require('../../../assets/car/pickup-spec.webp'),
     wheel: { silver: require('../../../assets/car/pickup-wheel-silver.webp'), graphite: require('../../../assets/car/pickup-wheel-graphite.webp'), black: require('../../../assets/car/pickup-wheel-black.webp') },
-    front: require('../../../assets/car/pickup-light-front.webp'), rear: require('../../../assets/car/pickup-light-rear.webp'), left: require('../../../assets/car/pickup-light-left.webp'), right: require('../../../assets/car/pickup-light-right.webp'),
+    front: require('../../../assets/car/pickup-light-front.webp'), rear: require('../../../assets/car/pickup-light-rear.webp'),
+    beamLow: require('../../../assets/car/pickup-beam-low.webp'), beamHigh: require('../../../assets/car/pickup-beam-high.webp'), left: require('../../../assets/car/pickup-light-left.webp'), right: require('../../../assets/car/pickup-light-right.webp'),
   },
   van: {
     rest: require('../../../assets/car/van-rest.webp'), mask: require('../../../assets/car/van-mask.webp'), shade: require('../../../assets/car/van-shade.webp'), spec: require('../../../assets/car/van-spec.webp'),
     wheel: { silver: require('../../../assets/car/van-wheel-silver.webp'), graphite: require('../../../assets/car/van-wheel-graphite.webp'), black: require('../../../assets/car/van-wheel-black.webp') },
-    front: require('../../../assets/car/van-light-front.webp'), rear: require('../../../assets/car/van-light-rear.webp'), left: require('../../../assets/car/van-light-left.webp'), right: require('../../../assets/car/van-light-right.webp'),
+    front: require('../../../assets/car/van-light-front.webp'), rear: require('../../../assets/car/van-light-rear.webp'),
+    beamLow: require('../../../assets/car/van-beam-low.webp'), beamHigh: require('../../../assets/car/van-beam-high.webp'), left: require('../../../assets/car/van-light-left.webp'), right: require('../../../assets/car/van-light-right.webp'),
   },
   motocykl: {
     rest: require('../../../assets/car/motocykl-rest.webp'), mask: require('../../../assets/car/motocykl-mask.webp'), shade: require('../../../assets/car/motocykl-shade.webp'), spec: require('../../../assets/car/motocykl-spec.webp'),
     wheel: { silver: require('../../../assets/car/motocykl-wheel-silver.webp'), graphite: require('../../../assets/car/motocykl-wheel-graphite.webp'), black: require('../../../assets/car/motocykl-wheel-black.webp') },
-    front: require('../../../assets/car/motocykl-light-front.webp'), rear: require('../../../assets/car/motocykl-light-rear.webp'), left: require('../../../assets/car/motocykl-light-left.webp'), right: require('../../../assets/car/motocykl-light-right.webp'),
+    front: require('../../../assets/car/motocykl-light-front.webp'), rear: require('../../../assets/car/motocykl-light-rear.webp'),
+    beamLow: require('../../../assets/car/motocykl-beam-low.webp'), beamHigh: require('../../../assets/car/motocykl-beam-high.webp'), left: require('../../../assets/car/motocykl-light-left.webp'), right: require('../../../assets/car/motocykl-light-right.webp'),
   },
   hulajnoga: {
     rest: require('../../../assets/car/hulajnoga-rest.webp'), mask: require('../../../assets/car/hulajnoga-mask.webp'), shade: require('../../../assets/car/hulajnoga-shade.webp'), spec: require('../../../assets/car/hulajnoga-spec.webp'),
     wheel: { silver: require('../../../assets/car/hulajnoga-wheel-silver.webp'), graphite: require('../../../assets/car/hulajnoga-wheel-graphite.webp'), black: require('../../../assets/car/hulajnoga-wheel-black.webp') },
     front: require('../../../assets/car/hulajnoga-light-front.webp'), rear: require('../../../assets/car/hulajnoga-light-rear.webp'),
+    beamLow: require('../../../assets/car/hulajnoga-beam-low.webp'), beamHigh: require('../../../assets/car/hulajnoga-beam-high.webp'),
   },
   skuter: {
     rest: require('../../../assets/car/skuter-rest.webp'), mask: require('../../../assets/car/skuter-mask.webp'), shade: require('../../../assets/car/skuter-shade.webp'), spec: require('../../../assets/car/skuter-spec.webp'),
@@ -188,13 +197,16 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
     : WHEELS[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? WHEELS['hub-silver'];
   const b = bodySet ?? { rest: REST, mask: MASK, shade: SHADE, spec: SPEC };
   const L = (src: number | undefined, o: number): [number, number][] => (src != null && o > 0 ? [[src, o]] : []);
-  const build = (b: { rest: number; mask: number; shade: number; spec: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined): [number, number][] => [
+  // Mijania / drogowe (2026-12-13, user: „fatalnie — jakby prawdziwe światła, smugi”): snop przed autem i smuga
+  // z obiektywu (warstwy beam-*, beams.py) zamiast dokładania jasności lampie; Klasyk bez snopa — stara podwójna lampa.
+  const beamOf = (src: { beamLow?: number; beamHigh?: number }) => (look?.lights === 'high' ? src.beamHigh : look?.lights === 'low' ? src.beamLow : undefined);
+  const build = (b: { rest: number; mask: number; shade: number; spec: number; beamLow?: number; beamHigh?: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined): [number, number][] => [
     [b.rest, 1], [b.mask, 1], [b.shade, 1],
     ...L(b.spec, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0),
     ...L(wheel, 1),
     ...L(lit.rear, pr),
     ...L(lit.front, pf),
-    ...L(lit.front, look?.lights === 'high' ? 0.35 : 0),
+    ...(b.beamLow != null ? L(beamOf(b), 1) : L(lit.front, look?.lights === 'high' ? 0.35 : 0)),
     ...L(lit.left, blinkL ? 1 : 0),
     ...L(lit.right, blinkR ? 1 : 0),
   ];
