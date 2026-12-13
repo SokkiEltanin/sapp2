@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, Search, Pin, Type, ListChecks, PenTool, FolderPlus, Folder, Pencil } from 'lucide-react-native';
+import { StickyNote, ChevronLeft, Search, Pin, Type, ListChecks, PenTool, FolderPlus, Folder, Pencil } from 'lucide-react-native';
+import EmptyState from '@/components/design/EmptyState';
 import FolderSheet, { type FolderSheetMode } from '@/components/notes/FolderSheet';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -92,7 +93,10 @@ export default function NotesScreen() {
         data={shown}
         keyExtractor={(n) => n.id}
         contentContainerStyle={s.list}
-        ListEmptyComponent={<Text style={s.empty}>{notes.length ? (q.trim() ? 'Nic nie znaleziono.' : 'Pusty katalog — nowa notatka trafi tutaj.') : 'Brak notatek — wybierz rodzaj wyżej. Pinezka w notatce przypina ją na Dashboard.'}</Text>}
+        ListEmptyComponent={notes.length
+          ? <Text style={s.empty}>{q.trim() ? `Nic nie pasuje do „${q.trim()}”.` : 'Pusty katalog — nowa notatka trafi tutaj.'}</Text>
+          : <EmptyState compact icon={StickyNote} title="Brak notatek" text="Tekst, lista do odhaczania albo rysunek. Pinezka w notatce przypina ją na Dashboard."
+              action={{ label: 'Nowa notatka', onPress: () => openNewNote('text', false, activeFolder?.id ?? null) }} />}
         renderItem={({ item: n }) => (
           <TouchableOpacity style={s.card} onPress={() => { haptic.tap(); openNote(n.id); }} activeOpacity={0.8}>
             <View style={s.cardHead}>

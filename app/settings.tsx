@@ -170,8 +170,10 @@ export default function SettingsScreen() {
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [hlTagsOpen, setHlTagsOpen] = useState(false);
   // Powiadomienie strażnika → /settings?health=1 = od razu Stan appki (2026-11-25).
-  const { health: healthParam } = useLocalSearchParams<{ health?: string }>();
+  // /settings?section=<id> (2026-12-13) = od razu dana sekcja — puste stany kierują np. do Połączeń.
+  const { health: healthParam, section: sectionParam } = useLocalSearchParams<{ health?: string; section?: string }>();
   useEffect(() => { if (healthParam === '1') { setHealthOpen(true); router.setParams({ health: undefined } as any); } }, [healthParam]);
+  useEffect(() => { if (sectionParam) { setOpenSectionId(sectionParam); router.setParams({ section: undefined } as any); } }, [sectionParam]);
   const [storage, setStorage] = useState<{ total: number; biggest: { key: string; size: number }[] } | undefined>(undefined);
   useEffect(() => { if (healthOpen) storageUsage().then(setStorage).catch(() => {}); }, [healthOpen]);
   const bankHistory = useBankQueue((st) => st.history);

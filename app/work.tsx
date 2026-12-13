@@ -1,10 +1,11 @@
 import { goBack } from '@/services/nav';
+import EmptyState from '@/components/design/EmptyState';
 import { employerShortName, nextEmployerName } from '@/utils/employerName';
 import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, Plus, CheckCircle2, EyeOff, Eye, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
+import { Briefcase, ChevronLeft, Plus, CheckCircle2, EyeOff, Eye, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import NumberInput from '@/components/design/NumberInput';
@@ -198,13 +199,8 @@ export default function WorkScreen() {
       )}
 
       {!viewing ? (
-        <View style={s.empty}>
-          <Text style={s.emptyText}>Brak pracodawców. Dodaj pierwszego, żeby appka liczyła godziny, stawkę i wypłaty.</Text>
-          <TouchableOpacity style={s.addBtn} onPress={handleAddEmployer} activeOpacity={0.8}>
-            <Plus size={16} color={colors.bg.primary} />
-            <Text style={s.addBtnLabel}>Dodaj pracodawcę</Text>
-          </TouchableOpacity>
-        </View>
+        <EmptyState icon={Briefcase} title="Brak pracy" text="Dodaj pracodawcę — appka policzy godziny, stawkę i wypłaty, a wypłatę z banku rozpozna po nadawcy."
+          action={{ label: 'Dodaj pracodawcę', onPress: handleAddEmployer }} />
       ) : (
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
           {etat && em ? (
@@ -531,10 +527,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   deleteTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.accent.red },
   empChipLabelOn: { color: c.bg.primary },
 
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[4], paddingHorizontal: spacing[6] },
-  emptyText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', lineHeight: 19 },
-  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
-  addBtnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },

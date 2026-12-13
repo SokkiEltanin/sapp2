@@ -5,6 +5,7 @@ import { filterBankHistory, BANK_HIST_STATUSES, type BankHistStatus } from '@/ut
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ChevronLeft, Undo2, BookmarkPlus, Trash2, Landmark, AlertTriangle, Zap, ChevronRight, Search } from 'lucide-react-native';
+import EmptyState from '@/components/design/EmptyState';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useBankQueue, type BankIngestHistoryEntry } from '@/store/bankQueueStore';
@@ -129,10 +130,8 @@ export default function BankHistory() {
         {history.length > 0 && rows.length === 0 && <Text style={s.fCount}>Nic nie pasuje.</Text>}
 
         {history.length === 0 && (
-          <View style={s.empty}>
-            <Landmark size={30} color={colors.text.muted} />
-            <Text style={s.emptyText}>Pusto — jak coś złapiemy z banku, log pojawi się tu.</Text>
-          </View>
+          <EmptyState compact icon={Landmark} title="Nic jeszcze nie złapano" text="Appka czyta powiadomienia z aplikacji banku. Włącz „Powiadomienia z banku” w Ustawieniach → Finanse, a każda płatność kartą i przelew trafią tutaj."
+            secondary={{ label: 'Otwórz ustawienia banku ›', onPress: () => router.push({ pathname: '/settings', params: { section: 'finanse' } } as any) }} />
         )}
 
         {rows.map((h) => {
@@ -201,8 +200,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
-  empty: { alignItems: 'center', gap: spacing[3], paddingVertical: spacing[8] },
-  emptyText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', maxWidth: 280, lineHeight: 19 },
 
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
   cardUndone: { opacity: 0.55 },

@@ -175,13 +175,15 @@ export function Cap({ l, r, onR }: { l: string; r?: string | number; onR?: () =>
  * równo. Puste sloty = "ghost" wiersze, więc kafelek z 1 transakcją
  * nie wygląda jak dziura.
  * ------------------------------------------------------------------ */
-export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, renderItem, emptyText, scroll = false }: {
+export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, renderItem, emptyText, onEmptyPress, scroll = false }: {
   data: I[];
   minRowH?: number;
   maxRowH?: number;
   gap?: number;
   renderItem: (item: I, index: number) => React.ReactNode;
   emptyText?: string;
+  /** Pusty stan z akcją (2026-12-13): pierwszy pusty wiersz = przycisk „+ emptyText”. */
+  onEmptyPress?: () => void;
   // Przewijanie w kaflu (2026-11-23, user: "jak jest więcej zadań, daj strzałki / zmianę strony
   // albo scroll kafelka"): gdy elementów jest więcej niż się mieści, lista przewija się palcem
   // (te same wysokości wierszy), a pod nią linijka "przewiń · jeszcze N".
@@ -216,9 +218,16 @@ export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, r
         <View key={i} style={{ height: rowH }}>{renderItem(it, i)}</View>
       ))}
       {Array.from({ length: ghosts }).map((_, i) => (
-        <View key={'g' + i} style={[st.ghost, { height: rowH, opacity: 1 - (i / Math.max(ghosts, 1)) * 0.7 }]}>
-          {i === 0 && data.length === 0 && emptyText ? <Text style={T.small}>{emptyText}</Text> : null}
-        </View>
+        i === 0 && data.length === 0 && emptyText && onEmptyPress ? (
+          <Pressable key="g0" onPress={() => { haptic.tap(); onEmptyPress(); }} accessibilityRole="button" accessibilityLabel={emptyText}
+            style={({ pressed }) => [st.ghost, st.ghostAct, { height: rowH }, pressed && { opacity: 0.6 }]}>
+            <Text style={[T.small, st.ghostActTxt]} numberOfLines={1}>+  {emptyText}</Text>
+          </Pressable>
+        ) : (
+          <View key={'g' + i} style={[st.ghost, { height: rowH, opacity: 1 - (i / Math.max(ghosts, 1)) * 0.7 }]}>
+            {i === 0 && data.length === 0 && emptyText ? <Text style={T.small}>{emptyText}</Text> : null}
+          </View>
+        )
       ))}
     </View>
   );
@@ -400,6 +409,8 @@ const st = StyleSheet.create({
   pulseRing: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: '#000' },
   cap: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 },
   ghost: { backgroundColor: C.ghost, borderRadius: R.inner, justifyContent: 'center', paddingHorizontal: 10 },
+  ghostAct: { borderWidth: 1, borderStyle: 'dashed', borderColor: C.dim },
+  ghostActTxt: { color: C.txt },
   fitHint: { height: 16, lineHeight: 16, textAlign: 'center', color: C.mut, fontSize: 10 },
   item: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.in, borderRadius: R.inner, paddingHorizontal: 10 },
   itemOuter: { flex: 1, borderRadius: R.inner, overflow: 'hidden' },

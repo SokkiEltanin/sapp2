@@ -3,7 +3,8 @@ import { transactionsCsv, csvFileName } from '@/utils/csvExport';
 import { logError } from '@/services/errorLog';
 import { useMemo, useState, useRef, useCallback, memo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList, ScrollView, type ViewToken } from 'react-native';
-import { X, Search, SlidersHorizontal, FileDown } from 'lucide-react-native';
+import { X, Search, Receipt, SearchX, SlidersHorizontal, FileDown } from 'lucide-react-native';
+import EmptyState from '@/components/design/EmptyState';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import type { Expense } from '@/types/finances';
@@ -42,12 +43,14 @@ const BUCKETS: { b: TxBucket; label: string }[] = [
 ];
 
 export default function TransactionsModal({
-  visible, onClose, expenses, onSelect,
+  visible, onClose, expenses, onSelect, onAdd,
 }: {
   visible: boolean;
   onClose: () => void;
   expenses: Expense[];
   onSelect: (e: Expense) => void;
+  /** pusty stan „Dodaj transakcję” (2026-12-13) — ekran zamyka modal i otwiera dodawanie */
+  onAdd?: () => void;
 }) {
   const s = makeS();
   const [f, setF] = useState<TxFilter>(EMPTY_FILTER);
@@ -243,7 +246,11 @@ export default function TransactionsModal({
         onViewableItemsChanged={onViewable}
         viewabilityConfig={viewCfg}
         ListEmptyComponent={
-          <Text style={s.empty}>{expenses.length === 0 ? 'Brak transakcji — dodaj pierwszą przyciskiem +.' : 'Brak wyników.'}</Text>
+          expenses.length === 0
+            ? <EmptyState compact icon={Receipt} title="Brak transakcji" text="Dodaj wydatek ręcznie, zeskanuj paragon albo włącz powiadomienia z banku — wszystko trafi tutaj."
+                action={onAdd ? { label: 'Dodaj transakcję', onPress: onAdd } : undefined} />
+            : <EmptyState compact icon={SearchX} title="Nic nie pasuje" text="Żadna transakcja nie spełnia filtrów."
+                secondary={{ label: 'Wyczyść filtry', onPress: () => setF(EMPTY_FILTER) }} />
         }
         renderItem={({ item }) => (item.t === 'h' ? <GroupHead item={item} /> : <TxRow hit={item.hit} mode={mode} onSelect={select} />)}
       />
@@ -378,7 +385,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   listWrap: { flexShrink: 1, minHeight: 0 },
   list: { flexShrink: 1 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0 },
-  empty: { fontSize: 12.5, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[6] },
 
   rowOuter: { borderRadius: radius.md, overflow: 'hidden', marginVertical: 3 },
   rowEdge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 30 },

@@ -1,11 +1,12 @@
 import FitText from '@/ui/FitText';
+import EmptyState from '@/components/design/EmptyState';
 import { goBack } from '@/services/nav';
 import { removeWithUndo } from '@/services/undo';
 import { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, Plus, Fuel, Gauge, Wrench, Trash2, Star, Pencil, AlertCircle, Link2, X, ShieldCheck, ClipboardCheck, Droplet } from 'lucide-react-native';
+import { Car as CarIcon, ChevronLeft, Plus, Fuel, Gauge, Wrench, Trash2, Star, Pencil, AlertCircle, Link2, X, ShieldCheck, ClipboardCheck, Droplet } from 'lucide-react-native';
 import AttachExpenseSheet from '@/components/vehicles/AttachExpenseSheet';
 import VehicleExpenseSheet from '@/components/vehicles/VehicleExpenseSheet';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
@@ -225,13 +226,8 @@ export default function VehiclesScreen() {
       )}
 
       {!viewing ? (
-        <View style={s.empty}>
-          <Text style={s.emptyText}>Brak pojazdów. Dodaj pierwszy, żeby śledzić przebieg, spalanie i koszty.</Text>
-          <TouchableOpacity style={s.addBtn} onPress={handleAddVehicle} activeOpacity={0.8}>
-            <Plus size={16} color={colors.bg.primary} />
-            <Text style={s.addBtnLabel}>Dodaj pojazd</Text>
-          </TouchableOpacity>
-        </View>
+        <EmptyState icon={CarIcon} title="Brak pojazdów" text="Dodaj auto albo motocykl — appka policzy spalanie, koszty i przypomni o OC, przeglądzie i oleju."
+          action={{ label: 'Dodaj pojazd', onPress: handleAddVehicle }} />
       ) : (
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* 1. Karta główna */}
@@ -801,8 +797,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   vehChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   vehChipLabelOn: { color: c.bg.primary },
 
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[4], paddingHorizontal: spacing[6] },
-  emptyText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', lineHeight: 19 },
   addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
   addBtnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 

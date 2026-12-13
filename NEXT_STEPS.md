@@ -18,7 +18,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 - [x] 5. Ukryte za trybem deweloperskim (7× „Wersja” w Ustawieniach → Aplikacja; także test banku): import ze starej sapp, testy powiadomień, test zegarka, testy w Diagnostyce.
 - [x] Zegarek bez sztywnego „Galaxy Watch” (2026-12-12): wybór marki w Połączeniach (`utils/watchBrands.ts`) z instrukcją, którą appkę połączyć z Health Connect. Bateria/kafelki zegarka tylko Wear OS.
 - [x] Ustawienia uporządkowane (Ekrany i moduły, Wibracje i bateria, rysik tylko po wykryciu, log tylko w swojej sekcji / pełny w trybie dev).
-- [ ] 6. Puste stany: każdy ekran/kafel bez danych ma sensowny tekst i przycisk „dodaj”.
+- [x] 6. Puste stany (2026-12-13): wspólny EmptyState na ekranach (Pojazdy, Praca, Stałe opłaty, Notatki, Historia banku, Transakcje, Sen) + przycisk w pustym wierszu kafli Zadania/Finanse. Wzorzec w ARCHITECTURE „PUSTE STANY”.
 
 **B. Sklep i prawo**
 - [ ] 7. Aktualizacje przez Google Play — ODŁOŻONE (2026-12-12): na razie appka dla znajomych, zostaje GitHub (`appUpdate.ts`). Wrócić przy wejściu do sklepu (razem z 8–9).

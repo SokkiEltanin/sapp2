@@ -478,7 +478,8 @@ export default function FinancesScreen() {
             minRowH={50}
             maxRowH={56}
             gap={6}
-            emptyText="Brak transakcji — dodaj pierwszą przyciskiem +"
+            emptyText="Dodaj pierwszą transakcję"
+            onEmptyPress={() => { setEditingExpense(null); setAddOpen(true); }}
             renderItem={(e) => (
               // Wiersz jak w liście Transakcji (2026-11-17, user: "coś mi nie gra z Finansami"):
               // bez białej pigułki i surowej daty ISO — pasek kubła, nazwa, co w środku, kwota.
@@ -531,6 +532,7 @@ export default function FinancesScreen() {
           onClose={() => setTransactionsOpen(false)}
           expenses={expenses}
           onSelect={(e) => setEditingExpense(e)}
+          onAdd={() => { setTransactionsOpen(false); setEditingExpense(null); setAddOpen(true); }}
         />
       </LazyMount>
       <LazyMount visible={wydatkiOpen}>

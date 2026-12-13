@@ -2989,3 +2989,12 @@ w telefonie). Zadanie: tytuł, „kroki x/y · termin” + ▾, cienki pasek pos
   „Odświeżanie w tle” (stuknięcie zmienia, widać ostatni przebieg).
 - notifee DELIVERED dla `mood-rem-*` w tle → `dropMoodReminderIfLogged`: przenieś kolejkę z zegarka, jeśli humor
   z dziś jest — schowaj powiadomienie i przeplanuj. Tak samo `task-nudge-*` → `dropTaskNudgeIfDone` (zadanie odhaczone).
+
+## PUSTE STANY (2026-12-13)
+- `components/design/EmptyState.tsx`: ikona w kółku + tytuł + jedno zdanie + główny przycisk (`action`) i/lub link
+  (`secondary`); `compact` w listach/arkuszach. Używane: Pojazdy, Praca, Stałe opłaty, Notatki, Historia banku,
+  Transakcje (brak / nic nie pasuje → „Wyczyść filtry”), arkusz Snu (niepołączony zegarek → Połączenia).
+- Kafle z `FitList`: `onEmptyPress` zamienia pierwszy pusty wiersz w przycisk „+ tekst” (Zadania → kompozytor,
+  Finanse → dodaj transakcję).
+- `/settings?section=<id>` otwiera od razu daną sekcję Ustawień (np. `finanse`, `polaczenia`) — do linków z pustych stanów.
+- Nowy ekran/lista: pusty stan = EmptyState (co to daje + jak zacząć), nie samo „Brak”.

@@ -223,7 +223,8 @@ export default function TasksScreen() {
                 tagColors={tagColors}
               />
             )}
-            emptyText="Pusto"
+            emptyText={nFilters > 0 ? 'Nic w tym filtrze' : 'Dodaj zadanie'}
+            onEmptyPress={nFilters > 0 ? undefined : () => setComposerOpen(true)}
           />
           {justDone && (
             <View style={s.undoBar}>

@@ -1,4 +1,5 @@
 import { goBack } from '@/services/nav';
+import EmptyState from '@/components/design/EmptyState';
 import { sortSubscriptions, monthlyCost, SUB_SORTS, type SubSort } from '@/utils/subscriptionSort';
 import { removeWithUndo } from '@/services/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -6,7 +7,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { openPicker } from '@/services/picker';
-import { ChevronLeft, Plus, Trash2, Bell, BellOff, Check, Edit2, CalendarDays, X } from 'lucide-react-native';
+import { Repeat, ChevronLeft, Plus, Trash2, Bell, BellOff, Check, Edit2, CalendarDays, X } from 'lucide-react-native';
 import * as LucideIcons from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -283,15 +284,8 @@ export default function SubscriptionsScreen() {
         )}
 
         {subscriptions.length === 0 && detected.length === 0 && (
-          <View style={s.empty}>
-            <Text style={s.emptyText}>
-              Brak stałych opłat. Dodaj pierwszą, np. czynsz, Netflix, siłownię.
-            </Text>
-            <TouchableOpacity style={s.addBtn} onPress={openAdd} activeOpacity={0.8}>
-              <Plus size={16} color={colors.bg.primary} />
-              <Text style={s.addBtnLabel}>Dodaj opłatę</Text>
-            </TouchableOpacity>
-          </View>
+          <EmptyState compact icon={Repeat} title="Brak stałych opłat" text="Czynsz, abonament, siłownia — dodaj je raz, a appka przypomni przed terminem i pokaże, ile zostało do zapłaty w tym miesiącu."
+            action={{ label: 'Dodaj opłatę', onPress: openAdd }} />
         )}
 
         {active.length > 0 && (
@@ -579,8 +573,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
   addBtnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
-  empty: { alignItems: 'center', paddingTop: spacing[8], gap: spacing[4], paddingHorizontal: spacing[6] },
-  emptyText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', lineHeight: 19 },
 
   section: { gap: spacing[2], marginTop: spacing[1] },
   sheetTitle: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[2] },

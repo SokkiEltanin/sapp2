@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Moon } from 'lucide-react-native';
+import { router } from 'expo-router';
+import EmptyState from '@/components/design/EmptyState';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -79,7 +81,10 @@ export default function SleepSheet({ visible, onClose }: { visible: boolean; onC
     return (
       <AppBottomSheet visible={visible} onClose={onClose}>
         <View style={s.head}><Moon size={15} color={colors.text.secondary} /><Text style={s.title}>Sen</Text></View>
-        <Text style={s.empty}>{connected ? 'Brak danych o śnie — zegarek jeszcze nie zsynchronizował.' : 'Połącz zegarek w Ustawieniach → Połączenia, żeby widzieć sen.'}</Text>
+        {connected
+          ? <EmptyState compact icon={Moon} title="Brak danych o śnie" text="Zegarek jeszcze nie zsynchronizował nocy — otwórz jego aplikację, a sen pojawi się tu po chwili." />
+          : <EmptyState compact icon={Moon} title="Zegarek niepołączony" text="Połącz zegarek przez Health Connect — zobaczysz fazy snu, średnie i rytm zasypiania."
+              action={{ label: 'Połącz zegarek', onPress: () => { onClose(); router.push({ pathname: '/settings', params: { section: 'polaczenia' } } as any); } }} />}
       </AppBottomSheet>
     );
   }
@@ -219,7 +224,6 @@ export default function SleepSheet({ visible, onClose }: { visible: boolean; onC
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
-  empty: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[3], lineHeight: 19 },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[3] },
   dayLbl: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   big: { fontSize: 40, lineHeight: 46, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1.2, fontVariant: ['tabular-nums'] },
