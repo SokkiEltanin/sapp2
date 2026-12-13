@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { GoogleAuthProvider, browserPopupRedirectResolver, signInWithCredential, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from '@/firebase';
 
 // Ten sam client ID co test Diagnostyki w app/settings.tsx — jedna stała, żeby obie
@@ -23,11 +24,8 @@ export async function signInWithGoogle() {
     return cred.user;
   }
   const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
-  GoogleSignin.configure({
-    webClientId: GOOGLE_WEB_CLIENT_ID,
-    offlineAccess: true,
-    scopes: ['https://www.googleapis.com/auth/calendar.events'],
-  });
+  // Samo logowanie zawsze bez kalendarza (też dla kogoś, kto miał go połączonego na innym koncie w tym telefonie).
+  GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, offlineAccess: true });
   await GoogleSignin.hasPlayServices();
   const result = await GoogleSignin.signIn();
   const idToken = result.data?.idToken;
@@ -45,4 +43,56 @@ export async function signOutGoogle() {
     // Expo Go / moduł niedostępny — Firebase i tak wyloguje, to drugorzędne.
   }
   await firebaseSignOut(auth);
+}
+
+// ── Kalendarz Google osobno od logowania (2026-12-13) ──────────────────────────────────────────────────────
+// Logowanie prosi tylko o imię i e-mail (zakresy niewrażliwe) — wtedy opublikowana appka loguje każdego bez
+// weryfikacji Google i bez ekranu „niezweryfikowana aplikacja”. Dostęp do kalendarza (zakres wrażliwy) to
+// osobny krok: onboarding → „Kalendarz Google”, pasek na ekranie Zadań, Ustawienia → Połączenia.
+// Zgoda zapamiętana w `gcal-connected`; stare konta (zalogowane jeszcze z kalendarzem) = mają token → połączone.
+export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+const CONNECTED_KEY = 'gcal-connected';
+const LEGACY_TOKEN_KEY = 'gcal_access_token';
+
+export async function calendarConnected(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  const v = await AsyncStorage.getItem(CONNECTED_KEY);
+  if (v != null) return v === '1';
+  const legacy = (await AsyncStorage.getItem(LEGACY_TOKEN_KEY)) != null;
+  if (legacy) await AsyncStorage.setItem(CONNECTED_KEY, '1');
+  return legacy;
+}
+
+/** Konfiguracja natywnego Google Sign-In — z kalendarzem tylko, gdy user go połączył (token ma wtedy ten zakres). */
+export async function configureGoogle(): Promise<void> {
+  const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
+  const cal = await calendarConnected();
+  GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, offlineAccess: true, ...(cal ? { scopes: [CALENDAR_SCOPE] } : {}) });
+}
+
+/** Prośba o dostęp do Kalendarza Google (ekran zgody Google). true = połączone. */
+export async function connectGoogleCalendar(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
+  GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, offlineAccess: true });
+  if (!GoogleSignin.getCurrentUser()) await GoogleSignin.signInSilently().catch(() => null);
+  let res: any = null;
+  if (GoogleSignin.getCurrentUser()) res = await GoogleSignin.addScopes({ scopes: [CALENDAR_SCOPE] });
+  else {
+    GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, offlineAccess: true, scopes: [CALENDAR_SCOPE] });
+    res = await GoogleSignin.signIn();
+  }
+  const user = res?.data ?? res?.user ?? (res && 'scopes' in res ? res : null);
+  const scopes: string[] = user?.scopes ?? GoogleSignin.getCurrentUser()?.scopes ?? [];
+  const ok = scopes.includes(CALENDAR_SCOPE);
+  if (ok) {
+    await AsyncStorage.setItem(CONNECTED_KEY, '1');
+    await AsyncStorage.removeItem(LEGACY_TOKEN_KEY); // nowy token (z kalendarzem) pobierze się sam
+  }
+  return ok;
+}
+
+export async function disconnectGoogleCalendar(): Promise<void> {
+  await AsyncStorage.multiRemove([LEGACY_TOKEN_KEY]);
+  await AsyncStorage.setItem(CONNECTED_KEY, '0');
 }

@@ -51,6 +51,7 @@ import type { Expense } from '@/types/finances';
 import { haptic } from '@/utils/haptics';
 import EventDetailSheet from '@/components/calendar/EventDetailSheet';
 import { Tag, splitTag } from '@/ui/layout';
+import { useCalendarNeedsLink, linkGoogleCalendar } from '@/hooks/useCalendarLink';
 
 // Faza 3.11 (2026-11-02, user: "zrób tę apkę w pełni funkcjonalną") — Woda/
 // Słodycze/Trening dostały realny store (`habitsStore.ts`/`utils/habitStreak.ts`/
@@ -159,6 +160,7 @@ export default function Dashboard() {
   // wyróżnione tagi: jednorazowe przeniesienie UR/PUR dla istniejącej instalacji (store/tagPrefsStore.ts)
   useEffect(() => { if (!useTagPrefsStore.getState().seeded) seedHighlightTags(allKnownTags(calendarTasks, allEvents)); }, [calendarTasks, allEvents]);
 
+  const calNeedsLink = useCalendarNeedsLink();
   const upcomingEvent = useMemo(() => {
     const list = allEvents
       .map((e) => {
@@ -370,6 +372,7 @@ export default function Dashboard() {
   }, [screenDays, screenAccess, screenT, appIcons, appCats, now]);
 
   const data: DashData = {
+    calLink: calNeedsLink,
     next: upcomingEvent ? { title: upcomingEvent.e.title, start: upcomingEvent.start, end: upcomingEvent.end } : null,
     batteries: { ...batteries, lowPct: watchLow },
     weather,
@@ -404,6 +407,7 @@ export default function Dashboard() {
       else if (what === 'car') router.push('/vehicles' as any);
       else if (what === 'fuel') { const v = useVehiclesStore.getState().vehicles.find((x) => x.id === car?.id); if (v) setFuelVehicle(v); }
       else if (what === 'countdown') { if (selectedCountdownEvent) setDetailId(selectedCountdownEvent.id); else setCountdownPickerOpen(true); }
+      else if (what === 'calLink') linkGoogleCalendar();
       else if (what === 'next') { if (upcomingEvent) setDetailId(upcomingEvent.e.id); else router.push('/tasks'); }
       else if (what === 'replacements') router.push('/replacements' as any);
       else if (what === 'bill') router.push('/subscriptions');

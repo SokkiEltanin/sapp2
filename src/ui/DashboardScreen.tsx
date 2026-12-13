@@ -28,6 +28,8 @@ import { haptic } from '@/utils/haptics';
  */
 export type DashData = {
   next?: { title: string; start: Date; end?: Date } | null;
+  /** Kalendarz Google niepołączony (telefon) — pusty kafel zaprasza do połączenia, stuknięcie = onOpen('calLink'). */
+  calLink?: boolean;
   // Baterie (2026-11-16, user: "paski naładowania urządzeń zamiast kafelka Ciekawostek").
   batteries: {
     phone: { level: number; charging: boolean } | null;
@@ -158,7 +160,7 @@ export function DashboardScreen(d: DashData) {
                 </>
               )}
             </Tile>
-            <Tile span={2} hot={!!d.next && !during} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen('next')}>
+            <Tile span={2} hot={!!d.next && !during} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen(!d.next && d.calLink ? 'calLink' : 'next')}>
               {d.next ? (
                 <>
                   {during && <ProgressBorder progress={nextProgress} />}
@@ -188,8 +190,8 @@ export function DashboardScreen(d: DashData) {
                 </>
               ) : (
                 <>
-                  <Text style={[T.unit, { color: C.dim }]}>brak</Text>
-                  <Text style={T.lab} numberOfLines={1}>Kalendarz</Text>
+                  <Text style={[T.unit, { color: C.dim }]}>{d.calLink ? 'stuknij, by połączyć' : 'brak'}</Text>
+                  <Text style={T.lab} numberOfLines={1}>{d.calLink ? 'Kalendarz Google' : 'Kalendarz'}</Text>
                 </>
               )}
             </Tile>

@@ -28,6 +28,7 @@ import ErrorLogSheet from '@/components/settings/ErrorLogSheet';
 import { useAppUpdateStore, checkForAppUpdate, applyOtaUpdate, runningUpdateLabel } from '@/services/appUpdate';
 import { THEME_PREF, writeThemePref, type ThemePref } from '@/theme/mode';
 import { REPORT_OFF_KEY, setErrorReports } from '@/services/errorReports';
+import { useCalendarLink, refreshCalendarLink, linkGoogleCalendar, unlinkGoogleCalendar } from '@/hooks/useCalendarLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -241,6 +242,8 @@ export default function SettingsScreen() {
   const devTaps = useRef({ n: 0, at: 0 });
   const [reportsOn, setReportsOn] = useState(true);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const calLinked = useCalendarLink((st) => st.connected);
+  useEffect(() => { refreshCalendarLink(); }, []);
   useEffect(() => { AsyncStorage.getItem(REPORT_OFF_KEY).then((v) => setReportsOn(v !== '1')).catch(() => {}); }, []);
   const sections = useMemo(
     () => buildSections(
@@ -268,8 +271,9 @@ export default function SettingsScreen() {
       mods,
       devMode,
       reportsOn,
+      calLinked,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -566,6 +570,11 @@ export default function SettingsScreen() {
     'dev-mode': () => useModulesStore.getState().setDev(false),
     'account-logout': leave(handleLogout),
     'account-delete': () => setDeleteOpen(true),
+    'gcal-link': async () => {
+      if (calLinked) { await unlinkGoogleCalendar(); append('Kalendarz Google odłączony — wydarzenia z Google znikną przy następnym odświeżeniu.'); return; }
+      append('Łączę z Kalendarzem Google…');
+      append((await linkGoogleCalendar()) ? 'Połączono — wydarzenia pobierają się.' : 'Nie połączono (brak zgody albo przerwane).');
+    },
     'health-connect': connectHealthConnect,
     google: testGoogleSignIn,
     firestore: testFirestore,

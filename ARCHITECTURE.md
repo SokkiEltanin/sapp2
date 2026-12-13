@@ -500,6 +500,14 @@ KAŻDEGO POPUPU, i teraz Health Connect) nadal NIE był możliwy do
 zweryfikowania w tym środowisku — PRIORYTET na następny test na telefonie,
 lista w NEXT_STEPS.md "Faza 3.12".
 
+## LOGOWANIE GOOGLE A KALENDARZ (2026-12-13)
+- `signInWithGoogle` (services/googleAuth.ts) — bez zakresów wrażliwych (opublikowana appka bez weryfikacji Google).
+- Kalendarz: `connectGoogleCalendar` (`addScopes` calendar.events, fallback `signIn` z zakresem) → `gcal-connected`='1'.
+  `calendarConnected()` (stary token `gcal_access_token` = połączony), `configureGoogle()` dodaje zakres tylko połączonym;
+  `googleCalendarService.refreshToken` bez połączenia zwraca null (sync = no-op).
+- UI/stan: `hooks/useCalendarLink.ts` (`linkGoogleCalendar`, `unlinkGoogleCalendar`, `useCalendarNeedsLink`) —
+  onboarding (krok uprawnień), Dashboard (`calLink` → `onOpen('calLink')`), Ustawienia → Połączenia (`gcal-link`).
+
 ## UPRAWNIENIA ANDROID (2026-12-13)
 `app.json android.permissions` (zastępuje domyślne Expo) + `blockedPermissions` + pluginy. Każde ma uzasadnienie:
 - `INTERNET` — chmura, pogoda, aktualizacje. `VIBRATE` — haptyka. `WAKE_LOCK` — zadania w tle / powiadomienia.

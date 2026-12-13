@@ -131,6 +131,7 @@ export function buildSections(
   mods: Record<ModuleKey, boolean>,
   dev: boolean,
   reports: boolean,
+  calLinked: boolean | null,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   return [
@@ -176,6 +177,10 @@ export function buildSections(
     id: 'polaczenia', title: 'Połączenia', icon: Watch, group: 'main',
     summary: health.connected ? `${watchBrand(health.brand)?.label ?? 'zegarek'} połączony` : 'zegarek niepołączony',
     items: [
+      // Kalendarz Google (2026-12-13) — osobna zgoda od logowania (hooks/useCalendarLink.ts). Web: przychodzi z telefonu.
+      ...(Platform.OS !== 'web' ? [{ kind: 'action' as const, key: 'gcal-link', label: 'Kalendarz Google',
+        description: calLinked ? 'połączony — stuknij, by odłączyć' : 'niepołączony — stuknij, by połączyć (wydarzenia w appce i w kalendarzu)',
+        icon: CalendarDays }] : []),
       ...(on('watch') ? [
       // Marka zegarka (2026-12-12): od niej zależy, którą appkę połączyć z Health Connect (utils/watchBrands.ts).
       {

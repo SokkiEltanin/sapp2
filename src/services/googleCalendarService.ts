@@ -46,6 +46,10 @@ export const googleCalendarService = {
     // Komputer: brak logowania Google z Androida — kalendarz przychodzi z telefonu.
     if (Platform.OS === 'web') return null;
     try {
+      // Bez połączonego kalendarza (osobna zgoda, services/googleAuth.ts) nie ma po co pytać — API dałoby 403.
+      const { calendarConnected, configureGoogle } = await import('./googleAuth');
+      if (!(await calendarConnected())) return null;
+      await configureGoogle();
       const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
       const tokens = await GoogleSignin.getTokens();
       await AsyncStorage.setItem(TOKEN_KEY, tokens.accessToken);

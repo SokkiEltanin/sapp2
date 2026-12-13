@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Bell, Landmark, Watch, Smartphone, Check } from 'lucide-react-native';
+import { Bell, Landmark, Watch, Smartphone, Check, CalendarDays } from 'lucide-react-native';
+import { linkGoogleCalendar } from '@/hooks/useCalendarLink';
 import Logo from '@/ui/Logo';
 import Toggle from '@/components/design/Toggle';
 import { colors } from '@/theme/colors';
@@ -20,8 +21,10 @@ import { haptic } from '@/utils/haptics';
 // Pierwsze uruchomienie (2026-12-12, pod sprzedaż): imię → moduły → uprawnienia (każde z "po co" i bez
 // przymusu) → gotowe. Bramka w app/_layout.tsx kieruje tu nowego usera po zalogowaniu; istniejących pomija.
 // Wszystko da się potem zmienić w Ustawieniach (Profil, Moduły, Finanse → bank, Zegarek, Czas z telefonem).
-type PermKey = 'notif' | 'bank' | 'health' | 'screen';
+type PermKey = 'calendar' | 'notif' | 'bank' | 'health' | 'screen';
 const PERMS: { key: PermKey; icon: typeof Bell; title: string; why: string; module?: ModuleKey }[] = [
+  // Osobno od logowania (2026-12-13): logowanie prosi tylko o imię i e-mail — patrz services/googleAuth.ts.
+  { key: 'calendar', icon: CalendarDays, title: 'Kalendarz Google', why: 'Twoje wydarzenia w appce (Dashboard, Zadania), a nowe wydarzenia z appki trafiają do kalendarza.' },
   { key: 'notif', icon: Bell, title: 'Powiadomienia', why: 'Przypomnienia o zadaniach, rachunkach i terminach.' },
   { key: 'bank', icon: Landmark, title: 'Płatności z banku', why: 'Appka czyta powiadomienia z aplikacji banku i sama dopisuje wydatki. Nic nie wysyła dalej.' },
   { key: 'health', icon: Watch, title: 'Zegarek i zdrowie', why: 'Kroki i sen z zegarka lub opaski (przez Health Connect). Markę wybierzesz w Ustawieniach → Połączenia.', module: 'watch' },
@@ -53,7 +56,8 @@ export default function OnboardingScreen() {
   const ask = async (k: PermKey) => {
     haptic.tap();
     try {
-      if (k === 'notif') await fixStatus('permission');
+      if (k === 'calendar') { if (!(await linkGoogleCalendar())) return; }
+      else if (k === 'notif') await fixStatus('permission');
       else if (k === 'bank') {
         useBankQueue.getState().setEnabled(true);
         await Linking.sendIntent('android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS');
