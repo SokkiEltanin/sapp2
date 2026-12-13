@@ -168,7 +168,17 @@ new GLTFLoader().load('/model.glb', (g) => {
     cam.position.set(0, size.y * 0.45 + Math.sin(el) * d, Math.cos(el) * d); cam.lookAt(0, size.y * 0.42, 0);
     // MASK/SHADE bez tone mappingu (czyste wartości); REST i podgląd z nim
     renderer.toneMapping = mode === 1 || mode === 2 || mode === 4 || mode === 6 ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
-    renderer.render(scene, cam);
+    // Warstwy samego lakieru (1 maska, 2 cień, 4 połysk) — najpierw głębia wszystkiego, potem kolor tylko karoserii
+    // (2026-12-13, user: „przez przednią szybę przebija lusterko”): szyba z colorWrite=false nie zasłaniała części
+    // karoserii narysowanych przed nią (lusterko z drugiej strony auta).
+    if (mode === 1 || mode === 2 || mode === 4) {
+      const cw = [bodyMat, ...others].filter(Boolean).map((mt) => [mt, mt.colorWrite]);
+      for (const [mt] of cw) mt.colorWrite = false;
+      shadow.visible = false;
+      renderer.render(scene, cam);
+      for (const [mt, v] of cw) mt.colorWrite = v;
+      renderer.autoClear = false; renderer.clearColor(); renderer.render(scene, cam); renderer.autoClear = true;
+    } else renderer.render(scene, cam);
     return renderer.domElement.toDataURL('image/png');
   };
   window.ready = true;
