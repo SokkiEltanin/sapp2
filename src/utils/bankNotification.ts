@@ -31,7 +31,13 @@ export const BANK_PACKAGES = [
   'pl.mbank', 'pl.ing.mojeing', 'pl.bzwbk.bzwbk24', 'wit.android.bcpBankingApp.millenniumPL', 'pl.aliorbank.aib', 'com.revolut.revolut',
 ];
 
-const num = (s: string) => parseFloat(s.replace(/\s/g, '').replace(',', '.'));
+// Kwota: ostatni [.,] przed 2 cyframi = przecinek dziesiętny, reszta separatorów = tysiące
+// („1 234,56”, Citi „1,111.11”, „1.234,56” — 2026-12-13).
+const num = (s: string) => {
+  const t = s.replace(/[\s\u00a0]/g, '');
+  const m = t.match(/^(.*)[.,](\d{2})$/);
+  return m ? parseFloat(`${m[1].replace(/[.,]/g, '')}.${m[2]}`) : parseFloat(t.replace(',', '.'));
+};
 
 // Przelew własny po imieniu USUNIĘTY (2026-11-14, user: "jak robię sam odznaczę, ale
 // stworzę szablon pod to") — zostaje rozpoznanie po słowach (Revolut, oszczędności…).
@@ -48,7 +54,7 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
   const kw = body.match(new RegExp(`kwot[ęey]\\s+([\\d\\s]+[.,]\\d{2})\\s*(${CUR})`, 'i'));
   if (kw) amtM = { v: kw[1], cur: kw[2] };
   if (!amtM) {
-    const re = new RegExp(`([€$£])\\s?(\\d[\\d\\s]*[.,]\\d{2})|(\\d[\\d\\s]*[.,]\\d{2})\\s*(${CUR})`, 'gi');
+    const re = new RegExp(`([€$£])\\s?(\\d[\\d\\s]*[.,]\\d{2})|(\\d{1,3}(?:[\\s,.]\\d{3})+[.,]\\d{2}|\\d[\\d\\s]*[.,]\\d{2})\\s*(${CUR})`, 'gi');
     for (let m = re.exec(body); m; m = re.exec(body)) {
       if (isBalance(m.index)) continue;
       amtM = m[1] ? { v: m[2], cur: SYM[m[1]] } : { v: m[3], cur: m[4] };
@@ -65,8 +71,8 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
   // nie zostanie rozpoznane, pomiń push.
   const inTrig = /przelew\s+przychodz|uznanie\s+rachunku|wp[łl]y[wn]|wynagrodzen|zasilenie|otrzyma[łl]e[śs]|otrzymano|zaksi[ęe]gowano\s+wp[łl]at|\bwp[łl]ata\b|na\s+(?:konto|rachunek)|\bzwrot\b|\breceived\b|\brefund/i.test(body);
   // "Wykonano przelew … z konta … na konto …" to pieniądze, które WYSŁAŁEŚ — wychodzące.
-  const paidOut = /zap[łl]acono|wykonano\s+przelew|zlecono\s+przelew|z\s+konta\s+\*?\d/i.test(body);
-  const outTrig = /zap[łl]acono|transakcj|p[łl]atno[śs][cć]|platnosc|blik|zakup|wykonano\s+przelew|zlecono\s+przelew|autoryzac|obci[ąa][żz]eni|kart[ąa]\b|\bpaid\b|\bspent\b|\bpayment\b/i.test(body);
+  const paidOut = /zap[łl]acono|wykonano\s+przelew|zlecono\s+przelew|przelew\s+z\s+konta|z\s+konta\s+\*?\d/i.test(body);
+  const outTrig = /zap[łl]acono|transakcj|p[łl]atno[śs][cć]|platnosc|blik|zakup|wykonano\s+przelew|zlecono\s+przelew|autoryzac|obci[ąa][żz]eni|operacj[aię]\s+kart|kart[ąa](?![a-ząęółśżźćń])|przelew\s+z\s+konta|\bpaid\b|\bspent\b|\bpayment\b/i.test(body);
   if (!inTrig && !outTrig) return null;
   const direction: 'in' | 'out' = (inTrig && !paidOut) ? 'in' : 'out';
 
@@ -91,9 +97,10 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
   }
 
   // ── Przelew WYCHODZĄCY (nie płatność kartą) → odbiorca + sprawdzenie self-transfer ──
-  const isTransferOut = /wykonano\s+przelew|zlecono\s+przelew/i.test(body);
+  const isTransferOut = /wykonano\s+przelew|zlecono\s+przelew|przelew\s+z\s+konta/i.test(body);
   if (isTransferOut) {
-    const rcpM = body.match(/odbiorca:?\s*(.+?)(?:\s*(?:tytu[łl]|tyt\.?|nr\b|rachun|kwot|dnia|\.\s*Bank|$))/i);
+    const rcpM = body.match(/odbiorca:?\s*(.+?)(?:\s*(?:tytu[łl]|tyt\.?|nr\b|rachun|kwot|dnia|\.\s*Bank|$))/i)
+      ?? body.match(new RegExp(`(?:${CUR})\\s+do\\s+(.+?)(?:\\s+(?:UL\\.|ul\\.|tytu[łl])|[,;]|\\.\\s|$)`, 'i'));
     let store = (rcpM?.[1] ?? 'Przelew wychodzący').replace(/\s+/g, ' ').trim();
     if (store.length > 40) store = store.slice(0, 40).trim();
     const selfTransfer = /revolut|oszcz[ęe]dno|w[łl]asne|savings|konto\s+oszcz/i.test(body);
@@ -103,7 +110,7 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
 
   // ── Płatność kartą/BLIK wychodząca → wydatek ────────────────────────────────
   let store = '';
-  const stM = body.match(/\bw\s+(.+?)(?:\s+POL\b|\.\s*Bank|\.\s*$|\.\s|[,;]\s*(?:saldo|dost)|\s+(?:saldo|dost[ęe]pn)|$)/i);
+  const stM = body.replace(/\bS\.\s?A\./g, 'S.A').match(/\bw:?\s+(.+?)(?:\s+POL\b|\.\s*Bank|\.\s*$|\.\s|[,;]\s*(?:saldo|dost)|\s+(?:saldo|dost[ęe]pn)|$)/i);
   if (stM) {
     const seen = new Set<string>();
     store = stM[1].split(/\s+/)
