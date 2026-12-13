@@ -41,8 +41,10 @@ h1 span{background:linear-gradient(90deg,#fff,#9db8ff 45%,#ffb27a);-webkit-backg
 .lead{font-size:clamp(16px,2vw,19px);color:var(--sec);max-width:640px;margin:0 auto;position:relative}
 .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:30px;position:relative}
 .phones{display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,3vw,34px);margin:64px auto 0;position:relative;perspective:1400px}
-.phone{width:clamp(150px,24vw,280px);aspect-ratio:390/844;border-radius:clamp(22px,3.4vw,40px);padding:clamp(5px,.7vw,9px);background:linear-gradient(160deg,#2b2b2e,#0d0d0f);box-shadow:0 30px 80px rgba(0,0,0,.7),inset 0 0 0 1px #3a3a3e;position:relative;flex-shrink:0}
-.phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:clamp(17px,2.8vw,32px);display:block;background:#000}
+.phone{width:clamp(150px,24vw,280px);border-radius:clamp(24px,3.6vw,44px);padding:clamp(5px,.7vw,9px);background:linear-gradient(160deg,#2b2b2e,#0d0d0f);box-shadow:0 30px 80px rgba(0,0,0,.7),inset 0 0 0 1px #3a3a3e;position:relative;flex-shrink:0}
+.scr{background:#000;border-radius:clamp(19px,3vw,36px);overflow:hidden;padding:9% 3.5% 6%;position:relative}
+.scr:before{content:"";position:absolute;top:2.6%;left:50%;width:28%;height:2.4%;max-height:22px;transform:translateX(-50%);background:#111;border-radius:999px}
+.phone img{width:100%;height:auto;aspect-ratio:585/1266;display:block;border-radius:clamp(8px,1.2vw,14px)}
 .phone.l{transform:translateY(34px) scale(.9) rotateY(10deg)}
 .phone.r{transform:translateY(34px) scale(.9) rotateY(-10deg)}
 @media (max-width:640px){.phone.l,.phone.r{display:none}.phones .phone{width:min(72vw,300px)}}
@@ -126,9 +128,9 @@ footer a:hover{color:var(--hi)}
     <a class="btn" href="./">Wersja na komputer</a>
   </div>
   <div class="phones">
-    <div class="phone l"><img src="./site/vehicles.webp" alt="Ekran Pojazdy: spalanie, licznik i kontrolki" loading="lazy"></div>
-    <div class="phone"><img src="./site/finances.webp" alt="Ekran Finanse: saldo, wydatki i ostatnie transakcje"></div>
-    <div class="phone r"><img src="./site/daily.webp" alt="Ekran Daily: sen, ciekawostka dnia i podsumowanie miesiąca" loading="lazy"></div>
+    <div class="phone l"><div class="scr"><img src="./site/vehicles.webp" alt="Ekran Pojazdy: spalanie, licznik i kontrolki" loading="lazy"></div></div>
+    <div class="phone"><div class="scr"><img src="./site/finances.webp" alt="Ekran Finanse: saldo, wydatki i ostatnie transakcje"></div></div>
+    <div class="phone r"><div class="scr"><img src="./site/daily.webp" alt="Ekran Daily: sen, ciekawostka dnia i podsumowanie miesiąca" loading="lazy"></div></div>
   </div>
 </div></header>
 
@@ -210,7 +212,7 @@ footer a:hover{color:var(--hi)}
       <p class="sub">Najbliższe wydarzenie, bateria telefonu i zegarka, pogoda, auto i odliczanie. Kafle ułożysz po swojemu, a niepotrzebne moduły wyłączysz.</p>
       <ul class="ticks"><li>Układ i moduły do wyboru</li><li>Synchronizacja telefon ↔ komputer</li><li>Ciemny albo jasny motyw</li></ul>
     </div>
-    <div class="phone"><img src="./site/dash.webp" alt="Dashboard Sapp2" loading="lazy"></div>
+    <div class="phone"><div class="scr"><img src="./site/dash.webp" alt="Dashboard Sapp2" loading="lazy"></div></div>
   </div>
   <div class="row rev reveal" style="margin-top:90px">
     <div class="copy">
@@ -219,7 +221,7 @@ footer a:hover{color:var(--hi)}
       <p class="sub">Pasek tygodnia, terminy i tagi w kolorach. Zadanie z terminem przypomni się o czasie, a na komputerze odhaczysz je tak samo.</p>
       <ul class="ticks"><li>Przypomnienia o dokładnej godzinie</li><li>Kroki w zadaniu i powtarzanie</li><li>Szybkie dodawanie z widgetu</li></ul>
     </div>
-    <div class="phone"><img src="./site/tasks.webp" alt="Ekran Zadania" loading="lazy"></div>
+    <div class="phone"><div class="scr"><img src="./site/tasks.webp" alt="Ekran Zadania" loading="lazy"></div></div>
   </div>
 </div></section>
 
