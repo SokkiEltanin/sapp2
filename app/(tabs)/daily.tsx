@@ -265,8 +265,8 @@ export default function DailyScreen() {
               </View>
             )
           ) : (
-            <View style={st.factBody} onLayout={(e) => setFactBox((b) => ({ ...b, body: e.nativeEvent.layout.height }))}>
-              <View style={st.factHead} onLayout={(e) => setFactBox((b) => ({ ...b, head: e.nativeEvent.layout.height }))}>
+            <View style={st.factBody} onLayout={(e) => { const h = e.nativeEvent.layout.height; setFactBox((b) => ({ ...b, body: h })); }}>
+              <View style={st.factHead} onLayout={(e) => { const h = e.nativeEvent.layout.height; setFactBox((b) => ({ ...b, head: h })); }}>
                 {fact && <FactIcon fact={fact} px={3} />}
                 <FitText style={[st.factTopic, { flex: 1 }]} numberOfLines={2} minimumFontScale={0.7}>{fact ? fact.topic : 'Wszystko przeczytane'}</FitText>
               </View>

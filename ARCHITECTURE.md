@@ -3068,3 +3068,5 @@ w telefonie). Zadanie: tytuł, „kroki x/y · termin” + ▾, cienki pasek pos
 - Wąskie kafle: tekst w 1 linii + `FitText`/`numberOfLines`, liczba linijek zajawki Ciekawostki liczona z wysokości,
   stosiki monet w Saldzie znikają przy kaflu < 240 px, „+” w Finansach w stopce kafla (jak w Zadaniach), nie pływa nad listą.
 - Zrzuty w kilku rozmiarach: scripts/screenshots (README) — web dev z przykładowymi danymi, bez logowania.
+
+**Pułapka `onLayout` (2026-12-13, crash Daily „Cannot read property 'layout' of null”):** wymiary czytaj z `e.nativeEvent.layout` od razu w handlerze, do zmiennej — NIGDY wewnątrz funkcji `setX((prev) => …)`: updater wykonuje się później, gdy zdarzenie jest już wyczyszczone.
