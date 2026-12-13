@@ -296,11 +296,11 @@ export default function VehiclesScreen() {
                 <View style={s.hBottom}>
                   <TouchableOpacity style={s.hCol} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Wydatki w tym miesiącu — skąd te liczby">
                     <Text style={s.hBig} numberOfLines={1}>{money(summary.thisMonth)}<Text style={s.hUnit}> zł</Text></Text>
-                    <Text style={s.hLab} numberOfLines={1}>w {MONTH_LOC[new Date().getMonth()]} <Text style={s.hLabB}>{new Date().getFullYear()}</Text>{year && year.total > 0 ? ` · rok ${zl(year.total)}` : ''}</Text>
+                    <Text style={s.hLab} numberOfLines={2}>w {MONTH_LOC[new Date().getMonth()]} <Text style={s.hLabB}>{new Date().getFullYear()}</Text>{year && year.total > 0 ? ` · rok ${zl(year.total)}` : ''}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[s.hCol, s.hRight]} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Cena litra — skąd te liczby">
                     <Text style={[s.hBig, s.tRight, stats.avgPricePerLiter == null && s.hNone]} numberOfLines={1}>{stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—'}<Text style={s.hUnit}> zł</Text></Text>
-                    <Text style={[s.hLab, s.tRight]} numberOfLines={1}>
+                    <Text style={[s.hLab, s.tRight]} numberOfLines={2}>
                       za litr{stats.lastFillDaysAgo != null ? <> · <Text style={s.hLabB}>{stats.lastFillDaysAgo === 0 ? 'dziś' : stats.lastFillDaysAgo === 1 ? 'wczoraj' : `${stats.lastFillDaysAgo} dni temu`}</Text>{stats.lastFillDaysAgo > 1 ? ' tankowano' : ''}</> : ''}
                     </Text>
                   </TouchableOpacity>

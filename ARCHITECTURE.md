@@ -1915,7 +1915,7 @@ ekrany czytają tylko lokalne store'y. `services/cloudSync.ts`:
 **Wersja na komputer (PWA)** (2026-11-13): ten sam kod na web →
 `.github/workflows/web.yml` (expo export web + `scripts/pwa-postbuild.js`: manifest,
 service worker `public/sw.js`, 404.html dla podstron) → GitHub Pages
-https://sokkieltanin.github.io/sapp2/ (`experiments.baseUrl: "/sapp2"`). Logowanie na
+https://sokkieltanin.github.io/sapp2/ (`experiments.baseUrl: "/sapp2"`). Statyczne strony w `public/`: `about.html` (landing Sapp2 = strona główna dla Google; czcionki Inter + zrzuty `.webp` w `public/site/`, zrzuty z `scripts/screenshots/shots.js`), `privacy.html`, `google*.html` (weryfikacja Search Console). Logowanie na
 web: `signInWithPopup` (googleAuth.ts); atrapa usera tylko `web && __DEV__`. Na web
 appka w wyśrodkowanej kolumnie `WEB_MAX_W` (ui/layout.tsx's `useAppWidth`, root w
 app/_layout.tsx, AppBottomSheet maxWidth). Natywne rzeczy (bank, Health Connect,

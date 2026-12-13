@@ -21,7 +21,11 @@ const seed = {
       { id: 'm1', label: 'Rozrząd', date: '2020-05-10', intervalMonths: 60, intervalKm: 90000, odometerKm: 60000 },
       { id: 'm2', label: 'OC', kind: 'oc', date: d(355), dueDate: d(-10) },
       { id: 'm3', label: 'Przegląd techniczny', kind: 'przeglad', date: d(100), dueDate: d(-265) },
-    ], fuelLog: [], odometerLog: [{ id: 'o1', date: d(30), km: 151200 }, { id: 'o2', date: d(1), km: 152480 }], createdAt: now, updatedAt: now }] },
+    ], fuelLog: [
+      { id: 'f1', date: d(40), odometerKm: 151000, fuelType: 'benzyna', liters: 40, amount: 236 },
+      { id: 'f2', date: d(20), odometerKm: 151700, fuelType: 'benzyna', liters: 41.3, amount: 240.4 },
+      { id: 'f3', date: d(2), odometerKm: 152420, fuelType: 'benzyna', liters: 42.1, amount: 244.6 },
+    ], odometerLog: [{ id: 'o1', date: d(30), km: 151200 }, { id: 'o2', date: d(1), km: 152480 }], createdAt: now, updatedAt: now }] },
   'calendar-store-v1': { events: [], tasks: [
     { id: 't1', title: '[DOM] Wymienić filtr w okapie', status: 'pending', priority: 'medium', tags: ['DOM'], createdAt: iso, updatedAt: iso },
     { id: 't2', title: 'Zadzwonić do mechanika', status: 'pending', priority: 'high', tags: [], deadline: d(0), createdAt: iso, updatedAt: iso },
