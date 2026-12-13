@@ -252,13 +252,9 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
 // i zwraca raport: ile rekordów, z jakich aplikacji (Samsung Health, zegarek…),
 // przykładowe rekordy. Samsung Health/Galaxy Watch są widoczne TYLKO przez Health
 // Connect (tam, gdzie Samsung Health synchronizuje).
-export const DIAG_RECORD_TYPES = [
-  'Steps', 'Distance', 'FloorsClimbed', 'ElevationGained', 'ActiveCaloriesBurned', 'TotalCaloriesBurned',
-  'BasalMetabolicRate', 'ExerciseSession', 'Speed', 'SleepSession', 'HeartRate', 'RestingHeartRate',
-  'HeartRateVariabilityRmssd', 'OxygenSaturation', 'RespiratoryRate', 'Vo2Max', 'BloodPressure',
-  'BloodGlucose', 'BodyTemperature', 'Weight', 'Height', 'BodyFat', 'BodyWaterMass', 'LeanBodyMass',
-  'BoneMass', 'Hydration', 'Nutrition',
-] as const;
+// 2026-12-13 (pkt 8, mniej uprawnień): tylko typy, które appka naprawdę czyta — reszta zniknęła z app.json.
+// Chcesz sprawdzić nowy typ? Dopisz go tutaj I w app.json (nowy APK).
+export const DIAG_RECORD_TYPES = ['Steps', 'SleepSession', 'RestingHeartRate', 'Weight', 'Hydration'] as const;
 
 export interface DiagTypeResult {
   type: string;

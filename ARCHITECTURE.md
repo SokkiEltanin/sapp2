@@ -500,6 +500,21 @@ KAŻDEGO POPUPU, i teraz Health Connect) nadal NIE był możliwy do
 zweryfikowania w tym środowisku — PRIORYTET na następny test na telefonie,
 lista w NEXT_STEPS.md "Faza 3.12".
 
+## UPRAWNIENIA ANDROID (2026-12-13)
+`app.json android.permissions` (zastępuje domyślne Expo) + `blockedPermissions` + pluginy. Każde ma uzasadnienie:
+- `INTERNET` — chmura, pogoda, aktualizacje. `VIBRATE` — haptyka. `WAKE_LOCK` — zadania w tle / powiadomienia.
+- `POST_NOTIFICATIONS` — przypomnienia (zadania, humor, rachunki, budżet).
+- `USE_FULL_SCREEN_INTENT` + `SCHEDULE_EXACT_ALARM` — przypomnienia zadań o dokładnej godzinie, alert na pełny ekran
+  (`lockScreen.ts`, `taskReminders.ts`, plugin withFullScreenAlert).
+- `ACCESS_COARSE_LOCATION` — pogoda (miasto). Dokładna (`FINE`) zablokowana — pogodzie wystarczy przybliżona.
+- `health.READ_STEPS/SLEEP/RESTING_HEART_RATE/WEIGHT/HYDRATION` — dokładnie `READ_PERMS` z `healthConnectService.ts`.
+  Nowy typ = dopisz w obu miejscach (+ `DIAG_RECORD_TYPES`), nowy APK.
+- `PACKAGE_USAGE_STATS` (plugin withUsageStats) — czas z telefonem; nazwy appek przez `<queries>` MAIN+LAUNCHER/HOME
+  zamiast `QUERY_ALL_PACKAGES`.
+- `BIND_NOTIFICATION_LISTENER_SERVICE` (plugin withBankNotificationListener) — powiadomienia banku.
+- Zablokowane: `ACCESS_FINE_LOCATION`, `SYSTEM_ALERT_WINDOW`, `READ/WRITE_EXTERNAL_STORAGE` (kopia do pliku idzie przez SAF).
+- Sprawdzenie wyniku bez builda: `npx expo config --type introspect --json` → `_internal.modResults.android.manifest`.
+
 ## USUWANIE KONTA (2026-12-13)
 - `services/accountDelete.ts` `deleteAccount(onStep)`: `signInWithGoogle` (świeże logowanie, ten sam uid) → `stopCloudSync`
   → batch-delete każdej kolekcji z `accountCollections()` (= `syncCollectionNames()` z cloudSync + LEGACY events/tasks/

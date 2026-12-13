@@ -305,7 +305,17 @@ function withPermissions(config) {
       m['uses-permission'].push({ $: { 'android:name': name, ...extra } });
     };
     add('android.permission.PACKAGE_USAGE_STATS', { 'tools:ignore': 'ProtectedPermissions' });
-    add('android.permission.QUERY_ALL_PACKAGES', { 'tools:ignore': 'QueryAllPackagesPermission' });
+    // Bez QUERY_ALL_PACKAGES (2026-12-13, pkt 8 — zasady Play): nazwy appek z czasu ekranu wystarczą z appek
+    // z ikoną w launcherze + ekranów głównych (`<queries>` z intencjami) — tylko one i tak liczą się do czasu.
+    m['uses-permission'] = m['uses-permission'].filter((p) => !(p.$ && p.$['android:name'] === 'android.permission.QUERY_ALL_PACKAGES'));
+    if (!Array.isArray(m.queries)) m.queries = [];
+    if (m.queries.length === 0) m.queries.push({});
+    const q = m.queries[0];
+    if (!Array.isArray(q.intent)) q.intent = [];
+    for (const cat of ['android.intent.category.LAUNCHER', 'android.intent.category.HOME']) {
+      if (q.intent.some((i) => i.category && i.category[0] && i.category[0].$['android:name'] === cat)) continue;
+      q.intent.push({ action: [{ $: { 'android:name': 'android.intent.action.MAIN' } }], category: [{ $: { 'android:name': cat } }] });
+    }
     return cfg;
   });
 }
