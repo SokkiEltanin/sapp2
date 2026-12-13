@@ -1482,6 +1482,11 @@ ręcznie wkleił ten sam paragon PÓŹNIEJ — zero sprawdzenia przy zapisie.
 
 **PRACA** [PE] — ZBUDOWANA (2026-11-09), patrz `## PRACA [PE]` niżej, po pełny
 opis. **POJAZDY** [PE] — ZBUDOWANA (2026-11-09), patrz `## POJAZDY [PE]`
+
+**Układ ekranu (2026-12-13, szkic usera):** chipy pojazdów → karta główna (auto: spalanie + paliwo na 100 km, licznik
+w kratkach `OdoDigits` → okno licznika, kontrolki terminów `LampIcon` przy aucie → `DeadlineSheet`, ten miesiąc,
+cena litra) → do uzupełnienia → oś czasu → części → wydatki pojazdu → tankowania. Zatankuj / Licznik / Serwis przypięte
+w `footer` na dole. Edycja pojazdu w nagłówku (ołówek). Karta „Terminy” tylko dla pojazdów bez widoku auta.
 niżej. **SUBSKRYPCJE / "Stałe opłaty"** [PE] — ZBUDOWANA (2026-11-09), patrz
 `## SUBSKRYPCJE / "Stałe opłaty" [PE]` niżej.
 

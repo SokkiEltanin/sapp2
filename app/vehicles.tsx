@@ -4,7 +4,7 @@ import { goBack } from '@/services/nav';
 import { removeWithUndo } from '@/services/undo';
 import { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Car as CarIcon, ChevronLeft, Plus, Fuel, Gauge, Wrench, Trash2, Star, Pencil, AlertCircle, Link2, X, ShieldCheck, ClipboardCheck, Droplet } from 'lucide-react-native';
 import AttachExpenseSheet from '@/components/vehicles/AttachExpenseSheet';
@@ -35,6 +35,7 @@ import {
 } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, DEFAULT_CAR_PAINT, bodyOf, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
+import { LampIcon } from '@/components/vehicles/CarLamps';
 import CarLookEditor from '@/components/vehicles/CarLookEditor';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
@@ -71,6 +72,7 @@ const ddmm = (iso: string) => { const [, m, d] = iso.slice(0, 10).split('-'); re
 
 export default function VehiclesScreen() {
   const s = makeS();
+  const insets = useSafeAreaInsets();
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const addVehicle = useVehiclesStore((st) => st.addVehicle);
   const updateVehicle = useVehiclesStore((st) => st.updateVehicle);
@@ -203,12 +205,17 @@ export default function VehiclesScreen() {
           <ChevronLeft size={22} color={colors.text.primary} />
         </TouchableOpacity>
         <Text style={s.title}>Pojazdy</Text>
-        <TouchableOpacity onPress={handleAddVehicle} style={s.backBtn} hitSlop={8}>
+        {viewing && (
+          <TouchableOpacity onPress={() => { haptic.tap(); setEditOpen(true); }} style={s.backBtn} hitSlop={8} accessibilityLabel="Edytuj pojazd">
+            <Pencil size={18} color={colors.text.primary} />
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity onPress={handleAddVehicle} style={s.backBtn} hitSlop={8} accessibilityLabel="Dodaj pojazd">
           <Plus size={20} color={colors.text.primary} />
         </TouchableOpacity>
       </View>
 
-      {vehicles.length > 1 && (
+      {vehicles.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow} style={s.chipScroll}>
           {ordered.map((v) => (
             <TouchableOpacity
@@ -229,41 +236,58 @@ export default function VehiclesScreen() {
           action={{ label: 'Dodaj pojazd', onPress: handleAddVehicle }} />
       ) : (
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {/* 1. Karta główna */}
-          <View style={s.card}>
-            <View style={s.heroHead}>
-              <View style={[s.heroDot, { backgroundColor: viewing.color }]} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.heroName} numberOfLines={1}>{viewing.name}</Text>
-                <Text style={s.heroSub} numberOfLines={1}>
-                  {VEHICLE_KIND_LABEL[viewing.kind]}
-                  {viewing.fuelTypes?.length ? ` · ${viewing.fuelTypes.map((f) => FUEL_TYPE_LABEL[f]).join(' + ')}` : ''}
-                  {viewing.id === mainId ? ' · główny' : ''}
-                </Text>
-              </View>
-              <TouchableOpacity style={s.iconBtn} onPress={() => { haptic.tap(); setEditOpen(true); }} hitSlop={6} accessibilityLabel="Edytuj pojazd">
-                <Pencil size={15} color={colors.text.secondary} />
-              </TouchableOpacity>
-            </View>
-            {corners ? (
+          {/* 1. Karta główna (2026-12-13, szkic usera): spalanie i koszt na 100 km, licznik w kratkach, kontrolki
+              terminów przy aucie, ten miesiąc i cena litra. Nazwa jest w chipach nad kartą, edycja w nagłówku. */}
+          <View style={[s.card, corners && s.heroCard]}>
+            {corners && stats && summary ? (
               <>
-                <View style={s.stage}>
-                  <View style={s.stageCar}>
+                <View style={s.hTop}>
+                  <TouchableOpacity style={s.hCol} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Spalanie i koszt na 100 km — skąd te liczby">
+                    <Text style={[s.hBig, stats.consumption == null && s.hNone]} numberOfLines={1}>
+                      {stats.consumption != null ? pl(stats.consumption, 1) : '—'}<Text style={s.hUnit}> {stats.consumption != null && stats.consumption < 5 && stats.consumption >= 2 ? 'litry' : 'litra'}</Text><Text style={s.hSlash}> /</Text>
+                    </Text>
+                    <Text style={[s.hBig, stats.fuelPer100km == null && s.hNone]} numberOfLines={1}>
+                      {stats.fuelPer100km != null ? money(stats.fuelPer100km) : '—'}<Text style={s.hUnit}> zł</Text>
+                    </Text>
+                    <Text style={s.hLab} numberOfLines={1}>{stats.consumption != null ? <>na <Text style={s.hLabB}>100</Text> km</> : 'po 2 tankowaniach do pełna'}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={s.hRight} activeOpacity={0.7} onPress={() => { haptic.tap(); setOdoOpen(true); }} accessibilityLabel={`Licznik: ${stats.odometer != null ? pl(stats.odometer) : 'brak'} km — stuknij, żeby wpisać`}>
+                    <OdoDigits km={stats.odometer} />
+                    <Text style={[s.hLab, s.tRight]} numberOfLines={1}>
+                      {MONTH_NOM[new Date().getMonth()]} · <Text style={s.hLabB}>{stats.kmThisMonth != null ? pl(stats.kmThisMonth) : '0'}</Text> km
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+                <View style={s.hStage}>
+                  <View style={s.hCar}>
                     <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined }} />
                   </View>
-                  {([['tl', s.cTL], ['tr', s.cTR], ['bl', s.cBL], ['br', s.cBR]] as const).map(([k, pos]) => {
-                    const c = corners[k];
-                    const right = k === 'tr' || k === 'br';
-                    return (
-                      <TouchableOpacity key={k} style={[s.corner, pos]} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel={`${c.l}: ${c.v} ${c.u} — skąd ta liczba`}>
-                        <Text style={[s.cBig, right && s.tRight, c.v === '—' && { color: colors.text.muted }]} numberOfLines={1}>{c.v}<Text style={s.cUnit}> {c.u}</Text></Text>
-                        <Text style={[s.cLab, right && s.tRight]} numberOfLines={1}>{c.l}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+                  {/* Kontrolki terminów: kolor = stan (zielony ok, pomarańczowy niedługo, czerwony po terminie, szary brak). */}
+                  <View style={s.lamps}>
+                    {deadlines.map((d) => {
+                      const col = d.entry ? toneColor(d.tone) : null;
+                      return (
+                        <TouchableOpacity key={d.kind} style={[s.lamp, col ? { backgroundColor: col, borderColor: col } : null]} hitSlop={6}
+                          onPress={() => { haptic.tap(); setDeadlineFor({ kind: d.kind }); }}
+                          accessibilityLabel={`${MAINT_KIND_SHORT[d.kind]}: ${d.entry ? deadlineText(d) : 'brak — stuknij i wpisz'}`}>
+                          <LampIcon kind={d.kind} size={13} color={col ? '#FFFFFF' : colors.text.muted} />
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
                 </View>
-                {!!heroLine && <Text style={s.heroLine} numberOfLines={1} onPress={() => { haptic.tap(); setInfoOpen(true); }}>{heroLine}</Text>}
-                <Text style={s.infoLink} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityRole="button">skąd te liczby?</Text>
+                <View style={s.hBottom}>
+                  <TouchableOpacity style={s.hCol} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Wydatki w tym miesiącu — skąd te liczby">
+                    <Text style={s.hBig} numberOfLines={1}>{money(summary.thisMonth)}<Text style={s.hUnit}> zł</Text></Text>
+                    <Text style={s.hLab} numberOfLines={1}>w {MONTH_LOC[new Date().getMonth()]} <Text style={s.hLabB}>{new Date().getFullYear()}</Text>{year && year.total > 0 ? ` · rok ${zl(year.total)}` : ''}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[s.hCol, s.hRight]} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Cena litra — skąd te liczby">
+                    <Text style={[s.hBig, s.tRight, stats.avgPricePerLiter == null && s.hNone]} numberOfLines={1}>{stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—'}<Text style={s.hUnit}> zł</Text></Text>
+                    <Text style={[s.hLab, s.tRight]} numberOfLines={1}>
+                      za litr{stats.lastFillDaysAgo != null ? <> · <Text style={s.hLabB}>{stats.lastFillDaysAgo === 0 ? 'dziś' : stats.lastFillDaysAgo === 1 ? 'wczoraj' : `${stats.lastFillDaysAgo} dni temu`}</Text>{stats.lastFillDaysAgo > 1 ? ' tankowano' : ''}</> : ''}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </>
             ) : (
             <>
@@ -287,39 +311,12 @@ export default function VehiclesScreen() {
           </View>
 
           {/* Terminy: przegląd, OC, olej — stuknij, żeby wpisać/odnowić. */}
-          {deadlines.length > 0 && (
+          {deadlines.length > 0 && !corners && (
             <View style={s.card}>
               <Text style={s.label}>Terminy</Text>
               <View style={s.dlRow}>
                 {deadlines.map((d) => <DeadlineCell key={d.kind} d={d} onPress={() => { haptic.tap(); setDeadlineFor({ kind: d.kind }); }} />)}
               </View>
-            </View>
-          )}
-
-          {/* Części (2026-11-29): przypomnienia dla części wymienianych przy okazji (filtr kabinowy, świece…). */}
-          {vehicleHasFuel(viewing.kind) && (
-            <View style={s.card}>
-              <View style={s.expHead}>
-                <Text style={s.label}>Części</Text>
-                <TouchableOpacity style={s.attachBtn} onPress={() => { haptic.tap(); setPartFor({ name: null }); }} accessibilityLabel="Dodaj część">
-                  <Plus size={13} color={colors.text.primary} />
-                  <Text style={s.attachLabel}>Część</Text>
-                </TouchableOpacity>
-              </View>
-              {parts.length === 0 ? (
-                <Text style={[s.logSub, { marginTop: spacing[2] }]}>Części wymienione przy oleju albo pracy (filtry, świece, klocki) pojawią się tu — ustawisz, co ile przypominać.</Text>
-              ) : parts.map((p) => (
-                <TouchableOpacity key={p.name} style={s.logRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setPartFor({ name: p.name }); }} accessibilityLabel={`Część: ${p.name}`}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.logMain}>{p.name}</Text>
-                    <Text style={s.logSub} numberOfLines={1}>
-                      ostatnio {ddmm(p.last.date)}.{p.last.date.slice(2, 4)}
-                      {p.interval ? ` · co ${[p.interval.km ? `${pl(p.interval.km)} km` : null, p.interval.months ? `${p.interval.months} mies.` : null].filter(Boolean).join(' / ')}` : ''}
-                    </Text>
-                  </View>
-                  <Text style={[s.partDue, { color: p.interval ? toneColor(p.tone) : colors.text.muted }]}>{p.interval ? partText(p) : 'ustaw'}</Text>
-                </TouchableOpacity>
-              ))}
             </View>
           )}
 
@@ -350,24 +347,6 @@ export default function VehiclesScreen() {
             </View>
           )}
 
-          {/* 3. Akcje */}
-          <View style={s.actions}>
-            {hasFuel && (
-              <TouchableOpacity style={[s.actBtn, s.actPrimary]} onPress={() => openFuel()} activeOpacity={0.8}>
-                <Fuel size={15} color={colors.bg.primary} />
-                <Text style={[s.actLabel, { color: colors.bg.primary }]}>Zatankuj</Text>
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setOdoOpen(true); }} activeOpacity={0.8}>
-              <Gauge size={15} color={colors.text.secondary} />
-              <Text style={s.actLabel}>Licznik</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setWorkEdit(null); setMaintOpen(true); }} activeOpacity={0.8}>
-              <Wrench size={15} color={colors.text.secondary} />
-              <Text style={s.actLabel}>Serwis</Text>
-            </TouchableOpacity>
-          </View>
-
           {/* Książka serwisowa (2026-11-29, user: "wszystko co robię przy aucie — księga elektroniczna z kafelkami
               po kolei datami wymian i prac"): oś czasu po latach, suma serwisu w roku, stuknięcie = poprawka. */}
           <View style={s.card}>
@@ -390,7 +369,7 @@ export default function VehiclesScreen() {
               </View>
             )}
             {bookCount === 0 ? (
-              <Text style={[s.logSub, { marginTop: spacing[2] }]}>Pusto. Wpisz przegląd, OC i olej w Terminach, a resztę prac przyciskiem „Dodaj pracę”.</Text>
+              <Text style={[s.logSub, { marginTop: spacing[2] }]}>{`Pusto. Wpisz przegląd, OC i olej ${corners ? '(kontrolki przy aucie)' : 'w Terminach'}, a resztę prac przyciskiem „Dodaj pracę”. Tankowania pojawią się same.`}</Text>
             ) : (() => {
               let left = bookAll ? Infinity : 10;
               return book.map((y) => {
@@ -457,6 +436,33 @@ export default function VehiclesScreen() {
               </TouchableOpacity>
             )}
           </View>
+
+          {/* Części (2026-11-29): przypomnienia dla części wymienianych przy okazji (filtr kabinowy, świece…). */}
+          {vehicleHasFuel(viewing.kind) && (
+            <View style={s.card}>
+              <View style={s.expHead}>
+                <Text style={s.label}>Części</Text>
+                <TouchableOpacity style={s.attachBtn} onPress={() => { haptic.tap(); setPartFor({ name: null }); }} accessibilityLabel="Dodaj część">
+                  <Plus size={13} color={colors.text.primary} />
+                  <Text style={s.attachLabel}>Część</Text>
+                </TouchableOpacity>
+              </View>
+              {parts.length === 0 ? (
+                <Text style={[s.logSub, { marginTop: spacing[2] }]}>Części wymienione przy oleju albo pracy (filtry, świece, klocki) pojawią się tu — ustawisz, co ile przypominać.</Text>
+              ) : parts.map((p) => (
+                <TouchableOpacity key={p.name} style={s.logRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setPartFor({ name: p.name }); }} accessibilityLabel={`Część: ${p.name}`}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.logMain}>{p.name}</Text>
+                    <Text style={s.logSub} numberOfLines={1}>
+                      ostatnio {ddmm(p.last.date)}.{p.last.date.slice(2, 4)}
+                      {p.interval ? ` · co ${[p.interval.km ? `${pl(p.interval.km)} km` : null, p.interval.months ? `${p.interval.months} mies.` : null].filter(Boolean).join(' / ')}` : ''}
+                    </Text>
+                  </View>
+                  <Text style={[s.partDue, { color: p.interval ? toneColor(p.tone) : colors.text.muted }]}>{p.interval ? partText(p) : 'ustaw'}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
 
           {/* Wydatki pojazdu (2026-11-15, user: "zobaczyć co podlicza aktualnie / edycji
               tego") — co się liczy do kosztów i dlaczego; odepnij / podepnij ręcznie.
@@ -533,8 +539,30 @@ export default function VehiclesScreen() {
             </View>
           )}
 
-          <View style={{ height: 40 }} />
+          <View style={{ height: 16 }} />
         </ScrollView>
+      )}
+
+      {/* Akcje przypięte na dole (2026-12-13, szkic usera): zawsze pod kciukiem, niezależnie od przewinięcia. */}
+      {viewing && (
+        <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, spacing[3]) }]}>
+            <View style={s.actions}>
+              {hasFuel && (
+                <TouchableOpacity style={[s.actBtn, s.actPrimary]} onPress={() => openFuel()} activeOpacity={0.8}>
+                  <Fuel size={15} color={colors.bg.primary} />
+                  <Text style={[s.actLabel, { color: colors.bg.primary }]}>Zatankuj</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setOdoOpen(true); }} activeOpacity={0.8}>
+                <Gauge size={15} color={colors.text.secondary} />
+                <Text style={s.actLabel}>Licznik</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setWorkEdit(null); setMaintOpen(true); }} activeOpacity={0.8}>
+                <Wrench size={15} color={colors.text.secondary} />
+                <Text style={s.actLabel}>Serwis</Text>
+              </TouchableOpacity>
+            </View>
+        </View>
       )}
 
       {/* ── Sheety ── */}
@@ -690,6 +718,22 @@ export default function VehiclesScreen() {
   );
 }
 
+const MONTH_NOM = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
+const MONTH_LOC = ['Styczniu', 'Lutym', 'Marcu', 'Kwietniu', 'Maju', 'Czerwcu', 'Lipcu', 'Sierpniu', 'Wrześniu', 'Październiku', 'Listopadzie', 'Grudniu'];
+
+/** Licznik jak w aucie (2026-12-13): cyfry w kratkach, min. 6. Brak odczytu = puste kratki. */
+function OdoDigits({ km }: { km: number | null }) {
+  const s = makeS();
+  const digits = km != null ? String(Math.round(km)).padStart(6, '0').split('') : Array(6).fill('');
+  return (
+    <View style={s.odo}>
+      {digits.map((d, i) => (
+        <View key={i} style={s.odoCell}><Text style={s.odoDig}>{d}</Text></View>
+      ))}
+    </View>
+  );
+}
+
 const DL_ICON: Record<MaintKind, typeof ShieldCheck> = { przeglad: ClipboardCheck, oc: ShieldCheck, olej: Droplet };
 const toneColor = (t: DeadlineTone) => (t === 'late' ? colors.accent.red : t === 'soon' ? colors.accent.orange : t === 'ok' ? colors.accent.green : colors.text.muted);
 
@@ -721,6 +765,25 @@ function DeadlineCell({ d, onPress }: { d: VehicleDeadline; onPress: () => void 
 
 const makeS = themedStyles((c) => StyleSheet.create({
   stage: { height: 210, marginTop: spacing[2], marginHorizontal: -spacing[2] },
+  heroCard: { paddingBottom: spacing[4] },
+  hTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing[3] },
+  hBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing[3] },
+  hCol: { flexShrink: 1 },
+  hRight: { alignItems: 'flex-end' },
+  hBig: { fontSize: 26, lineHeight: 31, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  hUnit: { fontSize: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, letterSpacing: 0 },
+  hSlash: { fontSize: 22, fontFamily: 'Inter_400Regular', color: c.text.muted },
+  hNone: { color: c.text.muted },
+  hLab: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 3 },
+  hLabB: { fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  hStage: { height: 170, marginHorizontal: -spacing[2], marginVertical: spacing[1] },
+  hCar: { ...StyleSheet.absoluteFillObject, right: 28 },
+  lamps: { position: 'absolute', right: spacing[2], top: 6, gap: 9 },
+  lamp: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
+  odo: { flexDirection: 'row', gap: 3, padding: 4, borderRadius: 10, borderWidth: 1, borderColor: c.text.muted + '66' },
+  odoCell: { width: 17, height: 25, borderRadius: 4, backgroundColor: c.ui.in2, alignItems: 'center', justifyContent: 'center' },
+  odoDig: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  footer: { paddingHorizontal: spacing[4], paddingTop: spacing[2], backgroundColor: c.bg.primary },
   bikeStage: { height: 150, marginTop: spacing[2], marginHorizontal: -spacing[2] },
   stageCar: { position: 'absolute', left: 0, right: 0, top: 44, bottom: 40 },
   corner: { position: 'absolute', maxWidth: '46%' },
@@ -809,7 +872,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   gridUnit: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 1 },
   gridSub: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
 
-  actions: { flexDirection: 'row', gap: spacing[2], marginBottom: spacing[3] },
+  actions: { flexDirection: 'row', gap: spacing[2] },
   actBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
   actPrimary: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   actLabel: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },

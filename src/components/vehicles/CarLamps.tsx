@@ -11,7 +11,7 @@ import type { MaintKind } from '@/types/vehicles';
 export interface CarLamp { kind: MaintKind; tone: 'soon' | 'late' }
 const TONE = { soon: '#F59E0B', late: '#EF4444' } as const;
 
-function Icon({ kind, color, size }: { kind: MaintKind; color: string; size: number }) {
+export function LampIcon({ kind, color, size }: { kind: MaintKind; color: string; size: number }) {
   const p = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   if (kind === 'olej') {
     // olejarka: korpus, wylewka, kropla
@@ -49,7 +49,7 @@ export default memo(function CarLamps({ lamps, size = 14 }: { lamps: CarLamp[]; 
     <View style={[st.wrap, { width: lamps.length > 2 ? d * 2 + 4 : d }]} pointerEvents="none">
       {lamps.map((l) => (
         <View key={l.kind} style={[st.lamp, { width: d, height: d, borderRadius: d / 2, backgroundColor: TONE[l.tone] + '26' }]}>
-          <Icon kind={l.kind} color={TONE[l.tone]} size={size} />
+          <LampIcon kind={l.kind} color={TONE[l.tone]} size={size} />
         </View>
       ))}
     </View>
