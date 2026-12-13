@@ -3,6 +3,7 @@ import { View, Image, PanResponder, StyleSheet, type LayoutChangeEvent } from 'r
 import { useActive } from '@/components/design/pixelAnim';
 import { DEFAULT_CAR_PAINT, rimColorOf, type CarLook, type CarBody } from '@/types/vehicles';
 import { HERO, type HeroSet } from './carHero';
+import { isLight } from '@/theme/mode';
 
 // Auto na Dashboardzie (2026-11-29, user: "zamiast kafelka notatek prosty model 3D mojego auta —
 // Skoda Octavia II — lekki i dobrze wyglądający"). Bez silnika 3D w appce: 24 widoki co 15°
@@ -115,6 +116,10 @@ const FRAME_RATIO = 2;   // klatka 480×240
 /** Siła odblasku lakieru przy połysku 1 (2026-12-13, user: „metalik o 5–8% mniej”, potem „suwak idzie za daleko,
  *  metalik odbija dosłownie wszystko” — z garażowym światłem odblaski są ostrzejsze, więc max ~połowa). */
 const SPEC_MAX = 0.55;
+/** Jasny motyw (2026-12-13, user: „na jasnym tle auta ledwo widać, co jest czym”): render jest w ciemnym garażu, więc
+ *  ciemny lakier na białym robi się plamą — lżejsze cieniowanie i zawsze trochę odblasków (jak zdjęcie w studiu). */
+const SHADE_O = isLight ? 0.8 : 1;
+const SPEC_MIN = isLight ? 0.3 : 0;
 export const CAR_HERO_FRAME = 3; // 45°: przód z lewej, jak na zdjęciu katalogowym
 let introDone = false;   // raz na uruchomienie appki
 let lastDragAt = 0;
@@ -201,8 +206,8 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
   // z obiektywu (warstwy beam-*, beams.py) zamiast dokładania jasności lampie; Klasyk bez snopa — stara podwójna lampa.
   const beamOf = (src: { beamLow?: number; beamHigh?: number }) => (look?.lights === 'high' ? src.beamHigh : look?.lights === 'low' ? src.beamLow : undefined);
   const build = (b: { rest: number; mask: number; shade: number; spec: number; beamLow?: number; beamHigh?: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined): [number, number][] => [
-    [b.rest, 1], [b.mask, 1], [b.shade, 1],
-    ...L(b.spec, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0),
+    [b.rest, 1], [b.mask, 1], [b.shade, SHADE_O],
+    ...L(b.spec, Math.max(SPEC_MIN, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0)),
     ...L(wheel, 1),
     ...L(lit.rear, pr),
     ...L(lit.front, pf),
@@ -265,7 +270,7 @@ export const CarThumb = memo(function CarThumb({ body, paint, w }: { body: CarBo
     return (
       <View style={{ width: w, height: h, overflow: 'hidden' }} pointerEvents="none">
         {srcs.map((src, i) => (
-          <Image key={i} source={src} fadeDuration={0} style={[{ position: 'absolute', width: w, height: h }, i === 1 && { tintColor: paint }]} />
+          <Image key={i} source={src} fadeDuration={0} style={[{ position: 'absolute', width: w, height: h }, i === 1 && { tintColor: paint }, i === 2 && SHADE_O < 1 && { opacity: SHADE_O }]} />
         ))}
       </View>
     );
@@ -276,7 +281,7 @@ export const CarThumb = memo(function CarThumb({ body, paint, w }: { body: CarBo
     <View style={{ width: w, height: h, overflow: 'hidden' }} pointerEvents="none">
       {srcs.map((src, i) => (
         <Image key={i} source={src} fadeDuration={0}
-          style={[{ position: 'absolute', width: w * COLS, height: h * ROWS, left: -col * w, top: -row * h }, i === 1 && { tintColor: paint }]} />
+          style={[{ position: 'absolute', width: w * COLS, height: h * ROWS, left: -col * w, top: -row * h }, i === 1 && { tintColor: paint }, i === 2 && SHADE_O < 1 && { opacity: SHADE_O }]} />
       ))}
     </View>
   );

@@ -16,6 +16,7 @@ import WeatherScene, { SKY } from '@/components/weather/WeatherScene';
 import type { WeatherToneKey } from '@/utils/weather';
 import type { CarLook } from '@/types/vehicles';
 import { C, T, F, R } from './theme';
+import { isLight } from '@/theme/mode';
 import Svg, { Rect } from 'react-native-svg';
 import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, splitTag } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
@@ -224,7 +225,8 @@ export function DashboardScreen(d: DashData) {
                   />
                   <WeatherScene scene={d.weather.scene} wind={d.weather.wind} intensity={d.weather.intensity} />
                   <LinearGradient
-                    colors={['transparent', 'rgba(8,8,8,0.68)']}
+                    // jasny motyw (2026-12-13): dół rozjaśniony pod ciemny tekst zamiast przyciemniony
+                    colors={isLight ? ['rgba(255,255,255,0)', 'rgba(255,255,255,0.88)'] : ['transparent', 'rgba(8,8,8,0.68)']}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 0, y: 1 }}
                     style={StyleSheet.absoluteFill}
