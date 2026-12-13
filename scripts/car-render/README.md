@@ -66,3 +66,8 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
   (addytywnie, słabnie z odległością i gdy patrzymy wzdłuż snopa). Auto tylko zasłania (przebieg głębi). Wynik = jasność.
 - `node body-sheet.js <typy> beam-low,beam-high` (i z `HERO=1`), potem `python3 beams.py *-beam-*.webp` — PO `lights.py`
   (drogowe biorą rdzenie lamp z `light-front` na poziomą smugę). `?bk=` / `?ck=` = mnożniki ziemi / stożka do prób.
+
+## Po renderze REST/MASK (2026-12-13, jasny motyw)
+`python3 shadowfade.py *-rest.webp && python3 shadowsoft.py 0.4 *-rest.webp && python3 seamfill.py *-rest.webp`
+(z `assets/car`): cień zanika przy dolnej krawędzi klatki, cień 40%, szczeliny między lakierem a resztą zalane ciemnym
+podkładem (inaczej na białym tle prześwitują jasne linie). Każdy skrypt raz na świeży render.
