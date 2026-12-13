@@ -129,6 +129,7 @@ export function buildSections(
   anim: AnimMode,
   mods: Record<ModuleKey, boolean>,
   dev: boolean,
+  reports: boolean,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   return [
@@ -357,6 +358,8 @@ export function buildSections(
     summary: dev ? `${errors} · testy połączeń` : errors,
     items: [
       { kind: 'action', key: 'error-log', label: 'Dziennik błędów', description: errors, icon: AlertTriangle },
+      // Raporty do autora (services/errorReports.ts) — bez Twoich danych: miejsce, komunikat, wersja.
+      { kind: 'switch', key: 'error-reports', label: 'Wysyłaj raporty błędów', description: 'tylko treść błędu i wersja appki — bez Twoich danych', icon: AlertTriangle, value: reports },
       ...(dev ? [
       { kind: 'value' as const, key: 'info-commit', label: 'Commit', description: 'z którego zbudowano ten APK', icon: Copy, value: BUILD_INFO.commit },
       // Testy logowania Google z Androida — na komputerze nie mają sensu (inne logowanie).

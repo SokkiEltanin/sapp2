@@ -26,7 +26,9 @@ import { entryTime } from '@/utils/errorLog';
 import ErrorLogSheet from '@/components/settings/ErrorLogSheet';
 import { useAppUpdateStore, checkForAppUpdate, applyOtaUpdate, runningUpdateLabel } from '@/services/appUpdate';
 import { THEME_PREF, writeThemePref, type ThemePref } from '@/theme/mode';
+import { REPORT_OFF_KEY, setErrorReports } from '@/services/errorReports';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
   Text,
@@ -236,6 +238,8 @@ export default function SettingsScreen() {
   const mods = useModulesStore((st) => st.on);
   const devMode = useModulesStore((st) => st.dev);
   const devTaps = useRef({ n: 0, at: 0 });
+  const [reportsOn, setReportsOn] = useState(true);
+  useEffect(() => { AsyncStorage.getItem(REPORT_OFF_KEY).then((v) => setReportsOn(v !== '1')).catch(() => {}); }, []);
   const sections = useMemo(
     () => buildSections(
       user?.email ?? null,
@@ -261,8 +265,9 @@ export default function SettingsScreen() {
       animMode,
       mods,
       devMode,
+      reportsOn,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -555,6 +560,7 @@ export default function SettingsScreen() {
       t.n = now - t.at < 1500 ? t.n + 1 : 1; t.at = now;
       if (t.n >= 7 && !useModulesStore.getState().dev) { useModulesStore.getState().setDev(true); append('Tryb deweloperski włączony — testy w Diagnostyce i Powiadomieniach.'); }
     },
+    'error-reports': () => { const next = !reportsOn; setReportsOn(next); setErrorReports(next).catch(() => {}); },
     'dev-mode': () => useModulesStore.getState().setDev(false),
     'account-logout': leave(handleLogout),
     'health-connect': connectHealthConnect,

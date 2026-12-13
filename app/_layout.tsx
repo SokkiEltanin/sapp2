@@ -75,11 +75,13 @@ import { drainBankNotifications } from '@/services/bankNotificationDrain';
 import { useExpensesStore } from '@/store/expensesStore';
 import { startAppUpdateChecks } from '@/services/appUpdate';
 import { installErrorLog, logError } from '@/services/errorLog';
+import { installErrorReports } from '@/services/errorReports';
 import { useSyncStatus } from '@/services/cloudSync';
 import type { ErrorBoundaryProps } from 'expo-router';
 
 // Dziennik błędów od pierwszej linii — łapie też to, co wywali się przy starcie.
 installErrorLog();
+installErrorReports();
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { UndoToast } from '@/components/UndoToast';
 import { haptic } from '@/utils/haptics';

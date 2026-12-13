@@ -25,7 +25,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 - [ ] 8. Uprawnienia pod zasady Play: nasłuch powiadomień, pełny ekran, Health Connect — uzasadnienia, mniej zbędnych.
 - [ ] 9. Polityka prywatności, regulamin, usuwanie konta i danych z chmury, eksport danych (RODO).
 - [x] 10. Logowanie (2026-12-13): jedyna metoda to Google (Firebase), więc resetu hasła nie ma. Wylogowanie zostawia dane w telefonie; gdy zaloguje się INNE konto, `services/dataOwner.ts` czyści pamięć appki przed synchronizacją i restartuje (chmura poprzedniego konta nietknięta). Zostaje: natywne kolejki (powiadomienia banku, widgety) poprzedniej osoby nie są czyszczone — odświeżą się same. Logowanie e-mailem — dopiero, jeśli ktoś bez Google'a.
-- [ ] 11. Raporty błędów z telefonów użytkowników (zamiast lokalnego dziennika).
+- [~] 11. Raporty błędów (2026-12-13): wpisy dziennika idą do kolekcji `errorReports` w Firestore (`services/errorReports.ts`; bez danych usera, max 30/dzień z telefonu, powtórki raz), przełącznik w Ustawieniach → Diagnostyka. **Do zrobienia przez usera:** wkleić nowe `firestore.rules` w Firebase Console → Firestore → Rules — bez tego zapis jest odrzucany. Raporty czyta się w Console (kolekcja `errorReports`).
 
 **C. Jakość** — następne po punkcie 6 (2026-12-12), z testami.
 - [x] 12. Bateria (2026-12-13): po usunięciu chmury z zadania w tle Sapp na Samsungu 23% → 3,9% dziennie (11.12 vs 12.12, ~20 min ekranu) — tło już nie drenuje. Wydajność na słabszych telefonach — sprawdzić przy okazji.

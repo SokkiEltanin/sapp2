@@ -500,6 +500,12 @@ KAŻDEGO POPUPU, i teraz Health Connect) nadal NIE był możliwy do
 zweryfikowania w tym środowisku — PRIORYTET na następny test na telefonie,
 lista w NEXT_STEPS.md "Faza 3.12".
 
+## RAPORTY BŁĘDÓW DO CHMURY (2026-12-13)
+- `services/errorReports.ts` subskrybuje `useErrorLog` (dziennik z `services/errorLog.ts`) i po 8 s wysyła nowe wpisy
+  `addDoc(errorReports)`: uid, platforma, wersja/build/commit, where, msg, stack ≤2000, n. Wybór w `utils/errorReports.ts`
+  (`pickReports`: nowsze niż `sentT`, bez powtórek, limit 30/dzień). Stan `error-report-state`, wyłącznik `error-report-off`.
+- Reguły: `firestore.rules` — tylko `create` własnego raportu; czytanie w Firebase Console. Nie w `__DEV__`.
+
 ## WŁAŚCICIEL DANYCH W TELEFONIE (2026-12-13)
 - `src/services/dataOwner.ts` — `ensureDataOwner(uid)`: klucz `data-owner-uid` w AsyncStorage. Brak → zapis
   (obecne dane = zalogowanego); ten sam → nic; inny → `multiRemove` wszystkich kluczy (poza motywem) + `restartApp()`.
