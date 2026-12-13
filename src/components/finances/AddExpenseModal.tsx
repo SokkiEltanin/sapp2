@@ -39,7 +39,7 @@ import ReceiptItemRow from './ReceiptItemRow';
 import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { looksLikeFuel, expenseMatchesVehicle, mainCarId } from '@/utils/vehicleMatch';
-import { vehicleHasFuel, type Vehicle } from '@/types/vehicles';
+import { vehicleUsesFuel, type Vehicle } from '@/types/vehicles';
 import { zl } from '@/utils/money';
 
 import { makeS } from './addExpenseStyles';
@@ -383,7 +383,7 @@ export default function AddExpenseModal({
   const fuelVehicle = useMemo(() => {
     if (!editingExpense || editingExpense.type !== 'expense' || !looksLikeFuel(liveEditing ?? editingExpense)) return null;
     const mainId = mainCarId(vehicles);
-    return vehicles.find((v) => vehicleHasFuel(v.kind)
+    return vehicles.find((v) => vehicleUsesFuel(v)
       && expenseMatchesVehicle(editingExpense, v, mainId)
       && !v.fuelLog.some((f) => f.expenseId === editingExpense.id)) ?? null;
   }, [editingExpense, liveEditing, vehicles]);

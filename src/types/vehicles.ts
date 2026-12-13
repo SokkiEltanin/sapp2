@@ -52,6 +52,33 @@ export function vehicleHasFuel(kind: VehicleKind): boolean {
   return kind === 'car' || kind === 'motorcycle' || kind === 'scooter';
 }
 
+/** Hulajnoga elektryczna (rodzaj skuter, bryła „hulajnoga”) — bez tankowania, OC, przeglądu i oleju. */
+export function isKickScooter(v: Partial<Pick<Vehicle, 'kind' | 'body'>>): boolean {
+  return v.kind === 'scooter' && bodyOf({ kind: v.kind, body: v.body }) === 'hulajnoga';
+}
+
+/** Czy pojazd się tankuje (2026-12-13): rodzaj z silnikiem, ale nie hulajnoga. */
+export function vehicleUsesFuel(v: Pick<Vehicle, 'kind'> & Partial<Pick<Vehicle, 'body'>>): boolean {
+  return vehicleHasFuel(v.kind) && !isKickScooter(v);
+}
+
+/** Pojazd bez licznika km i tankowań (rower, inny) — Pojazdy pokazują wtedy koszty części i łańcuch. */
+export function vehicleHasOdometer(v: Pick<Vehicle, 'kind'> & Partial<Pick<Vehicle, 'body'>>): boolean {
+  return v.kind !== 'bike' && v.kind !== 'other';
+}
+
+/**
+ * Kluczowe terminy wg rodzaju (2026-12-13, user: „nie będziesz robił rozrządu w rowerze ani w skuterze”):
+ * auto/motocykl/skuter = przegląd, OC, olej (elektryk bez oleju); hulajnoga, rower, inny = żadnych.
+ */
+export function maintKindsFor(v: Partial<Pick<Vehicle, 'kind' | 'body' | 'fuelTypes'>>): MaintKind[] {
+  if (!v.kind) return ['przeglad', 'oc', 'olej'];
+  if (!vehicleHasFuel(v.kind) || isKickScooter(v)) return [];
+  const ft = v.fuelTypes ?? [];
+  const electric = ft.length > 0 && ft.every((f) => f === 'elektryczny');
+  return electric ? ['przeglad', 'oc'] : ['przeglad', 'oc', 'olej'];
+}
+
 // Terminy auta (2026-11-29, user: "do kiedy jest przegląd (kiedy był robiony i do kiedy), tak samo OC
 // z przypomnieniami, i wymiany oleju"). Trzy "kluczowe" wpisy serwisu mają `kind` — Pojazdy pokazują je
 // jako karty Terminy, a Dashboard najbliższy z nich. Stare wpisy bez `kind` rozpoznaje etykieta

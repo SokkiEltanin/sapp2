@@ -8,7 +8,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { logFuelFillUp, logFuelForExistingExpense } from '@/services/vehicleFuelLog';
 import { currentOdometer, fuelSegments, findLinkableExpense, linkedVehicleExpenseIds, unlinkedFuelExpenses, mainCarId } from '@/utils/vehicleMatch';
-import { FUEL_TYPE_LABEL, vehicleHasFuel, type FuelType, type Vehicle } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, vehicleUsesFuel, type FuelType, type Vehicle } from '@/types/vehicles';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { zl } from '@/utils/money';
@@ -39,7 +39,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   const s = makeS();
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const expenses = useExpensesStore((st) => st.expenses);
-  const fuelVehicles = useMemo(() => vehicles.filter((v) => vehicleHasFuel(v.kind)), [vehicles]);
+  const fuelVehicles = useMemo(() => vehicles.filter((v) => vehicleUsesFuel(v)), [vehicles]);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [pickOpen, setPickOpen] = useState(false);
   const [linkOff, setLinkOff] = useState(false);

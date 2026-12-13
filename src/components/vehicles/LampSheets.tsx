@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Check, Pencil, Wrench, Cog, Filter, Disc, CircleDot, BatteryLow, Droplets, Snowflake, Zap, Flame, Ruler } from 'lucide-react-native';
+import { Check, Pencil, Wrench, Cog, Filter, Disc, CircleDot, BatteryLow, Droplets, Snowflake, Zap, Flame, Ruler, Link } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -20,7 +20,8 @@ export const LAMP_COLOR = { late: colors.accent.red, soon: colors.accent.orange 
 export function LampGlyph({ lamp, size, color }: { lamp: VehicleLamp; size: number; color: string }) {
   if (lamp.target.type === 'deadline') return <LampIcon kind={lamp.target.kind} size={size} color={color} />;
   const n = lamp.label.toLowerCase();
-  const I = /rozrz/.test(n) ? Cog
+  const I = /łańcuch|napęd|pasek/.test(n) ? Link
+    : /rozrz|przerzut/.test(n) ? Cog
     : /filtr/.test(n) ? Filter
     : /klock|tarcz|hamul/.test(n) && !/płyn/.test(n) ? Disc
     : /opon|koł/.test(n) ? CircleDot

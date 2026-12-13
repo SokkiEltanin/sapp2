@@ -38,9 +38,9 @@ import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { upcomingPayments } from '@/utils/recurringBills';
 import type { PendingFx } from '@/utils/fx';
 import { useVehiclesStore } from '@/store/vehiclesStore';
-import { vehicleStats, mainCarId } from '@/utils/vehicleMatch';
-import { vehicleDeadlines, deadlineText, MAINT_KIND_SHORT } from '@/utils/vehicleDeadlines';
-import { bodyOf, vehicleHasFuel, type Vehicle } from '@/types/vehicles';
+import { vehicleStats, mainCarId, summarizeVehicle } from '@/utils/vehicleMatch';
+import { vehicleDeadlines, deadlineText, MAINT_KIND_SHORT, careStats } from '@/utils/vehicleDeadlines';
+import { bodyOf, vehicleUsesFuel, vehicleHasOdometer, type Vehicle } from '@/types/vehicles';
 import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useDeviceBatteries } from '@/hooks/useDeviceBatteries';
 import { useThresholdsStore } from '@/store/thresholdsStore';
@@ -324,7 +324,19 @@ export default function Dashboard() {
       .sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'late' ? -1 : 1));
     const lamps = dl.map((x) => ({ kind: x.kind, tone: x.tone as 'soon' | 'late' }));
     const lampsText = dl.map((x) => `${MAINT_KIND_SHORT[x.kind]} ${deadlineText(x)}`).join(', ');
-    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker, body: bodyOf(v) ?? undefined }, hasFuel: vehicleHasFuel(v.kind), odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
+    // Rower i hulajnoga (2026-12-13): rogi bez spalania — łańcuch/części albo przebieg + wydatki.
+    const int = (n: number) => Math.round(n).toLocaleString('pl-PL');
+    let alt: { v: string; u: string; l: string }[] | undefined;
+    if (!vehicleUsesFuel(v)) {
+      const month = summarizeVehicle(v, expenses, mainId).thisMonth;
+      const c = careStats(v);
+      alt = vehicleHasOdometer(v)
+        ? [{ v: s.odometer != null ? int(s.odometer) : '—', u: 'km', l: 'przebieg' }, { v: int(month), u: 'zł', l: 'ten miesiąc' },
+          { v: s.kmThisMonth != null ? `+${int(s.kmThisMonth)}` : '—', u: 'km', l: 'w tym miesiącu' }, { v: int(c.yearCost), u: 'zł', l: 'części w tym roku' }]
+        : [{ v: c.chainDays != null ? int(c.chainDays) : '—', u: 'dni', l: 'od łańcucha' }, { v: int(month), u: 'zł', l: 'ten miesiąc' },
+          { v: int(c.yearCost), u: 'zł', l: 'części w tym roku' }, { v: String(c.count), u: c.count === 1 ? 'wpis' : 'wpisów', l: 'serwis w tym roku' }];
+    }
+    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, alt, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker, body: bodyOf(v) ?? undefined }, hasFuel: vehicleUsesFuel(v), odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
   }, [vehicles, expenses]);
   // Tankowanie wprost z kafla auta (2026-11-29, user: "przycisk tankowania na kaflu do formularza").
   const [fuelVehicle, setFuelVehicle] = useState<Vehicle | null>(null);

@@ -55,7 +55,7 @@ export type DashData = {
   // spalaniem ogólnie i w tym miesiącu"). Notatka przeszła na kafel Ciekawostki w Daily.
   // `null` = brak samochodu w Pojazdach.
   car: {
-    id: string; name: string; paint?: string; gloss?: number; look?: CarLook; hasFuel?: boolean; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null;
+    id: string; name: string; paint?: string; gloss?: number; look?: CarLook; hasFuel?: boolean; alt?: { v: string; u: string; l: string }[]; odometer: number | null; cons: number | null; consMonth: number | null; kmMonth: number | null;
     /** kontrolki terminów (OC / przegląd / olej), które wymagają uwagi — components/vehicles/CarLamps.tsx */
     lamps: CarLamp[];
     /** opis kontrolek dla czytnika ekranu, np. "Przegląd 193 dni po terminie" */
@@ -295,7 +295,20 @@ export function DashboardScreen(d: DashData) {
                 <CarSpin onTap={() => d.onOpen('car')} paint={d.car?.paint} gloss={d.car?.gloss} look={d.car?.look} />
               </View>
               {(wideCar || !d.car) && <Text style={st.carName} numberOfLines={1}>{d.car?.name ?? 'Auto'}</Text>}
-              {d.car ? (
+              {d.car?.alt ? (
+                <>
+                  {/* Rower/hulajnoga (2026-12-13): zamiast przebiegu i spalania — łańcuch, części, wydatki. */}
+                  {d.car.alt.slice(0, 4).map((c, i) => (
+                    <View key={i} style={[st.carCorner, [st.carTL, st.carTR, st.carBL, st.carBR][i]]} pointerEvents="none">
+                      <Text style={[st.carBig, i % 2 === 1 && st.carRight]} numberOfLines={1}>{c.v}<Text style={st.carUnit}> {c.u}</Text></Text>
+                      <Text style={[T.unit, i % 2 === 1 && st.carRight]} numberOfLines={1}>{c.l}</Text>
+                    </View>
+                  ))}
+                  <View style={st.lampsL} pointerEvents="none" accessibilityLabel={d.car.lampsText}>
+                    <CarLamps lamps={d.car.lamps} />
+                  </View>
+                </>
+              ) : d.car ? (
                 <>
                   <View style={[st.carCorner, st.carTL]} pointerEvents="none">
                     <Text style={st.carBig} numberOfLines={1}>{d.car.odometer != null ? fmtInt(d.car.odometer) : '—'}<Text style={st.carUnit}> km</Text></Text>

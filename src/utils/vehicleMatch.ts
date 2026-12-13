@@ -174,23 +174,31 @@ export function maintenanceDueLabel(due: number): string {
   return `za ~${Math.round(due)} mies.`;
 }
 
-export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[]): { label: string; intervalMonths?: number; intervalKm?: number }[] {
+export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[], kickScooter = false): { label: string; intervalMonths?: number; intervalKm?: number }[] {
+  // Rower (2026-12-13, user: „kiedy się ostatnio czyściło łańcuch, ile się wydało na części”).
   if (kind === 'bike') return [
+    { label: 'Czyszczenie łańcucha', intervalMonths: 1 },
     { label: 'Smarowanie łańcucha', intervalMonths: 1 },
+    { label: 'Wymiana łańcucha', intervalMonths: 24 },
+    { label: 'Klocki hamulcowe', intervalMonths: 12 },
+    { label: 'Regulacja przerzutek', intervalMonths: 6 },
     { label: 'Wymiana opony' },
+    { label: 'Dętka' },
     { label: 'Przegląd / serwis', intervalMonths: 12 },
+    { label: 'Części' },
     { label: 'Akcesoria' },
   ];
   // Auto (2026-11-29, książka serwisowa): typowe prace z zalecanym interwałem (do zmiany w formularzu).
   // "Wymiana oleju" i "Przegląd techniczny" otwierają okno terminu (DeadlineSheet), reszta "Praca przy aucie".
+  const electric = !!fuelTypes?.length && fuelTypes.every((f) => f === 'elektryczny');
   if (kind === 'car') return [
-    { label: 'Wymiana oleju', intervalMonths: 12 },
+    ...(electric ? [] : [{ label: 'Wymiana oleju', intervalMonths: 12 }]),
     { label: 'Przegląd techniczny', intervalMonths: 12 },
     { label: 'Klocki hamulcowe', intervalMonths: 24 },
     { label: 'Tarcze hamulcowe' },
     { label: 'Wymiana opon', intervalMonths: 6 },
     { label: 'Akumulator' },
-    { label: 'Rozrząd', intervalMonths: 60, intervalKm: 90000 },
+    ...(electric ? [] : [{ label: 'Rozrząd', intervalMonths: 60, intervalKm: 90000 }]),
     { label: 'Płyn hamulcowy', intervalMonths: 24 },
     { label: 'Płyn chłodniczy', intervalMonths: 48 },
     { label: 'Klimatyzacja', intervalMonths: 12 },
@@ -198,6 +206,27 @@ export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[]): { l
     { label: 'Geometria' },
     { label: 'Płyn do spryskiwaczy' },
     { label: 'Naprawa' },
+  ];
+  // Jednoślady z silnikiem (2026-12-13): bez rozrządu, klimy, geometrii.
+  if (kind === 'motorcycle' || (kind === 'scooter' && !kickScooter)) return [
+    ...(electric ? [] : [{ label: 'Wymiana oleju', intervalMonths: 12 }]),
+    { label: 'Przegląd techniczny', intervalMonths: 12 },
+    ...(kind === 'motorcycle' ? [{ label: 'Smarowanie łańcucha', intervalMonths: 1, intervalKm: 800 }, { label: 'Zestaw napędowy', intervalKm: 20000 }] : [{ label: 'Pasek napędowy (wariator)', intervalKm: 15000 }]),
+    { label: 'Klocki hamulcowe', intervalMonths: 24 },
+    { label: 'Wymiana opon' },
+    { label: 'Świeca', intervalKm: 10000 },
+    { label: 'Filtr powietrza', intervalMonths: 12 },
+    { label: 'Akumulator' },
+    { label: 'Płyn hamulcowy', intervalMonths: 24 },
+    { label: 'Naprawa' },
+  ];
+  if (kickScooter) return [
+    { label: 'Opona / dętka' },
+    { label: 'Hamulce', intervalMonths: 12 },
+    { label: 'Dokręcenie i smarowanie', intervalMonths: 3 },
+    { label: 'Bateria' },
+    { label: 'Serwis', intervalMonths: 12 },
+    { label: 'Części / akcesoria' },
   ];
   return [
     { label: 'Serwis', intervalMonths: 12 },

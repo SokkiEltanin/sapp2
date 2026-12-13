@@ -1,4 +1,4 @@
-import { MAINT_KIND_LABEL, OIL_EXTRA_PARTS, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
+import { MAINT_KIND_LABEL, OIL_EXTRA_PARTS, maintKindsFor, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from './dateMath';
 
 // Terminy auta (2026-11-29, user: "dodać w pojazdach do kiedy jest przegląd (kiedy był robiony i do
@@ -133,10 +133,12 @@ export function latestOfKind(v: Pick<Vehicle, 'maintenance'>, kind: MaintKind): 
   return best;
 }
 
-/** Trzy kluczowe terminy pojazdu (przegląd, OC, olej) — także puste ("dodaj"). */
-export function vehicleDeadlines(v: Pick<Vehicle, 'maintenance'> & OdoSource, now: Date = new Date()): VehicleDeadline[] {
+type KindSource = Partial<Pick<Vehicle, 'kind' | 'body' | 'fuelTypes'>>;
+/** Kluczowe terminy pojazdu (przegląd, OC, olej — wg rodzaju, `maintKindsFor`) — także puste ("dodaj"). */
+export function vehicleDeadlines(v: Pick<Vehicle, 'maintenance'> & OdoSource & KindSource, now: Date = new Date()): VehicleDeadline[] {
   const ctx = { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) };
-  return MAINT_KINDS.map((kind) => {
+  const kinds = maintKindsFor(v);
+  return MAINT_KINDS.filter((k) => kinds.includes(k)).map((kind) => {
     const entry = latestOfKind(v, kind);
     const due = entry ? maintenanceDue(entry, ctx, now) : null;
     return { kind, label: MAINT_KIND_LABEL[kind], entry, due, tone: toneOf(due) };
@@ -166,7 +168,7 @@ function kmText(kmLeft: number): string {
 }
 
 /** Najpilniejszy termin (po terminie albo ≤30 dni / ≤1000 km) — na kafel auta na Dashboardzie. */
-export function urgentDeadline(v: Pick<Vehicle, 'maintenance'> & OdoSource, now: Date = new Date()): { kind: MaintKind; text: string; tone: 'soon' | 'late' } | null {
+export function urgentDeadline(v: Pick<Vehicle, 'maintenance'> & OdoSource & KindSource, now: Date = new Date()): { kind: MaintKind; text: string; tone: 'soon' | 'late' } | null {
   const list = vehicleDeadlines(v, now).filter((d) => d.tone === 'soon' || d.tone === 'late');
   if (!list.length) return null;
   list.sort((a, b) => (a.tone === b.tone ? (a.due?.daysLeft ?? 0) - (b.due?.daysLeft ?? 0) : a.tone === 'late' ? -1 : 1));
@@ -334,7 +336,7 @@ function dueText(due: DueInfo | null): string {
 }
 
 export function vehicleLamps(
-  v: Pick<Vehicle, 'maintenance'> & OdoSource & Partial<Pick<Vehicle, 'partIntervals'>>,
+  v: Pick<Vehicle, 'maintenance'> & OdoSource & Partial<Pick<Vehicle, 'partIntervals'>> & KindSource,
   now: Date = new Date(),
 ): VehicleLamp[] {
   const out: VehicleLamp[] = [];
@@ -363,4 +365,25 @@ export function vehicleLamps(
   }
   const rank = { late: 0, soon: 1, missing: 2 } as const;
   return out.sort((a, b) => rank[a.tone] - rank[b.tone] || (a.due?.daysLeft ?? 1e9) - (b.due?.daysLeft ?? 1e9));
+}
+
+// ── Rower i inne bez licznika (2026-12-13, user: „ile się wydało na części, kiedy się ostatnio czyściło łańcuch”) ──
+export interface CareStats {
+  chainLast: VehicleMaintenance | null; // ostatnie czyszczenie/smarowanie/wymiana łańcucha
+  chainDays: number | null;
+  yearCost: number;                     // koszty wpisów serwisu w tym roku
+  totalCost: number;
+  count: number;                        // wpisy serwisu w tym roku
+}
+export function careStats(v: Pick<Vehicle, 'maintenance'>, now: Date = new Date()): CareStats {
+  let chainLast: VehicleMaintenance | null = null;
+  let yearCost = 0, totalCost = 0, count = 0;
+  const y = String(now.getFullYear());
+  for (const m of v.maintenance ?? []) {
+    if (/łańcuch|lancuch/i.test(m.label) && (!chainLast || m.date.slice(0, 10) > chainLast.date.slice(0, 10))) chainLast = m;
+    totalCost += m.cost ?? 0;
+    if (m.date.slice(0, 4) === y) { yearCost += m.cost ?? 0; count++; }
+  }
+  const chainDays = chainLast ? Math.max(0, days(startOfDay(now), parse(chainLast.date))) : null;
+  return { chainLast, chainDays, yearCost, totalCost, count };
 }

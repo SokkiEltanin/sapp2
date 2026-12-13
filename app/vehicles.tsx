@@ -24,7 +24,7 @@ import { DatePill, InputPill } from '@/components/vehicles/Pills';
 import { serviceBook, filterBook, bookGap, type BookFilter } from '@/utils/serviceBook';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel, isOthersMoney } from '@/utils/payer';
-import { vehicleLamps, type VehicleLamp } from '@/utils/vehicleDeadlines';
+import { vehicleLamps, careStats, type VehicleLamp } from '@/utils/vehicleDeadlines';
 import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, partStatuses, partText, type VehicleDeadline, type DeadlineTone } from '@/utils/vehicleDeadlines';
 import PartSheet from '@/components/vehicles/PartSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
@@ -34,7 +34,7 @@ import {
   vehicleMatchReason, detachPatch,
   mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses, COST_MIN_KM,
 } from '@/utils/vehicleMatch';
-import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, DEFAULT_CAR_PAINT, bodyOf, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, vehicleUsesFuel, vehicleHasOdometer, maintKindsFor, DEFAULT_CAR_PAINT, bodyOf, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
 import { LampGlyph, LAMP_COLOR, WorkDueSheet, LampListSheet } from '@/components/vehicles/LampSheets';
 import CarLookEditor from '@/components/vehicles/CarLookEditor';
@@ -120,9 +120,12 @@ export default function VehiclesScreen() {
   const summary = useMemo(() => (viewing ? summarizeVehicle(viewing, expenses, mainId) : null), [viewing, expenses, mainId]);
   const year = useMemo(() => (viewing ? vehicleYearSummary(viewing, expenses, mainId) : null), [viewing, expenses, mainId]);
   const stats = useMemo(() => (viewing ? vehicleStats(viewing, expenses, mainId) : null), [viewing, expenses, mainId]);
-  const toFill = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? unlinkedFuelExpenses(viewing, expenses, mainId) : []), [viewing, expenses, mainId]);
-  const hasFuel = viewing ? vehicleHasFuel(viewing.kind) : false;
-  const showMileage = viewing ? viewing.kind !== 'bike' && viewing.kind !== 'other' : true;
+  const toFill = useMemo(() => (viewing && vehicleUsesFuel(viewing) ? unlinkedFuelExpenses(viewing, expenses, mainId) : []), [viewing, expenses, mainId]);
+  // Rodzaj (2026-12-13, user: „jak ktoś ma tylko rower, nie pokazywać przebiegu… ile na części, kiedy łańcuch”):
+  // tankowanie bez hulajnogi, licznik bez roweru/innego; rower dostaje kafelki łańcuch + części.
+  const hasFuel = viewing ? vehicleUsesFuel(viewing) : false;
+  const showMileage = viewing ? vehicleHasOdometer(viewing) : true;
+  const care = useMemo(() => (viewing && !showMileage ? careStats(viewing) : null), [viewing, showMileage]);
 
   // Kafelki liczb — puste "—" z podpowiedzią, czego brakuje, zamiast znikać.
   const tiles = useMemo(() => {
@@ -139,15 +142,19 @@ export default function VehiclesScreen() {
     if (showMileage) {
       t.push({ k: 'c100', v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł / 100 km', sub: stats.cost ? `wszystko · ${pl(stats.cost.kmDelta)} km` : `wszystko · potrzeba ${pl(COST_MIN_KM)} km` });
     }
+    if (care) {
+      t.push({ k: 'chain', v: care.chainDays != null ? pl(care.chainDays) : '—', u: care.chainDays === 1 ? 'dzień od łańcucha' : 'dni od łańcucha', sub: care.chainLast ? `${care.chainLast.label.toLowerCase()} · ${ddmm(care.chainLast.date)}` : 'wpisz w Serwis' });
+      t.push({ k: 'parts', v: money(care.yearCost), u: `zł na części ${new Date().getFullYear()}`, sub: care.count ? `${care.count} ${care.count === 1 ? 'wpis' : care.count < 5 ? 'wpisy' : 'wpisów'} · razem ${zl(care.totalCost)}` : 'serwis, części, akcesoria' });
+    }
     t.push({ k: 'month', v: money(summary.thisMonth), u: 'zł w tym mies.', sub: year && year.total > 0 ? `12 mies.: ${zl(year.total)}${year.deltaPct != null ? ` (${year.deltaPct > 0 ? '+' : ''}${year.deltaPct}%)` : ''}` : undefined });
     return t;
-  }, [viewing, stats, summary, year, showMileage, hasFuel]);
+  }, [viewing, stats, summary, year, showMileage, hasFuel, care]);
 
-  // Terminy: przegląd, OC, olej (pojazdy z silnikiem).
-  const deadlines = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? vehicleDeadlines(viewing) : []), [viewing]);
+  // Terminy: przegląd, OC, olej — tylko te, które pasują do rodzaju (maintKindsFor; rower/hulajnoga żadnych).
+  const deadlines = useMemo(() => (viewing ? vehicleDeadlines(viewing) : []), [viewing]);
   const isCar = viewing?.kind === 'car';
   // Kontrolki przy aucie (2026-12-13): wszystko, co wymaga uwagi — terminy, prace z interwałem, części.
-  const lamps = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? vehicleLamps(viewing) : []), [viewing]);
+  const lamps = useMemo(() => (viewing ? vehicleLamps(viewing) : []), [viewing]);
   const [lampList, setLampList] = useState(false);
   const [workLamp, setWorkLamp] = useState<VehicleLamp | null>(null);
   const openLamp = (l: VehicleLamp) => {
@@ -157,7 +164,7 @@ export default function VehiclesScreen() {
     else if (l.target.type === 'part') setPartFor({ name: l.target.name });
     else setWorkLamp(l);
   };
-  const parts = useMemo(() => (viewing && vehicleHasFuel(viewing.kind) ? partStatuses(viewing) : []), [viewing]);
+  const parts = useMemo(() => (viewing ? partStatuses(viewing) : []), [viewing]);
   // Rogi auta: przebieg, spalanie, ten miesiąc, paliwo na 100 km; reszta liczb w linijce pod autem.
   const corners = useMemo(() => {
     if (!isCar || !stats || !summary) return null;
@@ -178,6 +185,25 @@ export default function VehiclesScreen() {
       stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : stats.lastFillDaysAgo === 1 ? 'wczoraj' : `${stats.lastFillDaysAgo} dni temu`}` : null,
     ].filter(Boolean).join(' · ');
   }, [stats]);
+
+  const lampRow = (
+    <View style={s.lamps}>
+      {(lamps.length > 4 ? lamps.slice(0, 3) : lamps).map((l) => {
+        const col = l.tone === 'missing' ? null : LAMP_COLOR[l.tone];
+        return (
+          <TouchableOpacity key={l.key} style={[s.lamp, col ? { backgroundColor: col, borderColor: col } : null]} hitSlop={6}
+            onPress={() => openLamp(l)} accessibilityLabel={`${l.label}: ${l.text}`}>
+            <LampGlyph lamp={l} size={13} color={col ? '#FFFFFF' : colors.text.muted} />
+          </TouchableOpacity>
+        );
+      })}
+      {lamps.length > 4 && (
+        <TouchableOpacity style={s.lamp} hitSlop={6} onPress={() => { haptic.tap(); setLampList(true); }} accessibilityLabel={`Wszystkie kontrolki: ${lamps.length}`}>
+          <Text style={s.lampMore}>+{lamps.length - 3}</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
 
   const openFuel = (prefill?: FuelPrefill) => { if (!viewing) return; haptic.tap(); setFuelFor({ vehicle: viewing, prefill }); };
 
@@ -206,7 +232,7 @@ export default function VehiclesScreen() {
   const openEntry = (m: VehicleMaintenance) => {
     haptic.tap();
     const k = maintKindOf(m);
-    if (k && viewing && vehicleHasFuel(viewing.kind)) setDeadlineFor({ kind: k, entry: m });
+    if (k && viewing && maintKindsFor(viewing).includes(k)) setDeadlineFor({ kind: k, entry: m });
     else { setWorkEdit(m); setMaintOpen(true); }
   };
 
@@ -276,22 +302,7 @@ export default function VehiclesScreen() {
                   </View>
                   {/* Kontrolki (2026-12-13): świeci to, co wymaga uwagi (czerwony po terminie, pomarańczowy niedługo,
                       szary = brak wpisu przeglądu/OC/oleju). Stuknięcie = panel z tym, co zrobić. Max 4, reszta pod „+N”. */}
-                  <View style={s.lamps}>
-                    {(lamps.length > 4 ? lamps.slice(0, 3) : lamps).map((l) => {
-                      const col = l.tone === 'missing' ? null : LAMP_COLOR[l.tone];
-                      return (
-                        <TouchableOpacity key={l.key} style={[s.lamp, col ? { backgroundColor: col, borderColor: col } : null]} hitSlop={6}
-                          onPress={() => openLamp(l)} accessibilityLabel={`${l.label}: ${l.text}`}>
-                          <LampGlyph lamp={l} size={13} color={col ? '#FFFFFF' : colors.text.muted} />
-                        </TouchableOpacity>
-                      );
-                    })}
-                    {lamps.length > 4 && (
-                      <TouchableOpacity style={s.lamp} hitSlop={6} onPress={() => { haptic.tap(); setLampList(true); }} accessibilityLabel={`Wszystkie kontrolki: ${lamps.length}`}>
-                        <Text style={s.lampMore}>+{lamps.length - 3}</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
+                  {lampRow}
                 </View>
                 <View style={s.hBottom}>
                   <TouchableOpacity style={s.hCol} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Wydatki w tym miesiącu — skąd te liczby">
@@ -309,11 +320,12 @@ export default function VehiclesScreen() {
             ) : (
             <>
             {/* Jednoślady (2026-12-13): model 3D nad liczbami, jak auto (bez liczb w rogach — inne statystyki). */}
-            {bodyOf(viewing) && (
+            {bodyOf(viewing) ? (
               <View style={s.bikeStage}>
                 <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined }} />
+                {lamps.length > 0 && lampRow}
               </View>
-            )}
+            ) : lamps.length > 0 ? <View style={{ height: 30 * Math.min(lamps.length, 4) + 8 }}>{lampRow}</View> : null}
             <View style={s.grid}>
               {tiles.map((t) => (
                 <TouchableOpacity key={t.k} style={s.gridCell} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }}>
@@ -455,7 +467,7 @@ export default function VehiclesScreen() {
           </View>
 
           {/* Części (2026-11-29): przypomnienia dla części wymienianych przy okazji (filtr kabinowy, świece…). */}
-          {vehicleHasFuel(viewing.kind) && (
+          {(
             <View style={s.card}>
               <View style={s.expHead}>
                 <Text style={s.label}>Części</Text>
@@ -465,7 +477,7 @@ export default function VehiclesScreen() {
                 </TouchableOpacity>
               </View>
               {parts.length === 0 ? (
-                <Text style={[s.logSub, { marginTop: spacing[2] }]}>Części wymienione przy oleju albo pracy (filtry, świece, klocki) pojawią się tu — ustawisz, co ile przypominać.</Text>
+                <Text style={[s.logSub, { marginTop: spacing[2] }]}>{hasFuel ? 'Części wymienione przy oleju albo pracy (filtry, świece, klocki) pojawią się tu — ustawisz, co ile przypominać.' : 'Części wymienione przy pracy (łańcuch, klocki, opony) pojawią się tu — ustawisz, co ile przypominać.'}</Text>
               ) : parts.map((p) => (
                 <TouchableOpacity key={p.name} style={s.logRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setPartFor({ name: p.name }); }} accessibilityLabel={`Część: ${p.name}`}>
                   <View style={{ flex: 1 }}>
@@ -570,10 +582,12 @@ export default function VehiclesScreen() {
                   <Text style={[s.actLabel, { color: colors.bg.primary }]}>Zatankuj</Text>
                 </TouchableOpacity>
               )}
-              <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setOdoOpen(true); }} activeOpacity={0.8}>
-                <Gauge size={15} color={colors.text.secondary} />
-                <Text style={s.actLabel}>Licznik</Text>
-              </TouchableOpacity>
+              {showMileage && (
+                <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setOdoOpen(true); }} activeOpacity={0.8}>
+                  <Gauge size={15} color={colors.text.secondary} />
+                  <Text style={s.actLabel}>Licznik</Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setWorkEdit(null); setMaintOpen(true); }} activeOpacity={0.8}>
                 <Wrench size={15} color={colors.text.secondary} />
                 <Text style={s.actLabel}>Serwis</Text>
@@ -645,7 +659,7 @@ export default function VehiclesScreen() {
             {/* Dane pojazdu (2026-12-13): oddzielone od wyglądu, żeby formularz nie był jedną długą listą chipów. */}
             {bodyOf(viewing) && <View style={s.sectionSep}><Text style={s.sectionSepTxt}>Dane pojazdu</Text></View>}
             {/* Od kiedy moje (2026-11-29): średnie i koszty od zakupu, historia sprzed — "przed zakupem" */}
-            {vehicleHasFuel(viewing.kind) && (
+            {showMileage && (
               <>
                 <Text style={[s.label, s.spaced]}>Moje od</Text>
                 <View style={s.ownRow}>
@@ -683,7 +697,7 @@ export default function VehiclesScreen() {
               ))}
             </View>
 
-            {vehicleHasFuel(viewing.kind) && (
+            {hasFuel && (
               <>
                 <Text style={[s.label, s.spaced]}>Co pije</Text>
                 <View style={s.kindRow}>

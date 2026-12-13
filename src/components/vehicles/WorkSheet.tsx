@@ -7,7 +7,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { logMaintenance, editMaintenance, deleteMaintenanceEntry } from '@/services/vehicleFuelLog';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import type { MaintKind, Vehicle, VehicleMaintenance } from '@/types/vehicles';
+import { isKickScooter, vehicleHasOdometer, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { maintKindOf, odometerOf, lastPartDate } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds, maintenancePresets } from '@/utils/vehicleMatch';
 import { haptic } from '@/utils/haptics';
@@ -63,7 +63,9 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
     setPayer((e?.expenseId && useExpensesStore.getState().expenses.find((x) => x.id === e.expenseId)?.payer) || 'me');
   }, [visible, editEntry?.id, v?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const presets = useMemo(() => (v ? maintenancePresets(v.kind, v.fuelTypes) : []), [v]);
+  // rower/inny bez licznika — bez pól km (2026-12-13)
+  const km = v ? vehicleHasOdometer(v) : true;
+  const presets = useMemo(() => (v ? maintenancePresets(v.kind, v.fuelTypes, isKickScooter(v)) : []), [v]);
   // ostatnio wpisywane nazwy (własne) — też jako podpowiedź
   const recent = useMemo(() => {
     if (!v) return [] as string[];
@@ -139,7 +141,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
 
       <View style={s.row}>
         <DatePill label="Kiedy" value={date} onChange={setDate} />
-        <InputPill pre="przy" suf="km" value={odo} onChange={setOdo} placeholder="przebieg" numeric flex label="Przy przebiegu" />
+        {km && <InputPill pre="przy" suf="km" value={odo} onChange={setOdo} placeholder="przebieg" numeric flex label="Przy przebiegu" />}
       </View>
       <View style={s.row}>
         <InputPill pre="koszt" suf="zł" value={cost} onChange={setCost} placeholder="0" numeric flex label="Koszt" />
@@ -162,8 +164,8 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
 
       <Text style={s.sect}>Przypomnij (opcjonalnie)</Text>
       <View style={s.row}>
-        <InputPill pre="co" suf="km" value={kmText} onChange={setKmText} placeholder="—" numeric flex label="Przypomnij co km" />
-        <InputPill pre="lub co" suf="mies." value={moText} onChange={setMoText} placeholder="—" numeric flex label="Przypomnij co miesięcy" />
+        {km && <InputPill pre="co" suf="km" value={kmText} onChange={setKmText} placeholder="—" numeric flex label="Przypomnij co km" />}
+        <InputPill pre={km ? 'lub co' : 'co'} suf="mies." value={moText} onChange={setMoText} placeholder="—" numeric flex label="Przypomnij co miesięcy" />
       </View>
       <Text style={s.note}>Puste = bez przypomnienia. Z interwałem przypomnę tydzień przed (lista Wymiany).</Text>
 
