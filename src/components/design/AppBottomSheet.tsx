@@ -301,7 +301,7 @@ const makeS = (maxHeightRatio: number) => StyleSheet.create({
     width: '100%', maxWidth: 560, alignSelf: 'center',
     maxHeight: SCREEN_H * maxHeightRatio,
     backgroundColor: colors.bg.card, borderRadius: radius.sheet,
-    borderWidth: 1, borderColor: '#1f1f1f', overflow: 'hidden',
+    borderWidth: 1, borderColor: colors.border.subtle, overflow: 'hidden',
   },
   handleWrap: { alignItems: 'center', paddingTop: spacing[2], paddingBottom: spacing[1] },
   handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.ui.dim },
@@ -317,6 +317,6 @@ const makeS = (maxHeightRatio: number) => StyleSheet.create({
   bodyWithFooter: { paddingBottom: spacing[2] },
   footer: {
     paddingHorizontal: spacing[4], paddingTop: spacing[2], paddingBottom: spacing[4],
-    backgroundColor: colors.bg.card, borderTopWidth: 1, borderTopColor: '#1f1f1f',
+    backgroundColor: colors.bg.card, borderTopWidth: 1, borderTopColor: colors.border.subtle,
   },
 });

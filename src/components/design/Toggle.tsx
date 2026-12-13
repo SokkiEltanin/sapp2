@@ -34,6 +34,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   trackOn: { backgroundColor: c.text.primary },
   trackOff: { backgroundColor: c.ui.in2 },
   dot: { position: 'absolute', left: 3, top: 3, width: 18, height: 18, borderRadius: 9 },
-  dotOn: { backgroundColor: '#000000' },
+  dotOn: { backgroundColor: c.bg.card },
   dotOff: { backgroundColor: c.text.muted },
 }));

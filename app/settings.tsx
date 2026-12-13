@@ -25,6 +25,7 @@ import { useErrorLog } from '@/services/errorLog';
 import { entryTime } from '@/utils/errorLog';
 import ErrorLogSheet from '@/components/settings/ErrorLogSheet';
 import { useAppUpdateStore, checkForAppUpdate, applyOtaUpdate, runningUpdateLabel } from '@/services/appUpdate';
+import { THEME_PREF, writeThemePref, type ThemePref } from '@/theme/mode';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -686,6 +687,12 @@ export default function SettingsScreen() {
       else if (k === 'success') haptic.success();
       else if (k === 'error') haptic.error();
       else if (k === 'tick') [0, 90, 180, 270, 360].forEach((ms) => setTimeout(() => haptic.tick(), ms));
+    },
+    theme: (k) => {
+      if (k === THEME_PREF) return;
+      haptic.select();
+      writeThemePref(k as ThemePref);
+      if (Platform.OS === 'web') window.location.reload(); else applyOtaUpdate();
     },
     'anim-mode': (k) => { haptic.select(); useAnimStore.getState().setMode(k as AnimMode); },
     'bg-refresh': (k) => { haptic.select(); useBackgroundStore.getState().setInterval(Number(k) as BgInterval); },

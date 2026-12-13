@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Pressable } from 'react-native-gesture-handler';
 import { LinearGradient } from 'expo-linear-gradient';
 import { spacing, themedStyles } from '@/theme';
+import { colors } from '@/theme/colors';
 import { haptic } from '@/utils/haptics';
 
 // `ChipRow` — design/app-design.html §Komponenty: "poziomy ScrollView, fade na
@@ -52,8 +53,8 @@ export default function ChipRow({
       <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={s.scrollContent}>
         {chips}
       </ScrollView>
-      <LinearGradient colors={['#000000', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[s.fade, s.fadeLeft]} pointerEvents="none" />
-      <LinearGradient colors={['transparent', '#000000']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[s.fade, s.fadeRight]} pointerEvents="none" />
+      <LinearGradient colors={[colors.bg.primary, 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[s.fade, s.fadeLeft]} pointerEvents="none" />
+      <LinearGradient colors={['transparent', colors.bg.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[s.fade, s.fadeRight]} pointerEvents="none" />
     </View>
   );
 }

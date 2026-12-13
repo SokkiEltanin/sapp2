@@ -38,6 +38,8 @@ import type { BgInterval } from '@/store/backgroundStore';
 import type { AnimMode } from '@/store/animStore';
 import { screenTimeAvailable } from '@/services/screenTime';
 import { colors } from '@/theme/colors';
+import { THEME_PREF } from '@/theme/mode';
+import { SunMoon } from 'lucide-react-native';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { HAPTIC_STRENGTH_LABEL, type HapticStrength } from '@/utils/haptics';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -155,6 +157,10 @@ export function buildSections(
       { kind: 'choice' as const, key: 'anim-mode', label: 'Animacje kafli', icon: Rocket, value: anim,
         options: (['on', 'system', 'off'] as const).map((k) => ({ key: k, label: ANIM_SHORT[k] })),
         description: 'pogoda i pieniądze w Saldzie' },
+      // Jasny motyw (2026-12-13, pkt 14) — kolory liczone przy starcie, więc zmiana = restart appki (theme/mode.ts).
+      { kind: 'choice' as const, key: 'theme', label: 'Motyw', icon: SunMoon, value: THEME_PREF,
+        options: [{ key: 'dark', label: 'ciemny' }, { key: 'light', label: 'jasny' }, { key: 'system', label: 'jak system' }],
+        description: 'zmiana uruchamia appkę ponownie' },
     ],
   },
   // Faza 3.12 (2026-11-02, user: "masz w sapp jak były połączenia z health czemu

@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
+import { isLight } from '@/theme/mode';
 
-export const C = {
+const C_DARK = {
   bg: '#000000',
   tile: '#141414',
   tilePressed: '#181818',
@@ -24,6 +25,14 @@ export const C = {
   light: '#4A4A4A',
   awake: '#EF4444',
 };
+// Jasny motyw (2026-12-13) — patrz theme/mode.ts i theme/colors.ts.
+const C_LIGHT: typeof C_DARK = {
+  bg: '#EEEEF0', tile: '#FFFFFF', tilePressed: '#F4F4F6', in: '#F1F1F3', in2: '#E7E7EA', ghost: '#F6F6F7', line: '#E3E3E6',
+  txt: '#26262A', hi: '#0B0B0C', mut: '#86868D', dim: '#C4C4C9', ok: '#16A34A', okLine: '#BBF7D0', warn: '#DC2626',
+  warnBg: '#FEE2E2', warnTxt: '#B91C1C', ur: '#DCE5FF', urTxt: '#1E3A8A', deep: '#26262A', rem: '#6E6E75', light: '#B5B5BB',
+  awake: '#DC2626',
+};
+export const C = isLight ? C_LIGHT : C_DARK;
 
 export const R = { tile: 18, inner: 10, sheet: 28, btn: 16, chip: 12, tag: 6 };
 export const S = { x: 12, gap: 8, pad: 12, rowGap: 4 };

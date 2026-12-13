@@ -7,6 +7,6 @@ wpisanymi do localStorage (stany zustand) — bez logowania i bez Firebase.
    kodu restart z `--clear`):
    `EXPO_PUBLIC_FIREBASE_API_KEY=AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMYDUMMY00 CI=1 BROWSER=none npx expo start --web --port 8082 --clear`
 2. `node scripts/screenshots/shots.js` → `scripts/screenshots/out/<szer>-<ekran>.png` (poza repo).
-   `SIZES=320x640,360x760,412x915` i `ROUTES=/,/finances,/tasks,/daily,/vehicles,/settings` zmieniają zestaw.
+   `SIZES=320x640,360x760,412x915` i `ROUTES=/,/finances,/tasks,/daily,/vehicles,/settings` zmieniają zestaw, `THEME=light` = jasny motyw.
 
 Web ma limit szerokości `WEB_MAX_W` (560) — prawdziwego tabletu tu nie widać, tylko „szeroki telefon”.

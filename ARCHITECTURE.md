@@ -500,6 +500,16 @@ KAŻDEGO POPUPU, i teraz Health Connect) nadal NIE był możliwy do
 zweryfikowania w tym środowisku — PRIORYTET na następny test na telefonie,
 lista w NEXT_STEPS.md "Faza 3.12".
 
+## MOTYW CIEMNY / JASNY (2026-12-13)
+- `src/theme/mode.ts` — wybór czytany SYNCHRONICZNIE przy starcie (web: localStorage `theme-pref`, native:
+  plik `theme-pref.txt` przez `expo-file-system` `File.textSync`) → `THEME_PREF`, `MODE`, `isLight`.
+- Palety: `colors.ts` (`DARK` / `LIGHT`, eksport `colors`) i `ui/theme.ts` (`C_DARK` / `C_LIGHT`, eksport `C`).
+  Wszystkie style (`themedStyles`, `StyleSheet` z `C`) liczą się raz, więc zmiana = `writeThemePref` + restart
+  (`Updates.reloadAsync` / `location.reload`) — handler `theme` w `app/settings.tsx`.
+- Nowy kolor w komponencie: bierz z `colors`/`C`, nie hardkoduj `#000`/`rgba(255,255,255,…)`; jeśli efekt
+  musi się różnić (np. szkło `GlassAddButton`), rozgałęź po `isLight`. StatusBar w `_layout` też po `isLight`.
+- Zrzuty jasnego motywu: `THEME=light node scripts/screenshots/shots.js`.
+
 ## DASHBOARD [GE]
 
 **FitList `scroll` (2026-11-23, user: „jak więcej zadań — strzałki, strony albo scroll kafelka”)**: `src/ui/layout.tsx`

@@ -382,7 +382,7 @@ function ProgressBorder({ progress }: { progress: number }) {
         const p = Math.max(0, Math.min(1, progress));
         return (
           <Svg width={size.w} height={size.h}>
-            <Rect x={i} y={i} width={w} height={h} rx={r} ry={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={sw} />
+            <Rect x={i} y={i} width={w} height={h} rx={r} ry={r} fill="none" stroke={C.line} strokeWidth={sw} />
             <Rect x={i} y={i} width={w} height={h} rx={r} ry={r} fill="none" stroke={C.ok} strokeWidth={sw}
               strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />
           </Svg>
@@ -552,7 +552,7 @@ const st = StyleSheet.create({
   wxFoot: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   wxTempRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   wxThermo: { flexDirection: 'row', alignItems: 'center', gap: 2, marginBottom: 4 },
-  wxGlassEdge: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' },
+  wxGlassEdge: { borderWidth: 1, borderColor: C.line },
   wxAqi: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   wxDot: { width: 7, height: 7, borderRadius: 4 },
   icoL: { position: 'absolute', top: 10, left: 10 },
@@ -588,9 +588,9 @@ const st = StyleSheet.create({
   lampsL: { position: 'absolute', left: 10, top: 0, bottom: 0, justifyContent: 'center' },
   fuelBtn: {
     position: 'absolute', right: 12, top: '50%', marginTop: -16, width: 32, height: 32, borderRadius: 16,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: C.line,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: C.in, borderWidth: 1, borderColor: C.line,
   },
-  fuelBtnOn: { backgroundColor: 'rgba(255,255,255,0.22)', transform: [{ scale: 0.9 }] },
+  fuelBtnOn: { backgroundColor: C.in2, transform: [{ scale: 0.9 }] },
   carEmpty: { position: 'absolute', left: 14, right: 14, bottom: 12, textAlign: 'center' },
   carBig: { fontFamily: 'Inter_800ExtraBold', fontSize: 15, lineHeight: 18, letterSpacing: -0.3, color: C.hi, fontVariant: ['tabular-nums'], includeFontPadding: false },
   carUnit: { fontFamily: 'Inter_700Bold', fontSize: 10, letterSpacing: 0, color: C.mut },

@@ -49,6 +49,7 @@ import {
   Inter_800ExtraBold_Italic,
 } from '@expo-google-fonts/inter';
 import { colors } from '@/theme/colors';
+import { isLight } from '@/theme/mode';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { useNotifeeAlertLaunch } from '@/hooks/useNotifeeAlertLaunch';
 import { useBillReminderSync } from '@/hooks/useBillReminderSync';
@@ -198,7 +199,7 @@ function useAuthGate(user: User | null, initializing: boolean) {
 const FULL_SCREEN_ROUTES = new Set(['(tabs)', 'login', 'onboarding', 'alert-test', '+not-found', 'index']);
 const DESK_PANEL_STYLE = {
   backgroundColor: colors.bg.primary, width: WEB_MAX_W, maxWidth: '100%' as const, height: '100%' as const,
-  marginLeft: 'auto' as const, borderLeftWidth: 1, borderLeftColor: '#262626',
+  marginLeft: 'auto' as const, borderLeftWidth: 1, borderLeftColor: colors.border.default,
   boxShadow: '-24px 0 48px rgba(0,0,0,0.6)',
 };
 
@@ -364,7 +365,7 @@ export default function RootLayout() {
     return (
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
-          <StatusBar style="light" />
+          <StatusBar style={isLight ? 'dark' : 'light'} />
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, backgroundColor: colors.bg.primary }}>
             {/* 2026-11-08, user: "Dodałem nowe logo dodaj je do appki" — ten ekran
                 (ładowanie fontów/stanu auth, widoczny KRÓTKO przy każdym zimnym
@@ -380,10 +381,10 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
+        <StatusBar style={isLight ? 'dark' : 'light'} />
         {/* Wersja na komputer (PWA, 2026-11-13): appka projektowana pod telefon —
             na szerokim oknie wyśrodkowana kolumna zamiast rozciągniętych kafli. */}
-        <View style={Platform.OS === 'web' ? { flex: 1, backgroundColor: '#050505' } : { flex: 1 }}>
+        <View style={Platform.OS === 'web' ? { flex: 1, backgroundColor: colors.bg.primary } : { flex: 1 }}>
           <View style={Platform.OS === 'web' ? { flex: 1, width: '100%', maxWidth: desk ? undefined : WEB_MAX_W, alignSelf: 'center' } : { flex: 1 }}>
             {/* Ciemny motyw nawigacji (2026-11-14, user: "przy cofaniu szary ekran") — bez
                 niego react-navigation maluje puste/przejściowe ekrany jasnoszarym tłem. */}

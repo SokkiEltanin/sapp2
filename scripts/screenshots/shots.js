@@ -29,6 +29,8 @@ if (require.main === module) (async () => {
   const b = await chromium.launch();
   for (const [w, h] of SIZES) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+    // THEME=light → jasny motyw (theme/mode.ts czyta localStorage 'theme-pref' na web)
+    await ctx.addInitScript((theme) => { if (theme) localStorage.setItem('theme-pref', theme); }, process.env.THEME || '');
     await ctx.addInitScript((seed) => {
       if (localStorage.getItem('__seeded')) return;
       for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify({ state: v, version: 0 }));

@@ -1,3 +1,4 @@
+import { isLight } from './mode';
 // Dark-only — user: "jasny tryb żegnamy na zawsze". Jedna, stała paleta, żadnego
 // przełącznika/wariantu do utrzymywania ani testowania.
 //
@@ -12,7 +13,7 @@
 // `text.muted`→`#6E6E6E`, `accent.green`→`#22C55E`) — reszta (`accent.*`/`stat.*`)
 // zostaje na razie bez zmian (używane w ~14 miejscach, migracja screen-po-screenie w
 // kolejnych fazach, patrz ARCHITECTURE.md §"Redesign rdzenia UI").
-export const colors = {
+const DARK = {
   bg: {
     // User: "Jak coś tło to perfect BLACK" — czysty czarny, nie granat jak wcześniej.
     primary: '#000000',
@@ -98,6 +99,21 @@ export const colors = {
     light: '#4A4A4A',
     awake: '#EF4444',
   },
-} as const;
+};
+
+// Jasny motyw (2026-12-13): ta sama struktura — monochrom odwrócony (białe kafle na jasnoszarym tle, prawie czarny
+// tekst), akcenty przyciemnione o ton, żeby trzymały kontrast na białym.
+const LIGHT: typeof DARK = {
+  bg: { primary: '#EEEEF0', elevated: '#FFFFFF', card: '#FFFFFF' },
+  border: { default: '#DCDCE0', subtle: '#E7E7EA' },
+  text: { primary: '#26262A', secondary: '#4E4E55', muted: '#86868D', bright: '#0B0B0C' },
+  accent: { blue: '#2F6BEA', orange: '#EA6A0C', green: '#16A34A', red: '#DC2626', purple: '#7C5CE0' },
+  stat: { woda: '#2B8AE0', slodycze: '#C43A3D', event: '#B9861F', sen: '#6A5BE0', finanse: '#2E8F7A', cwiczenia: '#3E9E33' },
+  chart: { muted: '#A0A0A6', barBg: '#F0F0F2' },
+  ui: { in: '#F1F1F3', in2: '#E7E7EA', line: '#E3E3E6', dim: '#C4C4C9', ur: '#DCE5FF', urTxt: '#1E3A8A' },
+  sleep: { deep: '#26262A', rem: '#6E6E75', light: '#B5B5BB', awake: '#DC2626' },
+};
+
+export const colors = isLight ? LIGHT : DARK;
 
 export type Colors = typeof colors;
