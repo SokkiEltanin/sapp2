@@ -142,7 +142,7 @@ export function buildSections(
     items: [
       { kind: 'action', key: 'profile-edit', label: 'Profil', description: profile || 'imię, data urodzenia, wzrost', icon: UserIcon },
       { kind: 'value', key: 'account-email', label: 'Zalogowano jako', description: 'konto google', icon: UserIcon, value: email ?? '—' },
-      { kind: 'action', key: 'account-logout', label: 'Wyloguj', description: 'wyloguj z konta google', icon: LogOut },
+      { kind: 'action', key: 'account-logout', label: 'Wyloguj', description: 'dane zostają w telefonie; inne konto po zalogowaniu zaczyna od czystej appki', icon: LogOut },
     ],
   },
   // Ekrany i moduły (2026-12-12, user: „ustawienia dashboardu w dwóch miejscach się gryzą”): wszystko, co

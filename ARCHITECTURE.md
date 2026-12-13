@@ -500,6 +500,12 @@ KAŻDEGO POPUPU, i teraz Health Connect) nadal NIE był możliwy do
 zweryfikowania w tym środowisku — PRIORYTET na następny test na telefonie,
 lista w NEXT_STEPS.md "Faza 3.12".
 
+## WŁAŚCICIEL DANYCH W TELEFONIE (2026-12-13)
+- `src/services/dataOwner.ts` — `ensureDataOwner(uid)`: klucz `data-owner-uid` w AsyncStorage. Brak → zapis
+  (obecne dane = zalogowanego); ten sam → nic; inny → `multiRemove` wszystkich kluczy (poza motywem) + `restartApp()`.
+- Wołane w `hooks/useCloudSync.ts` zanim ruszy `startCloudSync` — inaczej dane poprzedniego konta poszłyby do
+  chmury nowego. Nowy klucz, który ma przetrwać zmianę konta (ustawienie urządzenia), dopisz do `KEEP`.
+
 ## MOTYW CIEMNY / JASNY (2026-12-13)
 - `src/theme/mode.ts` — wybór czytany SYNCHRONICZNIE przy starcie (web: localStorage `theme-pref`, native:
   plik `theme-pref.txt` przez `expo-file-system` `File.textSync`) → `THEME_PREF`, `MODE`, `isLight`.

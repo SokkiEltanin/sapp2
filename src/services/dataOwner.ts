@@ -1,0 +1,29 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+import * as Updates from 'expo-updates';
+
+// Czyje dane leżą w telefonie (2026-12-13, NEXT_STEPS pkt 10). Wylogowanie zostawia dane lokalne (to samo konto
+// po ponownym logowaniu ma wszystko od razu, także to, co nie zdążyło do chmury). Ale gdy na tym samym telefonie
+// zaloguje się INNE konto, synchronizacja wypchnęłaby dane poprzedniej osoby do jego chmury — więc przed startem
+// synchronizacji porównujemy właściciela: inny → czyścimy pamięć appki i restart; dane nowego konta przyjdą z chmury.
+// Pierwsze uruchomienie tej wersji (brak zapisu) = obecne dane należą do zalogowanego.
+const KEY = 'data-owner-uid';
+const KEEP = new Set([KEY, 'theme-pref']); // web: motyw siedzi w tym samym localStorage
+
+export type OwnerCheck = 'ok' | 'wiped';
+
+export async function ensureDataOwner(uid: string): Promise<OwnerCheck> {
+  const prev = await AsyncStorage.getItem(KEY);
+  if (prev === uid) return 'ok';
+  if (prev == null) { await AsyncStorage.setItem(KEY, uid); return 'ok'; }
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => !KEEP.has(k));
+  await AsyncStorage.multiRemove(keys);
+  await AsyncStorage.setItem(KEY, uid);
+  return 'wiped';
+}
+
+/** Restart appki po wyczyszczeniu, żeby store'y w pamięci nie zapisały starych danych z powrotem. */
+export async function restartApp(): Promise<void> {
+  if (Platform.OS === 'web') { window.location.reload(); return; }
+  await Updates.reloadAsync().catch(() => {});
+}

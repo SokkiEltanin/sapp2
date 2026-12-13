@@ -24,7 +24,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 - [ ] 7. Aktualizacje przez Google Play — ODŁOŻONE (2026-12-12): na razie appka dla znajomych, zostaje GitHub (`appUpdate.ts`). Wrócić przy wejściu do sklepu (razem z 8–9).
 - [ ] 8. Uprawnienia pod zasady Play: nasłuch powiadomień, pełny ekran, Health Connect — uzasadnienia, mniej zbędnych.
 - [ ] 9. Polityka prywatności, regulamin, usuwanie konta i danych z chmury, eksport danych (RODO).
-- [ ] 10. Logowanie: sprawdzić metody, reset hasła, wylogowanie czyści dane.
+- [x] 10. Logowanie (2026-12-13): jedyna metoda to Google (Firebase), więc resetu hasła nie ma. Wylogowanie zostawia dane w telefonie; gdy zaloguje się INNE konto, `services/dataOwner.ts` czyści pamięć appki przed synchronizacją i restartuje (chmura poprzedniego konta nietknięta). Zostaje: natywne kolejki (powiadomienia banku, widgety) poprzedniej osoby nie są czyszczone — odświeżą się same. Logowanie e-mailem — dopiero, jeśli ktoś bez Google'a.
 - [ ] 11. Raporty błędów z telefonów użytkowników (zamiast lokalnego dziennika).
 
 **C. Jakość** — następne po punkcie 6 (2026-12-12), z testami.

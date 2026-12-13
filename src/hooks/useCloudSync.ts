@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AppState, InteractionManager } from 'react-native';
 import { startCloudSync, stopCloudSync, pauseCloudSync } from '@/services/cloudSync';
 import { bgLog } from '@/services/bgActivity';
+import { ensureDataOwner, restartApp } from '@/services/dataOwner';
 
 // Synchronizacja włączona, dopóki ktoś jest zalogowany (2026-11-13) — patrz
 // services/cloudSync.ts. Wylogowanie zatrzymuje nasłuch.
@@ -22,6 +23,11 @@ export function useCloudSync(uid: string | null | undefined): void {
     let running = false;
     let task: { cancel: () => void } | null = null;
     let startT: ReturnType<typeof setTimeout> | null = null;
+    // Inne konto niż właściciel danych w telefonie → wyczyść i restart, zanim cokolwiek pójdzie do chmury.
+    const owner: Promise<boolean> = ensureDataOwner(uid).then((r) => {
+      if (r === 'wiped') { restartApp(); return false; }
+      return true;
+    }).catch(() => true);
     const start = (delay: number) => {
       if (running || startT) return;
       startT = setTimeout(() => {
@@ -29,7 +35,9 @@ export function useCloudSync(uid: string | null | undefined): void {
         task = InteractionManager.runAfterInteractions(() => {
           if (cancelled || AppState.currentState !== 'active') return;
           running = true;
-          startCloudSync(uid).catch(() => {});
+          owner.then((ok) => {
+            if (ok && !cancelled && running) startCloudSync(uid).catch(() => {});
+          });
         });
       }, delay);
     };
