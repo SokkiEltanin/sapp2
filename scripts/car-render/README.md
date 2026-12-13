@@ -28,7 +28,7 @@ Bryły bez logo: hatchback, sedan, kombi, liftback, suv, pickup, van → `assets
 (koła wpieczone w REST, bez świateł; w appce `Vehicle.body`, `CarSpin` → `BODY`). Modele ze Sketchfab (poza repo,
 `scripts/car-render/models/<typ>/scene.gltf` — `.gitignore`), autorzy w `CAR_BODIES` (src/types/vehicles.ts):
 hatchback = Fiat Abarth 500 (Luquita, CC BY), sedan = Audi RS3 (Ddiaz Design, CC BY-NC-SA), kombi = Škoda Octavia
-Combi 2024 (geyges, Sketchfab Standard), liftback = BMW 335i GT (Ddiaz Design, CC BY-NC-SA), suv = BMW X5 M
+Combi 2024 (geyges, Sketchfab Standard), liftback = Škoda Octavia 2024 (geyges, Sketchfab Standard; od 2026-12-13, wcześniej BMW 335i GT NC), suv = BMW X5 M
 (David_Holiday, CC BY), pickup = Ford Ranger (Asadawut.Kaewma, CC BY), van = Ford Transit L2H2 (geyges, Sketchfab Standard).
 NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
 

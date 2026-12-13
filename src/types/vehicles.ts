@@ -204,7 +204,7 @@ export const CAR_BODIES: { key: CarBody; label: string; kind: VehicleKind; credi
   { key: 'hatchback', label: 'Hatchback', kind: 'car', credit: 'Luquita (CC BY)' },
   { key: 'sedan', label: 'Sedan', kind: 'car', credit: 'Ddiaz Design (CC BY-NC-SA)' },
   { key: 'kombi', label: 'Kombi', kind: 'car', credit: 'geyges (Sketchfab Standard)' },
-  { key: 'liftback', label: 'Liftback', kind: 'car', credit: 'Ddiaz Design (CC BY-NC-SA)' },
+  { key: 'liftback', label: 'Liftback', kind: 'car', credit: 'geyges (Sketchfab Standard)' },
   { key: 'suv', label: 'SUV', kind: 'car', credit: 'David_Holiday (CC BY)' },
   { key: 'pickup', label: 'Pickup', kind: 'car', credit: 'Asadawut.Kaewma (CC BY)' },
   { key: 'van', label: 'Van', kind: 'car', credit: 'geyges (Sketchfab Standard)' },

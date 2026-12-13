@@ -103,39 +103,42 @@
     }
   },
   "liftback": {
-    "paint": "^CarPaint$",
-    "glass": "^winsows$",
-    "hide": "^badges$|^plate$",
+    "paint": "Carpaint",
+    "glass": "^e_glass\\.004$|e_glass_Darken",
+    "hide": "Texts_Texture|text_ui|Material\\.005",
+    "rotate": 90,
     "zones": [
       {
         "mat": ".",
         "side": "front",
         "w": 0.03,
-        "d": 0.15,
-        "y0": 0.45,
-        "y1": 0.68,
-        "to": "paint"
+        "d": 0.25,
+        "y0": 0.4,
+        "y1": 0.53,
+        "to": "paint",
+        "all": true
       },
       {
         "mat": ".",
         "side": "rear",
-        "w": 0.04,
+        "w": 0.11,
         "d": 0.22,
         "y0": 0.45,
-        "y1": 0.72,
+        "y1": 0.66,
         "to": "paint"
       }
     ],
-    "rims": "^disk$",
+    "rims": "e_wheel|Alu_Patern",
     "lights": {
       "front": {
-        "mat": "Ligth|light_glass"
+        "mat": "^e_glass\\.004$|E_Light|E_Lens",
+        "y1": 0.45
       },
       "rear": {
-        "mat": "red_glass"
+        "mat": "glass_Red|light_Rear"
       },
       "blink": {
-        "mat": "orange_glass"
+        "mat": "Blinker"
       }
     }
   },
