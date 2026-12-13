@@ -356,6 +356,7 @@ export function buildSections(
       { kind: 'action', key: 'app-health', label: 'Stan appki', description: appStatus, icon: Stethoscope },
       // public/privacy.html → GitHub Pages (2026-12-13, wymagane przez Google do publikacji logowania).
       { kind: 'action', key: 'privacy', label: 'Polityka prywatności', description: 'jakie dane, gdzie i jak je usunąć', icon: Info },
+      { kind: 'action', key: 'terms', label: 'Regulamin', description: 'zasady korzystania z appki', icon: Info },
       // Tylko na komputerze (services/pwaInstall.ts).
       ...(pwa ? [{ kind: 'action' as const, key: 'pwa-install', label: 'Zainstaluj na komputerze', description: pwa, icon: Download }] : []),
     ],

@@ -103,6 +103,7 @@ import {
 } from '@/components/settings/settingsSections';
 
 const PRIVACY_URL = 'https://sokkieltanin.github.io/sapp2/privacy.html';
+const TERMS_URL = 'https://sokkieltanin.github.io/sapp2/terms.html';
 
 export default function SettingsScreen() {
   const s = makeS();
@@ -574,6 +575,7 @@ export default function SettingsScreen() {
     'account-logout': leave(handleLogout),
     'account-delete': () => setDeleteOpen(true),
     privacy: () => { Linking.openURL(PRIVACY_URL).catch(() => {}); },
+    terms: () => { Linking.openURL(TERMS_URL).catch(() => {}); },
     'gcal-link': async () => {
       if (calLinked) { await unlinkGoogleCalendar(); append('Kalendarz Google odłączony — wydarzenia z Google znikną przy następnym odświeżeniu.'); return; }
       append('Łączę z Kalendarzem Google…');
