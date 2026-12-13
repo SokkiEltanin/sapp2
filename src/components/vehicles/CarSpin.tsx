@@ -102,6 +102,8 @@ export function bodyHas(body: CarBody | null) {
 const POWER = { off: [0, 0], parking: [0.35, 0.55], low: [0.8, 0.8], high: [1, 0.85] } as const; // [przód, tył]
 const N = 24, COLS = 6, ROWS = 4;
 const FRAME_RATIO = 2;   // klatka 480×240
+/** Siła odblasku lakieru przy połysku 1 (2026-12-13, user: „metalik o 5–8% mniej, żeby tak nie odblaskiwał”). */
+const SPEC_MAX = 0.93;
 export const CAR_HERO_FRAME = 3; // 45°: przód z lewej, jak na zdjęciu katalogowym
 let introDone = false;   // raz na uruchomienie appki
 let lastDragAt = 0;
@@ -186,7 +188,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
   const L = (src: number | undefined, o: number): [number, number][] => (src != null && o > 0 ? [[src, o]] : []);
   const layers: [number, number][] = [
     [b.rest, 1], [b.mask, 1], [b.shade, 1],
-    ...L(b.spec, gloss > 0.01 ? Math.min(1, gloss) : 0),
+    ...L(b.spec, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0),
     ...L(wheel, 1),
     ...L(lit.rear, pr),
     ...L(lit.front, pf),
