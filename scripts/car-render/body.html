@@ -274,19 +274,22 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
       const hi = opt.beam === 'high'; const Lc = Math.max(size.x, size.z);
       key.intensity = rim.intensity = amb.intensity = 0; const envKeep = scene.environment; scene.environment = null;
       for (const sp of BEAM.lights) {
-        sp.intensity = (hi ? 2.2 : 1.6) * (+(P.get('bk') || 1)); sp.angle = hi ? 0.42 : 0.62; sp.penumbra = hi ? 0.8 : 0.7;
+        sp.intensity = (hi ? 0.4 : 0.32) * (+(P.get('bk') || 1)); sp.angle = hi ? 0.42 : 0.62; sp.penumbra = 1;
         sp.decay = 0; sp.target.position.set(sp.position.x * (hi ? 1.1 : 1.4), 0, BEAM.fz + Lc * (hi ? 2.6 : 0.9));
-        const cone = sp.userData.cone; const len = Lc * (hi ? 1.3 : 0.75);
+        const cone = sp.userData.cone; const len = Lc * (hi ? 1.3 : 0.55);
         const dir = new THREE.Vector3(0, hi ? -0.04 : -0.16, 1).normalize();
         cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
         const r = len * Math.tan(hi ? 0.2 : 0.3); cone.scale.set(r, len, r);
-        cone.material.uniforms.k.value = (hi ? 0.24 : 0.14) * (+(P.get('ck') || 1)); cone.visible = true;
+        cone.material.uniforms.k.value = (hi ? 0.22 : 0.12) * (+(P.get('ck') || 1)); cone.visible = true;
       }
       shadow.visible = false;
       const all = [...PM, ...others]; for (const mt of all) mt.colorWrite = false;
       for (const k of Object.keys(LS)) for (const o2 of LS[k]) o2.visible = false;
+      // kadr opt.wide× szerszy (ten sam środek): snop wychodzi poza auto na cały kafel (CarSpin rysuje go większym)
+      const zoom0 = cam.zoom; cam.zoom = zoom0 / (opt.wide || 1); cam.updateProjectionMatrix();
       renderer.setClearColor(0x000000, 1); renderer.render(scene, cam);
       BEAM.ground.visible = true; renderer.autoClear = false; renderer.clearColor(); renderer.render(scene, cam); renderer.autoClear = true;
+      cam.zoom = zoom0; cam.updateProjectionMatrix();
       BEAM.ground.visible = false; renderer.setClearColor(0x000000, 0); scene.environment = envKeep; for (const sp of BEAM.lights) sp.userData.cone.visible = false;
       for (const mt of all) mt.colorWrite = true; for (const sp of BEAM.lights) sp.intensity = 0;
     } else if (mode === 1 || mode === 2 || mode === 4) {

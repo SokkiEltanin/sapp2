@@ -32,16 +32,28 @@ def streak(core, s):
         if len(gx) < 3:
             continue
         cx, cy = gx.mean(), gy.mean()
-        line = np.exp(-np.abs(X - cx) / (w * 0.10)) * np.exp(-((Y - cy) ** 2) / (2 * (1.1 * s) ** 2))
+        line = np.exp(-np.abs(X - cx) / (w * 0.045)) * np.exp(-((Y - cy) ** 2) / (2 * (1.1 * s) ** 2))
         glow = np.exp(-((X - cx) ** 2 + (Y - cy) ** 2) / (2 * (9 * s) ** 2))
         out += line * 200 + glow * 120
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
+WIDE = 2  # kadr snopa 2× szerszy niż auto (body-sheet.js `wide`, CarSpin BEAM_WIDE)
+
+
 def beamfx(lum, s, front=None):
-    L = lum.convert('L').filter(ImageFilter.GaussianBlur(3.5 * s))
+    L = lum.convert('L').filter(ImageFilter.GaussianBlur(5 * s / WIDE))
     if front is not None:
-        L = ImageChops.add(L, streak(front, s))
+        # rdzenie lamp z klatki auta → pomniejszone do skali szerokiego kadru, na środek
+        w, h = front.size
+        small = front.resize((w // WIDE, h // WIDE), Image.LANCZOS)
+        fr = Image.new('RGBA', (w, h), (0, 0, 0, 0)); fr.paste(small, ((w - w // WIDE) // 2, (h - h // WIDE) // 2))
+        L = ImageChops.add(L, streak(fr, s / WIDE))
+    # brzegi kadru wygaszone — bez prostej krawędzi, gdy kafel jest większy
+    w, h = L.size
+    X = np.minimum(np.arange(w), np.arange(w)[::-1]) / (w * 0.12); Y = np.minimum(np.arange(h), np.arange(h)[::-1]) / (h * 0.12)
+    v = np.clip(np.minimum(X[None, :], Y[:, None]), 0, 1)
+    L = Image.fromarray((np.asarray(L, np.float32) * (v * v * (3 - 2 * v))).astype(np.uint8))
     out = Image.new('RGBA', L.size, WARM + (0,))
     out.putalpha(L.point(lambda v: min(255, int(v * 1.1))))
     return out

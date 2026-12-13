@@ -9,7 +9,7 @@ const TYPES = (process.argv[2] || ALL.join(',')).split(',');
 const LAYERS = [[1, 'mask', 1.0], [2, 'shade', 0.9], [3, 'rest', 0.85], [4, 'spec', 0.85], [5, 'wheel', 0.9]]
   .concat(['front', 'rear', 'left', 'right'].map((n) => [6, `light-${n}`, 0.9, { light: n, bloom: n === 'front' ? 7 : 6 }]))
   // snop mijania / drogowych (tryb 7, obróbka beams.py)
-  .concat(['low', 'high'].map((n) => [7, `beam-${n}`, 0.9, { beam: n }]))
+  .concat(['low', 'high'].map((n) => [7, `beam-${n}`, 0.9, { beam: n, wide: 2 }])) // kadr 2× szerszy — CarSpin BEAM_WIDE
   .filter(([, n]) => !process.argv[3] || process.argv[3].split(',').includes(n));
 (async () => {
   // HERO=1 (2026-12-13, user: „modele rozmyte”): tylko klatka spoczynkowa 45° (CarSpin CAR_HERO_FRAME=3) w 960×480 →

@@ -120,6 +120,9 @@ const SPEC_MAX = 0.55;
  *  ciemny lakier na białym robi się plamą — lżejsze cieniowanie i zawsze trochę odblasków (jak zdjęcie w studiu). */
 const SHADE_O = isLight ? 0.8 : 1;
 const SPEC_MIN = isLight ? 0.3 : 0;
+/** Snop świateł renderowany w kadrze 2× szerszym (beams.py WIDE) — rysowany poza ramką auta, przycina go dopiero kafel
+ *  (2026-12-13, user: „światła wylatują kwadratem — czy może być na cały kafelek?”). */
+const BEAM_WIDE = 2;
 export const CAR_HERO_FRAME = 3; // 45°: przód z lewej, jak na zdjęciu katalogowym
 let introDone = false;   // raz na uruchomienie appki
 let lastDragAt = 0;
@@ -211,7 +214,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
     ...L(wheel, 1),
     ...L(lit.rear, pr),
     ...L(lit.front, pf),
-    ...(b.beamLow != null ? L(beamOf(b), 1) : L(lit.front, look?.lights === 'high' ? 0.35 : 0)),
+    ...(b.beamLow != null ? [] : L(lit.front, look?.lights === 'high' ? 0.35 : 0)),
     ...L(lit.left, blinkL ? 1 : 0),
     ...L(lit.right, blinkR ? 1 : 0),
   ];
@@ -222,6 +225,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
   const heroLayers = atRest && hero
     ? build(hero, hero, hero.wheel ? (bodySet ? hero.wheel[rimColorOf(look)] ?? hero.wheel.graphite : hero.wheel[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? hero.wheel['hub-silver']) : undefined)
     : [];
+  const beamSrc = atRest && hero ? beamOf(hero) : bodySet ? beamOf(bodySet) : undefined;
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} {...pan.panHandlers}>
       {box && dispW > 0 && (
@@ -251,6 +255,17 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
               fadeDuration={0}
             />
           ))}
+        </View>
+      )}
+      {box && dispW > 0 && beamSrc != null && (
+        <View style={{ position: 'absolute', left: (box.w - dispW * BEAM_WIDE) / 2, top: (box.h - dispH * BEAM_WIDE) / 2, width: dispW * BEAM_WIDE, height: dispH * BEAM_WIDE, overflow: 'hidden' }} pointerEvents="none">
+          <Image
+            source={beamSrc}
+            fadeDuration={0}
+            style={atRest
+              ? { position: 'absolute', width: dispW * BEAM_WIDE, height: dispH * BEAM_WIDE, left: 0, top: 0 }
+              : { position: 'absolute', width: dispW * BEAM_WIDE * COLS, height: dispH * BEAM_WIDE * ROWS, left: -col * dispW * BEAM_WIDE, top: -row * dispH * BEAM_WIDE }}
+          />
         </View>
       )}
     </View>

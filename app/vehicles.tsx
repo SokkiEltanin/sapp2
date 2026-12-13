@@ -276,7 +276,7 @@ export default function VehiclesScreen() {
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* 1. Karta główna (2026-12-13, szkic usera): spalanie i koszt na 100 km, licznik w kratkach, kontrolki
               terminów przy aucie, ten miesiąc i cena litra. Nazwa jest w chipach nad kartą, edycja w nagłówku. */}
-          <View style={[s.card, corners && s.heroCard]}>
+          <View style={[s.card, s.clip, corners && s.heroCard]}>
             {corners && stats && summary ? (
               <>
                 <View style={s.hTop}>
@@ -800,8 +800,9 @@ function DeadlineCell({ d, onPress }: { d: VehicleDeadline; onPress: () => void 
 const makeS = themedStyles((c) => StyleSheet.create({
   stage: { height: 210, marginTop: spacing[2], marginHorizontal: -spacing[2] },
   heroCard: { paddingBottom: spacing[4] },
-  hTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing[3] },
-  hBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing[3] },
+  clip: { overflow: 'hidden' }, // snop świateł (CarSpin) kończy się na krawędzi karty
+  hTop: { zIndex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing[3] },
+  hBottom: { zIndex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing[3] },
   hCol: { flexShrink: 1 },
   hRight: { alignItems: 'flex-end' },
   hBig: { fontSize: 26, lineHeight: 31, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
@@ -812,7 +813,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hLabB: { fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   hStage: { height: 170, marginHorizontal: -spacing[2], marginVertical: spacing[1] },
   hCar: { ...StyleSheet.absoluteFillObject, right: 28 },
-  lamps: { position: 'absolute', right: spacing[2], top: 6, gap: 9 },
+  lamps: { position: 'absolute', right: spacing[2], top: 6, gap: 9, zIndex: 1 },
   lampMore: { fontSize: 10.5, fontFamily: 'Inter_900Black', color: c.text.secondary },
   lamp: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   odo: { flexDirection: 'row', gap: 3, padding: 4, borderRadius: 10, borderWidth: 1, borderColor: c.text.muted + '66' },
