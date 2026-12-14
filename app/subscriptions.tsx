@@ -3,6 +3,7 @@ import EmptyState from '@/components/design/EmptyState';
 import { sortSubscriptions, monthlyCost, SUB_SORTS, type SubSort } from '@/utils/subscriptionSort';
 import { removeWithUndo } from '@/services/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import MoreToggle from '@/components/design/MoreToggle';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -166,8 +167,11 @@ export default function SubscriptionsScreen() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const setF = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
 
-  const openAdd = () => { haptic.tap(); setEditing(null); setForm(emptyForm()); setFormOpen(true); };
-  const openEdit = (sub: Subscription) => { haptic.tap(); setEditing(sub); setForm(subToForm(sub)); setFormOpen(true); };
+  const [moreOpen, setMoreOpen] = useState(false);
+  // Czas trwania, tagi i notatka pod „Więcej opcji” — rozwinięte same, gdy coś w nich jest.
+  const showMore = moreOpen || form.durationMode !== 'forever' || !!form.tags.trim() || !!form.note.trim();
+  const openAdd = () => { haptic.tap(); setEditing(null); setForm(emptyForm()); setMoreOpen(false); setFormOpen(true); };
+  const openEdit = (sub: Subscription) => { haptic.tap(); setEditing(sub); setForm(subToForm(sub)); setMoreOpen(false); setFormOpen(true); };
   // Prefill z wykrytego rachunku — tag BILL_TYPES w tagach sprawia, że po zapisie
   // `detectRecurringBills` uznaje go za pokryty i znika z "Wykrytych".
   const openFromBill = (b: BillCandidate) => {
@@ -382,6 +386,20 @@ export default function SubscriptionsScreen() {
               </TouchableOpacity>
             </View>
 
+            <Text style={[s.label, s.labelSpaced]}>Przypomnienie</Text>
+            <View style={s.pillRow}>
+              {REMINDER_OPTS.map((r) => (
+                <TouchableOpacity key={r} style={[s.pill, form.reminderDaysBefore === r && s.pillOn]} onPress={() => { haptic.select(); setF('reminderDaysBefore', r); }} activeOpacity={0.8}>
+                  <Text style={[s.pillLabel, form.reminderDaysBefore === r && s.pillLabelOn]}>{r === 0 ? 'Brak' : r === 1 ? 'Dzień przed' : `${r} dni przed`}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {form.reminderDaysBefore > 0 && (
+              <Text style={s.reminderHint}>Powiadomienie o 9:00 rano. Jeśli nie przychodzi, wyłącz optymalizację baterii dla appki (Ustawienia → Alerty).</Text>
+            )}
+
+            <MoreToggle open={showMore} onToggle={() => setMoreOpen((o) => !o)} hint="czas trwania, tagi, notatka" />
+            {showMore && (<>
             <Text style={[s.label, s.labelSpaced]}>Czas trwania</Text>
             <View style={s.pillRow}>
               {([['forever', 'Zawsze'], ['months', 'Ile miesięcy'], ['date', 'Do daty']] as const).map(([k, l]) => (
@@ -421,23 +439,12 @@ export default function SubscriptionsScreen() {
               </>
             )}
 
-            <Text style={[s.label, s.labelSpaced]}>Przypomnienie</Text>
-            <View style={s.pillRow}>
-              {REMINDER_OPTS.map((r) => (
-                <TouchableOpacity key={r} style={[s.pill, form.reminderDaysBefore === r && s.pillOn]} onPress={() => { haptic.select(); setF('reminderDaysBefore', r); }} activeOpacity={0.8}>
-                  <Text style={[s.pillLabel, form.reminderDaysBefore === r && s.pillLabelOn]}>{r === 0 ? 'Brak' : r === 1 ? 'Dzień przed' : `${r} dni przed`}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            {form.reminderDaysBefore > 0 && (
-              <Text style={s.reminderHint}>Powiadomienie o 9:00 rano. Jeśli nie przychodzi, wyłącz optymalizację baterii dla appki (Ustawienia → Alerty).</Text>
-            )}
-
             <Text style={[s.label, s.labelSpaced]}>Tagi (opcjonalnie)</Text>
             <TextInput value={form.tags} onChangeText={(v) => setF('tags', v)} style={s.input} placeholder="np. prąd, dom" placeholderTextColor={colors.text.muted} autoCapitalize="none" />
 
             <Text style={[s.label, s.labelSpaced]}>Notatka (opcjonalnie)</Text>
             <TextInput value={form.note} onChangeText={(v) => setF('note', v)} style={[s.input, { height: 56, textAlignVertical: 'top' }]} placeholder="np. plan Family" placeholderTextColor={colors.text.muted} multiline />
+            </>)}
 
       </AppBottomSheet>
     </SafeAreaView>

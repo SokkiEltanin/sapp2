@@ -89,7 +89,9 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   `Row` (dawne "Item" ze spec — wiersz listy, opcjonalny `sublabel` dla 2-liniowych
   transakcji w Finanse), `Tag` (warianty `default/ur/fr/jd/alarm` — dzwonek z
   lucide), `PricePill` (wydatek=wypełniony, przychód=obrys zielony), `Segmented`
-  (zakładki Teraz/Terminowe/Bez terminu z licznikiem), `ChipRow` (wariant zawijający
+  (zakładki Teraz/Terminowe/Bez terminu z licznikiem), `MoreToggle` (2026-12-14: „Więcej opcji”
+  w formularzach — rzadkie pola zwinięte; Stałe opłaty: czas trwania/tagi/notatka, Wymiany: słowa z
+  paragonu, Praca: okres + potrącenia; rozwinięte same, gdy coś w nich jest), `ChipRow` (wariant zawijający
   i poziomo-scrollowalny z fade — `expo-linear-gradient`, appka już go miała,
   odtwarza CSS `mask-image` którego RN nie ma), `StackBar` (proporcjonalny pasek +
   legenda), `Bars` (słupkowy wykres kolumnowy, `Math.max(1,...)` na mianowniku to

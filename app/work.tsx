@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 import { Briefcase, ChevronLeft, Plus, CheckCircle2, EyeOff, Eye, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import MoreToggle from '@/components/design/MoreToggle';
 import NumberInput from '@/components/design/NumberInput';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWorkStore } from '@/store/workStore';
@@ -61,6 +62,7 @@ export default function WorkScreen() {
     [employers, activeEmployerId],
   );
   const [editOpen, setEditOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const viewing = employers.find((e) => e.id === viewingId) ?? null;
   const isCalendar = (viewing?.workMode ?? 'calendar') === 'calendar';
 
@@ -78,6 +80,7 @@ export default function WorkScreen() {
     ? !(e.paySenders ?? []).length && !e.workPrefix?.trim() && !e.startDate
     : (e.workMode ?? 'calendar') === 'calendar' && !e.workPrefix?.trim() && !e.workColor && !Object.keys(e.confirmedMonths ?? {}).length);
   const closeEdit = () => {
+    setMoreOpen(false);
     setEditOpen(false);
     if (draftId && viewing?.id === draftId && isEmptyEmployer(viewing)) {
       removeEmployer(draftId);
@@ -433,6 +436,9 @@ export default function WorkScreen() {
               )}
             </View>
 
+            {/* Okres i potrącenia pod „Więcej opcji” (2026-12-14, uproszczenie formularza) — rozwinięte, gdy coś ustawione. */}
+            <MoreToggle open={moreOpen || !!viewing.endDate || !!viewing.deductions?.length} onToggle={() => setMoreOpen((o) => !o)} hint="okres pracy, potrącenia (np. LuxMed)" />
+            {(moreOpen || !!viewing.endDate || !!viewing.deductions?.length) && (<>
             {/* 3. Okres */}
             <View style={[s.step, s.spaced]}>
               <Text style={s.stepTitle}>3 · Okres pracy</Text>
@@ -478,6 +484,8 @@ export default function WorkScreen() {
                 </TouchableOpacity>
               </View>
             </View>
+
+            </>)}
 
             <View style={[s.chipRow, s.spaced]}>
               <TouchableOpacity style={[s.chip, viewing.id === activeEmployerId && s.chipOn]} onPress={() => { haptic.success(); setActiveEmployer(viewing.id); }} activeOpacity={0.8} disabled={viewing.id === activeEmployerId}>

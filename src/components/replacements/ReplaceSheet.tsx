@@ -7,6 +7,7 @@ import { CalendarDays, Minus, Plus, Trash2, Undo2, ChevronDown, ChevronUp, Home,
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
+import MoreToggle from '@/components/design/MoreToggle';
 import { useReplacementsStore } from '@/store/replacementsStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { maintenancePresets } from '@/utils/vehicleMatch';
@@ -58,6 +59,8 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
   const [last, setLast] = useState(toDisplayDate(todayISO()));
   const [remind, setRemind] = useState(0);
   const [keywords, setKeywords] = useState('');
+  // Słowa z paragonu pod „Więcej” (2026-12-14, uproszczenie formularza) — zwinięte, w podpowiedzi widać obecne słowa.
+  const [kwOpen, setKwOpen] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
   const nameRef = useRef<TextInput>(null);
 
@@ -74,9 +77,9 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
     setPresetsOpen(false);
     if (editing) {
       setPreset(editing.preset); setName(editing.name); setEvery(String(editing.every)); setUnit(editing.unit);
-      setLast(toDisplayDate(editing.lastDate)); setRemind(editing.remindDaysBefore); setKeywords(editing.keywords.join(', '));
+      setLast(toDisplayDate(editing.lastDate)); setRemind(editing.remindDaysBefore); setKeywords(editing.keywords.join(', ')); setKwOpen(false);
     } else {
-      setPreset(undefined); setName(''); setEvery('1'); setUnit('m'); setLast(toDisplayDate(todayISO())); setRemind(0); setKeywords('');
+      setPreset(undefined); setName(''); setEvery('1'); setUnit('m'); setLast(toDisplayDate(todayISO())); setRemind(0); setKeywords(''); setKwOpen(false);
       if (presetKey) applyPreset(presetKey);
     }
   }, [visible, editing?.id, presetKey]);
@@ -249,9 +252,11 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
         })}
       </View>
 
-      <Text style={[s.label, s.gap]}>Słowa z paragonu</Text>
+      <MoreToggle open={kwOpen} onToggle={() => setKwOpen((o) => !o)} label="Łapanie z paragonu" hint={keywords.trim() || 'słowa z zakupów'} />
+      {kwOpen && (<>
       <TextInput value={keywords} onChangeText={setKeywords} style={s.input} placeholder="np. dafi, brita" placeholderTextColor={colors.text.muted} autoCapitalize="none" />
       <Text style={s.hint}>Zakup z tym słowem na paragonie podpowie „wymienione?” i policzy koszt na rok.</Text>
+      </>)}
 
         </>
       )}
