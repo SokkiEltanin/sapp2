@@ -3,6 +3,9 @@ import { View, Text, StyleSheet, Platform, TouchableOpacity, type LayoutChangeEv
 import Svg, { Polyline, Polygon, Line } from 'react-native-svg';
 import { Smartphone, Watch, Laptop, Zap, Thermometer } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
+import { isLight } from '@/theme/mode';
+
+const CHARGE = isLight ? '#16A34A' : '#4ADE80';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
@@ -67,7 +70,7 @@ function Device({ name, icon, now, log }: { name: string; icon: 'phone' | 'watch
       <View style={s.head}>
         <Icon size={18} color={colors.text.primary} />
         <Text style={s.name}>{name}</Text>
-        {charging && <View style={s.charge}><Zap size={11} color="#4ADE80" fill="#4ADE80" /><Text style={s.chargeTxt}>ładuje</Text></View>}
+        {charging && <View style={s.charge}><Zap size={11} color={CHARGE} fill={CHARGE} /><Text style={s.chargeTxt}>ładuje</Text></View>}
         <Text style={s.big}>{level != null ? `${level}%` : '—'}</Text>
       </View>
 
@@ -182,7 +185,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   name: { flex: 1, fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
   charge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(74,222,128,0.14)' },
-  chargeTxt: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: '#4ADE80' },
+  chargeTxt: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: CHARGE },
   big: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   fact: { flexGrow: 1, flexBasis: '45%', backgroundColor: c.ui.in2, borderRadius: radius.md, paddingVertical: 8, paddingHorizontal: 10 },

@@ -4,6 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ChevronLeft, ChevronDown, ChevronRight } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
+import { isLight } from '@/theme/mode';
+
+// Jasny motyw (2026-12-14): jasnozielony/różowy tekst ginął na białym — ciemniejsze odcienie.
+const POS = isLight ? '#15803D' : '#4ADE80';
+const NEG = isLight ? '#DC2626' : '#F87171';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -60,7 +65,7 @@ export default function ExpenseTableScreen() {
     const isBal = ln.kind === 'balance';
     const a = isBal ? 0 : heat(v, rowMax) * (ln.kind === 'row' ? 0.55 : 0.4);
     const bg = isBal ? (v > 0 ? '#4ADE8022' : v < 0 ? '#F8717122' : 'transparent') : a > 0 ? ln.r.color + alpha(0.06 + a) : 'transparent';
-    const fg = isBal ? (v > 0 ? '#4ADE80' : v < 0 ? '#F87171' : colors.text.muted) : v > 0 ? (ln.kind === 'row' ? colors.text.primary : colors.text.bright) : colors.ui.dim;
+    const fg = isBal ? (v > 0 ? POS : v < 0 ? NEG : colors.text.muted) : v > 0 ? (ln.kind === 'row' ? colors.text.primary : colors.text.bright) : colors.ui.dim;
     const tappable = !isBal && v !== 0;
     const m = t.months[i];
     return (
@@ -101,7 +106,7 @@ export default function ExpenseTableScreen() {
                 {ln.kind === 'group'
                   ? (collapsed.has(ln.r.key) ? <ChevronRight size={13} color={colors.text.muted} /> : <ChevronDown size={13} color={colors.text.muted} />)
                   : ln.kind === 'row' ? <View style={[s.dot, { backgroundColor: ln.r.color }]} /> : null}
-                <Text style={[ln.kind === 'row' ? s.rowName : s.groupTxt, ln.kind === 'income' && { color: '#4ADE80' }]} numberOfLines={1}>{ln.r.label}</Text>
+                <Text style={[ln.kind === 'row' ? s.rowName : s.groupTxt, ln.kind === 'income' && { color: POS }]} numberOfLines={1}>{ln.r.label}</Text>
               </TouchableOpacity>
             ))}
           </View>

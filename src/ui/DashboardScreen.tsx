@@ -467,7 +467,7 @@ function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
   );
 }
 
-const BAT_TONE = { charge: '#4ADE80', low: '#F87171', mid: '#FB923C', ok: C.txt };
+const BAT_TONE = { charge: isLight ? '#16A34A' : '#4ADE80', low: isLight ? '#DC2626' : '#F87171', mid: isLight ? '#EA6A0C' : '#FB923C', ok: C.txt };
 const BAT_RED_PCT = 25; // czerwień na kaflu najpóźniej od 25% (próg powiadomienia może być niższy)
 function BatteryRow({ icon, b, lowPct, at }: { icon: 'phone' | 'watch' | 'laptop'; b: { level: number; charging: boolean } | null; lowPct: number; at?: number }) {
   const Icon = icon === 'phone' ? Smartphone : icon === 'laptop' ? Laptop : Watch;
