@@ -71,3 +71,8 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
 `python3 shadowfade.py *-rest.webp && python3 shadowsoft.py 0.4 *-rest.webp && python3 seamfill.py *-rest.webp`
 (z `assets/car`): cień zanika przy dolnej krawędzi klatki, cień 40%, szczeliny między lakierem a resztą zalane ciemnym
 podkładem (inaczej na białym tle prześwitują jasne linie). Każdy skrypt raz na świeży render.
+
+## Migacze (2026-12-14)
+`bodies.json lights`: `blink.mat` = materiał migacza (np. lusterka); bez niego albo z `blinkStrip: true` (dodatkowo)
+migacz = zewnętrzny pasek lamp przód/tył, szerokość `blinkOuter` (część max |x| lampy, domyślnie 0.7; 0.9 = wąsko).
+Po renderze: `lights.py`, potem `blinkboost.py` (pełny bursztyn w kształcie, wycięte na kołach).

@@ -23,7 +23,8 @@
       },
       "rear": {
         "mat": "LuciPosteriori|Fanali_POSTERIORI"
-      }
+      },
+      "blinkOuter": 0.96
     },
     "zoom": 1.1,
     "lookY": 0.3
@@ -59,7 +60,8 @@
       },
       "rear": {
         "mat": "Red_Glass|LightA"
-      }
+      },
+      "blinkOuter": 0.9
     }
   },
   "kombi": {
@@ -99,7 +101,9 @@
       },
       "blink": {
         "mat": "Blinker"
-      }
+      },
+      "blinkStrip": true,
+      "blinkOuter": 0.88
     }
   },
   "liftback": {
@@ -139,7 +143,9 @@
       },
       "blink": {
         "mat": "Blinker"
-      }
+      },
+      "blinkStrip": true,
+      "blinkOuter": 0.88
     }
   },
   "suv": {
@@ -174,7 +180,8 @@
       },
       "rear": {
         "mat": "^Lights$"
-      }
+      },
+      "blinkOuter": 0.75
     }
   },
   "pickup": {
@@ -226,7 +233,9 @@
       },
       "blink": {
         "mat": "^yellow$"
-      }
+      },
+      "blinkStrip": true,
+      "blinkOuter": 0.88
     },
     "zoom": 1.1,
     "lookY": 0.34

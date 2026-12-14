@@ -193,7 +193,9 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
         if (isR && t.z < 0 && h > (R.y0 ?? 0) && h < (R.y1 ?? 1)) tris.rear.push(rec);
       }
     }
-    if (!BR) for (const k of ['front', 'rear']) {
+    // pasek na zewnętrznej krawędzi lamp (2026-12-14, user: „migacze na całą żarówkę / w Skodzie z przodu nie widać”):
+    // bez materiału migacza albo z `blinkStrip` (dodatkowo do materiału, np. tylko lusterka), szerokość = `blinkOuter`.
+    if (!BR || CFG.lights.blinkStrip) for (const k of ['front', 'rear']) {
       const mx = Math.max(0, ...tris[k].map((r) => Math.abs(r[4])));
       for (const r of tris[k]) if (Math.abs(r[4]) > mx * (CFG.lights.blinkOuter ?? 0.7)) (r[4] > 0 ? tris.left : tris.right).push(r);
     }
