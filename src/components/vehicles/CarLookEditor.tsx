@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, ArrowRight, TriangleAlert } from 'lucide-react-native';
@@ -10,6 +10,7 @@ import CarSpin, { bodyHas } from '@/components/vehicles/CarSpin';
 import BodyPicker from '@/components/vehicles/BodyPicker';
 import PaintPicker, { GlossPicker, glossLabel } from '@/components/vehicles/PaintPicker';
 import Segmented from '@/components/design/Segmented';
+import { urgentDeadline } from '@/utils/vehicleDeadlines';
 
 // Wygląd auta w Pojazdy → Edytuj (2026-12-13, user: „formularz chaotyczny; felgi białe brzydkie; migacze i światła
 // klikanie lepiej”). Jeden blok w stałej kolejności: podgląd → nadwozie → lakier → połysk → felgi → światła.
@@ -21,7 +22,7 @@ const RIM: { k: CarRimColor; l: string; g: [string, string, string] }[] = [
   { k: 'black', l: 'Czarne', g: ['#3a3c40', '#0d0e10', '#24262a'] },
 ];
 const LIGHTS: { key: CarLights; label: string }[] = [
-  { key: 'off', label: 'Wył.' }, { key: 'parking', label: 'Postojowe' }, { key: 'low', label: 'Mijania' }, { key: 'high', label: 'Drogowe' },
+  { key: 'auto', label: 'Auto' }, { key: 'off', label: 'Wył.' }, { key: 'parking', label: 'Postoj.' }, { key: 'low', label: 'Mijania' }, { key: 'high', label: 'Drogowe' },
 ];
 const BLINK: { k: Exclude<CarBlinker, 'off'>; Icon: typeof ArrowLeft; l: string }[] = [
   { k: 'left', Icon: ArrowLeft, l: 'Lewy migacz' }, { k: 'hazard', Icon: TriangleAlert, l: 'Awaryjne' }, { k: 'right', Icon: ArrowRight, l: 'Prawy migacz' },
@@ -55,7 +56,8 @@ export default memo(function CarLookEditor({ v: committed, onChange: commit }: {
   const v = { ...committed, ...draft };
   const body = bodyOf(v) ?? 'octavia';
   const has = bodyHas(body);
-  const look = { ...v, body };
+  const urgent = useMemo(() => urgentDeadline(v)?.tone === 'late', [v.maintenance, v.kind, v.odometerLog]);
+  const look = { ...v, body, urgent };
   const paint = v.paint ?? DEFAULT_CAR_PAINT;
   const credit = CAR_BODIES.find((b) => b.key === body)?.credit;
   const rimColor = rimColorOf(look);
@@ -105,7 +107,7 @@ export default memo(function CarLookEditor({ v: committed, onChange: commit }: {
       {has.lights && (<>
       <Text style={s.label}>Światła</Text>
       <View style={s.segRow}>
-        <Segmented options={LIGHTS} activeKey={v.lights ?? 'off'} onChange={(k) => onChange({ lights: k as CarLights })} />
+        <Segmented options={LIGHTS} activeKey={v.lights ?? 'auto'} onChange={(k) => onChange({ lights: k as CarLights })} />
       </View>
       {has.blinkers && <View style={s.blinkRow}>
         <Text style={s.blinkLab}>Migacz</Text>
@@ -119,6 +121,7 @@ export default memo(function CarLookEditor({ v: committed, onChange: commit }: {
           );
         })}
       </View>}
+      <Text style={s.hint}>Auto: mijania od zachodu do wschodu słońca. Bez migacza awaryjne włączą się, gdy termin (OC, przegląd, olej…) jest przekroczony.</Text>
       </>)}
     </View>
   );
@@ -137,6 +140,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rimHub: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: 'rgba(0,0,0,0.45)' },
   rimTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   rimTxtOn: { color: c.text.primary },
+  hint: { color: c.text.muted, fontSize: 11.5, lineHeight: 16, fontFamily: 'Inter_500Medium', marginTop: spacing[2] },
   blinkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
   blinkLab: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   blinkBtn: { width: 52, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in },

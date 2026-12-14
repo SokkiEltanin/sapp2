@@ -24,7 +24,7 @@ import { DatePill, InputPill } from '@/components/vehicles/Pills';
 import { serviceBook, filterBook, bookGap, type BookFilter } from '@/utils/serviceBook';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel, isOthersMoney } from '@/utils/payer';
-import { vehicleLamps, careStats, type VehicleLamp } from '@/utils/vehicleDeadlines';
+import { vehicleLamps, careStats, urgentDeadline, type VehicleLamp } from '@/utils/vehicleDeadlines';
 import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, partStatuses, partText, type VehicleDeadline, type DeadlineTone } from '@/utils/vehicleDeadlines';
 import PartSheet from '@/components/vehicles/PartSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
@@ -155,6 +155,7 @@ export default function VehiclesScreen() {
   const isCar = viewing?.kind === 'car';
   // Kontrolki przy aucie (2026-12-13): wszystko, co wymaga uwagi — terminy, prace z interwałem, części.
   const lamps = useMemo(() => (viewing ? vehicleLamps(viewing) : []), [viewing]);
+  const viewUrgent = useMemo(() => (viewing ? urgentDeadline(viewing)?.tone === 'late' : false), [viewing]);
   const [lampList, setLampList] = useState(false);
   const [workLamp, setWorkLamp] = useState<VehicleLamp | null>(null);
   const openLamp = (l: VehicleLamp) => {
@@ -298,7 +299,7 @@ export default function VehiclesScreen() {
                 </View>
                 <View style={s.hStage}>
                   <View style={s.hCar}>
-                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined }} />
+                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined, urgent: viewUrgent }} />
                   </View>
                   {/* Kontrolki (2026-12-13): świeci to, co wymaga uwagi (czerwony po terminie, pomarańczowy niedługo,
                       szary = brak wpisu przeglądu/OC/oleju). Stuknięcie = panel z tym, co zrobić. Max 4, reszta pod „+N”. */}
@@ -322,7 +323,7 @@ export default function VehiclesScreen() {
             {/* Jednoślady (2026-12-13): model 3D nad liczbami, jak auto (bez liczb w rogach — inne statystyki). */}
             {bodyOf(viewing) ? (
               <View style={s.bikeStage}>
-                <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined }} />
+                <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined, urgent: viewUrgent }} />
                 {lamps.length > 0 && lampRow}
               </View>
             ) : lamps.length > 0 ? <View style={{ height: 30 * Math.min(lamps.length, 4) + 8 }}>{lampRow}</View> : null}

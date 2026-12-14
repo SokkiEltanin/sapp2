@@ -4,6 +4,8 @@ import { useActive } from '@/components/design/pixelAnim';
 import { DEFAULT_CAR_PAINT, rimColorOf, type CarLook, type CarBody } from '@/types/vehicles';
 import { HERO, type HeroSet } from './carHero';
 import { isLight } from '@/theme/mode';
+import { useWeatherStore } from '@/store/weatherStore';
+import { isDarkAt, resolveCarLights } from '@/utils/carAuto';
 
 // Auto na Dashboardzie (2026-11-29, user: "zamiast kafelka notatek prosty model 3D mojego auta —
 // Skoda Octavia II — lekki i dobrze wyglądający"). Bez silnika 3D w appce: 24 widoki co 15°
@@ -136,13 +138,29 @@ export function carRecentlyDragged(): boolean {
 
 /** `onTap` = krótkie stuknięcie w auto (bez przeciągania) — np. otwórz Pojazdy; `paint` = kolor lakieru;
  *  `gloss` = połysk 0 (mat) … 1 (metalik). */
-export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?: () => void; paint?: string; gloss?: number; look?: CarLook }) {
-  const blinker = look?.blinker ?? 'off';
+/** Ciemno za oknem (wschód/zachód z pogody), przeliczane co minutę, gdy ekran aktywny. */
+function useDark(active: boolean): boolean {
+  const daily = useWeatherStore((s) => s.data?.daily);
+  const [dark, setDark] = useState(() => isDarkAt(daily));
+  useEffect(() => {
+    setDark(isDarkAt(daily));
+    if (!active) return;
+    const id = setInterval(() => setDark(isDarkAt(daily)), 60_000);
+    return () => clearInterval(id);
+  }, [daily, active]);
+  return dark;
+}
+
+export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }: { onTap?: () => void; paint?: string; gloss?: number; look?: CarLook }) {
+  const active = useActive();
+  const dark = useDark(active);
+  const auto = resolveCarLights(rawLook?.lights, rawLook?.blinker, dark, !!rawLook?.urgent);
+  const look = rawLook ? { ...rawLook, lights: auto.lights, blinker: auto.blinker } : rawLook;
+  const blinker = auto.blinker;
   const [blinkOn, setBlinkOn] = useState(true);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const [frame, setFrame] = useState(CAR_HERO_FRAME);
   const frameRef = useRef(CAR_HERO_FRAME);
-  const active = useActive();
   useEffect(() => {
     if (blinker === 'off' || !active) { setBlinkOn(true); return; }
     const id = setInterval(() => setBlinkOn((b) => !b), 400);
@@ -197,7 +215,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
   };
 
   const col = frame % COLS, row = Math.floor(frame / COLS);
-  const [pf, pr] = POWER[look?.lights ?? 'off'];
+  const [pf, pr] = POWER[auto.lights];
   const blinkL = blinkOn && (blinker === 'left' || blinker === 'hazard');
   const blinkR = blinkOn && (blinker === 'right' || blinker === 'hazard');
   const bodySet = look?.body && look.body !== 'octavia' ? BODY[look.body] : null;

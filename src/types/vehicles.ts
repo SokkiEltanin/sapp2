@@ -190,9 +190,10 @@ export interface Vehicle {
 
 export type CarRims = 'hub' | 'alu';
 export type CarRimColor = 'silver' | 'graphite' | 'black';
-export type CarLights = 'off' | 'parking' | 'low' | 'high';
+export type CarLights = 'auto' | 'off' | 'parking' | 'low' | 'high';
 export type CarBlinker = 'off' | 'left' | 'right' | 'hazard';
-export type CarLook = Pick<Vehicle, 'rims' | 'rimColor' | 'lights' | 'blinker' | 'body'>;
+/** `urgent` = termin przekroczony (auto-awaryjne, carAuto.ts) — liczony przez wołającego, nie zapisywany. */
+export type CarLook = Pick<Vehicle, 'rims' | 'rimColor' | 'lights' | 'blinker' | 'body'> & { urgent?: boolean };
 /** Kolor felg z domyślnym (2026-12-13, user: „białe felgi brzydkie, domyślnie ciemniejsze”): Klasyk srebrne kołpaki, bryły grafit. */
 export const rimColorOf = (l?: CarLook | null): CarRimColor => l?.rimColor ?? ((l?.body ?? 'octavia') === 'octavia' ? 'silver' : 'graphite');
 export type CarBody = 'octavia' | 'hatchback' | 'sedan' | 'kombi' | 'liftback' | 'suv' | 'pickup' | 'van'

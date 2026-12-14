@@ -336,7 +336,7 @@ export default function Dashboard() {
         : [{ v: c.chainDays != null ? int(c.chainDays) : '—', u: 'dni', l: 'od łańcucha' }, { v: int(month), u: 'zł', l: 'ten miesiąc' },
           { v: int(c.yearCost), u: 'zł', l: 'części w tym roku' }, { v: String(c.count), u: c.count === 1 ? 'wpis' : 'wpisów', l: 'serwis w tym roku' }];
     }
-    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, alt, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker, body: bodyOf(v) ?? undefined }, hasFuel: vehicleUsesFuel(v), odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
+    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, alt, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker, body: bodyOf(v) ?? undefined, urgent: dl.some((x) => x.tone === 'late') }, hasFuel: vehicleUsesFuel(v), odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
   }, [vehicles, expenses]);
   // Tankowanie wprost z kafla auta (2026-11-29, user: "przycisk tankowania na kaflu do formularza").
   const [fuelVehicle, setFuelVehicle] = useState<Vehicle | null>(null);
