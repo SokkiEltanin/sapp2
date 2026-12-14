@@ -24,7 +24,21 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 // Garaż (2026-12-13, user: „ciekawsze światło, jakby garażowe, a nie jednostajne”): ciemne pomieszczenie, trzy
 // świetlówki pod sufitem wzdłuż auta i jasna brama z boku — w lakierze długie pasy odblasków, boki ciemniejsze.
 // `?garage=0` = dawne studio (RoomEnvironment).
-const GARAGE = P.get('garage') !== '0';
+// Studio dzienne (2026-12-13, user: „rendery dzienne pod jasny motyw”): jasne pomieszczenie, duży softbox nad autem
+// i jasne ściany — miękkie, równe światło jak zdjęcia katalogowe; `?studio=1` (body-sheet.js DAY=1).
+const STUDIO = P.get('studio') === '1';
+const GARAGE = !STUDIO && P.get('garage') !== '0';
+function studioEnv() {
+  const s = new THREE.Scene();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(24, 10, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.63, 0.65), side: THREE.BackSide }));
+  room.position.y = 4; s.add(room);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.85, 0.85, 0.86) }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.9; s.add(floor);
+  const box = new THREE.Mesh(new THREE.PlaneGeometry(8, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(4), side: THREE.DoubleSide }));
+  box.rotation.x = Math.PI / 2; box.position.y = 8.9; s.add(box);
+  for (const z of [-11.9, 11.9]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(14, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(1.6), side: THREE.DoubleSide })); w.position.set(0, 3, z); s.add(w); }
+  return s;
+}
 function garageEnv() {
   const s = new THREE.Scene();
   const room = new THREE.Mesh(new THREE.BoxGeometry(24, 9, 24), new THREE.MeshBasicMaterial({ color: 0x121214, side: THREE.BackSide }));
@@ -36,7 +50,7 @@ function garageEnv() {
   const gate = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), lamp(1.6)); gate.position.set(-11.9, 1.6, 0); gate.rotation.y = Math.PI / 2; s.add(gate);
   return s;
 }
-scene.environment = pmrem.fromScene(GARAGE ? garageEnv() : new RoomEnvironment(), 0.04).texture;
+scene.environment = pmrem.fromScene(STUDIO ? studioEnv() : GARAGE ? garageEnv() : new RoomEnvironment(), 0.04).texture;
 const key = new THREE.DirectionalLight(0xffffff, GARAGE ? 2.6 : 2.0); key.position.set(GARAGE ? 0.6 : 3, 8, GARAGE ? 1.2 : 4); scene.add(key);
 const rim = new THREE.DirectionalLight(0xffffff, GARAGE ? 0.9 : 0.6); rim.position.set(-6, 2.5, -3); scene.add(rim);
 const amb = new THREE.AmbientLight(0xffffff, GARAGE ? 0.28 : 0.5); scene.add(amb);
@@ -247,7 +261,10 @@ new GLTFLoader().load(`/models/${P.get('m')}/scene.gltf`, (g) => {
   window.frame = (deg, mode, opt = {}) => {
     MODE.value = mode;
     const sh = mode === 2, sp = mode === 4;
-    if (GARAGE) {
+    if (STUDIO) {
+      key.intensity = sh ? 2.0 : sp ? 1.2 : 1.6; rim.intensity = sh ? 0.9 : sp ? 0.3 : 0.9; amb.intensity = sh ? 0.55 : sp ? 0 : 0.9;
+      for (const p of PM) { p.envMapIntensity = sp ? 1.0 : sh ? 0.9 : 0.7; p.metalness = sp ? 1 : 0; p.roughness = sp ? 0.18 : 0.65; }
+    } else if (GARAGE) {
       key.intensity = sh ? 3.0 : sp ? 1.6 : 2.6; rim.intensity = sh ? 1.0 : sp ? 0.3 : 1.0; amb.intensity = sh ? 0.16 : sp ? 0 : 0.38;
       for (const p of PM) { p.envMapIntensity = sp ? 1.1 : sh ? 0.55 : 0.4; p.metalness = sp ? 1 : 0; p.roughness = sp ? 0.14 : 0.7; }
     } else {

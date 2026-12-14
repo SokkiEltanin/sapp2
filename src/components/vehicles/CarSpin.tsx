@@ -120,6 +120,9 @@ const SPEC_MAX = 0.55;
  *  ciemny lakier na białym robi się plamą — lżejsze cieniowanie i zawsze trochę odblasków (jak zdjęcie w studiu). */
 const SHADE_O = isLight ? 0.8 : 1;
 const SPEC_MIN = isLight ? 0.3 : 0;
+/** Klatka spoczynkowa w jasnym motywie: render dzienny (studio, `<typ>-hero-day-*`) — już jasny, więc pełne
+ *  cieniowanie i mniej odblasków; przy obracaniu arkusz nocny z poprawkami wyżej (dzienne arkusze = kilka MB więcej). */
+const dayOf = <T extends HeroSet>(h: T): T | null => (isLight && h.dayRest != null && h.dayShade != null ? { ...h, rest: h.dayRest, shade: h.dayShade } : null);
 /** Snop świateł renderowany w kadrze 2× szerszym (beams.py WIDE) — rysowany poza ramką auta, przycina go dopiero kafel
  *  (2026-12-13, user: „światła wylatują kwadratem — czy może być na cały kafelek?”). */
 const BEAM_WIDE = 2;
@@ -208,9 +211,9 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
   // Mijania / drogowe (2026-12-13, user: „fatalnie — jakby prawdziwe światła, smugi”): snop przed autem i smuga
   // z obiektywu (warstwy beam-*, beams.py) zamiast dokładania jasności lampie; Klasyk bez snopa — stara podwójna lampa.
   const beamOf = (src: { beamLow?: number; beamHigh?: number }) => (look?.lights === 'high' ? src.beamHigh : look?.lights === 'low' ? src.beamLow : undefined);
-  const build = (b: { rest: number; mask: number; shade: number; spec: number; beamLow?: number; beamHigh?: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined): [number, number][] => [
-    [b.rest, 1], [b.mask, 1], [b.shade, SHADE_O],
-    ...L(b.spec, Math.max(SPEC_MIN, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0)),
+  const build = (b: { rest: number; mask: number; shade: number; spec: number; beamLow?: number; beamHigh?: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined, day = false): [number, number][] => [
+    [b.rest, 1], [b.mask, 1], [b.shade, day ? 1 : SHADE_O],
+    ...L(b.spec, Math.max(day ? 0.12 : SPEC_MIN, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0)),
     ...L(wheel, 1),
     ...L(lit.rear, pr),
     ...L(lit.front, pf),
@@ -223,7 +226,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look }: { onTap?
   const hero: HeroSet | undefined = HERO[(look?.body ?? 'octavia') as CarBody];
   const atRest = frame === CAR_HERO_FRAME && !!hero;
   const heroLayers = atRest && hero
-    ? build(hero, hero, hero.wheel ? (bodySet ? hero.wheel[rimColorOf(look)] ?? hero.wheel.graphite : hero.wheel[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? hero.wheel['hub-silver']) : undefined)
+    ? build(dayOf(hero) ?? hero, hero, hero.wheel ? (bodySet ? hero.wheel[rimColorOf(look)] ?? hero.wheel.graphite : hero.wheel[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? hero.wheel['hub-silver']) : undefined, !!dayOf(hero))
     : [];
   const beamSrc = atRest && hero ? beamOf(hero) : bodySet ? beamOf(bodySet) : undefined;
   return (
@@ -281,11 +284,12 @@ export const CarThumb = memo(function CarThumb({ body, paint, w }: { body: CarBo
   const set = body !== 'octavia' ? BODY[body] : null;
   if (hero) {
     const wheel = hero.wheel ? hero.wheel.graphite ?? hero.wheel['hub-silver'] : undefined;
-    const srcs = [hero.rest, hero.mask, hero.shade, ...(wheel ? [wheel] : [])];
+    const day = dayOf(hero);
+    const srcs = [(day ?? hero).rest, hero.mask, (day ?? hero).shade, ...(wheel ? [wheel] : [])];
     return (
       <View style={{ width: w, height: h, overflow: 'hidden' }} pointerEvents="none">
         {srcs.map((src, i) => (
-          <Image key={i} source={src} fadeDuration={0} style={[{ position: 'absolute', width: w, height: h }, i === 1 && { tintColor: paint }, i === 2 && SHADE_O < 1 && { opacity: SHADE_O }]} />
+          <Image key={i} source={src} fadeDuration={0} style={[{ position: 'absolute', width: w, height: h }, i === 1 && { tintColor: paint }, i === 2 && !day && SHADE_O < 1 && { opacity: SHADE_O }]} />
         ))}
       </View>
     );

@@ -10,7 +10,7 @@ from PIL import Image
 UNDER = np.array([22, 24, 28], np.float32)
 for f in sys.argv[1:]:
     r = np.array(Image.open(f).convert('RGBA')).astype(np.float32)
-    mi = Image.open(f.replace('-rest.webp', '-mask.webp')).convert('RGBA')
+    mi = Image.open(f.replace('-day-', '-').replace('-rest.webp', '-mask.webp')).convert('RGBA')  # dzienny REST → wspólna MASK
     m = np.array(mi).astype(np.float32)
     am = m[:, :, 3] if m[:, :, 3].min() < 255 else m[:, :, :3].mean(2)
     ar = r[:, :, 3]

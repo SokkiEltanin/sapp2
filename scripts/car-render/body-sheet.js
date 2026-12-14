@@ -23,7 +23,9 @@ const LAYERS = [[1, 'mask', 1.0], [2, 'shade', 0.9], [3, 'rest', 0.85], [4, 'spe
     // bez felg / świateł w konfiguracji (rower, skuter…) — tych warstw nie ma (CarSpin je pomija)
     const cf = CFGS[t]; const has = (n) => (n === 'wheel' ? !!cf.rims : n.startsWith('light-') ? !!cf.lights && !(cf.lights.noBlink && /left|right/.test(n)) : n.startsWith('beam-') ? !!cf.lights : true);
     const p = await b.newPage();
-    await p.goto(`http://localhost:8123/body.html?m=${t}&w=${FW}&h=${FH}`, { waitUntil: 'load' });
+    // DAY=1 (2026-12-13): studio dzienne pod jasny motyw → <typ>-hero-day-<warstwa>.webp (z HERO=1; tylko rest/shade)
+    const DAY = !!process.env.DAY;
+    await p.goto(`http://localhost:8123/body.html?m=${t}&w=${FW}&h=${FH}${DAY ? '&studio=1' : ''}`, { waitUntil: 'load' });
     await p.waitForFunction(() => window.ready || window.err, null, { timeout: 240000 });
     for (const [mode, name, q, opt = {}] of LAYERS.filter(([, n]) => has(n))) {
       const url = await p.evaluate(async ({ N, COLS, FW, FH, mode, q, opt, HERO }) => {
@@ -38,7 +40,7 @@ const LAYERS = [[1, 'mask', 1.0], [2, 'shade', 0.9], [3, 'rest', 0.85], [4, 'spe
         }
         return sheet.toDataURL(opt.light || opt.beam ? 'image/png' : 'image/webp', q);
       }, { N, COLS, FW, FH, mode, q, opt, HERO });
-      fs.writeFileSync(path.join(OUT, `${t}-${HERO ? 'hero-' : ''}${name}.webp`), Buffer.from(url.split(',')[1], 'base64'));
+      fs.writeFileSync(path.join(OUT, `${t}-${HERO ? 'hero-' : ''}${DAY ? 'day-' : ''}${name}.webp`), Buffer.from(url.split(',')[1], 'base64'));
     }
     console.log(t, 'ok');
     await p.close();
