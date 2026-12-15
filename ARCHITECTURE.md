@@ -1141,6 +1141,10 @@ banku... plus szablony wyłapywań")
   teraz (zero popupów-`Modal` z inputami już w ogóle nie ma), ale generyczny,
   gotowy gdyby jakikolwiek PRAWDZIWY `Modal` (nie-sheet) z polem tekstowym kiedyś
   wrócił.
+  2026-12-15: pełne ekrany (nie sheety) z polem w ScrollView używają `hooks/useKeyboardScroll.ts`
+  (miejsce = wysokość klawiatury pod treścią + przewinięcie aktywnego pola nad klawiaturę; matematyka w
+  `utils/keyboardOverlap.ts`): `bank-review`, `import-sapp`, `onboarding`. Notatka ma własny padding.
+  Nowy pełny ekran z polem nisko → ten hook.
 - **Parser bliżej prawego kciuka** (user) — pływający przycisk (`ClipboardPaste`,
   wzorzec FAB) w prawym dolnym rogu `AddExpenseModal`, czyta schowek i parsuje jednym
   tapnięciem, bez przewijania do pola tekstowego na górze.

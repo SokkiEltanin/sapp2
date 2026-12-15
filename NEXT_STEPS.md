@@ -298,7 +298,8 @@ elementy surowe miałeś zrobić”): zadania, wydatek, wymiany, wydarzenia, tan
 
 **2026-11-15 — notatka: klawiatura zasłaniała pasek** (edge-to-edge, okno się nie
 kurczy) → padding = wysokość klawiatury (`useKeyboardHeight`) w app/note.tsx.
-- [ ] Jeśli inny pełny ekran (nie sheet) ma pole nisko i klawiatura je zasłania — ten sam wzorzec.
+- [x] Pozostałe pełne ekrany z polami (2026-12-15): `hooks/useKeyboardScroll.ts` w bank-review, import-sapp, onboarding.
+  Reszta pól siedzi w sheetach (AppBottomSheet sam odsuwa się od klawiatury) albo na górze ekranu (wyszukiwarki).
 
 **2026-11-15 — Dashboard: klikalne kafle + mocniejsze wibracje:**
 

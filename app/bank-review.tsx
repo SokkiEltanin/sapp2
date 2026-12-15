@@ -17,6 +17,7 @@ import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finance
 import { zl } from '@/utils/money';
 import BankTeachSheet, { type TeachInput } from '@/components/settings/BankTeachSheet';
 import { applyTemplate } from '@/utils/bankTemplates';
+import { useKeyboardScroll } from '@/hooks/useKeyboardScroll';
 
 // Port z sapp (app/bank-review.tsx), styl sapp2 (themedStyles, bez PressableScale/
 // haptyki/toastów — żadnego z nich appka jeszcze nie ma). Największa różnica: sapp ma
@@ -35,6 +36,7 @@ const curLabel = (cur?: string) => (!cur || cur === 'PLN') ? 'zł' : cur;
 
 export default function BankReview() {
   const s = makeS();
+  const ks = useKeyboardScroll();   // pole nisko na ekranie → przewiń nad klawiaturę
   const { pending, update, remove } = useBankQueue();
   // Popraw rozpoznawanie (2026-12-13): uczy wzoru z tej treści i od razu przelicza tę pozycję.
   const [teach, setTeach] = useState<TeachInput | null>(null);
@@ -121,7 +123,7 @@ export default function BankReview() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={ks.ref} onScroll={ks.onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.scroll, ks.kb > 0 && { paddingBottom: spacing[4] + ks.kb }]} showsVerticalScrollIndicator={false}>
         {pending.length === 0 && (
           <View style={s.empty}>
             <Landmark size={30} color={colors.text.muted} />

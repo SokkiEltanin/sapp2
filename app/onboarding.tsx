@@ -17,6 +17,7 @@ import { ensureHealthConnect, isHealthConnectAvailable } from '@/services/health
 import { useHealthStore } from '@/store/healthStore';
 import { screenTimeAvailable, openScreenAccess } from '@/services/screenTime';
 import { haptic } from '@/utils/haptics';
+import { useKeyboardScroll } from '@/hooks/useKeyboardScroll';
 
 // Pierwsze uruchomienie (2026-12-12, pod sprzedaż): imię → moduły → uprawnienia (każde z "po co" i bez
 // przymusu) → gotowe. Bramka w app/_layout.tsx kieruje tu nowego usera po zalogowaniu; istniejących pomija.
@@ -33,6 +34,7 @@ const PERMS: { key: PermKey; icon: typeof Bell; title: string; why: string; modu
 
 export default function OnboardingScreen() {
   const s = makeS();
+  const ks = useKeyboardScroll();   // pole nisko na ekranie → przewiń nad klawiaturę
   const [step, setStep] = useState(0);
   const [name, setName] = useState(useProfileStore.getState().name);
   const mods = useModulesStore((st) => st.on);
@@ -79,7 +81,7 @@ export default function OnboardingScreen() {
       <View style={s.dots}>
         {[0, 1, 2, 3].filter((i) => android || i !== 2).map((i) => <View key={i} style={[s.dot, i === step && s.dotOn]} />)}
       </View>
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={ks.ref} onScroll={ks.onScroll} scrollEventThrottle={16} contentContainerStyle={[s.body, ks.kb > 0 && { paddingBottom: spacing[6] + ks.kb }]} keyboardShouldPersistTaps="handled">
         {step === 0 && (
           <>
             <View style={s.logoWrap}><Logo size={36} /></View>

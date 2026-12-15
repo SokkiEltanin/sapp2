@@ -11,6 +11,7 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { importSappPayload, type ImportResult } from '@/services/dataImportFromSapp';
 import { haptic } from '@/utils/haptics';
+import { useKeyboardScroll } from '@/hooks/useKeyboardScroll';
 
 // Ekran "Importuj dane z sapp" (2026-11-09, user: "musimy dodac zeby eksport
 // zrobic z sapp danych do sapp2 - głównie zależy mi na finansach i paragonach
@@ -40,6 +41,7 @@ import { haptic } from '@/utils/haptics';
 // co wkleja) zostaje w `TextInput` bez zmian.
 export default function ImportSappScreen() {
   const s = makeS();
+  const ks = useKeyboardScroll();   // pole nisko na ekranie → przewiń nad klawiaturę
   const [text, setText] = useState('');
   const [filePayload, setFilePayload] = useState<{ name: string; content: string } | null>(null);
   const [importing, setImporting] = useState(false);
@@ -117,7 +119,7 @@ export default function ImportSappScreen() {
         <View style={s.backBtn} />
       </View>
 
-      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={ks.ref} onScroll={ks.onScroll} scrollEventThrottle={16} contentContainerStyle={[s.scroll, ks.kb > 0 && { paddingBottom: spacing[4] + ks.kb }]} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
           <Text style={s.hint}>
             1. W sapp: Ustawienia → Dane → "Kopia zapasowa" → eksportuj.{'\n'}
