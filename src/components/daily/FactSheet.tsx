@@ -160,7 +160,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   topic: { flex: 1, fontSize: 26, lineHeight: 31, fontFamily: 'Inter_900Black', color: c.text.bright, letterSpacing: -0.5 },
   p: { fontSize: 15, lineHeight: 23, fontFamily: 'Inter_500Medium', color: c.text.primary, marginTop: spacing[3] },
   pFirst: { marginTop: spacing[4] },
-  hi: { fontFamily: 'Inter_900Black', color: c.text.bright },
+  hi: { fontFamily: 'Inter_700Bold', color: c.text.bright },
   src: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[3] },
   actions: { flexDirection: 'row', gap: spacing[2] },
   ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },

@@ -29,8 +29,9 @@ export function accentOf(pal: Record<string, string>, light: boolean): string | 
     if (!best || hsl[1] > best[1]) best = hsl;
   }
   if (!best || best[1] < 0.15) return null;
-  const s = Math.max(0.6, Math.min(0.9, best[1]));
-  return hsl2hex(best[0], s, light ? 0.36 : 0.7);
+  // Stonowane (2026-12-15, user: „za oczojebne, za bardzo się uwypuklają”): umiarkowane nasycenie, blisko koloru tekstu.
+  const s = Math.max(0.3, Math.min(0.5, best[1] * 0.7));
+  return hsl2hex(best[0], s, light ? 0.34 : 0.76);
 }
 
 export type FactRun = { t: string; hi: boolean };
