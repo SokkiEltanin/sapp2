@@ -134,6 +134,7 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
             {!!clouds && <Text style={s.cloudLine}>{clouds}</Text>}
             {tip && <Text style={s.tip}>{tip}</Text>}
             {/* Ogólna ocena powietrza na górze (2026-11-22) — szczegóły na dole panelu. */}
+            {!data!.air && <Text style={s.airNone}>Powietrze: brak danych od dostawcy (Open-Meteo) — spróbuję przy następnym odświeżeniu.</Text>}
             {data!.air && (() => {
               const a = aqiInfo(data!.air!.aqi);
               const worst = worstPollutant(data!.air!);
@@ -309,6 +310,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   airBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1 },
   airBadgeTxt: { fontSize: 11.5, fontFamily: 'Inter_900Black' },
   airAdvice: { flex: 1, fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  airNone: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2] },
   aqiScale: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'visible', gap: 2 },
   aqiMark: { position: 'absolute', top: -4, width: 4, height: 16, marginLeft: -2, borderRadius: 2, backgroundColor: c.text.bright, borderWidth: 1, borderColor: c.bg.card },
   aqiLabels: { flexDirection: 'row', gap: 2, marginTop: 4 },

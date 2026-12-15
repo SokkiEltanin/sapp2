@@ -63,7 +63,10 @@ export function parseWeather(fc: any, aq: any | null, place: string, fetchedAt =
     }),
   }));
   const a = aq?.current;
-  const air: AirQuality | null = a && typeof a.european_aqi === 'number'
+  // Same zera = dziura w danych dostawcy (2026-12-15: Open-Meteo/CAMS przez ponad dobę zwracał 0 dla wszystkiego),
+  // a nie idealne powietrze — prawdziwe PM2,5/PM10 nigdy nie są dokładnie 0. Wtedy `air` = null → „brak danych”.
+  const allZero = a && !n(a.european_aqi) && !n(a.pm2_5) && !n(a.pm10);
+  const air: AirQuality | null = a && typeof a.european_aqi === 'number' && !allZero
     ? { aqi: a.european_aqi, pm25: n(a.pm2_5), pm10: n(a.pm10), no2: a.nitrogen_dioxide ?? null, o3: a.ozone ?? null }
     : null;
   return {
