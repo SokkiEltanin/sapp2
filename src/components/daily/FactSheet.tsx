@@ -16,6 +16,8 @@ import { Pix } from '@/components/design/pixelAnim';
 import { artFor } from '@/utils/factArt';
 import { accentOf, factRuns } from '@/utils/factText';
 import { isLight } from '@/theme/mode';
+import FactViz from './FactViz';
+import { VIZ_BY_FACT } from '@/utils/factViz';
 
 // Pełna ciekawostka (2026-11-16): temat → wyjaśnienie z wyróżnieniami w kolorze ikony (od 2026-12-15 bez zajawki/kafelków)
 // → źródło. "Znam to" chowa ją na zawsze i od razu pokazuje następną.
@@ -45,6 +47,7 @@ export default function FactSheet({ visible, onClose }: { visible: boolean; onCl
   const id = view ?? cur?.id ?? null;
   const f = id ? FACT_BY_ID[id] : null;
   const accent = f ? accentOf(artFor(f).pal, isLight) : null;
+  const viz = f ? VIZ_BY_FACT[f.id] : undefined;
   const isCur = !view && !!cur;
   const past = [...seen, ...known.filter((k) => !seen.includes(k))].filter((x) => x !== cur?.id && FACT_BY_ID[x]).reverse();
   const left = factsLeft({ seen, known, off });
@@ -91,9 +94,13 @@ export default function FactSheet({ visible, onClose }: { visible: boolean; onCl
           </View>
           {/* Bez zajawki i kafelków (2026-12-15, user: „nie czytam ich — więcej informacji, ważne w kolorze pixel artu”). */}
           {f.body.map((p, i) => (
-            <Text key={i} style={[s.p, i === 0 && s.pFirst]}>
-              {factRuns(p).map((r, j) => (r.hi ? <Text key={j} style={[s.hi, accent ? { color: accent } : null]}>{r.t}</Text> : r.t))}
-            </Text>
+            <View key={i}>
+              <Text style={[s.p, i === 0 && s.pFirst]}>
+                {factRuns(p).map((r, j) => (r.hi ? <Text key={j} style={[s.hi, accent ? { color: accent } : null]}>{r.t}</Text> : r.t))}
+              </Text>
+              {/* Wykres po wskazanym akapicie (2026-12-15, user: „nie sam tekst — wykresy, wizualizacje”). */}
+              {viz && i === Math.min(viz.at ?? 1, f.body.length - 1) && <FactViz key={f.id} viz={viz} accent={accent} />}
+            </View>
           ))}
           <Text style={s.src}>Źródło: {f.src}</Text>
         </>
