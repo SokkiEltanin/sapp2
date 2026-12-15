@@ -293,7 +293,7 @@ export default function VehiclesScreen() {
                   <TouchableOpacity style={s.hRight} activeOpacity={0.7} onPress={() => { haptic.tap(); setOdoOpen(true); }} accessibilityLabel={`Licznik: ${stats.odometer != null ? pl(stats.odometer) : 'brak'} km — stuknij, żeby wpisać`}>
                     <OdoDigits km={stats.odometer} />
                     <Text style={[s.hLab, s.tRight]} numberOfLines={1}>
-                      {MONTH_NOM[new Date().getMonth()]} · <Text style={s.hLabB}>{stats.kmThisMonth != null ? pl(stats.kmThisMonth) : '0'}</Text> km
+                      {MONTH_NOM[new Date().getMonth()]} · <Text style={s.hLabB}>{stats.kmThisMonth != null ? pl(stats.kmThisMonth) : '—'}</Text> km
                     </Text>
                   </TouchableOpacity>
                 </View>

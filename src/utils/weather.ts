@@ -32,6 +32,9 @@ const n = (v: Num, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : 
 
 export function parseWeather(fc: any, aq: any | null, place: string, fetchedAt = Date.now()): WeatherData {
   const c = fc.current ?? {};
+  // Bez bieżącej temperatury to nie pogoda, tylko dziura w odpowiedzi — błąd zostawia poprzednie dane w cache
+  // zamiast pokazać „0° · Słonecznie” (n() zamienia brak na 0). 2026-12-15, ten sam problem co zera powietrza.
+  if (typeof c.temperature_2m !== 'number') throw new Error('Pogoda: brak bieżących danych');
   const nowHour = String(c.time ?? '').slice(0, 13); // "2026-11-13T07"
   const h = fc.hourly ?? {};
   const times: string[] = h.time ?? [];

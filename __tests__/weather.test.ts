@@ -74,6 +74,9 @@ describe('powietrze — brak danych', () => {
   test('same zera od dostawcy = brak danych, nie 0', () => {
     expect(parseWeather(fc, { current: { european_aqi: 0, pm2_5: 0, pm10: 0, nitrogen_dioxide: 0, ozone: 0 } }, 'X').air).toBeNull();
   });
+  test('pogoda bez bieżącej temperatury = błąd (zostaje stara), nie 0°', () => {
+    expect(() => parseWeather({ ...fc, current: { ...fc.current, temperature_2m: null } }, null, 'X')).toThrow();
+  });
   test('prawdziwe dane zostają', () => {
     expect(parseWeather(fc, { current: { european_aqi: 12, pm2_5: 4, pm10: 7 } }, 'X').air?.aqi).toBe(12);
   });

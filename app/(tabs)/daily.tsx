@@ -221,7 +221,7 @@ export default function DailyScreen() {
             </>
           ) : (
             <View style={st.sleepTop}>
-              <Text style={[T.numXl, st.sleepBig, { color: C.dim }]} numberOfLines={1}>0h 00m</Text>
+              <Text style={[T.numXl, st.sleepBig, { color: C.dim }]} numberOfLines={1}>—</Text>
               <Text style={[T.small, st.sleepWhen]} numberOfLines={2}>{connected ? 'Brak danych z dzisiejszej nocy' : 'Połącz zegarek w Ustawieniach'}</Text>
             </View>
           )}
@@ -304,7 +304,7 @@ export default function DailyScreen() {
       {(watchOn || moodOn) && <Row>
         {watchOn && <Tile span={moodOn ? 2 : 4} onPress={() => setBodyOpen(true)}>
           <Cap l="Kroki" r={stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
-          <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString('pl-PL') : '0'}</FitText>
+          <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString('pl-PL') : '—'}</FitText>
           <View style={st.stepsBars}>
             {stepsWeek.map((x, i) => (
               <View key={x.key} style={st.stepCol}>
