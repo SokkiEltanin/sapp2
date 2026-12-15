@@ -284,7 +284,7 @@ class CollectionSync<T extends SyncItem> {
 
   private col() { return collection(db, 'users', this.uid, this.b.name); }
 
-  async start() {
+  private async loadState() {
     try {
       const raw = await AsyncStorage.getItem(colKey(this.b.name));
       const st: ColState | null = raw ? JSON.parse(raw) : null;
@@ -297,6 +297,21 @@ class CollectionSync<T extends SyncItem> {
         for (const [id, h] of Object.entries(st.hashes ?? {})) { this.known.set(id, h); this.committed.set(id, h); }
       }
     } catch { /* uszkodzony stan → pełne scalenie */ }
+  }
+
+  /** Samo wysłanie lokalnych zmian (bez nasłuchu) — gdy appka chowa się, zanim synchronizacja zdążyła ruszyć. */
+  async pushOnly(): Promise<void> {
+    await this.loadState();
+    if (!this.hasState) return; // pierwsze scalenie wymaga danych z chmury — zrobi je normalny start
+    this.ready = true;
+    this.stopped = true; // bez ponowień zegarem i z zapisem stanu od razu (instancja jednorazowa)
+    if (!this.queueLocalDiff()) return;
+    for (let i = 0; i < 10 && this.queue.size; i++) { if (!(await this.flush())) break; }
+    this.save();
+  }
+
+  async start() {
+    await this.loadState();
     if (this.stopped) return;
     const incremental = this.hasState;
 
@@ -384,11 +399,15 @@ class CollectionSync<T extends SyncItem> {
   }
 
   /** Wyślij od razu to, co czeka (przed zejściem appki w tło — zegary w tle stoją). */
-  flushNow() {
-    if (this.stopped || !this.ready) return;
-    if (this.diffTimer) { clearTimeout(this.diffTimer); this.diffTimer = null; this.queueLocalDiff(); }
+  flushNow(): Promise<unknown> {
+    if (this.stopped) return Promise.resolve();
+    // Przed pierwszą odpowiedzią chmury (krótko po starcie): w trybie przyrostowym różnice lokalne są już
+    // w kolejce — wysyłamy je; pełne scalenie (pierwszy raz na urządzeniu) musi poczekać na dane z chmury.
+    if (!this.ready && !this.hasState) return Promise.resolve();
+    if (this.diffTimer) { clearTimeout(this.diffTimer); this.diffTimer = null; }
+    this.queueLocalDiff();
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
-    this.flush().catch(() => {});
+    return this.flush().catch(() => {});
   }
 
   private schedule(ms: number) {
@@ -396,8 +415,9 @@ class CollectionSync<T extends SyncItem> {
     this.timer = setTimeout(() => { this.flush().catch(() => {}); }, ms);
   }
 
-  private async flush() {
-    if (!this.queue.size || this.stopped) return;
+  /** true = paczka poszła (albo nie było czego wysłać). */
+  private async flush(): Promise<boolean> {
+    if (!this.queue.size) return true;
     const entries = [...this.queue.entries()].slice(0, 400); // limit paczki Firestore: 500
     const batch = writeBatch(db);
     const u = Date.now();
@@ -413,13 +433,16 @@ class CollectionSync<T extends SyncItem> {
         if (entry.hash) this.committed.set(id, entry.hash); else this.committed.delete(id);
         if (this.queue.get(id) === entry) this.queue.delete(id); // nowsza wersja dodana w trakcie zostaje
       }
-      this.saveSoon();
+      // Po zatrzymaniu (appka schowana) zapis od razu — zegary w tle stoją, saveSoon by nie ruszył.
+      if (this.stopped) this.save(); else this.saveSoon();
       ok();
-      if (this.queue.size) this.schedule(50);
+      if (this.queue.size && !this.stopped) this.schedule(50);
+      return true;
     } catch (e) {
       fail(e);
       this.retry = Math.min(this.retry + 1, 6);
-      this.schedule(1000 * 2 ** this.retry); // 2 s … ~1 min
+      if (!this.stopped) this.schedule(1000 * 2 ** this.retry); // 2 s … ~1 min
+      return false;
     }
   }
 
@@ -489,8 +512,15 @@ class DocSync {
     saveDocHashes();
   }
 
-  flushNow() {
-    if (this.timer) { clearTimeout(this.timer); this.timer = null; this.push(false).catch(() => {}); }
+  flushNow(): Promise<unknown> {
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; return this.push(false).catch(() => {}); }
+    return Promise.resolve();
+  }
+
+  /** Wysłanie lokalnej zmiany bez nasłuchu (appka schowana przed startem synchronizacji). */
+  pushOnly(): Promise<unknown> {
+    if (docHashes[this.b.name] == null) return Promise.resolve(); // nigdy nie zgrane — najpierw normalny start
+    return this.push(false).catch(() => {});
   }
 
   private async push(force: boolean) {
@@ -521,7 +551,7 @@ function remoteDocData(raw: Record<string, any>): Record<string, any> {
   return rest;
 }
 
-let running: { stop: () => void; flushNow: () => void }[] = [];
+let running: { stop: () => void; flushNow: () => Promise<unknown> }[] = [];
 let generation = 0;
 
 // Czekamy na wczytanie lokalnych store'ów z AsyncStorage — scalenie na pustym
@@ -566,12 +596,44 @@ export async function setCloudNetwork(on: boolean): Promise<void> {
   try { await (on ? enableNetwork(db) : disableNetwork(db)); } catch { /* */ }
 }
 
-/** Schowanie appki: wypchnij czekające zmiany, zatrzymaj nasłuch, wyłącz sieć Firestore. */
-export function pauseCloudSync(): void {
-  running.forEach((r) => r.flushNow());
+// Ile najwyżej czekać na wysłanie zmian przed wyłączeniem sieci. W tle na Androidzie zegar może nie ruszyć —
+// wtedy sieć wyłączy się dopiero po potwierdzeniu zapisu (zwykle ułamek sekundy), co jest w porządku.
+const PAUSE_WAIT_MS = 8000;
+const waitAll = (ps: Promise<unknown>[]) => Promise.race([
+  Promise.all(ps),
+  new Promise((res) => setTimeout(res, PAUSE_WAIT_MS)),
+]);
+
+/**
+ * Schowanie appki: wypchnij czekające zmiany, zatrzymaj nasłuch, a sieć Firestore wyłącz dopiero PO wysłaniu.
+ * (2026-12-15, user: „odznaczam zadania, zmieniam karoserię — w webie tego nie ma”: sieć wyłączała się w tej
+ * samej chwili co wysyłka, więc zmiana z ostatnich sekund przed schowaniem czekała do następnego otwarcia.)
+ */
+export async function pauseCloudSync(): Promise<void> {
+  const pending = running.map((r) => r.flushNow());
   stopCloudSync();
-  // chwila na wysłanie paczki (zapisy i tak czekają w kliencie do następnego włączenia sieci)
-  Promise.resolve().then(() => setCloudNetwork(false));
+  const gen = generation;
+  await waitAll(pending);
+  if (gen === generation) await setCloudNetwork(false); // w międzyczasie powrót do appki → sieć zostaje
+}
+
+/**
+ * Appka schowana, zanim synchronizacja zdążyła ruszyć (start odłożony o kilka sekund): wyślij same lokalne
+ * zmiany (przyrostowo, wg zapisanych skrótów) i wyłącz sieć.
+ */
+export async function pushPendingNow(uid: string): Promise<void> {
+  if (running.length) return pauseCloudSync();
+  const gen = generation;
+  await setCloudNetwork(true);
+  const stores = new Set<AnyStore>([...bindings.map((b) => b.store), ...docBindings.flatMap((d) => d.stores)]);
+  await Promise.all([...stores].map(hydrated));
+  try { docHashes = JSON.parse((await AsyncStorage.getItem(DOCS_KEY)) ?? '{}') ?? {}; } catch { docHashes = {}; }
+  const jobs = [
+    ...bindings.map((b) => new CollectionSync(b, uid).pushOnly().catch(() => {})),
+    ...docBindings.map((d) => new DocSync(d, uid).pushOnly()),
+  ];
+  await waitAll(jobs);
+  if (gen === generation && !running.length) await setCloudNetwork(false);
 }
 
 export function stopCloudSync(): void {

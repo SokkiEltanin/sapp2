@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { AppState, InteractionManager } from 'react-native';
-import { startCloudSync, stopCloudSync, pauseCloudSync } from '@/services/cloudSync';
+import { startCloudSync, stopCloudSync, pauseCloudSync, pushPendingNow } from '@/services/cloudSync';
 import { bgLog } from '@/services/bgActivity';
 import { ensureDataOwner, restartApp } from '@/services/dataOwner';
 
@@ -45,9 +45,13 @@ export function useCloudSync(uid: string | null | undefined): void {
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') start(300);
       else if (s === 'background') {
+        const pendingStart = !!startT || !!task;
         if (startT) { clearTimeout(startT); startT = null; }
-        task?.cancel();
-        if (running) { running = false; pauseCloudSync(); bgLog('chmura', 'chmura wyłączona po schowaniu', 0); }
+        task?.cancel(); task = null;
+        // Mikrozadanie: najpierw inne obsługi schowania (np. edytor auta zapisuje szkic do store'a), potem wysyłka.
+        if (running) { running = false; Promise.resolve().then(() => pauseCloudSync()).catch(() => {}); bgLog('chmura', 'chmura wyłączona po schowaniu', 0); }
+        // Schowane przed startem synchronizacji (np. otwarte na chwilę, odhaczone zadanie, wyjście) → wyślij same zmiany.
+        else if (pendingStart) owner.then((ok) => { if (ok && !cancelled) pushPendingNow(uid).catch(() => {}); });
       }
     });
     return () => {

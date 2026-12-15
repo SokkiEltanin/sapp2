@@ -93,6 +93,11 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-15 — Synchronizacja telefon → web.** OTA. Odhaczenia/zmiany zrobione tuż przed schowaniem appki nie
+docierały na web: sieć Firestore gasła razem z wypchnięciem, zapis czekał do ponownego otwarcia. Teraz `pauseCloudSync`
+czeka na zatwierdzenie (max 8 s), zmiany w pierwszych 2,5 s po starcie idą przez `pushPendingNow`, edytor karoserii
+zapisuje szkic przy schowaniu. Na stronie Sapp2 nowe zrzuty Finansów i Zadań (stare miały pusty „+”).
+
 **2026-12-15 — Przegląd UI ekran po ekranie** (13 ekranów, ciemny i jasny). OTA. Poprawione: szklany „+” bez ikony
 na webie (warstwa absolute nad ikoną), nagłówek Tabeli wydatków w jednej linii (okres pod nim), nagłówek Ustawień
 jak na innych ekranach (17, primary). Reszta spójna; puste „duchy” w listach zostają (celowe, `FitList`).

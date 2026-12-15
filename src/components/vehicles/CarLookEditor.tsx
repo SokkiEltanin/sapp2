@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, AppState } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowLeft, ArrowRight, TriangleAlert } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -47,6 +47,13 @@ export default memo(function CarLookEditor({ v: committed, onChange: commit }: {
     if (Object.keys(p).length) commitRef.current(p);
   };
   useEffect(() => { setDraft({}); return flush; }, [committed.id]);
+  // Schowanie appki z otwartym edytorem: zapisz od razu (zegar 400 ms w tle stoi, a synchronizacja wysyła
+  // zmiany przy schowaniu — useCloudSync czeka mikrozadanie, więc ten zapis zdąży przed wysyłką).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => { if (st !== 'active') flush(); });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const onChange = (patch: Partial<Vehicle>) => {
     setDraft((d) => ({ ...d, ...patch }));
     pending.current = { ...pending.current, ...patch };
