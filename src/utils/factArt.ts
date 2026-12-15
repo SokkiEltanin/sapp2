@@ -56,6 +56,8 @@ export const ART_BY_FACT: Record<string, string> = {
   'm4-penicylina-melon': 'mushroom', 'mat4-papier': 'tree', 'mat4-gal': 'bulb', 'mat4-cement': 'bricks', 'k4-wenus': 'planet_gray',
   'k4-ksiezyc-oddala': 'moon', 'k4-saturn': 'planet_red', 's4-banan': 'flask', 's4-pioruny': 'raincloud', 's4-pszczoly': 'bug',
   'l4-sen-glod': 'sleep', 'l4-prysznic': 'bed', 'l4-chleb': 'fridge', 't4-bluetooth': 'wifi', 't4-bug': 'bug', 't4-hasla': 'key',
+  // paczka 5
+  'z5-sauna': 'heart', 'z5-kroki': 'sneaker', 'm5-wyrostek': 'bacteria', 'm5-stetoskop': 'heart', 'mat5-kevlar': 'spring', 'mat5-aluminium': 'pan', 'k5-sl9': 'planet_red', 'k5-foton': 'sun', 's5-bambus': 'tree', 's5-wrony': 'brain', 'l5-20-20-20': 'monitor', 'l5-rozmrazanie': 'icecube', 't5-emoji': 'smile', 't5-captcha': 'web',
 };
 
 // Dla nowych ciekawostek bez wpisu wyżej: pierwsze pasujące słowo (rdzeń) z tematu i zajawki.

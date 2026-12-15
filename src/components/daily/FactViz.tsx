@@ -37,7 +37,7 @@ export default function FactViz({ viz, accent }: { viz: Viz; accent: string | nu
               </View>
             );
           })}
-          {viz.log && <Text style={s.note}>skala logarytmiczna — każda kreska dalej to ×10</Text>}
+          {viz.log && <Text style={s.note}>skala logarytmiczna — naprawdę różnica jest dużo większa, niż wygląda</Text>}
         </View>
       )}
       {viz.k === 'waffle' && (

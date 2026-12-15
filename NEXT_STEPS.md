@@ -85,7 +85,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
-**2026-12-15 — Ciekawostki: wszystkie przepisane + wykresy.** OTA. 132 ciekawostki w nowym formacie, 132 wykresy
+**2026-12-15 — Ciekawostki: wszystkie przepisane + wykresy.** OTA. 146 ciekawostek w nowym formacie (paczka 5: +14), każda z wykresem
 (słupki, kratka 10×10, oś czasu) w kolorze ikony (`utils/factViz.ts`). Kolejne paczki pisać od razu z wykresem.
 
 **2026-11-29 — Auto 3D na Dashboardzie, notatka na kaflu Ciekawostki, widget pogody z odczuwalną.** NOWE APK
