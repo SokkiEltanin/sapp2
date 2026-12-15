@@ -775,6 +775,7 @@ krok), `progressLine`, `doneStats` (dziś / tydzień / seria dni), `cheer`.
 - `StepsEditor` też w `AddTaskCard` (kroki przy tworzeniu/edycji). Długi krok zawija się w całości (2026-12-07), kółko/× przy pierwszej
   linijce, kreska osi rozciąga się do następnego kółka (`line` top 33 / bottom −9). Układ wiersza (2026-11-22): × i edycja
   (✓ ↑ ↓ + pole) po LEWEJ, kółko „zrobione” z osią kroków po PRAWEJ (pod kciukiem).
+- **Kopia robocza wydatku i wydarzenia** (2026-12-15) `store/formDraftStore.ts` (`form-draft-v1`, klucze 'expense'/'event'): tylko nowe, zapis przy zmianie, kasuje zapis i „Wyczyść” (AddExpenseModal, EventEditSheet).
 - **Kopia robocza** (2026-11-16) `store/taskDraftStore.ts` (`task-draft-v1`, tylko to
   urządzenie): AddTaskCard zapisuje każdą zmianę pod kluczem 'new' / id zadania;
   zamknięcie okna jej nie kasuje (pasek „Przywrócono szkic · Wyczyść”), kasuje zapis

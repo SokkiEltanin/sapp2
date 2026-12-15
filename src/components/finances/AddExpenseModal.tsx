@@ -34,6 +34,12 @@ import { findReceiptTarget, isConfidentReceiptMatch, mergeReceiptInto } from '@/
 import { buildProductCatalog } from '@/utils/productCatalog';
 import { haptic } from '@/utils/haptics';
 import type { Expense, ReceiptItem, PaymentMethod, FvOverride } from '@/types/finances';
+import { useFormDraftStore, draftTime, type FormDraft } from '@/store/formDraftStore';
+
+type ExpenseDraft = {
+  type: 'expense' | 'income'; storeName: string; note: string; amountInput: string; date: string; paymentMethod: PaymentMethod;
+  payer: string; items: ReceiptItem[]; tags: string[]; expenseCategory?: string; incomeCategory?: string; foodSubcat?: string;
+};
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import ReceiptItemRow from './ReceiptItemRow';
 import FuelSheet from '@/components/vehicles/FuelSheet';
@@ -213,6 +219,34 @@ export default function AddExpenseModal({
     setUsedPaste(editingExpense.source === 'receipt');
     setPanel(null); setOpenItem(null);
   }, [visible, editingExpense]);
+
+  // Kopia robocza NOWEGO wydatku (2026-12-15): zamknięcie bez „Zapisz” jej nie kasuje — wraca przy następnym otwarciu.
+  // Bez kopii: edycja, wklejony paragon z udostępniania (`initialPasteText`), przelew własny.
+  const draftOn = visible && !editingExpense && !initialPasteText?.trim();
+  const [draftAt, setDraftAt] = useState<string | null>(null);
+  const draftReady = useRef(false);
+  useEffect(() => {
+    draftReady.current = false;
+    if (!draftOn) { setDraftAt(null); return; }
+    const d = useFormDraftStore.getState().drafts.expense as FormDraft<ExpenseDraft> | undefined;
+    if (d) {
+      const x = d.data;
+      setType(x.type); setStoreName(x.storeName); setNote(x.note); setAmountInput(x.amountInput); setDate(x.date);
+      setPaymentMethod(x.paymentMethod); setPayer(x.payer); setItems(x.items); setTags(x.tags);
+      setExpenseCategory(x.expenseCategory); setIncomeCategory(x.incomeCategory); setFoodSubcat(x.foodSubcat);
+      setDraftAt(d.savedAt);
+    } else setDraftAt(null);
+    const t = setTimeout(() => { draftReady.current = true; }, 0);
+    return () => clearTimeout(t);
+  }, [draftOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!draftOn || !draftReady.current) return;
+    const st = useFormDraftStore.getState();
+    if (!storeName.trim() && !note.trim() && !amountInput.trim() && items.length === 0) { st.clear('expense'); return; }
+    const data: ExpenseDraft = { type, storeName, note, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat };
+    st.save('expense', data);
+  }, [draftOn, type, storeName, note, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat]);
+  const discardDraft = () => { haptic.tap(); useFormDraftStore.getState().clear('expense'); setDraftAt(null); reset(); };
 
   const handleClose = () => { needsReset.current = true; onClose(); };
   const handleClosed = () => { if (needsReset.current) { needsReset.current = false; reset(); } };
@@ -472,6 +506,7 @@ export default function AddExpenseModal({
     if (storeKeyForMemory) {
       saveMerchant(storeKeyForMemory, { tags, name: shared.storeName });
     }
+    if (!editingExpense) useFormDraftStore.getState().clear('expense');
     handleClose();
   };
 
@@ -528,6 +563,12 @@ export default function AddExpenseModal({
   return (
     <>
     <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer}>
+      {draftAt && draftOn && (
+        <View style={s.draftRow}>
+          <Text style={s.draftTxt} numberOfLines={1}>Przywrócono szkic z {draftTime(draftAt)}</Text>
+          <TouchableOpacity onPress={discardDraft} hitSlop={8}><Text style={s.draftBtn}>Wyczyść</Text></TouchableOpacity>
+        </View>
+      )}
       {fuelVehicle && editingExpense && (
         <TouchableOpacity style={s.fuelLink} onPress={() => { haptic.tap(); setFuelSheetFor(fuelVehicle); }} activeOpacity={0.8}>
           <Fuel size={14} color={colors.accent.orange} />

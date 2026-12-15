@@ -35,6 +35,7 @@ import { useScreenTimeStore } from './screenTimeStore';
 import { useAppIconsStore } from './screenTimeStore';
 import { useSubscriptionsStore } from './subscriptionsStore';
 import { useTaskDraftStore } from './taskDraftStore';
+import { useFormDraftStore } from './formDraftStore';
 import { useTaskNudgeStore } from './taskNudgeStore';
 import { useThresholdsStore } from './thresholdsStore';
 import { useVehiclesStore } from './vehiclesStore';
@@ -85,6 +86,7 @@ export const ALL_PERSISTED_STORES = [
   useAppIconsStore,
   useSubscriptionsStore,
   useTaskDraftStore,
+  useFormDraftStore,
   useTaskNudgeStore,
   useThresholdsStore,
   useVehiclesStore,

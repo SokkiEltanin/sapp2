@@ -3,6 +3,9 @@ import { spacing, radius, themedStyles } from '@/theme';
 
 // Style formularza wydatku (AddExpenseModal + ExpenseDetails) — jeden themedStyles, wspólny.
 export const makeS = themedStyles((c) => StyleSheet.create({
+  draftRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.md, backgroundColor: c.ui.in2, marginBottom: spacing[2] },
+  draftTxt: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  draftBtn: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   fuelLink: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginBottom: spacing[3],
     paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radius.md,

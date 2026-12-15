@@ -276,7 +276,7 @@ wchodzą tylko z nowym APK (CLAUDE.md zasada 2); launcher może trzymać starą 
 - [x] Komputer: bateria telefonu i zegarka przez chmurę (doc `devices`) — 3 paski.
 
 **2026-11-16 — kopia robocza zadania**: zamknięcie formularza bez „Dodaj” nie gubi treści.
-- [ ] Ten sam wzorzec dla innych formularzy (wydatek, wydarzenie), jeśli będzie potrzeba.
+- [x] Ten sam wzorzec dla wydatku i wydarzenia (2026-12-15): `store/formDraftStore.ts` (klucze 'expense'/'event'), tylko NOWE (nie edycja, nie wklejony paragon), baner „Przywrócono szkic · Wyczyść”.
 
 **2026-11-16 — notatki: B/I/U wyłącza się ponownym kliknięciem; płynny rozmiar 10–48 px**
 (miejsce edycji z różnicy tekstów, nie z kursora — Android wysyła zaznaczenie przed tekstem).

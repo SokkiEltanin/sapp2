@@ -5,6 +5,7 @@ import { CalendarDays, Clock, AlignLeft, Trash2, Palette } from 'lucide-react-na
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
+import { useFormDraftStore, draftTime, type FormDraft } from '@/store/formDraftStore';
 import { useEventEditor, closeEventEditor } from '@/services/eventEditor';
 import { useCalendarStore } from '@/store/calendarStore';
 import { googleCalendarService } from '@/services/googleCalendarService';
@@ -51,10 +52,28 @@ export default function EventEditSheet() {
       const e = req.event;
       setF({ title: e.title, description: e.description ?? '', date: e.date.slice(0, 10), endDate: e.endDate, startTime: e.startTime, endTime: e.endTime, allDay: e.allDay || !e.startTime, color: e.color });
     } else {
-      const [st, en] = nextHour();
-      setF({ title: '', description: '', date: req.newOn, startTime: st, endTime: en, allDay: false, color: GCAL_COLORS['7'] });
+      // Kopia robocza nowego wydarzenia (2026-12-15): zamknięcie bez „Dodaj” jej nie kasuje.
+      const d = useFormDraftStore.getState().drafts.event as FormDraft<EventInput> | undefined;
+      if (d) { setF(d.data); setDraftAt(d.savedAt); return; }
+      fillNew(req.newOn);
     }
+    setDraftAt(null);
   }, [req]);
+  const [draftAt, setDraftAt] = useState<string | null>(null);
+  function fillNew(day: string) {
+    const [st, en] = nextHour();
+    setF({ title: '', description: '', date: day, startTime: st, endTime: en, allDay: false, color: GCAL_COLORS['7'] });
+  }
+  useEffect(() => {
+    if (!req || 'event' in req) return;
+    const st = useFormDraftStore.getState();
+    if (!f.title.trim() && !f.description?.trim()) st.clear('event');
+    else st.save('event', f);
+  }, [f]); // eslint-disable-line react-hooks/exhaustive-deps
+  const discardDraft = () => {
+    haptic.tap(); useFormDraftStore.getState().clear('event'); setDraftAt(null);
+    if (req && 'newOn' in req) fillNew(req.newOn);
+  };
 
   const set = (p: Partial<EventInput>) => setF((x) => ({ ...x, ...p }));
   const webGcal = Platform.OS === 'web' && isGcal;
@@ -120,6 +139,7 @@ export default function EventEditSheet() {
         st.addEvent({ id: `local_${Date.now().toString(36)}`, priority: 'normal', createdAt: new Date().toISOString(), ...local } as CalendarEvent);
       }
       haptic.success();
+      if (!editing) useFormDraftStore.getState().clear('event');
       if (isGcal || (!editing && Platform.OS !== 'web')) refreshGoogleCalendarNow();
       closeEventEditor();
     } catch (e: any) {
@@ -179,6 +199,12 @@ export default function EventEditSheet() {
   return (
     <AppBottomSheet visible={!!req} onClose={closeEventEditor} maxHeightRatio={0.92} footer={footer}
       header={<Text style={s.sheetTitle}>{editing ? 'Wydarzenie' : 'Nowe wydarzenie'}{isGcal || (!editing && Platform.OS !== 'web') ? ' · Google' : ''}</Text>}>
+      {draftAt && !editing && (
+        <View style={s.draftRow}>
+          <Text style={s.draftTxt} numberOfLines={1}>Przywrócono szkic z {draftTime(draftAt)}</Text>
+          <TouchableOpacity onPress={discardDraft} hitSlop={8}><Text style={s.draftBtn}>Wyczyść</Text></TouchableOpacity>
+        </View>
+      )}
       <TextInput value={f.title} onChangeText={(t) => set({ title: t })} placeholder="Tytuł" placeholderTextColor={colors.text.muted}
         style={[s.title, { borderLeftColor: f.color ?? colors.text.secondary }]} autoFocus={!editing} />
 
@@ -230,6 +256,9 @@ export default function EventEditSheet() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
+  draftRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.md, backgroundColor: c.ui.in2, marginBottom: spacing[2] },
+  draftTxt: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  draftBtn: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   sheetTitle: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   title: { fontSize: 20, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, borderLeftWidth: 4, paddingLeft: spacing[3], paddingVertical: spacing[2], marginBottom: spacing[3] },
   card: { backgroundColor: c.bg.elevated, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[3], gap: spacing[2] },
