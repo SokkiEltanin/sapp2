@@ -51,6 +51,11 @@ export const ART_BY_FACT: Record<string, string> = {
   'mat3-szyby-auta': 'window', 'mat3-superglue': 'flask', 'k3-iss-grawitacja': 'satellite', 'k3-mini-ksiezyc': 'moon',
   's3-drzewa-chlodza': 'tree', 's3-wegorz': 'fish', 'l3-lista-przed-snem': 'bed', 'l3-przelaczanie': 'brain',
   't3-usb-c-chip': 'chip', 't3-czestotliwosc-sieci': 'clock',
+  // paczka 4 (2026-12-15)
+  'z4-krotkowzrocznosc': 'sun', 'z4-woda': 'bottle', 'z4-tempo-chodu': 'sneaker', 'm4-aspiryna': 'pill', 'm4-grupy-krwi': 'heart',
+  'm4-penicylina-melon': 'mushroom', 'mat4-papier': 'tree', 'mat4-gal': 'bulb', 'mat4-cement': 'bricks', 'k4-wenus': 'planet_gray',
+  'k4-ksiezyc-oddala': 'moon', 'k4-saturn': 'planet_red', 's4-banan': 'flask', 's4-pioruny': 'raincloud', 's4-pszczoly': 'bug',
+  'l4-sen-glod': 'sleep', 'l4-prysznic': 'bed', 'l4-chleb': 'fridge', 't4-bluetooth': 'wifi', 't4-bug': 'bug', 't4-hasla': 'key',
 };
 
 // Dla nowych ciekawostek bez wpisu wyżej: pierwsze pasujące słowo (rdzeń) z tematu i zajawki.

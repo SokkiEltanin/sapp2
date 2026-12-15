@@ -10,7 +10,9 @@ describe('treść ciekawostek', () => {
     for (const f of FACT_LIST) {
       expect(f.topic.trim().split(/\s+/).length).toBeLessThanOrEqual(3);
       expect(f.teaser.length).toBeGreaterThan(20);
-      expect(f.nums.length).toBeGreaterThanOrEqual(2);
+      // Stary format: 2+ liczby; nowy (2026-12-15): bez liczb, wyróżnienia **…** w treści.
+      if (f.nums.length === 0) expect(f.body.join(' ').split('**').length).toBeGreaterThan(6);
+      else expect(f.nums.length).toBeGreaterThanOrEqual(2);
       expect(f.body.length).toBeGreaterThanOrEqual(2);
       expect(f.src.length).toBeGreaterThan(3);
     }

@@ -1,4 +1,3 @@
-import FitText from '@/ui/FitText';
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Check, ChevronLeft, ChevronDown, ChevronRight } from 'lucide-react-native';
@@ -15,8 +14,10 @@ import FactIcon from './FactIcon';
 import { useFactTileStore } from '@/store/factTileStore';
 import { Pix } from '@/components/design/pixelAnim';
 import { artFor } from '@/utils/factArt';
+import { accentOf, factRuns } from '@/utils/factText';
+import { isLight } from '@/theme/mode';
 
-// Pełna ciekawostka (2026-11-16): temat → zajawka → liczby (duże kafelki) → wyjaśnienie
+// Pełna ciekawostka (2026-11-16): temat → wyjaśnienie z wyróżnieniami w kolorze ikony (od 2026-12-15 bez zajawki/kafelków)
 // → źródło. "Znam to" chowa ją na zawsze i od razu pokazuje następną.
 // Uspokojona 2026-11-25 (user: "przeczytane zwinięte domyślnie, tagi wprowadzają chaos
 // i przyciągają uwagę, ulepsz jak pogodę"):
@@ -43,6 +44,7 @@ export default function FactSheet({ visible, onClose }: { visible: boolean; onCl
 
   const id = view ?? cur?.id ?? null;
   const f = id ? FACT_BY_ID[id] : null;
+  const accent = f ? accentOf(artFor(f).pal, isLight) : null;
   const isCur = !view && !!cur;
   const past = [...seen, ...known.filter((k) => !seen.includes(k))].filter((x) => x !== cur?.id && FACT_BY_ID[x]).reverse();
   const left = factsLeft({ seen, known, off });
@@ -87,18 +89,12 @@ export default function FactSheet({ visible, onClose }: { visible: boolean; onCl
             <View style={s.iconBox}><FactIcon fact={f} px={3} /></View>
             <Text style={s.topic}>{f.topic}</Text>
           </View>
-          <Text style={s.teaser}>{f.teaser}</Text>
-          {f.nums.length > 0 && (
-            <View style={s.nums}>
-              {f.nums.map((n) => (
-                <View key={n.v + n.l} style={s.num}>
-                  <FitText style={s.numV} numberOfLines={1} minimumFontScale={0.6}>{n.v}</FitText>
-                  <Text style={s.numL}>{n.l}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-          {f.body.map((p, i) => <Text key={i} style={s.p}>{p}</Text>)}
+          {/* Bez zajawki i kafelków (2026-12-15, user: „nie czytam ich — więcej informacji, ważne w kolorze pixel artu”). */}
+          {f.body.map((p, i) => (
+            <Text key={i} style={[s.p, i === 0 && s.pFirst]}>
+              {factRuns(p).map((r, j) => (r.hi ? <Text key={j} style={[s.hi, accent ? { color: accent } : null]}>{r.t}</Text> : r.t))}
+            </Text>
+          ))}
           <Text style={s.src}>Źródło: {f.src}</Text>
         </>
       ) : (
@@ -162,12 +158,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   iconBox: { width: 64, height: 64, borderRadius: radius.md, backgroundColor: c.bg.primary, alignItems: 'center', justifyContent: 'center' },
   topic: { flex: 1, fontSize: 26, lineHeight: 31, fontFamily: 'Inter_900Black', color: c.text.bright, letterSpacing: -0.5 },
-  teaser: { fontSize: 15, lineHeight: 22, fontFamily: 'Inter_700Bold', color: c.text.primary, marginTop: spacing[3] },
-  nums: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: spacing[4], marginBottom: spacing[2] },
-  num: { flexGrow: 1, flexBasis: '30%', minWidth: 120, padding: 12, borderRadius: radius.md, backgroundColor: c.bg.primary, gap: 4 },
-  numV: { fontSize: 22, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
-  numL: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  p: { fontSize: 14, lineHeight: 21, fontFamily: 'Inter_500Medium', color: c.text.primary, marginTop: spacing[3] },
+  p: { fontSize: 15, lineHeight: 23, fontFamily: 'Inter_500Medium', color: c.text.primary, marginTop: spacing[3] },
+  pFirst: { marginTop: spacing[4] },
+  hi: { fontFamily: 'Inter_900Black', color: c.text.bright },
   src: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[3] },
   actions: { flexDirection: 'row', gap: spacing[2] },
   ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },

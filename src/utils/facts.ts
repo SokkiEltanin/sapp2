@@ -19,12 +19,15 @@ export const FACT_BY_ID: Record<string, Fact> = Object.fromEntries(FACT_LIST.map
 export const CAT_LABEL = Object.fromEntries(FACT_CATS.map((c) => [c.k, c.l])) as Record<FactCat, string>;
 
 // Na przemian z każdej dziedziny (zdrowie, medycyna, materiały, …), żeby dni się różniły.
-export const FACT_ORDER: string[] = (() => {
-  const by = FACT_CATS.map((c) => FACT_LIST.filter((f) => f.cat === c.k));
+// Nowy format (z `**` w treści, 2026-12-15) idzie przed starymi — user ma je zobaczyć najpierw.
+const interleave = (list: typeof FACT_LIST) => {
+  const by = FACT_CATS.map((c) => list.filter((f) => f.cat === c.k));
   const out: string[] = [];
-  for (let i = 0; i < Math.max(...by.map((b) => b.length)); i++) for (const b of by) if (b[i]) out.push(b[i].id);
+  for (let i = 0; i < Math.max(0, ...by.map((b) => b.length)); i++) for (const b of by) if (b[i]) out.push(b[i].id);
   return out;
-})();
+};
+const isRich = (f: (typeof FACT_LIST)[number]) => f.body.some((p) => p.includes('**'));
+export const FACT_ORDER: string[] = [...interleave(FACT_LIST.filter(isRich)), ...interleave(FACT_LIST.filter((f) => !isRich(f)))];
 
 export function nextFact(seen: string[], known: string[], off: FactCat[]): string | null {
   const skip = new Set([...seen, ...known]);

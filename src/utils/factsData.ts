@@ -14,7 +14,7 @@ export interface Fact {
   cat: FactCat;
   topic: string;                     // max 3 słowa
   teaser: string;                    // jedno zdanie, które ma zaciekawić
-  nums: { v: string; l: string }[];  // 2–3 liczby z wyjaśnienia (pokazywane jako duże kafelki)
+  nums: { v: string; l: string }[];  // stare: 2–3 liczby (od 2026-12-15 niepokazywane); nowe: [] — ważne w body jako **…**
   body: string[];                    // akapity rozwinięcia
   src: string;
 }
@@ -1286,5 +1286,260 @@ export const FACT_LIST: Fact[] = [
       'Wahania częstotliwości są zapisane w szumie nagrań audio i wideo. Kryminalistycy porównują je z archiwum sieci, żeby ustalić, kiedy powstało nagranie (analiza ENF).',
     ],
     src: 'ENTSO-E (marzec 2018); Grigoras, Forensic Science International (2005)',
+  },
+  // ───────── PACZKA 4 (2026-12-15) ─────────
+  // Nowy format (user: „zajawki i kafelków nie czytam — więcej informacji, ważne w kolorze”): `nums` puste,
+  // dłuższe wyjaśnienie, najważniejsze w `**…**` (FactSheet wyróżnia kolorem ikony). Te idą w kolejce pierwsze.
+  {
+    id: 'z4-krotkowzrocznosc', cat: 'zdrowie', topic: 'Oczy potrzebują nieba',
+    teaser: 'Krótkowzroczność rośnie lawinowo — i nie przez czytanie, tylko przez brak dziennego światła.',
+    nums: [],
+    body: [
+      'W Chinach, Korei czy na Tajwanie **80–90% maturzystów** jest krótkowzrocznych. Jeszcze w latach 50. było to kilkanaście procent. Geny nie zmieniają się tak szybko — zmienił się sposób spędzania dzieciństwa.',
+      'Kluczowe okazało się światło. Na dworze, nawet w pochmurny dzień, jest **kilkadziesiąt razy jaśniej** niż w klasie. Jasne światło pobudza siatkówkę do wydzielania dopaminy, która hamuje nadmierne wydłużanie się gałki ocznej — a to właśnie ono daje krótkowzroczność.',
+      'Tajwan wprowadził w szkołach program „Tian-Tian 120”: **2 godziny dziennie na dworze**. Po latach wzrostów odsetek krótkowzrocznych uczniów podstawówek po raz pierwszy zaczął spadać.',
+      'Prognoza na 2050 r. to **ok. 5 mld krótkowzrocznych ludzi**, czyli połowa świata. Dla dzieci najprostsza profilaktyka jest darmowa: więcej czasu na zewnątrz, a nie mniej książek.',
+    ],
+    src: 'Holden i in., Ophthalmology 2016; Wu i in., Ophthalmology 2018 (Tajwan); Morgan i in., Lancet 2012',
+  },
+  {
+    id: 'z4-woda', cat: 'zdrowie', topic: 'Mit ośmiu szklanek',
+    teaser: 'Zalecenie „8 szklanek wody dziennie” nie ma żadnego badania za sobą — a pomiary pokazują, że większość z nas potrzebuje mniej.',
+    nums: [],
+    body: [
+      'W 2022 r. zespół z 26 krajów zmierzył u **ponad 5600 osób**, ile wody naprawdę wymienia organizm. Badani pili wodę znakowaną izotopem deuteru, a naukowcy śledzili, jak szybko znika z ciała.',
+      'Rozrzut był ogromny: od **ok. 1 do ponad 6 litrów na dobę**. Więcej potrzebują ludzie młodsi, aktywni, mieszkający w gorącym i wilgotnym klimacie oraz wysoko w górach.',
+      'Ważne: liczy się **cała woda**, nie tylko ta ze szklanki. Kawa, herbata, zupy, owoce i warzywa dostarczają jej sporo — a sam metabolizm wytwarza ok. 0,3 litra dziennie.',
+      'Praktycznie: zdrowa osoba może kierować się **pragnieniem i kolorem moczu** (jasnosłomkowy = w porządku). Wyjątek to upał, wysiłek i starsze osoby, u których pragnienie słabnie.',
+    ],
+    src: 'Yamada i in., Science 2022; EFSA, Dietary Reference Values for water (2010)',
+  },
+  {
+    id: 'z4-tempo-chodu', cat: 'zdrowie', topic: 'Tempo marszu',
+    teaser: 'To, jak szybko chodzisz, przewiduje długość życia lepiej niż wiele badań krwi.',
+    nums: [],
+    body: [
+      'Studenski i współpracownicy połączyli dane z 9 badań obejmujących **ponad 34 tysiące osób po 65. roku życia**. Mierzyli zwykłe, swobodne tempo chodu na krótkim odcinku.',
+      'Każde **0,1 m/s szybciej** wiązało się z ok. **12% niższym ryzykiem zgonu** w kolejnych latach. Osoby chodzące powyżej 1 m/s żyły wyraźnie dłużej niż przewidywały tabele dla ich wieku i płci.',
+      'Chód to „test całego ciała” naraz: serce, płuca, mięśnie, stawy, równowaga i układ nerwowy muszą współpracować. Gdy któryś słabnie, tempo spada — często zanim pojawi się diagnoza.',
+      'Dobra wiadomość: tempo da się poprawić. Regularne **szybkie spacery i ćwiczenia nóg** zwiększają je nawet u osób po 80-tce. Lekarze geriatrzy nazywają prędkość chodu „szóstym parametrem życiowym”.',
+    ],
+    src: 'Studenski i in., JAMA 2011; Fritz & Lusardi, J. Geriatric Physical Therapy 2009',
+  },
+  {
+    id: 'm4-aspiryna', cat: 'medycyna', topic: 'Lek z wierzby',
+    teaser: 'Aspirynę stosowano 70 lat, zanim ktokolwiek wiedział, jak działa — a jej korzenie sięgają kory wierzby sprzed tysięcy lat.',
+    nums: [],
+    body: [
+      'Już babilońskie tabliczki i egipski papirus Ebersa (ok. **1550 p.n.e.**) zalecają wywar z kory wierzby na ból i gorączkę. Substancją czynną jest salicyna, z której organizm robi kwas salicylowy.',
+      'Czysty kwas salicylowy działał, ale niszczył żołądek. W **1897 r.** chemik Felix Hoffmann z firmy Bayer przyłączył do niego grupę acetylową — powstał kwas acetylosalicylowy, łagodniejszy i równie skuteczny.',
+      'Jak działa, wyjaśnił dopiero John Vane w **1971 r.**: aspiryna blokuje enzym COX, który produkuje prostaglandyny — sygnały bólu, gorączki i zapalenia. Dostał za to **Nobla w 1982 r.**',
+      'Ten sam mechanizm sprawia, że aspiryna **zmniejsza krzepliwość krwi** na kilka dni, bo płytki krwi nie umieją odbudować zablokowanego enzymu. Dlatego przed zabiegami lekarze pytają, czy ją bierzesz.',
+    ],
+    src: 'Jeffreys, „Aspirin: The Remarkable Story of a Wonder Drug” (2004); Vane, Nature New Biology 1971; Nobelprize.org',
+  },
+  {
+    id: 'm4-grupy-krwi', cat: 'medycyna', topic: 'Krew ma termin',
+    teaser: 'Oddana krew ma datę ważności — a płytki krwi trzeba zużyć w niecały tydzień.',
+    nums: [],
+    body: [
+      'Przed **1901 r.** transfuzje były loterią: część chorych umierała od razu. Karl Landsteiner zmieszał krew kilku współpracowników i zauważył, że niektóre próbki się zlepiają. Tak odkrył **grupy A, B i 0** (AB dołączyła rok później). Nobel w 1930 r.',
+      'W Polsce najczęstsze są **A Rh+ (ok. 32%)** i **0 Rh+ (ok. 31%)**. Grupa **0 Rh−**, którą w nagłych wypadkach można przetoczyć każdemu, ma tylko ok. 6% ludzi — i jej zawsze brakuje.',
+      'Z jednej donacji robi się kilka składników o różnej trwałości: krwinki czerwone wytrzymują w lodówce **do 42 dni**, osocze zamrożone nawet **3 lata**, a płytki krwi — przechowywane w temperaturze pokojowej — **tylko 5–7 dni**.',
+      'Dlatego krwiodawców potrzeba stale, a nie tylko po apelach. Mężczyzna może oddać krew pełną **6 razy w roku**, kobieta 4 razy.',
+    ],
+    src: 'Nobelprize.org (Landsteiner 1930); Narodowe Centrum Krwi; Rozporządzenie MZ w sprawie leczenia krwią',
+  },
+  {
+    id: 'm4-penicylina-melon', cat: 'medycyna', topic: 'Pleśń z targu',
+    teaser: 'Antybiotyk dla całego świata wyrósł z zapleśniałego melona kupionego na targu w Illinois.',
+    nums: [],
+    body: [
+      'Pleśń Fleminga produkowała penicylinę, ale **śladowe ilości**. W 1941 r. na pierwszego leczonego pacjenta zabrakło leku: odzyskiwano go nawet z moczu chorego, a i tak zmarł, gdy zapasy się skończyły.',
+      'Amerykański rząd zebrał próbki pleśni z całego świata w laboratorium w **Peorii (Illinois)**. Najlepsza okazała się ta z **kantalupy z lokalnego targu** — szczep Penicillium chrysogenum dawał ok. **200 razy więcej** penicyliny.',
+      'Po naświetlaniu promieniami X i selekcji mutantów wydajność wzrosła jeszcze **ok. tysiąc razy**. Dodatek odpadu z produkcji kukurydzy do pożywki zwiększył ją kolejny raz.',
+      'Przed lądowaniem w Normandii w **1944 r.** przygotowano ok. **2,3 mln dawek**. Niemal cała dzisiejsza penicylina pochodzi od potomków tamtego melona.',
+    ],
+    src: 'American Chemical Society, National Historic Chemical Landmark „Penicillin” (1999); USDA ARS Peoria',
+  },
+  {
+    id: 'mat4-papier', cat: 'materialy', topic: 'Papier ma limit',
+    teaser: 'Papier nie da się przetwarzać w nieskończoność — za każdym razem jego włókna się skracają.',
+    nums: [],
+    body: [
+      'Papier to splątane **włókna celulozy** z drewna. Przy recyklingu rozbija się go w wodzie, a włókna łamią się i skracają. Po **5–7 cyklach** są tak krótkie, że nie trzymają się razem i wypadają z sita.',
+      'Dlatego do makulatury zawsze dodaje się trochę świeżych włókien, a z najkrótszych robi się już tylko **tekturę jajeczną albo papier toaletowy**, który kończy w kanalizacji.',
+      'Mimo to recykling się opłaca: tona papieru z makulatury to mniej więcej **o połowę mniej energii** i dużo mniej wody niż z drewna. W Europie odzyskuje się ok. **70% papieru**.',
+      'Problemem są paragony z papieru termicznego (zawierają bisfenole) i kubki z warstwą plastiku. Te psują partię makulatury — **paragon do zmieszanych**, nie do niebieskiego pojemnika.',
+    ],
+    src: 'Confederation of European Paper Industries (CEPI), Key Statistics 2023; EPA, Paper Recycling',
+  },
+  {
+    id: 'mat4-gal', cat: 'materialy', topic: 'Metal z dłoni',
+    teaser: 'Gal topnieje w temperaturze dłoni — a jego związek dał nam niebieskie diody i białe światło LED.',
+    nums: [],
+    body: [
+      'Gal topi się w **29,8 °C**. Łyżeczka z galu rozpuszcza się w gorącej herbacie, a kawałek trzymany w dłoni zamienia się w srebrną kroplę. Przy tym wrze dopiero w ok. **2400 °C** — jest ciekły w najszerszym zakresie temperatur ze wszystkich metali.',
+      'Prawdziwą karierę zrobił w elektronice. **Azotek galu (GaN)** pozwolił w latach 90. zbudować wydajną **niebieską diodę**. Czerwona i zielona istniały od dawna, ale bez niebieskiej nie dało się zrobić białego światła LED.',
+      'Za tę diodę Akasaki, Amano i Nakamura dostali **Nobla z fizyki w 2014 r.** Dziś ten sam materiał siedzi w małych, szybkich **ładowarkach GaN**, które przy tej samej mocy są o połowę mniejsze od starych.',
+      'Gal jest też w każdym **ekranie i lasce na podczerwień** w pilocie (arsenek galu). Prawie cały pochodzi jako produkt uboczny produkcji aluminium, głównie z Chin.',
+    ],
+    src: 'Nobelprize.org (fizyka 2014); USGS Mineral Commodity Summaries: Gallium (2024)',
+  },
+  {
+    id: 'mat4-cement', cat: 'materialy', topic: 'Dwutlenek w betonie',
+    teaser: 'Gdyby produkcja cementu była państwem, byłaby trzecim największym emitentem CO₂ na świecie.',
+    nums: [],
+    body: [
+      'Beton to po wodzie **najczęściej używana substancja na Ziemi**. Rocznie produkuje się ok. **4 mld ton cementu** — ponad pół tony na każdego człowieka.',
+      'Cement odpowiada za ok. **8% światowych emisji CO₂**. Tylko część to spalanie paliwa: większość uwalnia się z samego wapienia, który w piecu w **ok. 1450 °C** rozkłada się na wapno i dwutlenek węgla. Tego nie da się „odpalić” zieloną energią.',
+      'Dlatego szuka się zamienników: popiołów z elektrowni, żużla z hut i wypalonej gliny, które zastępują część klinkieru. Takie mieszanki potrafią **obniżyć emisje o 30–40%**.',
+      'Ciekawostka: beton przez dziesięciolecia **wchłania z powietrza część CO₂** z powrotem (karbonatyzacja). Szacuje się, że odzyskuje w ten sposób ok. jedną piątą tego, co wyemitowano przy produkcji.',
+    ],
+    src: 'Chatham House, „Making Concrete Change” (2018); IEA Cement Tracking 2023; Xi i in., Nature Geoscience 2016',
+  },
+  {
+    id: 'k4-wenus', cat: 'kosmos', topic: 'Leniwa Wenus',
+    teaser: 'Na Wenus doba trwa dłużej niż rok, a Słońce wschodzi na zachodzie.',
+    nums: [],
+    body: [
+      'Wenus obraca się wokół osi **wyjątkowo wolno — raz na 243 dni ziemskie**. A wokół Słońca okrąża w **225 dni**. Jeden jej obrót trwa więc dłużej niż cały jej rok.',
+      'Do tego kręci się **w przeciwną stronę** niż prawie wszystkie planety. Gdyby dało się stać na jej powierzchni, Słońce wschodziłoby na zachodzie, a od wschodu do wschodu mijałoby ok. **117 dni ziemskich**.',
+      'Stać się jednak nie da. Gęsta atmosfera z dwutlenku węgla tworzy ekstremalny efekt cieplarniany: na powierzchni jest **ok. 465 °C** — goręcej niż na Merkurym, choć Wenus jest dwa razy dalej od Słońca. Ciśnienie to **ok. 92 razy więcej** niż na Ziemi, jak kilometr pod wodą.',
+      'Najdłużej przetrwał tam radziecki lądownik **Wenera 13: 127 minut** w 1982 r. Zdążył wysłać kolorowe zdjęcia pomarańczowego, skalistego krajobrazu.',
+    ],
+    src: 'NASA Solar System Exploration: Venus; NSSDC (Venera 13)',
+  },
+  {
+    id: 'k4-ksiezyc-oddala', cat: 'kosmos', topic: 'Księżyc ucieka',
+    teaser: 'Księżyc co roku oddala się od nas o tyle, ile rosną twoje paznokcie — wiemy to dzięki lustrom zostawionym przez astronautów.',
+    nums: [],
+    body: [
+      'Astronauci Apollo 11, 14 i 15 zostawili na Księżycu **odbłyśniki laserowe**. Obserwatoria na Ziemi do dziś strzelają w nie laserem i mierzą, ile trwa powrót światła — ok. **2,5 sekundy** w obie strony.',
+      'Z tych pomiarów wiadomo, że Księżyc oddala się o **ok. 3,8 cm rocznie**. Precyzja sięga milimetrów, mimo że do Księżyca jest średnio **384 400 km**, a z każdego impulsu wraca zaledwie kilka fotonów.',
+      'Powód to **pływy**. Ziemia obraca się szybciej, niż Księżyc ją okrąża, więc wybrzuszenie oceanów „ciągnie” Księżyc do przodu i wypycha go na wyższą orbitę. W zamian obrót Ziemi zwalnia, a doba wydłuża się o ok. **2 milisekundy na stulecie**.',
+      'Za kilkaset milionów lat Księżyc będzie za mały na niebie, żeby zasłonić całe Słońce — **całkowite zaćmienia znikną**. Żyjemy w krótkim okresie, gdy oba mają prawie ten sam rozmiar kątowy.',
+    ],
+    src: 'NASA, Lunar Laser Ranging; Williams & Boggs, Lunar Laser Ranging (2016); Stephenson i in., Proc. Royal Society A 2016',
+  },
+  {
+    id: 'k4-saturn', cat: 'kosmos', topic: 'Pływający Saturn',
+    teaser: 'Saturn jest lżejszy od wody — a jego pierścienie, szerokie na setki tysięcy kilometrów, mają grubość budynku.',
+    nums: [],
+    body: [
+      'Średnia gęstość Saturna to **0,69 g/cm³** — mniej niż wody. W teorii, w wystarczająco dużej wannie, planeta by pływała. To jedyna taka planeta Układu Słonecznego: składa się głównie z wodoru i helu.',
+      'Główne pierścienie mają szerokość **ok. 280 tys. km**, ale grubość zwykle zaledwie **ok. 10 metrów**, miejscami do kilometra. Gdyby zmniejszyć je do kartki papieru, byłyby wielokrotnie cieńsze od niej.',
+      'Tworzą je kawałki **lodu wodnego** — od ziarenek pyłu po bryły wielkości domu. Sonda Cassini zmierzyła, że są zaskakująco czyste i młode: mogą mieć **zaledwie 100–400 mln lat**, czyli powstały, gdy na Ziemi żyły już dinozaury… albo ich przodkowie.',
+      'I powoli znikają: lód **opada na Saturna jako „deszcz pierścieni”**. Za ok. 300 mln lat mogą zostać z nich resztki.',
+    ],
+    src: 'NASA Cassini mission; Iess i in., Science 2019; O’Donoghue i in., Icarus 2018',
+  },
+  {
+    id: 's4-banan', cat: 'swiat', topic: 'Promieniujący banan',
+    teaser: 'Banan jest lekko radioaktywny — i ty też. W twoim ciele co sekundę rozpadają się tysiące atomów.',
+    nums: [],
+    body: [
+      'Banany mają dużo potasu, a **ok. 0,012% potasu** to radioaktywny izotop potas-40. Zjedzenie banana daje dawkę ok. **0,1 mikrosiwerta** — fizycy żartobliwie używają „dawki bananowej” jako jednostki.',
+      'Ten sam potas jest w twoich mięśniach. W ciele dorosłego człowieka rozpada się co sekundę ok. **4–5 tysięcy atomów** (potas-40 i węgiel-14). Śpiąc obok drugiej osoby, dostajesz od niej odrobinę promieniowania.',
+      'Dla porównania: lot Warszawa–Nowy Jork to ok. **40–50 µSv** (promieniowanie kosmiczne), tomografia klatki piersiowej ok. **7000 µSv**, a cała roczna dawka naturalna w Polsce to ok. **2400 µSv** — głównie radon z gruntu.',
+      'Banany nie kumulują dawki: organizm utrzymuje **stały poziom potasu** i nadmiar wydala. Żeby zrobiło się groźnie, trzeba by zjeść kilka milionów naraz.',
+    ],
+    src: 'Państwowa Agencja Atomistyki, Raport roczny 2023; Health Physics Society, „Radiation in the body”; UNSCEAR 2008',
+  },
+  {
+    id: 's4-pioruny', cat: 'swiat', topic: 'Pioruny co sekundę',
+    teaser: 'Na Ziemi co sekundę błyska kilkadziesiąt razy, a kanał pioruna jest kilka razy gorętszy od powierzchni Słońca.',
+    nums: [],
+    body: [
+      'Satelity NASA policzyły błyski z orbity: na całej planecie jest ich ok. **44 na sekundę**, czyli **1,4 mld rocznie**. Najwięcej nad lądem w tropikach — rekordzistą jest **jezioro Maracaibo** w Wenezueli, gdzie burze zdarzają się prawie co noc.',
+      'Kanał wyładowania ma średnicę zaledwie **kilku centymetrów**, ale nagrzewa się do **ok. 30 000 °C** w ułamek sekundy — pięć razy więcej niż powierzchnia Słońca. Powietrze rozszerza się gwałtownie i to jest grzmot.',
+      'Odległość burzy łatwo policzyć: dźwięk przechodzi **ok. 1 km w 3 sekundy**. Licz od błysku do grzmotu i podziel przez trzy. Jeśli wychodzi mniej niż 10 km, jesteś w zasięgu kolejnego uderzenia.',
+      'Najbezpieczniej w budynku lub **zamkniętym samochodzie** (metalowa karoseria działa jak klatka Faradaya, nie opony). W Polsce piorun zabija średnio kilka–kilkanaście osób rocznie, najczęściej na otwartym terenie i nad wodą.',
+    ],
+    src: 'NASA LIS/OTD (Christian i in., J. Geophysical Research 2003); Albrecht i in., BAMS 2016 (Maracaibo); IMGW',
+  },
+  {
+    id: 's4-pszczoly', cat: 'swiat', topic: 'Taniec pszczół',
+    teaser: 'Pszczoły wskazują drogę do kwiatów tańcem, w którym kąt to kierunek względem Słońca, a czas trwania to odległość.',
+    nums: [],
+    body: [
+      'Karl von Frisch przez dekady obserwował pszczoły ze szklanymi ulami i odkrył, że zwiadowczynie **„opowiadają”, gdzie jest jedzenie**. Dostał za to **Nobla w 1973 r.**',
+      'Gdy kwiaty są daleko, pszczoła wykonuje **taniec wywijany**: biegnie prosto, machając odwłokiem, i wraca łukiem. **Kąt prostego odcinka** względem pionu plastra to kierunek lotu względem Słońca. Biegnie prosto w górę? Lecieć prosto na Słońce.',
+      '**Czas machania** koduje odległość: mniej więcej **sekunda tańca na kilometr** lotu (u różnych ras trochę inaczej). Pszczoły uwzględniają nawet ruch Słońca po niebie, jeśli tańczą przez dłuższy czas.',
+      'Rodzina zbiera nektar z promienia nawet **kilku kilometrów**. Żeby zrobić kilogram miodu, pszczoły odwiedzają kilka milionów kwiatów.',
+    ],
+    src: 'von Frisch, „The Dance Language and Orientation of Bees” (1967); Nobelprize.org 1973; Seeley, „Honeybee Democracy” (2010)',
+  },
+  {
+    id: 'l4-sen-glod', cat: 'lifehacki', topic: 'Niewyspany zjada więcej',
+    teaser: 'Po krótkiej nocy zjadasz następnego dnia średnio tyle, co dodatkowy obiad z deserem — i nawet tego nie zauważasz.',
+    nums: [],
+    body: [
+      'Metaanaliza badań, w których ludziom celowo skracano sen, pokazała, że następnego dnia zjadali średnio **ok. 385 kcal więcej** — a spalali tyle samo. To jak dodatkowa kanapka z batonem codziennie.',
+      'Mechanizm jest hormonalny: po niewyspanej nocy **rośnie grelina** (hormon głodu), a **spada leptyna** (sytość). Do tego skan mózgu pokazuje mocniejszą reakcję na **słodkie i tłuste** jedzenie, a słabszą kontrolę kory czołowej.',
+      'Najmocniej zmienia się to, **co** jemy: więcej przekąsek wieczorem, więcej tłuszczu, mniej białka. Dlatego dieta przy chronicznym niewyspaniu idzie dużo trudniej niż powinna.',
+      'Praktycznie: jeśli się odchudzasz, **sen to część planu**, a nie dodatek. Pół godziny snu więcej może pomóc bardziej niż pół godziny siłowni zamiast snu.',
+    ],
+    src: 'Al Khatib i in., European Journal of Clinical Nutrition 2017; Greer, Goldstein, Walker, Nature Communications 2013',
+  },
+  {
+    id: 'l4-prysznic', cat: 'lifehacki', topic: 'Ciepło na zaśnięcie',
+    teaser: 'Ciepły prysznic na godzinę–dwie przed snem pomaga zasnąć szybciej — bo potem ciało szybciej się wychładza.',
+    nums: [],
+    body: [
+      'Żeby zasnąć, ciało musi **obniżyć temperaturę wewnętrzną** o ok. 1 °C. Robi to, oddając ciepło przez dłonie i stopy — dlatego zimne stopy przeszkadzają w zasypianiu.',
+      'Ciepła kąpiel lub prysznic w **40–42,5 °C** rozszerza naczynia w skórze. Po wyjściu ciało oddaje ciepło szybciej niż zwykle i spadek temperatury przychodzi łatwiej.',
+      'Przegląd 17 badań pokazał, że kąpiel **1–2 godziny przed snem** skracała zasypianie średnio o **ok. 10 minut** i poprawiała ocenę jakości snu. Za późno (tuż przed łóżkiem) działa słabiej — ciało nie zdąży się schłodzić.',
+      'Ten sam efekt dają **ciepłe skarpetki**: rozszerzają naczynia w stopach. Za to intensywny trening późnym wieczorem podnosi temperaturę na dłużej i może przesunąć sen.',
+    ],
+    src: 'Haghayegh i in., Sleep Medicine Reviews 2019; Kräuchi i in., Nature 1999',
+  },
+  {
+    id: 'l4-chleb', cat: 'lifehacki', topic: 'Chleb do zamrażarki',
+    teaser: 'Lodówka sprawia, że chleb czerstwieje kilka razy szybciej niż na blacie. Zamrażarka zatrzymuje to prawie całkiem.',
+    nums: [],
+    body: [
+      'Czerstwienie to nie wysychanie, tylko **retrogradacja skrobi**: po upieczeniu skrobia jest rozluźniona i miękka, a potem powoli wraca do twardej, krystalicznej formy.',
+      'Ten proces przebiega **najszybciej w temperaturze lodówki** (ok. 0–5 °C). W badaniach chleb w lodówce czerstwiał w jeden dzień tak, jak na blacie w kilka dni. Chroni go tylko przed pleśnią.',
+      'W **zamrażarce (−18 °C)** woda jest zamrożona, cząsteczki prawie się nie ruszają i czerstwienie praktycznie staje. Najlepiej mrozić **świeży, pokrojony** chleb — wyjmujesz tyle kromek, ile trzeba.',
+      'Czerstwy już chleb da się „cofnąć”: kilka minut w piekarniku w **ok. 180 °C** (albo toster) rozluźnia skrobię z powrotem. Działa, dopóki chleb nie wyschnie całkiem.',
+    ],
+    src: 'Gray & BeMiller, Comprehensive Reviews in Food Science and Food Safety 2003; Hug-Iten i in., Cereal Chemistry 2003',
+  },
+  {
+    id: 't4-bluetooth', cat: 'tech', topic: 'Król w słuchawkach',
+    teaser: 'Bluetooth nosi imię duńskiego króla z X wieku, a logo to jego inicjały zapisane runami.',
+    nums: [],
+    body: [
+      'W 1997 r. Intel, Ericsson i Nokia pracowały nad wspólnym standardem łączności krótkiego zasięgu. Jim Kardach z Intela czytał wtedy powieść o wikingach i zaproponował **roboczą nazwę „Bluetooth”**.',
+      'To przydomek **Haralda Sinozębego** — króla, który ok. **970 r.** zjednoczył plemiona Danii (i część Norwegii). Pasowało: nowa technologia miała zjednoczyć telefony, komputery i akcesoria różnych firm.',
+      'Nazwa miała być tymczasowa, ale docelowe pomysły odpadły przy sprawdzaniu znaków towarowych. Logo to **dwie runy połączone w jedną**: ᚼ (H) i ᛒ (B) — inicjały Haralda.',
+      'Pod spodem to radio na **2,4 GHz**, które przeskakuje między **79 kanałami** (w nowszym Low Energy: 40) **do 1600 razy na sekundę**, żeby omijać zakłócenia od Wi-Fi i mikrofalówki.',
+    ],
+    src: 'Bluetooth SIG, „Origin of the Bluetooth name”; Bluetooth Core Specification',
+  },
+  {
+    id: 't4-bug', cat: 'tech', topic: 'Pierwszy prawdziwy bug',
+    teaser: 'W 1947 r. w komputerze Harvardu znaleziono prawdziwego owada — ćma wklejona do dziennika jest dziś w muzeum.',
+    nums: [],
+    body: [
+      '9 września **1947 r.** komputer Harvard Mark II zaczął podawać złe wyniki. Operatorzy otworzyli przekaźnik nr 70 w panelu F i znaleźli w nim **ćmę**, która zablokowała styki.',
+      'Wkleili ją do dziennika pracy z dopiskiem **„First actual case of bug being found”** — pierwszy rzeczywisty przypadek znalezienia buga. Strona z ćmą leży dziś w **Smithsonian** w Waszyngtonie.',
+      'Żart polegał na tym, że słowo „bug” na usterkę było już w użyciu — **Thomas Edison** pisał o „bugach” w swoich wynalazkach w latach **70. XIX wieku**. Ćma była po prostu dosłownym przykładem.',
+      'Historię spopularyzowała **Grace Hopper**, pionierka programowania z tego zespołu, autorka pierwszego kompilatora. Od niej pochodzi też powiedzenie, że łatwiej prosić o wybaczenie niż o pozwolenie.',
+    ],
+    src: 'Smithsonian National Museum of American History; Naval History and Heritage Command',
+  },
+  {
+    id: 't4-hasla', cat: 'tech', topic: 'Długość bije znaczki',
+    teaser: 'Hasło z czterech losowych słów jest trudniejsze do złamania niż krótkie z cyframi i wykrzyknikiem.',
+    nums: [],
+    body: [
+      'Siłę hasła liczy się liczbą możliwych kombinacji. Każdy znak więcej mnoży je **kilkadziesiąt razy**, a dodanie cyfry czy wykrzyknika do krótkiego hasła — dużo słabiej, bo ludzie wstawiają je przewidywalnie (Duża litera na początku, „1!” na końcu).',
+      'Osiem małych liter to ok. **200 mld kombinacji**. Przy wycieku bazy ze słabym zabezpieczeniem karta graficzna sprawdza je w **sekundy**. Cztery losowe słowa z listy 7776 to ok. **3,6 biliarda** możliwości — tysiące razy więcej, a łatwiej zapamiętać.',
+      'Amerykański instytut normalizacyjny NIST w zaleceniach (SP 800-63B) mówi wprost: **długość ważniejsza niż złożoność**, serwisy powinny przyjmować hasła do **64 znaków** i **nie wymuszać okresowej zmiany**, jeśli nie ma wycieku.',
+      'Najważniejsze i tak jest co innego: **różne hasło do każdego serwisu** (menedżer haseł) i **logowanie dwuetapowe**. Najsilniejsze hasło nic nie da, jeśli to samo wyciekło z innej strony.',
+    ],
+    src: 'NIST SP 800-63B (2017, rev. 2024); EFF Diceware; CERT Polska',
   },
 ];

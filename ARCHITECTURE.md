@@ -881,6 +881,8 @@ googleCalendarService.ts` + `src/utils/googleCalendarMap.ts` (Google Calendar RE
 `src/store/calendarStore.ts` (Zustand, AsyncStorage-persisted) — to na niej stoi UI
 wyżej.
 
+**Okno ciekawostki (2026-12-15):** bez zajawki i kafelków liczb — temat + akapity; `utils/factText.ts` `factRuns` (`**…**` w treści = wyróżnienie Inter_900Black; stare bez znaczników → liczby z jednostką) + `accentOf` (kolor z palety ikony, jasność wg motywu). Nowe ciekawostki pisz z `nums: []` i `**…**`; `FACT_ORDER` daje je przed starymi.
+
 **Ikony ciekawostek (2026-11-25):** `scripts/gen-fact-art.py` (kształty + automatyczne cieniowanie, 16×16) →
 `src/data/factArt.json`; `src/utils/factArt.ts` = ciekawostka → motyw (po id, potem słowa kluczowe, potem dziedzina);
 `components/daily/FactIcon.tsx` (animowana, okno + kafel Daily), na liście przeczytanych nieruchomy `Pix`.
