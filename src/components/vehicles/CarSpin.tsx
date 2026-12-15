@@ -6,6 +6,7 @@ import { HERO, type HeroSet } from './carHero';
 import { isLight } from '@/theme/mode';
 import { useWeatherStore } from '@/store/weatherStore';
 import { isDarkAt, resolveCarLights } from '@/utils/carAuto';
+import { renderPaint } from '@/utils/carPaint';
 
 // Auto na Dashboardzie (2026-11-29, user: "zamiast kafelka notatek prosty model 3D mojego auta —
 // Skoda Octavia II — lekki i dobrze wyglądający"). Bez silnika 3D w appce: 24 widoki co 15°
@@ -257,7 +258,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
               source={src}
               style={[
                 { position: 'absolute', width: dispW * COLS, height: dispH * ROWS, left: -col * dispW, top: -row * dispH },
-                src === maskSrc && { tintColor: paint || DEFAULT_CAR_PAINT },
+                src === maskSrc && { tintColor: renderPaint(paint || DEFAULT_CAR_PAINT) },
                 // pod klatką HERO arkusz zostaje zamontowany (płynny start obracania), ale niewidoczny
                 { opacity: atRest ? 0 : opacity },
               ]}
@@ -270,7 +271,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
               source={src}
               style={[
                 { position: 'absolute', width: dispW, height: dispH, left: 0, top: 0 },
-                src === hero?.mask && { tintColor: paint || DEFAULT_CAR_PAINT },
+                src === hero?.mask && { tintColor: renderPaint(paint || DEFAULT_CAR_PAINT) },
                 opacity < 1 && { opacity },
               ]}
               fadeDuration={0}
@@ -307,7 +308,7 @@ export const CarThumb = memo(function CarThumb({ body, paint, w }: { body: CarBo
     return (
       <View style={{ width: w, height: h, overflow: 'hidden' }} pointerEvents="none">
         {srcs.map((src, i) => (
-          <Image key={i} source={src} fadeDuration={0} style={[{ position: 'absolute', width: w, height: h }, i === 1 && { tintColor: paint }, i === 2 && !day && SHADE_O < 1 && { opacity: SHADE_O }]} />
+          <Image key={i} source={src} fadeDuration={0} style={[{ position: 'absolute', width: w, height: h }, i === 1 && { tintColor: renderPaint(paint) }, i === 2 && !day && SHADE_O < 1 && { opacity: SHADE_O }]} />
         ))}
       </View>
     );
@@ -318,7 +319,7 @@ export const CarThumb = memo(function CarThumb({ body, paint, w }: { body: CarBo
     <View style={{ width: w, height: h, overflow: 'hidden' }} pointerEvents="none">
       {srcs.map((src, i) => (
         <Image key={i} source={src} fadeDuration={0}
-          style={[{ position: 'absolute', width: w * COLS, height: h * ROWS, left: -col * w, top: -row * h }, i === 1 && { tintColor: paint }, i === 2 && SHADE_O < 1 && { opacity: SHADE_O }]} />
+          style={[{ position: 'absolute', width: w * COLS, height: h * ROWS, left: -col * w, top: -row * h }, i === 1 && { tintColor: renderPaint(paint) }, i === 2 && SHADE_O < 1 && { opacity: SHADE_O }]} />
       ))}
     </View>
   );
