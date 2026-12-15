@@ -85,7 +85,11 @@ export default function ExpenseTableScreen() {
         <TouchableOpacity onPress={() => { haptic.tap(); router.back(); }} hitSlop={10} accessibilityLabel="Wróć">
           <ChevronLeft size={22} color={colors.text.primary} />
         </TouchableOpacity>
-        <Text style={s.title}>Tabela wydatków</Text>
+        <Text style={s.title} numberOfLines={1}>Tabela wydatków</Text>
+        <View style={s.headSpacer} />
+      </View>
+      {/* Okres pod nagłówkiem (2026-12-15, przegląd UI): nagłówek jak na innych ekranach — jedna linia, tytuł na środku. */}
+      <View style={s.periodRow}>
         <View style={s.periods}>
           {PERIODS.map((p) => (
             <TouchableOpacity key={p} onPress={() => { haptic.tap(); setN(p); }} style={[s.period, n === p && s.periodOn]}>
@@ -188,8 +192,10 @@ function DrillSheet({ drill, onClose, expenses }: { drill: { key: string; label:
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing[4], paddingVertical: spacing[3], flexWrap: 'wrap' },
-  title: { flex: 1, fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
+  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
+  headSpacer: { width: 22 },
+  periodRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing[4], paddingBottom: spacing[2] },
   periods: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.ui.in },
   period: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm },
   periodOn: { backgroundColor: c.text.bright },

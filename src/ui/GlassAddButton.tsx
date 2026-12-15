@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, TouchableOpacity, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, TouchableOpacity, View, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Plus } from 'lucide-react-native';
@@ -20,7 +20,8 @@ export default function GlassAddButton({ onPress, style, accessibilityLabel, chi
         experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined} />}
       {!isLight && <LinearGradient colors={GLOSS}
         locations={[0, 0.55, 1]} style={[StyleSheet.absoluteFill, st.clip]} pointerEvents="none" />}
-      <Plus size={20} color="#fff" strokeWidth={2.5} />
+      {/* Web: warstwy absolute (szkło) malują się NAD zwykłymi — bez własnej warstwy plus znikał pod rozmyciem. */}
+      <View style={st.icon}><Plus size={20} color="#fff" strokeWidth={2.5} /></View>
       {children}
     </TouchableOpacity>
   );
@@ -34,4 +35,5 @@ const st = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
   clip: { borderRadius: R.btn - 1, overflow: 'hidden' },
+  icon: { position: 'relative', zIndex: 1 },
 });

@@ -881,7 +881,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // Finanse/Zadania. Zostaje wyśrodkowany + z `ChevronLeft` (nie lewo wyrównany jak
   // na tabach) — Ustawienia są PUSHowanym ekranem z realnym "wstecz", nie tabem,
   // ten konkretny layout-wybór jest nawigacją, nie stylem, i spec go nie definiuje.
-  title: { flex: 1, textAlign: 'center', fontSize: 20, fontFamily: 'Inter_900Black', letterSpacing: -0.5, color: c.text.bright },
+  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
 
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[2],

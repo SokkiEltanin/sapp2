@@ -93,6 +93,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-15 — Przegląd UI ekran po ekranie** (13 ekranów, ciemny i jasny). OTA. Poprawione: szklany „+” bez ikony
+na webie (warstwa absolute nad ikoną), nagłówek Tabeli wydatków w jednej linii (okres pod nim), nagłówek Ustawień
+jak na innych ekranach (17, primary). Reszta spójna; puste „duchy” w listach zostają (celowe, `FitList`).
+
 **2026-12-15 — Ciekawostki: wszystkie przepisane + wykresy.** OTA. 146 ciekawostek w nowym formacie (paczka 5: +14), każda z wykresem
 (słupki, kratka 10×10, oś czasu) w kolorze ikony (`utils/factViz.ts`). Kolejne paczki pisać od razu z wykresem.
 
