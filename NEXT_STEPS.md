@@ -112,9 +112,8 @@ chwilę po puszczeniu palca.
 
 **2026-11-25 — Godzina przy Dziś/Jutro/Za tydzień + alarm zadania, spokojniejsze Ciekawostki.** OTA (natywny ekran
 alarmu jest już w APK #360).
-- [ ] Znane ograniczenie: ekran alarmu ma JEDEN zapisany opis (najbliższy alarm). Dwa alarmy zadań pod rząd bez
-  otwierania appki między nimi → drugi może pokazać tytuł pierwszego. Gdyby przeszkadzało: natywnie opis per id
-  powiadomienia (wymaga APK).
+- [x] Dwa alarmy pod rząd (2026-12-15): opis ma listę wszystkich alarmów z porami, AlarmActivity bierze ten, którego
+  pora właśnie minęła. Działa od nowego APK (stare czyta pola główne = najbliższy alarm, jak wcześniej).
 
 **2026-11-23 — Mniej kolorów + animowana pogoda** (ARCHITECTURE „MNIEJ KOLORÓW + SCENA POGODY”). OTA.
 - [ ] USER: zachować u siebie kopię klucza podpisywania APK (sekret GitHub KEYSTORE_BASE64 + hasło

@@ -166,9 +166,28 @@ class AlarmActivity : Activity() {
 
   private fun dp(v: Float): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
-  private fun payload(): JSONObject = try {
-    JSONObject(getSharedPreferences("sapp2_alarm", Context.MODE_PRIVATE).getString("payload", null) ?: "{}")
-  } catch (e: Exception) { JSONObject() }
+  // Opis alarmu (2026-12-15): `list` ma wszystkie zaplanowane alarmy z porą `at` (ms) — bierzemy ten,
+  // którego pora minęła najpóźniej (z zapasem 2 min na opóźnienie AlarmManagera). Brak listy albo żaden
+  // jeszcze nie minął (test alarmu) → pola główne, jak wcześniej.
+  private fun payload(): JSONObject {
+    val p = try {
+      JSONObject(getSharedPreferences("sapp2_alarm", Context.MODE_PRIVATE).getString("payload", null) ?: "{}")
+    } catch (e: Exception) { JSONObject() }
+    val list = p.optJSONArray("list") ?: return p
+    val now = System.currentTimeMillis() + 120000L
+    var best: JSONObject? = null
+    for (i in 0 until list.length()) {
+      val e = list.optJSONObject(i) ?: continue
+      val at = e.optLong("at", 0L)
+      if (at in 1L..now && (best == null || at > best.optLong("at", 0L))) best = e
+    }
+    if (best != null) {
+      p.put("title", best.optString("title", p.optString("title")))
+      p.put("body", best.optString("body", ""))
+      p.put("notifId", best.optString("notifId", p.optString("notifId")))
+    }
+    return p
+  }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)

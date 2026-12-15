@@ -45,12 +45,15 @@ async function doSync(tasks: Task[]): Promise<void> {
       ...(nativeAlarm ? { vibration: false } : { sound: 'default', vibration: true }),
       visibility: AndroidVisibility.PUBLIC,
     });
-    // Natywny ekran alarmu czyta JEDEN zapisany opis (tytuł, kolor, id) — ustawiamy go dla
-    // najbliższego alarmu. Kolejne dostają swój opis przy następnej synchronizacji (każda zmiana
-    // zadań i każde otwarcie appki), patrz NEXT_STEPS.
+    // Opis dla natywnego ekranu alarmu. Pola główne = najbliższy alarm (tak czyta go APK sprzed 2026-12-15);
+    // `list` = WSZYSTKIE zaplanowane z godzinami — nowy AlarmActivity bierze z niej wpis, którego pora właśnie
+    // minęła, więc dwa alarmy pod rząd bez otwierania appki pokazują każdy swój tytuł (było: drugi = tytuł pierwszego).
     if (nativeAlarm) {
       const next = alarms[0];
-      setAlarmPayload({ title: next.title, body: next.body, kicker: 'Zadanie', color: ALARM_COLOR, sound: true, vibrate: true, notifId: next.id });
+      setAlarmPayload({
+        title: next.title, body: next.body, kicker: 'Zadanie', color: ALARM_COLOR, sound: true, vibrate: true, notifId: next.id,
+        list: alarms.slice(0, 30).map((a) => ({ at: a.fireAt, title: a.title, body: a.body, notifId: a.id })),
+      });
     }
   }
   for (const p of planned) {
