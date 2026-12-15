@@ -15,7 +15,7 @@ import { useWorkStore } from '@/store/workStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { computePayMonths, payMonthsSummary } from '@/utils/workSummary';
-import { workMonthProgress, upcomingShifts } from '@/utils/workMonth';
+import { workMonthProgress, upcomingShifts, workMonthsAhead } from '@/utils/workMonth';
 import { activeIn } from '@/utils/payroll';
 import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, templateTagPatches, payTagsOf, senderKey } from '@/utils/etat';
 import { openPicker } from '@/services/picker';
@@ -32,6 +32,8 @@ import { zl, money } from '@/utils/money';
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 const WD = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
 const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] ?? ym;
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const shiftWord = (n: number) => (n === 1 ? 'zmiana' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'zmiany' : 'zmian');
 const pl = (n: number, d = 0) => n.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
 const hrs = (h: number) => { const r = Math.round(h * 2) / 2; return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ','); };
 const dmy = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
@@ -98,7 +100,9 @@ export default function WorkScreen() {
   };
 
   const progress = useMemo(() => (viewing ? workMonthProgress(viewing, allEvents, expenses) : null), [viewing, allEvents, expenses]);
-  const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 3) : []), [viewing, allEvents, isCalendar]);
+  const [allShifts, setAllShifts] = useState(false);
+  const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 10) : []), [viewing, allEvents, isCalendar]);
+  const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null) : []), [viewing, allEvents, isCalendar, progress?.rate]);
   const payMonths = useMemo(() => (viewing ? computePayMonths(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents]);
   const summary = useMemo(() => payMonthsSummary(payMonths), [payMonths]);
   const yearEarned = useMemo(() => {
@@ -302,11 +306,30 @@ export default function WorkScreen() {
           {shifts.length > 0 && (
             <View style={s.card}>
               <Text style={s.label}>Najbliższe zmiany</Text>
-              {shifts.map((sh) => (
+              {(allShifts ? shifts : shifts.slice(0, 3)).map((sh) => (
                 <View key={sh.id} style={s.row}>
                   <Text style={s.rowMain}>{shiftDay(sh.date)}</Text>
                   <Text style={s.rowMid}>{sh.startTime && sh.endTime ? `${sh.startTime}–${sh.endTime}` : ''} · {hrs(sh.hours)} h</Text>
                   {rate != null && <Text style={s.rowRight}>≈{zl(sh.hours * rate)}</Text>}
+                </View>
+              ))}
+              {shifts.length > 3 && (
+                <TouchableOpacity onPress={() => { haptic.tap(); setAllShifts((v) => !v); }} activeOpacity={0.7} style={s.moreBtn}>
+                  <Text style={s.moreTxt}>{allShifts ? 'Pokaż mniej' : `Pokaż więcej (${shifts.length - 3})`}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+
+          {/* Kolejne miesiące (2026-12-15): godziny i prognoza z kalendarza — o ile zmiany już są wpisane. */}
+          {ahead.length > 0 && (
+            <View style={s.card}>
+              <Text style={s.label}>Kolejne miesiące</Text>
+              {ahead.map((m, i) => (
+                <View key={m.month} style={s.row}>
+                  <Text style={s.rowMain}>{i === 0 ? 'Ten miesiąc' : cap(monthName(m.month))}</Text>
+                  <Text style={s.rowMid}>{m.shifts ? `${hrs(m.hours)} h · ${m.shifts} ${shiftWord(m.shifts)}` : 'jeszcze nic w kalendarzu'}</Text>
+                  {m.pay != null && <Text style={s.rowRight}>≈{zl(m.pay)}</Text>}
                 </View>
               ))}
             </View>
@@ -559,6 +582,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   note: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default, paddingTop: spacing[2], marginTop: spacing[2] },
   rowMain: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  moreBtn: { paddingTop: spacing[2], alignSelf: 'flex-start' },
+  moreTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   rowMid: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
   rowRight: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   rowSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },

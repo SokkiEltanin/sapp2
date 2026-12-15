@@ -101,3 +101,19 @@ export function upcomingShifts(
     })
     .slice(0, limit);
 }
+
+// Kolejne miesiące (2026-12-15, user: „widać, ile godzin w następnym miesiącu, o ile już wpisane
+// i złapało z kalendarza”). Bieżący + `count - 1` następnych: godziny i zmiany z kalendarza, prognoza
+// = godziny × stawka (null bez stawki). Miesiące bez zmian zostają (0 h) — UI pisze „jeszcze nic”.
+export function workMonthsAhead(
+  emp: Employer, events: CalendarEvent[], rate: number | null, now: Date = new Date(), count = 3,
+): { month: string; hours: number; shifts: number; pay: number | null }[] {
+  const out: { month: string; hours: number; shifts: number; pay: number | null }[] = [];
+  for (let i = 0; i < count; i++) {
+    const ym = ymOf(new Date(now.getFullYear(), now.getMonth() + i, 1));
+    const sh = shiftsForEmployerInMonth(events, emp, ym);
+    const hours = sh.reduce((s, x) => s + x.hours, 0);
+    out.push({ month: ym, hours, shifts: sh.length, pay: rate != null && rate > 0 && hours > 0 ? hours * rate : null });
+  }
+  return out;
+}

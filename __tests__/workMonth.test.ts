@@ -1,4 +1,4 @@
-import { workMonthProgress, upcomingShifts } from '@/utils/workMonth';
+import { workMonthProgress, upcomingShifts, workMonthsAhead } from '@/utils/workMonth';
 import type { Employer } from '@/types/work';
 import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
@@ -62,5 +62,21 @@ describe('upcomingShifts', () => {
     const ev = [shift('2026-11-03'), shift('2026-11-11'), shift('2026-11-20'), shift('2026-12-01'), shift('2026-12-05')];
     const r = upcomingShifts(e, ev, new Date(2026, 10, 11, 12), 3);
     expect(r.map((x) => x.date)).toEqual(['2026-11-11', '2026-11-20', '2026-12-01']);
+  });
+});
+
+describe('workMonthsAhead — kolejne miesiące', () => {
+  const e = emp({ workPrefix: '[JD]' });
+  const events = [shift('2026-12-15'), shift('2027-01-05'), shift('2027-01-06', '06:30 - 14:30'), shift('2027-03-01')];
+  test('godziny, zmiany i prognoza per miesiąc, pusty miesiąc = 0', () => {
+    const r = workMonthsAhead(e, events, 25, new Date(2026, 11, 15));
+    expect(r).toEqual([
+      { month: '2026-12', hours: 8, shifts: 1, pay: 200 },
+      { month: '2027-01', hours: 16, shifts: 2, pay: 400 },
+      { month: '2027-02', hours: 0, shifts: 0, pay: null },
+    ]);
+  });
+  test('bez stawki prognoza null', () => {
+    expect(workMonthsAhead(e, events, null, new Date(2026, 11, 15))[1].pay).toBeNull();
   });
 });

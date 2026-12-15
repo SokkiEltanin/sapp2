@@ -1785,6 +1785,9 @@ kalendarza (minione w całości, trwająca częściowo) z ilu zaplanowanych.
 wypłaty jeszcze nie ma w historii (i jakiekolwiek wypłaty są księgowane), inaczej
 prognoza za bieżący (zaplanowane godziny × stawka). Stawka zawsze z
 `computeWorkRate` — jedna definicja. Tryb ręczny: godziny null, wypłata = pensja.
+Ekran Praca (2026-12-15, tryb kalendarza): `workMonthsAhead(emp, events, rate)` → karta „Kolejne miesiące”
+(bieżący + 2 następne: godziny, liczba zmian, ≈ godziny × stawka; pusty = „jeszcze nic w kalendarzu”);
+„Najbliższe zmiany” do 10 z „Pokaż więcej” (Google Calendar pobierany rok do przodu).
 
 **Szablony sklepów** (2026-11-11, user: "klikam utwórz szablon i pisze szablon
 utworzony. Nawet nic nie wypełniłem"): "szablon" = sklep na automacie w
