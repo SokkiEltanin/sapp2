@@ -52,13 +52,12 @@ export default function TaskRow({
   const p = taskProgress(task);
   // 2026-11-22, user (przykład z Figmy): "krawędzie, żeby nie wyglądało jakby były niedopasowane" —
   // prosty pasek z lewej i pasek postępu na dole kłóciły się z zaokrąglonymi rogami. Teraz kolor
-  // tagu to tło pod kartą, a karta jest przesunięta o 4 px → kolorowy sierp idzie po łuku rogu.
+  // tagu to grubsza lewa ramka karty (od 2026-12-15; wcześniej tło pod przesuniętą kartą wystawało w rogach).
   // Postęp kroków = pierścień wokół kółka odhaczania (droga do ukończenia).
   const hasAccent = !!task.edgeColor || task.tags.length > 0 || !!due?.overdue;
   return (
     <View style={[s.outer, done && { opacity: 0.5 }]}>
-    {hasAccent && <View style={[s.edge, { backgroundColor: accent }]} pointerEvents="none" />}
-    <View style={[s.card, hasAccent && s.cardShift, due?.overdue && s.cardOverdue]}>
+    <View style={[s.card, due?.overdue && s.cardOverdue, hasAccent && [s.cardAccent, { borderLeftColor: accent }]]}>
       {task.edgeColor && task.edgeGlow && (
         <LinearGradient colors={[task.edgeColor + '38', task.edgeColor + '00']} start={{ x: 0, y: 0.5 }} end={{ x: 0.75, y: 0.5 }} style={s.glow} pointerEvents="none" />
       )}
@@ -119,14 +118,14 @@ const RING_C = 2 * Math.PI * RING_R;
 
 const makeS = themedStyles((c) => StyleSheet.create({
   outer: { flex: 1, borderRadius: radius.lg, overflow: 'hidden' },
-  // kolor tylko pod lewym brzegiem (inaczej prześwitywał cienką linią przy prawych rogach)
-  edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 40 },
   card: {
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[3],
     backgroundColor: c.ui.in2, borderRadius: radius.lg, paddingLeft: spacing[4], paddingRight: spacing[3],
     borderWidth: 1, borderColor: 'transparent',
   },
-  cardShift: { marginLeft: 4 },
+  // 2026-12-15 (user: „kafelki mają lekko wystające krawędzie”): zamiast koloru pod przesuniętą kartą — grubsza
+  // lewa ramka tej samej karty; przy zaokrągleniu sama zwęża się po łuku, nic nie wystaje poza róg.
+  cardAccent: { borderLeftWidth: 4, paddingLeft: spacing[4] - 3 },
   glow: { ...StyleSheet.absoluteFillObject, borderRadius: radius.lg },
   cardOverdue: { borderColor: c.accent.red + '66' },
   content: { flex: 1, gap: 5, justifyContent: 'center' },

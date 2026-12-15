@@ -2984,6 +2984,7 @@ User: „dużo kolorów i słupków, ciężko zrozumieć, dla ADHD-owców to mas
   `app/(tabs)/tasks.tsx`) tylko z zadań w toku i zrobionych ≤30 dni; w formularzu widoczny przycisk „usuń tagi” →
   wszystkie tagi z ×, stuknięcie = `removeTaskTag` (z „Cofnij”).
 - Daily → Miesiąc: paski i prąd w szarościach, kolor zostaje tylko na procentach (`deltaView`). Seria humoru bez emotki.
+- (2026-12-15) `Item` `accent` i `TaskRow` = `borderLeftWidth: 4` w kolorze (zwęża się po łuku, nic nie wystaje w rogach) — opis niżej historyczny.
 - `ui/layout.tsx` `Item` ma prop `accent` (2026-11-24): kolor pod lewym brzegiem + wiersz przesunięty o 4 px = sierp po
   łuku rogu, jak karty Zadań. Używają go: Ostatnie transakcje (Finanse), Najbliższe eventy (Dashboard, kolor
   wydarzenia); pełna lista Transakcji ma ten sam łuk (`rowOuter`/`rowEdge` w TransactionsModal, 2026-11-25).
