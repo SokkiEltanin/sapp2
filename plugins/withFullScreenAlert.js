@@ -166,7 +166,7 @@ class AlarmActivity : Activity() {
 
   private fun dp(v: Float): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
-  // Opis alarmu (2026-12-15): `list` ma wszystkie zaplanowane alarmy z porą `at` (ms) — bierzemy ten,
+  // Opis alarmu (2026-12-15): "list" ma wszystkie zaplanowane alarmy z porą "at" (ms) — bierzemy ten,
   // którego pora minęła najpóźniej (z zapasem 2 min na opóźnienie AlarmManagera). Brak listy albo żaden
   // jeszcze nie minął (test alarmu) → pola główne, jak wcześniej.
   private fun payload(): JSONObject {
