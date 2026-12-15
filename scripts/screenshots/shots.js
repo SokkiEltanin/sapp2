@@ -4,8 +4,8 @@ const OUT = process.env.OUT || require('path').join(__dirname, 'out');
 require('fs').mkdirSync(OUT, { recursive: true });
 const SIZES = (process.env.SIZES || '320x640,360x760,412x915').split(',').map((s) => s.split('x').map(Number));
 const ROUTES = (process.env.ROUTES || '/,/finances,/tasks,/daily,/vehicles,/settings').split(',');
-const d = (o) => { const t = new Date('2026-12-13T12:00:00'); t.setDate(t.getDate() - o); return t.toISOString().slice(0, 10); };
-const ex = (i, amount, store, o, extra = {}) => ({ id: 'e' + i, type: 'expense', amount, date: d(o), note: '', storeName: store, tags: [], source: 'manual', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), ...extra });
+const d = (o) => { const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() - o); return t.toISOString().slice(0, 10); };
+const ex = (i, amount, store, o, extra = {}) => ({ id: 'e' + i, type: 'expense', amount, date: d(o), note: '', storeName: store, tags: [], source: 'manual', createdAt: d(o) + 'T12:00:00.000Z', updatedAt: d(o) + 'T12:00:00.000Z', ...extra });
 const expenses = [
   ex(1, 87.4, 'Biedronka', 0), ex(2, 245.1, 'Orlen', 1), ex(3, 32.99, 'Żabka', 1), ex(4, 1800, 'Czynsz', 3), ex(5, 59.99, 'Rossmann', 4),
   ex(6, 129, 'Decathlon', 6), ex(7, 23.5, 'McDonald\'s', 7), ex(8, 312.4, 'Lidl', 9), ex(9, 49, 'Netflix', 12), ex(10, 18, 'Apteka', 14),
