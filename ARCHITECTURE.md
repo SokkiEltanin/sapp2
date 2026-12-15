@@ -2728,7 +2728,10 @@ więc nie ma nic do migracji/zachowania.
   nigdzie bez zalogowanego Firebase-usera:
   - `app/_layout.tsx` (`useAuthGate`) — bramka: `useSegments()[0] === 'login'` +
     `useAuthUser()` (`src/hooks/useAuthUser.ts`) decydują czy przekierować na
-    `/login` czy na `/`. Krótki spinner na czas `initializing`.
+    `/login` czy na `/`. Start (2026-12-15): bez osobnego ekranu ze spinnerem — natywny splash trzyma się
+    (`SplashScreen.preventAutoHideAsync` w `_layout.tsx`), pod nim `components/design/BootIntro.tsx` z tym samym
+    logo 200 dp (= `imageWidth` splasha); gdy `initializing` = false, zdejmuje splash i rozkłada pasy „S”, odsłaniając
+    appkę; długi start (>2,5 s) → pasy pulsują. Zmieniając splash/logo w app.json, zmień `SPLASH_LOGO_DP`.
   - `app/login.tsx` — jedyny ekran dostępny bez usera, przycisk woła
     `signInWithGoogle()` (`src/services/googleAuth.ts` — JEDYNE miejsce które realnie
     robi `signInWithCredential` do Firebase; test Diagnostyki w `app/settings.tsx`

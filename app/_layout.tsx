@@ -1,4 +1,5 @@
-import Logo from '@/ui/Logo';
+import BootIntro from '@/components/design/BootIntro';
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
 import { useCollectionUpkeep } from '@/hooks/useCollectionUpkeep';
 import { usePayrollDeductions } from '@/hooks/usePayrollDeductions';
@@ -19,7 +20,7 @@ import { useMoodStore } from '@/store/moodStore';
 import { useWeatherStore } from '@/store/weatherStore';
 import { useWidgetSettingsStore } from '@/store/widgetSettingsStore';
 import { drainWidgetToggleQueue } from '@/services/widgetToggleDrain';
-import { View, Text, TouchableOpacity, ActivityIndicator, AppState, Dimensions, Platform, useWindowDimensions } from 'react-native';
+import { View, Text, TouchableOpacity, AppState, Dimensions, Platform, useWindowDimensions } from 'react-native';
 import { WEB_MAX_W } from '@/ui/layout';
 import { desktopLayout, deskPanelWidth } from '@/utils/desktopColumns';
 import { DesktopPanelBackdrop } from '@/ui/DesktopPanelBackdrop';
@@ -205,6 +206,9 @@ const DESK_PANEL_STYLE = {
   boxShadow: '-24px 0 48px rgba(0,0,0,0.6)',
 };
 
+// Natywny splash zostaje, aż BootIntro go zdejmie (gdy appka gotowa) — patrz components/design/BootIntro.tsx.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function RootLayout() {
   // Nieblokujące (ten sam wzorzec co w sapp): appka renderuje się natychmiast, komponenty
   // używające fontów Inter dostają je kilka klatek później, zamiast trzymać cały start
@@ -225,6 +229,7 @@ export default function RootLayout() {
   });
 
   const { user, initializing } = useAuthUser();
+  const [introOn, setIntroOn] = useState(true);
   useAuthGate(user, initializing);
   const dimensionKey = useRemountOnDimensionChange();
   const { width: winW } = useWindowDimensions();
@@ -363,18 +368,17 @@ export default function RootLayout() {
   // `BottomSheetModalProvider` USUNIĘTY (Faza 3.15, 2026-11-04) razem z
   // `@gorhom/bottom-sheet` — `AppBottomSheet` jest teraz własnym `Modal`-em, nie
   // potrzebuje już tego providera (patrz src/components/design/AppBottomSheet.tsx).
+  // Start (2026-12-15): zamiast osobnego ekranu z małym logo i kółkiem — natywny splash trzyma się do gotowości,
+  // a BootIntro (to samo logo, ta sama pozycja) rozkłada pasy „S” i odsłania appkę. `key` trzyma tę samą
+  // instancję nakładki przy przejściu z gałęzi „ładowanie” do właściwego drzewa (animacja się nie resetuje).
+  const intro = introOn ? <BootIntro key="boot-intro" ready={!initializing} onDone={() => setIntroOn(false)} /> : null;
   if (initializing) {
     return (
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
-          <StatusBar style={isLight ? 'dark' : 'light'} />
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, backgroundColor: colors.bg.primary }}>
-            {/* 2026-11-08, user: "Dodałem nowe logo dodaj je do appki" — ten ekran
-                (ładowanie fontów/stanu auth, widoczny KRÓTKO przy każdym zimnym
-                starcie, zaraz po natywnym splashu) był dotąd gołym spinnerem. */}
-            <Logo size={44} />
-            <ActivityIndicator color={colors.text.primary} />
-          </View>
+          <StatusBar style="light" />
+          <View style={{ flex: 1, backgroundColor: '#000000' }} />
+          {intro}
         </SafeAreaProvider>
       </GestureHandlerRootView>
     );
@@ -416,6 +420,7 @@ export default function RootLayout() {
         {/* Picker daty/godziny — jeden dla całej appki (services/picker.ts). */}
         <PickerHost />
         <UndoToast />
+        {intro}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
