@@ -32,7 +32,7 @@ import {
   PenLine,
   Eraser,
 } from 'lucide-react-native';
-import { Smartphone as SmartphoneIcon, RefreshCw, Users } from 'lucide-react-native';
+import { Smartphone as SmartphoneIcon, RefreshCw, Users, Languages } from 'lucide-react-native';
 import type { SyncInfo } from '@/utils/syncInfo';
 import { WATCH_BRANDS, watchBrand, watchHowTo } from '@/utils/watchBrands';
 import { MODULES, type ModuleKey } from '@/store/modulesStore';
@@ -41,6 +41,7 @@ import type { AnimMode } from '@/store/animStore';
 import { screenTimeAvailable } from '@/services/screenTime';
 import { colors } from '@/theme/colors';
 import { THEME_PREF } from '@/theme/mode';
+import { LANG_PREF } from '@/i18n/lang';
 import { SunMoon } from 'lucide-react-native';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { HAPTIC_STRENGTH_LABEL, type HapticStrength } from '@/utils/haptics';
@@ -166,6 +167,10 @@ export function buildSections(
       // Jasny motyw (2026-12-13, pkt 14) — kolory liczone przy starcie, więc zmiana = restart appki (theme/mode.ts).
       { kind: 'choice' as const, key: 'theme', label: 'Motyw', icon: SunMoon, value: THEME_PREF,
         options: [{ key: 'dark', label: 'ciemny' }, { key: 'light', label: 'jasny' }, { key: 'system', label: 'jak system' }],
+        description: 'zmiana uruchamia appkę ponownie' },
+      // Język (2026-12-16, wersja angielska — src/i18n): jak motyw, zmiana = restart appki.
+      { kind: 'choice' as const, key: 'lang', label: 'Język / Language', icon: Languages, value: LANG_PREF,
+        options: [{ key: 'pl', label: 'Polski' }, { key: 'en', label: 'English' }, { key: 'system', label: 'jak system' }],
         description: 'zmiana uruchamia appkę ponownie' },
     ],
   },

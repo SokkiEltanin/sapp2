@@ -3093,3 +3093,14 @@ w telefonie). Zadanie: tytuł, „kroki x/y · termin” + ▾, cienki pasek pos
 **Niezłapane z banku (2026-12-13):** `bankIngest.ts` — gdy `parseBankNotification` zwróci null, a tekst ma kwotę i nie jest kodem (`utils/bankMissed.ts isMissedCandidate`), zapis do `useBankQueue.missed` (zamaskowane cyfry, dedup, max 20). UI: `components/settings/BankMissedSheet.tsx` (Ustawienia → Finanse → „Niezłapane z banku”, `Share.share(missedReport)`).
 
 **Wzory powiadomień uczone przez usera (2026-12-13):** `utils/bankTemplates.ts` — z przykładu + zaznaczonych słów (kwota, sklep) `buildPattern` robi RegExp (cyfry i waluta dowolne, do 4 słów prefiksu, sklep do następnego słowa/cyfry/końca). `bankIngest.ts`: `parseWithTemplates` PRZED `parseBankNotification`; `retryMissedBankNotifications` po zapisie wzoru. Store: `useBankQueue.templates` (sync `sync_bank_templates`, kopia w 'bank-queue-v1'). UI: `components/settings/BankTeachSheet.tsx` (stukanie słów, podgląd odczytu, „pasuje też do N”), wejście z „Niezłapane i nauka formatu” (BankMissedSheet: lista wzorów, edycja, usuwanie) i z `app/bank-review.tsx` („Źle odczytane? Popraw rozpoznawanie” — przelicza pozycję). RegExp bez lookbehind i `\p{}` (Hermes).
+
+## WERSJA ANGIELSKA (2026-12-16)
+
+Tłumaczenie **przy wyświetlaniu** — kod, dane i klucze zostają po polsku (kategorie „Stałe”, nazwy w danych, porównania).
+- `src/i18n/lang.ts` — `LANG_PREF` (pl / en / system) czytany synchronicznie przy starcie jak motyw (plik `lang-pref.txt`, web: localStorage `lang-pref`); zmiana = restart. Domyślnie `pl`. `DATE_LOCALE` dla `toLocale*String`.
+- `src/i18n/translate.ts` — `makeTranslator(dict, words)`: dokładny tekst → wzór z `{0}` (z template stringa; części w `{n}` tłumaczone rekurencyjnie; w angielskim wolno zmienić kolejność) → na końcu podmiana pojedynczych słów (`en/words.ts`: miesiące, dni, „dziś”…).
+- `src/i18n/rn.tsx` — `Text` (dzieci-stringi), `TextInput` (placeholder), `Alert` przez `tr()`. **Wtyczka `babel-i18n-rn.js`** przekierowuje `import { Text, TextInput, Alert } from 'react-native'` w `app/` i `src/` (poza `src/i18n/`) — nowy kod nie musi nic robić. Po polsku eksportowane są oryginały (zero kosztu).
+- `plural()` po angielsku: `tr(one)` dla 1, inaczej `tr(many)` — formy `many` muszą być w słowniku.
+- Słowniki: `src/i18n/en/*.ts` (po obszarze), klucz = **dokładny** polski tekst z kodu (JSX: białe znaki zwinięte do jednej spacji). Brakujące: `node scripts/i18n/extract.js` (podsumowanie) / `--missing [ścieżka]`. Brak tłumaczenia = zostaje polski tekst (nic się nie psuje).
+- Nie przechodzi przez `tr()`: tekst rysowany w SVG, powiadomienia systemowe, widgety Androida, zegarek — tłumaczyć jawnie `tr()` z `@/i18n` przy budowaniu treści.
+- Nowy tekst w UI: po dodaniu dopisz tłumaczenie do odpowiedniego `en/*.ts` (extract pokaże brak).

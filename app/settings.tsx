@@ -29,6 +29,7 @@ import ErrorLogSheet from '@/components/settings/ErrorLogSheet';
 import RemoteReportsSheet from '@/components/settings/RemoteReportsSheet';
 import { useAppUpdateStore, checkForAppUpdate, applyOtaUpdate, runningUpdateLabel } from '@/services/appUpdate';
 import { THEME_PREF, writeThemePref, type ThemePref } from '@/theme/mode';
+import { LANG_PREF, writeLangPref, type LangPref } from '@/i18n/lang';
 import { REPORT_OFF_KEY, setErrorReports } from '@/services/errorReports';
 
 import { useCalendarLink, refreshCalendarLink, linkGoogleCalendar, unlinkGoogleCalendar } from '@/hooks/useCalendarLink';
@@ -739,6 +740,12 @@ export default function SettingsScreen() {
       if (k === THEME_PREF) return;
       haptic.select();
       writeThemePref(k as ThemePref);
+      if (Platform.OS === 'web') window.location.reload(); else applyOtaUpdate();
+    },
+    lang: (k) => {
+      if (k === LANG_PREF) return;
+      haptic.select();
+      writeLangPref(k as LangPref);
       if (Platform.OS === 'web') window.location.reload(); else applyOtaUpdate();
     },
     'anim-mode': (k) => { haptic.select(); useAnimStore.getState().setMode(k as AnimMode); },
