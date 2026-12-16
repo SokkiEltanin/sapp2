@@ -89,3 +89,27 @@ export const MISC: Dict = {
   '{0} nie wysyła danych do Health Connect — kroki i sen wpiszesz ręcznie': '{0} doesn’t send data to Health Connect — enter steps and sleep by hand',
   'w {0} włącz synchronizację z Health Connect{1}': 'in {0} turn on sync with Health Connect{1}', ' · bateria zegarka tylko na Wear OS': ' · watch battery only on Wear OS',
 };
+
+// Powiadomienia, kanały, drobne komunikaty usług.
+export const NOTIFY: Dict = {
+  'Stałe opłaty — przypomnienia': 'Bills — reminders', 'Budżety — ostrzeżenia': 'Budgets — warnings', 'Stan appki — ostrzeżenia': 'App health — warnings',
+  'Humor — wieczorne przypomnienie': 'Mood — evening reminder', 'Zadania — wieczorna zachęta': 'Tasks — evening nudge',
+  'Zadania — przypomnienia': 'Tasks — reminders', 'Zadania — alarm na pełny ekran': 'Tasks — full-screen alarm', 'Za godzinę': 'In an hour',
+  'Seria {0} {1} — zrób jedno zadanie': '{0}-{1} streak — do one task', 'Jedno zadanie i dzień zaliczony': 'One task and the day counts',
+  'Na przykład: {0}': 'For example: {0}', 'Jedno zadanie na dziś?': 'One task for today?',
+  'Jedno małe zadanie i dzień zaliczony — seria rośnie.': 'One small task and the day counts — the streak grows.',
+  '{0} · płatność {1} {2}': '{0} · payment {1} {2}',
+  'Operacja trwa zbyt długo — sprawdź połączenie z internetem i spróbuj ponownie.': 'This is taking too long — check your internet connection and try again.',
+  'Potwierdź konto Google…': 'Confirm your Google account…', 'Usuwam konto…': 'Deleting account…', 'Czyszczę telefon…': 'Clearing the phone…',
+  'zadania wieczorem': 'evening tasks', 'czas z telefonem': 'phone time', 'odświeżanie w tle': 'background refresh', 'odświeżanie w tle (z błędem)': 'background refresh (with error)',
+  'spożywcze': 'groceries', 'wyjątek': 'exception', 'brak modułu': 'module missing', 'dostępny': 'available', 'pamięć telefonu': 'phone storage',
+  'Usunięto tag #{0} z {1} zad.': 'Removed tag #{0} from {1} tasks', '{0} wpisów': '{0} entries', 'Bez kategorii': 'No category', '(bez tytułu)': '(untitled)',
+  'w normie': 'normal', 'budżety': 'budgets', 'foldery notatek': 'note folders', 'reguły kategorii': 'category rules', 'dobre rzeczy': 'good things', 'wzory banku': 'bank patterns',
+  'zadania': 'tasks', 'kalendarz': 'calendar', 'humor': 'mood', 'opłaty': 'bills', 'wymiany': 'replacements', 'pojazdy': 'vehicles', 'praca': 'work', 'notatki': 'notes',
+  'Zaległe · {0}{1}': 'Overdue · {0}{1}', 'Przypnij notatkę pinezką w appce — pojawi się tutaj.': 'Pin a note with the pin in the app — it shows up here.',
+  ' · {0} ZALEGŁE': ' · {0} OVERDUE', 'konserwy i przetwory': 'canned and preserves', 'ryż i kasze': 'rice and grains', 'mąka i produkty sypkie': 'flour and dry goods',
+  'oleje i tłuszcze': 'oils and fats', 'herbaty i napary': 'teas and infusions', 'dania gotowe': 'ready meals', 'mrożonki': 'frozen food', 'zwierzęta': 'pets',
+  'prąd': 'electricity', 'siłownia': 'gym', 'opłata': 'fee', '20 lis': '20 Nov', 'Paź': 'Oct',
+  'Ten natywny moduł nie działa w Expo Go — potrzebny dev-client build.': 'This native module doesn’t work in Expo Go — a dev-client build is needed.',
+  'Raporty błędów: {0} wpisów, {1} różnych błędów': 'Error reports: {0} entries, {1} distinct errors',
+};

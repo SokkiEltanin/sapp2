@@ -1,6 +1,8 @@
 import Logo from '@/ui/Logo';
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Platform } from 'react-native';
+import { isEn, writeLangPref } from '@/i18n';
+import { applyOtaUpdate } from '@/services/appUpdate';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -58,6 +60,17 @@ export default function LoginScreen() {
 
         {error && <Text style={s.error}>{error}</Text>}
       </View>
+      {/* Wybór języka już przed logowaniem (2026-12-16) — to samo co Ustawienia → Ekrany → Język. */}
+      <TouchableOpacity
+        style={s.lang}
+        onPress={() => {
+          haptic.select();
+          writeLangPref(isEn ? 'pl' : 'en');
+          if (Platform.OS === 'web') window.location.reload(); else applyOtaUpdate();
+        }}
+      >
+        <Text style={s.langLabel}>{isEn ? 'Polski' : 'English'}</Text>
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -77,5 +90,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     minWidth: 220, alignItems: 'center', justifyContent: 'center',
   },
   buttonLabel: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.bg.primary },
+  lang: { alignSelf: 'center', padding: spacing[3], marginBottom: spacing[4] },
+  langLabel: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   error: { fontSize: 12, fontFamily: 'Inter_400Regular', color: colors.accent.red, textAlign: 'center', marginTop: spacing[2] },
 }));

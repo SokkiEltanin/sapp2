@@ -12,4 +12,10 @@ export function tr(s: string): string {
   return translator(s);
 }
 
+// Powiadomienia (notifee) też po angielsku — podmiana raz, tylko na telefonie.
+if (isEn && typeof document === 'undefined') {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  try { require('./notifee').patchNotifee(tr); } catch { /* brak modułu */ }
+}
+
 export { isEn, LANG, LANG_PREF, DATE_LOCALE, writeLangPref, type LangPref } from './lang';

@@ -3102,5 +3102,7 @@ Tłumaczenie **przy wyświetlaniu** — kod, dane i klucze zostają po polsku (k
 - `src/i18n/rn.tsx` — `Text` (dzieci-stringi), `TextInput` (placeholder), `Alert` przez `tr()`. **Wtyczka `babel-i18n-rn.js`** przekierowuje `import { Text, TextInput, Alert } from 'react-native'` w `app/` i `src/` (poza `src/i18n/`) — nowy kod nie musi nic robić. Po polsku eksportowane są oryginały (zero kosztu).
 - `plural()` po angielsku: `tr(one)` dla 1, inaczej `tr(many)` — formy `many` muszą być w słowniku.
 - Słowniki: `src/i18n/en/*.ts` (po obszarze), klucz = **dokładny** polski tekst z kodu (JSX: białe znaki zwinięte do jednej spacji). Brakujące: `node scripts/i18n/extract.js` (podsumowanie) / `--missing [ścieżka]`. Brak tłumaczenia = zostaje polski tekst (nic się nie psuje).
-- Nie przechodzi przez `tr()`: tekst rysowany w SVG, powiadomienia systemowe, widgety Androida, zegarek — tłumaczyć jawnie `tr()` z `@/i18n` przy budowaniu treści.
+- Powiadomienia: `src/i18n/notifee.ts` (`patchNotifee`, wołane z `src/i18n/index.ts` tylko po angielsku na telefonie) podmienia `createTriggerNotification`/`displayNotification`/`createChannel` — tytuł, treść, przyciski i nazwa kanału przez `tr()`. Nazwy kanałów Androida zapamiętuje system przy pierwszym utworzeniu (zmiana języka ich nie zmieni bez reinstalacji).
+- Wybór języka: Ustawienia → Ekrany → Język oraz przycisk Polski/English na ekranie logowania.
+- Nie przechodzi przez `tr()`: tekst rysowany w SVG, widgety Androida, zegarek — tłumaczyć jawnie `tr()` z `@/i18n` przy budowaniu treści.
 - Nowy tekst w UI: po dodaniu dopisz tłumaczenie do odpowiedniego `en/*.ts` (extract pokaże brak).
