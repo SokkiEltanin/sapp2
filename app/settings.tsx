@@ -80,7 +80,8 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import WidgetAppearanceSheet from '@/components/settings/WidgetAppearanceSheet';
 import CategoriesSheet from '@/components/settings/CategoriesSheet';
 import { useWidgetSettingsStore, type WidgetId } from '@/store/widgetSettingsStore';
-import { useSyncStatus } from '@/services/cloudSync';
+import { syncNow, useSyncStatus } from '@/services/cloudSync';
+import { syncInfo } from '@/utils/syncInfo';
 import BackupContentsSheet from '@/components/settings/BackupContentsSheet';
 import SettingsRow from '@/components/settings/SettingsRow';
 import {
@@ -163,9 +164,18 @@ export default function SettingsScreen() {
   const syncState = useSyncStatus((st) => st.state);
   const syncLastAt = useSyncStatus((st) => st.lastAt);
   const syncError = useSyncStatus((st) => st.error);
-  const syncLabel = syncState === 'ok'
-    ? `działa${syncLastAt ? ` · ${new Date(syncLastAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : ''}`
-    : syncState === 'connecting' ? 'łączę…' : syncState === 'error' ? `błąd: ${(syncError ?? '').slice(0, 40)}` : 'wyłączona';
+  const syncPushAt = useSyncStatus((st) => st.pushAt);
+  const syncPullAt = useSyncStatus((st) => st.pullAt);
+  const syncPending = useSyncStatus((st) => st.pending);
+  const syncBusy = useSyncStatus((st) => st.busy);
+  // „5 min temu” ma się zmieniać przy otwartych Ustawieniach — odśwież co 30 s.
+  const [syncTick, setSyncTick] = useState(0);
+  useEffect(() => { const t = setInterval(() => setSyncTick((x) => x + 1), 30000); return () => clearInterval(t); }, []);
+  const syncLabel = useMemo(
+    () => syncInfo({ state: syncState, error: syncError, pushAt: syncPushAt, pullAt: syncPullAt, pending: syncPending, busy: syncBusy }, Date.now(), Platform.OS === 'web'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [syncState, syncError, syncPushAt, syncPullAt, syncPending, syncBusy, syncTick],
+  );
   const widgetTasks = useWidgetSettingsStore((st) => st.tasks);
   const widgetWeather = useWidgetSettingsStore((st) => st.weather);
   const widgetNote = useWidgetSettingsStore((st) => st.note);
@@ -624,6 +634,11 @@ export default function SettingsScreen() {
     'pen-button-eraser': () => { usePenStore.getState().set({ buttonEraser: !usePenStore.getState().buttonEraser }); },
     'backup-auto': toggleBackupAuto,
     'backup-now': backupNow,
+    'sync-now': () => {
+      if (!user?.uid) { append('Synchronizacja: najpierw zaloguj się.'); return; }
+      haptic.tap();
+      syncNow(user.uid).catch((e) => append(`Synchronizacja: ${String(e?.message ?? e)}`));
+    },
     'backup-contents': () => setContentsOpen(true),
     'backup-restore': openRestore,
     'file-export': () => fileExport(false),

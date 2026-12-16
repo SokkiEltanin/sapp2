@@ -93,6 +93,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-16 — Ustawienia → Synchronizacja.** OTA. Osobna sekcja: stan, ile zmian czeka (i z czego), kiedy ostatnio
+wysłano/odebrano, „Synchronizuj teraz”. Wiersz synchronizacji wyjęty z sekcji Dane.
+
 **2026-12-15 — Synchronizacja telefon → web.** OTA. Odhaczenia/zmiany zrobione tuż przed schowaniem appki nie
 docierały na web: sieć Firestore gasła razem z wypchnięciem, zapis czekał do ponownego otwarcia. Teraz `pauseCloudSync`
 czeka na zatwierdzenie (max 8 s), zmiany w pierwszych 2,5 s po starcie idą przez `pushPendingNow`, edytor karoserii

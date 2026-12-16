@@ -59,9 +59,37 @@ import {
 // zegarka (podgląd snu/kroków na komputerze) i drobne ustawienia (saldo itd.).
 
 export type SyncState = 'off' | 'connecting' | 'ok' | 'error';
-export const useSyncStatus = create<{ state: SyncState; lastAt: number | null; error: string | null }>(() => ({
-  state: 'off', lastAt: null, error: null,
+// Szczegóły dla Ustawień → Synchronizacja (2026-12-16): kiedy ostatnio wysłano / odebrano zmianę i ile czeka.
+// `pushAt`/`pullAt` trzymane w AsyncStorage (SYNC_TIMES_KEY), żeby po restarcie nie było „nigdy”.
+export const useSyncStatus = create<{
+  state: SyncState; lastAt: number | null; error: string | null;
+  pushAt: number | null; pullAt: number | null; pending: Record<string, number>; busy: boolean;
+}>(() => ({
+  state: 'off', lastAt: null, error: null, pushAt: null, pullAt: null, pending: {}, busy: false,
 }));
+const SYNC_TIMES_KEY = 'sync-times-v1';
+AsyncStorage.getItem(SYNC_TIMES_KEY).then((raw) => {
+  if (!raw) return;
+  const t = JSON.parse(raw);
+  const st = useSyncStatus.getState();
+  useSyncStatus.setState({ pushAt: st.pushAt ?? t.pushAt ?? null, pullAt: st.pullAt ?? t.pullAt ?? null });
+}).catch(() => {});
+let timesTimer: ReturnType<typeof setTimeout> | null = null;
+function markSync(kind: 'push' | 'pull') {
+  const now = Date.now();
+  useSyncStatus.setState(kind === 'push' ? { pushAt: now } : { pullAt: now });
+  if (timesTimer) return;
+  timesTimer = setTimeout(() => {
+    timesTimer = null;
+    const { pushAt, pullAt } = useSyncStatus.getState();
+    AsyncStorage.setItem(SYNC_TIMES_KEY, JSON.stringify({ pushAt, pullAt })).catch(() => {});
+  }, 1000);
+}
+function markPending(name: string, n: number) {
+  const cur = useSyncStatus.getState().pending;
+  if ((cur[name] ?? 0) === n) return;
+  useSyncStatus.setState({ pending: { ...cur, [name]: n } });
+}
 
 type AnyStore = {
   getState: () => any;
@@ -360,6 +388,7 @@ class CollectionSync<T extends SyncItem> {
     const { upserts, deletes } = diffByHash(this.b.get().filter((x) => validId(x.id)), this.known, this.refs);
     for (const u of upserts) { this.queue.set(u.item.id, { item: u.item, hash: u.hash }); this.known.set(u.item.id, u.hash); }
     for (const id of deletes) { this.queue.set(id, { item: null, hash: null }); this.known.delete(id); this.refs.delete(id); }
+    markPending(this.b.name, this.queue.size);
     return upserts.length + deletes.length > 0;
   }
 
@@ -374,6 +403,7 @@ class CollectionSync<T extends SyncItem> {
     }
     for (const it of plan.push) this.queue.set(it.id, { item: it, hash: this.known.get(it.id) ?? itemHash(it) });
     for (const id of plan.pushDeletes) this.queue.set(id, { item: null, hash: null });
+    markPending(this.b.name, this.queue.size);
     if (legacyDeletes[this.b.name]) { delete legacyDeletes[this.b.name]; AsyncStorage.setItem(LEGACY_DELETES_KEY, JSON.stringify(legacyDeletes)).catch(() => {}); }
     if (plan.changedLocal) this.b.set(plan.items);
   }
@@ -390,6 +420,7 @@ class CollectionSync<T extends SyncItem> {
       if (a.item) { const h = itemHash(a.item); this.known.set(a.id, h); this.committed.set(a.id, h); }
       else { this.known.delete(a.id); this.committed.delete(a.id); this.refs.delete(a.id); }
     }
+    if (applied.length) markSync('pull');
     if (applied.length) this.b.set(items); // subscribe → diff pusty (skróty już zgodne)
   }
 
@@ -433,6 +464,8 @@ class CollectionSync<T extends SyncItem> {
         if (entry.hash) this.committed.set(id, entry.hash); else this.committed.delete(id);
         if (this.queue.get(id) === entry) this.queue.delete(id); // nowsza wersja dodana w trakcie zostaje
       }
+      markSync('push');
+      markPending(this.b.name, this.queue.size);
       // Po zatrzymaniu (appka schowana) zapis od razu — zegary w tle stoją, saveSoon by nie ruszył.
       if (this.stopped) this.save(); else this.saveSoon();
       ok();
@@ -508,6 +541,7 @@ class DocSync {
   private apply(data: Record<string, any>, hash: string, raw?: Record<string, any>) {
     this.applying = true;
     try { this.b.set({ ...data, _t: raw?._t }); } finally { this.applying = false; }
+    markSync('pull');
     docHashes[this.b.name] = hash;
     saveDocHashes();
   }
@@ -534,6 +568,7 @@ class DocSync {
       await setDoc(this.ref(), { ...local, _t: this.b.stamp() || Date.now(), _u: Date.now(), _s: serverTimestamp() });
       docHashes[this.b.name] = h;
       saveDocHashes();
+      markSync('push');
       ok();
     } catch (e) { fail(e); }
   }
@@ -641,4 +676,22 @@ export function stopCloudSync(): void {
   running.forEach((r) => r.stop());
   running = [];
   useSyncStatus.setState({ state: 'off' });
+}
+
+/**
+ * „Synchronizuj teraz” (Ustawienia → Synchronizacja, 2026-12-16): wyślij od razu, co czeka; gdy synchronizacja
+ * nie działa (np. błąd, start jeszcze nie ruszył) — uruchom ją od nowa (świeży nasłuch pobierze zmiany z chmury).
+ */
+export async function syncNow(uid: string): Promise<void> {
+  if (useSyncStatus.getState().busy) return;
+  useSyncStatus.setState({ busy: true });
+  try {
+    if (running.length && useSyncStatus.getState().state !== 'error') {
+      await waitAll(running.map((r) => r.flushNow()));
+    } else {
+      await startCloudSync(uid);
+    }
+  } finally {
+    useSyncStatus.setState({ busy: false });
+  }
 }

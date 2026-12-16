@@ -33,6 +33,7 @@ import {
   Eraser,
 } from 'lucide-react-native';
 import { Smartphone as SmartphoneIcon, RefreshCw, Users } from 'lucide-react-native';
+import type { SyncInfo } from '@/utils/syncInfo';
 import { WATCH_BRANDS, watchBrand, watchHowTo } from '@/utils/watchBrands';
 import { MODULES, type ModuleKey } from '@/store/modulesStore';
 import type { BgInterval } from '@/store/backgroundStore';
@@ -114,7 +115,7 @@ export function buildSections(
   health: { connected: boolean; lastSyncedAt: string | null; brand: string | null },
   backup: { auto: boolean; lastAt: string | null; busy: boolean; error: string | null; fileDir: string | null; fileLastAt: string | null },
   widget: { tasks: WidgetLook; weather: WidgetLook; note: WidgetLook },
-  sync: string,
+  sync: SyncInfo,
   update: string,
   errors: string,
   rulesCount: number,
@@ -343,8 +344,20 @@ export function buildSections(
       },
       ...(backup.fileDir && Platform.OS !== 'web' ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'file-folder', label: 'Zmień folder kopii', description: 'zapisz kopię teraz w innym folderze', icon: Download }] : []),
       { kind: 'action', tier: 'sub', key: 'file-import', label: 'Wczytaj kopię z pliku', description: 'plik sapp2-kopia-….json — najpierw pokaże, co w nim jest', icon: CloudDownload },
-      // Synchronizacja na żywo między urządzeniami (2026-11-13, services/cloudSync.ts).
-      { kind: 'value', key: 'sync-status', label: 'Synchronizacja urządzeń', description: 'zadania, kalendarz, humor, wydatki, opłaty, wymiany, pojazdy, praca, sen i kroki — telefon i komputer', icon: CloudUpload, value: sync },
+    ],
+  },
+  // Synchronizacja na żywo telefon ↔ komputer (2026-11-13, services/cloudSync.ts); osobna sekcja ze szczegółami
+  // od 2026-12-16 (user: „w ustawieniach synchro”) — co i kiedy poszło, co czeka, „Synchronizuj teraz”.
+  {
+    id: 'synchro', title: 'Synchronizacja', icon: RefreshCw, group: 'main',
+    summary: sync.summary,
+    items: [
+      { kind: 'value', key: 'sync-status', label: 'Stan', description: sync.stateDesc, icon: RefreshCw, value: sync.state },
+      { kind: 'value', key: 'sync-pending', label: 'Do wysłania', description: sync.pendingDesc, icon: CloudUpload, value: sync.pending },
+      { kind: 'value', key: 'sync-push', label: 'Ostatnio wysłane', description: 'zmiana z tego urządzenia zapisana w chmurze', icon: CloudUpload, value: sync.push },
+      { kind: 'value', key: 'sync-pull', label: 'Ostatnio odebrane', description: 'zmiana z innego urządzenia pobrana tutaj', icon: CloudDownload, value: sync.pull },
+      { kind: 'action', key: 'sync-now', label: 'Synchronizuj teraz', description: sync.now, icon: RefreshCw },
+      { kind: 'value', key: 'sync-what', label: 'Co się synchronizuje', description: 'zadania, kalendarz, humor, wydatki, opłaty, budżety, wymiany, pojazdy, praca, notatki, reguły kategorii, wzory banku, sen i kroki, drobne ustawienia', icon: RefreshCw, value: '' },
     ],
   },
   {
