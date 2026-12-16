@@ -14,8 +14,13 @@ export function makeTranslator(dict: Dict, words: Dict): Translator {
   const exact = new Map<string, string>();
   const byLead = new Map<string, Pattern[]>();
   const loose: Pattern[] = [];
-  for (const [pl, en] of Object.entries(dict)) {
+  for (let [pl, en] of Object.entries(dict)) {
     if (!/\{\d\}/.test(pl)) { exact.set(pl, en); continue; }
+    // Sąsiednie miejsca `{0}{1}` (tak samo sąsiednie w angielskim) → jedno miejsce; inaczej podział byłby zgadywany.
+    for (let m = /\{(\d)\}\{(\d)\}/.exec(pl); m && en.includes(`{${m[1]}}{${m[2]}}`); m = /\{(\d)\}\{(\d)\}/.exec(pl)) {
+      pl = pl.replace(m[0], `{${m[1]}}`);
+      en = en.replace(`{${m[1]}}{${m[2]}}`, `{${m[1]}}`);
+    }
     const parts = pl.split(/\{(\d)\}/);
     let src = '^';
     const order: number[] = [];

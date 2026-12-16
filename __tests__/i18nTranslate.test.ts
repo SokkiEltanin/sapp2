@@ -8,6 +8,8 @@ const t = makeTranslator({
   'kopia w chmurze: {0}': 'cloud backup: {0}',
   '{0} z {1}': '{1} of {0}',
   'brak': 'none',
+  'wibracje {0}{1}': 'vibration {0}{1}',
+  'średnia': 'medium',
 }, { 'grudnia': 'Dec', 'dziś': 'today', 'Grudzień': 'December' }).tr;
 
 test('dokładne teksty i białe znaki', () => {
@@ -22,6 +24,7 @@ test('wzory, kolejność i rekurencja', () => {
   expect(t('czeka 5 zadań')).toBe('5 tasks waiting');
   expect(t('kopia w chmurze: brak')).toBe('cloud backup: none');
   expect(t('3 z 7')).toBe('7 of 3');
+  expect(t('wibracje średnia · tło 3 h')).toBe('vibration średnia · tło 3 h');
 });
 
 test('słowa: miesiące i dziś w złożonych napisach', () => {

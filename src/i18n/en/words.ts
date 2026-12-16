@@ -26,5 +26,7 @@ export const WORDS: Dict = {
   'PON': 'MON', 'WT': 'TUE', 'ŚR': 'WED', 'CZW': 'THU', 'PT': 'FRI', 'SOB': 'SAT', 'ND': 'SUN', 'NDZ': 'SUN',
   'dziś': 'today', 'Dziś': 'Today', 'DZIŚ': 'TODAY', 'dzisiaj': 'today', 'Dzisiaj': 'Today',
   'wczoraj': 'yesterday', 'Wczoraj': 'Yesterday', 'jutro': 'tomorrow', 'Jutro': 'Tomorrow', 'pojutrze': 'in 2 days',
+  // Kategorie i drobne słowa w złożonych wierszach („Zmienne · dziś”, „zegarek połączony”).
+  'Stałe': 'Fixed', 'Zmienne': 'Variable', 'Jedzenie': 'Food', 'zegarek': 'watch', 'Zegarek': 'Watch',
   'temu': 'ago', 'dni': 'days', 'dzień': 'day', 'tydz.': 'wk', 'tyg.': 'wk', 'mies.': 'mo', 'godz.': 'h',
 };

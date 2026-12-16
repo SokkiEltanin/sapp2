@@ -30,6 +30,27 @@ function calleeName(n) {
   return '';
 }
 
+const UI_KEYS = new Set(['label', 'title', 'description', 'hint', 'short', 'text', 'sub', 'unit', 'summary', 'desc', 'body', 'caption', 'empty', 'placeholder', 'message', 'name', 'cta', 'help', 'question']);
+// Pewnie tekst UI (wtedy przyjmujemy też pojedyncze małe słowa): dziecko JSX, atrybut UI, wartość pola UI.
+function uiContext(p) {
+  let cur = p;
+  for (let i = 0; i < 6 && cur.parentPath; i++) {
+    const par = cur.parentPath.node;
+    if (par.type === 'JSXExpressionContainer') {
+      const gp = cur.parentPath.parentPath.node;
+      if (gp.type === 'JSXElement' || gp.type === 'JSXFragment') return true;
+      if (gp.type === 'JSXAttribute') return UI_ATTRS.has(gp.name.name);
+      return false;
+    }
+    if (par.type === 'JSXAttribute') return UI_ATTRS.has(par.name.name);
+    if (par.type === 'ObjectProperty' && par.value === cur.node) return UI_KEYS.has(par.key.name ?? par.key.value);
+    if (!['ConditionalExpression', 'LogicalExpression', 'TemplateLiteral', 'ArrayExpression', 'TSAsExpression'].includes(par.type)) return false;
+    cur = cur.parentPath;
+  }
+  return false;
+}
+const anyText = (s) => { const t = s.trim(); return !!t && /\p{L}{2,}/u.test(t) && !/^(https?:|\/|#|Inter_)/.test(t) && !/^[a-z]+[A-Z]\w*$/.test(t) && !/[_]/.test(t); };
+
 function skipContext(p) {
   const par = p.parentPath;
   const pn = par.node;
@@ -65,20 +86,24 @@ function collect(file) {
   try { ast = parser.parse(code, { sourceType: 'module', plugins: ['typescript', 'jsx'] }); } catch (e) { return []; }
   const out = [];
   traverse(ast, {
-    JSXText(p) { const t = p.node.value.replace(/\s+/g, ' ').trim(); if (looksUi(t)) out.push(t); },
+    JSXText(p) { const t = p.node.value.replace(/\s+/g, ' ').trim(); if (anyText(t)) out.push(t); },
     StringLiteral(p) {
       const v = p.node.value;
-      if (!looksUi(v) || skipContext(p)) return;
+      if (skipContext(p)) return;
+      if (!looksUi(v) && !(uiContext(p) && anyText(v))) return;
       // Argumenty JSXExpressionContainer w nie-UI atrybutach (style={...}) — pomijane przez skipContext rodzica.
       out.push(v);
     },
     TemplateLiteral(p) {
       if (p.parentPath.node.type === 'TaggedTemplateExpression') return;
       const q = p.node.quasis.map((x) => x.value.cooked ?? x.value.raw);
-      if (!q.some((s) => looksUi(s.replace(/[{}]/g, ' ')))) return;
       if (skipContext(p)) return;
       let key = '';
       q.forEach((s, i) => { key += s; if (i < q.length - 1) key += `{${i}}`; });
+      const words = key.replace(/\{\d\}/g, ' ');
+      const textLike = /\p{L}{3,}/u.test(words) && (/\S\s+\S/.test(key.trim()) || /[ąćęłńóśźż]/i.test(words));
+      if (!q.some((s) => looksUi(s.replace(/[{}]/g, ' '))) && !textLike && !(uiContext(p) && anyText(words))) return;
+      if (/^[\s{}\d]*(px|ms|%|deg)?$/.test(words.trim())) return;
       if (!/\p{L}{2,}/u.test(key.replace(/\{\d\}/g, ''))) return;
       out.push(key);
     },

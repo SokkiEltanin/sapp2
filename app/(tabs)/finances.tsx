@@ -1,3 +1,4 @@
+import { isEn } from '@/i18n';
 import FitText from '@/ui/FitText';
 import MoneyScene from '@/components/finances/MoneyScene';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -279,7 +280,7 @@ export default function FinancesScreen() {
       title="Finanse"
       right={(
         <Text style={T.small} numberOfLines={1}>
-          {wydatkiData.month.toUpperCase()} · {now.toLocaleDateString('en-US', { month: 'long' }).toUpperCase()} {now.getFullYear()}
+          {isEn ? '' : `${wydatkiData.month.toUpperCase()} · `}{now.toLocaleDateString('en-US', { month: 'long' }).toUpperCase()} {now.getFullYear()}
         </Text>
       )}
     >
