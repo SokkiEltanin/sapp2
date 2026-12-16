@@ -386,6 +386,8 @@ export function buildSections(
       // Raporty do autora (services/errorReports.ts) — bez Twoich danych: miejsce, komunikat, wersja.
       { kind: 'switch', key: 'error-reports', label: 'Wysyłaj raporty błędów', description: 'tylko treść błędu i wersja appki — bez Twoich danych', icon: AlertTriangle, value: reports },
       ...(dev ? [
+      // Raporty od wszystkich (2026-12-16) — czyta tylko konto z admins/{uid} (RemoteReportsSheet).
+      { kind: 'action' as const, key: 'error-reports-all', label: 'Raporty od wszystkich', description: 'błędy z telefonów znajomych, pogrupowane — do skopiowania', icon: AlertTriangle },
       { kind: 'value' as const, key: 'info-commit', label: 'Commit', description: 'z którego zbudowano ten APK', icon: Copy, value: BUILD_INFO.commit },
       // Testy logowania Google z Androida — na komputerze nie mają sensu (inne logowanie).
       ...(Platform.OS === 'web' ? [] : [{ kind: 'action' as const, tier: 'sub' as const, key: 'google', label: 'Zaloguj przez Google (test)', description: 'sprawdź czy Google Sign-In działa', icon: LogIn }]),

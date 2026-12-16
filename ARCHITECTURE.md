@@ -536,7 +536,8 @@ lista w NEXT_STEPS.md "Faza 3.12".
 - `services/errorReports.ts` subskrybuje `useErrorLog` (dziennik z `services/errorLog.ts`) i po 8 s wysyła nowe wpisy
   `addDoc(errorReports)`: uid, platforma, wersja/build/commit, where, msg, stack ≤2000, n. Wybór w `utils/errorReports.ts`
   (`pickReports`: nowsze niż `sentT`, bez powtórek, limit 30/dzień). Stan `error-report-state`, wyłącznik `error-report-off`.
-- Reguły: `firestore.rules` — tylko `create` własnego raportu; czytanie w Firebase Console. Nie w `__DEV__`.
+- Reguły: `firestore.rules` — każdy tylko `create` własnego raportu; `read` ma konto z dokumentem `admins/{uid}` (zakładany ręcznie w Console). Nie w `__DEV__`.
+- Podgląd (2026-12-16): tryb dev → Diagnostyka → „Raporty od wszystkich” (`components/settings/RemoteReportsSheet.tsx`): ostatnie 500, grupowanie `utils/reportGroups.ts` (liczby/ID w treści → `#`), sort: najwięcej osób → najwięcej razy; „Kopiuj dla Claude”. Bez uprawnień pokazuje UID i instrukcję.
 
 ## WŁAŚCICIEL DANYCH W TELEFONIE (2026-12-13)
 - `src/services/dataOwner.ts` — `ensureDataOwner(uid)`: klucz `data-owner-uid` w AsyncStorage. Brak → zapis

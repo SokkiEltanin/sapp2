@@ -93,6 +93,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-16 — Raporty od wszystkich.** OTA + nowe reguły Firestore (wkleić `firestore.rules` w Console) + dokument
+`admins/{Twoje UID}` (instrukcja i UID w samej appce: tryb dev → Diagnostyka → Raporty od wszystkich). Potem
+„Kopiuj dla Claude” → wkleić w czat → poprawki najczęstszych błędów.
+
 **2026-12-16 — Ustawienia → Synchronizacja.** OTA. Osobna sekcja: stan, ile zmian czeka (i z czego), kiedy ostatnio
 wysłano/odebrano, „Synchronizuj teraz”. Wiersz synchronizacji wyjęty z sekcji Dane.
 

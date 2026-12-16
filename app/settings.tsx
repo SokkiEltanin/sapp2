@@ -26,6 +26,7 @@ import { logError } from '@/services/errorLog';
 import { useErrorLog } from '@/services/errorLog';
 import { entryTime } from '@/utils/errorLog';
 import ErrorLogSheet from '@/components/settings/ErrorLogSheet';
+import RemoteReportsSheet from '@/components/settings/RemoteReportsSheet';
 import { useAppUpdateStore, checkForAppUpdate, applyOtaUpdate, runningUpdateLabel } from '@/services/appUpdate';
 import { THEME_PREF, writeThemePref, type ThemePref } from '@/theme/mode';
 import { REPORT_OFF_KEY, setErrorReports } from '@/services/errorReports';
@@ -219,6 +220,7 @@ export default function SettingsScreen() {
   }), [syncState, syncLastAt, syncError, backupAuto, backupLastAt, fileInfo, errEntries, upd.otaReady, upd.apk, upd.lastError, bankPending, bankEnabled, bankHistory, bgIntervalH, bgLastRunH, storage]);
   const healthText = healthSummary(healthRows);
   const [errorsOpen, setErrorsOpen] = useState(false);
+  const [remoteOpen, setRemoteOpen] = useState(false);
   const errorsLabel = errEntries.length === 0 ? 'pusto — nic się nie wywaliło'
     : `${errEntries.length} ${plural(errEntries.length, 'wpis', 'wpisy', 'wpisów')} · ostatni ${entryTime(errEntries[0].t)} — do skopiowania`;
   const updateLabel = upd.checking ? 'sprawdzam…'
@@ -659,6 +661,7 @@ export default function SettingsScreen() {
     'profile-edit': leave(() => setProfileOpen(true)),
     'pwa-install': () => { if (pwaState.canInstall) promptPwaInstall().catch(() => {}); },
     'error-log': leave(() => setErrorsOpen(true)),
+    'error-reports-all': leave(() => setRemoteOpen(true)),
     'health-diag': leave(() => router.push('/health-debug' as any)),
   };
 
@@ -873,6 +876,7 @@ export default function SettingsScreen() {
       <ProfileSheet visible={profileOpen} onClose={() => setProfileOpen(false)} />
       <DashboardLayoutSheet visible={layoutOpen} onClose={() => setLayoutOpen(false)} />
       <ErrorLogSheet visible={errorsOpen} onClose={() => setErrorsOpen(false)} header={`Sapp ${BUILD_INFO.version} · build ${BUILD_INFO.buildNumber} · ${BUILD_INFO.commit} · ${runningUpdateLabel()}`} />
+      <RemoteReportsSheet visible={remoteOpen} onClose={() => setRemoteOpen(false)} header={`Sapp ${BUILD_INFO.version} · build ${BUILD_INFO.buildNumber} · ${BUILD_INFO.commit} · ${runningUpdateLabel()}`} />
     </SafeAreaView>
   );
 }
