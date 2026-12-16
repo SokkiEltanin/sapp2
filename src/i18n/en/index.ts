@@ -3,11 +3,12 @@ import { WORDS } from './words';
 import { COMMON } from './common';
 import { SETTINGS } from './settings';
 import { MAIN } from './main';
+import { DAILY } from './daily';
 import { VEHICLES } from './vehicles';
 import { FINANCES } from './finances';
 import { DASH_TASKS } from './dashTasks';
 import { SETTINGS_SHEETS } from './settingsSheets';
 
 // Słowniki angielskie (2026-12-16) — po jednym pliku na obszar appki; klucz = dokładny polski tekst z kodu.
-export const EN: Dict = { ...COMMON, ...MAIN, ...VEHICLES, ...FINANCES, ...DASH_TASKS, ...SETTINGS, ...SETTINGS_SHEETS };
+export const EN: Dict = { ...COMMON, ...MAIN, ...DAILY, ...VEHICLES, ...FINANCES, ...DASH_TASKS, ...SETTINGS, ...SETTINGS_SHEETS };
 export const EN_WORDS: Dict = WORDS;
