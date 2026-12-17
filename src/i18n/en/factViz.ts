@@ -144,5 +144,6 @@ export const FACT_VIZ: Dict = {
   'Rozmrażanie 0,5 kg mięsa': 'Thawing 0.5 kg of meat', 'Zimna woda': 'Cold water', 'Lodówka': 'Fridge',
   '3,8 cm': '3.8 cm', '~3,5 cm': '~3.5 cm', '3,75 MB': '3.75 MB', '„Merry Christmas”': '“Merry Christmas”',
   'wydajność {0}%': 'efficiency {0}%',
+  'trwa zmiana · {0} z {1} h': 'shift in progress · {0} of {1} h', ' · do {0}': ' · until {0}',
   'Liczba emoji': 'Number of emoji', 'kupuje Google': 'Google buys it',
 };

@@ -1,7 +1,8 @@
 import { goBack } from '@/services/nav';
 import EmptyState from '@/components/design/EmptyState';
 import { employerShortName, nextEmployerName } from '@/utils/employerName';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { DATE_LOCALE } from '@/i18n';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -35,6 +36,7 @@ const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] ?? ym;
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const shiftWord = (n: number) => (n === 1 ? 'zmiana' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'zmiany' : 'zmian');
 const pl = (n: number, d = 0) => n.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
+const hm = (h: number) => { const m = Math.floor(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
 const hrs = (h: number) => { const r = Math.round(h * 2) / 2; return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ','); };
 const dmy = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -99,7 +101,15 @@ export default function WorkScreen() {
     setDraftId(null);
   };
 
-  const progress = useMemo(() => (viewing ? workMonthProgress(viewing, allEvents, expenses) : null), [viewing, allEvents, expenses]);
+  // Zegar na żywo (2026-12-17): w trakcie zmiany godziny i zarobek rosną co 30 s.
+  const [now, setNow] = useState(() => new Date());
+  const progress = useMemo(() => (viewing ? workMonthProgress(viewing, allEvents, expenses, now) : null), [viewing, allEvents, expenses, now]);
+  const isLive = !!progress?.live;
+  useEffect(() => {
+    if (!isLive) return;
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, [isLive]);
   const [allShifts, setAllShifts] = useState(false);
   const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 10) : []), [viewing, allEvents, isCalendar]);
   const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null) : []), [viewing, allEvents, isCalendar, progress?.rate]);
@@ -285,6 +295,16 @@ export default function WorkScreen() {
               <View style={s.hoursBlock}>
                 <View style={s.track}><View style={[s.fill, { width: `${pct}%` }]} /></View>
                 <Text style={s.hoursText}>{hrs(progress.hoursDone ?? 0)} / {hrs(progress.hoursPlanned)} h w tym miesiącu</Text>
+                {progress.live ? (
+                  <View style={s.liveRow}>
+                    <View style={s.liveDot} />
+                    <Text style={s.liveText} numberOfLines={1}>
+                      {`trwa zmiana · ${hm(progress.live.doneH)} z ${hrs(progress.live.hours)} h`}
+                      {rate != null ? ` · +${money(progress.live.doneH * rate)} zł` : ''}
+                      {` · do ${progress.live.end.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}`}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             )}
 
@@ -572,6 +592,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: c.bg.elevated, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: c.text.bright },
   hoursText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent.green },
+  liveText: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.accent.green },
   grid: { flexDirection: 'row', marginTop: spacing[4] },
   gridCell: { flex: 1 },
   gridNum: { fontSize: 22, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },

@@ -93,6 +93,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-17 — Praca: zmiana na żywo.** OTA. W trakcie zmiany z kalendarza pod paskiem godzin zielona linia „trwa zmiana · 3 h 12 min z 8 h · +X zł · do 14:30”, odświeżana co 30 s (`workMonthProgress().live`).
+
 **2026-12-16 — Wersja angielska.** OTA. Ustawienia → Ekrany i moduły → Język (Polski / English / jak system) albo przycisk na ekranie logowania. Przetłumaczone ekrany i powiadomienia.
 Tłumaczenie przy wyświetlaniu (ARCHITECTURE „Wersja angielska”); słownik uzupełniany ekran po ekranie —
 stan: `node scripts/i18n/extract.js`. Ciekawostki (146) i wykresy też po angielsku. Po polsku zostają: widgety, zegarek.

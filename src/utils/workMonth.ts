@@ -34,6 +34,8 @@ export interface WorkMonthProgress {
   nextPay: { month: string; amount: number; date?: string } | null;
   isCalendarMode: boolean;
   earned?: number;   // etat: zarobione w tym miesiącu do teraz
+  /** Trwająca teraz zmiana (2026-12-17, user: „jak jestem w pracy, licznik powinien doliczać na żywo”). */
+  live?: { doneH: number; hours: number; end: Date } | null;
 }
 
 export function workMonthProgress(emp: Employer, events: CalendarEvent[], expenses: Expense[], now: Date = new Date()): WorkMonthProgress {
@@ -54,6 +56,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
   const shifts = shiftsForEmployerInMonth(events, emp, ym);
   let hoursDone = 0;
   let hoursPlanned = 0;
+  let live: WorkMonthProgress['live'] = null;
   for (const sh of shifts) {
     hoursPlanned += sh.hours;
     const start = sh.startTime ? at(sh.date, sh.startTime) : null;
@@ -65,6 +68,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     }
     const elapsed = (now.getTime() - start.getTime()) / 3_600_000;
     hoursDone += Math.min(sh.hours, Math.max(0, elapsed));
+    if (elapsed > 0 && elapsed < sh.hours) live = { doneH: elapsed, hours: sh.hours, end: new Date(start.getTime() + sh.hours * 3_600_000) };
   }
 
   const rate = wr.rate;
@@ -83,7 +87,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     }
   }
 
-  return { rate, hoursDone, hoursPlanned, nextPay, isCalendarMode: true };
+  return { rate, hoursDone, hoursPlanned, nextPay, isCalendarMode: true, live };
 }
 
 // Najbliższe zmiany (ekran Praca, 2026-11-12 — CLAUDE.md zasada 10: dane na
