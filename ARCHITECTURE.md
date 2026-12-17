@@ -2165,7 +2165,7 @@ wybór folderu; web = pobranie).
 
 ## SZUKAJ W CAŁEJ APPCE (2026-11-14)
 
-Lupa w dolnym pasku (`ui/NavBar.tsx`, akcja — obrys, nie zakładka) → `app/search.tsx`.
+Lupa w dolnym pasku (`ui/NavBar.tsx`; od 2026-12-17 po lewej, w jednym kaflu z Ustawieniami — zakładki po prawej, pod kciukiem) → `app/search.tsx`.
 Logika `utils/globalSearch.ts` (transakcje: sklep/opis/tagi/pozycje paragonu i kwota
 "12,50"; notatki; zadania; stałe opłaty; wymiany; pojazdy — bez polskich znaków, wszystkie
 słowa). Wynik otwiera: wydatek → Finanse z parametrem `expense` (edycja), zadanie →

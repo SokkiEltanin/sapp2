@@ -8,7 +8,7 @@ import { haptic } from '@/utils/haptics';
 import { C, R } from './theme';
 
 /**
- * Dolny pasek 1:1 z makietą: osobny kwadrat ustawień po lewej + grupa 4 zakładek.
+ * Dolny pasek: po lewej kafel Ustawienia + Szukaj, po prawej (pod kciukiem) grupa 4 zakładek.
  * Użycie (expo-router):  <Tabs tabBar={(p) => <NavBar {...p} />} screenOptions={{ headerShown: false, animation: 'none' }}>
  * Bottom tabs NIE są swipowalne – nie używaj material-top-tabs / PagerView
  * (to one powodują, że krawędzie sąsiednich ekranów wchodzą w kadr).
@@ -41,9 +41,17 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
 
   return (
     <View style={[st.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-      <Pressable onPress={() => { haptic.tap(); onSettingsPress(); }} style={st.settings}>
-        <Settings size={20} strokeWidth={2} color={C.txt} />
-      </Pressable>
+      {/* Rzadko używane po LEWEJ (2026-12-17, user: „wyszukiwarka i ustawienia niech będą po
+          lewej… reszta na prawo, żeby zakładki były pod kciukiem”). */}
+      <View style={st.side}>
+        <Pressable onPress={() => { haptic.tap(); onSettingsPress(); }} style={st.sideBtn} accessibilityLabel="Ustawienia">
+          <Settings size={19} strokeWidth={2} color={C.mut} />
+        </Pressable>
+        {/* Szukaj w całej appce (2026-11-14) — akcja, nie zakładka. */}
+        <Pressable onPress={() => { haptic.tap(); router.push('/search' as any); }} style={st.sideBtn} accessibilityLabel="Szukaj w appce">
+          <Search size={18} strokeWidth={2.2} color={C.mut} />
+        </Pressable>
+      </View>
       <View style={st.group}>
         {main.map((r) => {
           const Icon = ICONS[r.name] ?? LayoutGrid;
@@ -54,10 +62,6 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
             </Pressable>
           );
         })}
-        {/* Szukaj w całej appce (2026-11-14) — akcja, nie zakładka: obrys zamiast tła. */}
-        <Pressable onPress={() => { haptic.tap(); router.push('/search' as any); }} style={st.search} accessibilityLabel="Szukaj w appce">
-          <Search size={18} strokeWidth={2.2} color={C.mut} />
-        </Pressable>
       </View>
     </View>
   );
@@ -65,9 +69,9 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
 
 const st = StyleSheet.create({
   wrap: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 6, backgroundColor: C.bg },
-  settings: { width: 62, height: 62, borderRadius: R.tile, backgroundColor: C.tile, alignItems: 'center', justifyContent: 'center' },
+  side: { height: 62, flexDirection: 'row', gap: 2, padding: 5, borderRadius: R.tile, backgroundColor: C.tile },
+  sideBtn: { width: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   group: { flex: 1, height: 62, flexDirection: 'row', gap: 4, padding: 5, borderRadius: R.tile, backgroundColor: C.tile },
   btn: { flex: 1, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   on: { backgroundColor: C.txt },
-  search: { width: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line },
 });
