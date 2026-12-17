@@ -114,7 +114,7 @@ Kafelek (przesunięcie tarczy): liczba zadań + 2 pierwsze + najbliższe wydarze
 przytrzymaniem tarczy → Kafelki → Sapp2. Dane przychodzą w tle (DataListenerService).
 
 - **Build:** `.github/workflows/wear.yml` (zmiana w `wear/` albo ręcznie: Actions → Build
-  Wear OS → Run workflow) → Releases „Wear #N (zegarek)” (prerelease), plik `sapp2-wear-N.apk`.
+  Wear OS → Run workflow) → jedno stałe wydanie „⌚ Zegarek (Wear OS)” (tag `zegarek`, prerelease, podmieniane przy każdym buildzie), plik `sapp2-wear.apk`.
 - **Warunek:** ten sam `applicationId` (`com.sokki.sapp2`) i ten sam klucz podpisu co telefon
   — inaczej telefon i zegarek się „nie widzą”. Telefon musi mieć APK z `withWearSync`.
 - **Instalacja na Galaxy Watch** (jednorazowo włącz na zegarku: Ustawienia → Informacje o
@@ -122,14 +122,14 @@ przytrzymaniem tarczy → Kafelki → Sapp2. Dane przychodzą w tle (DataListene
   programisty → Debugowanie ADB + Debugowanie przez Wi-Fi, zegarek i telefon/komputer w tej
   samej sieci Wi-Fi):
   - z telefonu: aplikacja typu „Wear Installer” / „Easy Fire Tools” — wpisz adres IP zegarka
-    z Opcji programisty, wskaż pobrany `sapp2-wear-N.apk`;
+    z Opcji programisty, wskaż pobrany `sapp2-wear.apk`;
   - albo z komputera (cmd, bez instalowania niczego): pobierz ADB
     `curl -L -o pt.zip https://dl.google.com/android/repository/platform-tools-latest-windows.zip`
     → `tar -xf pt.zip` → `cd platform-tools`; zegarek: Debugowanie bezprzewodowe → Sparuj nowe
     urządzenie → `adb pair IP:PORT_PAROWANIA KOD` (raz); potem `adb connect IP:PORT` (port z ekranu
-    Debugowania, zmienia się) → `adb -s IP:PORT install -r sapp2-wear-N.apk` (`-s`, bo ADB widzi
-    zegarek 2×). Plik: `curl -L -o sapp2-wear-N.apk https://github.com/SokkiEltanin/sapp2/releases/download/wear-N/sapp2-wear-N.apk`.
+    Debugowania, zmienia się) → `adb -s IP:PORT install -r sapp2-wear.apk` (`-s`, bo ADB widzi
+    zegarek 2×). Plik (zawsze najnowszy, stały link): `curl -L -o sapp2-wear.apk https://github.com/SokkiEltanin/sapp2/releases/download/zegarek/sapp2-wear.apk`.
 - Aktualizacja = zainstalowanie nowszego pliku tak samo (dane zostają).
 - Od 2026-11-21 zegarek pokazuje też licznik zarobków w czasie zmiany z kalendarza, humor palcem (zapis wraca do
   telefonu przy otwarciu appki) i tętno z czujnika (pierwsze stuknięcie w wiersz ♥ = zgoda na czujniki).
-  Wymaga APK telefonu z obsługą `/sapp2/mood/` (build po 2026-11-21) i nowego `sapp2-wear-N.apk`.
+  Wymaga APK telefonu z obsługą `/sapp2/mood/` (build po 2026-11-21) i nowego `sapp2-wear.apk`.

@@ -2,7 +2,7 @@ name: Build Wear OS
 
 # Aplikacja na zegarek (katalog wear/, 2026-11-14). Buduje się tylko przy zmianach w
 # wear/ albo ręcznie (Actions → Build Wear OS → Run workflow). Wynik: GitHub Releases
-# "Wear #N" jako PRERELEASE — żeby sprawdzanie aktualizacji telefonu (ostatni release
+# jedno stałe wydanie "zegarek" (prerelease, podmieniane) — dawniej "Wear #N"; PRERELEASE — żeby sprawdzanie aktualizacji telefonu (ostatni release
 # build-N) i job `decide` w build.yml go nie widziały. Instalacja: MAINTENANCE.md §8.
 on:
   push:
@@ -45,14 +45,19 @@ jobs:
           name: sapp2-wear-${{ github.run_number }}
           path: sapp2-wear-*.apk
           retention-days: 30
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: wear-${{ github.run_number }}
-          name: "Wear #${{ github.run_number }} (zegarek)"
-          prerelease: true
-          body: |
-            Aplikacja Sapp2 na zegarek Wear OS. Instalacja: MAINTENANCE.md, sekcja "Zegarek".
-            Commit: ${{ github.sha }}
-          files: sapp2-wear-*.apk
+      # Jedno stałe wydanie "Zegarek" (2026-12-17, user: "żeby release na zegarek były osobno, łatwo je znaleźć"):
+      # zamiast nowego wear-N przy każdym buildzie podmieniamy to samo wydanie. Stały link do pobrania:
+      # https://github.com/SokkiEltanin/sapp2/releases/download/zegarek/sapp2-wear.apk
+      # Prerelease — sprawdzanie aktualizacji telefonu (build-N) go nie widzi.
+      - name: Wydanie "Zegarek"
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp "sapp2-wear-${{ github.run_number }}.apk" sapp2-wear.apk
+          gh release delete zegarek --repo "${{ github.repository }}" --cleanup-tag -y || true
+          gh release create zegarek --repo "${{ github.repository }}" sapp2-wear.apk "sapp2-wear-${{ github.run_number }}.apk" \
+            --target "${{ github.sha }}" --prerelease \
+            --title "⌚ Zegarek (Wear OS) — wersja ${{ github.run_number }}" \
+            --notes "Aplikacja Sapp2 na zegarek. Zawsze najnowsza — stały link: https://github.com/${{ github.repository }}/releases/download/zegarek/sapp2-wear.apk
+          Instalacja przez adb: MAINTENANCE.md, sekcja Zegarek.
+          Commit: ${{ github.sha }}"
