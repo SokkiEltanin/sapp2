@@ -3024,6 +3024,7 @@ User: „dużo kolorów i słupków, ciężko zrozumieć, dla ADHD-owców to mas
   raz: ubywające monety (wydatek → odlatują z obrotem; wpływ → błysk i znikają = zamiana na wyższy nominał), potem
   przybywające (wpływ → spadają na stosik; wydatek → rozmienione drobne wyskakują na miejscu). Wydatek bez zmiany
   nominałów = żadna moneta; zawsze „+X zł”/„−X zł” (FLOW_COLOR). Przed startem stosiki i liczba stoją na starym saldzie.
+  Poświata `glowOf`: mieszanka kolorów metali ważona wartością (bez monet — brak).
   Stan reakcji w ekranie Finansów: `useMoneyReaction(balance)` (start 450 ms po wejściu, do tego czasu liczba stoi
   na starym saldzie) → `<MoneyScene react>` + `BalanceNumber` z `useCountUp` (wpływ nalicza się, gdy monety lądują,
   wydatek odlicza od razu; osobny komponent, żeby klatki nie przerysowywały całego ekranu).

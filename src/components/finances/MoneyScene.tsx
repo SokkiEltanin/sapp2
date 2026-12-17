@@ -54,6 +54,20 @@ export function coinsFor(balance: number): Record<Metal, number> {
     bronze: Math.floor((b % 1000) / 200),
   };
 }
+// Poświata w kolorze monet (2026-12-17, user: „kolor gradientu musi pasować do monet”): mieszanka RGB metali
+// ważona ich wartością na kaflu; bez monet — brak poświaty.
+const GLOW_RGB: Record<Metal, [number, number, number]> = { gold: [251, 191, 36], silver: [203, 213, 225], bronze: [205, 127, 69] };
+export function glowOf(c: Record<Metal, number>): [string, string] {
+  let tot = 0; const rgb = [0, 0, 0];
+  for (const m of METALS) {
+    const v = c[m] * METAL_VALUE[m];
+    tot += v;
+    GLOW_RGB[m].forEach((x, i) => { rgb[i] += x * v; });
+  }
+  if (!tot) return ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'];
+  const [r, g, b] = rgb.map((x) => Math.round(x / tot));
+  return [`rgba(${r},${g},${b},0)`, `rgba(${r},${g},${b},0.10)`];
+}
 const PAL: Record<Metal, Palette> = {
   gold: P,
   silver: { W: '#FFFFFF', L: '#E5E7EB', Y: '#C7CDD6', O: '#8B95A3', D: '#4B5563' },
@@ -176,7 +190,7 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
   // Mały telefon (2026-12-13, zrzut 320 px): stosiki wchodziły na „−wydatki” — przy wąskim kaflu tylko poświata.
   if (w < 240) return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
-      <LinearGradient colors={['rgba(251,191,36,0)', 'rgba(251,191,36,0.10)']} start={{ x: 0.35, y: 0.2 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={glowOf(coinsFor(shown))} start={{ x: 0.35, y: 0.2 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
     </View>
   );
   const px = Math.max(2, Math.round(Math.min(w / 90, h / 50)));
@@ -212,7 +226,7 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
       {/* ciepła poświata pod monetami */}
       <LinearGradient
-        colors={['rgba(251,191,36,0)', 'rgba(251,191,36,0.10)']}
+        colors={glowOf(ev ? to : cur)}
         start={{ x: 0.35, y: 0.2 }} end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
