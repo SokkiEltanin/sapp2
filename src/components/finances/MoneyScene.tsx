@@ -35,28 +35,28 @@ const TOP: Sprite = [
 const SPARK: Sprite = ['.W.', 'WWW', '.W.'];
 const P: Palette = { W: '#FEF3C7', L: '#FDE68A', Y: '#FBBF24', O: '#D97706', D: '#92400E' };
 const SPARK_P: Palette = { W: '#FEF9C3' };
+const DIA_SPARK: Palette = { W: '#FFFFFF' };
 
 const COIN_W = 12;
 const SIDE_H = 3;   // ile pikseli przybywa na monetę
 const TOP_H = 4;
 
-// Nominały (2026-12-17, user: „trochę monet, ale niech się zamieniają… srebrne, brązowe i złote”): brązowa = 200 zł,
-// srebrna = 1 000 zł (5 brązowych), złota = 5 000 zł (5 srebrnych). Saldo rozmienia się „jak najmniej monet”, więc
-// po każdej stronie max 4 brązowe i 4 srebrne; złotych max 9. 0 zł (i mniej) = brak monet.
-export type Metal = 'gold' | 'silver' | 'bronze';
-export const METALS: Metal[] = ['gold', 'silver', 'bronze'];   // od lewej
-export const METAL_VALUE: Record<Metal, number> = { gold: 5000, silver: 1000, bronze: 200 };
+// Nominały (2026-12-17, user: „brązowe 50, srebrne 300, złote 1000, powyżej 5000 diamentowe, kryształkowe —
+// 1350 to 1 złota, 1 srebrna, 1 brązowa”). Saldo rozmienia się zachłannie od największej: kryształowa 5 000 zł,
+// złota 1 000, srebrna 300, brązowa 50 → max 4 złote, 3 srebrne, 5 brązowych; kryształowych max 9. 0 zł = brak.
+export type Metal = 'diamond' | 'gold' | 'silver' | 'bronze';
+export const METALS: Metal[] = ['diamond', 'gold', 'silver', 'bronze'];   // od lewej (z tyłu) do prawej (z przodu)
+export const METAL_VALUE: Record<Metal, number> = { diamond: 5000, gold: 1000, silver: 300, bronze: 50 };
 export function coinsFor(balance: number): Record<Metal, number> {
-  const b = balance > 0 ? balance : 0;
-  return {
-    gold: Math.min(9, Math.floor(b / 5000)),
-    silver: Math.floor((b % 5000) / 1000),
-    bronze: Math.floor((b % 1000) / 200),
-  };
+  let b = balance > 0 ? Math.floor(balance) : 0;
+  const out = { diamond: 0, gold: 0, silver: 0, bronze: 0 } as Record<Metal, number>;
+  for (const m of METALS) { out[m] = Math.floor(b / METAL_VALUE[m]); b -= out[m] * METAL_VALUE[m]; }
+  out.diamond = Math.min(9, out.diamond);
+  return out;
 }
 // Poświata w kolorze monet (2026-12-17, user: „kolor gradientu musi pasować do monet”): mieszanka RGB metali
 // ważona ich wartością na kaflu; bez monet — brak poświaty.
-const GLOW_RGB: Record<Metal, [number, number, number]> = { gold: [251, 191, 36], silver: [203, 213, 225], bronze: [205, 127, 69] };
+const GLOW_RGB: Record<Metal, [number, number, number]> = { diamond: [103, 232, 249], gold: [251, 191, 36], silver: [203, 213, 225], bronze: [205, 127, 69] };
 export function glowOf(c: Record<Metal, number>): [string, string] {
   let tot = 0; const rgb = [0, 0, 0];
   for (const m of METALS) {
@@ -69,6 +69,7 @@ export function glowOf(c: Record<Metal, number>): [string, string] {
   return [`rgba(${r},${g},${b},0)`, `rgba(${r},${g},${b},0.10)`];
 }
 const PAL: Record<Metal, Palette> = {
+  diamond: { W: '#F0FDFF', L: '#B9F6FF', Y: '#67E8F9', O: '#0EA5C6', D: '#155E75' },
   gold: P,
   silver: { W: '#FFFFFF', L: '#E5E7EB', Y: '#C7CDD6', O: '#8B95A3', D: '#4B5563' },
   bronze: { W: '#FDE2C8', L: '#F0AE7A', Y: '#CD7F45', O: '#9A5525', D: '#5E3215' },
@@ -202,9 +203,11 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
   const from = ev ? coinsFor(ev.from) : cur, to = ev ? coinsFor(ev.from + ev.delta) : cur;
   // Stosik na metal (złote z lewej); w trakcie reakcji miejsce ma każdy metal obecny przed albo po.
   const slots = METALS.filter((m) => (ev ? Math.max(from[m], to[m]) : cur[m]) > 0);
-  const totalW = slots.length * coinW + Math.max(0, slots.length - 1) * gap;
+  // Stosiki zachodzą na siebie (lewy z tyłu) — 4 metale mieszczą się obok kwoty.
+  const stepX = slots.length > 3 ? coinW * 0.62 : slots.length > 2 ? coinW * 0.78 : coinW + gap;
+  const totalW = slots.length ? coinW + (slots.length - 1) * stepX : 0;
   const left0 = w - right - totalW;
-  const xOf = (m: Metal) => left0 + slots.indexOf(m) * (coinW + gap);
+  const xOf = (m: Metal) => left0 + slots.indexOf(m) * stepX;
   const still = (m: Metal) => (ev ? Math.min(from[m], to[m]) : cur[m]);   // monety, które się nie ruszają
   const coinTop = (lvl: number) => base - (lvl * SIDE_H + SIDE_H + TOP_H) * px;
   const tallH = slots.length ? (Math.max(...slots.map((m) => Math.max(from[m], to[m]))) * SIDE_H + TOP_H) * px : 0;
@@ -328,6 +331,20 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
           <Pix sprite={SPARK} palette={SPARK_P} px={Math.max(1, px - 1)} />
         </Animated.View>
       ))}
+
+      {/* kryształowe migoczą: błyski na samych monetach */}
+      {slots.includes('diamond') && [[0.25, 0.3, 0.1], [0.7, 0.65, 0.45], [0.45, 0.9, 0.8]].map(([fx, fy, ph], i) => {
+        const n = Math.max(from.diamond, to.diamond);
+        const sh = (n * SIDE_H + TOP_H) * px;
+        return (
+          <Animated.View key={`d${i}`} style={{
+            position: 'absolute', left: xOf('diamond') + coinW * fx - px, top: base - sh + sh * fy - px,
+            opacity: wrap(blink, ph, 0, 1).interpolate({ inputRange: [0, 0.1, 0.22, 1], outputRange: [0, 1, 0, 0] }),
+          }}>
+            <Pix sprite={SPARK} palette={DIA_SPARK} px={Math.max(1, px - 1)} />
+          </Animated.View>
+        );
+      })}
     </View>
   );
 });

@@ -3018,8 +3018,9 @@ User: „dużo kolorów i słupków, ciężko zrozumieć, dla ADHD-owców to mas
   „spadające banknoty wyglądają okropnie”): 3 stosiki monet pixel-art w prawym dolnym rogu (wysokość z salda, skala
   log `coinsFor`; ujemne = 1 moneta), co ~5 s moneta spada na najwyższy (grawitacja, spłaszczenie, odbicie, znika),
   błysk światła po stosikach, 3 iskierki, złota poświata.
-  Reakcja na saldo (2026-12-17): monety STAŁE z salda w nominałach — brązowa 200 zł, srebrna 1 000, złota 5 000
-  (`coinsFor` → {gold≤9, silver≤4, bronze≤4}, 0 zł = brak), stosik na metal (złote z lewej, `PAL`). Bez dekoracyjnie
+  Reakcja na saldo (2026-12-17): monety STAŁE z salda w nominałach — kryształowa 5 000 zł, złota 1 000, srebrna 300,
+  brązowa 50 (`coinsFor` zachłannie → diamond≤9, gold≤4, silver≤3, bronze≤5; 0 zł = brak), stosik na metal (od lewej
+  kryształowe → brązowe, `PAL`), przy 3–4 stosikach zachodzą na siebie (lewy z tyłu); kryształowe migoczą. Bez dekoracyjnie
   spadającej monety. Ostatnio WIDZIANE saldo w AsyncStorage `money-scene-seen-v1`; gdy kafel widoczny i saldo inne →
   raz: ubywające monety (wydatek → odlatują z obrotem; wpływ → błysk i znikają = zamiana na wyższy nominał), potem
   przybywające (wpływ → spadają na stosik; wydatek → rozmienione drobne wyskakują na miejscu). Wydatek bez zmiany
