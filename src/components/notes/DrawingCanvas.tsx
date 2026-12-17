@@ -6,6 +6,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import type { NoteStroke } from '@/types/notes';
 import { addPoint, strokePath, strokesHit, brushFactor, smoothFactor, brushOutline } from '@/utils/notes';
 import { inkOn } from '@/utils/notePage';
+import { lockSwipe } from '@/utils/swipeLock';
 
 // Płótno rysunku (2026-11-14, user: "mam rysik S-PEN"). Wydajność:
 //   • gotowe kreski = osobna warstwa SVG (`StrokesLayer`, memo) — rysuje się raz,
@@ -247,7 +248,7 @@ export default function DrawingCanvas({ strokes, onChange, tool, light = false, 
   const erR = ERASE_R * size.w;
   return (
     <GestureDetector gesture={gesture}>
-      <View style={styles.canvas} onLayout={onLayout} collapsable={false}>
+      <View style={styles.canvas} onLayout={onLayout} onTouchStart={lockSwipe} collapsable={false}>
         <StrokesLayer strokes={erasedLocal.current ? latest.current : strokes} width={size.w} height={size.h} light={light} />
         {cur && size.w > 0 && (
           <Svg width={size.w} height={size.h} style={StyleSheet.absoluteFill} pointerEvents="none">

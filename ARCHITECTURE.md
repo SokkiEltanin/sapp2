@@ -3111,3 +3111,11 @@ Tłumaczenie **przy wyświetlaniu** — kod, dane i klucze zostają po polsku (k
 - Widgety: teksty ze snapshotu tłumaczone w JS (`widgetTasks/Weather/Note.ts` przez `tr()`, OTA); napisy natywne (pusta lista, „+N więcej”, opis pogody i deszczu przy odświeżaniu w tle) w Kotlinie wg `filesDir/lang-pref.txt` (`isEn(context)` w pluginach, wymaga APK).
 - Nie przechodzi przez `tr()`: tekst rysowany w SVG, zegarek (osobna appka Wear) — tłumaczyć jawnie `tr()` z `@/i18n` przy budowaniu treści.
 - Nowy tekst w UI: po dodaniu dopisz tłumaczenie do odpowiedniego `en/*.ts` (extract pokaże brak).
+
+
+## NAWIGACJA GESTEM (2026-12-17)
+
+Ustawienia → Ekrany i moduły → **Nawigacja**: `pasek` (domyślnie) / `pasek + gest` (`useAnimStore().nav`, lokalnie).
+- `app/(tabs)/_layout.tsx` `SwipeTabs`: `Gesture.Pan` z ręczną aktywacją (rusza przy wyraźnie poziomym ruchu > 36 px, odpada przy pionowym), zmiana zakładki po > 70 px albo szybkim machnięciu; kolejność `/`, `/daily`, `/finances`, `/tasks`. Z gestem `animation: 'shift'`.
+- `utils/swipeLock.ts`: elementy z własnym poziomym gestem wołają `lockSwipe` w `onTouchStart` (CarSpin, PaintPicker, ScrubNumber, MoodPad, DrawingCanvas, wykresy chartKit, wszystkie poziome `ScrollView`). **Nowy poziomy gest/lista w zakładce = dodaj `onTouchStart={lockSwipe}`**, inaczej przesunięcie zmieni zakładkę.
+- Arkusze (`AppBottomSheet`) to `Modal` — poza zasięgiem gestu.

@@ -5,6 +5,7 @@ import { Minus, Plus } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
+import { lockSwipe } from '@/utils/swipeLock';
 
 // Liczba "przesuwana palcem" (2026-12-06, user: "zamiast wpisywać ręcznie, to pokazuje ostatnie
 // i jak w zegarze możemy po prostu zeslajdować więcej, żeby trafić w tę liczbę"). Start od
@@ -93,7 +94,7 @@ export default function ScrubNumber({
         <Minus size={16} color={colors.text.secondary} />
       </TouchableOpacity>
       <GestureDetector gesture={pan}>
-        <View style={s.mid} accessibilityLabel={accessibilityLabel ?? label}>
+        <View style={s.mid} onTouchStart={lockSwipe} accessibilityLabel={accessibilityLabel ?? label}>
           <Text style={s.label}>{label}</Text>
           {editing ? (
             <TextInput

@@ -51,7 +51,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, ChevronRight, Search, X, Copy } from 'lucide-react-native';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { useBackgroundStore, type BgInterval } from '@/store/backgroundStore';
-import { useAnimStore, type AnimMode } from '@/store/animStore';
+import { useAnimStore, type AnimMode, type NavStyle } from '@/store/animStore';
 import { screenTimeAvailable, openScreenAccess } from '@/services/screenTime';
 import * as Clipboard from 'expo-clipboard';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
@@ -256,6 +256,7 @@ export default function SettingsScreen() {
   const bgInterval = useBackgroundStore((st) => st.interval);
   const bgLastRun = useBackgroundStore((st) => st.lastRun);
   const animMode = useAnimStore((st) => st.mode);
+  const navStyle = useAnimStore((st) => st.nav);
   const mods = useModulesStore((st) => st.on);
   const devMode = useModulesStore((st) => st.dev);
   const devTaps = useRef({ n: 0, at: 0 });
@@ -290,12 +291,13 @@ export default function SettingsScreen() {
       screenAccess,
       { interval: bgInterval, lastRun: bgLastRun },
       animMode,
+      navStyle,
       mods,
       devMode,
       reportsOn,
       calLinked,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [calLinked, reportsOn, healthBrand, mods, devMode, animMode, navStyle, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -749,6 +751,7 @@ export default function SettingsScreen() {
       writeLangPref(k as LangPref);
       if (Platform.OS === 'web') window.location.reload(); else applyOtaUpdate();
     },
+    'nav-style': (k) => { haptic.select(); useAnimStore.getState().setNav(k as NavStyle); },
     'anim-mode': (k) => { haptic.select(); useAnimStore.getState().setMode(k as AnimMode); },
     'bg-refresh': (k) => { haptic.select(); useBackgroundStore.getState().setInterval(Number(k) as BgInterval); },
   };

@@ -20,6 +20,7 @@ import { groupTransactions, txDetail, txColor, bucketLabel, otherPayer, FLOW_COL
 import { zl } from '@/utils/money';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel } from '@/utils/payer';
+import { lockSwipe } from '@/utils/swipeLock';
 
 // Pełna lista transakcji (Faza 2.4, 2026-11-01) — "Ostatnie transakcje" na ekranie
 // Finanse pokazuje kilka pozycji, tu żyje reszta. `onSelect` NIE zamyka tego modala
@@ -170,7 +171,7 @@ export default function TransactionsModal({
           </View>
 
           <Text style={[s.fLabel, s.fGap]}>Data</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
+          <ScrollView horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
             {PRESETS.map((p) => {
               const on = presetOn(p.p);
               return (
@@ -195,7 +196,7 @@ export default function TransactionsModal({
           </View>
 
           <Text style={[s.fLabel, s.fGap]}>Rodzaj</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
+          <ScrollView horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
             {BUCKETS.map((b) => {
               const on = f.bucket === b.b;
               return (

@@ -30,14 +30,13 @@ import {
   LayoutGrid,
   Tags,
   PenLine,
-  Eraser,
-} from 'lucide-react-native';
+  Eraser, Hand } from 'lucide-react-native';
 import { Smartphone as SmartphoneIcon, RefreshCw, Users, Languages } from 'lucide-react-native';
 import type { SyncInfo } from '@/utils/syncInfo';
 import { WATCH_BRANDS, watchBrand, watchHowTo } from '@/utils/watchBrands';
 import { MODULES, type ModuleKey } from '@/store/modulesStore';
 import type { BgInterval } from '@/store/backgroundStore';
-import type { AnimMode } from '@/store/animStore';
+import type { AnimMode, NavStyle } from '@/store/animStore';
 import { screenTimeAvailable } from '@/services/screenTime';
 import { colors } from '@/theme/colors';
 import { THEME_PREF } from '@/theme/mode';
@@ -131,6 +130,7 @@ export function buildSections(
   screenAccess: boolean | null,
   bg: { interval: BgInterval; lastRun: number },
   anim: AnimMode,
+  nav: NavStyle,
   mods: Record<ModuleKey, boolean>,
   dev: boolean,
   reports: boolean,
@@ -162,6 +162,9 @@ export function buildSections(
       ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: LayoutGrid, value: on(m.key) })),
       { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
       { kind: 'action', key: 'highlight-tags', label: 'Wyróżnione tagi', description: 'które tagi wydarzeń mają kolorowy chip', icon: LayoutGrid },
+      { kind: 'choice' as const, key: 'nav-style', label: 'Nawigacja', icon: Hand, value: nav,
+        options: [{ key: 'bar', label: 'pasek' }, { key: 'swipe', label: 'pasek + gest' }],
+        description: nav === 'swipe' ? 'przesuń palcem w bok, by zmienić zakładkę' : 'zakładki tylko z paska na dole' },
       { kind: 'choice' as const, key: 'anim-mode', label: 'Animacje kafli', icon: Rocket, value: anim,
         options: (['on', 'system', 'off'] as const).map((k) => ({ key: k, label: ANIM_SHORT[k] })),
         description: 'pogoda i pieniądze w Saldzie' },

@@ -12,6 +12,7 @@ import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
 import type { Expense } from '@/types/finances';
 import type { Vehicle } from '@/types/vehicles';
+import { lockSwipe } from '@/utils/swipeLock';
 
 // Płatność z listy "Wydatki pojazdu" (2026-11-17, user: "kliknąć transakcję i ją edytować
 // stamtąd, albo że to nie do tego auta — np. to do transportu albo prezent"). Jedno
@@ -74,7 +75,7 @@ export default function VehicleExpenseSheet({ expense, vehicle, vehicles, mainId
           </View>
 
           <Text style={s.label}>To było na… (odepnie od pojazdu)</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+          <ScrollView horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
             {cats.map((c) => (
               <TouchableOpacity key={c.tag} style={s.chip} onPress={() => { haptic.tap(); toCategory(c.tag, c.label); }}>
                 <View style={[s.dot, { backgroundColor: c.color }]} />

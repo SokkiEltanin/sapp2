@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { spacing, themedStyles } from '@/theme';
 import { colors } from '@/theme/colors';
 import { haptic } from '@/utils/haptics';
+import { lockSwipe } from '@/utils/swipeLock';
 
 // `ChipRow` — design/app-design.html §Komponenty: "poziomy ScrollView, fade na
 // krawędziach, chipy 34–40px". Spec ma DWA układy chipów: zawijający się
@@ -50,7 +51,7 @@ export default function ChipRow({
 
   return (
     <View style={s.scrollWrap}>
-      <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={s.scrollContent}>
+      <ScrollView horizontal onTouchStart={lockSwipe} nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={s.scrollContent}>
         {chips}
       </ScrollView>
       <LinearGradient colors={[colors.bg.primary, 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[s.fade, s.fadeLeft]} pointerEvents="none" />

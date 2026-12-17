@@ -4,6 +4,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { colors } from '@/theme/colors';
 import { themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
+import { lockSwipe } from '@/utils/swipeLock';
 
 // Wspólne dla okien zdrowia (kroki, sen, waga — 2026-12-02): przeciąganie palcem po słupkach i pierścień celu.
 // Jeden wygląd i jedno zachowanie we wszystkich wykresach.
@@ -17,7 +18,7 @@ export function useScrub(count: number, onPick: (i: number) => void) {
     onLayout: (e: { nativeEvent: { layout: { width: number } } }) => setW(Math.max(1, e.nativeEvent.layout.width)),
     onStartShouldSetResponder: () => true,
     onResponderTerminationRequest: () => true,
-    onResponderGrant: (e: GestureResponderEvent) => { last.current = at(e); haptic.tap(); onPick(last.current); },
+    onResponderGrant: (e: GestureResponderEvent) => { lockSwipe(); last.current = at(e); haptic.tap(); onPick(last.current); },
     onResponderMove: (e: GestureResponderEvent) => { const i = at(e); if (i !== last.current) { last.current = i; haptic.tick(); onPick(i); } },
   };
 }

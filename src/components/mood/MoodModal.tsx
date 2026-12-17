@@ -13,6 +13,7 @@ import { PRESET_TAGS, sortMoodTags, levelSignal } from '@/utils/moodTags';
 import MoodPad from '@/components/design/MoodPad';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { DATE_LOCALE } from '@/i18n';
+import { lockSwipe } from '@/utils/swipeLock';
 
 // Port z sapp (MoodCheckInModal.tsx) + NOWA sekcja "Pamiętnik" w JEDNYM modalu (user,
 // 2026-10-31: "humor... z taką siatką jak w sapp i opcjonalnym tekstem, zapisywanym tym
@@ -205,7 +206,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
                 onSubmitEditing={addCustomTag}
                 returnKeyType="done"
               />
-              <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={s.tagsScroll}>
+              <ScrollView horizontal onTouchStart={lockSwipe} nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={s.tagsScroll}>
                 {allDisplayTags.map((tag) => {
                   const selected = tags.includes(tag);
                   return (

@@ -4,6 +4,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import { bodiesFor, type CarBody, type VehicleKind } from '@/types/vehicles';
 import { CarThumb } from '@/components/vehicles/CarSpin';
+import { lockSwipe } from '@/utils/swipeLock';
 
 // Wybór nadwozia (2026-12-12, user: "ulepsz wybór modelu"): poziomy pasek kart z miniaturą bryły w kolorze
 // lakieru zamiast samych nazw — widać od razu, czym różni się kombi od liftbacka.
@@ -17,7 +18,7 @@ export default memo(function BodyPicker({ kind, value, paint, onChange }: { kind
   const inner = Math.min(win, Platform.OS === 'web' ? 560 : win) - SHEET_PAD;
   const cardW = Math.floor((inner - GAP * 2) / VISIBLE);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row} style={s.scroll}>
+    <ScrollView horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={s.row} style={s.scroll}>
       {bodiesFor(kind).map((b) => {
         const on = b.key === value;
         return (

@@ -10,11 +10,15 @@ export type AnimMode = 'on' | 'system' | 'off';
 export const ANIM_ORDER: AnimMode[] = ['on', 'system', 'off'];
 export const ANIM_LABEL: Record<AnimMode, string> = { on: 'Włączone', system: 'Według systemu', off: 'Wyłączone' };
 
-interface AnimState { mode: AnimMode; setMode: (m: AnimMode) => void }
+// Nawigacja (2026-12-17, user: „w ustawieniach styl poruszania się”): 'bar' = tylko pasek na dole,
+// 'swipe' = dodatkowo przesunięcie palcem w bok zmienia zakładkę (app/(tabs)/_layout.tsx, utils/swipeLock.ts).
+export type NavStyle = 'bar' | 'swipe';
+
+interface AnimState { mode: AnimMode; setMode: (m: AnimMode) => void; nav: NavStyle; setNav: (n: NavStyle) => void }
 
 export const useAnimStore = create<AnimState>()(
   persist(
-    (set) => ({ mode: 'on', setMode: (mode) => set({ mode }) }),
-    { name: 'anim-v1', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ mode: s.mode }) },
+    (set) => ({ mode: 'on', setMode: (mode) => set({ mode }), nav: 'bar', setNav: (nav) => set({ nav }) }),
+    { name: 'anim-v1', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ mode: s.mode, nav: s.nav }) },
   ),
 );

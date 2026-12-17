@@ -22,6 +22,7 @@ import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstP
 import { openPicker } from '@/services/picker';
 import { haptic } from '@/utils/haptics';
 import { zl, money } from '@/utils/money';
+import { lockSwipe } from '@/utils/swipeLock';
 
 // Ekran "Praca" (2026-11-09 port z sapp; przebudowa 2026-11-12 wg CLAUDE.md
 // zasady 10 "ekran = dane, nie konfiguracja"). Na górze: najbliższa wypłata,
@@ -206,7 +207,7 @@ export default function WorkScreen() {
       </View>
 
       {employers.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.empRow} style={{ flexGrow: 0, flexShrink: 0 }}>
+        <ScrollView horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={s.empRow} style={{ flexGrow: 0, flexShrink: 0 }}>
           {orderedEmployers.map((e) => (
             <TouchableOpacity
               key={e.id}

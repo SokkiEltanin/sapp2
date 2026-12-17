@@ -41,6 +41,7 @@ import CarLookEditor from '@/components/vehicles/CarLookEditor';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { zl, money } from '@/utils/money';
+import { lockSwipe } from '@/utils/swipeLock';
 
 // Ekran "Pojazdy" (2026-11-09 port z sapp; przebudowa 2026-11-12 wg CLAUDE.md
 // zasady 10 "ekran = dane, nie konfiguracja" — user: "zobacz ile miejsca zajmuje
@@ -255,7 +256,7 @@ export default function VehiclesScreen() {
       </View>
 
       {vehicles.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow} style={s.chipScroll}>
+        <ScrollView horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow} style={s.chipScroll}>
           {ordered.map((v) => (
             <TouchableOpacity
               key={v.id}
