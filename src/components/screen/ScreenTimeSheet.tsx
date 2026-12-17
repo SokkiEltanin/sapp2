@@ -14,6 +14,7 @@ import {
   type ScreenDay, type ScreenApp, type ScreenCat, type AppPrefs,
 } from '@/utils/screenTime';
 import { haptic } from '@/utils/haptics';
+import { DATE_LOCALE } from '@/i18n';
 
 // Szczegóły czasu z telefonem (2026-11-22, user: "po otwarciu więcej szczegółów… w naszym
 // stylu"). Dzień do wyboru strzałkami; karty: najważniejsze liczby, godziny, kategorie,
@@ -25,7 +26,7 @@ function dayLabel(date: string, now: Date): string {
   const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   if (date === today) return 'Dziś';
   if (date === ymd(y)) return 'Wczoraj';
-  return new Date(`${date}T12:00:00`).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
+  return new Date(`${date}T12:00:00`).toLocaleDateString(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 export default function ScreenTimeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -124,7 +125,7 @@ function DayView({ d, days, now, isToday }: { d: ScreenDay; days: Record<string,
       <View style={s.hero}>
         <Text style={s.big}>{fmtDur(d.total)}</Text>
         {/* kiedy odczytano (2026-11-22, user: "ostatnio zaczytane z datą zaczytania") */}
-        <Text style={s.readAt}>{isToday ? 'stan na' : 'odczyt'} {new Date(d.t).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{Platform.OS === 'web' ? ' · z telefonu' : ''}</Text>
+        <Text style={s.readAt}>{isToday ? 'stan na' : 'odczyt'} {new Date(d.t).toLocaleString(DATE_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{Platform.OS === 'web' ? ' · z telefonu' : ''}</Text>
         {vs ? (
           <Text style={[s.heroSub, { color: vs.pct > 10 ? colors.accent.orange : vs.pct < -10 ? colors.accent.green : colors.text.muted }]}>
             {vs.pct > 0 ? '▲' : vs.pct < 0 ? '▼' : '●'} {Math.abs(vs.pct)}% {vs.pct >= 0 ? 'więcej' : 'mniej'} niż zwykle do tej pory ({fmtDur(vs.usual)})

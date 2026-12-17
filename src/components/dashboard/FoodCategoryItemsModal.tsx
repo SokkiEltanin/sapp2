@@ -6,6 +6,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { haptic } from '@/utils/haptics';
 import type { FoodCategory } from './FoodBreakdownCard';
 import { zl, money } from '@/utils/money';
+import { DATE_LOCALE } from '@/i18n';
 
 // Drill-down popup "co konkretnie się na to złożyło" (2026-11-01, user: "jak
 // klikam w jedzenie nie mam tam zrobione na popupie jak w sap na dashboardzie") —
@@ -24,7 +25,7 @@ import { zl, money } from '@/utils/money';
 // Dashboard/Finanse, ten sam mechanizm co "Ostatnie transakcje").
 function fmtDate(ymd: string): string {
   const [y, m, d] = ymd.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' });
+  return new Date(y, m - 1, d).toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: 'short' });
 }
 
 export default function FoodCategoryItemsModal({

@@ -8,6 +8,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { missedReport } from '@/utils/bankMissed';
 import { haptic } from '@/utils/haptics';
+import { DATE_LOCALE } from '@/i18n';
 
 // Niezłapane z banku (2026-12-13): powiadomienia z kwotą, których parser nie rozpoznał.
 // „Wyślij autorowi” = systemowe udostępnianie — nic nie wychodzi z telefonu bez stuknięcia.
@@ -44,7 +45,7 @@ export default function BankMissedSheet({ visible, onClose }: { visible: boolean
         <>
           {missed.map((m) => (
             <TouchableOpacity key={m.at + m.text} style={s.item} activeOpacity={0.7} onPress={() => { haptic.tap(); setTeach({ body: bankBody(m.title, m.text), pkg: m.pkg }); }}>
-              <Text style={s.meta} numberOfLines={1}>{m.pkg ?? 'bank'} · {new Date(m.at).toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</Text>
+              <Text style={s.meta} numberOfLines={1}>{m.pkg ?? 'bank'} · {new Date(m.at).toLocaleString(DATE_LOCALE, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</Text>
               {!!m.title && <Text style={s.itTitle}>{m.title}</Text>}
               <Text style={s.itText}>{m.text}</Text>
               <Text style={s.teach}>Naucz appkę →</Text>

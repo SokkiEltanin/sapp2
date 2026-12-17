@@ -13,6 +13,7 @@ import { undoBankHistoryEntry } from '@/services/bankCommit';
 import { loadMerchantMemory, merchantFor, type MerchantMemory } from '@/utils/merchantMemory';
 import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finances/MerchantTemplateSheet';
 import { haptic } from '@/utils/haptics';
+import { DATE_LOCALE } from '@/i18n';
 
 // Ekran "Historia" (2026-11-01, user: "mam nadzieję że zrobiłeś w zatwierdzeniu
 // historię żebym mógł cofnąć albo stworzyć szablon z wyłapanych") — `history` w
@@ -154,7 +155,7 @@ export default function BankHistory() {
                 </Text>
               </View>
               <Text style={s.time}>
-                {d.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })} · {d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
+                {d.toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: 'short' })} · {d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}
                 {h.auto ? ' · automat' : ''}
                 {h.undone ? ' · cofnięte' : ''}
               </Text>

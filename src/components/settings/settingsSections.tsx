@@ -47,6 +47,7 @@ import { useAuthUser } from '@/hooks/useAuthUser';
 import { HAPTIC_STRENGTH_LABEL, type HapticStrength } from '@/utils/haptics';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { type WidgetLook } from '@/store/widgetSettingsStore';
+import { DATE_LOCALE } from '@/i18n';
 
 // Wydzielone z app/settings.tsx (2026-11-25, porządki w kodzie — bez zmian działania): typy
 // wierszy, metadane buildu, lista sekcji (`buildSections`) i drobne formatowania.
@@ -197,7 +198,7 @@ export function buildSections(
       {
         kind: 'action' as const, key: 'health-connect', label: `Połącz ${watchBrand(health.brand)?.label ?? 'zegarek'}`, permission: true,
         description: health.connected
-          ? (health.lastSyncedAt ? `połączono — ostatnia sync. ${new Date(health.lastSyncedAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : 'połączono')
+          ? (health.lastSyncedAt ? `połączono — ostatnia sync. ${new Date(health.lastSyncedAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : 'połączono')
           : 'stuknij, aby połączyć (sen, kroki, tętno, waga, woda)',
         icon: Watch,
       },
@@ -307,7 +308,7 @@ export function buildSections(
       ...(Platform.OS === 'android' ? [{
         kind: 'choice' as const, key: 'bg-refresh', label: 'Odświeżanie w tle', icon: RefreshCw, value: String(bg.interval),
         options: ([0, 15, 60, 180] as const).map((k) => ({ key: String(k), label: BG_SHORT[k] })),
-        description: `zegarek, czas z telefonem, przypomnienia${bg.lastRun ? ` · ostatnio ${new Date(bg.lastRun).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`,
+        description: `zegarek, czas z telefonem, przypomnienia${bg.lastRun ? ` · ostatnio ${new Date(bg.lastRun).toLocaleString(DATE_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`,
       }] : []),
       ...(Platform.OS === 'android' ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bg-activity', label: 'Praca w tle (bateria)', description: 'co appka robi, gdy jest schowana — do porównania ze zużyciem baterii', icon: Stethoscope }] : []),
     ],
@@ -416,7 +417,7 @@ export function buildSections(
 // podobny) = normalne, oczekiwane w Expo Go, wyjaśnione userowi wprost w UI.
 export function fmtBackupDate(iso: string): string {
   const d = new Date(iso);
-  return `${d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} ${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+  return `${d.toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' })} ${d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 // Komunikaty z Firebase/requireUid są po angielsku — user widzi je wprost w wierszu.

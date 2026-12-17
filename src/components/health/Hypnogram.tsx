@@ -5,6 +5,7 @@ import type { SleepStageSpan, SleepStageKind } from '@/types/health';
 import { PHASE_COLOR, PHASE_META } from '@/utils/sleepStats';
 import { colors } from '@/theme/colors';
 import { themedStyles } from '@/theme';
+import { DATE_LOCALE } from '@/i18n';
 
 // Hipnogram (2026-11-13): przebieg faz w nocy, 4 pasy — wybudzenie na górze,
 // głęboki na dole (klasyczny układ). Szerokość z onLayout (SVG w px).
@@ -12,7 +13,7 @@ const LANES: SleepStageKind[] = ['awake', 'rem', 'light', 'deep'];
 const LANE_H = 16;
 const GAP = 6;
 
-const hm = (ms: number) => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+const hm = (ms: number) => new Date(ms).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
 
 export default function Hypnogram({ spans, start, end }: { spans: SleepStageSpan[]; start: number; end: number }) {
   const st = makeS();

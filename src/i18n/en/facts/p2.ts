@@ -1,0 +1,155 @@
+// Ciekawostki po angielsku, część 2 (kosmos, świat, lifehacki, technologie).
+import type { FactEn } from './types';
+
+export const FACTS_P2: Record<string, FactEn> = {
+  'k-mars': ["Mars’s blue sunset", "On the red planet, sunsets are blue.", [
+    "Mars’s atmosphere is full of fine dust containing iron oxides. During the day it scatters light so the sky looks **yellowish-brown**.",
+    "At sunset light passes through a thicker layer of atmosphere, and the dust lets blue light through more strongly in the direction it travels. A **blue glow** appears around the Sun.",
+    "The Spirit and Curiosity rovers photographed these sunsets. The average temperature on Mars is **about −60 °C**.",
+    "A Martian day (sol) lasts 24 h 40 min. Rover teams work on Mars time and **shift their wake-up** by 40 minutes every day.",
+  ]],
+  'k-jwst': ["Webb’s golden mirror", "The mirror of the largest space telescope is coated with less gold than a golf ball weighs.", [
+    "The James Webb Space Telescope has a mirror **6.5 m** across, made of 18 hexagonal beryllium segments.",
+    "They are coated with gold about 100 nm thick, because gold reflects infrared best. The whole mirror took **about 48 grams** — less than a golf ball weighs.",
+    "Webb orbits the L2 point, about 1.5 million km from Earth. A sunshield the size of a tennis court cools the instruments to **about −230 °C**.",
+    "It launched on 25 December 2021. It sees galaxies whose light set out **more than 13 billion years ago**.",
+  ]],
+  'k-gwiazdy-w-nas': ["We are stardust", "Most of the atoms in your body are almost 14 billion years old.", [
+    "Hydrogen formed within minutes of the Big Bang, **13.8 billion years ago**. Its atoms have been drifting around the universe ever since.",
+    "Counting atoms alone, about **62% of the atoms in the human body** are hydrogen — mostly in water.",
+    "Carbon, oxygen, nitrogen and calcium formed later inside stars. Dying stars **scattered them into space**, and the Solar System formed from that matter.",
+    "Heavier elements such as gold and iodine most likely formed in **neutron star collisions** and supernova explosions.",
+  ]],
+  'k-slady-ksiezyc': ["Footprints forever", "Astronauts’ bootprints on the Moon may last millions of years.", [
+    "The Moon has no wind, rain or life to wipe out the prints. The surface is changed mainly by **micrometeorites** — very slowly.",
+    "Moon dust (regolith) has sharp grains, because no water or wind has ever polished them. That is why prints **keep their shape** like a print in wet sand.",
+    "Between 1969 and 1972, **12 astronauts** walked on the Moon. Their footprints may last millions of years.",
+    "The LRO probe photographed the Apollo paths and landers from orbit **more than 40 years later** — they were still visible.",
+  ]],
+  's-tlen-ocean': ["A breath from the ocean", "You owe every second breath to microscopic organisms in the ocean, not to forests.", [
+    "Phytoplankton are algae and cyanobacteria floating near the ocean surface. They photosynthesize like plants and, according to NOAA, produce **about half the oxygen** on Earth.",
+    "The smallest of them, Prochlorococcus, is the most abundant photosynthetic organism on the planet. On its own it may produce **up to 20% of the oxygen** in the biosphere.",
+    "It was only discovered in 1986. It is about 0.6 µm, so it **slipped through researchers’ filters**.",
+    "Forests matter, but they use up most of the oxygen they produce themselves, at night and as leaves decay. That is why the ocean is **the planet’s second lung**.",
+  ]],
+  's-drzewa': ["Three trillion trees", "About 400 trees grow on Earth for every person — and there are almost half as many as when farming began.", [
+    "Crowther et al. (Nature 2015) combined satellite images with measurements from 430,000 plots. They came up with **about 3.04 trillion** trees on Earth.",
+    "Earlier estimates had put it at 400 billion — **almost 8 times too few**.",
+    "That is **about 422 trees** per person. They grow most densely in the boreal forests of Russia, Scandinavia and Canada.",
+    "People cut down about 15 billion trees a year. Since farming began their number has fallen **by about 46%**.",
+  ]],
+  's-grzyby': ["Fungi are relatives", "Fungi are more closely related to you than to plants.", [
+    "DNA analyses show that fungi and animals share a common ancestor that plants do not. Fungi are **more closely related to you** than to a carrot.",
+    "Their cell walls are made of chitin — the same material as insect shells. Like us, fungi **do not photosynthesize**; they digest ready-made food and breathe oxygen.",
+    "The largest known organism on Earth is a honey fungus in Oregon. A single individual covers **about 9.6 km²** underground — more than 1,300 football pitches.",
+    "Its age is estimated at **2,400–8,600 years**. Only the mushrooms show above ground; the rest is a network of hyphae in the soil.",
+  ]],
+  's-sahara': ["The Sahara feeds the Amazon", "The world’s largest desert sends fertilizer to the largest rainforest every year — across an ocean.", [
+    "NASA’s CALIPSO satellite measured dust clouds over the Atlantic for 7 years (Yu et al., 2015). Wind lifts **about 182 million tonnes** of dust from the Sahara every year.",
+    "About 28 million tonnes of it **lands on the Amazon**, after crossing the whole ocean.",
+    "Much of it comes from the Bodélé Depression in Chad — the bed of a dried-up lake full of microorganism remains **rich in phosphorus**.",
+    "About 22,000 tonnes of phosphorus reach the Amazon each year. That is roughly what the forest **loses to rain** washing out the soil.",
+  ]],
+  's-mrowki': ["Planet of ants", "Ants on Earth weigh more than all wild birds and mammals combined.", [
+    "Schultheiss et al. (PNAS 2022) gathered 489 studies from around the world. They estimated the number of ants at **about 20 quadrillion**.",
+    "That makes **about 2.5 million ants** per person.",
+    "Their total biomass is about 12 million tonnes of carbon — **more than wild birds and mammals** combined and about 20% of human biomass.",
+    "Ants spread seeds, aerate the soil and break down matter. Without them **many ecosystems** would collapse.",
+  ]],
+  's-petrichor': ["The smell of rain", "The smell of rain is made by bacteria, and your nose detects it at a concentration like a drop in a huge lake.", [
+    "The smell of earth after rain comes mainly from **geosmin** — a compound made by Streptomyces bacteria living in the soil.",
+    "The human nose detects it at **about 5 parts per trillion**. Researchers think it is an evolutionary signal: there is water here.",
+    "The name petrichor was coined in 1964 by Australian chemists Bear and Thomas. MIT research showed that raindrops **launch the scent into the air** like champagne bubbles.",
+    "Light rain after a dry spell smells strongest. A downpour floods the soil before **the bubbles can** escape.",
+  ]],
+  's-doba': ["Days are getting longer", "Long ago a day on Earth lasted 18 hours — and it is still getting longer.", [
+    "Tides raised by the Moon act like a **brake**: the friction of water against the ocean floor slows Earth’s rotation.",
+    "Meyers and Malinverno (PNAS 2018) studied layers of sedimentary rock. They found that 1.4 billion years ago a day lasted **about 18 h 41 min**.",
+    "Today the day gets longer by **about 1.7–2 ms per century** on average. Not much, but over millions of years it adds up to hours.",
+    "Because of these variations, a **leap second** was added to atomic clocks every now and then. That is set to end from 2035.",
+  ]],
+  'l-2min': ["The two-minute rule", "Unfinished little things eat up attention — and the brain calms down as soon as a plan is written down.", [
+    "In his GTD method, David Allen suggests a simple rule: if something takes **less than 2 minutes**, do it right away instead of writing it down.",
+    "In 1927 Bluma Zeigarnik noticed that we remember interrupted tasks better than finished ones. Unfinished business **hangs around in your head**.",
+    "Masicampo and Baumeister (2011) showed you do not have to finish them. It is enough to write down **a concrete plan** (what, when, how), and the intrusive thoughts fade.",
+    "That is what the Tasks list is for: do small things right away, **write the rest down with a deadline**.",
+  ]],
+  'l-chlodzenie': ["Instant cold drink", "Forgot to chill a drink? Ice, water and salt do it faster than the freezer.", [
+    "Air conducts heat poorly, so a can in the freezer takes about 30 minutes to cool. Water draws heat away **about 20 times faster**.",
+    "Salt lowers the melting point of ice. A mix of ice, water and salt drops below zero, **down to −10 °C**.",
+    "Put the can in a bowl of ice, water and 2–3 handfuls of salt and **keep turning it**.",
+    "After **about 5 minutes** the drink is cold. The same trick works for a bottle of wine.",
+  ]],
+  'l-bateria': ["Battery at 20–80%", "Charging your phone to full every night can cut the battery’s life almost in half.", [
+    "Lithium-ion cells wear out fastest when they **stay fully charged for long** and warm. High voltage speeds up side reactions on the electrodes.",
+    "According to Battery University, lowering the charge voltage from 4.20 V to about 4.10 V (about 85–90% capacity) **roughly doubles** the number of cycles.",
+    "On Samsung: Settings → Battery → Battery protection. A **85%** limit noticeably extends battery life.",
+    "Avoid charging under a pillow and gaming while fast charging. **Heat does the most damage**.",
+  ]],
+  'l-cebula': ["Onions without tears", "The tears when cutting onions come from an enzyme discovered only in 2002 — and it can be slowed down.", [
+    "When a knife cuts onion cells, sulphur compounds are released. The LFS enzyme, described in Nature **in 2002**, turns them into a volatile gas that irritates the eyes.",
+    "Cold slows reactions, so an onion chilled for **about 15 minutes** gives off less gas.",
+    "A sharp knife damages fewer cells than a blunt one, which **crushes the onion**.",
+    "Cutting under the cooker hood and leaving **the root end for last** also helps — it holds the most sulphur compounds.",
+  ]],
+  'l-powtorki': ["The forgetting curve", "After an hour you forget more than half of what you learned — unless you review at the right moment.", [
+    "In 1885 Hermann Ebbinghaus memorized strings of nonsense syllables and measured how much stayed. After an hour he remembered **about 44%**.",
+    "After 20 minutes about 58% remained, and after a day **about 34%**. Most of it slips away at the very beginning.",
+    "Every review flattens the curve. The gap before the next one can grow, e.g. **1 → 3 → 7 → 21 days**.",
+    "Flashcard apps such as Anki are built on this. **Recalling it yourself** works best, not re-reading.",
+  ]],
+  'l-telefon-obok': ["Phone out the door", "Just seeing your phone on the desk — even silenced and face down — lowers your working memory.", [
+    "Ward et al. (2017) gave **about 800 people** memory and intelligence tests. The phone lay face down on the desk, in a pocket or in another room — always silenced.",
+    "The group with the phone **in another room** did best, and the one with the phone on the desk did worst.",
+    "The effect was largest in the people **most attached** to their smartphone.",
+    "The brain drain hypothesis: part of your attention goes into not reaching for the phone. For studying and deep work — **phone out the door**.",
+  ]],
+  't-tranzystory': ["Billions of switches", "The first processor had 2,300 transistors. Today’s AI chips have 90 million times more.", [
+    "The first transistor was built at Bell Labs **in December 1947**. It was the size of a hand.",
+    "In 1971 the Intel 4004, the first microprocessor, had **2,300 transistors**.",
+    "The Nvidia Blackwell chip (2024) has about 208 billion transistors — **90 million times more**.",
+    "Each transistor is a 0/1 switch. The processor in your phone alone has **a dozen or so billion** of them.",
+  ]],
+  't-nanometry': ["Marketing 3 nanometres", "There is nothing in a “3 nm” chip that actually measures 3 nanometres.", [
+    "In 1965 Gordon Moore predicted that the number of transistors on a chip would double every year; in 1975 he revised it to **every 2 years**.",
+    "The process name (e.g. 90 nm) used to describe the transistor gate length. Since about 2000 it has been **just a trade name**.",
+    "In TSMC’s “3 nm” process the gate pitch is **about 48 nm**, and the metal pitch about 23 nm.",
+    "Today the number means a generation rather: **how much more densely** transistors are packed than in the previous one.",
+  ]],
+  't-gps': ["GPS and Einstein", "Without relativity, your phone’s navigation would drift by 10 km a day.", [
+    "GPS satellites fly at about 14,000 km/h. According to special relativity, this makes their clocks **slow down by about 7 µs** a day.",
+    "But they orbit about 20,000 km above Earth, where gravity is weaker. According to general relativity their clocks **speed up by about 45 µs**.",
+    "In total they run about 38 µs a day fast. Light travels about 11 km in that time, so without correction the error would grow **by about 10 km a day**.",
+    "That is why the satellites’ clocks were **deliberately slowed down** by just the right amount before launch.",
+  ]],
+  't-sms': ["The first text message", "The first text message in history was sent from a computer — and nobody replied.", [
+    "On 3 December 1992 engineer Neil Papworth sent the message **“Merry Christmas”** from a computer to a phone on the Vodafone network.",
+    "The recipient, Richard Jarvis, could not reply — phones **could not write** text messages yet.",
+    "The **160-character** limit was proposed in 1985 by Friedhelm Hillebrand. He typed random sentences and postcards on a typewriter — almost all of them fit.",
+    "In 2021 the original text was sold as an NFT at auction for **about 107,000 euros**.",
+  ]],
+  't-li-ion': ["A battery in your pocket", "The oldest Nobel laureate ever won the prize for the battery that is in your phone.", [
+    "In the 1970s Stanley Whittingham built the first lithium battery. In 1980 John Goodenough came up with the **cobalt oxide cathode**.",
+    "In 1985 Akira Yoshino created a safe version with a graphite anode. Sony started selling such batteries **in 1991**.",
+    "Ziegler and Trancik (2021) calculated that battery prices per kWh have fallen **by about 97%** since then.",
+    "The 2019 Nobel Prize in Chemistry went to all three. Goodenough was 97 at the time — **the oldest laureate** ever.",
+  ]],
+  't-wifi': ["Wi-Fi from astronomers", "A key Wi-Fi patent came out of attempts to detect exploding black holes.", [
+    "In the 1970s Australian radio astronomer John O’Sullivan was searching for faint signals from **evaporating black holes**.",
+    "He developed methods for pulling a signal out of echoes and noise. When his team at CSIRO was building a wireless network, **the same methods** solved the problem of reflections off walls.",
+    "The 1992 patent became part of the Wi-Fi standard. CSIRO won lawsuits against companies and earned **about 430 million** Australian dollars.",
+    "Exploding black holes themselves **have not been found** to this day.",
+  ]],
+  't-kable': ["The internet under water", "Almost all internet traffic between continents goes not through satellites, but through cables on the ocean floor.", [
+    "According to TeleGeography, **about 99% of data** between continents travels through fibre-optic cables on the sea floor, not via satellites.",
+    "In total that is more than 1.4 million km of cable — enough to **wrap around Earth 35 times**.",
+    "A cable on the ocean floor is as thick as a garden hose. Light in glass travels **about 200,000 km/s**, two thirds of its speed in a vacuum.",
+    "Charles Kao won the 2009 Nobel Prize for showing that pure glass can carry light for thousands of km. Cables are sometimes damaged by **ships’ anchors**.",
+  ]],
+  't-qr': ["A code from a board game", "The QR code was invented to track car parts, and it was inspired by the game of Go.", [
+    "In 1994 Masahiro Hara of Denso Wave (part of the Toyota group) was looking for a code to **track car parts**, faster than a barcode.",
+    "Looking at stones on a Go board, he came up with **a two-dimensional grid**. The three big squares in the corners tell the scanner where the code is and how it is rotated.",
+    "Thanks to error correction, it can still be read with **about 30% damage** — that is why a logo can go in the middle. A code holds up to 7,089 digits.",
+    "Denso did not enforce the patent, so anyone could use QR codes **for free**.",
+  ]],
+};

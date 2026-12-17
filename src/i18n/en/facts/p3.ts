@@ -1,0 +1,155 @@
+// Ciekawostki po angielsku, część 3.
+import type { FactEn } from './types';
+
+export const FACTS_P3: Record<string, FactEn> = {
+  't-centra-danych': ["Hungry data centres", "Data centres already use as much electricity as all of France — and by 2030 it is expected to more than double.", [
+    "According to the International Energy Agency, data centres used **about 415 TWh** of electricity in 2024.",
+    "That is about 1.5% of global consumption — **roughly as much as France**.",
+    "The main reason for the growth is artificial intelligence. The IEA forecast for 2030: **about 945 TWh**, more than double.",
+    "For comparison: all of Poland uses **about 170 TWh** of electricity a year.",
+  ]],
+  'z2-ekran-sen': ["Screens before bed", "Reading on a tablet before bed shifts your body clock so that in the morning you feel as if you slept less.", [
+    "For 5 evenings, Chang et al. (PNAS 2015) had participants read for 4 hours before bed from **a tablet or a paper book**, then swapped the groups.",
+    "After the tablet, the evening melatonin release was **about 55% smaller**, falling asleep took about 10 minutes longer, there was less REM sleep, and participants were less alert in the morning.",
+    "Bright, bluish light **up close** has the strongest effect — exactly what melanopsin cells measure. A TV across the room has a much weaker effect than a phone in front of your face.",
+    "Night mode, a dimmed screen and putting the phone away for **the last 30–60 minutes** all help. Content matters too: exciting scrolling stimulates more than the screen itself.",
+  ]],
+  'z2-spacer-po-jedzeniu': ["A walk after dinner", "Just 2–5 minutes of walking after a meal softens the blood sugar spike.", [
+    "Buffey et al. (Sports Medicine 2022) pooled 7 studies in which people **sat, stood or walked briefly** after a meal while their blood sugar was measured.",
+    "A light walk, even **2–5 minutes** within an hour of eating, clearly lowered the glucose and insulin peak compared with sitting. Standing alone had a smaller effect.",
+    "Working leg muscles take glucose from the blood **without extra insulin**. This matters most for people with insulin resistance and diabetes.",
+    "It is best to move within **60–90 minutes** of a meal, when sugar rises fastest. Washing up, a short dog walk or the stairs are enough.",
+  ]],
+  'z2-ruch-depresja': ["Exercise for mood", "The largest review of studies concluded that exercise works on depression better than common drugs or talking therapy.", [
+    "Singh et al. (British Journal of Sports Medicine 2023) pooled 97 reviews covering **1,039 trials** and about 128,000 people — the largest such analysis.",
+    "Physical activity reduced symptoms of depression, anxiety and stress on average **about 1.5 times more effectively** than talking therapy or the most common drugs.",
+    "Moderate and high intensity exercise gave the best results, **after just 12 weeks**. Shorter programmes worked better than very long ones — probably because they were easier to stick to.",
+    "This does not mean dropping treatment — exercise **complements it very well**. Every kind counts: walking, the gym, yoga, dancing.",
+  ]],
+  'z2-relacje': ["People extend your life", "Strong ties with people affect lifespan as much as quitting smoking.", [
+    "Holt-Lunstad et al. (PLoS Medicine 2010) analysed 148 studies in which **about 308,000 people** were followed for 7.5 years on average.",
+    "People with strong social relationships had **about a 50% greater chance** of surviving the study period than isolated people.",
+    "The effect was comparable to **quitting smoking** and larger than that of obesity or inactivity. Loneliness raises stress hormones and increases inflammation.",
+    "The longest study of happiness — the **Harvard Study of Adult Development**, running since 1938 — reached a similar conclusion: the quality of relationships, not money or cholesterol, best predicts healthy ageing.",
+  ]],
+  'z2-orzechy': ["A handful of nuts", "A handful of nuts a day is linked with a risk of premature death lower by as much as a fifth.", [
+    "Aune et al. (BMC Medicine 2016) pooled 20 observational studies with **more than 800,000** participants from various countries.",
+    "People eating about 28 g of nuts a day (a small handful) had a **22% lower risk** of death from any cause and a 21% lower risk of heart disease than those who ate none.",
+    "A handful is about 170 kcal, but also **healthy fats**, fibre, magnesium and vitamin E. Despite the calories, nut eaters did not gain more weight — nuts are filling.",
+    "Unsalted and not sugar-roasted is best. Various kinds worked: walnuts, hazelnuts, almonds and even **peanuts**, which are botanically legumes.",
+  ]],
+  'z2-witamina-d': ["Winter vitamin D", "From October to March the sun in Poland is too low for the skin to make vitamin D.", [
+    "Vitamin D is made in the skin under UVB rays. Poland lies at about **50° north**, so from October to March the sun is so low that UVB barely gets through the atmosphere.",
+    "That is why Polish guidelines (2023 update) recommend **1000–2000 IU a day** for adults from September to April, and all year round with little sun.",
+    "Before taking larger doses it is worth testing your blood **25(OH)D** level. Vitamin D is fat-soluble and builds up in the body, so you can overdose on it.",
+    "In summer, **about 15 minutes in the sun** with bare arms and legs between 10 am and 3 pm, without sunscreen, is enough. It does not work through a window — glass blocks UVB.",
+  ]],
+  'z2-jetlag-spoleczny': ["Weekend jet lag", "Sleeping until noon at the weekend affects your body like flying across several time zones.", [
+    "Roenneberg et al. (Current Biology 2012) compared sleep times on workdays and days off in **more than 65,000 people**. They called the difference “social jet lag”.",
+    "About **70% of participants** had at least an hour of shift — as if they flew across a time zone every weekend and came back on Monday.",
+    "Each hour of such shift was linked with an **about 33% higher chance** of being overweight. “Night owls” forced by work to get up early suffer the most.",
+    "The body clock likes regularity. Getting up at the weekend **at most an hour later** than during the week, plus morning light, is the simplest way to better Mondays.",
+  ]],
+  'm2-narkoza': ["The first anaesthesia", "Until 1846 operations were performed on conscious patients — above all, a surgeon had to be fast.", [
+    "Before anaesthesia patients were held down by force, and the best surgeons, like Robert Liston, amputated a leg in **under 3 minutes** to shorten the suffering.",
+    "On **16 October 1846** in Boston, dentist William Morton put a patient to sleep with ether while surgeon John Warren removed a tumour from his neck. The patient felt nothing.",
+    "Warren told the audience: “Gentlemen, this is no humbug.” The room where it happened is still called the **Ether Dome**. Within a few months anaesthesia reached hospitals in Europe.",
+    "A year later **chloroform** was introduced in Edinburgh. It caught on after it was given to Queen Victoria during childbirth in 1853.",
+  ]],
+  'm2-semmelweis': ["The handwashing doctor", "The doctor who made staff wash their hands before deliveries and cut maternal deaths ninefold was ridiculed.", [
+    "At a Vienna hospital, Ignaz Semmelweis noticed that on the ward run by doctors, childbed fever killed **many times more mothers** than on the midwives’ ward. The doctors came there straight from autopsies.",
+    "The breakthrough was the death of a colleague who cut himself during an autopsy and died with the same symptoms as the mothers. Semmelweis concluded that doctors carried **“cadaverous particles”** on their hands.",
+    "In **1847** he introduced handwashing in a chlorinated lime solution. Mortality fell from about 18% to about 2% within a few months.",
+    "The medical community rejected his idea — nobody knew about bacteria yet. Semmelweis died in 1865 in an asylum. A dozen or so years later **Pasteur and Lister** confirmed he was right.",
+  ]],
+  'm2-genom': ["The price of your genome", "The first reading of human DNA cost billions of dollars. Today it costs about as much as a good phone.", [
+    "The Human Genome Project took 13 years (1990–2003) and cost **about 2.7 billion dollars**. About 3 billion DNA “letters” (base pairs) were read.",
+    "Thanks to new sequencers the price fell faster than chip prices under Moore’s law — today a full genome costs **a few hundred dollars** and takes about a day.",
+    "People differ genetically by just **about 0.1%**. And protein-coding genes are only about 1–2% of all DNA — the rest includes switches that decide when a gene is active.",
+    "According to the NHGRI, a printed human genome would fill **about 200 volumes** the size of a thousand-page phone book.",
+  ]],
+  'm2-polio': ["Patenting the sun", "The inventor of the polio vaccine did not patent it — and today the disease is almost eradicated.", [
+    "Polio paralysed tens of thousands of children every year; the most severely ill could breathe only thanks to **“iron lungs”** — metal chambers they lay in for months.",
+    "In **1955** it was announced that Jonas Salk’s vaccine worked — bells rang across the United States. Asked on TV about a patent, Salk replied: “Well, the people. There is no patent. Could you patent the sun?”",
+    "The first oral vaccine was tested back in 1950 by Polish virologist **Hilary Koprowski**. Albert Sabin’s version caught on — a drop on a sugar cube that made mass vaccination possible.",
+    "In 1988 there were about 350,000 cases a year. Today wild polio exists only in **Pakistan and Afghanistan** — a drop of more than 99%.",
+  ]],
+  'm2-sluch': ["Hearing doesn’t grow back", "The cells you hear with do not grow back — every loud concert may take a few of them forever.", [
+    "Each ear’s cochlea has **about 16,000 hair cells** that turn vibrations into nerve signals. In birds and fish they grow back; in mammals they do not.",
+    "According to NIOSH the safe level is **85 dB for 8 hours**. Every +3 dB halves the safe time: 100 dB (a loud concert, headphones at max) is about 15 minutes.",
+    "Ringing in the ears after a party is a sign that some cells were damaged. Even if hearing “comes back” the next day, **nerve connections may be permanently destroyed** — so-called hidden hearing loss.",
+    "Concert earplugs reduce volume by **about 15–20 dB** without spoiling the sound. On your phone it is worth turning on a headphone volume limit.",
+  ]],
+  'm2-mikrobiom': ["The bacteria in us", "The famous “10 times more bacteria than body cells” is a myth — the real ratio is almost one to one.", [
+    "The “10 bacteria per 1 cell” figure came from a 1970s estimate. Sender, Fuchs and Milo (PLoS Biology 2016) **recalculated it carefully**.",
+    "They got about **38 trillion bacteria** (mostly in the large intestine) versus about 30 trillion human cells — most of which are red blood cells. The ratio is almost one to one.",
+    "All these bacteria together weigh **about 0.2 kg**. With every bowel movement we lose a good share of them, so the ratio changes during the day.",
+    "The microbiome digests fibre we cannot break down ourselves and makes **short-chain fatty acids** from it — fuel for gut cells. That is why a diet rich in vegetables and legumes also feeds the bacteria.",
+  ]],
+  'm2-przeszczep-serca': ["A donor heart", "The first heart transplant patient lived 18 days. Today half of recipients live more than 12 years.", [
+    "Christiaan Barnard transplanted a heart into 53-year-old Louis Washkansky on **3 December 1967** in Cape Town. The operation succeeded, but the patient died after 18 days of pneumonia — anti-rejection drugs weakened his immunity.",
+    "In Poland the first successful heart transplant was performed by **Zbigniew Religa’s** team in Zabrze on 5 November 1985. The famous photo of an exhausted Religa at the monitors after a 23-hour operation went around the world.",
+    "The breakthrough was **cyclosporine** (1980s) — a drug that suppresses transplant rejection without shutting down the whole immune system.",
+    "Today the median survival after a heart transplant is **about 12 years**, and many patients live more than 20.",
+  ]],
+  'mat2-szklo-nie-plynie': ["Glass doesn’t flow", "Old window panes are not thicker at the bottom because glass “flows”. That is a myth.", [
+    "A popular theory says glass is a very thick liquid that over centuries **flows down** the pane.",
+    "Zanotto (American Journal of Physics 1998) calculated the viscosity of cathedral glass. A visible deformation would take **about 10³² years**.",
+    "The universe has existed for 13.8 billion years — **incomparably shorter**. Glass in a window simply stays put.",
+    "Uneven panes come from old manufacturing — glass spun into a disc had varying thickness. It was often installed **thicker edge down**, but the reverse happens too.",
+  ]],
+  'mat2-teflon': ["Teflon by accident", "Teflon was discovered because a cylinder of refrigerant gas seemed “empty” even though it weighed as much as a full one.", [
+    "In 1938 Roy Plunkett of DuPont was working on refrigerator gases. **Nothing came out** of one cylinder, although it weighed as much as a full one.",
+    "When he cut it open, he found a white, slippery powder inside. The gas had polymerized by itself into **polytetrafluoroethylene** (PTFE).",
+    "Its coefficient of friction is about 0.05 — **like ice on ice**. It reacts with almost nothing and withstands about 260 °C.",
+    "Before it reached frying pans in the 1950s, it was used in the Manhattan Project for **seals resistant** to corrosive uranium hexafluoride.",
+  ]],
+  'mat2-rzepy': ["Velcro from burdock", "Velcro was invented by an engineer who struggled to clean his dog’s fur after a walk.", [
+    "In 1941 Swiss engineer George de Mestral came back from a walk in the Alps with his dog covered in burdock burrs. He looked at them under a microscope and saw **hundreds of tiny hooks**.",
+    "The hooks catch loops in fabric and fur. Recreating this in nylon took him **about 10 years**.",
+    "He got the patent in 1955. The name Velcro comes from the French words **velours and crochet** — velvet and hook.",
+    "It is a classic example of biomimetics, copying nature. Velcro went into, among other things, the **spacesuits of Apollo astronauts**.",
+  ]],
+  'mat2-nierdzewna': ["Self-repairing steel", "Stainless steel does rust — it is just that its rust forms an invisible armour that rebuilds itself.", [
+    "When steel contains at least **10.5% chromium**, a thin layer of chromium oxide forms on the surface.",
+    "It is 1–3 nm thick, invisible and airtight. After a scratch, chromium from deeper down reacts with oxygen and the layer **rebuilds in an instant**.",
+    "Ordinary iron rust is porous and **flakes off**, exposing new layers of metal to be eaten.",
+    "In 1913 Harry Brearley of Sheffield was looking for steel for rifle barrels. He noticed his chromium samples did not rust in the scrap heap — and was the first to use them **for knives**.",
+  ]],
+  'mat2-perowskity': ["Perovskite cells", "A new solar panel material caught up in 15 years with silicon, which took half a century — and Poles play an important role in it.", [
+    "Perovskites are crystals with a particular structure that absorb light very well. The first cell made from them (Kojima et al., 2009) had an efficiency of **just 3.8%**.",
+    "Today single lab cells exceed 26%, and perovskite + silicon tandems about 34%. Silicon needed **half a century** for that.",
+    "Perovskites can be printed from a solution onto thin foil. Olga Malinkiewicz of the Polish company Saule Technologies developed an **inkjet printing** method for such cells.",
+    "The biggest problem is durability — perovskites are damaged by **moisture and heat**. Most labs are working on that today.",
+  ]],
+  'mat2-wulkanizacja': ["Rubber from the stove", "Until someone accidentally dropped rubber on a hot stove, rubber boots melted in summer and cracked in winter.", [
+    "Natural rubber was sticky in the heat and brittle in the cold. Rubber boots **melted in summer** and cracked in winter.",
+    "Charles Goodyear tried to improve it for years and fell into debt. In 1839 he dropped a mix of rubber and sulphur **on a hot stove**.",
+    "Instead of melting, it charred at the edges and became elastic. Sulphur linked the polymer chains with bridges — this is **vulcanization**, patented in 1844.",
+    "Goodyear died in debt and has nothing to do with the tyre company. It was named in his honour **38 years after his death**.",
+  ]],
+  'mat2-najczarniejsze': ["The blackest black", "There is a coating so black that an object painted with it looks like a hole in reality.", [
+    "Vantablack (2014) is a “forest” of vertical carbon nanotubes. Light gets between them and bounces around until it is absorbed — only **about 0.035%** comes back.",
+    "A coated object loses its shadows and shape. It looks like **a flat hole** in reality.",
+    "In 2019 an MIT team showed a material absorbing **about 99.995% of light**. Such coatings go into telescopes and cameras, where stray light spoils the image.",
+    "Anish Kapoor bought the rights to the artistic use of Vantablack. That sparked **a loud dispute** — other artists responded by creating their own blacks available to everyone except him.",
+  ]],
+  'k2-olympus': ["A mountain on Mars", "The tallest mountain in the Solar System is almost three times higher than Everest and as wide as Poland.", [
+    "Olympus Mons is a shield volcano on Mars. It rises **about 22 km** above the plains — almost three times higher than Everest (8.8 km).",
+    "Its base is **about 600 km** across — roughly the width of Poland from west to east.",
+    "Mars has no moving tectonic plates, so magma flowed out **in the same place** for millions of years. Weaker gravity lets mountains grow taller.",
+    "The slopes are so gentle (about 5° on average) that standing on it you would not notice the mountain. The summit **would hide beyond the horizon**.",
+  ]],
+  'k2-czarna-dziura': ["A photo of a black hole", "To photograph a black hole, the whole Earth had to be turned into one telescope.", [
+    "The Event Horizon Telescope linked radio telescopes on several continents. Synchronized with atomic clocks, they worked like **a single Earth-sized antenna**.",
+    "In 2019 the first image was shown: the shadow of the black hole in galaxy M87. It has a mass of **about 6.5 billion Suns** and lies 55 million light-years away.",
+    "There was so much data that the disks were **flown by plane** — faster than over the internet.",
+    "In 2022 Sagittarius A*, the black hole at the centre of our Galaxy, was shown. It has a mass of **about 4 million Suns**.",
+  ]],
+  'k2-smieci': ["Junk in orbit", "More than a million pieces of junk larger than a fingernail circle Earth — each faster than a rifle bullet.", [
+    "According to ESA, **about 36,500 objects** larger than 10 cm orbit Earth, tracked by radar.",
+    "On top of that, about a million pieces of 1–10 cm and about 130 million smaller ones. Each travels at **7–8 km/s** — faster than a rifle bullet.",
+    "At that speed even a paint fleck can chip a hole in a station window. The ISS performs avoidance manoeuvres **several times a year**.",
+    "In 1978 Donald Kessler warned of a chain reaction: collisions create fragments, which cause further collisions. That is why new satellites must be able to **deorbit themselves**.",
+  ]],
+};

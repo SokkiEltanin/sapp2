@@ -1,4 +1,5 @@
 import { FACT_LIST, FACT_CATS, type Fact, type FactCat } from './factsData';
+import { isEn } from '@/i18n';
 
 // Ciekawostki 2.0 (2026-11-16, user: "każda ciekawostka pokazuje się tylko raz", "znam to —
 // nie pokazuj", "ta sama na komp i tel na raz"). Jedna ciekawostka na dzień; wybór jest
@@ -15,7 +16,14 @@ export interface FactsData {
   t: number;        // ostatnia zmiana (ms)
 }
 
-export const FACT_BY_ID: Record<string, Fact> = Object.fromEntries(FACT_LIST.map((f) => [f.id, f]));
+// Po angielsku (2026-12-17) treść podmieniona po id z src/i18n/en/facts — kategorie, id i kolejność bez zmian.
+const local = (f: Fact): Fact => {
+  if (!isEn) return f;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const e = (require('@/i18n/en/facts') as typeof import('@/i18n/en/facts')).FACTS_EN[f.id];
+  return e ? { ...f, topic: e[0], teaser: e[1], body: e[2] } : f;
+};
+export const FACT_BY_ID: Record<string, Fact> = Object.fromEntries(FACT_LIST.map((f) => [f.id, local(f)]));
 export const CAT_LABEL = Object.fromEntries(FACT_CATS.map((c) => [c.k, c.l])) as Record<FactCat, string>;
 
 // Na przemian z każdej dziedziny (zdrowie, medycyna, materiały, …), żeby dni się różniły.

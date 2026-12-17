@@ -1,5 +1,8 @@
 import ART from '@/data/factArt.json';
-import type { Fact, FactCat } from './factsData';
+import { FACT_LIST, type Fact, type FactCat } from './factsData';
+
+// Słowa-klucze są polskie — przy angielskim dopasowanie po polskim oryginale (po id).
+const PL_BY_ID = new Map(FACT_LIST.map((f) => [f.id, f]));
 
 // Ikona pixel-art konkretnej ciekawostki (2026-11-25, user: "tematyczne — mózg, sen z księżycem
 // czy łóżkiem — i żeby były wygenerowane"). Rysunki generuje scripts/gen-fact-art.py
@@ -82,7 +85,8 @@ const BY_CAT: Record<FactCat, string> = {
 export function artKeyFor(f: Pick<Fact, 'id' | 'cat' | 'topic' | 'teaser'>): string {
   const byId = ART_BY_FACT[f.id];
   if (byId && FACT_ART[byId]) return byId;
-  const text = `${f.topic} ${f.teaser}`;
+  const pl = PL_BY_ID.get(f.id) ?? f;
+  const text = `${pl.topic} ${pl.teaser}`;
   for (const [re, k] of KEYWORDS) if (re.test(text) && FACT_ART[k]) return k;
   return BY_CAT[f.cat] ?? 'bulb';
 }

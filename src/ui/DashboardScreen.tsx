@@ -21,6 +21,7 @@ import Svg, { Rect } from 'react-native-svg';
 import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, splitTag } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
+import { DATE_LOCALE } from '@/i18n';
 
 /**
  * Wzorcowy Dashboard 1:1 z app-design.html.
@@ -95,12 +96,12 @@ function fmtL(v: number | null): string {
 // "za 3h" dublowałoby liczbę wyżej: "dziś 18:00" / "jutro 07:00" / "śr. 08:00" /
 // "25 lis 08:00" (dalej niż tydzień).
 function whenAt(start: Date, now: Date): string {
-  const hhmm = start.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  const hhmm = start.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
   const diffDay = Math.round((new Date(start).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86400000);
   if (diffDay <= 0) return `dziś ${hhmm}`;
   if (diffDay === 1) return `jutro ${hhmm}`;
-  if (diffDay < 7) return `${start.toLocaleDateString('pl-PL', { weekday: 'short' })} ${hhmm}`;
-  return `${start.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} ${hhmm}`;
+  if (diffDay < 7) return `${start.toLocaleDateString(DATE_LOCALE, { weekday: 'short' })} ${hhmm}`;
+  return `${start.toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' })} ${hhmm}`;
 }
 
 export function DashboardScreen(d: DashData) {
@@ -192,7 +193,7 @@ export function DashboardScreen(d: DashData) {
                   <View>
                     <FitText style={[T.num, st.nextNum, during && { color: C.hi }]} numberOfLines={1} minimumFontScale={0.45}>{nextCountdown}</FitText>
                     <Text style={[T.unit, st.nextWhen, during && { color: C.mut }]} numberOfLines={1}>
-                      {during ? `● trwa · do ${nextEnd!.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
+                      {during ? `● trwa · do ${nextEnd!.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
                     </Text>
                   </View>
                   <View style={st.nextFoot}>
@@ -442,7 +443,7 @@ function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
   const today = new Date().getDay();
   return (
     <>
-      <Cap l={Platform.OS === 'web' ? 'Telefon dziś' : 'Czas z telefonem dziś'} r={sc.remoteAt ? `z telefonu ${new Date(sc.remoteAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : sc.first ? `od ${sc.first}` : undefined} />
+      <Cap l={Platform.OS === 'web' ? 'Telefon dziś' : 'Czas z telefonem dziś'} r={sc.remoteAt ? `z telefonu ${new Date(sc.remoteAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : sc.first ? `od ${sc.first}` : undefined} />
       <View style={st.scMain}>
         <View style={st.scLeft}>
           <View style={st.scBigRow}>

@@ -15,6 +15,7 @@ import type { Expense } from '@/types/finances';
 import { moodColor, energyGlow, roundLevel, MOOD_LABELS, ENERGY_LABELS, MOOD_COLORS } from '@/types/mood';
 import { dailyMood, moodSummary, lastDays, weekdayMood, yearPixels, moodLinks, tagMood } from '@/utils/moodStats';
 import { haptic } from '@/utils/haptics';
+import { DATE_LOCALE } from '@/i18n';
 
 // Zakładka humoru (2026-11-18, user: "przy humorze mini przycisk do zakładki — średnia,
 // pixel year i wykresy, może zależności od zakupów… w naszym stylu"). Logika:
@@ -144,7 +145,7 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, expens
             <SheetCard title="Dobre rzeczy" right={<Text style={s.capR}>{goods.length} zapisanych{goodStreak(goodItems, todayISO()) >= 2 ? ` · ${goodStreak(goodItems, todayISO())} dni z rzędu` : ''}</Text>}>
               {goods.slice(0, 6).map((g) => (
                 <TouchableOpacity key={g.id} style={s.goodRow} activeOpacity={0.7} onPress={() => { haptic.tap(); onGood?.(g.date); }}>
-                  <Text style={s.goodDate}>{new Date(`${g.date}T12:00:00`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}</Text>
+                  <Text style={s.goodDate}>{new Date(`${g.date}T12:00:00`).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' })}</Text>
                   <View style={[s.goodDot, { backgroundColor: days.get(g.date) ? moodColor(days.get(g.date)!.mood) : colors.text.muted }]} />
                   <Text style={s.goodTxt} numberOfLines={2}>{g.text}</Text>
                 </TouchableOpacity>

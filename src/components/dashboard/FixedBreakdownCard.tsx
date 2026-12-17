@@ -7,11 +7,12 @@ import { haptic } from '@/utils/haptics';
 import type { FixedItem, FixedDeviation, FvTransaction } from '@/utils/fixedVariable';
 import { fmtTxAmount } from '@/utils/fixedVariable';
 import { zl, money } from '@/utils/money';
+import { DATE_LOCALE } from '@/i18n';
 
 function fmtTxDate(ymd: string): string {
   const [y, m, d] = (ymd || '').slice(0, 10).split('-').map(Number);
   if (!y || !m || !d) return '';
-  return new Date(y, m - 1, d).toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' });
+  return new Date(y, m - 1, d).toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: 'short' });
 }
 
 // Zakładka "Stałe" w popupie Wydatki (Faza 2.4, 2026-11-01) — bliźniak

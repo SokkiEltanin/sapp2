@@ -8,6 +8,7 @@ import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { goodList, goodStreak, goodExample } from '@/utils/goodThings';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
+import { DATE_LOCALE } from '@/i18n';
 
 // Jedna dobra rzecz z dnia (2026-11-22) — wpis dnia (domyślnie dziś; stuknięcie w starszy
 // wpis = jego edycja) + ostatnie dobre rzeczy. Logika: utils/goodThings.ts.
@@ -17,7 +18,7 @@ const fmt = (d: string) => {
   const ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
   if (d === t) return 'dziś';
   if (d === ys) return 'wczoraj';
-  return new Date(`${d}T12:00:00`).toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
+  return new Date(`${d}T12:00:00`).toLocaleDateString(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
 export default function GoodThingSheet({ visible, onClose, date: initial }: { visible: boolean; onClose: () => void; date?: string | null }) {

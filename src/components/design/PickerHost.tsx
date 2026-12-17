@@ -8,6 +8,7 @@ import { usePicker, resolvePicker, monthGrid, dayAllowed } from '@/services/pick
 import { haptic } from '@/utils/haptics';
 import WheelColumn from './WheelColumn';
 import { isLight } from '@/theme/mode';
+import { DATE_LOCALE } from '@/i18n';
 
 // Własny picker daty/godziny (services/picker.ts) — zamiast systemowego dialogu
 // Androida. Data: kalendarz miesiąca od poniedziałku; godzina: dwa kółka (WheelColumn)
@@ -69,7 +70,7 @@ export default function PickerHost() {
 
   const head = isTime
     ? `${pad(val.getHours())}:${pad(val.getMinutes())}`
-    : val.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', ...(val.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) });
+    : val.toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', ...(val.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) });
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={cancel} statusBarTranslucent>

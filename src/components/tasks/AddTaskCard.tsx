@@ -12,6 +12,7 @@ import { ymd, todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { deadlineHasTime, parseDeadline } from '@/utils/taskDeadline';
 import type { Task, Subtask, TaskAlarm } from '@/types/calendar';
+import { DATE_LOCALE } from '@/i18n';
 
 // Dodawanie zadania (2026-10-30, user: "może od razu z... działające zadania"). Jedno
 // pole terminu napędza kategoryzację na TERAZ/TERMINOWE/BEZTERMINOWE w tasks.tsx
@@ -70,9 +71,9 @@ const ALARM_OPTIONS: { key: TaskAlarm; label: string }[] = [
 ];
 
 function formatCustomLabel(d: Date, hasTime: boolean): string {
-  const day = d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
+  const day = d.toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' });
   if (!hasTime) return day;
-  const time = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  const time = d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
   return `${day} · ${time}`;
 }
 
@@ -285,7 +286,7 @@ export default function AddTaskCard({
       <Text style={s.title}>{editingTask ? 'Edytuj zadanie' : 'Nowe zadanie'}</Text>
       {restoredAt && (
         <View style={s.draftRow}>
-          <Text style={s.draftTxt} numberOfLines={1}>Przywrócono szkic z {new Date(restoredAt).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text>
+          <Text style={s.draftTxt} numberOfLines={1}>Przywrócono szkic z {new Date(restoredAt).toLocaleString(DATE_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text>
           <TouchableOpacity onPress={discardDraft} hitSlop={8}><Text style={s.draftBtn}>Wyczyść</Text></TouchableOpacity>
         </View>
       )}

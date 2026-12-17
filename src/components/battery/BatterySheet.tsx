@@ -11,6 +11,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
 import { analyzeBattery, ageLabel, tempTone, type BatSample } from '@/utils/deviceBattery';
 import { haptic } from '@/utils/haptics';
+import { DATE_LOCALE } from '@/i18n';
 
 // Szczegóły baterii (2026-11-17, user: "klikam → zakładka z całym info: ile, kiedy ostatnio
 // ładowane, kiedy ostatni odczyt, temperatura i wykresy, czy się grzeje, zużycie od
@@ -26,11 +27,11 @@ const RANGES: [Range, string, number][] = [['charge', 'ładowanie', 0], ['d1', '
 
 const TONE = { ok: colors.text.primary, warm: colors.accent.orange, hot: colors.accent.red };
 const fmtH = (h: number) => (h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} dni`);
-const hm = (t: number) => new Date(t).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+const hm = (t: number) => new Date(t).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
 const dayHm = (t: number) => {
   const d = new Date(t); const today = new Date();
   const y = new Date(); y.setDate(y.getDate() - 1);
-  const day = d.toDateString() === today.toDateString() ? 'dziś' : d.toDateString() === y.toDateString() ? 'wczoraj' : d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
+  const day = d.toDateString() === today.toDateString() ? 'dziś' : d.toDateString() === y.toDateString() ? 'wczoraj' : d.toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' });
   return `${day} ${hm(t)}`;
 };
 

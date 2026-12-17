@@ -105,6 +105,7 @@ import {
   type SettingsItem,
   type Icon,
 } from '@/components/settings/settingsSections';
+import { DATE_LOCALE } from '@/i18n';
 
 const PRIVACY_URL = 'https://sokkieltanin.github.io/sapp2/privacy.html';
 const TERMS_URL = 'https://sokkieltanin.github.io/sapp2/terms.html';
@@ -228,7 +229,7 @@ export default function SettingsScreen() {
     : upd.otaReady ? 'aktualizacja pobrana — stuknij, żeby uruchomić ponownie'
     : upd.apk ? `nowy APK #${upd.apk.build} — stuknij, żeby pobrać`
     : upd.lastError ? `błąd: ${upd.lastError.slice(0, 60)}`
-    : upd.lastCheck ? `aktualna · sprawdzono ${new Date(upd.lastCheck).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`
+    : upd.lastCheck ? `aktualna · sprawdzono ${new Date(upd.lastCheck).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}`
     : 'OTA (szybka, sam JS) albo nowy APK z GitHuba';
   const updateCheck = () => {
     if (upd.otaReady) { applyOtaUpdate(); return; }

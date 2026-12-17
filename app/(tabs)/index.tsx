@@ -52,6 +52,7 @@ import { haptic } from '@/utils/haptics';
 import EventDetailSheet from '@/components/calendar/EventDetailSheet';
 import { Tag, splitTag } from '@/ui/layout';
 import { useCalendarNeedsLink, linkGoogleCalendar } from '@/hooks/useCalendarLink';
+import { DATE_LOCALE } from '@/i18n';
 
 // Faza 3.11 (2026-11-02, user: "zrób tę apkę w pełni funkcjonalną") — Woda/
 // Słodycze/Trening dostały realny store (`habitsStore.ts`/`utils/habitStreak.ts`/
@@ -95,8 +96,8 @@ function startOfDay(d: Date): Date {
 // uogólniony na realne daty zamiast mockowych indeksów dni.
 function whenLabel(d: Date, now: Date): string {
   const dayDiff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / 86400000);
-  const dayLabel = dayDiff === 0 ? 'Dziś' : dayDiff === 1 ? 'Jutro' : d.toLocaleDateString('pl-PL', { weekday: 'short' });
-  const time = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  const dayLabel = dayDiff === 0 ? 'Dziś' : dayDiff === 1 ? 'Jutro' : d.toLocaleDateString(DATE_LOCALE, { weekday: 'short' });
+  const time = d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
   return `${dayLabel} ${time}`;
 }
 // Jak whenLabel, bez godziny — stałe opłaty mają tylko DZIEŃ płatności, nie
@@ -105,7 +106,7 @@ function whenLabelDayOnly(d: Date, now: Date): string {
   const dayDiff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / 86400000);
   if (dayDiff === 0) return 'Dziś';
   if (dayDiff === 1) return 'Jutro';
-  return d.toLocaleDateString('pl-PL', { weekday: 'short' });
+  return d.toLocaleDateString(DATE_LOCALE, { weekday: 'short' });
 }
 
 export default function Dashboard() {
@@ -216,7 +217,7 @@ export default function Dashboard() {
     const ev = selectedCountdownEvent;
     const start = countdownEventStart(ev);
     const tm = /^\s*\[([^\]]+)\]\s*/.exec(ev.title ?? '');
-    const wd = start.toLocaleDateString('pl-PL', { weekday: 'short' }).replace('.', '');
+    const wd = start.toLocaleDateString(DATE_LOCALE, { weekday: 'short' }).replace('.', '');
     const when = `${wd} ${start.getDate()}.${String(start.getMonth() + 1).padStart(2, '0')}${ev.startTime ? ` · ${ev.startTime.slice(0, 5)}` : ''}`;
     // Po starcie (2026-11-29, user: "skończyło się w sobotę, a dalej pokazuje 'teraz'"): w trakcie =
     // "teraz" + ile do końca, po końcu = "X dni temu" — zostaje, aż user wybierze nowe albo wyłączy.
@@ -543,7 +544,7 @@ function countdownDays<T extends { start: Date }>(list: T[]): { key: string; lab
     if (!g) {
       const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - today) / 86400000);
       const rel = diff === 0 ? 'dziś' : diff === 1 ? 'jutro' : diff === 2 ? 'pojutrze' : diff > 0 ? `za ${diff} dni` : '';
-      g = { key, label: d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }), rel, items: [] };
+      g = { key, label: d.toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }), rel, items: [] };
       out.push(g);
     }
     g.items.push(it);

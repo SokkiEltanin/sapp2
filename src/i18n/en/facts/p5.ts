@@ -1,0 +1,155 @@
+// Ciekawostki po angielsku, część 5.
+import type { FactEn } from './types';
+
+export const FACTS_P5: Record<string, FactEn> = {
+  'm3-defibrylator': ["An AED can’t hurt", "A wall defibrillator checks the heart rhythm itself and will not shock if it is not needed — but every minute of delay costs a few percent of the chance.", [
+    "In sudden cardiac arrest the heart usually does not stop but **quivers** (ventricular fibrillation). The shock is meant to stop that chaotic quivering so the heart can return to its own rhythm.",
+    "A defibrillator does not treat a “flat line” — and an automated AED **recognizes this itself** and then gives no shock. You cannot harm anyone with it.",
+    "The European Resuscitation Council says defibrillation within 3–5 minutes gives survival rates of up to **50–70%**. Without help the chance falls by 7–10% every minute; chest compressions slow that decline.",
+    "An AED tells you step by step what to do. Just switch it on and **stick on the pads** as the picture shows — the device guides you from there.",
+  ]],
+  'mat3-szyby-auta': ["A car’s two glasses", "A car’s windscreen and side windows are two different materials — and an emergency hammer only works on one of them.", [
+    "Side and rear windows are usually tempered: the glass is heated to about 620 °C and cooled rapidly. This makes it **4–5 times stronger** than ordinary glass.",
+    "When such a window breaks, it **crumbles into small cubes** that are hard to cut yourself on. This is the glass an emergency hammer works on.",
+    "The windscreen is laminated: two sheets with PVB film (about 0.76 mm) in between. It cracks into a web but holds together — **you can’t break it out with a hammer**.",
+    "More and more cars also have laminated side windows, quieter and harder to break into. The marking is **in the corner of the glass** — worth checking which one to break in an accident.",
+  ]],
+  'mat3-superglue': ["Glue by accident", "Superglue was rejected as “too sticky” — and today doctors close wounds with a version of the same compound instead of stitches.", [
+    "In 1942 Harry Coover of Eastman Kodak was looking for a clear plastic for gun sights. Cyanoacrylates stuck to everything, so **the project was abandoned**.",
+    "In 1951, while working on aircraft canopies, Coover came across them again and **saw the flaw as a feature**. That is how superglue was born.",
+    "The glue hardens with moisture: trace water on a surface triggers instant polymerization. That is why it **sticks fingers together so easily**.",
+    "A longer-chain derivative (2-octyl cyanoacrylate) was approved by the FDA in 1998 **for closing wounds** instead of stitches — it is more flexible and less irritating to the skin.",
+  ]],
+  'k3-iss-grawitacja': ["Weightlessness is falling", "At the height of the space station gravity is almost as strong as on Earth — astronauts float because they are falling all the time.", [
+    "Gravity weakens with the square of the distance from Earth’s centre. 400 km is little compared with a radius of 6,371 km, so the ISS feels **about 89% of Earth’s gravity**.",
+    "The station and everything in it is in free fall — but it moves sideways at about 27,600 km/h and keeps **missing Earth**. That is an orbit.",
+    "Since people and walls fall together, nothing presses the astronaut to the floor. Weightlessness is **constant falling**, not the absence of gravity.",
+    "At that height there is still a trace of atmosphere that slows the station down. The engines of supply ships **lift it back up** every now and then.",
+  ]],
+  'k3-mini-ksiezyc': ["A second moon", "In autumn 2024 Earth had a second, tiny moon for almost two months.", [
+    "Asteroid 2024 PT5 was discovered in August 2024 by the ATLAS system. It was **about 10 m across** and moved on an orbit very similar to Earth’s.",
+    "It moved slowly enough relative to us that Earth’s gravity briefly captured it — **for 57 days**, from 29 September to 25 November 2024.",
+    "It did not complete a full loop and returned to its orbit around the Sun. It was too small and dark to see **without a large telescope**.",
+    "Such mini-moons happen more often than we detect them. Earlier ones confirmed include **2006 RH120 and 2020 CD3**.",
+  ]],
+  's3-drzewa-chlodza': ["A tree’s shade", "A pavement in a tree’s shade can be up to 20 degrees cooler in a heatwave than one in full sun.", [
+    "Asphalt and concrete in full sun heat up **to 50–60 °C** in summer and keep giving off heat at night.",
+    "According to the US EPA, shaded surfaces can be **11–25 °C cooler** than sunlit ones.",
+    "Trees also cool the air by evaporating water through their leaves. Peak temperatures nearby drop **by 1–5 °C**.",
+    "One large tree evaporates **several hundred litres** of water on a hot day. That is why a park is cooler, even outside the shade.",
+  ]],
+  's3-wegorz': ["The mystery of the eel", "An eel from a Polish lake swims thousands of kilometres to spawn in the Sargasso Sea — and nobody has ever seen how it does it.", [
+    "The European eel grows up in rivers and lakes, including in Poland, **for a dozen or more years**. Then it stops eating, turns silver and heads for the ocean.",
+    "It swims **5,000–7,000 km** to the Sargasso Sea. Only there are the smallest larvae caught.",
+    "An adult eel has never been caught there spawning. Only in 2022 did **satellite tags** show that eels really get there.",
+    "The species is critically endangered: the number of young eels reaching Europe is **more than 90% lower** than in the 1980s.",
+  ]],
+  'l3-lista-przed-snem': ["A list before bed", "Five minutes of writing down tomorrow’s tasks helped people fall asleep faster than writing down what was already done.", [
+    "Scullin et al. studied **57 people** in a sleep lab. Before bed, half spent 5 minutes writing a to-do list for the coming days, the other half a list of things already done.",
+    "The to-do group fell asleep **about 9 minutes faster**.",
+    "The **more detailed the list**, the faster they fell asleep.",
+    "Open loops circle in your head. Writing them down tells the brain it **does not have to guard them** until morning.",
+  ]],
+  'l3-przelaczanie': ["The cost of switching", "Jumping between tasks can eat up to 40% of productive time — even though it feels faster.", [
+    "Rubinstein, Meyer and Evans (2001) measured the cost of switching between tasks. With frequent jumping it can eat **up to 40% of working time**.",
+    "Each time, the brain has to **reload the task’s rules**. These are short pauses, but they add up.",
+    "Gloria Mark observed office workers: after an interruption they returned to the task after **about 23 minutes** on average.",
+    "In practice: batch emails and calls into blocks and **silence notifications** for the duration of one task.",
+  ]],
+  't3-usb-c-chip': ["A chip in the cable", "Two identical-looking USB-C cables can differ fourfold in power — a tiny chip hidden in the plug decides.", [
+    "Before raising the power, the charger and the phone **talk** using the USB Power Delivery protocol.",
+    "A cable without a chip is treated as 3-amp, so at 20 V it delivers **at most 60 W**.",
+    "A cable with an e-marker chip reports its specs. Since USB PD 3.1 it carries **up to 240 W** at 48 V — enough for a big laptop.",
+    "That is why a laptop sometimes does not fast-charge with another cable. Some cheap cables only transfer data **at USB 2.0 speed**.",
+  ]],
+  't3-czestotliwosc-sieci': ["The clock in your socket", "In 2018 oven clocks across Europe fell several minutes behind — because of an energy dispute between Kosovo and Serbia.", [
+    "Many clocks in ovens and microwaves have no quartz of their own. They count the cycles of the mains voltage, assuming **exactly 50 per second**.",
+    "In early 2018 a dispute between Kosovo and Serbia left the grid short of power. The frequency dropped slightly and the clocks fell behind **by up to 6 minutes**.",
+    "The operators then **deliberately raised** the frequency so the clocks would catch up.",
+    "Frequency fluctuations are recorded in the hum of recordings. Forensic experts compare them with the grid archive to establish **when a recording was made**.",
+  ]],
+  'z4-krotkowzrocznosc': ["Eyes need the sky", "Short-sightedness is soaring — not because of reading, but because of a lack of daylight.", [
+    "In China, Korea or Taiwan **80–90% of school leavers** are short-sighted. In the 1950s it was a dozen or so percent. Genes do not change that fast — the way childhood is spent did.",
+    "Light turned out to be the key. Outdoors, even on a cloudy day, it is **dozens of times brighter** than in a classroom. Bright light makes the retina release dopamine, which curbs excessive lengthening of the eyeball — and that is exactly what causes short-sightedness.",
+    "Taiwan introduced the “Tian-Tian 120” programme in schools: **2 hours a day outdoors**. After years of increases, the share of short-sighted primary school pupils started to fall for the first time.",
+    "The forecast for 2050 is **about 5 billion short-sighted people**, half the world. For children the simplest prevention is free: more time outside, not fewer books.",
+  ]],
+  'z4-woda': ["The eight-glasses myth", "The “8 glasses of water a day” advice has no study behind it — and measurements show most of us need less.", [
+    "In 2022 a team from 26 countries measured in **more than 5,600 people** how much water the body really turns over. Participants drank water labelled with the isotope deuterium, and scientists tracked how fast it left the body.",
+    "The spread was huge: from **about 1 to more than 6 litres a day**. Younger, active people and those living in hot, humid climates or at high altitude need more.",
+    "Important: **all water** counts, not just from a glass. Coffee, tea, soups, fruit and vegetables provide a lot — and metabolism itself produces about 0.3 litres a day.",
+    "In practice: a healthy person can go by **thirst and urine colour** (pale straw = fine). The exceptions are heat, exercise and older people, whose thirst weakens.",
+  ]],
+  'z4-tempo-chodu': ["Walking speed", "How fast you walk predicts lifespan better than many blood tests.", [
+    "Studenski and colleagues pooled data from 9 studies covering **more than 34,000 people over 65**. They measured normal, comfortable walking speed over a short distance.",
+    "Every **0.1 m/s faster** was linked with about a 12% lower risk of death in the following years. People walking faster than 1 m/s lived clearly longer than tables predicted for their age and sex.",
+    "Walking is a “whole-body test” at once: heart, lungs, muscles, joints, balance and the nervous system must work together. When one weakens, speed drops — often before a diagnosis appears.",
+    "The good news: speed can be improved. Regular **brisk walks and leg exercises** increase it even in people over 80. Geriatricians call gait speed “the sixth vital sign”.",
+  ]],
+  'm4-aspiryna': ["A drug from the willow", "Aspirin was used for 70 years before anyone knew how it worked — and its roots go back to willow bark thousands of years ago.", [
+    "Babylonian tablets and the Egyptian Ebers papyrus (about **1550 BC**) already recommend a willow bark brew for pain and fever. The active substance is salicin, which the body turns into salicylic acid.",
+    "Pure salicylic acid worked but damaged the stomach. In **1897** chemist Felix Hoffmann at Bayer attached an acetyl group to it — creating acetylsalicylic acid, gentler and just as effective.",
+    "How it works was only explained by John Vane in **1971**: aspirin blocks the COX enzyme, which produces prostaglandins — signals of pain, fever and inflammation. He received the Nobel for it in 1982.",
+    "The same mechanism makes aspirin **reduce blood clotting** for several days, because platelets cannot rebuild the blocked enzyme. That is why doctors ask before procedures whether you take it.",
+  ]],
+  'm4-grupy-krwi': ["Blood has a use-by date", "Donated blood has an expiry date — and platelets must be used within less than a week.", [
+    "Before **1901** transfusions were a lottery: some patients died immediately. Karl Landsteiner mixed the blood of several colleagues and noticed that some samples clumped. That is how he discovered groups A, B and O (AB was added a year later). Nobel in 1930.",
+    "In Poland the most common are **A Rh+ (about 32%)** and O Rh+ (about 31%). O Rh−, which can be given to anyone in an emergency, is found in only about 6% of people — and it is always in short supply.",
+    "One donation is split into several components with different shelf lives: red cells last **up to 42 days** in the fridge, frozen plasma up to 3 years, and platelets — stored at room temperature — only 5–7 days.",
+    "That is why donors are needed all the time, not just after appeals. A man can give whole blood **6 times a year**, a woman 4 times.",
+  ]],
+  'm4-penicylina-melon': ["Mould from the market", "The antibiotic for the whole world grew from a mouldy melon bought at a market in Illinois.", [
+    "Fleming’s mould produced penicillin, but only **trace amounts**. In 1941 there was not enough for the first treated patient: it was even recovered from his urine, and he still died when supplies ran out.",
+    "The US government collected mould samples from all over the world at a lab in **Peoria (Illinois)**. The best one came from a cantaloupe from a local market — a Penicillium chrysogenum strain that produced about 200 times more penicillin.",
+    "After X-ray irradiation and selection of mutants, the yield rose **about a thousand times** more. Adding waste from corn processing to the growth medium raised it yet again.",
+    "Before the Normandy landings in **1944**, about 2.3 million doses were prepared. Almost all penicillin today comes from the descendants of that melon.",
+  ]],
+  'mat4-papier': ["Paper has a limit", "Paper cannot be recycled forever — its fibres get shorter every time.", [
+    "Paper is tangled **cellulose fibres** from wood. In recycling it is broken down in water, and the fibres break and shorten. After 5–7 cycles they are so short they no longer hold together and fall through the screen.",
+    "That is why some fresh fibre is always added to recycled pulp, and the shortest fibres only become **egg cartons or toilet paper**, which ends up in the sewer.",
+    "Still, recycling pays off: a tonne of recycled paper takes roughly **half the energy** and much less water than paper from wood. Europe recovers about 70% of its paper.",
+    "Thermal paper receipts (they contain bisphenols) and plastic-lined cups are a problem. They spoil a batch of waste paper — **receipts go in mixed waste**, not the paper bin.",
+  ]],
+  'mat4-gal': ["Metal that melts in your hand", "Gallium melts at hand temperature — and one of its compounds gave us blue diodes and white LED light.", [
+    "Gallium melts at **29.8 °C**. A gallium spoon dissolves in hot tea, and a piece held in your hand turns into a silver drop. Yet it only boils at about 2400 °C — it stays liquid over the widest temperature range of all metals.",
+    "It made its real career in electronics. **Gallium nitride (GaN)** made it possible in the 1990s to build an efficient blue diode. Red and green had existed for a long time, but without blue there was no white LED light.",
+    "For that diode Akasaki, Amano and Nakamura received the **2014 Nobel Prize in Physics**. Today the same material sits in small, fast GaN chargers that are half the size of old ones at the same power.",
+    "Gallium is also in every **screen and infrared diode** in a remote control (gallium arsenide). Almost all of it is a by-product of aluminium production, mostly in China.",
+  ]],
+  'mat4-cement': ["Carbon dioxide in concrete", "If cement production were a country, it would be the world’s third-largest CO₂ emitter.", [
+    "After water, concrete is **the most used substance on Earth**. About 4 billion tonnes of cement are produced each year — more than half a tonne per person.",
+    "Cement accounts for about **8% of global CO₂ emissions**. Only part of it is burning fuel: most is released from the limestone itself, which breaks down into lime and carbon dioxide in a kiln at about 1450 °C. Green energy cannot “switch that off”.",
+    "That is why substitutes are sought: power plant ash, steel slag and calcined clay that replace part of the clinker. Such blends can **cut emissions by 30–40%**.",
+    "Fun fact: over decades concrete **absorbs some of the CO₂ back** from the air (carbonation). It is estimated to recover about a fifth of what was emitted during production.",
+  ]],
+  'k4-wenus': ["Lazy Venus", "On Venus a day lasts longer than a year, and the Sun rises in the west.", [
+    "Venus spins on its axis **exceptionally slowly — once every 243 Earth days**. And it circles the Sun in 225 days. So one rotation lasts longer than its whole year.",
+    "On top of that it spins **the opposite way** to almost all the planets. If you could stand on its surface, the Sun would rise in the west, and about 117 Earth days would pass from sunrise to sunrise.",
+    "But you cannot stand there. A thick carbon dioxide atmosphere creates an extreme greenhouse effect: the surface is **about 465 °C** — hotter than Mercury, although Venus is twice as far from the Sun. The pressure is about 92 times Earth’s, like a kilometre under water.",
+    "The longest survivor there was the Soviet lander **Venera 13: 127 minutes** in 1982. It managed to send colour photos of an orange, rocky landscape.",
+  ]],
+  'k4-ksiezyc-oddala': ["The Moon is escaping", "Every year the Moon moves away from us by about as much as your fingernails grow — we know thanks to mirrors left by astronauts.", [
+    "The Apollo 11, 14 and 15 astronauts left **laser reflectors** on the Moon. Observatories on Earth still fire lasers at them and measure how long the light takes to return — about 2.5 seconds round trip.",
+    "These measurements show the Moon is moving away by **about 3.8 cm a year**. The precision reaches millimetres, even though the Moon is 384,400 km away on average and only a few photons return from each pulse.",
+    "The reason is **tides**. Earth spins faster than the Moon orbits it, so the ocean bulge “pulls” the Moon forward and pushes it into a higher orbit. In return Earth’s rotation slows and the day gets longer by about 2 milliseconds per century.",
+    "In a few hundred million years the Moon will look too small in the sky to cover the whole Sun — **total eclipses will disappear**. We live in a short period when both have almost the same apparent size.",
+  ]],
+  'k4-saturn': ["Floating Saturn", "Saturn is lighter than water — and its rings, hundreds of thousands of kilometres wide, are as thick as a building.", [
+    "Saturn’s average density is **0.69 g/cm³** — less than water. In theory, in a big enough bathtub, the planet would float. It is the only such planet in the Solar System: it is mostly hydrogen and helium.",
+    "The main rings are **about 280,000 km** wide, but usually only about 10 metres thick, in places up to a kilometre. Scaled down to a sheet of paper, they would be many times thinner than it.",
+    "They are made of chunks of **water ice** — from dust grains to house-sized blocks. The Cassini probe found they are surprisingly clean and young: they may be just 100–400 million years old, formed when dinosaurs… or their ancestors already lived on Earth.",
+    "And they are slowly disappearing: the ice **falls onto Saturn as “ring rain”**. In about 300 million years only remnants may be left.",
+  ]],
+  's4-banan': ["The radioactive banana", "A banana is slightly radioactive — and so are you. Thousands of atoms decay in your body every second.", [
+    "Bananas contain a lot of potassium, and **about 0.012% of potassium** is the radioactive isotope potassium-40. Eating a banana gives a dose of about 0.1 microsievert — physicists jokingly use the “banana equivalent dose” as a unit.",
+    "The same potassium is in your muscles. In an adult body about **4,000–5,000 atoms** decay every second (potassium-40 and carbon-14). Sleeping next to someone, you get a little radiation from them.",
+    "For comparison: a Warsaw–New York flight is about **40–50 µSv** (cosmic radiation), a chest CT about 7000 µSv, and the whole yearly natural dose in Poland about 2400 µSv — mostly radon from the ground.",
+    "Bananas do not accumulate a dose: the body keeps **a steady potassium level** and excretes the excess. For it to get dangerous, you would have to eat several million at once.",
+  ]],
+  's4-pioruny': ["Lightning every second", "Lightning flashes dozens of times a second on Earth, and a bolt’s channel is several times hotter than the surface of the Sun.", [
+    "NASA satellites counted flashes from orbit: across the planet there are about **44 a second**, or 1.4 billion a year. Most are over land in the tropics — the record holder is Lake Maracaibo in Venezuela, where storms happen almost every night.",
+    "The discharge channel is only **a few centimetres** wide, but it heats up to about 30,000 °C in a fraction of a second — five times the surface of the Sun. The air expands violently, and that is thunder.",
+    "A storm’s distance is easy to work out: sound travels **about 1 km in 3 seconds**. Count from the flash to the thunder and divide by three. If you get less than 10 km, you are within reach of the next strike.",
+    "It is safest in a building or **a closed car** (the metal body acts as a Faraday cage, not the tyres). In Poland lightning kills on average a few to a dozen or so people a year, most often in open areas and near water.",
+  ]],
+};

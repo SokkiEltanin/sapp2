@@ -3104,5 +3104,7 @@ Tłumaczenie **przy wyświetlaniu** — kod, dane i klucze zostają po polsku (k
 - Słowniki: `src/i18n/en/*.ts` (po obszarze), klucz = **dokładny** polski tekst z kodu (JSX: białe znaki zwinięte do jednej spacji). Brakujące: `node scripts/i18n/extract.js` (podsumowanie) / `--missing [ścieżka]`. Brak tłumaczenia = zostaje polski tekst (nic się nie psuje).
 - Powiadomienia: `src/i18n/notifee.ts` (`patchNotifee`, wołane z `src/i18n/index.ts` tylko po angielsku na telefonie) podmienia `createTriggerNotification`/`displayNotification`/`createChannel` — tytuł, treść, przyciski i nazwa kanału przez `tr()`. Nazwy kanałów Androida zapamiętuje system przy pierwszym utworzeniu (zmiana języka ich nie zmieni bez reinstalacji).
 - Wybór języka: Ustawienia → Ekrany → Język oraz przycisk Polski/English na ekranie logowania.
+- Ciekawostki: `src/i18n/en/facts/p1–p6.ts` po id (`[temat, zajawka, akapity]`, `**…**` jak w oryginale); `FACT_BY_ID` w `utils/facts.ts` podmienia treść przy angielskim. Nowa ciekawostka = dopisz też jej wersję EN (inaczej zostaje po polsku). Ikony dobierane po polskim oryginale (`factArt.ts`). Podpisy wykresów (`factViz.ts`) — zwykły słownik `en/factViz.ts`.
+- Daty: `toLocaleDateString/TimeString(DATE_LOCALE)` z `@/i18n` zamiast `'pl-PL'`; liczby zostają w formacie polskim.
 - Nie przechodzi przez `tr()`: tekst rysowany w SVG, widgety Androida, zegarek — tłumaczyć jawnie `tr()` z `@/i18n` przy budowaniu treści.
 - Nowy tekst w UI: po dodaniu dopisz tłumaczenie do odpowiedniego `en/*.ts` (extract pokaże brak).

@@ -7,13 +7,14 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { collectEntries, fetchBackupMeta, type BackupMeta } from '@/services/cloudBackup';
 import { BACKUP_PARTS, partCounts, otherKeys } from '@/utils/backupSnapshot';
 import { haptic } from '@/utils/haptics';
+import { DATE_LOCALE } from '@/i18n';
 
 // "Co jest w kopii" (2026-11-29, user: "sprawdźmy, czy wszystkie dane, które zbieramy, faktycznie zapisują się
 // w kopii — teraz nie wiem"). Ustawienia → Dane. Każda część danych (utils/backupSnapshot.ts BACKUP_PARTS): ile jest
 // teraz w telefonie i ile w ostatniej kopii w chmurze. Kopia sprzed tej wersji nie ma liczb części → "zrób kopię".
 // Niżej: czego kopia świadomie nie zawiera.
 
-const fmt = (iso: string) => new Date(iso).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmt = (iso: string) => new Date(iso).toLocaleString(DATE_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const n = (v: number | undefined) => (v == null || v < 0 ? '—' : v.toLocaleString('pl-PL'));
 
 export default function BackupContentsSheet({ visible, onClose, onBackupNow, busy, lastAt }: {

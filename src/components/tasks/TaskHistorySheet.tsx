@@ -8,6 +8,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { haptic } from '@/utils/haptics';
 import { taskProgress } from '@/utils/taskProgress';
 import type { Task } from '@/types/calendar';
+import { DATE_LOCALE } from '@/i18n';
 
 // Historia zadań (2026-11-16, user: "historia zadań wykonanych/usuniętych na wszelki
 // wypadek — na zegarku odznaczyło się niechcący i zadanie zniknęło"). Zrobione
@@ -19,10 +20,10 @@ function whenLabel(iso: string | undefined, now = Date.now()): string {
   if (!iso) return '';
   const d = new Date(iso);
   const start = new Date(); start.setHours(0, 0, 0, 0);
-  const hm = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  const hm = d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
   if (d.getTime() >= start.getTime()) return `dziś ${hm}`;
   if (d.getTime() >= start.getTime() - DAY) return `wczoraj ${hm}`;
-  return d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' }) + ` ${hm}`;
+  return d.toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' }) + ` ${hm}`;
 }
 
 export default function TaskHistorySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {

@@ -9,6 +9,7 @@ import { Tag, splitTag } from '@/ui/layout';
 import type { CalendarEvent } from '@/types/calendar';
 import { eventEnd, countdownPhase, agoParts } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
+import { DATE_LOCALE } from '@/i18n';
 
 // Szczegóły wydarzenia (2026-11-30, user: "klikam w prawy górny [kafel] — lepszy ten ekran: odliczanie
 // szczegółowe, albo jak trwa, ile do końca, notatki eventu z kalendarza itp., a teraz tylko tytuł i godzina").
@@ -24,7 +25,7 @@ const startOf = (e: CalendarEvent): Date => {
   if (e.startTime) { const [h, m] = e.startTime.split(':').map(Number); d.setHours(h || 0, m || 0, 0, 0); }
   return d;
 };
-const hm = (d: Date) => d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+const hm = (d: Date) => d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
 const dur = (ms: number) => {
   const m = Math.round(ms / 60000);
   if (m < 60) return `${m} min`;
@@ -79,8 +80,8 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
     const multi = !!ev.endDate && ev.endDate.slice(0, 10) !== ev.date.slice(0, 10);
     const lastDay = new Date(`${(ev.endDate || ev.date).slice(0, 10)}T00:00:00`);
     const when = multi
-      ? `${start.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' })} – ${lastDay.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' })}`
-      : start.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+      ? `${start.toLocaleDateString(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })} – ${lastDay.toLocaleDateString(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })}`
+      : start.toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
     const hours = ev.startTime ? `${hm(start)}${ev.endTime ? `–${ev.endTime.slice(0, 5)}` : ''}` : 'cały dzień';
     const length = ev.startTime && ev.endTime ? dur(total) : multi ? dur(total) : null;
     return { start, end, phase, parts, pct, when, hours, length };
@@ -141,7 +142,7 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
               </>
             )}
             {info.phase === 'before' && (
-              <Text style={s.cdAt}>start {info.start.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' })}{ev.startTime ? ` o ${hm(info.start)}` : ''}</Text>
+              <Text style={s.cdAt}>start {info.start.toLocaleDateString(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })}{ev.startTime ? ` o ${hm(info.start)}` : ''}</Text>
             )}
           </View>
 

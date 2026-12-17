@@ -43,6 +43,7 @@ import { useHealthSync } from '@/hooks/useHealthSync';
 import { useProfileStore } from '@/store/profileStore';
 import { DEFAULT_STEPS_GOAL } from '@/utils/stepsStats';
 import { sleepSummary, sleepWeek, vsAverage, fmtDur, PHASE_META, PHASE_COLOR, PHASE_ORDER } from '@/utils/sleepStats';
+import { DATE_LOCALE } from '@/i18n';
 
 // Daily (przebudowa 2026-11-13, user: "zostawiamy sen, humor, kroki; głównie
 // patrzę ile spałem" + "plan lekcji / pracy na dzień z wybranymi tagami i
@@ -146,7 +147,7 @@ export default function DailyScreen() {
     return useFactsStore.persist.onFinishHydration(go);
   }, [today]);
 
-  const dayLabel = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
+  const dayLabel = new Date().toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
   const sleep = useMemo(() => (health && health.date === today ? sleepSummary(health) : null), [health, today]);
   const week = useMemo(() => sleepWeek({ ...history, ...(health ? { [health.date]: health } : {}) }), [history, health]);
   const cmp = sleep ? vsAverage(sleep.total, week) : null;
@@ -304,7 +305,7 @@ export default function DailyScreen() {
       {(watchOn || moodOn) && <Row>
         {watchOn && <Tile span={moodOn ? 2 : 4} onPress={() => setBodyOpen(true)}>
           <Cap l="Kroki" r={stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
-          <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString('pl-PL') : '—'}</FitText>
+          <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString(DATE_LOCALE) : '—'}</FitText>
           <View style={st.stepsBars}>
             {stepsWeek.map((x, i) => (
               <View key={x.key} style={st.stepCol}>

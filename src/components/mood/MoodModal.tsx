@@ -12,6 +12,7 @@ import { goodExample, goodMemory } from '@/utils/goodThings';
 import { PRESET_TAGS, sortMoodTags, levelSignal } from '@/utils/moodTags';
 import MoodPad from '@/components/design/MoodPad';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
+import { DATE_LOCALE } from '@/i18n';
 
 // Port z sapp (MoodCheckInModal.tsx) + NOWA sekcja "Pamiętnik" w JEDNYM modalu (user,
 // 2026-10-31: "humor... z taką siatką jak w sapp i opcjonalnym tekstem, zapisywanym tym
@@ -153,7 +154,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
         </Text>
         {view === 'checkin' && (
           <Text style={s.subtitle}>
-            {new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}
+            {new Date().toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}
             {!editingEntry && todayCount > 0 ? ` · masz już ${todayCount} dziś` : ''}
           </Text>
         )}
@@ -237,7 +238,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
               multiline
               textAlignVertical="top"
             />
-            {memory && <Text style={s.memory}>Pamiętasz? {new Date(`${memory.date}T12:00:00`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}: {memory.text}</Text>}
+            {memory && <Text style={s.memory}>Pamiętasz? {new Date(`${memory.date}T12:00:00`).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' })}: {memory.text}</Text>}
           </View>
 
           <View style={s.padSection}>
@@ -262,7 +263,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
                         <View style={[s.entryDot, { backgroundColor: MOOD_COLORS[roundLevel(e.mood)] }]} />
                         <Text style={s.entryMood}>{MOOD_LABELS[roundLevel(e.mood)]} · {ENERGY_LABELS[roundLevel(e.energy)]}</Text>
                       </View>
-                      <Text style={s.entryTime}>{new Date(e.createdAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</Text>
+                      <Text style={s.entryTime}>{new Date(e.createdAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}</Text>
                     </View>
                     {e.tags.length > 0 && (
                       <View style={s.entryTags}>
@@ -287,7 +288,7 @@ function genId(): string {
 
 function formatDiaryDate(dateYmd: string): string {
   const d = new Date(`${dateYmd}T12:00:00`);
-  const s = d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+  const s = d.toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 

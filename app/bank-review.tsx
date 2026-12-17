@@ -18,6 +18,7 @@ import { zl } from '@/utils/money';
 import BankTeachSheet, { type TeachInput } from '@/components/settings/BankTeachSheet';
 import { applyTemplate } from '@/utils/bankTemplates';
 import { useKeyboardScroll } from '@/hooks/useKeyboardScroll';
+import { DATE_LOCALE } from '@/i18n';
 
 // Port z sapp (app/bank-review.tsx), styl sapp2 (themedStyles, bez PressableScale/
 // haptyki/toastów — żadnego z nich appka jeszcze nie ma). Największa różnica: sapp ma
@@ -157,7 +158,7 @@ export default function BankReview() {
                   {isIn ? '+' : ''}{p.amount.toFixed(2)} {curLabel(p.currency)}
                 </Text>
                 <Text style={s.time}>
-                  {d.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })} · {d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
+                  {d.toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: 'short' })} · {d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}
                 </Text>
               </View>
               {/* 2026-11-09, user: "jak obca waluta niech się nie liczy bezpośrednio

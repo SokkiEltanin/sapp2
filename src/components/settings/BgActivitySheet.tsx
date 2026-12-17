@@ -6,11 +6,12 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { readBgLog, clearBgLog, type BgEntry } from '@/services/bgActivity';
 import { summarizeBgDay, dayBounds } from '@/utils/bgActivitySummary';
 import { haptic } from '@/utils/haptics';
+import { DATE_LOCALE } from '@/i18n';
 
 // Praca w tle (2026-12-11, user: „dodaj rejestr, co appka robi — porównamy jutro ze zużyciem w Samsungu”).
 const DAYS = ['Dziś', 'Wczoraj', '2 dni temu'];
 const dur = (ms: number) => (ms >= 3600000 ? `${Math.floor(ms / 3600000)} h ${Math.round((ms % 3600000) / 60000)} min` : ms >= 60000 ? `${Math.round(ms / 60000)} min` : `${Math.round(ms / 1000)} s`);
-const hm = (t: number) => new Date(t).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+const hm = (t: number) => new Date(t).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
 const KIND_LABEL: Record<BgEntry['k'], string> = { ekran: 'ekran', tlo: 'tło', zadanie: 'zadanie', krok: 'krok', chmura: 'chmura', powiadomienie: 'powiad.', start: 'start' };
 
 export default function BgActivitySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -32,7 +33,7 @@ export default function BgActivitySheet({ visible, onClose }: { visible: boolean
     ['Bateria (z rejestru)', sum.batteryFrom != null ? `${sum.batteryFrom}% → ${sum.batteryTo}%` : '—'],
   ];
   const report = () => [
-    `Praca w tle — ${DAYS[day]} (${new Date(from).toLocaleDateString('pl-PL')})`,
+    `Praca w tle — ${DAYS[day]} (${new Date(from).toLocaleDateString(DATE_LOCALE)})`,
     ...rows.map(([k, v]) => `${k}: ${v}`),
     ...sum.steps.map((x) => `  krok ${x.label}: ${x.n}× · ${dur(x.ms)}`),
     '', ...entries.slice(0, 150).map((e) => `${hm(e.t)} ${KIND_LABEL[e.k]} ${e.l}${e.ms != null ? ` · ${dur(e.ms)}` : ''}${e.b != null ? ` · ${e.b}%` : ''}`),
