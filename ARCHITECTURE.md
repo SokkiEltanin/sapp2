@@ -113,7 +113,7 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   przeładowywało się tylko 22 (reszta, np. dobre rzeczy z dnia i osoby, mogła
   nadpisać przywrócone dane starym stanem) — teraz wszystkie + reset cache
   `paycheckSenders`. Poza kopią: sesja Firebase, `gcal_access_token`, `sync-*`,
-  `cache-*`. Ustawienia → Dane → „Co jest w kopii” (`components/settings/
+  `cache-*`. Ustawienia → Kopia zapasowa → „Co jest w kopii” (`components/settings/
   BackupContentsSheet.tsx`): każda część — ile teraz, ile w ostatniej kopii
   (`BackupSummary.parts`, liczone przy wysyłce).
 - **Nawigacja z otwartego sheeta (2026-11-11)** — przejście na inny ekran z
@@ -3111,3 +3111,13 @@ Tłumaczenie **przy wyświetlaniu** — kod, dane i klucze zostają po polsku (k
 - Widgety: teksty ze snapshotu tłumaczone w JS (`widgetTasks/Weather/Note.ts` przez `tr()`, OTA); napisy natywne (pusta lista, „+N więcej”, opis pogody i deszczu przy odświeżaniu w tle) w Kotlinie wg `filesDir/lang-pref.txt` (`isEn(context)` w pluginach, wymaga APK).
 - Nie przechodzi przez `tr()`: tekst rysowany w SVG, zegarek (osobna appka Wear) — tłumaczyć jawnie `tr()` z `@/i18n` przy budowaniu treści.
 - Nowy tekst w UI: po dodaniu dopisz tłumaczenie do odpowiedniego `en/*.ts` (extract pokaże brak).
+
+## USTAWIENIA — GRUPY (2026-12-17)
+
+Główny ekran Ustawień = kategorie pod nagłówkami grup z `SETTINGS_GROUPS`
+(`components/settings/settingsSections.tsx`): TY · WYGLĄD · FUNKCJE · TELEFON I
+POŁĄCZENIA · DANE · O APLIKACJI. Każda `SettingsSection` ma `group: SettingsGroup`;
+render w `app/settings.tsx` pomija puste grupy. Motyw/język/animacje mają własną
+sekcję „Wygląd i język” (`id:'wyglad'`); „Ekrany i moduły” to tylko moduły, układ
+Dashboardu i tagi. Nowa sekcja → wybierz pasującą grupę, a jak żadna nie pasuje,
+dopisz nową do `SettingsGroup` + `SETTINGS_GROUPS` (+ nagłówek w `en/settings.ts`).

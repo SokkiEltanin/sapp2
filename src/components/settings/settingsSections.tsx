@@ -88,8 +88,19 @@ export type SettingsItem =
 // posegregowane i domyślnie zwinięte... albo jak inne od dołu wysuwane, bo teraz
 // rozwija lista długa") — główny ekran pokazuje TYLKO kategorie (ikona + jedna
 // linijka stanu), zawartość wysuwa się od dołu w `AppBottomSheet`, jak reszta appki.
+// Grupy (2026-12-17, user: „gubię się… wchodzę w widok a tam język”) — główny ekran
+// Ustawień pokazuje kategorie pod nagłówkami grup, w tej kolejności.
+export type SettingsGroup = 'ty' | 'wyglad' | 'funkcje' | 'telefon' | 'dane' | 'app';
+export const SETTINGS_GROUPS: { id: SettingsGroup; caption: string }[] = [
+  { id: 'ty', caption: 'TY' },
+  { id: 'wyglad', caption: 'WYGLĄD' },
+  { id: 'funkcje', caption: 'FUNKCJE' },
+  { id: 'telefon', caption: 'TELEFON I POŁĄCZENIA' },
+  { id: 'dane', caption: 'DANE' },
+  { id: 'app', caption: 'O APLIKACJI' },
+];
 export type SettingsSection = {
-  id: string; title: string; icon: Icon; summary: string; group: 'main' | 'advanced'; items: SettingsItem[];
+  id: string; title: string; icon: Icon; summary: string; group: SettingsGroup; items: SettingsItem[];
 };
 
 // Sekcje Ustawień (2026-10-28, user: "ustawienia jak w sap musimy podzielić żeby mieć
@@ -143,7 +154,7 @@ export function buildSections(
   // Profil i konto → Połączenia → Finanse → Dane → Powiadomienia → Widgety → Wygląd i
   // działanie → Aplikacja (wersja, aktualizacje) | zaawansowane: Diagnostyka (testy, logi).
   {
-    id: 'konto', title: 'Profil i konto', icon: UserIcon, group: 'main',
+    id: 'konto', title: 'Profil i konto', icon: UserIcon, group: 'ty',
     summary: profile || email || 'niezalogowany',
     items: [
       { kind: 'action', key: 'profile-edit', label: 'Profil', description: profile || 'imię, data urodzenia, wzrost', icon: UserIcon },
@@ -153,15 +164,10 @@ export function buildSections(
       { kind: 'action', key: 'account-delete', label: 'Usuń konto i dane', description: 'wszystko z chmury i z telefonu, na zawsze', icon: Trash2 },
     ],
   },
-  // Ekrany i moduły (2026-12-12, user: „ustawienia dashboardu w dwóch miejscach się gryzą”): wszystko, co
-  // zmienia wygląd ekranów, w jednym miejscu — moduły, układ Dashboardu, tagi, animacje.
   {
-    id: 'ekrany', title: 'Ekrany i moduły', icon: LayoutGrid, group: 'main',
-    summary: `${MODULES.filter((m) => on(m.key)).length} z ${MODULES.length} modułów · układ Dashboardu`,
+    id: 'wyglad', title: 'Wygląd i język', icon: SunMoon, group: 'wyglad',
+    summary: 'motyw, język, animacje kafli',
     items: [
-      ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: LayoutGrid, value: on(m.key) })),
-      { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
-      { kind: 'action', key: 'highlight-tags', label: 'Wyróżnione tagi', description: 'które tagi wydarzeń mają kolorowy chip', icon: LayoutGrid },
       { kind: 'choice' as const, key: 'anim-mode', label: 'Animacje kafli', icon: Rocket, value: anim,
         options: (['on', 'system', 'off'] as const).map((k) => ({ key: k, label: ANIM_SHORT[k] })),
         description: 'pogoda i pieniądze w Saldzie' },
@@ -175,13 +181,24 @@ export function buildSections(
         description: 'zmiana uruchamia appkę ponownie' },
     ],
   },
+  // Ekrany i moduły (2026-12-12, user: „ustawienia dashboardu w dwóch miejscach się gryzą”): wszystko, co
+  // zmienia wygląd ekranów, w jednym miejscu — moduły, układ Dashboardu, tagi, animacje.
+  {
+    id: 'ekrany', title: 'Ekrany i moduły', icon: LayoutGrid, group: 'wyglad',
+    summary: `${MODULES.filter((m) => on(m.key)).length} z ${MODULES.length} modułów · układ Dashboardu`,
+    items: [
+      ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: LayoutGrid, value: on(m.key) })),
+      { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
+      { kind: 'action', key: 'highlight-tags', label: 'Wyróżnione tagi', description: 'które tagi wydarzeń mają kolorowy chip', icon: LayoutGrid },
+    ],
+  },
   // Faza 3.12 (2026-11-02, user: "masz w sapp jak były połączenia z health czemu
   // nie możesz tego zrobić na podstawie jak tam") — Health Connect, port z sapp
   // (patrz src/services/healthConnectService.ts). Jeden wiersz, `permission: true`
   // (jak bank-notif-access) bo to prowadzi do systemowego dialogu zgody, nie
   // zwykłego ustawienia appki które appka sama kontroluje.
   {
-    id: 'polaczenia', title: 'Połączenia', icon: Watch, group: 'main',
+    id: 'polaczenia', title: 'Połączenia', icon: Watch, group: 'telefon',
     summary: health.connected ? `${watchBrand(health.brand)?.label ?? 'zegarek'} połączony` : 'zegarek niepołączony',
     items: [
       // Kalendarz Google (2026-12-13) — osobna zgoda od logowania (hooks/useCalendarLink.ts). Web: przychodzi z telefonu.
@@ -222,7 +239,7 @@ export function buildSections(
   // "historia żebym mógł cofnąć albo stworzyć szablon") dodaje "Historia i szablony"
   // (app/bank-history.tsx) — cofnij/"Stwórz szablon" opisane tam i w bank-review.tsx.
   {
-    id: 'finanse', title: 'Finanse', icon: Landmark, group: 'main',
+    id: 'finanse', title: 'Finanse', icon: Landmark, group: 'funkcje',
     summary: !bank.enabled ? 'kategorie, osoby · bank wyłączony'
       : bank.pending > 0 ? `${bank.pending} płatności z banku do zatwierdzenia` : 'powiadomienia z banku włączone',
     items: [
@@ -264,7 +281,7 @@ export function buildSections(
   // (Konto/Połączenia/Finanse) niosła rzeczy których user faktycznie używa co dzień,
   // a testy/diagnostyka/build-info (rzadko potrzebne) nie zajmowały pierwszego ekranu.
   {
-    id: 'alerty', title: 'Powiadomienia', icon: Bell, group: 'main',
+    id: 'alerty', title: 'Powiadomienia', icon: Bell, group: 'funkcje',
     summary: dev ? `${thresholds} · testy` : thresholds,
     items: [
       // Od 2026-11-17 jeden wpis → osobny ekran testów (app/notify-test.tsx): 5 testów
@@ -281,7 +298,7 @@ export function buildSections(
   },
   // Widget pulpitu "Zadania" (2026-11-13, user: "ma ustawienia przezroczystości?").
   {
-    id: 'widget', title: 'Widgety na pulpit', icon: LayoutGrid, group: 'main',
+    id: 'widget', title: 'Widgety na pulpit', icon: LayoutGrid, group: 'wyglad',
     summary: `Zadania, Pogoda, Notatka · tło ${lookLabel(widget.tasks)}`,
     // Osobno (2026-11-14, user: "rozdzielić ustawienia widgetów").
     items: [
@@ -292,7 +309,7 @@ export function buildSections(
   },
   // Telefon: wibracje i praca w tle (bateria) — jak appka zachowuje się na tym urządzeniu.
   {
-    id: 'telefon', title: 'Wibracje i bateria', icon: Vibrate, group: 'main',
+    id: 'telefon', title: 'Wibracje i bateria', icon: Vibrate, group: 'telefon',
     summary: `wibracje ${hapticsEnabled ? HAPTIC_STRENGTH_LABEL[hapticStrength] : 'wyłączone'}${Platform.OS === 'android' ? ` · tło ${BG_SHORT[bg.interval]}` : ''}`,
     items: [
       { kind: 'switch', key: 'haptics-enabled', label: 'Wibracje', description: 'przyciski, przełączniki, kółka, zapis', icon: Vibrate, value: hapticsEnabled },
@@ -316,7 +333,7 @@ export function buildSections(
   // Notatki i S-Pen (2026-11-18) — store/penStore.ts, lokalnie na tym urządzeniu.
   {
     // Tylko gdy appka wykryła rysik (2026-12-12, pod sprzedaż) — bez rysika sekcji nie ma.
-    id: 'notatki', title: 'Notatki i rysik', icon: PenLine, group: 'main',
+    id: 'notatki', title: 'Notatki i rysik', icon: PenLine, group: 'funkcje',
     summary: `${pen.fingerScroll ? 'palec przewija' : 'palec rysuje'} · przycisk ${pen.buttonEraser ? '= gumka' : 'wyłączony'}`,
     items: [
       ...(pen.stylusSeen ? [
@@ -328,7 +345,7 @@ export function buildSections(
   // Kopia zapasowa w chmurze (2026-11-11) — WSZYSTKIE dane sapp2 żyły dotąd
   // tylko w pamięci telefonu (patrz src/services/cloudBackup.ts).
   {
-    id: 'dane', title: 'Dane', icon: CloudUpload, group: 'main',
+    id: 'dane', title: 'Kopia zapasowa', icon: CloudUpload, group: 'dane',
     summary: backup.error ? `kopia: błąd — ${backup.error}` : backup.lastAt ? `kopia w chmurze: ${fmtBackupDate(backup.lastAt)}` : 'brak kopii w chmurze',
     items: [
       {
@@ -355,7 +372,7 @@ export function buildSections(
   // Synchronizacja na żywo telefon ↔ komputer (2026-11-13, services/cloudSync.ts); osobna sekcja ze szczegółami
   // od 2026-12-16 (user: „w ustawieniach synchro”) — co i kiedy poszło, co czeka, „Synchronizuj teraz”.
   {
-    id: 'synchro', title: 'Synchronizacja', icon: RefreshCw, group: 'main',
+    id: 'synchro', title: 'Synchronizacja', icon: RefreshCw, group: 'dane',
     summary: sync.summary,
     items: [
       { kind: 'value', key: 'sync-status', label: 'Stan', description: sync.stateDesc, icon: RefreshCw, value: sync.state },
@@ -367,7 +384,7 @@ export function buildSections(
     ],
   },
   {
-    id: 'aplikacja', title: 'Aplikacja', icon: Rocket, group: 'main',
+    id: 'aplikacja', title: 'Aplikacja', icon: Rocket, group: 'app',
     summary: `wersja ${BUILD_INFO.version} · ${update}`,
     items: [
       { kind: 'action', key: 'update-check', label: 'Sprawdź aktualizacje', description: update, icon: Download },
@@ -385,7 +402,7 @@ export function buildSections(
   // (wersja/build/data/commit, `value` itemy) to też diagnostyka ("czy to najnowszy
   // build"), osobna sekcja dla czterech statycznych wierszy była przerostem.
   {
-    id: 'diagnostyka', title: 'Diagnostyka', icon: Stethoscope, group: 'advanced',
+    id: 'diagnostyka', title: 'Diagnostyka', icon: Stethoscope, group: 'app',
     summary: dev ? `${errors} · testy połączeń` : errors,
     items: [
       { kind: 'action', key: 'error-log', label: 'Dziennik błędów', description: errors, icon: AlertTriangle },

@@ -104,6 +104,7 @@ import {
   describeSummary,
   type SettingsItem,
   type Icon,
+  SETTINGS_GROUPS,
 } from '@/components/settings/settingsSections';
 import { DATE_LOCALE } from '@/i18n';
 
@@ -799,9 +800,9 @@ export default function SettingsScreen() {
           // (np. "kopia w chmurze: dziś 14:32"), żeby nie trzeba było wchodzić,
           // żeby wiedzieć czy coś wymaga uwagi. Rzadko używane (Alerty/
           // Diagnostyka) osobno, pod "Zaawansowane".
-          (['main', 'advanced'] as const).map((group) => (
+          SETTINGS_GROUPS.filter((g) => sections.some((sec) => sec.group === g.id)).map(({ id: group, caption }) => (
             <View key={group} style={s.sectionBlock}>
-              {group === 'advanced' && <Text style={s.sectionCap}>ZAAWANSOWANE</Text>}
+              <Text style={s.sectionCap}>{caption}</Text>
               <View style={s.sectionCard}>
                 {sections.filter((sec) => sec.group === group).map((sec, i, arr) => {
                   const SecIcon = sec.icon;
