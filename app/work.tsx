@@ -15,7 +15,8 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWorkStore } from '@/store/workStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import { computePayMonths, payMonthsSummary, shiftsForEmployerInMonth } from '@/utils/workSummary';
+import { computePayMonths, payMonthsSummary, shiftsForEmployerInMonth, workHistory } from '@/utils/workSummary';
+import WorkHistoryCard from '@/components/work/WorkHistoryCard';
 import { workMonthProgress, upcomingShifts, workMonthsAhead } from '@/utils/workMonth';
 import { activeIn } from '@/utils/payroll';
 import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, templateTagPatches, payTagsOf, senderKey } from '@/utils/etat';
@@ -126,6 +127,7 @@ export default function WorkScreen() {
   const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null) : []), [viewing, allEvents, isCalendar, progress?.rate]);
   const payMonths = useMemo(() => (viewing ? computePayMonths(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents]);
   const summary = useMemo(() => payMonthsSummary(payMonths), [payMonths]);
+  const history = useMemo(() => (viewing ? workHistory(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents]);
   const yearEarned = useMemo(() => {
     const y = String(new Date().getFullYear());
     return payMonths.filter((r) => r.date.startsWith(y)).reduce((sum, r) => sum + r.amount, 0);
@@ -325,17 +327,17 @@ export default function WorkScreen() {
             <View style={s.stats}>
               <View style={s.stat}>
                 <Text style={s.statLbl}>Wypłata</Text>
-                <Text style={s.statVal} numberOfLines={1}>{progress?.nextPay ? `≈${zl(progress.nextPay.amount)}` : '—'}</Text>
+                <Text style={s.statVal} numberOfLines={1} adjustsFontSizeToFit>{progress?.nextPay ? `≈${zl(progress.nextPay.amount)}` : '—'}</Text>
                 <Text style={s.statSub} numberOfLines={1}>{progress?.nextPay ? `za ${monthName(progress.nextPay.month)}` : 'brak stawki'}</Text>
               </View>
               <View style={s.stat}>
                 <Text style={s.statLbl}>Stawka</Text>
-                <Text style={s.statVal} numberOfLines={1}>{rate != null ? `${money(rate)} zł` : '—'}</Text>
+                <Text style={s.statVal} numberOfLines={1} adjustsFontSizeToFit>{rate != null ? `${money(rate)} zł` : '—'}</Text>
                 <Text style={s.statSub} numberOfLines={1}>{summary.avgRate != null ? `śr. ${money(summary.avgRate)}` : 'za godzinę'}</Text>
               </View>
               <View style={s.stat}>
                 <Text style={s.statLbl}>{new Date().getFullYear()}</Text>
-                <Text style={s.statVal} numberOfLines={1}>{zl(yearEarned)}</Text>
+                <Text style={s.statVal} numberOfLines={1} adjustsFontSizeToFit>{zl(yearEarned)}</Text>
                 <Text style={s.statSub} numberOfLines={1}>{summary.includedCount > 0 ? `${summary.includedCount} wypł.` : 'zarobione'}</Text>
               </View>
             </View>
@@ -421,6 +423,8 @@ export default function WorkScreen() {
               ))}
             </View>
           )}
+
+          <WorkHistoryCard rows={history} showShifts={isCalendar} />
 
           {/* Historia wypłat */}
           <View style={s.card}>

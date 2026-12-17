@@ -1,7 +1,7 @@
 import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
-import { isWorkEvent, shiftHours, shiftClockRange, editedShiftHours } from './workEvents';
+import { isWorkEvent, shiftHours, shiftClockRange, editedShiftHours, shiftSpan } from './workEvents';
 import { isPaycheck } from './paycheck';
 import { isEmployerPaycheck, normHours } from './etat';
 import { paycheckTargetMonth } from './paycheck';
@@ -115,4 +115,60 @@ export function shiftsForEmployerInMonth(events: CalendarEvent[], emp: Pick<Empl
     })
     .filter((x) => opts.withOff || !x.off)
     .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+}
+
+export interface WorkHistoryRow {
+  month: string;         // YYYY-MM
+  hours: number;         // przepracowane (bieżący miesiąc: do dziś)
+  shifts: number;        // liczba zmian z kalendarza (0 w trybie ręcznym/etat)
+  pay: number | null;    // wypłata ZA ten miesiąc (null = jeszcze nie wpłynęła)
+  rate: number | null;   // pay ÷ hours
+  current: boolean;      // bieżący, niepełny miesiąc
+}
+
+// Porównanie miesięcy (2026-12-17, user: „porównanie godzin z poprzednich miesięcy, ile przepracowanych,
+// jaka wypłata”): od najstarszego miesiąca z danymi (zmiana albo wypłata) do bieżącego, max `limit`,
+// najstarszy pierwszy. Godziny jak w stawce: kalendarz z poprawkami (shiftEdits), etat = wymiar, ręczne = hoursPerMonth.
+export function workHistory(expenses: Expense[], events: CalendarEvent[], emp: Employer, now: Date = new Date(), limit = 12): WorkHistoryRow[] {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const curYm = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  const today = `${curYm}-${pad(now.getDate())}`;
+  const etat = emp.payKind === 'etat';
+  const manual = !etat && emp.workMode === 'manual';
+  const pays = new Map(computePayMonths(expenses, events, emp).map((r) => [r.month, r.amount]));
+  const wp = (emp.workPrefix ?? '').trim().toLowerCase();
+  const work = !etat && !manual && (wp || emp.workColor)
+    ? events.filter((e) => isWorkEvent(e, { workColor: emp.workColor, workPrefix: wp }) && (e.date ?? '').slice(0, 10) <= today)
+    : [];
+  const byMonth = new Map<string, { h: number; n: number }>();
+  for (const e of work) {
+    let h = editedShiftHours(e, emp.shiftEdits);
+    if (h == null) continue;
+    // Dzisiejsza zmiana: tylko to, co już minęło (jak licznik na żywo w workMonthProgress).
+    if ((e.date ?? '').slice(0, 10) === today) {
+      const sp = shiftSpan(e);
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      if (!sp || nowMin <= sp.start) continue;
+      h = Math.min(h, (nowMin - sp.start) / 60);
+    }
+    const ym = (e.date ?? '').slice(0, 7);
+    const cur = byMonth.get(ym) ?? { h: 0, n: 0 };
+    cur.h += h; cur.n += 1;
+    byMonth.set(ym, cur);
+  }
+  const months = [...byMonth.keys(), ...pays.keys()].filter((m) => m <= curYm).sort();
+  let start = months[0] ?? curYm;
+  if (emp.startDate && emp.startDate.slice(0, 7) > start) start = emp.startDate.slice(0, 7);
+  const rows: WorkHistoryRow[] = [];
+  let [y, m] = start.split('-').map(Number);
+  while (true) {
+    const ym = `${y}-${pad(m)}`;
+    if (ym > curYm) break;
+    const cal = byMonth.get(ym);
+    const hours = etat ? normHours(emp, ym) : manual ? (emp.hoursPerMonth ?? 0) : cal?.h ?? 0;
+    const pay = pays.get(ym) ?? null;
+    rows.push({ month: ym, hours, shifts: cal?.n ?? 0, pay, rate: pay != null && hours > 0 ? pay / hours : null, current: ym === curYm });
+    m += 1; if (m > 12) { m = 1; y += 1; }
+  }
+  return rows.slice(-limit);
 }

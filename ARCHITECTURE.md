@@ -3121,3 +3121,12 @@ render w `app/settings.tsx` pomija puste grupy. Motyw/język/animacje mają wła
 sekcję „Wygląd i język” (`id:'wyglad'`); „Ekrany i moduły” to tylko moduły, układ
 Dashboardu i tagi. Nowa sekcja → wybierz pasującą grupę, a jak żadna nie pasuje,
 dopisz nową do `SettingsGroup` + `SETTINGS_GROUPS` (+ nagłówek w `en/settings.ts`).
+
+## PRACA — PORÓWNANIE MIESIĘCY (2026-12-17)
+
+`utils/workSummary.ts` `workHistory(expenses, events, emp, now, limit=12)` → wiersz na miesiąc (od
+najstarszego z danymi do bieżącego): godziny (kalendarz z `shiftEdits`, dzisiejsza zmiana tylko do
+teraz; etat = wymiar; ręczne = `hoursPerMonth`), liczba zmian, wypłata ZA miesiąc (`computePayMonths`),
+zł/h. UI: `components/work/WorkHistoryCard.tsx` na ekranie Pracy nad „Wypłatami” — słupki godziny /
+wypłata, stuknięcie = szczegóły + różnica do poprzedniego, kafle Średnio/Razem/Najlepszy.
+Test: `__tests__/workHistory.test.ts`.

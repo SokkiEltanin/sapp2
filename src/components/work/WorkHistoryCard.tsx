@@ -1,0 +1,156 @@
+import { useMemo, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { spacing, radius, themedStyles } from '@/theme';
+import { haptic } from '@/utils/haptics';
+import { zl } from '@/utils/money';
+import { MONTH_SHORT } from '@/utils/foodStats';
+import type { WorkHistoryRow } from '@/utils/workSummary';
+
+// Porównanie miesięcy na ekranie Pracy (2026-12-17, user: „porównanie godzin z poprzednich miesięcy, ile
+// przepracowanych, jaka wypłata”). Słupki godzin albo wypłat (przełącznik), stuknięcie słupka = szczegóły
+// miesiąca i różnica do poprzedniego; pod spodem średnie i najlepszy miesiąc (tylko pełne miesiące).
+// Dane: utils/workSummary.ts `workHistory`.
+
+const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+const hrs = (h: number) => { const r = Math.round(h * 2) / 2; return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ','); };
+const shiftWord = (n: number) => (n === 1 ? 'zmiana' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'zmiany' : 'zmian');
+const signed = (v: number, fmt: (n: number) => string) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `−${fmt(-v)}` : '±0');
+const kZl = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')}k` : String(Math.round(n)));
+
+type Metric = 'hours' | 'pay';
+
+export default function WorkHistoryCard({ rows, showShifts }: { rows: WorkHistoryRow[]; showShifts: boolean }) {
+  const s = makeS();
+  const hasPay = rows.some((r) => r.pay != null);
+  const [metric, setMetric] = useState<Metric>('hours');
+  const m: Metric = hasPay ? metric : 'hours';
+  const [sel, setSel] = useState<string | null>(null);
+  const val = (r: WorkHistoryRow) => (m === 'hours' ? r.hours : r.pay ?? 0);
+  const max = Math.max(1, ...rows.map(val));
+  const selected = rows.find((r) => r.month === sel) ?? rows.filter((r) => !r.current).slice(-1)[0] ?? rows[rows.length - 1];
+  const prev = selected ? rows[rows.indexOf(selected) - 1] : undefined;
+
+  const stats = useMemo(() => {
+    const full = rows.filter((r) => !r.current && r.hours > 0);
+    const paid = rows.filter((r) => r.pay != null);
+    const avgH = full.length ? full.reduce((a, r) => a + r.hours, 0) / full.length : null;
+    const avgPay = paid.length ? paid.reduce((a, r) => a + (r.pay ?? 0), 0) / paid.length : null;
+    const best = [...paid].sort((a, b) => (b.pay ?? 0) - (a.pay ?? 0))[0] ?? [...full].sort((a, b) => b.hours - a.hours)[0];
+    const totH = rows.reduce((a, r) => a + r.hours, 0);
+    const totPay = paid.reduce((a, r) => a + (r.pay ?? 0), 0);
+    return { avgH, avgPay, best, totH, totPay, n: rows.length };
+  }, [rows]);
+
+  if (rows.length < 2) return null;
+
+  return (
+    <View style={s.card}>
+      <View style={s.head}>
+        <Text style={s.label}>Porównanie miesięcy</Text>
+        {hasPay && (
+          <View style={s.seg}>
+            {(['hours', 'pay'] as const).map((k) => (
+              <TouchableOpacity key={k} style={[s.segBtn, m === k && s.segOn]} onPress={() => { haptic.select(); setMetric(k); }} activeOpacity={0.7}>
+                <Text style={[s.segTxt, m === k && s.segTxtOn]}>{k === 'hours' ? 'godziny' : 'wypłata'}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+      </View>
+
+      <View style={s.chart}>
+        {rows.map((r) => {
+          const v = val(r);
+          const on = selected?.month === r.month;
+          return (
+            <TouchableOpacity key={r.month} style={s.col} activeOpacity={0.7} onPress={() => { haptic.select(); setSel(r.month); }}>
+              <Text style={[s.colVal, on && s.colValOn]} numberOfLines={1}>{v > 0 ? (m === 'hours' ? hrs(v) : kZl(v)) : ''}</Text>
+              <View style={s.track}>
+                <View style={[s.bar, { height: `${Math.max(v > 0 ? 3 : 0, (v / max) * 100)}%` }, on && s.barOn, r.current && s.barCur]} />
+              </View>
+              <Text style={[s.colLbl, on && s.colLblOn]}>{MONTH_SHORT[Number(r.month.slice(5, 7)) - 1]}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {selected && (
+        <View style={s.detail}>
+          <Text style={s.dTitle}>{MONTHS[Number(selected.month.slice(5, 7)) - 1]}{' '}{selected.month.slice(0, 4)}{selected.current ? ' · do dziś' : ''}</Text>
+          <View style={s.dRow}>
+            <View style={s.dCell}>
+              <Text style={s.dVal}>{hrs(selected.hours)} h</Text>
+              <Text style={s.dSub}>{showShifts && selected.shifts ? `${selected.shifts} ${shiftWord(selected.shifts)}` : 'przepracowane'}</Text>
+              {prev && <Text style={[s.dDelta, selected.hours - prev.hours > 0 ? s.up : selected.hours - prev.hours < 0 ? s.down : null]}>{signed(Math.round((selected.hours - prev.hours) * 2) / 2, hrs)} h</Text>}
+            </View>
+            <View style={s.dCell}>
+              <Text style={s.dVal}>{selected.pay != null ? zl(selected.pay) : '—'}</Text>
+              <Text style={s.dSub}>{selected.pay != null ? 'wypłata' : selected.current ? 'wypłata jeszcze nie' : 'brak wypłaty'}</Text>
+              {prev && selected.pay != null && prev.pay != null && <Text style={[s.dDelta, selected.pay - prev.pay > 0 ? s.up : selected.pay - prev.pay < 0 ? s.down : null]}>{signed(Math.round(selected.pay - prev.pay), (n) => zl(n))}</Text>}
+            </View>
+            <View style={s.dCell}>
+              <Text style={s.dVal}>{selected.rate != null ? zl(selected.rate) : '—'}</Text>
+              <Text style={s.dSub}>za godzinę</Text>
+              {prev && selected.rate != null && prev.rate != null && <Text style={[s.dDelta, selected.rate - prev.rate > 0.005 ? s.up : selected.rate - prev.rate < -0.005 ? s.down : null]}>{signed(Math.round((selected.rate - prev.rate) * 100) / 100, (n) => zl(n))}</Text>}
+            </View>
+          </View>
+          {prev && <Text style={s.dNote}>{'różnica do: '}{MONTHS[Number(prev.month.slice(5, 7)) - 1]}{' '}{prev.month.slice(0, 4)}</Text>}
+        </View>
+      )}
+
+      <View style={s.stats}>
+        <View style={s.stat}>
+          <Text style={s.statLbl}>Średnio</Text>
+          <Text style={s.statVal}>{stats.avgH != null ? `${hrs(stats.avgH)} h` : '—'}</Text>
+          <Text style={s.statSub} numberOfLines={1} adjustsFontSizeToFit>{stats.avgPay != null ? zl(stats.avgPay) : 'na miesiąc'}</Text>
+        </View>
+        <View style={s.stat}>
+          <Text style={s.statLbl}>Razem</Text>
+          <Text style={s.statVal}>{hrs(stats.totH)} h</Text>
+          <Text style={s.statSub} numberOfLines={1} adjustsFontSizeToFit>{stats.totPay > 0 ? zl(stats.totPay) : `${stats.n} mies.`}</Text>
+        </View>
+        <View style={s.stat}>
+          <Text style={s.statLbl}>Najlepszy</Text>
+          <Text style={s.statVal} numberOfLines={1}>{stats.best ? MONTHS[Number(stats.best.month.slice(5, 7)) - 1] : '—'}</Text>
+          <Text style={s.statSub} numberOfLines={1}>{stats.best ? (stats.best.pay != null ? zl(stats.best.pay) : `${hrs(stats.best.hours)} h`) : ''}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const makeS = themedStyles((c) => StyleSheet.create({
+  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  seg: { flexDirection: 'row', backgroundColor: c.bg.elevated, borderRadius: 999, padding: 2 },
+  segBtn: { paddingHorizontal: spacing[3], paddingVertical: 4, borderRadius: 999 },
+  segOn: { backgroundColor: c.bg.card },
+  segTxt: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  segTxtOn: { color: c.text.primary },
+  chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 132, marginTop: spacing[3] },
+  col: { flex: 1, alignItems: 'center', height: '100%' },
+  colVal: { fontSize: 9, fontFamily: 'Inter_600SemiBold', color: c.text.muted, fontVariant: ['tabular-nums'], height: 13 },
+  colValOn: { color: c.text.primary, fontFamily: 'Inter_800ExtraBold' },
+  track: { flex: 1, width: '100%', justifyContent: 'flex-end', marginVertical: 3 },
+  bar: { width: '100%', borderRadius: 4, backgroundColor: c.text.muted, opacity: 0.45 },
+  barOn: { backgroundColor: c.text.primary, opacity: 1 },
+  barCur: { borderWidth: 1, borderStyle: 'dashed', borderColor: c.text.secondary, backgroundColor: 'transparent', opacity: 1 },
+  colLbl: { fontSize: 9.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  colLblOn: { color: c.text.primary, fontFamily: 'Inter_800ExtraBold' },
+  detail: { marginTop: spacing[3], backgroundColor: c.bg.elevated, borderRadius: radius.md, padding: spacing[3] },
+  dTitle: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, marginBottom: spacing[2] },
+  dRow: { flexDirection: 'row', gap: spacing[2] },
+  dCell: { flex: 1, gap: 1 },
+  dVal: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  dSub: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  dDelta: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: 2, fontVariant: ['tabular-nums'] },
+  up: { color: c.accent.green },
+  down: { color: c.accent.orange },
+  dNote: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
+  stats: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
+  stat: { flex: 1, backgroundColor: c.bg.elevated, borderRadius: radius.md, paddingVertical: spacing[2], paddingHorizontal: spacing[3], gap: 2 },
+  statLbl: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  statVal: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  statSub: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
+}));
