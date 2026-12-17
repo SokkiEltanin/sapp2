@@ -149,5 +149,6 @@ export const FACT_VIZ: Dict = {
   'W pracy': 'At work', 'zostało {0}': '{0} left', ' · +{0} zł na tej zmianie': ' · +{0} zł this shift', '  z {0} h': '  of {0} h',
   'Wypłata': 'Pay', 'Stawka': 'Rate', 'brak stawki': 'no rate', 'za godzinę': 'per hour', 'zarobione': 'earned', '{0} wypł.': '{0} payslips',
   'Brak stawki — wskaż wypłatę w Edytuj, a policzę zł/h i zarobek na żywo': 'No rate — pick a paycheck in Edit and I’ll work out zł/h and live earnings',
+  'ZADANIA': 'TASKS', 'ZALEGŁE': 'OVERDUE', 'NOTATKA': 'NOTE',
   'Liczba emoji': 'Number of emoji', 'kupuje Google': 'Google buys it',
 };

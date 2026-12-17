@@ -1,5 +1,6 @@
 import { readableOnDark } from './readableColor';
 import { weatherCodeInfo, rainSummary, fmtTemp, weatherColor, type WeatherData } from './weather';
+import { tr } from '@/i18n';
 
 // Snapshot pod natywny widget "Pogoda" (2026-11-13, plugins/withWeatherWidget.js).
 // Czyste (zero RN). TEN SAM format zapisuje Kotlin przy samodzielnym odświeżeniu
@@ -38,8 +39,8 @@ export function buildWeatherWidgetSnapshot(w: WeatherData, lat: number, lon: num
   return {
     place: w.place, lat, lon, fetchedAt: w.fetchedAt,
     // duża liczba na widgecie = odczuwalna (2026-11-29, jak kafel Dashboardu); `temp` = termometr, mniejszy obok
-    temp: fmtTemp(w.current.temp), feels: fmtTemp(w.current.feels), label: info.label, icon: widgetIconName(info.icon), color: readableOnDark(weatherColor(w.current.code, w.current.isDay)),
+    temp: fmtTemp(w.current.temp), feels: fmtTemp(w.current.feels), label: tr(info.label), icon: widgetIconName(info.icon), color: readableOnDark(weatherColor(w.current.code, w.current.isDay)),
     hi: today ? fmtTemp(today.max) : '', lo: today ? fmtTemp(today.min) : '',
-    line, rain: !!line && !line.startsWith('bez'), hours,
+    line: tr(line), rain: !!line && !line.startsWith('bez'), hours,
   };
 }

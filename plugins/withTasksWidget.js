@@ -64,6 +64,13 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
   }
 
   companion object {
+    // Jezyk widgetu (2026-12-17): ten sam plik co w appce (src/i18n/lang.ts, filesDir/lang-pref.txt).
+    fun isEn(context: Context): Boolean = try {
+      val f = java.io.File(context.filesDir, "lang-pref.txt")
+      val p = if (f.exists()) f.readText().trim() else "pl"
+      p == "en" || (p == "system" && !java.util.Locale.getDefault().language.startsWith("pl"))
+    } catch (e: Exception) { false }
+
     const val PREFS_NAME = "TasksWidgetPrefs"
     const val PREF_BG_OPACITY = "bg_opacity"  // Int 0-100
     const val PREF_BG_COLOR = "bg_color"      // String hex
@@ -167,7 +174,9 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
 
       val snap = readSnapshot(context)
       val rows = snap.optJSONArray("rows") ?: JSONArray()
-      views.setTextViewText(R.id.widget_header, snap.optString("header", "ZADANIA"))
+      val en = isEn(context)
+      views.setTextViewText(R.id.widget_header, snap.optString("header", if (en) "TASKS" else "ZADANIA"))
+      views.setTextViewText(R.id.widget_empty, if (en) "Nothing to do" else "Brak zadań do zrobienia")
       if (rows.length() == 0) {
         views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
         for (i in 0 until ROWS) views.setViewVisibility(ROW_IDS[i], View.GONE)

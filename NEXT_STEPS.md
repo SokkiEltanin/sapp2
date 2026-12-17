@@ -46,7 +46,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 **D. Biznes**
 - [ ] 16. Konto dewelopera Play: formularz WSTRZYMANY (2026-12-13) — profil płatności zapisany; przed „Utwórz konto i zapłać” (25 USD) przygotować dokument z adresem (nowy dowód bez adresu). Potem test zamknięty 12 osób × 14 dni. Nazwa, ikona, pakiet (`com.sokki.sapp2`), zrzuty i opis do sklepu.
 - [ ] 17. Model płatności — DECYZJA (user 2026-12-13): cała appka płatna jednorazowo ~24,99 zł, bez premium/subskrypcji. Przy wejściu do sklepu: konto dewelopera, działalność nierejestrowana / sprawdzić umowę UoP, status handlowca w Play (adres publiczny), zaktualizować regulamin pkt 1 (`public/terms.html`).
-- [ ] 18. Język angielski: appka, powiadomienia i ciekawostki z wykresami gotowe; po polsku zostały widgety Androida i zegarek.
+- [ ] 18. Język angielski: appka, powiadomienia, ciekawostki i widgety gotowe (napisy natywne widgetów od nowego APK); po polsku został zegarek.
 
 ## Zdecydowane, jeszcze niezbudowane
 
@@ -92,6 +92,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+
+**2026-12-17 — Widgety po angielsku + jedno wydanie „Zegarek”.** Teksty widgetów z appki: OTA; napisy natywne: nowy APK. Zegarek: zawsze ten sam link `releases/download/zegarek/sapp2-wear.apk` (MAINTENANCE §8).
 
 **2026-12-17 — Praca: co łapie z kalendarza.** OTA. Kolejne miesiące → stuknij miesiąc → lista zmian; stuknięcie zmiany = nie licz / ±½ h / jak w kalendarzu. Liczy się wszędzie (stawka, wypłaty, zegarek).
 

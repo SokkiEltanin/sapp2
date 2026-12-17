@@ -3108,5 +3108,6 @@ Tłumaczenie **przy wyświetlaniu** — kod, dane i klucze zostają po polsku (k
 - Wybór języka: Ustawienia → Ekrany → Język oraz przycisk Polski/English na ekranie logowania.
 - Ciekawostki: `src/i18n/en/facts/p1–p6.ts` po id (`[temat, zajawka, akapity]`, `**…**` jak w oryginale); `FACT_BY_ID` w `utils/facts.ts` podmienia treść przy angielskim. Nowa ciekawostka = dopisz też jej wersję EN (inaczej zostaje po polsku). Ikony dobierane po polskim oryginale (`factArt.ts`). Podpisy wykresów (`factViz.ts`) — zwykły słownik `en/factViz.ts`.
 - Daty: `toLocaleDateString/TimeString(DATE_LOCALE)` z `@/i18n` zamiast `'pl-PL'`; liczby zostają w formacie polskim.
-- Nie przechodzi przez `tr()`: tekst rysowany w SVG, widgety Androida, zegarek — tłumaczyć jawnie `tr()` z `@/i18n` przy budowaniu treści.
+- Widgety: teksty ze snapshotu tłumaczone w JS (`widgetTasks/Weather/Note.ts` przez `tr()`, OTA); napisy natywne (pusta lista, „+N więcej”, opis pogody i deszczu przy odświeżaniu w tle) w Kotlinie wg `filesDir/lang-pref.txt` (`isEn(context)` w pluginach, wymaga APK).
+- Nie przechodzi przez `tr()`: tekst rysowany w SVG, zegarek (osobna appka Wear) — tłumaczyć jawnie `tr()` z `@/i18n` przy budowaniu treści.
 - Nowy tekst w UI: po dodaniu dopisz tłumaczenie do odpowiedniego `en/*.ts` (extract pokaże brak).

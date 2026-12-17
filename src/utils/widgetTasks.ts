@@ -1,6 +1,7 @@
 import type { Task } from '@/types/calendar';
 import { deadlineLabel, parseDeadline } from './taskDeadline';
 import { taskProgress } from './taskProgress';
+import { tr } from '@/i18n';
 
 // Wybór i formatowanie zadań pod widget pulpitu (2026-11-13). Czyste (zero RN) —
 // services/widgetSync.ts zapisuje wynik do pliku, natywny TasksWidgetProvider.kt
@@ -29,10 +30,11 @@ export function buildWidgetSnapshot(tasks: Task[], now: Date = new Date(), limit
     const { text, overdue } = deadlineLabel(t.deadline, now);
     const d = parseDeadline(t.deadline);
     const isToday = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() === today;
-    return { id: t.id, title: t.title, sub: join(steps, text.replace(/^Zaległe · /, '')), color: overdue ? '#F87171' : isToday ? '#F2F2F2' : '#B5B5B5', overdue, next };
+    return { id: t.id, title: t.title, sub: join(steps, tr(text.replace(/^Zaległe · /, ''))), color: overdue ? '#F87171' : isToday ? '#F2F2F2' : '#B5B5B5', overdue, next };
   });
   const overdueCount = pending.filter((t) => t.deadline && deadlineLabel(t.deadline, now).overdue).length;
-  const header = pending.length === 0 ? 'ZADANIA'
-    : `ZADANIA · ${pending.length}${overdueCount > 0 ? ` · ${overdueCount} ZALEGŁE` : ''}`;
+  // Widget nie przechodzi przez <Text> — tłumaczenie jawnie (src/i18n).
+  const header = pending.length === 0 ? tr('ZADANIA')
+    : `${tr('ZADANIA')} · ${pending.length}${overdueCount > 0 ? ` · ${overdueCount} ${tr('ZALEGŁE')}` : ''}`;
   return { header, rows };
 }

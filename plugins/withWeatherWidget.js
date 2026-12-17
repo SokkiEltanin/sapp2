@@ -244,7 +244,38 @@ ${iconCases}
       try { v.setInt(id, "setColorFilter", readable(hex)) } catch (e: Exception) {}
     }
 
-    private fun labelFor(code: Int, isDay: Boolean): String = when {
+    // Jezyk widgetu (2026-12-17): ten sam plik co w appce (src/i18n/lang.ts, filesDir/lang-pref.txt).
+    fun isEn(context: Context): Boolean = try {
+      val f = java.io.File(context.filesDir, "lang-pref.txt")
+      val p = if (f.exists()) f.readText().trim() else "pl"
+      p == "en" || (p == "system" && !java.util.Locale.getDefault().language.startsWith("pl"))
+    } catch (e: Exception) { false }
+    @Volatile private var en = false
+
+    private fun labelFor(code: Int, isDay: Boolean): String = if (en) labelEn(code, isDay) else labelPl(code, isDay)
+
+    private fun labelEn(code: Int, isDay: Boolean): String = when {
+      code == 0 -> if (isDay) "Sunny" else "Clear"
+      code == 1 -> if (isDay) "Mostly sunny" else "Mostly clear"
+      code == 2 -> "Partly cloudy"
+      code == 3 -> "Cloudy"
+      code == 45 || code == 48 -> "Fog"
+      code in 51..55 -> "Drizzle"
+      code == 56 || code == 57 -> "Freezing drizzle"
+      code == 61 -> "Light rain"
+      code == 63 -> "Rain"
+      code == 65 -> "Heavy rain"
+      code == 66 || code == 67 -> "Freezing rain"
+      code == 75 -> "Heavy snow"
+      code in 71..77 -> "Snow"
+      code == 82 -> "Violent showers"
+      code in 80..81 -> "Showers"
+      code == 85 || code == 86 -> "Snow showers"
+      code >= 95 -> "Thunderstorm"
+      else -> "Cloudy"
+    }
+
+    private fun labelPl(code: Int, isDay: Boolean): String = when {
       code == 0 -> if (isDay) "Słonecznie" else "Bezchmurnie"
       code == 1 -> if (isDay) "Przeważnie słonecznie" else "Przeważnie bezchmurnie"
       code == 2 -> "Częściowe zachmurzenie"
@@ -270,6 +301,7 @@ ${iconCases}
     // Samodzielne odświeżenie (co ~30 min, gdy appka zamknięta) — ten sam
     // format co utils/widgetWeather.ts's buildWeatherWidgetSnapshot.
     private fun refresh(context: Context, old: JSONObject) {
+      en = isEn(context)
       val lat = old.getDouble("lat")
       val lon = old.getDouble("lon")
       val url = URL(String.format(Locale.US,
@@ -311,11 +343,11 @@ ${iconCases}
           rain = true
           var dry = -1
           for (i in start until end) if (!wet(i)) { dry = i; break }
-          line = if (dry < 0) "pada, jeszcze kilka godzin" else "pada do ok. \${hm(dry)}"
+          line = if (dry < 0) (if (en) "raining, a few more hours" else "pada, jeszcze kilka godzin") else (if (en) "rain until about \${hm(dry)}" else "pada do ok. \${hm(dry)}")
         } else {
           var w = -1
           for (i in start until end) if (wet(i)) { w = i; break }
-          if (w < 0) line = "bez deszczu przez 12 h" else { line = "deszcz ok. \${hm(w)}"; rain = true }
+          if (w < 0) line = if (en) "no rain for 12 h" else "bez deszczu przez 12 h" else { line = if (en) "rain around \${hm(w)}" else "deszcz ok. \${hm(w)}"; rain = true }
         }
       }
 
@@ -380,6 +412,7 @@ ${iconCases}
     }
 
     private fun buildViews(context: Context, snap: JSONObject, showHours: Boolean): RemoteViews {
+      en = isEn(context)
       val v = RemoteViews(context.packageName, R.layout.weather_widget)
       val p = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       // Własny wygląd Pogody (2026-11-14, "wx_*"); brak → wspólny z Zadań (stare ustawienia).
@@ -412,10 +445,10 @@ ${iconCases}
         context, 2, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
 
       if (!snap.has("temp")) {
-        v.setTextViewText(R.id.wx_place, "POGODA")
+        v.setTextViewText(R.id.wx_place, if (en) "WEATHER" else "POGODA")
         v.setTextViewText(R.id.wx_updated, "")
         v.setTextViewText(R.id.wx_temp, "--")
-        v.setTextViewText(R.id.wx_label, "Otwórz appkę, żeby pobrać pogodę")
+        v.setTextViewText(R.id.wx_label, if (en) "Open the app to get the weather" else "Otwórz appkę, żeby pobrać pogodę")
         v.setTextViewText(R.id.wx_hilo, "")
         v.setTextViewText(R.id.wx_line, "")
         v.setViewVisibility(R.id.wx_hours, View.GONE)
@@ -427,7 +460,7 @@ ${iconCases}
       // duża = odczuwalna (stary zapis bez "feels" → termometr); obok: termometr + zakres dnia
       v.setTextViewText(R.id.wx_temp, if (snap.has("feels")) snap.optString("feels") else snap.optString("temp"))
       v.setTextViewText(R.id.wx_label, snap.optString("label"))
-      v.setTextViewText(R.id.wx_hilo, (if (snap.has("feels")) "termometr " + snap.optString("temp") + " · " else "") + snap.optString("hi") + " / " + snap.optString("lo"))
+      v.setTextViewText(R.id.wx_hilo, (if (snap.has("feels")) (if (en) "actual " else "termometr ") + snap.optString("temp") + " · " else "") + snap.optString("hi") + " / " + snap.optString("lo"))
       v.setTextViewText(R.id.wx_line, snap.optString("line"))
       v.setTextColor(R.id.wx_line, Color.parseColor(if (snap.optBoolean("rain", false)) "#6C9EFF" else "#ADADAD"))
       v.setImageViewResource(R.id.wx_icon, iconRes(snap.optString("icon")))

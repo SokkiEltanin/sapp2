@@ -1,6 +1,7 @@
 import type { Note } from '@/types/notes';
 import { noteTitle } from './notes';
 import { fitRuns, sizePx, SIZE_PX, type TextRun } from './richText';
+import { tr } from '@/i18n';
 
 // Snapshot pod natywny widget "Notatka" (2026-11-14, plugins/withNoteWidget.js):
 // przypięta notatka — tekst (z formatowaniem od 2026-11-22: `spans`) albo lista (do 8 pozycji,
@@ -114,14 +115,14 @@ export function widgetText(text: string, runs: TextRun[] | undefined, max = 600)
 }
 
 export function buildNoteWidgetSnapshot(note: Note | null | undefined): NoteWidgetSnapshot {
-  if (!note) return { id: null, title: 'NOTATKA', kind: 'none', text: 'Przypnij notatkę pinezką w appce — pojawi się tutaj.', rows: [], more: 0 };
+  if (!note) return { id: null, title: tr('NOTATKA'), kind: 'none', text: tr('Przypnij notatkę pinezką w appce — pojawi się tutaj.'), rows: [], more: 0 };
   const title = noteTitle(note).toUpperCase();
   if (note.kind === 'list') {
     const items = note.items.filter((i) => i.text.trim());
     const sorted = [...items.filter((i) => !i.done), ...items.filter((i) => i.done)];
     const rows = sorted.slice(0, NOTE_WIDGET_ROWS).map((i) => ({ text: i.text.trim(), done: i.done }));
     const left = items.filter((i) => !i.done).length;
-    return { id: note.id, title: `${title} · ${left}/${items.length}`, kind: 'list', text: items.length ? '' : 'Pusta lista', rows, more: Math.max(0, sorted.length - rows.length) };
+    return { id: note.id, title: `${title} · ${left}/${items.length}`, kind: 'list', text: items.length ? '' : tr('Pusta lista'), rows, more: Math.max(0, sorted.length - rows.length) };
   }
   // Rysunek (2026-11-17, user: "na widgecie nie widać rysunku, tylko tekst — ma się
   // pokazywać już narysowany"): kreski idą w snapshocie, provider maluje je do bitmapy.

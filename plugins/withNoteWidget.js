@@ -62,6 +62,13 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
   }
 
   companion object {
+    // Jezyk widgetu (2026-12-17): ten sam plik co w appce (src/i18n/lang.ts, filesDir/lang-pref.txt).
+    fun isEn(context: Context): Boolean = try {
+      val f = java.io.File(context.filesDir, "lang-pref.txt")
+      val p = if (f.exists()) f.readText().trim() else "pl"
+      p == "en" || (p == "system" && !java.util.Locale.getDefault().language.startsWith("pl"))
+    } catch (e: Exception) { false }
+
     const val FILE = "widget_note.json"
     private const val PREFS_NAME = "TasksWidgetPrefs"
     private const val ROWS = ${ROWS}
@@ -215,7 +222,8 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
       v.setOnClickPendingIntent(R.id.note_root, PendingIntent.getActivity(
         context, 3, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
 
-      v.setTextViewText(R.id.note_title, snap.optString("title", "NOTATKA"))
+      val en = isEn(context)
+      v.setTextViewText(R.id.note_title, snap.optString("title", if (en) "NOTE" else "NOTATKA"))
       val text = snap.optString("text", "")
       v.setViewVisibility(R.id.note_text, if (text.isNotEmpty()) View.VISIBLE else View.GONE)
       v.setTextViewText(R.id.note_text, styled(text, snap.optJSONArray("spans")))
@@ -248,7 +256,7 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
       }
       val more = snap.optInt("more", 0)
       v.setViewVisibility(R.id.note_more, if (more > 0) View.VISIBLE else View.GONE)
-      v.setTextViewText(R.id.note_more, "+" + more + " więcej")
+      v.setTextViewText(R.id.note_more, "+" + more + (if (en) " more" else " więcej"))
       return v
     }
   }
