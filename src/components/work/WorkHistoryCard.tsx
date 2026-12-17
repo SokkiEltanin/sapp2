@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp, ListChecks } from 'lucide-react-native';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
@@ -19,7 +20,11 @@ const kZl = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 
 
 type Metric = 'hours' | 'pay';
 
-export default function WorkHistoryCard({ rows, showShifts }: { rows: WorkHistoryRow[]; showShifts: boolean }) {
+// `shifts` (2026-12-17): w trybie kalendarza wybrany miesiąc ma przycisk „Zmiany” → lista z poprawkami z ekranu Pracy.
+export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleShifts, renderShifts }: {
+  rows: WorkHistoryRow[]; showShifts: boolean;
+  openMonth?: string | null; onToggleShifts?: (ym: string) => void; renderShifts?: (ym: string) => ReactNode;
+}) {
   const s = makeS();
   const hasPay = rows.some((r) => r.pay != null);
   const [metric, setMetric] = useState<Metric>('hours');
@@ -94,6 +99,14 @@ export default function WorkHistoryCard({ rows, showShifts }: { rows: WorkHistor
               {prev && selected.rate != null && prev.rate != null && <Text style={[s.dDelta, selected.rate - prev.rate > 0.005 ? s.up : selected.rate - prev.rate < -0.005 ? s.down : null]}>{signed(Math.round((selected.rate - prev.rate) * 100) / 100, (n) => zl(n))}</Text>}
             </View>
           </View>
+          {showShifts && onToggleShifts && (
+            <TouchableOpacity style={s.shBtn} onPress={() => onToggleShifts(selected.month)} activeOpacity={0.7}>
+              <ListChecks size={14} color={s.shTxt.color} />
+              <Text style={s.shTxt}>{openMonth === selected.month ? 'Ukryj zmiany' : 'Zmiany — zobacz i popraw'}</Text>
+              {openMonth === selected.month ? <ChevronUp size={14} color={s.shTxt.color} /> : <ChevronDown size={14} color={s.shTxt.color} />}
+            </TouchableOpacity>
+          )}
+          {renderShifts?.(selected.month)}
           {prev && <Text style={s.dNote}>{'różnica do: '}{MONTHS[Number(prev.month.slice(5, 7)) - 1]}{' '}{prev.month.slice(0, 4)}</Text>}
         </View>
       )}
@@ -147,6 +160,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dDelta: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: 2, fontVariant: ['tabular-nums'] },
   up: { color: c.accent.green },
   down: { color: c.accent.orange },
+  shBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[3], alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: spacing[3], borderRadius: 999, backgroundColor: c.bg.card },
+  shTxt: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   dNote: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   stats: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
   stat: { flex: 1, backgroundColor: c.bg.elevated, borderRadius: radius.md, paddingVertical: spacing[2], paddingHorizontal: spacing[3], gap: 2 },

@@ -3140,6 +3140,10 @@ najstarszego z danymi do bieżącego): godziny (kalendarz z `shiftEdits`, dzisie
 teraz; etat = wymiar; ręczne = `hoursPerMonth`), liczba zmian, wypłata ZA miesiąc (`computePayMonths`),
 zł/h. UI: `components/work/WorkHistoryCard.tsx` na ekranie Pracy nad „Wypłatami” — słupki godziny /
 wypłata, stuknięcie = szczegóły + różnica do poprzedniego, kafle Średnio/Razem/Najlepszy.
+Zmiany każdego miesiąca do wglądu i poprawki (2026-12-17): `shiftListFor(ym, where)` w `app/work.tsx` — ta sama
+lista (−½ h / +½ h / Nie licz / Jak w kalendarzu → `Employer.shiftEdits`) w Kolejnych miesiącach, w Porównaniu
+(przycisk „Zmiany — zobacz i popraw” pod wybranym miesiącem) i w Wypłatach (stuknięcie miesiąca). `openMonth` =
+„miejsce:YYYY-MM”, żeby lista otwierała się tylko w stukniętej karcie.
 Test: `__tests__/workHistory.test.ts`.
 
 ## SEN BEZ NAKŁADEK (2026-12-17)
