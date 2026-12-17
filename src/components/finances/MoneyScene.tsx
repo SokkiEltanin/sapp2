@@ -12,10 +12,9 @@ import { spriteRects } from '@/utils/pixelSprite';
 // Saldo: stosiki monet (2026-11-24, user: "spadające banknoty z monetami wyglądają okropnie,
 // jakościowo i animacyjnie klapa — da się zrobić zajebiście?"). Zamiast deszczu sprite'ów:
 // spokojna, dopracowana scena w prawym dolnym rogu —
-//   • 3 stosiki monet pixel-art (boki z cieniowaniem + wierzch z wytłoczeniem), wysokość
-//     zależna od salda (skala log, ujemne saldo = jedna samotna moneta),
-//   • co ~5 s jedna moneta spada na najwyższy stosik: przyspiesza jak przy grawitacji,
-//     przy lądowaniu się spłaszcza i odbija, potem znika "w stosie",
+//   • 3 stosiki monet pixel-art (boki z cieniowaniem + wierzch z wytłoczeniem),
+//   • (2026-12-17) liczba monet STAŁA: 1 moneta = 200 zł (coinsFor), 0 zł = 0 monet, 3 stałe miejsca;
+//     bez dekoracyjnie spadającej monety — ruch monet znaczy tylko zmianę salda (useMoneyReaction),
 //   • po stosikach przesuwa się błysk światła, obok migoczą 3 iskierki,
 //   • pod spodem ciepła złota poświata.
 // Tylko transform/opacity (natywnie), ten sam stop co pogoda (components/design/pixelAnim.tsx).
@@ -41,18 +40,21 @@ const COIN_W = 12;
 const SIDE_H = 3;   // ile pikseli przybywa na monetę
 const TOP_H = 4;
 
-/** Ile monet w stosikach z salda: skala log (100 zł ≈ 6, 1 000 ≈ 9, 10 000 ≈ 12), 0–14. */
+/** Ile monet leży (2026-12-17, user: „stała suma — 0 zł to 0 monet, co 200 zł jedna”): 1 moneta = 200 zł. */
+export const COIN_VALUE = 200;
 export function coinsFor(balance: number): number {
-  if (!(balance > 0)) return 1;
-  return Math.max(2, Math.min(14, Math.round(Math.log10(balance) * 3)));
+  return balance > 0 ? Math.floor(balance / COIN_VALUE) : 0;
 }
-/** Podział monet na 3 stosiki: środkowy najwyższy. */
-function stacksOf(n: number): number[] {
-  if (n <= 1) return [n];
-  const mid = Math.ceil(n * 0.45);
-  const left = Math.ceil((n - mid) * 0.55);
-  return [left, mid, n - mid - left].filter((x) => x > 0);
+// Monety kładzione po kolei: środek, lewy, prawy, środek… — dołożenie/zabranie jednej zmienia tylko jeden stosik.
+const ORDER = [1, 0, 2];
+/** Ile monet w każdym z 3 stałych miejsc (lewy, środek, prawy). */
+export function stacksOf(n: number): number[] {
+  const out = [0, 0, 0];
+  for (let j = 0; j < n; j++) out[ORDER[j % 3]]++;
+  return out;
 }
+/** Gdzie leży moneta nr j (od 0): stosik i poziom od dołu. */
+const slotOf = (j: number) => ({ si: ORDER[j % 3], lvl: Math.floor(j / 3) });
 
 /** Stosik jako JEDNO Svg: boki od dołu, wierzch na górze. */
 const Stack = memo(function Stack({ n, px }: { n: number; px: number }) {
@@ -77,20 +79,16 @@ const Stack = memo(function Stack({ n, px }: { n: number; px: number }) {
 
 // Reakcja na zmianę salda (2026-12-17, user: „monety reagujące na wpływy i wydatki”): saldo, które user
 // ostatnio WIDZIAŁ na kaflu, leży w AsyncStorage. Gdy kafel jest widoczny i saldo różni się od niego, raz gra
-// scena: wpływ = kilka monet spada na stosiki (ile — log kwoty), wydatek = monety wyskakują ze stosu i
+// scena: wpływ = każda nowa pełna dwusetka spada na swoje miejsce, wydatek = monety ponad nowym saldem wyskakują i
 // odlatują z obrotem; nad stosikami wypływa „+1 200 zł” / „−45 zł”. Stosiki zmieniają wysokość po wpływie
 // (gdy monety wylądują) albo od razu przy wydatku. W trakcie stoi zwykła spadająca moneta.
 const SEEN_KEY = 'money-scene-seen-v1';
 let seenCache: number | null = null;
 const NATIVE = Platform.OS !== 'web';
-/** Ile monet w reakcji: 10 zł → 1, 100 → 2, 1 000 → 3, 10 000+ → 4–5. */
-export function reactCoins(delta: number): number {
-  return Math.max(1, Math.min(5, Math.round(Math.log10(Math.max(1, Math.abs(delta))))));
-}
 const signedZl = (d: number) => `${d > 0 ? '+' : '−'}${money(Math.abs(d))} zł`;
 
 export interface MoneyReaction {
-  ev: { delta: number; k: number; from: number } | null;
+  ev: { delta: number; from: number } | null;
   evT: Animated.Value;
   shown: number;          // saldo, z którego liczone są stosiki
   hold: number | null;    // przed startem reakcji liczba stoi na starym saldzie
@@ -125,7 +123,7 @@ export function useMoneyReaction(balance: number): MoneyReaction {
       const from = seen;
       ack();
       if (delta < 0) setShown(balance);
-      setEv({ delta, k: reactCoins(delta), from });
+      setEv({ delta, from });
       evT.setValue(0);
       Animated.timing(evT, { toValue: 1, duration: REACT_MS, easing: Easing.linear, useNativeDriver: NATIVE }).start(() => {
         setShown(balance);
@@ -160,7 +158,6 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const run = useActive() && !!size;
   const { ev, evT, shown } = react;
-  const drop = useLoop(5200, run && !ev);    // spadająca moneta (cały cykl)
   const shine = useLoop(3800, run);   // błysk po stosikach
   const blink = useLoop(2400, run);   // iskierki
 
@@ -178,19 +175,27 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
     </View>
   );
   const px = Math.max(2, Math.round(Math.min(w / 90, h / 50)));
-  const stacks = stacksOf(coinsFor(shown));
-  const gap = px * 2;
+  const gap = px;
   const coinW = COIN_W * px;
-  const right = 14, bottom = 12;
-  const totalW = stacks.length * coinW + (stacks.length - 1) * gap;
-  const left0 = w - right - totalW;
+  const right = 10, bottom = 12;
   const base = h - bottom;                                        // dół stosików
-  const tallest = stacks.indexOf(Math.max(...stacks));
-  const tallH = (stacks[tallest] * SIDE_H + TOP_H) * px;
-  const dropX = left0 + tallest * (coinW + gap);
-  const landY = base - tallH - SIDE_H * px;                      // moneta siada na wierzchu stosika
+  // Ile zmieści się na wysokość kafla (pod nagłówkiem) — powyżej stosiki są pełne.
+  const perStack = Math.max(1, Math.floor((h - bottom - 34 - TOP_H * px) / (SIDE_H * px)));
+  const cap = perStack * 3;
+  const nOf = (b: number) => Math.min(cap, coinsFor(b));
+  const stacks = stacksOf(nOf(shown));
+  const totalW = 3 * coinW + 2 * gap;
+  const left0 = w - right - totalW;
+  const xOf = (si: number) => left0 + si * (coinW + gap);
+  const tallH = (Math.max(...stacks) * SIDE_H + TOP_H) * px;
+  const coinTop = (lvl: number) => base - (lvl * SIDE_H + SIDE_H + TOP_H) * px;   // górny róg monety na poziomie lvl
   const startY = -px * 10;
-  const fall = landY - startY;
+  // Monety, które w tej reakcji przybywają / ubywają (przekroczone dwusetki), max 10 animowanych.
+  const oldN = ev ? nOf(ev.from) : 0, newN = ev ? nOf(ev.from + ev.delta) : 0;
+  const moving = ev ? (newN > oldN
+    ? Array.from({ length: newN - oldN }, (_, i) => oldN + i).slice(-10)
+    : Array.from({ length: oldN - newN }, (_, i) => oldN - 1 - i).slice(0, 10)) : [];
+  const step = moving.length > 1 ? Math.min(0.11, 0.45 / (moving.length - 1)) : 0;
 
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
@@ -202,10 +207,10 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
       />
 
       {stacks.map((n, i) => {
+        if (n === 0) return null;
         const sh = (n * SIDE_H + TOP_H) * px;
-        const x = left0 + i * (coinW + gap);
         return (
-          <View key={i} style={{ position: 'absolute', left: x, top: base - sh, width: coinW, height: sh, overflow: 'hidden' }}>
+          <View key={i} style={{ position: 'absolute', left: xOf(i), top: base - sh, width: coinW, height: sh, overflow: 'hidden' }}>
             <Stack n={n} px={px} />
             {/* błysk: wąski jasny pas przelatuje po stosiku (każdy chwilę później) */}
             <Animated.View style={{
@@ -216,34 +221,18 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
         );
       })}
 
-      {/* spadająca moneta: grawitacja (szybciej pod koniec), spłaszczenie i odbicie, znika w stosie */}
-      <Animated.View style={{
-        position: 'absolute', left: dropX, top: startY,
-        opacity: drop.interpolate({ inputRange: [0, 0.01, 0.3, 0.34, 1], outputRange: [0, 1, 1, 0, 0] }),
-        transform: [
-          { translateY: drop.interpolate({
-            inputRange: [0, 0.05, 0.1, 0.15, 0.2, 0.24, 0.27, 1],
-            outputRange: [0, fall * 0.06, fall * 0.25, fall * 0.56, fall, fall - px * 3, fall, fall],
-          }) },
-          { scaleY: drop.interpolate({ inputRange: [0, 0.2, 0.215, 0.235, 0.27, 1], outputRange: [1, 1, 0.6, 1.1, 1, 1] }) },
-        ],
-      }}>
-        <Stack n={1} px={px} />
-      </Animated.View>
-
-      {/* reakcja na wpływ: k monet spada po kolei na stosiki (grawitacja + spłaszczenie), potem znika w stosie */}
-      {ev && ev.delta > 0 && Array.from({ length: ev.k }, (_, i) => {
-        const si = (tallest + i) % stacks.length;
-        const sh = (stacks[si] * SIDE_H + TOP_H) * px;
-        const ly = base - sh - SIDE_H * px - startY;
-        const a = i * 0.11, b = a + 0.3;
+      {/* wpływ: każda nowa moneta (co pełne 200 zł) spada na swoje miejsce, spłaszcza się, odbija i zostaje */}
+      {ev && ev.delta > 0 && moving.map((j, i) => {
+        const { si, lvl } = slotOf(j);
+        const ly = coinTop(lvl) - startY;
+        const a = i * step, b = a + 0.3;
         return (
-          <Animated.View key={`in${i}`} style={{
-            position: 'absolute', left: left0 + si * (coinW + gap), top: startY,
-            opacity: evT.interpolate({ inputRange: [0, a, a + 0.005, b + 0.08, b + 0.12, 1], outputRange: [0, 0, 1, 1, 0, 0] }),
+          <Animated.View key={`in${j}`} style={{
+            position: 'absolute', left: xOf(si), top: startY,
+            opacity: evT.interpolate({ inputRange: [0, a, a + 0.005, 1], outputRange: [0, 0, 1, 1] }),
             transform: [
               { translateY: evT.interpolate({
-                inputRange: [0, a, a + 0.1, a + 0.2, a + 0.3, a + 0.34, a + 0.38, 1],
+                inputRange: [0, a, a + 0.1, a + 0.2, b, b + 0.04, b + 0.08, 1],
                 outputRange: [0, 0, ly * 0.12, ly * 0.45, ly, ly - px * 3, ly, ly],
               }) },
               { scaleY: evT.interpolate({ inputRange: [0, b, b + 0.02, b + 0.05, b + 0.08, 1], outputRange: [1, 1, 0.6, 1.1, 1, 1] }) },
@@ -254,16 +243,15 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
         );
       })}
 
-      {/* reakcja na wydatek: monety wyskakują z wierzchu stosików i odlatują w lewo-górę z obrotem */}
-      {ev && ev.delta < 0 && Array.from({ length: ev.k }, (_, i) => {
-        const si = (tallest + i) % stacks.length;
-        const sh = (stacks[si] * SIDE_H + TOP_H) * px;
-        const a = i * 0.1, b = a + 0.45;
-        const dx = -(px * 14 + i * px * 7), up = h * 0.35 + i * px * 3;
+      {/* wydatek: monety ponad nowym saldem wyskakują ze swojego miejsca (od góry) i odlatują z obrotem */}
+      {ev && ev.delta < 0 && moving.map((j, i) => {
+        const { si, lvl } = slotOf(j);
+        const a = i * step, b = a + 0.45;
+        const dx = -(px * 14 + i * px * 5), up = h * 0.3 + i * px * 2;
         return (
-          <Animated.View key={`out${i}`} style={{
-            position: 'absolute', left: left0 + si * (coinW + gap), top: base - sh - SIDE_H * px,
-            opacity: evT.interpolate({ inputRange: [0, a, a + 0.01, b - 0.12, b, 1], outputRange: [0, 0, 1, 1, 0, 0] }),
+          <Animated.View key={`out${j}`} style={{
+            position: 'absolute', left: xOf(si), top: coinTop(lvl),
+            opacity: evT.interpolate({ inputRange: [0, b - 0.12, b, 1], outputRange: [1, 1, 0, 0] }),
             transform: [
               { translateX: evT.interpolate({ inputRange: [0, a, b, 1], outputRange: [0, 0, dx, dx] }) },
               { translateY: evT.interpolate({ inputRange: [0, a, a + 0.15, b, 1], outputRange: [0, 0, -up, -up * 0.7, -up * 0.7] }) },
@@ -278,7 +266,7 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
       {/* kwota zmiany wypływa nad stosikami */}
       {ev && (
         <Animated.View style={{
-          position: 'absolute', right, top: base - tallH - px * 9,
+          position: 'absolute', right, top: Math.max(18, base - tallH - px * 9),
           opacity: evT.interpolate({ inputRange: [0, 0.08, 0.75, 1], outputRange: [0, 1, 1, 0] }),
           transform: [{ translateY: evT.interpolate({ inputRange: [0, 1], outputRange: [px * 2, -px * 2] }) }],
         }}>
