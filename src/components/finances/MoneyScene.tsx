@@ -12,8 +12,8 @@ import { spriteRects } from '@/utils/pixelSprite';
 // Saldo: stosiki monet (2026-11-24, user: "spadające banknoty z monetami wyglądają okropnie,
 // jakościowo i animacyjnie klapa — da się zrobić zajebiście?"). Zamiast deszczu sprite'ów:
 // spokojna, dopracowana scena w prawym dolnym rogu —
-//   • 3 stosiki monet pixel-art (boki z cieniowaniem + wierzch z wytłoczeniem),
-//   • (2026-12-17) liczba monet STAŁA: 1 moneta = 200 zł (coinsFor), 0 zł = 0 monet, 3 stałe miejsca;
+//   • kupka monet pixel-art (piramida, boki z cieniowaniem + wierzch z wytłoczeniem),
+//   • (2026-12-17) liczba monet STAŁA: 1 moneta = 200 zł (coinsFor), 0 zł = 0 monet, każda moneta ma stałe miejsce w kupce;
 //     bez dekoracyjnie spadającej monety — ruch monet znaczy tylko zmianę salda (useMoneyReaction),
 //   • po stosikach przesuwa się błysk światła, obok migoczą 3 iskierki,
 //   • pod spodem ciepła złota poświata.
@@ -45,16 +45,55 @@ export const COIN_VALUE = 200;
 export function coinsFor(balance: number): number {
   return balance > 0 ? Math.floor(balance / COIN_VALUE) : 0;
 }
-// Monety kładzione po kolei: środek, lewy, prawy, środek… — dołożenie/zabranie jednej zmienia tylko jeden stosik.
-const ORDER = [1, 0, 2];
-/** Ile monet w każdym z 3 stałych miejsc (lewy, środek, prawy). */
-export function stacksOf(n: number): number[] {
-  const out = [0, 0, 0];
-  for (let j = 0; j < n; j++) out[ORDER[j % 3]]++;
-  return out;
+// Kupka monet (2026-12-17, user: „taki stack monet wygląda ch…”): piramida zamiast słupków. Rząd r od dołu,
+// kolumna c od prawej. Piramida o podstawie k rośnie o nową lewą przekątną (po jednej monecie w każdym rzędzie,
+// od dołu), więc moneta nr j ma zawsze to samo miejsce — dołożenie/zabranie nie przesuwa reszty.
+const STEP = 8;   // odstęp monet w rzędzie (moneta 12 → zachodzą na siebie)
+const ROW = 4;    // o ile wyżej leży następny rząd
+const COIN_HU = 7; // wysokość monety (bok + wierzch) w pikselach sprite'a
+const MAX_K = 10; // podstawa max 10 → 55 monet (11 000 zł); więcej = pełna kupka
+const tri = (k: number) => (k * (k + 1)) / 2;
+/** Podstawa piramidy potrzebna na n monet. */
+export function pileBase(n: number): number {
+  let k = 0;
+  while (tri(k) < n) k++;
+  return k;
 }
-/** Gdzie leży moneta nr j (od 0): stosik i poziom od dołu. */
-const slotOf = (j: number) => ({ si: ORDER[j % 3], lvl: Math.floor(j / 3) });
+/** Miejsce monety nr j (od 0): rząd od dołu, kolumna od prawej. */
+export function pileSlot(j: number): { row: number; col: number } {
+  let k = 1;
+  while (tri(k) <= j) k++;
+  const m = j - tri(k - 1);
+  return { row: m, col: k - 1 - m };
+}
+/** Lewy-górny róg monety nr j w kupce o podstawie k (w pikselach sprite'a, względem kupki). */
+function coinPos(j: number, k: number) {
+  const { row, col } = pileSlot(j);
+  const jit = ((j * 7) % 3) - 1;                     // lekki rozrzut, żeby nie było jak od linijki
+  const Wu = 12 + (k - 1) * STEP, Hu = COIN_HU + (k - 1) * ROW;
+  return { x: Wu - 12 - (col + row * 0.5) * STEP + jit * 0.5, y: Hu - COIN_HU - row * ROW + (row ? jit * 0.3 : 0), row, col };
+}
+
+/** Cała kupka jako JEDNO Svg: wyższe rzędy pierwsze (są z tyłu), w rzędzie od lewej. */
+const Pile = memo(function Pile({ n, k, px }: { n: number; k: number; px: number }) {
+  const side = useMemo(() => spriteRects(SIDE), []);
+  const top = useMemo(() => spriteRects(TOP), []);
+  const rects = useMemo(() => {
+    const coins = Array.from({ length: n }, (_, j) => coinPos(j, k)).sort((a, b) => b.row - a.row || b.col - a.col);
+    const out: { x: number; y: number; w: number; fill: string }[] = [];
+    for (const c of coins) {
+      for (const r of side) out.push({ x: c.x + r.x, y: c.y + 4 + r.y, w: r.w, fill: P[r.ch] });
+      for (const r of top) out.push({ x: c.x + r.x, y: c.y + 1 + r.y, w: r.w, fill: P[r.ch] });
+    }
+    return out;
+  }, [n, k, side, top]);
+  const Wu = 12 + (k - 1) * STEP, Hu = COIN_HU + (k - 1) * ROW;
+  return (
+    <Svg width={Wu * px} height={Hu * px}>
+      {rects.map((r, i) => <Rect key={i} x={r.x * px} y={r.y * px} width={r.w * px + 0.3} height={px + 0.3} fill={r.fill} />)}
+    </Svg>
+  );
+});
 
 /** Stosik jako JEDNO Svg: boki od dołu, wierzch na górze. */
 const Stack = memo(function Stack({ n, px }: { n: number; px: number }) {
@@ -158,7 +197,6 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const run = useActive() && !!size;
   const { ev, evT, shown } = react;
-  const shine = useLoop(3800, run);   // błysk po stosikach
   const blink = useLoop(2400, run);   // iskierki
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -174,24 +212,20 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
       <LinearGradient colors={['rgba(251,191,36,0)', 'rgba(251,191,36,0.10)']} start={{ x: 0.35, y: 0.2 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
     </View>
   );
-  const px = Math.max(2, Math.round(Math.min(w / 90, h / 50)));
-  const gap = px;
-  const coinW = COIN_W * px;
   const right = 10, bottom = 12;
-  const base = h - bottom;                                        // dół stosików
-  // Ile zmieści się na wysokość kafla (pod nagłówkiem) — powyżej stosiki są pełne.
-  const perStack = Math.max(1, Math.floor((h - bottom - 34 - TOP_H * px) / (SIDE_H * px)));
-  const cap = perStack * 3;
-  const nOf = (b: number) => Math.min(cap, coinsFor(b));
-  const stacks = stacksOf(nOf(shown));
-  const totalW = 3 * coinW + 2 * gap;
-  const left0 = w - right - totalW;
-  const xOf = (si: number) => left0 + si * (coinW + gap);
-  const tallH = (Math.max(...stacks) * SIDE_H + TOP_H) * px;
-  const coinTop = (lvl: number) => base - (lvl * SIDE_H + SIDE_H + TOP_H) * px;   // górny róg monety na poziomie lvl
+  const base = h - bottom;                                        // dół kupki
+  const nOf = (b: number) => Math.min(tri(MAX_K), coinsFor(b));
+  const n = nOf(shown);
+  const oldN = ev ? nOf(ev.from) : 0, newN = ev ? nOf(ev.from + ev.delta) : 0;
+  // Rozmiar piksela z największej kupki w tej chwili (w trakcie reakcji też docelowej) — mieści się w prawej części kafla.
+  const k = Math.max(1, pileBase(Math.max(n, oldN, newN)));
+  const Wu = 12 + (k - 1) * STEP, Hu = COIN_HU + (k - 1) * ROW;
+  const px = Math.max(1, Math.floor(Math.min(2.5, (w * 0.4) / Wu, (h - bottom - 30) / Hu) * 4) / 4);
+  const pileW = Wu * px, pileH = Hu * px;
+  const pileL = w - right - pileW, pileT = base - pileH;
+  const tallH = n > 0 ? (COIN_HU + (pileBase(n) - 1) * ROW) * px : 0;
   const startY = -px * 10;
   // Monety, które w tej reakcji przybywają / ubywają (przekroczone dwusetki), max 10 animowanych.
-  const oldN = ev ? nOf(ev.from) : 0, newN = ev ? nOf(ev.from + ev.delta) : 0;
   const moving = ev ? (newN > oldN
     ? Array.from({ length: newN - oldN }, (_, i) => oldN + i).slice(-10)
     : Array.from({ length: oldN - newN }, (_, i) => oldN - 1 - i).slice(0, 10)) : [];
@@ -199,36 +233,27 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
 
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
-      {/* ciepła poświata pod stosikami */}
+      {/* ciepła poświata pod kupką */}
       <LinearGradient
         colors={['rgba(251,191,36,0)', 'rgba(251,191,36,0.10)']}
         start={{ x: 0.35, y: 0.2 }} end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
 
-      {stacks.map((n, i) => {
-        if (n === 0) return null;
-        const sh = (n * SIDE_H + TOP_H) * px;
-        return (
-          <View key={i} style={{ position: 'absolute', left: xOf(i), top: base - sh, width: coinW, height: sh, overflow: 'hidden' }}>
-            <Stack n={n} px={px} />
-            {/* błysk: wąski jasny pas przelatuje po stosiku (każdy chwilę później) */}
-            <Animated.View style={{
-              position: 'absolute', top: 0, bottom: 0, width: px * 2, backgroundColor: 'rgba(255,251,235,0.55)',
-              transform: [{ translateX: wrap(shine, (1 - i * 0.06) % 1, 0, 1).interpolate({ inputRange: [0, 0.22, 1], outputRange: [-px * 3, coinW + px, coinW + px] }) }],
-            }} />
-          </View>
-        );
-      })}
+      {n > 0 && (
+        <View style={{ position: 'absolute', left: pileL, top: pileT }}>
+          <Pile n={n} k={k} px={px} />
+        </View>
+      )}
 
-      {/* wpływ: każda nowa moneta (co pełne 200 zł) spada na swoje miejsce, spłaszcza się, odbija i zostaje */}
+      {/* wpływ: każda nowa moneta (co pełne 200 zł) spada na swoje miejsce w kupce, spłaszcza się, odbija i zostaje */}
       {ev && ev.delta > 0 && moving.map((j, i) => {
-        const { si, lvl } = slotOf(j);
-        const ly = coinTop(lvl) - startY;
+        const c = coinPos(j, k);
+        const ly = pileT + c.y * px - startY;
         const a = i * step, b = a + 0.3;
         return (
           <Animated.View key={`in${j}`} style={{
-            position: 'absolute', left: xOf(si), top: startY,
+            position: 'absolute', left: pileL + c.x * px, top: startY,
             opacity: evT.interpolate({ inputRange: [0, a, a + 0.005, 1], outputRange: [0, 0, 1, 1] }),
             transform: [
               { translateY: evT.interpolate({
@@ -243,14 +268,14 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
         );
       })}
 
-      {/* wydatek: monety ponad nowym saldem wyskakują ze swojego miejsca (od góry) i odlatują z obrotem */}
+      {/* wydatek: monety ponad nowym saldem wyskakują ze swojego miejsca (od ostatniej) i odlatują z obrotem */}
       {ev && ev.delta < 0 && moving.map((j, i) => {
-        const { si, lvl } = slotOf(j);
+        const c = coinPos(j, k);
         const a = i * step, b = a + 0.45;
         const dx = -(px * 14 + i * px * 5), up = h * 0.3 + i * px * 2;
         return (
           <Animated.View key={`out${j}`} style={{
-            position: 'absolute', left: xOf(si), top: coinTop(lvl),
+            position: 'absolute', left: pileL + c.x * px, top: pileT + c.y * px,
             opacity: evT.interpolate({ inputRange: [0, b - 0.12, b, 1], outputRange: [1, 1, 0, 0] }),
             transform: [
               { translateX: evT.interpolate({ inputRange: [0, a, b, 1], outputRange: [0, 0, dx, dx] }) },
@@ -275,9 +300,9 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
       )}
 
       {/* iskierki wokół stosików */}
-      {[[-px * 5, 0.55, 0], [totalW + px, 0.3, 0.4], [totalW * 0.5, 0.05, 0.75]].map(([dx, fy, ph], i) => (
+      {n > 0 && [[-px * 5, 0.55, 0], [pileW + px, 0.3, 0.4], [pileW * 0.5, 0.05, 0.75]].map(([dx, fy, ph], i) => (
         <Animated.View key={`s${i}`} style={{
-          position: 'absolute', left: left0 + dx, top: base - tallH - px * 6 + (tallH + px * 6) * fy,
+          position: 'absolute', left: pileL + dx, top: base - tallH - px * 6 + (tallH + px * 6) * fy,
           opacity: wrap(blink, ph, 0, 1).interpolate({ inputRange: [0, 0.15, 0.3, 1], outputRange: [0, 1, 0, 0] }),
         }}>
           <Pix sprite={SPARK} palette={SPARK_P} px={Math.max(1, px - 1)} />
