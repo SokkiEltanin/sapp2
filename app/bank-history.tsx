@@ -4,7 +4,8 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 
 import { filterBankHistory, BANK_HIST_STATUSES, type BankHistStatus } from '@/utils/bankHistoryFilter';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, Undo2, BookmarkPlus, Trash2, Landmark, AlertTriangle, Zap, ChevronRight, Search } from 'lucide-react-native';
+import { ChevronLeft, Undo2, BookmarkPlus, Trash2, Landmark, AlertTriangle, Zap, ChevronRight, Search, MessageSquareText, Copy } from 'lucide-react-native';
+import * as Clipboard from 'expo-clipboard';
 import EmptyState from '@/components/design/EmptyState';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -30,6 +31,8 @@ export default function BankHistory() {
   const s = makeS();
   const { history, updateHistoryEntry } = useBankQueue();
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+  // Treść powiadomienia (2026-12-17): rozwijana per pozycja, zamaskowana już przy złapaniu (bankMissed.ts maskNotif).
+  const [openText, setOpenText] = useState<string | null>(null);
   // Szablony = sklepy na automacie w merchantMemory (patrz MerchantTemplateSheet).
   // Stan z PAMIĘCI, nie z lokalnego Seta sesji — po powrocie na ekran widać
   // które już są szablonami.
@@ -167,15 +170,31 @@ export default function BankHistory() {
                 </View>
               )}
 
-              {!h.undone && (
+              {openText === h.id && !!h.notifText && (
+                <View style={s.notif}>
+                  <Text style={s.notifTxt} selectable>{h.notifText}</Text>
+                  <TouchableOpacity style={s.notifCopy} onPress={() => { haptic.tap(); Clipboard.setStringAsync(h.notifText ?? '').catch(() => {}); }} hitSlop={8}>
+                    <Copy size={12} color={colors.text.muted} />
+                    <Text style={s.notifCopyTxt}>Kopiuj</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {(!h.undone || !!h.notifText) && (
                 <View style={s.actions}>
+                  {!!h.notifText && (
+                    <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setOpenText((v) => (v === h.id ? null : h.id)); }} activeOpacity={0.8}>
+                      <MessageSquareText size={13} color={colors.text.secondary} />
+                      <Text style={s.actText}>{openText === h.id ? 'Ukryj treść' : 'Treść'}</Text>
+                    </TouchableOpacity>
+                  )}
                   {canUndo && (
                     <TouchableOpacity style={s.actBtn} onPress={() => undo(h)} activeOpacity={0.8} disabled={busyIds.has(h.id)}>
                       <Undo2 size={13} color={colors.text.secondary} />
                       <Text style={s.actText}>Cofnij</Text>
                     </TouchableOpacity>
                   )}
-                  {!isIn && h.storeKey && (
+                  {!h.undone && !isIn && h.storeKey && (
                     <TouchableOpacity style={s.actBtn} onPress={() => openTemplate(h)} activeOpacity={0.8}>
                       <BookmarkPlus size={13} color={isTemplated ? colors.accent.green : colors.text.secondary} />
                       <Text style={[s.actText, isTemplated && { color: colors.accent.green }]}>
@@ -231,6 +250,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   tplName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   tplTags: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
   actText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  notif: { marginTop: spacing[2], backgroundColor: c.bg.elevated, borderRadius: radius.md, padding: spacing[3], gap: spacing[2] },
+  notifTxt: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 17 },
+  notifCopy: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
+  notifCopyTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   filterBox: { gap: spacing[2], marginBottom: spacing[3] },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3] },
   searchInput: { flex: 1, minWidth: 0, paddingVertical: 9, fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },

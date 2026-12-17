@@ -1,5 +1,5 @@
 import { parseBankNotification } from '@/utils/bankNotification';
-import { isMissedCandidate } from '@/utils/bankMissed';
+import { isMissedCandidate, maskNotif } from '@/utils/bankMissed';
 import { parseWithTemplates } from '@/utils/bankTemplates';
 import { loadMerchantMemory, merchantFor } from '@/utils/merchantMemory';
 import { useBankQueue } from '@/store/bankQueueStore';
@@ -33,7 +33,8 @@ export async function ingestBankNotification(title: string, text: string, notifK
   if (notifKey && store.wasNotificationSeen(notifKey)) return false;
   const pkg = notifKey ? notifKey.split(':')[0] : null;
   // Wzory usera mają pierwszeństwo (utils/bankTemplates.ts) — bank zmienił format = nowy przykład w appce.
-  const tx = parseWithTemplates(store.templates ?? [], title, text, pkg) ?? parseBankNotification(title, text);
+  const parsed = parseWithTemplates(store.templates ?? [], title, text, pkg) ?? parseBankNotification(title, text);
+  const tx = parsed ? { ...parsed, notifText: maskNotif(title, text) } : null;
   if (!tx) {
     if (isMissedCandidate(title, text)) store.addMissed(title, text, pkg);
     return false;

@@ -37,3 +37,24 @@ export function missedReport(list: MissedBankNotif[]): string {
   const lines = list.map((m) => `[${m.pkg ?? '?'}] ${m.title}\n${m.text}`);
   return `Sapp2 — niezłapane powiadomienia z banku (${list.length}):\n\n${lines.join('\n\n')}`;
 }
+
+// Treść złapanego powiadomienia do wglądu w Historii (2026-12-17, user: „żeby było widać tekst, który złapało —
+// dane zablurowane, kody niewidoczne — żebyśmy znali strukturę i dopasowali parser”). Zostają: kwoty, daty,
+// godziny, słowa (sklep/nadawca). Maskowane: e-maile, wszystko po „kod/hasło/PIN/OTP”, długie numery (konto,
+// karta, ref.) do 4 ostatnich cyfr, samotne liczby 4–8 cyfr (kody BLIK/SMS) całkiem.
+const KEEP = [ // kolejność ma znaczenie: data „17.12.2026” zanim kwota zje „17.12”
+  /\b\d{1,2}[.\-/]\d{1,2}[.\-/]\d{2,4}\b/g,                                         // daty
+  /\b\d{1,2}:\d{2}(?::\d{2})?\b/g,                                                  // godziny
+  /\d{1,3}(?:[  .]\d{3})*[,.]\d{2}(?:\s*(?:zł|zl|pln|eur|usd|gbp|chf|€|\$))?/gi,   // kwoty z groszami
+  /\d+\s?(?:zł|zl|pln|eur|usd|gbp|chf|€|\$)/gi,                                     // kwoty całe z walutą
+];
+export function maskNotif(title: string, text: string): string {
+  const kept: string[] = [];
+  let t = [title.trim(), text.trim()].filter(Boolean).join('\n');
+  t = t.replace(/\b(kod|hasło|haslo|pin|otp|code)(\s*(?:blik|sms)?\s*[:\-–]?\s*)([A-Za-z0-9-]{3,})/gi, (_m, a, b) => `${a}${b}••••`);
+  for (const re of KEEP) t = t.replace(re, (m) => { kept.push(m); return `\u0001${kept.length - 1}\u0002`; });
+  t = t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '•••@•••');
+  t = maskDigits(t);
+  t = t.replace(/(^|[^\d•\u0001])(\d{4,8})(?!\d|\u0002)/g, (_m, pre) => `${pre}••••`);
+  return t.replace(/\u0001(\d+)\u0002/g, (_m, i) => kept[Number(i)]);
+}

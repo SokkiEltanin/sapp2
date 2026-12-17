@@ -18,7 +18,7 @@ export function filterBankHistory(rows: BankIngestHistoryEntry[], q: string, sta
     if (status === 'in' && h.direction !== 'in') return false;
     if (!ws.length) return true;
     if (amt != null && Math.abs(h.amount - amt) < 0.005) return true;
-    const hay = normText(`${h.store} ${h.tags.join(' ')} ${h.flagReason ?? ''}`);
+    const hay = normText(`${h.store} ${h.tags.join(' ')} ${h.flagReason ?? ''} ${h.notifText ?? ''}`);
     return ws.every((w) => hay.includes(w));
   });
 }

@@ -59,6 +59,7 @@ export interface BankIngestHistoryEntry {
   expenseId?: string;
   matched?: boolean;
   undone?: boolean;
+  notifText?: string; // treść powiadomienia, zamaskowana (utils/bankMissed.ts maskNotif) — do wglądu
 }
 
 interface BankQueueState {
@@ -139,6 +140,7 @@ export const useBankQueue = create<BankQueueState>()(
               id, at, store: tx.store, storeKey: tx.storeKey, amount: tx.amount, currency: tx.currency,
               direction: tx.direction, tags: tx.tags, matchedSource: tx.matchedSource,
               isPaycheck: tx.isPaycheck, auto: !!tx.auto, flagReason: tx.flagReason,
+              ...(tx.notifText ? { notifText: tx.notifText } : {}),
             },
             ...s.history,
           ].slice(0, HISTORY_MAX),

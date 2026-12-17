@@ -21,6 +21,7 @@ export interface ParsedBankTx {
   isSalary?: boolean;    // przychodzący wygląda jak wypłata (wynagrodzenie/wypłata)
   selfTransfer?: boolean; // wychodzący przelew na WŁASNE inne konto (Revolut/oszczędności)
   raw: string;
+  notifText?: string;    // treść powiadomienia z zamaskowanymi danymi (bankMissed.ts maskNotif) — do Historii
 }
 
 // Pakiety apek bankowych, których powiadomień słuchamy. Pod sprzedaż (2026-12-12): poza Pekao/PKO też mBank, ING,

@@ -3149,3 +3149,11 @@ Xiaomi (Mi Fitness → Health Connect) zapisuje tę samą noc kilka razy — sum
 `utils/sleepMerge.ts` — `unionMinutes` (czas bez nakładek), `mergeStageSpans` (scalone odcinki tej samej fazy),
 `stageMinutes`. Bez nakładek wynik jak dawniej. `STEPS_HOURLY_V` = 4 → ostatnie 29 dni czytane ponownie raz.
 Test: `__tests__/sleepMerge.test.ts`.
+
+## BANK — TREŚĆ POWIADOMIENIA W HISTORII (2026-12-17)
+
+Przy złapaniu (`services/bankIngest.ts`) do transakcji dochodzi `notifText` = `utils/bankMissed.ts` `maskNotif(title,
+text)`: zostają kwoty, daty, godziny i słowa; maskowane e-maile, wszystko po „kod/hasło/PIN/OTP”, długie numery (do 4
+ostatnich cyfr) i samotne liczby 4–8 cyfr (kody). Zapis w `BankIngestHistoryEntry.notifText`; Historia
+(`app/bank-history.tsx`) — przycisk „Treść” rozwija tekst + „Kopiuj” (do wklejenia autorowi przy dopasowaniu parsera);
+szukajka Historii przeszukuje też treść. Starsze wpisy nie mają treści. Test: `__tests__/maskNotif.test.ts`.
