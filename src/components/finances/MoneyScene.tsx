@@ -89,12 +89,22 @@ export function reactCoins(delta: number): number {
 }
 const signedZl = (d: number) => `${d > 0 ? '+' : '−'}${money(Math.abs(d))} zł`;
 
-export default memo(function MoneyScene({ balance }: { balance: number }) {
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const run = useActive() && !!size;
+export interface MoneyReaction {
+  ev: { delta: number; k: number; from: number } | null;
+  evT: Animated.Value;
+  shown: number;          // saldo, z którego liczone są stosiki
+  hold: number | null;    // przed startem reakcji liczba stoi na starym saldzie
+}
+const REACT_DELAY = 450;  // ms po wejściu na ekran — najpierw widać stary stan, potem dzieje się zmiana
+const REACT_MS = 2200;
+
+/** Stan reakcji na zmianę salda — w ekranie Finansów, bo dzielą go stosiki (MoneyScene) i liczba (useCountUp). */
+export function useMoneyReaction(balance: number): MoneyReaction {
+  const run = useActive();
   const [seen, setSeen] = useState<number | null>(seenCache);
   const [shown, setShown] = useState(balance);
-  const [ev, setEv] = useState<{ delta: number; k: number } | null>(null);
+  const [hold, setHold] = useState<number | null>(null);
+  const [ev, setEv] = useState<MoneyReaction['ev']>(null);
   const evT = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (seen != null) return;
@@ -108,19 +118,48 @@ export default memo(function MoneyScene({ balance }: { balance: number }) {
     if (!run || seen == null || ev) return;
     if (useBalanceStore.persist?.hasHydrated && !useBalanceStore.persist.hasHydrated()) return;
     const delta = Math.round((balance - seen) * 100) / 100;
-    seenCache = balance;
-    setSeen(balance);
-    AsyncStorage.setItem(SEEN_KEY, String(balance)).catch(() => {});
-    if (Math.abs(delta) < 0.5) { setShown(balance); return; }
-    const k = reactCoins(delta);
-    if (delta < 0) setShown(balance);
-    setEv({ delta, k });
-    evT.setValue(0);
-    Animated.timing(evT, { toValue: 1, duration: 2200, easing: Easing.linear, useNativeDriver: NATIVE }).start(() => {
-      setShown(balance);
-      setEv(null);
-    });
+    const ack = () => { seenCache = balance; setSeen(balance); AsyncStorage.setItem(SEEN_KEY, String(balance)).catch(() => {}); };
+    if (Math.abs(delta) < 0.5) { ack(); setShown(balance); setHold(null); return; }
+    setHold(seen);
+    const t = setTimeout(() => {
+      const from = seen;
+      ack();
+      if (delta < 0) setShown(balance);
+      setEv({ delta, k: reactCoins(delta), from });
+      evT.setValue(0);
+      Animated.timing(evT, { toValue: 1, duration: REACT_MS, easing: Easing.linear, useNativeDriver: NATIVE }).start(() => {
+        setShown(balance);
+        setHold(null);
+        setEv(null);
+      });
+    }, REACT_DELAY);
+    return () => clearTimeout(t);
   }, [run, seen, balance, ev, evT]);
+  return { ev, evT, shown, hold };
+}
+
+/** Liczba salda w rytm reakcji: wpływ nalicza się, gdy monety lądują; wydatek odlicza od razu. */
+export function useCountUp(r: MoneyReaction, balance: number): number {
+  const [v, setV] = useState<number | null>(null);
+  useEffect(() => {
+    if (!r.ev) { setV(null); return; }
+    const { from, delta } = r.ev;
+    const [a, b] = delta > 0 ? [0.28, 0.85] : [0.05, 0.45];
+    const id = r.evT.addListener(({ value }) => {
+      const p = Math.min(1, Math.max(0, (value - a) / (b - a)));
+      const e = 1 - Math.pow(1 - p, 3);
+      setV(Math.round((from + delta * e) * 100) / 100);
+    });
+    setV(from);
+    return () => r.evT.removeListener(id);
+  }, [r.ev, r.evT]);
+  return v ?? r.hold ?? balance;
+}
+
+export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const run = useActive() && !!size;
+  const { ev, evT, shown } = react;
   const drop = useLoop(5200, run && !ev);    // spadająca moneta (cały cykl)
   const shine = useLoop(3800, run);   // błysk po stosikach
   const blink = useLoop(2400, run);   // iskierki

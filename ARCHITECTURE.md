@@ -3022,6 +3022,9 @@ User: „dużo kolorów i słupków, ciężko zrozumieć, dla ADHD-owców to mas
   widoczny i saldo inne → raz: wpływ = `reactCoins(delta)` (1–5, log kwoty) monet spada na stosiki, wydatek = monety
   wyskakują ze stosu i odlatują z obrotem; nad stosikami „+X zł”/„−X zł” (FLOW_COLOR). Stosiki rosną po wylądowaniu
   (wpływ) / maleją od razu (wydatek); zwykła spadająca moneta stoi w trakcie. Zmiany z innego urządzenia też grają.
+  Stan reakcji w ekranie Finansów: `useMoneyReaction(balance)` (start 450 ms po wejściu, do tego czasu liczba stoi
+  na starym saldzie) → `<MoneyScene react>` + `BalanceNumber` z `useCountUp` (wpływ nalicza się, gdy monety lądują,
+  wydatek odlicza od razu; osobny komponent, żeby klatki nie przerysowywały całego ekranu).
 - Okno pogody: karta „teraz” z tą samą sceną (`WeatherScene` `px`/`inset`), wykresy 24 h i 7 dni z nieruchomymi ikonami
   `components/weather/PixelWeatherIcon.tsx` (te same rysunki). Fokus sceny przez `NavigationContext` (działa też poza
   nawigacją).

@@ -1,6 +1,6 @@
 import { isEn } from '@/i18n';
 import FitText from '@/ui/FitText';
-import MoneyScene from '@/components/finances/MoneyScene';
+import MoneyScene, { useMoneyReaction, useCountUp, type MoneyReaction } from '@/components/finances/MoneyScene';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
@@ -111,6 +111,11 @@ function fmtHours(h: number): string {
 function fmtBalance(n: number): string {
   return money(n);
 }
+// Osobny komponent: naliczanie salda (useCountUp) przerysowuje tylko liczbę, nie cały ekran.
+function BalanceNumber({ react, balance, curStyle }: { react: MoneyReaction; balance: number; curStyle: object }) {
+  const v = useCountUp(react, balance);
+  return <FitText style={T.numXl} numberOfLines={1} minimumFontScale={0.6}>{fmtBalance(v)} <Text style={curStyle}>PLN</Text></FitText>;
+}
 
 export default function FinancesScreen() {
   const s = makeS();
@@ -193,6 +198,7 @@ export default function FinancesScreen() {
 
 
   const balance = useMemo(() => accountBalance(expenses, offset), [expenses, offset]);
+  const moneyReact = useMoneyReaction(balance);
   const monthKey = today.slice(0, 7);
   const monthIncome = useMemo(
     () => expenses.filter((e) => e.type === 'income' && affectsBalance(e) && !isOwnTransfer(e) && e.date.slice(0, 7) === monthKey).reduce((a, e) => a + e.amount, 0),
@@ -294,9 +300,9 @@ export default function FinancesScreen() {
       <Row>
         <Tile span={3} onPress={openEditBalance}>
           {/* Stosiki monet (2026-11-24) — za kwotą, w prawym dolnym rogu kafla. */}
-          <MoneyScene balance={balance} />
+          <MoneyScene react={moneyReact} />
           <Cap l="Saldo" r="stuknij, by ustawić" />
-          <FitText style={T.numXl} numberOfLines={1} minimumFontScale={0.6}>{fmtBalance(balance)} <Text style={s.balanceCur}>PLN</Text></FitText>
+          <BalanceNumber react={moneyReact} balance={balance} curStyle={s.balanceCur} />
           <View style={s.balanceSumRow}>
             <Text style={s.balanceIn}>+{fmtAmount(monthIncome)}</Text>
             <Text style={s.balanceOut}>−{fmtAmount(monthExpense)}</Text>
