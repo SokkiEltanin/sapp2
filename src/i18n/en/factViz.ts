@@ -145,5 +145,6 @@ export const FACT_VIZ: Dict = {
   '3,8 cm': '3.8 cm', '~3,5 cm': '~3.5 cm', '3,75 MB': '3.75 MB', '„Merry Christmas”': '“Merry Christmas”',
   'wydajność {0}%': 'efficiency {0}%',
   'trwa zmiana · {0} z {1} h': 'shift in progress · {0} of {1} h', ' · do {0}': ' · until {0}',
+  'Zmiany złapane z kalendarza. Stuknij zmianę, żeby jej nie liczyć albo zmienić godziny.': 'Shifts picked up from the calendar. Tap a shift to skip it or change its hours.', 'nie liczę': 'not counted', '{0}z kalendarza {1} h': '{0}from calendar {1} h', 'Licz': 'Count', 'Nie licz': 'Skip', 'Jak w kalendarzu': 'As in calendar',
   'Liczba emoji': 'Number of emoji', 'kupuje Google': 'Google buys it',
 };

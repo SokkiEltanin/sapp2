@@ -1,7 +1,7 @@
 import { goBack } from '@/services/nav';
 import EmptyState from '@/components/design/EmptyState';
 import { employerShortName, nextEmployerName } from '@/utils/employerName';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { DATE_LOCALE } from '@/i18n';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,7 +15,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWorkStore } from '@/store/workStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import { computePayMonths, payMonthsSummary } from '@/utils/workSummary';
+import { computePayMonths, payMonthsSummary, shiftsForEmployerInMonth } from '@/utils/workSummary';
 import { workMonthProgress, upcomingShifts, workMonthsAhead } from '@/utils/workMonth';
 import { activeIn } from '@/utils/payroll';
 import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, templateTagPatches, payTagsOf, senderKey } from '@/utils/etat';
@@ -111,6 +111,17 @@ export default function WorkScreen() {
     return () => clearInterval(t);
   }, [isLive]);
   const [allShifts, setAllShifts] = useState(false);
+  // Co łapie z kalendarza (2026-12-17): stuknięcie miesiąca = lista jego zmian; stuknięcie zmiany = poprawka.
+  const [openMonth, setOpenMonth] = useState<string | null>(null);
+  const [editShift, setEditShift] = useState<string | null>(null);
+  const monthShifts = useMemo(() => (viewing && openMonth ? shiftsForEmployerInMonth(allEvents, viewing, openMonth, { withOff: true }) : []), [viewing, allEvents, openMonth]);
+  const setShiftEdit = (id: string, next: { off?: boolean; hours?: number } | null) => {
+    if (!viewing) return;
+    haptic.tap();
+    const all = { ...(viewing.shiftEdits ?? {}) };
+    if (next && (next.off || next.hours != null)) all[id] = next; else delete all[id];
+    updateEmployer(viewing.id, { shiftEdits: all });
+  };
   const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 10) : []), [viewing, allEvents, isCalendar]);
   const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null) : []), [viewing, allEvents, isCalendar, progress?.rate]);
   const payMonths = useMemo(() => (viewing ? computePayMonths(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents]);
@@ -346,11 +357,53 @@ export default function WorkScreen() {
             <View style={s.card}>
               <Text style={s.label}>Kolejne miesiące</Text>
               {ahead.map((m, i) => (
-                <View key={m.month} style={s.row}>
-                  <Text style={s.rowMain}>{i === 0 ? 'Ten miesiąc' : cap(monthName(m.month))}</Text>
-                  <Text style={s.rowMid}>{m.shifts ? `${hrs(m.hours)} h · ${m.shifts} ${shiftWord(m.shifts)}` : 'jeszcze nic w kalendarzu'}</Text>
-                  {m.pay != null && <Text style={s.rowRight}>≈{zl(m.pay)}</Text>}
-                </View>
+                <Fragment key={m.month}>
+                  <TouchableOpacity
+                    style={s.row}
+                    activeOpacity={0.7}
+                    disabled={!m.shifts && openMonth !== m.month}
+                    onPress={() => { haptic.tap(); setEditShift(null); setOpenMonth((v) => (v === m.month ? null : m.month)); }}
+                  >
+                    <Text style={s.rowMain}>{i === 0 ? 'Ten miesiąc' : cap(monthName(m.month))}</Text>
+                    <Text style={s.rowMid}>{m.shifts ? `${hrs(m.hours)} h · ${m.shifts} ${shiftWord(m.shifts)}` : 'jeszcze nic w kalendarzu'}</Text>
+                    {m.pay != null && <Text style={s.rowRight}>≈{zl(m.pay)}</Text>}
+                    {m.shifts ? <Text style={s.rowChev}>{openMonth === m.month ? '▴' : '▾'}</Text> : null}
+                  </TouchableOpacity>
+                  {openMonth === m.month && (
+                    <View style={s.msList}>
+                      <Text style={s.note}>Zmiany złapane z kalendarza. Stuknij zmianę, żeby jej nie liczyć albo zmienić godziny.</Text>
+                      {monthShifts.map((sh) => {
+                        const open = editShift === sh.id;
+                        return (
+                          <View key={sh.id}>
+                            <TouchableOpacity style={s.msRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setEditShift(open ? null : sh.id); }}>
+                              <Text style={[s.msDay, sh.off && s.msOff]}>{shiftDay(sh.date)}</Text>
+                              <Text style={[s.msTitle, sh.off && s.msOff]} numberOfLines={1}>{sh.title}</Text>
+                              <Text style={[s.msHours, sh.off && s.msOff, sh.edited && !sh.off && s.msEdited]}>{sh.off ? 'nie liczę' : `${hrs(sh.hours)} h`}</Text>
+                            </TouchableOpacity>
+                            {open && (
+                              <View style={s.msEdit}>
+                                <Text style={s.msEditInfo}>{sh.startTime && sh.endTime ? `${sh.startTime}–${sh.endTime} · ` : ''}z kalendarza {hrs(sh.baseHours)} h</Text>
+                                <View style={s.msBtns}>
+                                  {!sh.off && (
+                                    <>
+                                      <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { hours: Math.max(0.5, sh.hours - 0.5) })}><Text style={s.msBtnTxt}>−½ h</Text></TouchableOpacity>
+                                      <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { hours: Math.min(24, sh.hours + 0.5) })}><Text style={s.msBtnTxt}>+½ h</Text></TouchableOpacity>
+                                    </>
+                                  )}
+                                  <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, sh.off ? null : { off: true })}><Text style={s.msBtnTxt}>{sh.off ? 'Licz' : 'Nie licz'}</Text></TouchableOpacity>
+                                  {sh.edited && !sh.off && (
+                                    <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, null)}><Text style={s.msBtnTxt}>Jak w kalendarzu</Text></TouchableOpacity>
+                                  )}
+                                </View>
+                              </View>
+                            )}
+                          </View>
+                        );
+                      })}
+                    </View>
+                  )}
+                </Fragment>
               ))}
             </View>
           )}
@@ -607,6 +660,19 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rowMain: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   moreBtn: { paddingTop: spacing[2], alignSelf: 'flex-start' },
   moreTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  rowChev: { fontSize: 11, color: c.text.muted, marginLeft: 2 },
+  msList: { marginTop: spacing[2], gap: 2 },
+  msRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 7 },
+  msDay: { width: 64, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  msTitle: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  msHours: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  msOff: { color: c.text.muted, textDecorationLine: 'line-through' },
+  msEdited: { color: c.accent.orange },
+  msEdit: { paddingBottom: spacing[2], gap: 6 },
+  msEditInfo: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  msBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  msBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.md, backgroundColor: c.bg.elevated },
+  msBtnTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   rowMid: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
   rowRight: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   rowSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },

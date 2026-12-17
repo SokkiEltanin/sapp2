@@ -86,6 +86,15 @@ export function shiftHours(ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endT
   return shiftMinutes(ev) / 60;
 }
 
+export type ShiftEdits = Record<string, { off?: boolean; hours?: number }>;
+
+/** Godziny zmiany po poprawkach usera (Employer.shiftEdits); null = nie liczy się. */
+export function editedShiftHours(ev: Pick<CalendarEvent, 'id' | 'title' | 'startTime' | 'endTime'>, edits?: ShiftEdits): number | null {
+  const e = edits?.[ev.id];
+  if (e?.off) return null;
+  return e?.hours ?? shiftHours(ev);
+}
+
 export function isWorkEvent(
   ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endTime' | 'color'>,
   opts: { workColor?: string; workPrefix?: string },

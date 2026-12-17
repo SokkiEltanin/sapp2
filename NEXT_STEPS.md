@@ -93,6 +93,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-17 — Praca: co łapie z kalendarza.** OTA. Kolejne miesiące → stuknij miesiąc → lista zmian; stuknięcie zmiany = nie licz / ±½ h / jak w kalendarzu. Liczy się wszędzie (stawka, wypłaty, zegarek).
+
 **2026-12-17 — Praca: zmiana na żywo.** OTA. W trakcie zmiany z kalendarza pod paskiem godzin zielona linia „trwa zmiana · 3 h 12 min z 8 h · +X zł · do 14:30”, odświeżana co 30 s (`workMonthProgress().live`).
 
 **2026-12-16 — Wersja angielska.** OTA. Ustawienia → Ekrany i moduły → Język (Polski / English / jak system) albo przycisk na ekranie logowania. Przetłumaczone ekrany i powiadomienia.

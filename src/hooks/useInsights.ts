@@ -57,7 +57,7 @@ export function useInsights() {
     const emps = employers.filter((x) => !x.hidden && x.workMode !== 'manual' && (x.workColor || x.workPrefix));
     if (emps.length) {
       for (const ev of [...events, ...gcal]) {
-        if (!ev.date || !emps.some((emp) => isWorkEvent(ev, emp))) continue;
+        if (!ev.date || !emps.some((emp) => isWorkEvent(ev, emp) && !emp.shiftEdits?.[ev.id]?.off)) continue;
         const d = ev.date.slice(0, 10);
         if (!workFrom || d < workFrom) workFrom = d;
         workBy.set(d, (workBy.get(d) ?? 0) + shiftMinutes(ev));

@@ -1,7 +1,7 @@
 import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
-import { isWorkEvent, shiftMinutes } from './workEvents';
+import { isWorkEvent, shiftMinutes, editedShiftHours } from './workEvents';
 import { paycheckTargetMonth } from './paycheck';
 import { isEtat, etatMonth, isEmployerPaycheck } from './etat';
 
@@ -36,10 +36,10 @@ export function computeWorkRate(emp: Employer, events: CalendarEvent[], expenses
   const wp = emp.workPrefix?.trim().toLowerCase();
   const workEvents = isCalendarMode ? events.filter((e) => isWorkEvent(e, { workColor: emp.workColor, workPrefix: wp })) : [];
   const hoursForMonth = (ym: string) => (isCalendarMode
-    ? workEvents.filter((e) => (e.date ?? '').slice(0, 7) === ym).reduce((s, e) => s + shiftMinutes(e), 0) / 60
+    ? workEvents.filter((e) => (e.date ?? '').slice(0, 7) === ym).reduce((s, e) => s + (editedShiftHours(e, emp.shiftEdits) ?? 0), 0)
     : emp.hoursPerMonth > 0 ? emp.hoursPerMonth : 0);
   const monthStart = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
-  const monthWorkHours = workEvents.filter((e) => (e.date ?? '').slice(0, 10) >= monthStart).reduce((s, e) => s + shiftMinutes(e), 0) / 60;
+  const monthWorkHours = workEvents.filter((e) => (e.date ?? '').slice(0, 10) >= monthStart).reduce((s, e) => s + (editedShiftHours(e, emp.shiftEdits) ?? 0), 0);
 
   const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp)).sort((a, b) => b.date.localeCompare(a.date));
   const salaryUsed = paychecks[0]?.amount ?? 0;

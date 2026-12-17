@@ -1523,6 +1523,8 @@ niżej. **SUBSKRYPCJE / "Stałe opłaty"** [PE] — ZBUDOWANA (2026-11-09), patr
 
 ## PRACA [PE]
 
+**Poprawki zmian (2026-12-17):** `Employer.shiftEdits` (id eventu → `{ off }` / `{ hours }`). Jedno źródło: `editedShiftHours` (utils/workEvents.ts) i `shiftsForEmployerInMonth` (pomija `off`, `withOff` dla listy). Używane w stawce (`computeWorkRate`), wypłatach (`computePayMonths`), postępie miesiąca, kolejnych miesiącach, zegarku i Wzorcach. UI: ekran Praca → Kolejne miesiące → stuknij miesiąc → lista zmian → stuknij zmianę (−½ h / +½ h / Nie licz / Jak w kalendarzu). Trwająca zmiana: `workMonthProgress().live` + zielona linia odświeżana co 30 s.
+
 Port z sapp (2026-11-09, user: "lecimy z zakładką Praca" → "Pełny port z sapp od
 razu"). Satelicki ekran `app/work.tsx`, wejście z Finanse's kafelka "Praca"
 (`StatTile`, teraz REALNY — stawka zł/h aktywnego pracodawcy, tap→`/work`).
