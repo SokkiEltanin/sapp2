@@ -146,5 +146,8 @@ export const FACT_VIZ: Dict = {
   'wydajność {0}%': 'efficiency {0}%',
   'trwa zmiana · {0} z {1} h': 'shift in progress · {0} of {1} h', ' · do {0}': ' · until {0}',
   'Zmiany złapane z kalendarza. Stuknij zmianę, żeby jej nie liczyć albo zmienić godziny.': 'Shifts picked up from the calendar. Tap a shift to skip it or change its hours.', 'nie liczę': 'not counted', '{0}z kalendarza {1} h': '{0}from calendar {1} h', 'Licz': 'Count', 'Nie licz': 'Skip', 'Jak w kalendarzu': 'As in calendar',
+  'W pracy': 'At work', 'zostało {0}': '{0} left', ' · +{0} zł na tej zmianie': ' · +{0} zł this shift', '  z {0} h': '  of {0} h',
+  'Wypłata': 'Pay', 'Stawka': 'Rate', 'brak stawki': 'no rate', 'za godzinę': 'per hour', 'zarobione': 'earned', '{0} wypł.': '{0} payslips',
+  'Brak stawki — wskaż wypłatę w Edytuj, a policzę zł/h i zarobek na żywo': 'No rate — pick a paycheck in Edit and I’ll work out zł/h and live earnings',
   'Liczba emoji': 'Number of emoji', 'kupuje Google': 'Google buys it',
 };

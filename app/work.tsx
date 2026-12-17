@@ -6,7 +6,7 @@ import { DATE_LOCALE } from '@/i18n';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Briefcase, ChevronLeft, Plus, CheckCircle2, EyeOff, Eye, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
+import { Briefcase, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Plus, CheckCircle2, EyeOff, Eye, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import MoreToggle from '@/components/design/MoreToggle';
@@ -297,40 +297,54 @@ export default function WorkScreen() {
               </TouchableOpacity>
             </View>
 
-            <Text style={s.payBig}>
-              {progress?.nextPay ? `≈${money(progress.nextPay.amount)}` : '—'}<Text style={s.payCur}> zł</Text>
-            </Text>
-            <Text style={s.paySub}>{progress?.nextPay ? `najbliższa wypłata · za ${monthName(progress.nextPay.month)}` : 'brak stawki — potrzebna wypłata i godziny (Edytuj)'}</Text>
+            {/* Układ karty (2026-12-17, user: „zakładka chaotyczna, mało czytelna”): trwająca zmiana jako osobny
+                zielony panel, potem miesiąc (duże godziny + pasek), na dole trzy kafelki: wypłata, stawka, rok. */}
+            {progress?.live ? (
+              <View style={s.liveBox}>
+                <View style={s.liveTop}>
+                  <View style={s.liveBadge}><View style={s.liveDot} /><Text style={s.liveBadgeTxt}>W pracy</Text></View>
+                  <Text style={s.liveEnd}>do {progress.live.end.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}</Text>
+                </View>
+                <Text style={s.liveBig}>{hm(progress.live.doneH)}<Text style={s.liveOf}>  z {hrs(progress.live.hours)} h</Text></Text>
+                <View style={s.liveTrack}><View style={[s.liveFill, { width: `${Math.min(100, (progress.live.doneH / progress.live.hours) * 100)}%` }]} /></View>
+                <Text style={s.liveFoot}>
+                  zostało {hm(Math.max(0, progress.live.hours - progress.live.doneH))}
+                  {rate != null ? ` · +${money(progress.live.doneH * rate)} zł na tej zmianie` : ''}
+                </Text>
+              </View>
+            ) : null}
 
             {progress?.hoursPlanned != null && (
-              <View style={s.hoursBlock}>
+              <View style={s.monthBlock}>
+                <Text style={s.label}>{cap(monthName(curYm))}</Text>
+                <Text style={s.monthBig}>{hrs(progress.hoursDone ?? 0)} h<Text style={s.monthOf}>  z {hrs(progress.hoursPlanned)} h</Text></Text>
                 <View style={s.track}><View style={[s.fill, { width: `${pct}%` }]} /></View>
-                <Text style={s.hoursText}>{hrs(progress.hoursDone ?? 0)} / {hrs(progress.hoursPlanned)} h w tym miesiącu</Text>
-                {progress.live ? (
-                  <View style={s.liveRow}>
-                    <View style={s.liveDot} />
-                    <Text style={s.liveText} numberOfLines={1}>
-                      {`trwa zmiana · ${hm(progress.live.doneH)} z ${hrs(progress.live.hours)} h`}
-                      {rate != null ? ` · +${money(progress.live.doneH * rate)} zł` : ''}
-                      {` · do ${progress.live.end.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}`}
-                    </Text>
-                  </View>
-                ) : null}
               </View>
             )}
 
-            <View style={s.grid}>
-              <View style={s.gridCell}>
-                <Text style={s.gridNum}>{rate != null ? money(rate) : '—'}</Text>
-                <Text style={s.gridUnit}>zł / h</Text>
-                {summary.avgRate != null && <Text style={s.gridSub}>śr. z wypłat {money(summary.avgRate)}</Text>}
+            <View style={s.stats}>
+              <View style={s.stat}>
+                <Text style={s.statLbl}>Wypłata</Text>
+                <Text style={s.statVal} numberOfLines={1}>{progress?.nextPay ? `≈${zl(progress.nextPay.amount)}` : '—'}</Text>
+                <Text style={s.statSub} numberOfLines={1}>{progress?.nextPay ? `za ${monthName(progress.nextPay.month)}` : 'brak stawki'}</Text>
               </View>
-              <View style={s.gridCell}>
-                <Text style={s.gridNum}>{money(yearEarned)}</Text>
-                <Text style={s.gridUnit}>zł w {new Date().getFullYear()}</Text>
-                {summary.includedCount > 0 && <Text style={s.gridSub}>śr. {zl(summary.totalEarned / summary.includedCount)} / wypłatę</Text>}
+              <View style={s.stat}>
+                <Text style={s.statLbl}>Stawka</Text>
+                <Text style={s.statVal} numberOfLines={1}>{rate != null ? `${money(rate)} zł` : '—'}</Text>
+                <Text style={s.statSub} numberOfLines={1}>{summary.avgRate != null ? `śr. ${money(summary.avgRate)}` : 'za godzinę'}</Text>
+              </View>
+              <View style={s.stat}>
+                <Text style={s.statLbl}>{new Date().getFullYear()}</Text>
+                <Text style={s.statVal} numberOfLines={1}>{zl(yearEarned)}</Text>
+                <Text style={s.statSub} numberOfLines={1}>{summary.includedCount > 0 ? `${summary.includedCount} wypł.` : 'zarobione'}</Text>
               </View>
             </View>
+            {rate == null && (
+              <TouchableOpacity style={s.hint} activeOpacity={0.7} onPress={() => { haptic.tap(); setEditOpen(true); }}>
+                <Text style={s.hintTxt}>Brak stawki — wskaż wypłatę w Edytuj, a policzę zł/h i zarobek na żywo</Text>
+                <ChevronRight size={14} color={colors.text.muted} />
+              </TouchableOpacity>
+            )}
           </View>}
 
           {/* Najbliższe zmiany */}
@@ -367,7 +381,7 @@ export default function WorkScreen() {
                     <Text style={s.rowMain}>{i === 0 ? 'Ten miesiąc' : cap(monthName(m.month))}</Text>
                     <Text style={s.rowMid}>{m.shifts ? `${hrs(m.hours)} h · ${m.shifts} ${shiftWord(m.shifts)}` : 'jeszcze nic w kalendarzu'}</Text>
                     {m.pay != null && <Text style={s.rowRight}>≈{zl(m.pay)}</Text>}
-                    {m.shifts ? <Text style={s.rowChev}>{openMonth === m.month ? '▴' : '▾'}</Text> : null}
+                    {m.shifts ? (openMonth === m.month ? <ChevronUp size={15} color={colors.text.muted} /> : <ChevronDown size={15} color={colors.text.muted} />) : null}
                   </TouchableOpacity>
                   {openMonth === m.month && (
                     <View style={s.msList}>
@@ -645,9 +659,27 @@ const makeS = themedStyles((c) => StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: c.bg.elevated, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: c.text.bright },
   hoursText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent.green },
-  liveText: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.accent.green },
+  liveBox: { marginTop: spacing[4], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.accent.green + '14', borderWidth: 1, borderColor: c.accent.green + '40', gap: 6 },
+  liveTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  liveBadgeTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.green, textTransform: 'uppercase', letterSpacing: 0.6 },
+  liveEnd: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, fontVariant: ['tabular-nums'] },
+  liveBig: { fontSize: 28, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  liveOf: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
+  liveTrack: { height: 6, borderRadius: 3, backgroundColor: c.accent.green + '26', overflow: 'hidden' },
+  liveFill: { height: 6, borderRadius: 3, backgroundColor: c.accent.green },
+  liveFoot: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.secondary },
+  monthBlock: { marginTop: spacing[4], gap: 6 },
+  monthBig: { fontSize: 32, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  monthOf: { fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
+  stats: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },
+  stat: { flex: 1, backgroundColor: c.bg.elevated, borderRadius: radius.md, paddingVertical: spacing[2], paddingHorizontal: spacing[3], gap: 2 },
+  statLbl: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  statVal: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  statSub: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[3] },
+  hintTxt: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 16 },
   grid: { flexDirection: 'row', marginTop: spacing[4] },
   gridCell: { flex: 1 },
   gridNum: { fontSize: 22, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
