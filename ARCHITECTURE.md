@@ -3141,3 +3141,11 @@ teraz; etat = wymiar; ręczne = `hoursPerMonth`), liczba zmian, wypłata ZA mies
 zł/h. UI: `components/work/WorkHistoryCard.tsx` na ekranie Pracy nad „Wypłatami” — słupki godziny /
 wypłata, stuknięcie = szczegóły + różnica do poprzedniego, kafle Średnio/Razem/Najlepszy.
 Test: `__tests__/workHistory.test.ts`.
+
+## SEN BEZ NAKŁADEK (2026-12-17)
+
+Xiaomi (Mi Fitness → Health Connect) zapisuje tę samą noc kilka razy — suma sesji dawała 11–19 h przy 8 h snu.
+`services/healthConnectService.ts` `readHealthDay`: per źródło zbiera przedziały sesji i odcinki faz, potem
+`utils/sleepMerge.ts` — `unionMinutes` (czas bez nakładek), `mergeStageSpans` (scalone odcinki tej samej fazy),
+`stageMinutes`. Bez nakładek wynik jak dawniej. `STEPS_HOURLY_V` = 4 → ostatnie 29 dni czytane ponownie raz.
+Test: `__tests__/sleepMerge.test.ts`.

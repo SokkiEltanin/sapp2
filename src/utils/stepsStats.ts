@@ -67,8 +67,8 @@ const srcOf = (r: any): string => (typeof r?.metadata?.dataOrigin === 'string' ?
 /** Rekord dłuższy niż 2 h to suma (np. „cały dzień”), nie przebieg — nie da się z niego wziąć godzin. */
 const FINE_MAX_MS = 2 * 3600_000;
 // Wersja odczytu dnia z Health Connect: inna = dzień czytany ponownie (useHealthSync). 2 = godziny tylko z drobnych
-// rekordów; 3 (2026-12-02) = też data pomiaru wagi (`weightDate`).
-export const STEPS_HOURLY_V = 3;
+// rekordów; 3 (2026-12-02) = też data pomiaru wagi (`weightDate`); 4 (2026-12-17) = sen bez nakładek (utils/sleepMerge.ts).
+export const STEPS_HOURLY_V = 4;
 
 /**
  * Kroki na godziny (lokalnie) z rekordów Steps Health Connect. Tylko rekordy krótsze niż 2 h (2026-11-30, user:

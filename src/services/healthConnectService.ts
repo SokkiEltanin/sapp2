@@ -2,6 +2,7 @@ import type { HealthConnectResult } from '@/types/health';
 import type { SleepStageSpan, HealthDaySnapshot } from '@/types/health';
 import { pickSleepSource } from '@/utils/sleepStats';
 import { stepsHourlyOf, STEPS_HOURLY_V } from '@/utils/stepsStats';
+import { unionMinutes, mergeStageSpans, stageMinutes } from '@/utils/sleepMerge';
 
 // Health Connect — natywny moduł (`react-native-health-connect`, patrz
 // `plugins/withHealthConnectQueries.js`), niedostępny w Expo Go. Ten sam wzorzec
@@ -181,27 +182,34 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
     // Sen kończy się RANO — okno sięga 30h wstecz, żeby złapać sesję zaczętą
     // poprzedniego wieczoru, ale licz go na dzień, w którym się KOŃCZY (budzenie).
     const sleepWin = { operator: 'between' as const, startTime: new Date(date.getTime() - 30 * 3600_000).toISOString(), endTime: filter.endTime };
-    const bySrc = new Map<string, { min: number; deep: number; rem: number; light: number; awake: number; start: number; end: number; spans: SleepStageSpan[] }>();
+    const raw = new Map<string, { iv: [number, number][]; spans: SleepStageSpan[]; start: number; end: number }>();
     for (const r of await read(lib, 'SleepSession', sleepWin)) {
       const st = new Date(r.startTime).getTime();
       const en = new Date(r.endTime).getTime();
       if (en <= st || localKey(new Date(en)) !== dayKey) continue;
       const src = srcOf(r);
-      const e = bySrc.get(src) ?? { min: 0, deep: 0, rem: 0, light: 0, awake: 0, start: st, end: en, spans: [] };
-      e.min += Math.round((en - st) / 60000);
+      const e = raw.get(src) ?? { iv: [], spans: [], start: st, end: en };
+      e.iv.push([st, en]);
       e.start = Math.min(e.start, st);
       e.end = Math.max(e.end, en);
       for (const stage of (r.stages ?? [])) {
         const ss = new Date(stage.startTime).getTime();
         const se = new Date(stage.endTime).getTime();
         if (se <= ss) continue;
-        const mins = Math.round((se - ss) / 60000);
-        if (stage.stage === lib.SleepStageType.DEEP) { e.deep += mins; e.spans.push({ stage: 'deep', start: ss, end: se }); }
-        else if (stage.stage === lib.SleepStageType.REM) { e.rem += mins; e.spans.push({ stage: 'rem', start: ss, end: se }); }
-        else if (stage.stage === lib.SleepStageType.LIGHT) { e.light += mins; e.spans.push({ stage: 'light', start: ss, end: se }); }
-        else if (stage.stage === lib.SleepStageType.AWAKE) { e.awake += mins; e.spans.push({ stage: 'awake', start: ss, end: se }); }
+        const kind = stage.stage === lib.SleepStageType.DEEP ? 'deep' : stage.stage === lib.SleepStageType.REM ? 'rem'
+          : stage.stage === lib.SleepStageType.LIGHT ? 'light' : stage.stage === lib.SleepStageType.AWAKE ? 'awake' : null;
+        if (kind) e.spans.push({ stage: kind, start: ss, end: se });
       }
-      bySrc.set(src, e);
+      raw.set(src, e);
+    }
+    // Nakładające się sesje/fazy (np. Xiaomi zapisuje noc kilka razy) liczone raz — utils/sleepMerge.ts.
+    const bySrc = new Map<string, { min: number; deep: number; rem: number; light: number; awake: number; start: number; end: number; spans: SleepStageSpan[] }>();
+    for (const [src, e] of raw) {
+      const spans = mergeStageSpans(e.spans);
+      bySrc.set(src, {
+        min: unionMinutes(e.iv), deep: stageMinutes(spans, 'deep'), rem: stageMinutes(spans, 'rem'),
+        light: stageMinutes(spans, 'light'), awake: stageMinutes(spans, 'awake'), start: e.start, end: e.end, spans,
+      });
     }
     const best = pickSleepSource([...bySrc.values()]);
     if (best) {
