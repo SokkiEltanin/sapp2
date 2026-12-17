@@ -164,6 +164,17 @@ export function DashboardScreen(d: DashData) {
             <Tile span={2} hot={!!d.next && !during} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen(!d.next && d.calLink ? 'calLink' : 'next')}>
               {d.next ? (
                 <>
+                  {/* Trwający event = delikatna zielona poświata (2026-12-17, user: "soft green gradient
+                      do kafelka podczas aktualnego eventu"), od lewego dołu, pod paskiem postępu. */}
+                  {during && (
+                    <LinearGradient
+                      colors={[C.ok + (isLight ? '2E' : '33'), C.ok + '00']}
+                      start={{ x: 0, y: 1 }}
+                      end={{ x: 0.85, y: 0.15 }}
+                      style={StyleSheet.absoluteFill}
+                      pointerEvents="none"
+                    />
+                  )}
                   {during && <ProgressBorder progress={nextProgress} />}
                   {/* Układ jak kafel snu (2026-11-11, user: "zróbmy go w taki
                       sposób jak jest sen zrobiony, że na górze będzie ilość
@@ -579,7 +590,7 @@ const st = StyleSheet.create({
   // Układ jak kafel snu (2026-11-11): odliczanie+kiedy na górze, tytuł na
   // dole (`space-between`, jak sen ma pasek), tag w prawym górnym rogu.
   // `paddingRight` przy liczbie — żeby długie "7 dni 23h" nie wjechało pod tag.
-  nextTile: { justifyContent: 'space-between', minHeight: 96 },
+  nextTile: { justifyContent: 'space-between', minHeight: 96, overflow: 'hidden' },
   // W trakcie (2026-12-11, user): szary kafel jak inne, ramka = pasek postępu (ProgressBorder), procent w prawym dolnym.
   nextFoot: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   nextPct: { fontFamily: F.xb, fontSize: 12.5, color: C.ok, fontVariant: ['tabular-nums'] },
