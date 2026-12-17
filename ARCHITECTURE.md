@@ -3018,6 +3018,10 @@ User: „dużo kolorów i słupków, ciężko zrozumieć, dla ADHD-owców to mas
   „spadające banknoty wyglądają okropnie”): 3 stosiki monet pixel-art w prawym dolnym rogu (wysokość z salda, skala
   log `coinsFor`; ujemne = 1 moneta), co ~5 s moneta spada na najwyższy (grawitacja, spłaszczenie, odbicie, znika),
   błysk światła po stosikach, 3 iskierki, złota poświata.
+  Reakcja na saldo (2026-12-17): ostatnio WIDZIANE saldo w AsyncStorage `money-scene-seen-v1`; gdy kafel jest
+  widoczny i saldo inne → raz: wpływ = `reactCoins(delta)` (1–5, log kwoty) monet spada na stosiki, wydatek = monety
+  wyskakują ze stosu i odlatują z obrotem; nad stosikami „+X zł”/„−X zł” (FLOW_COLOR). Stosiki rosną po wylądowaniu
+  (wpływ) / maleją od razu (wydatek); zwykła spadająca moneta stoi w trakcie. Zmiany z innego urządzenia też grają.
 - Okno pogody: karta „teraz” z tą samą sceną (`WeatherScene` `px`/`inset`), wykresy 24 h i 7 dni z nieruchomymi ikonami
   `components/weather/PixelWeatherIcon.tsx` (te same rysunki). Fokus sceny przez `NavigationContext` (działa też poza
   nawigacją).

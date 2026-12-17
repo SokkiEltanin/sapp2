@@ -1,5 +1,9 @@
-import { memo, useMemo, useState } from 'react';
-import { View, Animated, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Animated, Easing, Platform, StyleSheet, Text, type LayoutChangeEvent } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useBalanceStore } from '@/store/balanceStore';
+import { FLOW_COLOR } from '@/utils/txGroup';
+import { money } from '@/utils/money';
 import Svg, { Rect } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pix, useLoop, wrap, useActive, type Sprite, type Palette } from '@/components/design/pixelAnim';
@@ -71,10 +75,53 @@ const Stack = memo(function Stack({ n, px }: { n: number; px: number }) {
   );
 });
 
+// Reakcja na zmianę salda (2026-12-17, user: „monety reagujące na wpływy i wydatki”): saldo, które user
+// ostatnio WIDZIAŁ na kaflu, leży w AsyncStorage. Gdy kafel jest widoczny i saldo różni się od niego, raz gra
+// scena: wpływ = kilka monet spada na stosiki (ile — log kwoty), wydatek = monety wyskakują ze stosu i
+// odlatują z obrotem; nad stosikami wypływa „+1 200 zł” / „−45 zł”. Stosiki zmieniają wysokość po wpływie
+// (gdy monety wylądują) albo od razu przy wydatku. W trakcie stoi zwykła spadająca moneta.
+const SEEN_KEY = 'money-scene-seen-v1';
+let seenCache: number | null = null;
+const NATIVE = Platform.OS !== 'web';
+/** Ile monet w reakcji: 10 zł → 1, 100 → 2, 1 000 → 3, 10 000+ → 4–5. */
+export function reactCoins(delta: number): number {
+  return Math.max(1, Math.min(5, Math.round(Math.log10(Math.max(1, Math.abs(delta))))));
+}
+const signedZl = (d: number) => `${d > 0 ? '+' : '−'}${money(Math.abs(d))} zł`;
+
 export default memo(function MoneyScene({ balance }: { balance: number }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const run = useActive() && !!size;
-  const drop = useLoop(5200, run);    // spadająca moneta (cały cykl)
+  const [seen, setSeen] = useState<number | null>(seenCache);
+  const [shown, setShown] = useState(balance);
+  const [ev, setEv] = useState<{ delta: number; k: number } | null>(null);
+  const evT = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (seen != null) return;
+    AsyncStorage.getItem(SEEN_KEY).then((v) => {
+      const n = v != null ? Number(v) : NaN;
+      seenCache = Number.isFinite(n) ? n : balance;
+      setSeen(seenCache);
+    }).catch(() => { seenCache = balance; setSeen(balance); });
+  }, [seen, balance]);
+  useEffect(() => {
+    if (!run || seen == null || ev) return;
+    if (useBalanceStore.persist?.hasHydrated && !useBalanceStore.persist.hasHydrated()) return;
+    const delta = Math.round((balance - seen) * 100) / 100;
+    seenCache = balance;
+    setSeen(balance);
+    AsyncStorage.setItem(SEEN_KEY, String(balance)).catch(() => {});
+    if (Math.abs(delta) < 0.5) { setShown(balance); return; }
+    const k = reactCoins(delta);
+    if (delta < 0) setShown(balance);
+    setEv({ delta, k });
+    evT.setValue(0);
+    Animated.timing(evT, { toValue: 1, duration: 2200, easing: Easing.linear, useNativeDriver: NATIVE }).start(() => {
+      setShown(balance);
+      setEv(null);
+    });
+  }, [run, seen, balance, ev, evT]);
+  const drop = useLoop(5200, run && !ev);    // spadająca moneta (cały cykl)
   const shine = useLoop(3800, run);   // błysk po stosikach
   const blink = useLoop(2400, run);   // iskierki
 
@@ -92,7 +139,7 @@ export default memo(function MoneyScene({ balance }: { balance: number }) {
     </View>
   );
   const px = Math.max(2, Math.round(Math.min(w / 90, h / 50)));
-  const stacks = stacksOf(coinsFor(balance));
+  const stacks = stacksOf(coinsFor(shown));
   const gap = px * 2;
   const coinW = COIN_W * px;
   const right = 14, bottom = 12;
@@ -145,6 +192,61 @@ export default memo(function MoneyScene({ balance }: { balance: number }) {
         <Stack n={1} px={px} />
       </Animated.View>
 
+      {/* reakcja na wpływ: k monet spada po kolei na stosiki (grawitacja + spłaszczenie), potem znika w stosie */}
+      {ev && ev.delta > 0 && Array.from({ length: ev.k }, (_, i) => {
+        const si = (tallest + i) % stacks.length;
+        const sh = (stacks[si] * SIDE_H + TOP_H) * px;
+        const ly = base - sh - SIDE_H * px - startY;
+        const a = i * 0.11, b = a + 0.3;
+        return (
+          <Animated.View key={`in${i}`} style={{
+            position: 'absolute', left: left0 + si * (coinW + gap), top: startY,
+            opacity: evT.interpolate({ inputRange: [0, a, a + 0.005, b + 0.08, b + 0.12, 1], outputRange: [0, 0, 1, 1, 0, 0] }),
+            transform: [
+              { translateY: evT.interpolate({
+                inputRange: [0, a, a + 0.1, a + 0.2, a + 0.3, a + 0.34, a + 0.38, 1],
+                outputRange: [0, 0, ly * 0.12, ly * 0.45, ly, ly - px * 3, ly, ly],
+              }) },
+              { scaleY: evT.interpolate({ inputRange: [0, b, b + 0.02, b + 0.05, b + 0.08, 1], outputRange: [1, 1, 0.6, 1.1, 1, 1] }) },
+            ],
+          }}>
+            <Stack n={1} px={px} />
+          </Animated.View>
+        );
+      })}
+
+      {/* reakcja na wydatek: monety wyskakują z wierzchu stosików i odlatują w lewo-górę z obrotem */}
+      {ev && ev.delta < 0 && Array.from({ length: ev.k }, (_, i) => {
+        const si = (tallest + i) % stacks.length;
+        const sh = (stacks[si] * SIDE_H + TOP_H) * px;
+        const a = i * 0.1, b = a + 0.45;
+        const dx = -(px * 14 + i * px * 7), up = h * 0.35 + i * px * 3;
+        return (
+          <Animated.View key={`out${i}`} style={{
+            position: 'absolute', left: left0 + si * (coinW + gap), top: base - sh - SIDE_H * px,
+            opacity: evT.interpolate({ inputRange: [0, a, a + 0.01, b - 0.12, b, 1], outputRange: [0, 0, 1, 1, 0, 0] }),
+            transform: [
+              { translateX: evT.interpolate({ inputRange: [0, a, b, 1], outputRange: [0, 0, dx, dx] }) },
+              { translateY: evT.interpolate({ inputRange: [0, a, a + 0.15, b, 1], outputRange: [0, 0, -up, -up * 0.7, -up * 0.7] }) },
+              { rotate: evT.interpolate({ inputRange: [0, a, b, 1], outputRange: ['0deg', '0deg', `${i % 2 ? 200 : -240}deg`, `${i % 2 ? 200 : -240}deg`] }) },
+            ],
+          }}>
+            <Stack n={1} px={px} />
+          </Animated.View>
+        );
+      })}
+
+      {/* kwota zmiany wypływa nad stosikami */}
+      {ev && (
+        <Animated.View style={{
+          position: 'absolute', right, top: base - tallH - px * 9,
+          opacity: evT.interpolate({ inputRange: [0, 0.08, 0.75, 1], outputRange: [0, 1, 1, 0] }),
+          transform: [{ translateY: evT.interpolate({ inputRange: [0, 1], outputRange: [px * 2, -px * 2] }) }],
+        }}>
+          <Text style={[sx.delta, { color: ev.delta > 0 ? FLOW_COLOR.in : FLOW_COLOR.out }]}>{signedZl(ev.delta)}</Text>
+        </Animated.View>
+      )}
+
       {/* iskierki wokół stosików */}
       {[[-px * 5, 0.55, 0], [totalW + px, 0.3, 0.4], [totalW * 0.5, 0.05, 0.75]].map(([dx, fy, ph], i) => (
         <Animated.View key={`s${i}`} style={{
@@ -156,4 +258,8 @@ export default memo(function MoneyScene({ balance }: { balance: number }) {
       ))}
     </View>
   );
+});
+
+const sx = StyleSheet.create({
+  delta: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 4 },
 });
