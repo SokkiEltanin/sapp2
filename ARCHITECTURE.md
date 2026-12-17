@@ -3018,12 +3018,12 @@ User: „dużo kolorów i słupków, ciężko zrozumieć, dla ADHD-owców to mas
   „spadające banknoty wyglądają okropnie”): 3 stosiki monet pixel-art w prawym dolnym rogu (wysokość z salda, skala
   log `coinsFor`; ujemne = 1 moneta), co ~5 s moneta spada na najwyższy (grawitacja, spłaszczenie, odbicie, znika),
   błysk światła po stosikach, 3 iskierki, złota poświata.
-  Reakcja na saldo (2026-12-17): liczba monet STAŁA — `coinsFor` = 1 moneta / 200 zł (`COIN_VALUE`), 0 zł = 0, kupka-piramida
-  (`Pile`, jedno Svg): moneta j ma stałe miejsce (`pileSlot` — piramida rośnie o lewą przekątną, nic się nie przesuwa),
-  piksel maleje, gdy kupka rośnie (mieści się w ~40% szerokości kafla), max podstawa 10 = 55 monet. Bez dekoracyjnie
+  Reakcja na saldo (2026-12-17): monety STAŁE z salda w nominałach — brązowa 200 zł, srebrna 1 000, złota 5 000
+  (`coinsFor` → {gold≤9, silver≤4, bronze≤4}, 0 zł = brak), stosik na metal (złote z lewej, `PAL`). Bez dekoracyjnie
   spadającej monety. Ostatnio WIDZIANE saldo w AsyncStorage `money-scene-seen-v1`; gdy kafel widoczny i saldo inne →
-  raz: monety za przekroczone dwusetki spadają na swoje miejsca (wpływ) albo wyskakują z wierzchu i odlatują z obrotem
-  (wydatek; wydatek 20 zł bez przekroczenia progu = żadna moneta); zawsze „+X zł”/„−X zł” (FLOW_COLOR).
+  raz: ubywające monety (wydatek → odlatują z obrotem; wpływ → błysk i znikają = zamiana na wyższy nominał), potem
+  przybywające (wpływ → spadają na stosik; wydatek → rozmienione drobne wyskakują na miejscu). Wydatek bez zmiany
+  nominałów = żadna moneta; zawsze „+X zł”/„−X zł” (FLOW_COLOR). Przed startem stosiki i liczba stoją na starym saldzie.
   Stan reakcji w ekranie Finansów: `useMoneyReaction(balance)` (start 450 ms po wejściu, do tego czasu liczba stoi
   na starym saldzie) → `<MoneyScene react>` + `BalanceNumber` z `useCountUp` (wpływ nalicza się, gdy monety lądują,
   wydatek odlicza od razu; osobny komponent, żeby klatki nie przerysowywały całego ekranu).
