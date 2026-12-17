@@ -109,8 +109,13 @@ export async function autoBackupIfDue(): Promise<void> {
   if (!(await isAutoBackupEnabled())) return;
   if (!isBackupDue(await getLastBackupAt(), new Date(), AUTO_EVERY_HOURS)) return;
   await uploadBackup(true).catch((e) => { if (String(e?.message ?? '').startsWith('Kopia wstrzymana')) logError('kopia w chmurze', e); });
-  await verifyBackupIfDue().catch((e) => logError('sprawdzenie kopii', e));
+  // Brak sieci to nie błąd (2026-12-17, raporty: ×36 „client is offline” w 4 min) — sprawdzi przy następnej okazji.
+  await verifyBackupIfDue().catch((e) => { if (!isOffline(e)) logError('sprawdzenie kopii', e); });
 }
+const isOffline = (e: unknown) => {
+  const x = e as { code?: string; message?: string } | null;
+  return x?.code === 'unavailable' || /offline|network|internet/i.test(String(x?.message ?? ''));
+};
 
 // Nadpisuje lokalne dane kopią z chmury. Przed tym zapisuje BIEŻĄCE dane do
 // pliku w pamięci appki — pomyłkowe przywrócenie starszej kopii nie gubi
