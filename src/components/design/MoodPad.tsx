@@ -7,7 +7,6 @@ import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { MOOD_LABELS, ENERGY_LABELS, roundLevel, moodColor, energyGlow } from '@/types/mood';
-import { lockSwipe } from '@/utils/swipeLock';
 
 // `MoodPad` — design/app-design.html §Komponenty "MoodPad – pole 2D (X = przyjemność,
 // Y = energia), drag". ZASTĘPUJE `MoodEnergyGrid.tsx` (ta sama, już battle-tested na
@@ -180,7 +179,7 @@ export default function MoodPad({
 
       {!mini && onChange ? (
         <GestureDetector gesture={pan}>
-          <View style={StyleSheet.absoluteFill} onTouchStart={lockSwipe} />
+          <View style={StyleSheet.absoluteFill} />
         </GestureDetector>
       ) : null}
 

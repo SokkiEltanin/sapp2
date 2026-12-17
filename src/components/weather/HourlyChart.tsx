@@ -5,7 +5,6 @@ import PixelWeatherIcon from './PixelWeatherIcon';
 import { colors } from '@/theme/colors';
 import { themedStyles } from '@/theme';
 import { fmtTemp, smoothPath, type WeatherHour } from '@/utils/weather';
-import { lockSwipe } from '@/utils/swipeLock';
 
 // 24 h jako jeden wykres (2026-11-22, user: "pogodę zrobiłbym lepiej"): godzina + ikona na górze,
 // gładka krzywa temperatury z wartościami nad punktami, pod nią szansa opadu (słupki z %),
@@ -33,7 +32,7 @@ export default memo(function HourlyChart({ hours, isDayAt }: { hours: WeatherHou
   if (!hours.length) return null;
 
   return (
-    <ScrollView horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator={false}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
       <View style={{ width: W }}>
         {/* godzina + ikona */}
         <View style={s.row}>

@@ -12,7 +12,6 @@ import {
 } from '@/utils/richText';
 import { haptic } from '@/utils/haptics';
 import { inkOn } from '@/utils/notePage';
-import { lockSwipe } from '@/utils/swipeLock';
 
 // Edytor tekstu z formatowaniem (2026-11-14): pogrubienie, kursywa, podkreślenie,
 // wielkość, kolor tekstu i zakreślacz (paleta + własny kolor #hex). Przybornik na
@@ -201,7 +200,7 @@ export default function RichTextEditor({ text, runs, onChange, autoFocus, page, 
       )}
 
       {/* Przybornik nad klawiaturą */}
-      {toolbar && <ScrollView horizontal onTouchStart={lockSwipe} keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={s.barScroll} contentContainerStyle={s.bar}>
+      {toolbar && <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={s.barScroll} contentContainerStyle={s.bar}>
         <TouchableOpacity style={[s.tool, cur.b && s.on]} onPress={() => { haptic.toggle(!cur.b); toggle('b'); }} accessibilityLabel="Pogrubienie"><Bold size={17} color={cur.b ? colors.bg.primary : colors.text.primary} /></TouchableOpacity>
         <TouchableOpacity style={[s.tool, cur.i && s.on]} onPress={() => { haptic.toggle(!cur.i); toggle('i'); }} accessibilityLabel="Kursywa"><Italic size={17} color={cur.i ? colors.bg.primary : colors.text.primary} /></TouchableOpacity>
         <TouchableOpacity style={[s.tool, cur.u && s.on]} onPress={() => { haptic.toggle(!cur.u); toggle('u'); }} accessibilityLabel="Podkreślenie"><Underline size={17} color={cur.u ? colors.bg.primary : colors.text.primary} /></TouchableOpacity>

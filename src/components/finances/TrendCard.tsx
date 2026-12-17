@@ -9,7 +9,6 @@ import { trendSeries, trendStats, monthShort } from '@/utils/trend';
 import { seriesMeta } from '@/utils/seriesMeta';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
-import { lockSwipe } from '@/utils/swipeLock';
 
 // Trend 12 miesięcy (2026-11-14, z listy "czego brakuje": "ile szło na paliwo albo
 // jedzenie miesiąc po miesiącu"). Koszyk → podkategorie, słupki z kreską średniej,
@@ -52,7 +51,7 @@ export default function TrendCard({ bucket }: { bucket: TrendBucket }) {
       {/* Podkategorie w JEDNYM rzędzie przewijanym w bok (2026-11-16, user: "listy
           powinny być poziome scroll, a nie takie rozległe"); "Wszystkie" = cały koszyk. */}
       {subs.length > 0 && (
-        <ScrollView horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipScroll} contentContainerStyle={s.chips}>
           <TouchableOpacity style={[s.chip, !sub && s.chipAll]} onPress={() => { haptic.tap(); setSub(null); setPicked(null); }}>
             <Text style={[s.chipLabel, !sub && s.chipAllLabel]}>Wszystkie</Text>
           </TouchableOpacity>

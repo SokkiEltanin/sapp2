@@ -150,6 +150,5 @@ export const FACT_VIZ: Dict = {
   'Wypłata': 'Pay', 'Stawka': 'Rate', 'brak stawki': 'no rate', 'za godzinę': 'per hour', 'zarobione': 'earned', '{0} wypł.': '{0} payslips',
   'Brak stawki — wskaż wypłatę w Edytuj, a policzę zł/h i zarobek na żywo': 'No rate — pick a paycheck in Edit and I’ll work out zł/h and live earnings',
   'ZADANIA': 'TASKS', 'ZALEGŁE': 'OVERDUE', 'NOTATKA': 'NOTE',
-  'Nawigacja': 'Navigation', 'pasek': 'bar', 'pasek + gest': 'bar + swipe', 'przesuń palcem w bok, by zmienić zakładkę': 'swipe sideways to switch tabs', 'zakładki tylko z paska na dole': 'tabs only from the bottom bar',
   'Liczba emoji': 'Number of emoji', 'kupuje Google': 'Google buys it',
 };

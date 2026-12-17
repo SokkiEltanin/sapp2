@@ -7,7 +7,6 @@ import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import { CAR_PAINTS } from '@/types/vehicles';
 import { hexToHsl, hslToHex, normalizeHex, type Hsl } from '@/utils/paintColor';
-import { lockSwipe } from '@/utils/swipeLock';
 
 // Wybór lakieru (2026-11-29): 12 gotowych kolorów + własny (user: "dodaj customowy kolor"). Własny = trzy
 // suwaki (odcień, nasycenie, jasność) przeciągane palcem + pole na kod #rrggbb. Zmiana idzie od razu do
@@ -30,7 +29,7 @@ function Bar({ value, stops, onChange }: { value: number; stops: string[]; onCha
     });
   }, []);
   return (
-    <View style={s.bar} onTouchStart={lockSwipe} onLayout={(e: LayoutChangeEvent) => { width.current = Math.max(1, e.nativeEvent.layout.width); }} {...pan.panHandlers}>
+    <View style={s.bar} onLayout={(e: LayoutChangeEvent) => { width.current = Math.max(1, e.nativeEvent.layout.width); }} {...pan.panHandlers}>
       <LinearGradient colors={stops as [string, string, ...string[]]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[StyleSheet.absoluteFill, s.barFill]} pointerEvents="none" />
       <View style={[s.knob, { left: `${value * 100}%` }]} pointerEvents="none" />
     </View>

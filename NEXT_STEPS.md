@@ -93,8 +93,6 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
-**2026-12-17 — Nawigacja gestem.** OTA. Ustawienia → Ekrany i moduły → Nawigacja → „pasek + gest”: przesunięcie w bok zmienia zakładkę; auto, suwaki, wykresy i poziome listy mają pierwszeństwo.
-
 **2026-12-17 — Widgety po angielsku + jedno wydanie „Zegarek”.** Teksty widgetów z appki: OTA; napisy natywne: nowy APK. Zegarek: zawsze ten sam link `releases/download/zegarek/sapp2-wear.apk` (MAINTENANCE §8).
 
 **2026-12-17 — Praca: co łapie z kalendarza.** OTA. Kolejne miesiące → stuknij miesiąc → lista zmian; stuknięcie zmiany = nie licz / ±½ h / jak w kalendarzu. Liczy się wszędzie (stawka, wypłaty, zegarek).

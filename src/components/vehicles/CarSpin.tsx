@@ -7,7 +7,6 @@ import { isLight } from '@/theme/mode';
 import { useWeatherStore } from '@/store/weatherStore';
 import { isDarkAt, resolveCarLights } from '@/utils/carAuto';
 import { renderPaint } from '@/utils/carPaint';
-import { lockSwipe } from '@/utils/swipeLock';
 
 // Auto na Dashboardzie (2026-11-29, user: "zamiast kafelka notatek prosty model 3D mojego auta —
 // Skoda Octavia II — lekki i dobrze wyglądający"). Bez silnika 3D w appce: 24 widoki co 15°
@@ -250,7 +249,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
     : [];
   const beamSrc = atRest && hero ? beamOf(hero) : bodySet ? beamOf(bodySet) : undefined;
   return (
-    <View style={StyleSheet.absoluteFill} onLayout={onLayout} onTouchStart={lockSwipe} {...pan.panHandlers}>
+    <View style={StyleSheet.absoluteFill} onLayout={onLayout} {...pan.panHandlers}>
       {box && dispW > 0 && (
         <View style={{ position: 'absolute', left: (box.w - dispW) / 2, top: (box.h - dispH) / 2, width: dispW, height: dispH, overflow: 'hidden' }} pointerEvents="none">
           {layers.map(([src, opacity], i) => (

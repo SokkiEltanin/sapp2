@@ -15,7 +15,6 @@ import { FOOD_SUBCATS } from '@/utils/food';
 import { useCategoriesVersion } from '@/store/categoriesStore';
 import { haptic } from '@/utils/haptics';
 import { zl, round2 } from '@/utils/money';
-import { lockSwipe } from '@/utils/swipeLock';
 
 // Budżety (2026-11-13): każdy limit w osobnej karcie — wydane / limit, pasek z
 // kreską "dziś" (ile miesiąca minęło), zostało i ile dziennie, prognoza, 6
@@ -214,7 +213,7 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
               );
             })}
           </View>
-          <ScrollView horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow} keyboardShouldPersistTaps="handled">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow} keyboardShouldPersistTaps="handled">
             {(activeGroup?.scopes ?? []).map((sc) => {
               const on = newScope === sc;
               const dot = scopeColor(sc);

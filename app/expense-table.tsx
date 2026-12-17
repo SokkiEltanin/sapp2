@@ -19,7 +19,6 @@ import { labelFor } from '@/utils/fixedVariable';
 import { money, zl, round2 } from '@/utils/money';
 import { haptic } from '@/utils/haptics';
 import type { Expense } from '@/types/finances';
-import { lockSwipe } from '@/utils/swipeLock';
 
 // Tabela wydatków "jak w Sheets" (2026-11-16, user: "podoba mi się bardziej tabela jak
 // w excelu, jak w sheets"). Pierwsza kolumna (kategorie) stoi, miesiące przewijają się
@@ -118,7 +117,7 @@ export default function ExpenseTableScreen() {
 
           {/* Miesiące — poziomo */}
           {/* Start: bieżący miesiąc przy prawej krawędzi, średnia i suma dalej w prawo. */}
-          <ScrollView ref={hScroll} horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator
+          <ScrollView ref={hScroll} horizontal showsHorizontalScrollIndicator
             onLayout={(e) => { viewW.current = e.nativeEvent.layout.width; position(); }}
             onContentSizeChange={(w) => { contentW.current = w; position(); }}>
             <View>

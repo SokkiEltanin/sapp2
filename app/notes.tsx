@@ -14,7 +14,6 @@ import { noteTitle, sortNotes, searchNotes, inFolder, folderCounts, type FolderF
 import NotePreview from '@/components/notes/NotePreview';
 import { haptic } from '@/utils/haptics';
 import { openNewNote, openNote } from '@/services/notesNav';
-import { lockSwipe } from '@/utils/swipeLock';
 
 // Notatki — lista (2026-11-14). Nowa: Tekst / Lista / Rysunek (rysik S-Pen).
 // Przypięta (pinezka) = kafel na Dashboardzie. Lista odhaczana z podglądu.
@@ -56,7 +55,7 @@ export default function NotesScreen() {
         ))}
       </View>
 
-      <ScrollView horizontal onTouchStart={lockSwipe} showsHorizontalScrollIndicator={false} style={s.folderScroll} contentContainerStyle={s.folderRow} keyboardShouldPersistTaps="handled">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.folderScroll} contentContainerStyle={s.folderRow} keyboardShouldPersistTaps="handled">
         {([['all', 'Wszystkie'], ...(folders.length ? [['none', 'Bez katalogu']] : [])] as [FolderFilter, string][]).map(([k, label]) => (
           <TouchableOpacity key={k} style={[s.fChip, filter === k && s.fChipOn]} onPress={() => { haptic.tap(); setFolder(k); }}>
             <Text style={[s.fLabel, filter === k && s.fLabelOn]}>{label}</Text>
