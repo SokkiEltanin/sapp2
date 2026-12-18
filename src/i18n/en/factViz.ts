@@ -153,6 +153,9 @@ export const FACT_VIZ: Dict = {
   'brak wypłaty': 'no paycheck', ' · do dziś': ' · so far', 'różnica do: ': 'compared with: ', 'Średnio': 'Average', 'Najlepszy': 'Best',
   'na miesiąc': 'per month', '{0} zmiana': '{0} shift', '{0} zmiany': '{0} shifts', '{0} zmian': '{0} shifts',
   'Sty': 'Jan', 'Lut': 'Feb', 'Mar': 'Mar', 'Kwi': 'Apr', 'Maj': 'May', 'Cze': 'Jun', 'Lip': 'Jul', 'Sie': 'Aug', 'Wrz': 'Sep', 'Paź': 'Oct', 'Lis': 'Nov', 'Gru': 'Dec',
+  'Za co': 'For what', 'Która praca': 'Which job', 'Konto — np. Revolut, oszczędności…': 'Account — e.g. Revolut, savings…',
+  'Od kogo / za co — np. wypłata, zwrot od Ani…': 'From whom / for what — e.g. salary, refund from Anna…',
+  'Praca bez prefiksu w Edytuj nie połączy się z wypłatą.': 'A job without a prefix (set in Edit) won’t link to the paycheck.',
   'ZADANIA': 'TASKS', 'ZALEGŁE': 'OVERDUE', 'NOTATKA': 'NOTE',
   'Liczba emoji': 'Number of emoji', 'kupuje Google': 'Google buys it',
 };

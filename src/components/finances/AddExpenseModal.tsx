@@ -49,6 +49,9 @@ import { vehicleUsesFuel, type Vehicle } from '@/types/vehicles';
 import { zl } from '@/utils/money';
 
 import { makeS } from './addExpenseStyles';
+import { INCOME_CATS, incomeCategoryOf } from '@/utils/incomeCategory';
+import { useWorkStore } from '@/store/workStore';
+import { payTagsOf } from '@/utils/etat';
 import { genId, round2, looksLikeReceiptText, fmtDatePill, fmtDateBadge, type Panel } from './addExpenseParts';
 import ExpenseDetails from './ExpenseDetails';
 
@@ -170,6 +173,7 @@ export default function AddExpenseModal({
   // zapisuje — `handleSave` sam sprawdza `duplicateOf`, patrz niżej.
   const [duplicateOf, setDuplicateOf] = useState<Expense | null>(null);
   const [tags, setTags] = useState<string[]>([]);
+  const employers = useWorkStore((st) => st.employers);
   const [tagInput, setTagInput] = useState('');
   // 2026-11-09, user wybrał "auto-wykrywanie przy otwarciu" zamiast polegania
   // WYŁĄCZNIE na FAB-ie "wklej ze schowka" — przy KAŻDYM świeżym otwarciu (nie
@@ -455,7 +459,7 @@ export default function AddExpenseModal({
       amount,
       date,
       note: note.trim(),
-      storeName: type === 'expense' && storeName.trim() ? storeName.trim() : undefined, // przy przelewie pole ukryte, ale nazwa z banku zostaje
+      storeName: storeName.trim() || undefined, // też przychód/przelew własny (2026-12-18 — wcześniej edycja gubiła nadawcę z banku)
       tags,
       receiptItems: type === 'expense' && !own && items.length > 0 ? items.map(stripParsedName) : undefined,
       fvOverride: own ? 'transfer' as const : type === 'expense' && fvChoice !== 'auto' ? fvChoice : null,
@@ -560,6 +564,7 @@ export default function AddExpenseModal({
     </View>
   );
 
+  const incomeGuess = incomeCategoryOf({ type: 'income', tags, note, storeName });
   return (
     <>
     <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer}>
@@ -672,12 +677,21 @@ export default function AddExpenseModal({
           </View>
         </View>
       ) : (
-        <View style={[s.section, s.storeRow, { alignItems: 'center' }]}>
-          <Text style={[s.label, { flex: 1, marginBottom: 0 }]}>Data</Text>
-          <TouchableOpacity style={s.datePill} onPress={openDatePicker} activeOpacity={0.7} accessibilityLabel={`Data: ${fmtDateBadge(date)} — zmień`}>
-            <CalendarDays size={14} color={colors.text.secondary} />
-            <Text style={s.datePillLabel}>{fmtDatePill(date)}</Text>
-          </TouchableOpacity>
+        // Przychód / przelew własny (2026-12-18, user: „nie mogę dodać tytułu, czemu takie ubogie”): tytuł jak sklep.
+        <View style={s.section}>
+          <View style={s.storeRow}>
+            <TextInput
+              value={storeName}
+              onChangeText={setStoreName}
+              placeholder={own ? 'Konto — np. Revolut, oszczędności…' : 'Od kogo / za co — np. wypłata, zwrot od Ani…'}
+              placeholderTextColor={colors.text.muted}
+              style={[s.textInput, s.storeInput]}
+            />
+            <TouchableOpacity style={s.datePill} onPress={openDatePicker} activeOpacity={0.7} accessibilityLabel={`Data: ${fmtDateBadge(date)} — zmień`}>
+              <CalendarDays size={14} color={colors.text.secondary} />
+              <Text style={s.datePillLabel}>{fmtDatePill(date)}</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
 
@@ -703,6 +717,47 @@ export default function AddExpenseModal({
             />
             <Text style={s.currencyLg}>zł</Text>
           </View>
+        </View>
+      )}
+
+      {/* Przychód: kategoria od razu na wierzchu (2026-12-18), przy wypłacie — która praca (tagi jak z banku:
+          'wypłata' + prefiks pracodawcy, utils/etat.ts payTagsOf → liczy się w Pracy). */}
+      {type === 'income' && !own && (
+        <View style={s.section}>
+          <Text style={s.label}>Za co</Text>
+          <View style={s.chips}>
+            {INCOME_CATS.map((c) => {
+              const on = (incomeCategory ?? incomeGuess) === c.tag;
+              return (
+                <TouchableOpacity key={c.tag} style={[s.chip, on && { backgroundColor: c.color, borderColor: c.color }, on && !incomeCategory && { opacity: 0.75 }]}
+                  onPress={() => { haptic.tap(); setIncomeCategory(incomeCategory === c.tag ? undefined : c.tag); }} activeOpacity={0.7}>
+                  <Text style={[s.chipLabel, on && s.chipLabelActive]}>{c.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          {(incomeCategory ?? incomeGuess) === 'pensja' && employers.length > 0 && (
+            <>
+              <Text style={[s.label, { marginTop: 12 }]}>Która praca</Text>
+              <View style={s.chips}>
+                {employers.map((emp) => {
+                  const pref = emp.workPrefix?.trim().toLowerCase();
+                  const on = !!pref && tags.some((t) => t.toLowerCase() === pref);
+                  return (
+                    <TouchableOpacity key={emp.id} style={[s.chip, on && s.chipActive]} activeOpacity={0.7} onPress={() => {
+                      haptic.tap();
+                      const prefs = new Set(employers.map((e) => e.workPrefix?.trim().toLowerCase()).filter(Boolean) as string[]);
+                      const rest = tags.filter((t) => !prefs.has(t.toLowerCase()) && t.toLowerCase() !== 'wypłata');
+                      setTags(on ? rest : [...rest, ...payTagsOf(emp)]);
+                    }}>
+                      <Text style={[s.chipLabel, on && s.chipLabelActive]}>{emp.name}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              {employers.some((e) => !e.workPrefix?.trim()) && <Text style={s.payerHint}>Praca bez prefiksu w Edytuj nie połączy się z wypłatą.</Text>}
+            </>
+          )}
         </View>
       )}
 
@@ -804,8 +859,6 @@ export default function AddExpenseModal({
         mealGuess={mealGuess}
         expenseCategory={expenseCategory}
         setExpenseCategory={setExpenseCategory}
-        incomeCategory={incomeCategory}
-        setIncomeCategory={setIncomeCategory}
         tags={tags}
         removeTag={removeTag}
         note={note}

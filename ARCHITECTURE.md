@@ -3161,3 +3161,11 @@ text)`: zostają kwoty, daty, godziny i słowa; maskowane e-maile, wszystko po �
 ostatnich cyfr) i samotne liczby 4–8 cyfr (kody). Zapis w `BankIngestHistoryEntry.notifText`; Historia
 (`app/bank-history.tsx`) — przycisk „Treść” rozwija tekst + „Kopiuj” (do wklejenia autorowi przy dopasowaniu parsera);
 szukajka Historii przeszukuje też treść. Starsze wpisy nie mają treści. Test: `__tests__/maskNotif.test.ts`.
+
+## FORMULARZ PRZYCHODU (2026-12-18)
+
+User: „nie mogę dodać tytułu, czemu takie ubogie”. `components/finances/AddExpenseModal.tsx`: przychód i przelew
+własny mają pole tytułu (`storeName`, obok pigułka daty) — zapis `storeName` dla każdego typu (wcześniej edycja
+przychodu z banku gubiła nadawcę). Kategoria przychodu NA WIERZCHU („Za co”, `INCOME_CATS`; zgadnięta z tytułu/notatki/
+tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „Która praca” → tagi `payTagsOf(emp)`
+('wypłata' + prefiks) = przychód liczy się w Pracy. Pigułka „Kategoria” przychodu w `ExpenseDetails` usunięta.

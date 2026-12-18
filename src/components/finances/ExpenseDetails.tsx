@@ -1,4 +1,3 @@
-import { INCOME_CATS, INCOME_META, incomeCategoryOf } from '@/utils/incomeCategory';
 import { View, Text, TouchableOpacity, TextInput } from 'react-native';
 import { X, Plus } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -30,8 +29,6 @@ export type ExpenseDetailsProps = {
   mealGuess: string | null | undefined;
   expenseCategory: string | undefined;
   setExpenseCategory: (v: string | undefined) => void;
-  incomeCategory: string | undefined;
-  setIncomeCategory: (v: string | undefined) => void;
   tags: string[];
   removeTag: (t: string) => void;
   note: string;
@@ -54,7 +51,7 @@ export type ExpenseDetailsProps = {
 export default function ExpenseDetails(p: ExpenseDetailsProps) {
   const s = makeS();
   const people = usePeopleStore((st) => st.people);
-  const { type, own, panel, setPanel, togglePanel, fvChoice, setFvChoice, foodWhole, foodSubcat, setFoodSubcat, mealGuess, expenseCategory, setExpenseCategory, incomeCategory, setIncomeCategory, tags, removeTag, note, setNote, storeName, payer, setPayer, paymentMethod, setPaymentMethod, ruleMatch, ruleSaved, setRuleSaved, tagInput, setTagInput, addTag, tagSuggestions, addSuggestedTag } = p;
+  const { type, own, panel, setPanel, togglePanel, fvChoice, setFvChoice, foodWhole, foodSubcat, setFoodSubcat, mealGuess, expenseCategory, setExpenseCategory, tags, removeTag, note, setNote, storeName, payer, setPayer, paymentMethod, setPaymentMethod, ruleMatch, ruleSaved, setRuleSaved, tagInput, setTagInput, addTag, tagSuggestions, addSuggestedTag } = p;
   return (
     <>
       {/* Szczegóły jako rząd pigułek (2026-11-23, zamiast 5 rozwijanych sekcji jedna pod drugą):
@@ -69,9 +66,6 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
         )}
         {type === 'expense' && !own && !foodWhole && (
           <Pill label="Kategoria" value={(expenseCategory && EXPENSE_CATEGORY_META[expenseCategory]?.label) || 'brak'} set={!!expenseCategory} on={panel === 'cat'} onPress={() => togglePanel('cat')} />
-        )}
-        {type === 'income' && !own && (
-          <Pill label="Kategoria" value={INCOME_META[incomeCategory ?? '']?.label ?? `auto · ${INCOME_META[incomeCategoryOf({ type: 'income', tags, note, storeName })].label}`} set={!!incomeCategory} on={panel === 'income'} onPress={() => togglePanel('income')} />
         )}
         {type === 'expense' && !own && (
           <Pill value={`${payerLabel(payer, people)} · ${PAYMENT_LABEL[paymentMethod]}`} set={payer !== 'me' || paymentMethod !== 'card'} on={panel === 'paid'} onPress={() => togglePanel('paid')} />
@@ -137,20 +131,6 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
               </Text>
             </TouchableOpacity>
           )}
-        </View>
-      )}
-
-      {/* Kategoria przychodu (2026-11-14) — brak wyboru = zgadywana z opisu/tagów. */}
-      {panel === 'income' && type === 'income' && !own && (
-        <View style={[s.panel, s.chips]}>
-          <TouchableOpacity style={[s.chip, !incomeCategory && s.chipActive]} onPress={() => { haptic.select(); setIncomeCategory(undefined); setPanel(null); }} activeOpacity={0.7}>
-            <Text style={[s.chipLabel, !incomeCategory && s.chipLabelActive]}>Auto</Text>
-          </TouchableOpacity>
-          {INCOME_CATS.map((c) => (
-            <TouchableOpacity key={c.tag} style={[s.chip, incomeCategory === c.tag && { backgroundColor: c.color, borderColor: c.color }]} onPress={() => { haptic.tap(); setIncomeCategory(c.tag); setPanel(null); }} activeOpacity={0.7}>
-              <Text style={[s.chipLabel, incomeCategory === c.tag && s.chipLabelActive]}>{c.label}</Text>
-            </TouchableOpacity>
-          ))}
         </View>
       )}
 
