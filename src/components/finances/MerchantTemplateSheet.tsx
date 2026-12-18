@@ -60,7 +60,7 @@ export default function MerchantTemplateSheet({ target, onClose, onSaved }: {
     const finalTags = draft.trim() ? [...tags, draft.trim()] : tags;
     setBusy(true);
     try {
-      await saveMerchant(target.storeKey, { tags: finalTags, name: target.store });
+      await saveMerchant(target.storeKey, { tags: finalTags, name: target.store, nameFrom: target.store });
       await setMerchantAuto(target.storeKey, true);
       haptic.success();
       onSaved();

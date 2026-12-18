@@ -183,6 +183,10 @@ export const FACT_VIZ: Dict = {
   'Zielone Świątki': "Pentecost",
   'Boże Ciało': "Corpus Christi",
   'Dzień wolny od pracy': "Public holiday",
+  'Z banku': 'From bank',
+  '· pozycje się zgadzają': '· items match',
+  '· wpisano {0} · zostało {1}': '· entered {0} · {1} left',
+  '· pozycje o {0} więcej': '· items {0} over',
   'ZADANIA': 'TASKS', 'ZALEGŁE': 'OVERDUE', 'NOTATKA': 'NOTE',
   'Liczba emoji': 'Number of emoji', 'kupuje Google': 'Google buys it',
 };

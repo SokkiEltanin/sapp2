@@ -1,7 +1,7 @@
 import { parseBankNotification } from '@/utils/bankNotification';
 import { isMissedCandidate, maskNotif } from '@/utils/bankMissed';
 import { parseWithTemplates } from '@/utils/bankTemplates';
-import { loadMerchantMemory, merchantFor } from '@/utils/merchantMemory';
+import { loadMerchantMemory, merchantFor, learnedNameFor } from '@/utils/merchantMemory';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
 import { senderKey } from '@/utils/etat';
@@ -112,7 +112,8 @@ export async function ingestBankNotification(title: string, text: string, notifK
   const flagReason = foreign ? `płatność w obcej walucie (${tx.currency}) — sprawdź kwotę w PLN` : (uncertain ? 'nietypowo wysoka kwota — potwierdź' : undefined);
   return store.enqueue({
     ...tx,
-    store: learned?.name ?? tx.store,
+    store: learnedNameFor(learned, tx.store, tx.method) ?? tx.store,
+    rawStore: tx.store,
     tags: learned?.tags ?? [],
     suggestedTags: learned?.tags ?? [],
     auto: (store.autoAll || !!learned?.auto) && !uncertain,

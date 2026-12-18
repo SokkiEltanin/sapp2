@@ -13,6 +13,10 @@ export const AUTO_THRESHOLD = 5; // ile czystych akceptacji zanim sprzedawca dos
 export interface MerchantInfo {
   tags: string[];
   name?: string;
+  // Surowa nazwa z banku, z której nauczono `name` (2026-12-18, user: „Apteka Słoneczna” zamieniała się w
+  // „Aptekę pod Aniołem”, bo klucz to pierwsze słowo). Nazwa podmienia się TYLKO przy tej samej surowej nazwie;
+  // stare wpisy bez `nameFrom` dają już tylko tagi. Patrz `learnedNameFor`.
+  nameFrom?: string;
   cleanAccepts?: number; // kolejne akceptacje gdzie podpowiedziane tagi zostały bez zmian
   auto?: boolean;        // "ukończył szkołę" → loguje automatycznie bez ręcznego przeglądu
 }
@@ -29,12 +33,12 @@ async function writeMemory(mem: MerchantMemory): Promise<void> {
 }
 
 // Zapisz/odśwież tagi + nazwę sprzedawcy BEZ dotykania liczników zaufania.
-export async function saveMerchant(storeKey: string, info: { tags: string[]; name?: string }): Promise<void> {
+export async function saveMerchant(storeKey: string, info: { tags: string[]; name?: string; nameFrom?: string }): Promise<void> {
   const key = norm(storeKey);
   if (!key) return;
   const mem = await loadMerchantMemory();
   const prev = mem[key] ?? { tags: info.tags };
-  mem[key] = { ...prev, tags: info.tags, ...(info.name ? { name: info.name } : {}) };
+  mem[key] = { ...prev, tags: info.tags, ...(info.name && info.nameFrom ? { name: info.name, nameFrom: info.nameFrom } : {}) };
   await writeMemory(mem);
 }
 
@@ -43,13 +47,13 @@ export async function saveMerchant(storeKey: string, info: { tags: string[]; nam
 // przeszedł na automat".
 export async function recordMerchantAccept(
   storeKey: string,
-  opts: { tags: string[]; name?: string; corrected: boolean },
+  opts: { tags: string[]; name?: string; nameFrom?: string; corrected: boolean },
 ): Promise<MerchantInfo | undefined> {
   const key = norm(storeKey);
   if (!key) return undefined;
   const mem = await loadMerchantMemory();
   const prev = mem[key] ?? { tags: opts.tags };
-  const next: MerchantInfo = { ...prev, tags: opts.tags, ...(opts.name ? { name: opts.name } : {}) };
+  const next: MerchantInfo = { ...prev, tags: opts.tags, ...(opts.name && opts.nameFrom ? { name: opts.name, nameFrom: opts.nameFrom } : {}) };
   if (opts.corrected) {
     next.cleanAccepts = 0;
     next.auto = false;
@@ -60,6 +64,15 @@ export async function recordMerchantAccept(
   mem[key] = next;
   await writeMemory(mem);
   return next;
+}
+
+const normStore = (s: string) => s.toLowerCase().replace(/[^a-z0-9ąćęłńóśźż]+/g, ' ').trim();
+
+/** Nauczona nazwa — tylko gdy surowa nazwa z banku jest TA SAMA co przy nauce. Przelewy nigdy: tam „nazwa” to
+ *  nadawca/tytuł konkretnego przelewu („za tort”), a nie stały sprzedawca. */
+export function learnedNameFor(info: MerchantInfo | undefined, rawStore: string, method?: string): string | undefined {
+  if (!info?.name || !info.nameFrom || method === 'transfer') return undefined;
+  return normStore(info.nameFrom) === normStore(rawStore) ? info.name : undefined;
 }
 
 export function merchantFor(storeKey: string, mem: MerchantMemory): MerchantInfo | undefined {

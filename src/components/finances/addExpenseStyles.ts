@@ -95,6 +95,9 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   savingsNone: { flexShrink: 1, fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   savingsBtn: { fontSize: 11.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, textDecorationLine: 'underline' },
   savingsInput: { minWidth: 90, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary, backgroundColor: c.bg.card, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 4 },
+  refRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6, marginTop: spacing[1] },
+  refMain: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  refSub: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.secondary },
   mismatchText: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.accent.red, marginTop: spacing[1] },
 
   amountRow: {

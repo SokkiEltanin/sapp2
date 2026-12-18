@@ -141,7 +141,7 @@ export async function commitBankTx(
     }
     let merchant: MerchantInfo | undefined;
     if (opts?.learn !== false) {
-      merchant = await recordMerchantAccept(p.storeKey, { tags: p.tags ?? [], name: p.store, corrected: !!opts?.corrected });
+      merchant = await recordMerchantAccept(p.storeKey, { tags: p.tags ?? [], name: p.store, nameFrom: p.rawStore ?? p.store, corrected: !!opts?.corrected });
     }
     return { ok: true, matched: match, merchant, expenseId };
   });

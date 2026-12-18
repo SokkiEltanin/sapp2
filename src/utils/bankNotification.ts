@@ -15,6 +15,7 @@ export interface ParsedBankTx {
   currency: string;      // 'PLN' | 'EUR' | 'USD' … (płatności kartą za granicą)
   dateISO: string;       // 2026-07-03T06:37:30 (lokalny czas)
   store: string;         // wychodzące: sprzedawca ("LIDL HETMANSKA"); przychodzące: nadawca/tytuł
+  rawStore?: string;     // nazwa sprzedawcy prosto z powiadomienia (przed podmianą nauczoną nazwą) — klucz `nameFrom`
   storeKey: string;      // pierwsze słowo, małe litery — do fuzzy-matchingu / pamięci sprzedawcy
   method: 'card' | 'blik' | 'transfer' | 'cash';
   direction: 'out' | 'in'; // out = wydatek (płatność), in = przychód (przelew przychodzący)

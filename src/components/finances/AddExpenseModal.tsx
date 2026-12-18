@@ -400,7 +400,14 @@ export default function AddExpenseModal({
   };
 
   const includedSum = round2(items.filter((it) => !it.excluded).reduce((sum, it) => sum + it.price, 0));
-  const amount = items.length > 0 ? includedSum : (parseFloat(amountInput.replace(',', '.')) || 0);
+  // Kwota sprzed pozycji (2026-12-18, user: „klikam dodaj produkt i znika cena z banku”): wpisana/złapana kwota
+  // zostaje punktem odniesienia pod listą pozycji („z banku X · wpisano Y · zostało Z”). Dla płatności z banku
+  // niepełna lista pozycji NIE zaniża wydatku — pieniądze i tak zeszły z konta (reszta = „bez pozycji”).
+  const refTotal = usedPaste ? 0 : (parseFloat(amountInput.replace(',', '.')) || 0);
+  const bankRef = !!editingExpense?.bankMatched && refTotal > 0;
+  const amount = items.length > 0
+    ? (bankRef && includedSum < refTotal && !items.some((it) => it.excluded) ? refTotal : includedSum)
+    : (parseFloat(amountInput.replace(',', '.')) || 0);
   // Czy wydatek (bez pozycji paragonu) liczy się jako Jedzenie → pokaż rodzaj jedzenia.
   const mealGuess = guessMealSubcat(`${storeName} ${note} ${tags.join(' ')}`);
   const foodWhole = type === 'expense' && !own && items.length === 0 && (fvChoice === 'food' || (fvChoice === 'auto' &&
@@ -506,9 +513,14 @@ export default function AddExpenseModal({
     // po fakcie"). `storeKey` = pierwsze słowo nazwy, małe litery — DOKŁADNIE
     // ta sama derywacja co `bankNotification.ts`'s `parseBankNotification`,
     // żeby trafić w ten sam klucz pamięci.
+    // Nazwa (2026-12-18): uczy się tylko przy poprawie nazwy wydatku z banku — surowa (stara) nazwa → nowa, pod
+    // kluczem starej. Wpisanie nazwy przy nowym wpisie/przychodzie nie nadpisuje innych sklepów z tym samym 1. słowem.
     const storeKeyForMemory = shared.storeName?.trim().split(/\s+/)[0]?.toLowerCase();
-    if (storeKeyForMemory) {
-      saveMerchant(storeKeyForMemory, { tags, name: shared.storeName });
+    const oldName = editingExpense?.bankMatched && editingExpense.type === 'expense' && editingExpense.paymentMethod !== 'transfer' ? editingExpense.storeName?.trim() : undefined;
+    if (oldName && shared.storeName?.trim() && oldName !== shared.storeName.trim()) {
+      saveMerchant(oldName.split(/\s+/)[0].toLowerCase(), { tags, name: shared.storeName.trim(), nameFrom: oldName });
+    } else if (storeKeyForMemory) {
+      saveMerchant(storeKeyForMemory, { tags });
     }
     if (!editingExpense) useFormDraftStore.getState().clear('expense');
     handleClose();
@@ -835,6 +847,18 @@ export default function AddExpenseModal({
                   onBlur={submitReceiptDisc}
                 />
               )}
+            </View>
+          )}
+          {items.length > 0 && refTotal > 0 && (
+            <View style={s.refRow}>
+              <Text style={s.refMain}>{bankRef ? 'Z banku' : 'Kwota'} {zl(refTotal)}</Text>
+              <Text style={s.refSub}>
+                {Math.abs(includedSum - refTotal) <= 0.01
+                  ? '· pozycje się zgadzają'
+                  : includedSum < refTotal
+                    ? `· wpisano ${zl(includedSum)} · zostało ${zl(round2(refTotal - includedSum))}`
+                    : `· pozycje o ${zl(round2(includedSum - refTotal))} więcej`}
+              </Text>
             </View>
           )}
           {mismatch && (

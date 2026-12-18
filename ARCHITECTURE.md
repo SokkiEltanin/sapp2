@@ -3182,3 +3182,15 @@ tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „
 - Tylko do odczytu: `openEventEditor` ignoruje `hol-…`, `DayDetailModal` nie daje `onPress`. Numer dnia wolnego
   na czerwono w `WeekMonthCalendar` i `MonthViewModal` (`isDayOffHoliday`). Nazwy EN w `src/i18n/en/factViz.ts`.
 - Test: `__tests__/holidays.test.ts`.
+
+## BANK — NAZWY SPRZEDAWCÓW I KWOTA PRZY POZYCJACH (2026-12-18)
+
+- Pamięć sprzedawcy (`utils/merchantMemory.ts`) ma klucz = pierwsze słowo („apteka”), więc nauczona nazwa
+  przeskakiwała na inne sklepy („Apteka Słoneczna” → „Apteka pod Aniołem”) i tytuły przelewów („za tort”).
+  Teraz `MerchantInfo.nameFrom` = surowa nazwa z banku, z której nauczono `name`; `learnedNameFor(info, raw, method)`
+  podmienia nazwę tylko przy tej samej surowej nazwie i nigdy dla przelewów. Stare wpisy bez `nameFrom` dają już
+  tylko tagi. `ParsedBankTx.rawStore` (bankIngest) → `recordMerchantAccept(..., nameFrom)` (bankCommit).
+  AddExpenseModal uczy nazwy tylko przy poprawie nazwy wydatku z banku (stara → nowa); inaczej same tagi.
+- AddExpenseModal: wpisana/złapana kwota (`refTotal`) zostaje pod listą pozycji („Z banku X · wpisano Y · zostało Z”).
+  Dla wydatku z banku niepełne pozycje bez wykluczeń nie zaniżają kwoty (zapis = kwota z banku).
+  Test: `__tests__/learnedName.test.ts`.
