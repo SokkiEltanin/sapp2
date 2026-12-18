@@ -3169,3 +3169,16 @@ własny mają pole tytułu (`storeName`, obok pigułka daty) — zapis `storeNam
 przychodu z banku gubiła nadawcę). Kategoria przychodu NA WIERZCHU („Za co”, `INCOME_CATS`; zgadnięta z tytułu/notatki/
 tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „Która praca” → tagi `payTagsOf(emp)`
 ('wypłata' + prefiks) = przychód liczy się w Pracy. Pigułka „Kategoria” przychodu w `ExpenseDetails` usunięta.
+
+## ŚWIĘTA W KALENDARZU (2026-12-18)
+
+- `src/utils/holidays.ts` — `easter(year)` (Meeus/Jones/Butcher), `polishHolidays(year)`: 14 dni wolnych
+  (`kind 'off'`, w tym Wigilia od 2025) + okazje (`'obs'`: Tłusty czwartek, Walentynki, Dzień Matki…).
+  `holidayEvents(mode, fromY, toY)` → `CalendarEvent[]` z id `hol-off-…` / `hol-obs-…`, całodniowe, kolor czerwony/fiolet.
+- Tryb: `useTagPrefsStore.holidays` (`'off' | 'free' | 'all'`, domyślnie `'free'`; store już w kopii zapasowej).
+  Ustawienia → FUNKCJE → **Kalendarz** (pigułki ukryte / dni wolne / wszystkie; tu też przeniesione „Wyróżnione tagi”).
+- `hooks/useHolidayEvents()` (rok −1…+1) łączony z `allEvents` tylko w `app/(tabs)/tasks.tsx` (tydzień, miesiąc,
+  szczegóły dnia). Dashboard/Praca/insighty świąt nie widzą — celowo, żeby nie zajmowały kafla „najbliższy event”.
+- Tylko do odczytu: `openEventEditor` ignoruje `hol-…`, `DayDetailModal` nie daje `onPress`. Numer dnia wolnego
+  na czerwono w `WeekMonthCalendar` i `MonthViewModal` (`isDayOffHoliday`). Nazwy EN w `src/i18n/en/factViz.ts`.
+- Test: `__tests__/holidays.test.ts`.

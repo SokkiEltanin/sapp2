@@ -32,6 +32,8 @@ import { THEME_PREF, writeThemePref, type ThemePref } from '@/theme/mode';
 import { LANG_PREF, writeLangPref, type LangPref } from '@/i18n/lang';
 import { REPORT_OFF_KEY, setErrorReports } from '@/services/errorReports';
 
+import { useTagPrefsStore } from '@/store/tagPrefsStore';
+import type { HolidayMode } from '@/utils/holidays';
 import { useCalendarLink, refreshCalendarLink, linkGoogleCalendar, unlinkGoogleCalendar } from '@/hooks/useCalendarLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -266,6 +268,7 @@ export default function SettingsScreen() {
   const bankMissed = useBankQueue((st) => (st.missed ?? []).length);
   const bankTemplates = useBankQueue((st) => (st.templates ?? []).length);
   const calLinked = useCalendarLink((st) => st.connected);
+  const holidayMode = useTagPrefsStore((st) => st.holidays);
   useEffect(() => { refreshCalendarLink(); }, []);
   useEffect(() => { AsyncStorage.getItem(REPORT_OFF_KEY).then((v) => setReportsOn(v !== '1')).catch(() => {}); }, []);
   const sections = useMemo(
@@ -295,8 +298,9 @@ export default function SettingsScreen() {
       devMode,
       reportsOn,
       calLinked,
+      holidayMode,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -750,6 +754,7 @@ export default function SettingsScreen() {
       writeLangPref(k as LangPref);
       if (Platform.OS === 'web') window.location.reload(); else applyOtaUpdate();
     },
+    holidays: (k) => { haptic.select(); useTagPrefsStore.getState().setHolidays(k as HolidayMode); },
     'anim-mode': (k) => { haptic.select(); useAnimStore.getState().setMode(k as AnimMode); },
     'bg-refresh': (k) => { haptic.select(); useBackgroundStore.getState().setInterval(Number(k) as BgInterval); },
   };

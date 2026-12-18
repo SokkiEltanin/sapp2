@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeStorage } from '@/services/safeStorage';
 import { normTag } from '@/utils/taskTags';
+import type { HolidayMode } from '@/utils/holidays';
 
 // Wyróżnione tagi (2026-12-11, pod sprzedaż): wcześniej niebieski chip miały na sztywno „UR”/„PUR” usera.
 // Teraz to lista z Ustawień → Wygląd → „Wyróżnione tagi”. `seeded` — jednorazowe przeniesienie dla istniejącej
@@ -11,6 +12,9 @@ interface TagPrefsState {
   seeded: boolean;
   toggle: (tag: string) => void;
   seed: (tags: string[]) => void;
+  // Święta w kalendarzu (2026-12-18, utils/holidays.ts): ukryte / dni wolne / wszystkie z okazjami.
+  holidays: HolidayMode;
+  setHolidays: (m: HolidayMode) => void;
 }
 
 export const useTagPrefsStore = create<TagPrefsState>()(
@@ -18,6 +22,8 @@ export const useTagPrefsStore = create<TagPrefsState>()(
     (set, get) => ({
       highlight: [],
       seeded: false,
+      holidays: 'free',
+      setHolidays: (holidays) => set({ holidays }),
       toggle: (tag) => {
         const t = normTag(tag);
         const cur = get().highlight;

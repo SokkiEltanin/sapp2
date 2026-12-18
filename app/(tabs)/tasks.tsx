@@ -28,6 +28,7 @@ import type { Subtask, TaskAlarm } from '@/types/calendar';
 import AddTaskCard, { type TaskSaveInput } from '@/components/tasks/AddTaskCard';
 import { useQuickAdd, takeQuickAdd } from '@/services/quickAdd';
 import DayDetailModal from '@/components/tasks/DayDetailModal';
+import { useHolidayEvents } from '@/hooks/useHolidayEvents';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 
 // Faza 3.10 (design/rn kit) — Zadania przebudowane na kitu's `src/ui/layout.tsx`
@@ -120,7 +121,9 @@ export default function TasksScreen() {
   useGoogleCalendarSync();
 
   const today = todayISO();
-  const allEvents = useMemo(() => [...events, ...gcalEvents], [events, gcalEvents]);
+  // Święta (2026-12-18, utils/holidays.ts) — tylko w kalendarzu Zadań, tryb w Ustawieniach → Kalendarz.
+  const holidays = useHolidayEvents();
+  const allEvents = useMemo(() => [...events, ...gcalEvents, ...holidays], [events, gcalEvents, holidays]);
   const tagColors = useMemo(() => tagColorMap(allEvents), [allEvents]);
 
   const detailDateEvents = useMemo(

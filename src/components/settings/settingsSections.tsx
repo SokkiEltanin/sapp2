@@ -48,6 +48,9 @@ import { HAPTIC_STRENGTH_LABEL, type HapticStrength } from '@/utils/haptics';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { type WidgetLook } from '@/store/widgetSettingsStore';
 import { DATE_LOCALE } from '@/i18n';
+import type { HolidayMode } from '@/utils/holidays';
+
+const HOLIDAY_SHORT: Record<HolidayMode, string> = { off: 'ukryte', free: 'dni wolne', all: 'wszystkie' };
 
 // Wydzielone z app/settings.tsx (2026-11-25, porządki w kodzie — bez zmian działania): typy
 // wierszy, metadane buildu, lista sekcji (`buildSections`) i drobne formatowania.
@@ -146,6 +149,7 @@ export function buildSections(
   dev: boolean,
   reports: boolean,
   calLinked: boolean | null,
+  holidays: HolidayMode,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   return [
@@ -189,7 +193,18 @@ export function buildSections(
     items: [
       ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: LayoutGrid, value: on(m.key) })),
       { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
-      { kind: 'action', key: 'highlight-tags', label: 'Wyróżnione tagi', description: 'które tagi wydarzeń mają kolorowy chip', icon: LayoutGrid },
+    ],
+  },
+  // Kalendarz (2026-12-18, user: „dodać święta … w ustawieniach kalendarza zrobić im widoczność”): święta
+  // (utils/holidays.ts) + wyróżnione tagi (przeniesione z „Ekrany i moduły”).
+  {
+    id: 'kalendarz', title: 'Kalendarz', icon: CalendarDays, group: 'funkcje',
+    summary: `święta: ${HOLIDAY_SHORT[holidays]}`,
+    items: [
+      { kind: 'choice' as const, key: 'holidays', label: 'Święta w kalendarzu', icon: CalendarDays, value: holidays,
+        options: (['off', 'free', 'all'] as const).map((k) => ({ key: k, label: HOLIDAY_SHORT[k] })),
+        description: holidays === 'all' ? 'dni wolne na czerwono + okazje (Walentynki, Dzień Matki…)' : holidays === 'free' ? 'tylko dni wolne od pracy, na czerwono' : 'święta nie są pokazywane' },
+      { kind: 'action', key: 'highlight-tags', label: 'Wyróżnione tagi', description: 'które tagi wydarzeń mają kolorowy chip', icon: Tags },
     ],
   },
   // Faza 3.12 (2026-11-02, user: "masz w sapp jak były połączenia z health czemu

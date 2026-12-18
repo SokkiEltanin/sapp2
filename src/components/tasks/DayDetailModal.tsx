@@ -51,7 +51,7 @@ export default function DayDetailModal({
         <Text style={s.empty}>Brak wydarzeń tego dnia.</Text>
       ) : (
         // Stuknięcie = formularz wydarzenia (edycja, też Google — 2026-11-15).
-        events.map((ev) => <EventCard key={ev.id} event={ev} onPress={() => { haptic.tap(); onClose(); setTimeout(() => openEventEditor(ev), 250); }} />)
+        events.map((ev) => <EventCard key={ev.id} event={ev} onPress={ev.id.startsWith('hol-') ? undefined : () => { haptic.tap(); onClose(); setTimeout(() => openEventEditor(ev), 250); }} />)
       )}
       <TouchableOpacity style={s.addBtn} onPress={() => { haptic.tap(); onClose(); setTimeout(() => openNewEvent(dateYMD), 250); }} activeOpacity={0.8}>
         <Plus size={15} color={colors.text.primary} />
