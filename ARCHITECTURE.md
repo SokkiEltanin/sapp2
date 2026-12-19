@@ -3194,3 +3194,11 @@ tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „
 - AddExpenseModal: wpisana/złapana kwota (`refTotal`) zostaje pod listą pozycji („Z banku X · wpisano Y · zostało Z”).
   Dla wydatku z banku niepełne pozycje bez wykluczeń nie zaniżają kwoty (zapis = kwota z banku).
   Test: `__tests__/learnedName.test.ts`.
+
+## PARAGON — HERBATY I NAPARY W PARSERZE (2026-12-19)
+
+- Kategoria `herbaty i napary` (food.ts, od 2026-11-10) nie miała słów w `FOOD_TAG_MAP` (receiptParser.ts), więc
+  herbata z paragonu szła do „Napoje”. Dodany wpis (herbata, napar, yerba, Lipton, Saga, Minutka…); „herbata”
+  wyjęta z napojów, a ice tea/nestea/fuze tea zostają napojem. `categorizeFoodSubcat`: herbata wygrywa ze smakiem
+  (malina → owoce), chyba że to napój. Nowa kategoria jedzenia = dopisz też słowa w `FOOD_TAG_MAP`.
+  Test: `__tests__/teaCategory.test.ts`.

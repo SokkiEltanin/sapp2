@@ -166,9 +166,17 @@ const FOOD_TAG_MAP: [string, string[]][] = [
   ]],
   ['napoje',     [
     'woda','sok','piwo','wino','cola','fanta','sprite','pepsi','energy',
-    'herbata','kawa','napój','lemoniada','kombucha','smoothie','cydr',
+    'kawa','napój','lemoniada','kombucha','smoothie','cydr','ice tea','nestea','fuze tea',
     'gatorade','powerade','red bull','monster','tiger','wódka','whisky',
     'rum','gin','brandy','likier','szampan','prosecco','napój gazow',
+  ]],
+  // Herbaty i napary (2026-12-19, user: przy paragonie z Lidla „nie było herbat”): kategoria istniała od 2026-11-10,
+  // ale parser nie miał dla niej słów — herbata szła do „Napoje”. Mrożona herbata (ice tea) zostaje napojem
+  // (napoje są wyżej w priorytecie FOOD_SUBCATS). Uwaga: „herbatnik” to słodycze — bez trzonu „herbat”.
+  ['herbaty i napary', [
+    'herbata','herbaty','herbatk','napar','earl grey','yerba','matcha','rooibos','rumian','melisa','mięta liść',
+    'hibiskus','lipton','saga ','minutka','teekanne','dilmah','loyd','big-active','big active','ahmad','twinings',
+    'zioła do zaparz','ekspresow','liściast',
   ]],
   ['przekąski',  [
     'chipsy','chips','paluszk','krakers','orzeszk','orzech','migdał','słonecznik','prażynk','prażon',
@@ -225,6 +233,8 @@ export function getFoodTags(name: string): string[] {
 export function categorizeFoodSubcat(name: string): string | undefined {
   const tags = getFoodTags(name);
   if (tags.length === 0) return undefined;
+  // Herbata ze smakiem („Herbata owoc. malina”, „z cytryną”) to herbata, nie owoc; mrożona (ice tea) = napój.
+  if (tags.includes('herbaty i napary') && !tags.includes('napoje') && FOOD_SUBCATS.some((c) => c.tag === 'herbaty i napary')) return 'herbaty i napary';
   for (const s of FOOD_SUBCATS) if (tags.includes(s.tag)) return s.tag;
   return undefined;
 }
