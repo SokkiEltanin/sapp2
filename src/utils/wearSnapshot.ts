@@ -6,6 +6,7 @@ import type { Expense } from '@/types/finances';
 import type { MoodEntry } from '@/types/mood';
 import { isWorkEvent, uniqueShifts, shiftClockRange } from './workEvents';
 import { computeWorkRate } from './workRate';
+import { tr, LANG } from '@/i18n';
 
 // Dane dla zegarka Wear OS. Telefon wysyła ten JSON przez Wear Data Layer
 // (plugins/withWearSync.js → /sapp2/snapshot), appka na zegarku (wear/) go wyświetla.
@@ -28,6 +29,10 @@ export interface WearSnapshot {
   // Najbliższe wydarzenie z godziną (2026-11-22, user: "zamiast liczby zadań najbliższy event z
   // odliczaniem jak na Dashboardzie") — czasy bezwzględne, zegarek odlicza sam.
   next?: WearNext[];
+  // Język appki na telefonie (2026-12-19, wersja angielska zegarka): zegarek mówi tym samym językiem
+  // co telefon; stare snapshoty bez pola → język systemu zegarka. Teksty z telefonu (sub, „cały dzień”)
+  // przychodzą już przetłumaczone; klucze `day` zostają polskie (zegarek po nich grupuje).
+  lang?: 'pl' | 'en';
 }
 export interface WearNext { title: string; tag: string | null; s: number; e: number; color: string }
 export interface WearShift { name: string; color: string; s: number; e: number; rate: number }
@@ -49,7 +54,7 @@ export function wearEvents(events: CalendarEvent[], now: Date = new Date(), limi
     for (const e of list) {
       out.push({
         day,
-        time: e.allDay || !e.startTime ? 'cały dzień' : `${e.startTime}${e.endTime ? `–${e.endTime}` : ''}`,
+        time: e.allDay || !e.startTime ? tr('cały dzień') : `${e.startTime}${e.endTime ? `–${e.endTime}` : ''}`,
         title: e.title,
         color: e.color || '#A3A3A3',
       });
@@ -129,5 +134,6 @@ export function buildWearSnapshot(tasks: Task[], events: CalendarEvent[], now: D
     work: extras.employers?.length ? wearShifts(extras.employers, events, extras.expenses ?? [], now) : [],
     mood: wearMoodToday(extras.mood ?? [], now),
     next: wearNext(events, now),
+    lang: LANG,
   };
 }

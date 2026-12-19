@@ -22,14 +22,15 @@ class SappTileService : TileService() {
         BatteryReporter.schedule(this)
         val json = getSharedPreferences(Snapshot.PREFS, MODE_PRIVATE).getString(Snapshot.KEY, null)
         val snap = try { if (json != null) JSONObject(json) else null } catch (e: Exception) { null }
+        Snapshot.applyLang(snap)
 
         val col = LayoutElementBuilders.Column.Builder()
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
         col.addContent(text("Sapp", 11f, 0xFFA3A3A3.toInt(), bold = true))
         if (snap == null) {
             col.addContent(spacer(6f))
-            col.addContent(text("Otwórz Sapp", 14f, 0xFFF2F2F2.toInt()))
-            col.addContent(text("na telefonie", 14f, 0xFFF2F2F2.toInt()))
+            col.addContent(text(tr("Otwórz Sapp", "Open Sapp"), 14f, 0xFFF2F2F2.toInt()))
+            col.addContent(text(tr("na telefonie", "on your phone"), 14f, 0xFFF2F2F2.toInt()))
         } else {
             // 2026-11-22 (user: "zamiast liczby zadań najbliższy event jak na Dashboardzie z odliczaniem"):
             // najbliższe wydarzenie z godziną (snapshot "next"), pod nim liczba zadań. Odliczanie
@@ -44,19 +45,19 @@ class SappTileService : TileService() {
                 val color = try { android.graphics.Color.parseColor(ev.optString("color", "#A3A3A3")) } catch (x: Exception) { 0xFFA3A3A3.toInt() }
                 col.addContent(spacer(4f))
                 if (tag.isNotEmpty()) col.addContent(text(tag, 11f, color, bold = true))
-                col.addContent(text(if (now < s0) "za " + countdown(s0 - now) else "teraz", 22f, 0xFFF2F2F2.toInt(), bold = true))
+                col.addContent(text(if (now < s0) tr("za ", "in ") + countdown(s0 - now) else tr("teraz", "now"), 22f, 0xFFF2F2F2.toInt(), bold = true))
                 col.addContent(text(whenLabel(s0, e0, now), 11f, 0xFFA3A3A3.toInt()))
                 col.addContent(text(ev.optString("title"), 13f, 0xFFF2F2F2.toInt()))
             } else {
                 col.addContent(spacer(6f))
-                col.addContent(text("Nic w kalendarzu", 14f, 0xFFF2F2F2.toInt(), bold = true))
+                col.addContent(text(tr("Nic w kalendarzu", "Nothing in calendar"), 14f, 0xFFF2F2F2.toInt(), bold = true))
             }
             val tasks = snap.optJSONArray("tasks")
             val n = tasks?.length() ?: 0
             var overdue = 0
             for (i in 0 until n) if (tasks!!.optJSONObject(i)?.optBoolean("overdue") == true) overdue++
             col.addContent(spacer(6f))
-            col.addContent(text(if (n == 0) "✓ zadania zrobione" else "$n do zrobienia" + (if (overdue > 0) " · $overdue zaległe" else ""), 11f, if (overdue > 0) 0xFFF87171.toInt() else 0xFFA3A3A3.toInt()))
+            col.addContent(text(if (n == 0) tr("✓ zadania zrobione", "✓ tasks done") else "$n " + tr("do zrobienia", "to do") + (if (overdue > 0) " · $overdue " + tr("zaległe", "overdue") else ""), 11f, if (overdue > 0) 0xFFF87171.toInt() else 0xFFA3A3A3.toInt()))
         }
 
         val open = ModifiersBuilders.Clickable.Builder()
@@ -102,7 +103,7 @@ class SappTileService : TileService() {
         val hm = java.text.SimpleDateFormat("HH:mm", Snapshot.PL)
         val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
         val ds = day.format(java.util.Date(s))
-        val d = when (ds) { day.format(java.util.Date(now)) -> "dziś"; day.format(java.util.Date(now + 86400000L)) -> "jutro"; else -> java.text.SimpleDateFormat("EEE d MMM", Snapshot.PL).format(java.util.Date(s)) }
+        val d = when (ds) { day.format(java.util.Date(now)) -> tr("dziś", "today"); day.format(java.util.Date(now + 86400000L)) -> tr("jutro", "tomorrow"); else -> java.text.SimpleDateFormat("EEE d MMM", Snapshot.loc()).format(java.util.Date(s)) }
         return d + " " + hm.format(java.util.Date(s)) + (if (e > s) "–" + hm.format(java.util.Date(e)) else "")
     }
 

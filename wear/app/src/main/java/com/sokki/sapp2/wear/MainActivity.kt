@@ -170,7 +170,7 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         val s = c.optLong("s"); val e = c.optLong("e"); val rate = c.optDouble("rate", 0.0)
         val earned = (now - s) / 3600000.0 * rate
         tickAmount?.text = money4(earned)
-        tickSub?.text = "do " + SimpleDateFormat("HH:mm", pl).format(Date(e)) + " · zostało " + dur(e - now)
+        tickSub?.text = tr("do ", "until ") + SimpleDateFormat("HH:mm", pl).format(Date(e)) + tr(" · zostało ", " · ") + dur(e - now) + tr("", " left")
         val f = tickFill
         if (f != null && tickTrackW > 0) {
             val w = (tickTrackW * ((now - s).toDouble() / (e - s)).coerceIn(0.0, 1.0)).roundToInt()
@@ -234,11 +234,12 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         list.removeAllViews()
         tickAmount = null; tickSub = null; tickFill = null
         val snap = try { if (json != null) JSONObject(json) else null } catch (e: Exception) { null }
+        Snapshot.applyLang(snap)
         shifts = snap?.optJSONArray("work")
         activeKey = shiftKey(System.currentTimeMillis())
         if (snap == null) {
             list.addView(text("Sapp", 11f, "#A3A3A3", bold = true, center = true))
-            list.addView(text("Otwórz Sapp na telefonie — dane pojawią się tutaj.", 14f, "#F2F2F2", center = true, maxLines = 3).apply { setPadding(0, dp(10), 0, 0) })
+            list.addView(text(tr("Otwórz Sapp na telefonie — dane pojawią się tutaj.", "Open Sapp on your phone — your data will show up here."), 14f, "#F2F2F2", center = true, maxLines = 3).apply { setPadding(0, dp(10), 0, 0) })
             return
         }
         // Zadania (bez wydatków — 2026-11-16)
@@ -257,8 +258,8 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         renderMood(snap)
         list.post { curve() }
 
-        list.addView(section("ZADANIA"))
-        if (tasks == null || tasks.length() == 0) list.addView(text("Nic do zrobienia", 13f, "#A3A3A3", center = true))
+        list.addView(section(tr("ZADANIA", "TASKS")))
+        if (tasks == null || tasks.length() == 0) list.addView(text(tr("Nic do zrobienia", "Nothing to do"), 13f, "#A3A3A3", center = true))
         else for (i in 0 until tasks.length()) {
             val t = tasks.optJSONObject(i) ?: continue
             val id = t.optString("id")
@@ -269,14 +270,14 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         // Kalendarz i praca: dziś + jutro — osobne karty z kolorem wydarzenia.
         val events = snap.optJSONArray("events")
         if (events == null || events.length() == 0) {
-            list.addView(section("KALENDARZ"))
-            list.addView(text("Dziś i jutro nic w kalendarzu", 13f, "#A3A3A3", center = true, maxLines = 2))
+            list.addView(section(tr("KALENDARZ", "CALENDAR")))
+            list.addView(text(tr("Dziś i jutro nic w kalendarzu", "Nothing in your calendar today or tomorrow"), 13f, "#A3A3A3", center = true, maxLines = 2))
         } else {
             var lastDay = ""
             for (i in 0 until events.length()) {
                 val e = events.optJSONObject(i) ?: continue
                 val day = e.optString("day")
-                if (day != lastDay) { list.addView(section(if (day == "jutro") "JUTRO" else "DZIŚ")); lastDay = day }
+                if (day != lastDay) { list.addView(section(if (day == "jutro") tr("JUTRO", "TOMORROW") else tr("DZIŚ", "TODAY"))); lastDay = day }
                 val ec = try { Color.parseColor(e.optString("color", "#A3A3A3")) } catch (x: Exception) { Color.GRAY }
                 val card = card(ec)
                 card.addView(text(e.optString("time"), 11f, "#A3A3A3", bold = true).apply { setTextColor((ec and 0x00FFFFFF) or 0xE6000000.toInt()) })
@@ -328,7 +329,7 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         }
         card.addView(text(t.optString("title"), 14f, "#F2F2F2", bold = true, maxLines = if (isOpen) 4 else 2))
         val sub = t.optString("sub").replace(Regex("^\\d+/\\d+( · )?"), "")
-        val meta = listOfNotNull(if (n > 0) "kroki $stepsDone/$n" else null, sub.ifEmpty { null }).joinToString(" · ")
+        val meta = listOfNotNull(if (n > 0) tr("kroki", "steps") + " $stepsDone/$n" else null, sub.ifEmpty { null }).joinToString(" · ")
         if (meta.isNotEmpty() || n > 0) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(3), 0, 0) }
             row.addView(text(meta, 11f, if (overdue) "#F87171" else "#A3A3A3"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -365,7 +366,7 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
                 card.addView(sr)
             }
             // Zakończenie całego zadania — tylko przytrzymaniem.
-            val btn = text("Przytrzymaj: zrobione", 12f, "#000000", bold = true, center = true).apply {
+            val btn = text(tr("Przytrzymaj: zrobione", "Hold: done"), 12f, "#000000", bold = true, center = true).apply {
                 setPadding(dp(10), dp(9), dp(10), dp(9))
                 background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.parseColor("#D6D6D6")) }
                 isLongClickable = true
@@ -395,7 +396,7 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
     private fun countdown(ms: Long): String {
         val m = Math.max(0L, (ms + 59999) / 60000)
         return when {
-            m >= 48 * 60 -> "${m / 1440} dni"
+            m >= 48 * 60 -> "${m / 1440} " + tr("dni", "days")
             m >= 24 * 60 -> "${m / 1440} d ${(m % 1440) / 60} h"
             m >= 60 -> if (m % 60 == 0L) "${m / 60} h" else "${m / 60} h ${m % 60} min"
             else -> "$m min"
@@ -407,7 +408,7 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         val day = SimpleDateFormat("yyyyMMdd", Locale.US)
         val d0 = day.format(Date(now)); val ds = day.format(Date(s))
         val tom = day.format(Date(now + 86400000L))
-        val dayTxt = when (ds) { d0 -> "dziś"; tom -> "jutro"; else -> SimpleDateFormat("EEE d MMM", pl).format(Date(s)) }
+        val dayTxt = when (ds) { d0 -> tr("dziś", "today"); tom -> tr("jutro", "tomorrow"); else -> SimpleDateFormat("EEE d MMM", Snapshot.loc()).format(Date(s)) }
         return dayTxt + " " + hm.format(Date(s)) + (if (e > s) "–" + hm.format(Date(e)) else "")
     }
 
@@ -433,7 +434,7 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
             tickSub = text("", 11f, "#D6D6D6", center = true).apply { setPadding(0, dp(6), 0, 0) }
             col.addView(tickSub)
             val total = (shift.optLong("e") - shift.optLong("s")) / 3600000.0 * rate
-            col.addView(text(String.format(pl, "cała zmiana ≈ %.0f zł", total), 10f, "#8A8A8A", center = true))
+            col.addView(text(tr("cała zmiana", "whole shift") + String.format(pl, " ≈ %.0f zł", total), 10f, "#8A8A8A", center = true))
             arcView?.let { it.color = accent; it.s = shift.optLong("s"); it.e = shift.optLong("e") }
         } else {
             val ev = nextEvent(snap, now)
@@ -454,18 +455,18 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
                 if (sh != null) for (i in 0 until sh.length()) {
                     val o = sh.optJSONObject(i) ?: continue
                     if (o.optLong("s") == ev.optLong("s")) {
-                        col.addView(text(String.format(pl, "zarobisz ≈ %.0f zł", (o.optLong("e") - o.optLong("s")) / 3600000.0 * o.optDouble("rate", 0.0)), 11f, "#4ADE80", center = true))
+                        col.addView(text(tr("zarobisz", "you'll earn") + String.format(pl, " ≈ %.0f zł", (o.optLong("e") - o.optLong("s")) / 3600000.0 * o.optDouble("rate", 0.0)), 11f, "#4ADE80", center = true))
                     }
                 }
                 heroSub = text("", 11f, "#D6D6D6", center = true).apply { setPadding(0, dp(4), 0, 0) }
                 col.addView(heroSub)
                 arcView?.let { it.color = ec; it.s = ev.optLong("s"); it.e = ev.optLong("e") }
             } else {
-                col.addView(text("Nic w kalendarzu", 16f, "#F2F2F2", bold = true, center = true).apply { setPadding(0, dp(10), 0, 0) })
-                col.addView(text("na najbliższy tydzień", 11f, "#A3A3A3", center = true))
+                col.addView(text(tr("Nic w kalendarzu", "Nothing in calendar"), 16f, "#F2F2F2", bold = true, center = true).apply { setPadding(0, dp(10), 0, 0) })
+                col.addView(text(tr("na najbliższy tydzień", "for the next week"), 11f, "#A3A3A3", center = true))
             }
         }
-        val hint = (if (open == 0) "✓ zadania zrobione" else "▾ $open do zrobienia") + (if (overdue > 0) " · $overdue zaległe" else "")
+        val hint = (if (open == 0) tr("✓ zadania zrobione", "✓ tasks done") else "▾ $open " + tr("do zrobienia", "to do")) + (if (overdue > 0) " · $overdue " + tr("zaległe", "overdue") else "")
         col.addView(text(hint, 11f, if (overdue > 0) "#F87171" else "#A3A3A3", bold = true, center = true).apply { setPadding(0, dp(14), 0, 0) })
         // strona = cała wysokość ekranu (minus boczne marginesy listy nie dotyczą wysokości)
         list.addView(page, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dm.heightPixels))
@@ -481,9 +482,9 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
             val s = ev.optLong("s"); val e = ev.optLong("e")
             // wydarzenie się skończyło (albo zaczęło, gdy nie ma końca) → następne
             if (now >= e && now >= s) { heroEv = null; render(prefs.getString(Snapshot.KEY, null)); return }
-            val txt = if (now < s) countdown(s - now) else "teraz"
+            val txt = if (now < s) countdown(s - now) else tr("teraz", "now")
             heroCount?.let { if (it.text.toString() != txt) it.text = txt }
-            val sub = if (now >= s) "trwa · zostało " + countdown(e - now) else ""
+            val sub = if (now >= s) tr("trwa · zostało ", "on now · ") + countdown(e - now) + tr("", " left") else ""
             heroSub?.let { if (it.text.toString() != sub) it.text = sub }
         }
         arcView?.invalidate()
@@ -521,7 +522,7 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
             if (o.optString("date") != today || o.optLong("t") <= snapT) continue
             n++; m = o.optDouble("mood"); en = o.optDouble("energy")
         }
-        list.addView(section("HUMOR"))
+        list.addView(section(tr("HUMOR", "MOOD")))
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -534,11 +535,11 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
             row.addView(text("●", 16f, "#F2F2F2").apply { setTextColor(Mood.color(m!!)); setPadding(0, 0, dp(8), 0) })
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             col.addView(text(Mood.label(m!!, en!!), 13f, "#F2F2F2", maxLines = 2))
-            col.addView(text(if (n == 1) "zapisany dziś · stuknij, by dodać" else "$n× dziś · stuknij, by dodać", 10f, "#A3A3A3"))
+            col.addView(text(if (n == 1) tr("zapisany dziś · stuknij, by dodać", "logged today · tap to add") else "$n× " + tr("dziś · stuknij, by dodać", "today · tap to add"), 10f, "#A3A3A3"))
             row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         } else {
             row.addView(text("+", 18f, "#4ADE80", bold = true).apply { setPadding(0, 0, dp(8), 0) })
-            row.addView(text("Jak się dziś czujesz?", 13f, "#F2F2F2", maxLines = 2), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(text(tr("Jak się dziś czujesz?", "How do you feel today?"), 13f, "#F2F2F2", maxLines = 2), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
         list.addView(row)
     }

@@ -37,8 +37,11 @@ import kotlin.math.roundToInt
 // telefon dopisuje wpis przy otwarciu appki (plugins/withWearSync.js → wear_mood_queue.json).
 object Mood {
     val COLORS = intArrayOf(0xFFEF4444.toInt(), 0xFFF97316.toInt(), 0xFFFBBF24.toInt(), 0xFFA3E635.toInt(), 0xFF22C55E.toInt())
+    // Jak na telefonie (src/types/mood.ts; EN: src/i18n/en/daily.ts).
     val MOOD = arrayOf("Fatalnie", "Słabo", "Tak sobie", "Dobrze", "Świetnie")
     val ENERGY = arrayOf("Bez energii", "Niska", "Średnia", "Dobra", "Pełna energia")
+    val MOOD_EN = arrayOf("Awful", "Bad", "So-so", "Good", "Great")
+    val ENERGY_EN = arrayOf("No energy", "Low", "Medium", "Good", "Full of energy")
     fun level(v: Double) = min(5, max(1, v.roundToInt()))
     fun color(v: Double): Int {
         val x = min(5.0, max(1.0, v))
@@ -49,7 +52,9 @@ object Mood {
         fun ch(s: Int) = (((a shr s) and 0xFF) + ((((b shr s) and 0xFF) - ((a shr s) and 0xFF)) * t)).roundToInt()
         return Color.rgb(ch(16), ch(8), ch(0))
     }
-    fun label(m: Double, e: Double) = MOOD[level(m) - 1] + " · " + ENERGY[level(e) - 1]
+    fun label(m: Double, e: Double) =
+        if (Snapshot.en) MOOD_EN[level(m) - 1] + " · " + ENERGY_EN[level(e) - 1]
+        else MOOD[level(m) - 1] + " · " + ENERGY[level(e) - 1]
 
     const val LOCAL = "mood_local" // [{date, mood, energy, t}] zapisane na zegarku (zanim telefon potwierdzi)
     fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -105,10 +110,10 @@ class MoodPadView(ctx: Context, val onPick: (Double, Double) -> Unit) : View(ctx
         c.drawRoundRect(rect, r, r, tint)
         c.drawLine(rect.centerX(), rect.top + r, rect.centerX(), rect.bottom - r, line)
         c.drawLine(rect.left + r, rect.centerY(), rect.right - r, rect.centerY(), line)
-        c.drawText("więcej energii", rect.centerX(), rect.top + 14f * d, hint)
-        c.drawText("mniej energii", rect.centerX(), rect.bottom - 6f * d, hint)
-        c.save(); c.rotate(-90f, rect.left + 11f * d, rect.centerY()); c.drawText("źle", rect.left + 11f * d, rect.centerY() + 4f * d, hint); c.restore()
-        c.save(); c.rotate(90f, rect.right - 11f * d, rect.centerY()); c.drawText("super", rect.right - 11f * d, rect.centerY() + 4f * d, hint); c.restore()
+        c.drawText(tr("więcej energii", "more energy"), rect.centerX(), rect.top + 14f * d, hint)
+        c.drawText(tr("mniej energii", "less energy"), rect.centerX(), rect.bottom - 6f * d, hint)
+        c.save(); c.rotate(-90f, rect.left + 11f * d, rect.centerY()); c.drawText(tr("źle", "bad"), rect.left + 11f * d, rect.centerY() + 4f * d, hint); c.restore()
+        c.save(); c.rotate(90f, rect.right - 11f * d, rect.centerY()); c.drawText(tr("super", "great"), rect.right - 11f * d, rect.centerY() + 4f * d, hint); c.restore()
         val m = mood ?: return
         val e = energy ?: return
         val x = rect.left + ((m - 1) / 4).toFloat() * rect.width()
@@ -144,17 +149,18 @@ class MoodPadView(ctx: Context, val onPick: (Double, Double) -> Unit) : View(ctx
 class MoodPadActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Snapshot.applyLangJson(getSharedPreferences(Snapshot.PREFS, MODE_PRIVATE).getString(Snapshot.KEY, null))
         val d = resources.displayMetrics.density
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         val label = TextView(this).apply {
-            text = "Dotknij i przesuń"
+            text = tr("Dotknij i przesuń", "Touch and drag")
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setTextColor(Color.parseColor("#F2F2F2"))
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         }
         val save = TextView(this).apply {
-            text = "Zapisz"
+            text = tr("Zapisz", "Save")
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setTextColor(Color.BLACK)
             typeface = Typeface.DEFAULT_BOLD

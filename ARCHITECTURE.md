@@ -3121,6 +3121,7 @@ Tłumaczenie **przy wyświetlaniu** — kod, dane i klucze zostają po polsku (k
 - Daty: `toLocaleDateString/TimeString(DATE_LOCALE)` z `@/i18n` zamiast `'pl-PL'`; liczby zostają w formacie polskim.
 - Widgety: teksty ze snapshotu tłumaczone w JS (`widgetTasks/Weather/Note.ts` przez `tr()`, OTA); napisy natywne (pusta lista, „+N więcej”, opis pogody i deszczu przy odświeżaniu w tle) w Kotlinie wg `filesDir/lang-pref.txt` (`isEn(context)` w pluginach, wymaga APK).
 - Nie przechodzi przez `tr()`: tekst rysowany w SVG, zegarek (osobna appka Wear) — tłumaczyć jawnie `tr()` z `@/i18n` przy budowaniu treści.
+- Zegarek (2026-12-19): język = `lang` w snapshocie (`utils/wearSnapshot.ts`, `LANG` telefonu); teksty z telefonu (`sub`, „cały dzień”) już przez `tr()`, klucze `day` ('dziś'/'jutro') zostają polskie. Na zegarku `Snapshot.applyLang` (MainActivity przy `render`, kafelek, MoodPad z zapisanego snapshotu) i `tr(pl, en)` z `Snapshot.kt`; snapshot bez `lang` = polski, brak snapshotu = język zegarka. Kwoty i godziny zostają w formacie polskim, daty `Snapshot.loc()`. Nowy napis na zegarku = `tr("…", "…")` + nowe wydanie z `wear.yml`.
 - Nowy tekst w UI: po dodaniu dopisz tłumaczenie do odpowiedniego `en/*.ts` (extract pokaże brak).
 
 ## USTAWIENIA — GRUPY (2026-12-17)
