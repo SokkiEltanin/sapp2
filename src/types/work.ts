@@ -48,7 +48,9 @@ export interface Employer {
   excludedPayMonths?: string[]; // YYYY-MM wyłączone ze średniej liczonej z wypłat
   // Poprawki zmian z kalendarza (2026-12-17, user: „niech da się zobaczyć i zmodyfikować, co łapie”):
   // id eventu → nie licz (`off`) albo inne godziny. Używane wszędzie przez utils/workEvents.ts `editedShiftHours`.
-  shiftEdits?: Record<string, { off?: boolean; hours?: number }>;
+  // `on` (2026-12-19, user: „z listopada nie łapie”): wydarzenie z godzinami, które NIE pasuje do koloru/prefiksu,
+  // a user kazał je liczyć jako pracę (Praca → miesiąc → Inne wydarzenia → „Licz jako pracę”).
+  shiftEdits?: Record<string, { off?: boolean; hours?: number; on?: boolean }>;
   hidden?: boolean; // wyłączony z ŁĄCZNYCH statystyk (dane zostają, można odkryć z powrotem)
   // Umowa i wypłata (2026-12-02, utils/payCalc.ts): pensja wpisana jako netto (domyślnie) albo brutto — wtedy netto
   // liczone z umowy i statusu (student do `studentUntil`, ulga do 26 lat z profilu).

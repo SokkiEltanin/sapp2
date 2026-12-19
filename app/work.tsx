@@ -2,7 +2,7 @@ import { goBack } from '@/services/nav';
 import EmptyState from '@/components/design/EmptyState';
 import { employerShortName, nextEmployerName } from '@/utils/employerName';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { DATE_LOCALE } from '@/i18n';
+import { DATE_LOCALE, tr } from '@/i18n';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -15,7 +15,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWorkStore } from '@/store/workStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import { computePayMonths, payMonthsSummary, shiftsForEmployerInMonth, workHistory } from '@/utils/workSummary';
+import { computePayMonths, payMonthsSummary, shiftsForEmployerInMonth, otherTimedEventsInMonth, workHistory } from '@/utils/workSummary';
 import WorkHistoryCard from '@/components/work/WorkHistoryCard';
 import { workMonthProgress, upcomingShifts, workMonthsAhead } from '@/utils/workMonth';
 import { activeIn } from '@/utils/payroll';
@@ -118,19 +118,45 @@ export default function WorkScreen() {
   // `openMonth` = „miejsce:YYYY-MM” — ta sama lista otwarta tylko w karcie, w której ją stuknięto.
   const openYm = openMonth?.split(':')[1] ?? null;
   const monthShifts = useMemo(() => (viewing && openYm ? shiftsForEmployerInMonth(allEvents, viewing, openYm, { withOff: true }) : []), [viewing, allEvents, openYm]);
-  const setShiftEdit = (id: string, next: { off?: boolean; hours?: number } | null) => {
+  // Inne wydarzenia z godzinami w tym miesiącu (2026-12-19, user: „z listopada nie łapie”) — widać, co appka w ogóle
+  // widzi w kalendarzu; zmianę zapisaną innym tytułem/kolorem można dołączyć („Licz jako pracę” → shiftEdits `on`).
+  const monthOther = useMemo(() => (viewing && openYm && isCalendar ? otherTimedEventsInMonth(allEvents, viewing, openYm) : []), [viewing, allEvents, openYm, isCalendar]);
+  const [showOther, setShowOther] = useState(false);
+  const setShiftEdit = (id: string, next: { off?: boolean; hours?: number; on?: boolean } | null) => {
     if (!viewing) return;
     haptic.tap();
     const all = { ...(viewing.shiftEdits ?? {}) };
-    if (next && (next.off || next.hours != null)) all[id] = next; else delete all[id];
+    if (next && (next.off || next.hours != null || next.on)) all[id] = next; else delete all[id];
     updateEmployer(viewing.id, { shiftEdits: all });
   };
   // Lista zmian miesiąca z poprawkami (2026-12-17, user: „kliknąć zmiany i zobaczyć je z poprzednich miesięcy i też
   // edytować”) — ta sama w Kolejnych miesiącach, Porównaniu miesięcy i Wypłatach; otwarta jedna naraz (`openMonth`).
-  const toggleMonth = (ym: string, where = 'ahead') => { haptic.tap(); setEditShift(null); setOpenMonth((v) => (v === `${where}:${ym}` ? null : `${where}:${ym}`)); };
+  const toggleMonth = (ym: string, where = 'ahead') => { haptic.tap(); setEditShift(null); setShowOther(false); setOpenMonth((v) => (v === `${where}:${ym}` ? null : `${where}:${ym}`)); };
   const isOpen = (ym: string, where = 'ahead') => openMonth === `${where}:${ym}`;
+  const otherOpen = showOther || monthShifts.length === 0;
+  const otherList = monthOther.length === 0 ? null : (
+    <>
+      <TouchableOpacity activeOpacity={0.7} onPress={() => { haptic.tap(); setShowOther((v) => !v); }} disabled={monthShifts.length === 0}>
+        <Text style={[s.note, s.msOtherHead]}>{`${otherOpen ? '▾' : '▸'} ${tr('Inne wydarzenia z godzinami: {0} — nie pasują do koloru ani prefiksu pracy').replace('{0}', String(monthOther.length))}`}</Text>
+      </TouchableOpacity>
+      {otherOpen && monthOther.map((ev) => (
+        <View key={ev.id} style={s.msRow}>
+          <Text style={s.msDay}>{shiftDay(ev.date)}</Text>
+          <Text style={s.msTitle} numberOfLines={1}>{ev.title}</Text>
+          <TouchableOpacity style={s.msBtn} activeOpacity={0.8} onPress={() => setShiftEdit(ev.id, { on: true })}>
+            <Text style={s.msBtnTxt}>{`${tr('Licz jako pracę')} · ${hrs(ev.hours)} h`}</Text>
+          </TouchableOpacity>
+        </View>
+      ))}
+    </>
+  );
   const shiftListFor = (ym: string, where = 'ahead') => (!isOpen(ym, where) ? null : monthShifts.length === 0 ? (
-    <View style={s.msList}><Text style={s.note}>W tym miesiącu brak zmian w kalendarzu.</Text></View>
+    <View style={s.msList}>
+      <Text style={s.note}>{monthOther.length
+        ? 'W tym miesiącu brak zmian pasujących do koloru albo prefiksu pracy. Jeśli któreś z wydarzeń niżej to zmiana — dolicz je.'
+        : 'W tym miesiącu w kalendarzu nie ma wydarzeń z godzinami. Appka czyta Kalendarz Google (główny) i kalendarze telefonu wybrane w Ustawieniach → Kalendarz.'}</Text>
+      {otherList}
+    </View>
   ) : (
     <View style={s.msList}>
                           <Text style={s.note}>Zmiany złapane z kalendarza. Stuknij zmianę, żeby jej nie liczyć albo zmienić godziny.</Text>
@@ -141,21 +167,21 @@ export default function WorkScreen() {
                                 <TouchableOpacity style={s.msRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setEditShift(open ? null : sh.id); }}>
                                   <Text style={[s.msDay, sh.off && s.msOff]}>{shiftDay(sh.date)}</Text>
                                   <Text style={[s.msTitle, sh.off && s.msOff]} numberOfLines={1}>{sh.title}</Text>
-                                  <Text style={[s.msHours, sh.off && s.msOff, sh.edited && !sh.off && s.msEdited]}>{sh.off ? 'nie liczę' : `${hrs(sh.hours)} h`}</Text>
+                                  <Text style={[s.msHours, sh.off && s.msOff, (sh.edited || sh.added) && !sh.off && s.msEdited]}>{sh.off ? 'nie liczę' : `${hrs(sh.hours)} h`}</Text>
                                 </TouchableOpacity>
                                 {open && (
                                   <View style={s.msEdit}>
-                                    <Text style={s.msEditInfo}>{sh.startTime && sh.endTime ? `${sh.startTime}–${sh.endTime} · ` : ''}z kalendarza {hrs(sh.baseHours)} h</Text>
+                                    <Text style={s.msEditInfo}>{`${sh.startTime && sh.endTime ? `${sh.startTime}–${sh.endTime} · ` : ''}${sh.added ? `${tr('doliczona ręcznie')} · ` : ''}`}z kalendarza {hrs(sh.baseHours)} h</Text>
                                     <View style={s.msBtns}>
                                       {!sh.off && (
                                         <>
-                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { hours: Math.max(0.5, sh.hours - 0.5) })}><Text style={s.msBtnTxt}>−½ h</Text></TouchableOpacity>
-                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { hours: Math.min(24, sh.hours + 0.5) })}><Text style={s.msBtnTxt}>+½ h</Text></TouchableOpacity>
+                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { ...(sh.added ? { on: true } : {}), hours: Math.max(0.5, sh.hours - 0.5) })}><Text style={s.msBtnTxt}>−½ h</Text></TouchableOpacity>
+                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { ...(sh.added ? { on: true } : {}), hours: Math.min(24, sh.hours + 0.5) })}><Text style={s.msBtnTxt}>+½ h</Text></TouchableOpacity>
                                         </>
                                       )}
-                                      <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, sh.off ? null : { off: true })}><Text style={s.msBtnTxt}>{sh.off ? 'Licz' : 'Nie licz'}</Text></TouchableOpacity>
+                                      <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, sh.off || sh.added ? null : { off: true })}><Text style={s.msBtnTxt}>{sh.off ? 'Licz' : 'Nie licz'}</Text></TouchableOpacity>
                                       {sh.edited && !sh.off && (
-                                        <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, null)}><Text style={s.msBtnTxt}>Jak w kalendarzu</Text></TouchableOpacity>
+                                        <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, sh.added ? { on: true } : null)}><Text style={s.msBtnTxt}>Jak w kalendarzu</Text></TouchableOpacity>
                                       )}
                                     </View>
                                   </View>
@@ -163,6 +189,7 @@ export default function WorkScreen() {
                               </View>
                             );
                           })}
+                          {otherList}
                         </View>
   ));
   const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 10) : []), [viewing, allEvents, isCalendar]);
@@ -718,6 +745,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   msEdited: { color: c.accent.orange },
   msEdit: { paddingBottom: spacing[2], gap: 6 },
   msEditInfo: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  msOtherHead: { marginTop: spacing[2] },
   msBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   msBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.md, backgroundColor: c.bg.elevated },
   msBtnTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },

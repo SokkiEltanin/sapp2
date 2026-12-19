@@ -73,7 +73,7 @@ export function wearShifts(employers: Employer[], events: CalendarEvent[], expen
   const out: WearShift[] = [];
   for (const emp of employers) {
     if (emp.hidden || emp.workMode === 'manual' || !(emp.workColor || emp.workPrefix)) continue;
-    const opts = { workColor: emp.workColor, workPrefix: emp.workPrefix };
+    const opts = { workColor: emp.workColor, workPrefix: emp.workPrefix, shiftEdits: emp.shiftEdits };
     const mine = uniqueShifts(events.filter((e) => !e.allDay && days.includes((e.date ?? '').slice(0, 10)) && isWorkEvent(e, opts) && !emp.shiftEdits?.[e.id]?.off));
     if (!mine.length) continue;
     const rate = computeWorkRate(emp, events, expenses, now).rate;

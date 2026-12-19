@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-19 — Praca: zmiany, które nie pasują.** OTA. Praca → stuknij miesiąc → „Inne wydarzenia z godzinami” → „Licz jako pracę”. Pusta lista = zmian nie ma w kalendarzu, który appka czyta.
+
 **2026-12-17 — Widgety po angielsku + jedno wydanie „Zegarek”.** Teksty widgetów z appki: OTA; napisy natywne: nowy APK. Zegarek: zawsze ten sam link `releases/download/zegarek/sapp2-wear.apk` (MAINTENANCE §8).
 
 **2026-12-17 — Praca: co łapie z kalendarza.** OTA. Kolejne miesiące → stuknij miesiąc → lista zmian; stuknięcie zmiany = nie licz / ±½ h / jak w kalendarzu. Liczy się wszędzie (stawka, wypłaty, zegarek).

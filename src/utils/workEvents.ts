@@ -86,7 +86,7 @@ export function shiftHours(ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endT
   return shiftMinutes(ev) / 60;
 }
 
-export type ShiftEdits = Record<string, { off?: boolean; hours?: number }>;
+export type ShiftEdits = Record<string, { off?: boolean; hours?: number; on?: boolean }>;
 
 /** Godziny zmiany po poprawkach usera (Employer.shiftEdits); null = nie liczy się. */
 export function editedShiftHours(ev: Pick<CalendarEvent, 'id' | 'title' | 'startTime' | 'endTime'>, edits?: ShiftEdits): number | null {
@@ -113,14 +113,19 @@ export function uniqueShifts<T extends Pick<CalendarEvent, 'id' | 'title' | 'dat
   return events.filter((e) => keep.has(e));
 }
 
+/** Czy z wydarzenia da się policzyć godziny zmiany (czasy albo zakres w tytule). */
+export function hasShiftTimes(ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endTime'>): boolean {
+  return (!!ev.startTime && !!ev.endTime) || !!titleTimeRange(ev.title) || HOURS_PAREN_RE.test(ev.title ?? '');
+}
+
 export function isWorkEvent(
-  ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endTime' | 'color'>,
-  opts: { workColor?: string; workPrefix?: string },
+  ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endTime' | 'color'> & { id?: string },
+  opts: { workColor?: string; workPrefix?: string; shiftEdits?: ShiftEdits },
 ): boolean {
   const wc = opts.workColor;
   const wp = opts.workPrefix?.trim().toLowerCase();
-  const hasTimes = (!!ev.startTime && !!ev.endTime) || !!titleTimeRange(ev.title) || HOURS_PAREN_RE.test(ev.title ?? '');
-  if (!hasTimes) return false;
+  if (!hasShiftTimes(ev)) return false;
+  if (ev.id && opts.shiftEdits?.[ev.id]?.on) return true; // dołączone ręcznie (Employer.shiftEdits `on`)
   if (wc && ev.color === wc) return true;
   if (wp && (ev.title ?? '').toLowerCase().startsWith(wp)) return true;
   return false;

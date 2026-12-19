@@ -1,7 +1,7 @@
 import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
-import { isWorkEvent, uniqueShifts, shiftHours, shiftClockRange, editedShiftHours, shiftSpan } from './workEvents';
+import { isWorkEvent, hasShiftTimes, uniqueShifts, shiftHours, shiftClockRange, editedShiftHours, shiftSpan } from './workEvents';
 import { isPaycheck } from './paycheck';
 import { isEmployerPaycheck, normHours } from './etat';
 import { paycheckTargetMonth } from './paycheck';
@@ -26,7 +26,7 @@ export function computePayMonths(expenses: Expense[], events: CalendarEvent[], e
   const wc = emp.workColor;
   const etat = emp.payKind === 'etat';
   if (!wp && !wc && !(emp.paySenders ?? []).length) return [];
-  const isWork = (e: CalendarEvent) => isWorkEvent(e, { workColor: wc, workPrefix: wp.toLowerCase() });
+  const isWork = (e: CalendarEvent) => isWorkEvent(e, { workColor: wc, workPrefix: wp.toLowerCase(), shiftEdits: emp.shiftEdits });
   // Etat: godziny = wymiar miesiąca (dni robocze × 8 h), wypłaty po nadawcy i okresie pracy (utils/etat.ts).
   const manual = !etat && (emp as Partial<Employer>).workMode === 'manual';
   const workOnly = uniqueShifts(events.filter(isWork), emp.shiftEdits);
@@ -94,6 +94,7 @@ export interface EmployerShift {
   baseHours: number;   // z kalendarza, przed poprawką
   off?: boolean;       // wyłączona przez usera (zwracana tylko z withOff)
   edited?: boolean;
+  added?: boolean;     // nie pasuje do koloru/prefiksu, dołączona ręcznie (shiftEdits `on`)
 }
 
 // Pojedyncze zmiany danego pracodawcy w danym miesiącu ("mini-kalendarz jak
@@ -102,7 +103,7 @@ export function shiftsForEmployerInMonth(events: CalendarEvent[], emp: Pick<Empl
   const wp = (emp.workPrefix ?? '').trim().toLowerCase();
   const wc = emp.workColor;
   if (!wp && !wc) return [];
-  return uniqueShifts(events.filter((e) => isWorkEvent(e, { workColor: wc, workPrefix: wp }) && (e.date ?? '').slice(0, 7) === ym), emp.shiftEdits)
+  return uniqueShifts(events.filter((e) => isWorkEvent(e, { workColor: wc, workPrefix: wp, shiftEdits: emp.shiftEdits }) && (e.date ?? '').slice(0, 7) === ym), emp.shiftEdits)
     .map((e) => {
       const r = shiftClockRange(e);
       const ed = emp.shiftEdits?.[e.id];
@@ -111,9 +112,31 @@ export function shiftsForEmployerInMonth(events: CalendarEvent[], emp: Pick<Empl
         id: e.id, title: e.title ?? '', date: (e.date ?? '').slice(0, 10),
         startTime: r?.start ?? e.startTime ?? '', endTime: r?.end ?? e.endTime ?? '',
         hours: ed?.off ? 0 : ed?.hours ?? base, baseHours: base, off: !!ed?.off, edited: !!ed && (ed.off || ed.hours != null),
+        ...(ed?.on ? { added: true } : {}),
       };
     })
     .filter((x) => opts.withOff || !x.off)
+    .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+}
+
+/**
+ * Inne wydarzenia z godzinami w miesiącu, które NIE liczą się jako praca (2026-12-19, user: „z listopada w ogóle
+ * nie łapie, złapało 5 godzin”): widać, co appka w ogóle widzi w kalendarzu — zmiany zapisane innym tytułem albo
+ * kolorem można dołączyć („Licz jako pracę” → shiftEdits `on`). Pusta lista = tych zmian nie ma w kalendarzach,
+ * które appka czyta (Google + wybrane kalendarze telefonu). Bez dubli z już liczonymi zmianami.
+ */
+export function otherTimedEventsInMonth(events: CalendarEvent[], emp: Pick<Employer, 'workPrefix' | 'workColor'> & Partial<Pick<Employer, 'shiftEdits'>>, ym: string): EmployerShift[] {
+  const opts = { workColor: emp.workColor, workPrefix: (emp.workPrefix ?? '').trim().toLowerCase(), shiftEdits: emp.shiftEdits };
+  const inMonth = events.filter((e) => (e.date ?? '').slice(0, 7) === ym && !e.id.startsWith('hol-') && hasShiftTimes(e));
+  const key = (e: CalendarEvent) => `${(e.date ?? '').slice(0, 10)}|${e.startTime ?? ''}|${e.endTime ?? ''}|${(e.title ?? '').trim().toLowerCase().replace(/\s+/g, ' ')}`;
+  const workKeys = new Set(inMonth.filter((e) => isWorkEvent(e, opts)).map(key));
+  return uniqueShifts(inMonth.filter((e) => !isWorkEvent(e, opts) && !workKeys.has(key(e))))
+    .map((e) => {
+      const r = shiftClockRange(e);
+      const h = shiftHours(e);
+      return { id: e.id, title: e.title ?? '', date: (e.date ?? '').slice(0, 10), startTime: r?.start ?? e.startTime ?? '', endTime: r?.end ?? e.endTime ?? '', hours: h, baseHours: h };
+    })
+    .filter((x) => x.hours > 0)
     .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
 }
 
@@ -138,7 +161,7 @@ export function workHistory(expenses: Expense[], events: CalendarEvent[], emp: E
   const pays = new Map(computePayMonths(expenses, events, emp).map((r) => [r.month, r.amount]));
   const wp = (emp.workPrefix ?? '').trim().toLowerCase();
   const work = !etat && !manual && (wp || emp.workColor)
-    ? uniqueShifts(events.filter((e) => isWorkEvent(e, { workColor: emp.workColor, workPrefix: wp }) && (e.date ?? '').slice(0, 10) <= today), emp.shiftEdits)
+    ? uniqueShifts(events.filter((e) => isWorkEvent(e, { workColor: emp.workColor, workPrefix: wp, shiftEdits: emp.shiftEdits }) && (e.date ?? '').slice(0, 10) <= today), emp.shiftEdits)
     : [];
   const byMonth = new Map<string, { h: number; n: number }>();
   for (const e of work) {

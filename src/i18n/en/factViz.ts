@@ -188,6 +188,10 @@ export const FACT_VIZ: Dict = {
   '· pozycje się zgadzają': '· items match',
   '· wpisano {0} · zostało {1}': '· entered {0} · {1} left',
   '· pozycje o {0} więcej': '· items {0} over',
+  'Inne wydarzenia z godzinami: {0} — nie pasują do koloru ani prefiksu pracy': 'Other timed events: {0} — they don\'t match the work colour or prefix',
+  'Licz jako pracę': 'Count as work', 'doliczona ręcznie': 'added by you',
+  'W tym miesiącu brak zmian pasujących do koloru albo prefiksu pracy. Jeśli któreś z wydarzeń niżej to zmiana — dolicz je.': 'No shifts this month match the work colour or prefix. If any event below is a shift, count it.',
+  'W tym miesiącu w kalendarzu nie ma wydarzeń z godzinami. Appka czyta Kalendarz Google (główny) i kalendarze telefonu wybrane w Ustawieniach → Kalendarz.': 'No timed events in the calendar this month. The app reads Google Calendar (main) and the phone calendars chosen in Settings → Calendar.',
   'ZADANIA': 'TASKS', 'ZALEGŁE': 'OVERDUE', 'NOTATKA': 'NOTE',
   'Liczba emoji': 'Number of emoji', 'kupuje Google': 'Google buys it',
 };
