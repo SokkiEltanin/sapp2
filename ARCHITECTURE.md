@@ -3202,3 +3202,6 @@ tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „
   wyjęta z napojów, a ice tea/nestea/fuze tea zostają napojem. `categorizeFoodSubcat`: herbata wygrywa ze smakiem
   (malina → owoce), chyba że to napój. Nowa kategoria jedzenia = dopisz też słowa w `FOOD_TAG_MAP`.
   Test: `__tests__/teaCategory.test.ts`.
+- Arkusz (`AppBottomSheet`) bierze wysokość z `useWindowDimensions()` przy renderze, nie ze stałej z importu modułu:
+  appka uruchomiona przez „Udostępnij” (paragon z Lidla) mogła złapać inny rozmiar okna, arkusz wystawał poza ekran,
+  a końcówka listy kategorii pozycji (herbaty, przekąski…) nie dawała się przewinąć.

@@ -109,7 +109,11 @@ export default function AppBottomSheet({
   const s = makeS(maxHeightRatio);
   // Komputer (2026-11-14): na szerokim oknie arkusz = wyśrodkowane okno dialogowe,
   // nie pasek przyklejony do dołu ekranu pod kolumnami.
-  const { width: winW } = useWindowDimensions();
+  // Wysokość z bieżącego okna, nie z chwili ładowania modułu (2026-12-19, user: paragon z „Udostępnij” w Lidlu —
+  // na liście kategorii brakowało końcówki, np. herbat). Appka uruchomiona przez udostępnienie mogła złapać
+  // inny rozmiar okna przy imporcie i arkusz wystawał poza ekran — dół treści nie dał się przewinąć.
+  const { width: winW, height: winH } = useWindowDimensions();
+  const sheetH = (winH || SCREEN_H) * maxHeightRatio;
   const dialog = Platform.OS === 'web' && winW >= DESKTOP_MIN_W;
   const focusInitial = () => {
     if (!initialFocusRef) return;
@@ -278,7 +282,7 @@ export default function AppBottomSheet({
             własnym (zawodnym na Androidzie przy dynamicznej wysokości
             dziecka) przeliczaniu. */}
         <Animated.View style={[s.sheetOuter, dialog && { justifyContent: 'center' }, { paddingBottom: Animated.add(spacing[2], keyboardOffset) }]} pointerEvents="box-none">
-          <Animated.View style={[s.sheet, fixedHeight && { height: SCREEN_H * maxHeightRatio }, { transform: [{ translateY: sheetY }] }]}>
+          <Animated.View style={[s.sheet, { maxHeight: sheetH }, fixedHeight && { height: sheetH }, { transform: [{ translateY: sheetY }] }]}>
             {dialog ? <View style={{ height: spacing[3] }} /> : <View style={s.handleWrap}><View style={s.handle} /></View>}
             {header && <View style={s.header}>{header}</View>}
             <Body {...bodyProps}>{children}</Body>
