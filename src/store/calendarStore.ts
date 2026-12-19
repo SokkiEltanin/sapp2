@@ -14,7 +14,7 @@ import { safeStorage } from '@/services/safeStorage';
 // profiling na sapp2 pokaże ten sam objaw.
 interface CalendarState {
   events: CalendarEvent[];
-  gcalEvents: CalendarEvent[]; // Google Calendar events (gcal- prefix)
+  gcalEvents: CalendarEvent[]; // Kalendarz Google (gcal-…) + wybrane kalendarze telefonu (dev-…, tylko odczyt) — hooks/useGoogleCalendarSync.ts
   tasks: Task[];
   selectedDate: string; // YYYY-MM-DD
   isLoading: boolean;

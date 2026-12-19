@@ -151,6 +151,7 @@ export function buildSections(
   calLinked: boolean | null,
   holidays: HolidayMode,
   exactAlarm: boolean | null,
+  deviceCals: number,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   return [
@@ -200,8 +201,13 @@ export function buildSections(
   // (utils/holidays.ts) + wyróżnione tagi (przeniesione z „Ekrany i moduły”).
   {
     id: 'kalendarz', title: 'Kalendarz', icon: CalendarDays, group: 'funkcje',
-    summary: `święta: ${HOLIDAY_SHORT[holidays]}`,
+    summary: `święta: ${HOLIDAY_SHORT[holidays]}${deviceCals ? ` · z telefonu: ${deviceCals}` : ''}`,
     items: [
+      // Kalendarze telefonu (2026-12-19, user: „na Xiaomi z listopada nie łapie”) — Xiaomi/lokalny/inne konto,
+      // tylko odczyt (services/deviceCalendar.ts, components/settings/DeviceCalendarsSheet.tsx).
+      ...(Platform.OS === 'android' ? [{ kind: 'action' as const, key: 'device-calendars', label: 'Kalendarze z telefonu',
+        description: deviceCals ? `wybrane: ${deviceCals} — wydarzenia także w appce i w Pracy` : 'np. kalendarz Xiaomi, lokalny albo drugie konto — tylko odczyt',
+        icon: SmartphoneIcon }] : []),
       { kind: 'choice' as const, key: 'holidays', label: 'Święta w kalendarzu', icon: CalendarDays, value: holidays,
         options: (['off', 'free', 'all'] as const).map((k) => ({ key: k, label: HOLIDAY_SHORT[k] })),
         description: holidays === 'all' ? 'dni wolne na czerwono + okazje (Walentynki, Dzień Matki…)' : holidays === 'free' ? 'tylko dni wolne od pracy, na czerwono' : 'święta nie są pokazywane' },

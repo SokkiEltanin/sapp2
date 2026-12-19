@@ -3185,6 +3185,27 @@ tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „
   na czerwono w `WeekMonthCalendar` i `MonthViewModal` (`isDayOffHoliday`). Nazwy EN w `src/i18n/en/factViz.ts`.
 - Test: `__tests__/holidays.test.ts`.
 
+## KALENDARZE Z TELEFONU (2026-12-19, nowy APK)
+
+User: „u dziewczyny na Xiaomi z listopada w ogóle nie łapie, złapało 5 godzin — limit dni wstecz?”. Limitu nie ma
+(Google: 730 dni wstecz, `googleCalendarService.fetchEvents`), ale appka czytała TYLKO główny Kalendarz Google
+przez API — zmiany w kalendarzu Xiaomi/lokalnym, na innym koncie albo w drugim kalendarzu Google były niewidoczne.
+- `expo-calendar` (moduł natywny → nowy APK; `READ_CALENDAR` w `app.json`, `WRITE_CALENDAR` w `blockedPermissions` —
+  plugin expo-calendar dodaje się sam jako „legacy auto plugin” i dopisałby zapis).
+- `services/deviceCalendar.ts`: leniwy `require` (web / stary APK → `deviceCalendarsSupported()` false),
+  `deviceCalendarPermission(ask)`, `listDeviceCalendars()` (widoczne, konto, kolor, czy Google),
+  `fetchDeviceEvents(ids)` — 400 dni wstecz + 365 naprzód, kolor = kolor kalendarza.
+- `utils/deviceCalendarMap.ts` (czyste, test `__tests__/deviceCalendar.test.ts`): `mapDeviceEvent` (z godziną → czas
+  lokalny; całodniowe → data UTC, koniec wyłączny; id `dev-<event>-<start>` bo powtórzenia mają jedno id),
+  `withoutDuplicates(device, google)` (dzień+godziny+tytuł — ten sam kalendarz Google bywa też na liście telefonu).
+- Wybór: `store/deviceCalendarStore.ts` (`ids`, lokalny — `LOCAL_ONLY_STORES`), Ustawienia → Kalendarz → „Kalendarze
+  z telefonu” (`components/settings/DeviceCalendarsSheet.tsx`, zgoda systemowa z przycisku; po zmianie
+  `refreshGoogleCalendarNow`). Tylko Android.
+- Wejście: `hooks/useGoogleCalendarSync.ts` dokłada je do `gcalEvents` → widzą je wszyscy konsumenci (kalendarz,
+  Dashboard, Praca, zegarek, Wzorce, kopia na komputer `gcal`). Tylko odczyt: `isReadOnlyEvent` (services/eventEditor.ts,
+  też święta) — formularz się nie otwiera, `DayDetailModal` bez `onPress`.
+- Diagnoza po stronie Pracy: miesiąc → „Inne wydarzenia z godzinami” (patrz Praca, „Dołączanie zmian”).
+
 ## BANK — NAZWY SPRZEDAWCÓW I KWOTA PRZY POZYCJACH (2026-12-18)
 
 - Pamięć sprzedawcy (`utils/merchantMemory.ts`) ma klucz = pierwsze słowo („apteka”), więc nauczona nazwa

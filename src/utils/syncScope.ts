@@ -16,6 +16,7 @@ export const LOCAL_ONLY_STORES: Record<string, string> = {
   useNoteViewStore: 'widok notatek (siatka/lista) per ekran',
   useOnboardingStore: 'przewodnik per urządzenie',
   usePenStore: 'rysik zależy od urządzenia',
+  useDeviceCalendarStore: 'id kalendarzy telefonu są lokalne dla urządzenia',
   useWeatherStore: 'pamięć pogody, odtwarzalna',
   useWidgetSettingsStore: 'widgety pulpitu tylko na telefonie',
 };

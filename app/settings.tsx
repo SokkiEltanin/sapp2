@@ -10,6 +10,8 @@ import BgActivitySheet from '@/components/settings/BgActivitySheet';
 import PeopleSheet from '@/components/settings/PeopleSheet';
 import { useModulesStore, MODULES, moduleOn } from '@/store/modulesStore';
 import HighlightTagsSheet from '@/components/settings/HighlightTagsSheet';
+import DeviceCalendarsSheet from '@/components/settings/DeviceCalendarsSheet';
+import { useDeviceCalendarStore } from '@/store/deviceCalendarStore';
 import LazyMount from '@/components/design/LazyMount';
 import ThresholdsSheet from '@/components/settings/ThresholdsSheet';
 import ProfileSheet from '@/components/profile/ProfileSheet';
@@ -197,6 +199,7 @@ export default function SettingsScreen() {
   const [bgActOpen, setBgActOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [hlTagsOpen, setHlTagsOpen] = useState(false);
+  const [devCalOpen, setDevCalOpen] = useState(false);
   // Powiadomienie strażnika → /settings?health=1 = od razu Stan appki (2026-11-25).
   // /settings?section=<id> (2026-12-13) = od razu dana sekcja — puste stany kierują np. do Połączeń.
   const { health: healthParam, section: sectionParam } = useLocalSearchParams<{ health?: string; section?: string }>();
@@ -271,6 +274,7 @@ export default function SettingsScreen() {
   const bankTemplates = useBankQueue((st) => (st.templates ?? []).length);
   const calLinked = useCalendarLink((st) => st.connected);
   const holidayMode = useTagPrefsStore((st) => st.holidays);
+  const deviceCals = useDeviceCalendarStore((st) => st.ids.length);
   // Zgoda na dokładne przypomnienia — sprawdzana przy wejściu i po powrocie z ustawień systemu.
   const [exactAlarm, setExactAlarm] = useState<boolean | null>(null);
   useEffect(() => {
@@ -310,8 +314,9 @@ export default function SettingsScreen() {
       calLinked,
       holidayMode,
       exactAlarm,
+      deviceCals,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [exactAlarm, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [deviceCals, exactAlarm, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -674,6 +679,7 @@ export default function SettingsScreen() {
     'bg-activity': leave(() => setBgActOpen(true)),
     people: leave(() => setPeopleOpen(true)),
     'highlight-tags': leave(() => setHlTagsOpen(true)),
+    'device-calendars': leave(() => setDevCalOpen(true)),
     'exact-alarm': () => { haptic.tap(); import('@/services/notifyTests').then((m) => m.fixStatus('exactAlarm')).catch(() => {}); },
     thresholds: leave(() => setThresholdsOpen(true)),
     'dash-layout': leave(() => setLayoutOpen(true)),
@@ -891,6 +897,7 @@ export default function SettingsScreen() {
       <AppHealthSheet visible={healthOpen} onClose={() => setHealthOpen(false)} rows={healthRows} />
       <LazyMount visible={hlTagsOpen}>
         <HighlightTagsSheet visible={hlTagsOpen} onClose={() => setHlTagsOpen(false)} />
+        <DeviceCalendarsSheet visible={devCalOpen} onClose={() => setDevCalOpen(false)} />
       </LazyMount>
       <LazyMount visible={peopleOpen}>
         <PeopleSheet visible={peopleOpen} onClose={() => setPeopleOpen(false)} />

@@ -7,7 +7,9 @@ import type { CalendarEvent } from '@/types/calendar';
 type Req = { event: CalendarEvent } | { newOn: string } | null;
 export const useEventEditor = create<{ req: Req }>(() => ({ req: null }));
 
-// Święta (`hol-…`, utils/holidays.ts) są tylko do odczytu — nie otwieramy formularza.
-export const openEventEditor = (event: CalendarEvent) => { if (!event.id.startsWith('hol-')) useEventEditor.setState({ req: { event } }); };
+// Tylko do odczytu — nie otwieramy formularza: święta (`hol-…`, utils/holidays.ts) i wydarzenia z kalendarzy
+// telefonu (`dev-…`, services/deviceCalendar.ts — edytuje się je w kalendarzu telefonu).
+export const isReadOnlyEvent = (e: { id: string }) => e.id.startsWith('hol-') || e.id.startsWith('dev-');
+export const openEventEditor = (event: CalendarEvent) => { if (!isReadOnlyEvent(event)) useEventEditor.setState({ req: { event } }); };
 export const openNewEvent = (date: string) => useEventEditor.setState({ req: { newOn: date } });
 export const closeEventEditor = () => useEventEditor.setState({ req: null });

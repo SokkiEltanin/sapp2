@@ -33,13 +33,15 @@
         "android.permission.health.READ_WEIGHT",
         "android.permission.health.READ_RESTING_HEART_RATE",
         "android.permission.health.READ_HYDRATION",
-        "android.permission.ACCESS_COARSE_LOCATION"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.READ_CALENDAR"
       ],
       "blockedPermissions": [
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.WRITE_CALENDAR"
       ]
     },
     "plugins": [

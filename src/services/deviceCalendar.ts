@@ -1,0 +1,81 @@
+import { Platform } from 'react-native';
+import type { CalendarEvent } from '@/types/calendar';
+import { mapDeviceEvent } from '@/utils/deviceCalendarMap';
+
+// Kalendarze telefonu (2026-12-19, user: „na Xiaomi z listopada nie łapie”): Android CalendarContract przez
+// expo-calendar — kalendarz Xiaomi/lokalny, inne konta, drugie kalendarze Google. Tylko ODCZYT (uprawnienie
+// READ_CALENDAR; WRITE zablokowane w app.json). Wybór kalendarzy: store/deviceCalendarStore.ts, Ustawienia → Kalendarz.
+// Moduł natywny ładowany leniwie: web i stary APK bez modułu → brak funkcji, bez wywrotki.
+
+type CalMod = typeof import('expo-calendar');
+let mod: CalMod | null | undefined;
+function cal(): CalMod | null {
+  if (mod !== undefined) return mod;
+  if (Platform.OS !== 'android') return (mod = null);
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    mod = require('expo-calendar') as CalMod;
+  } catch {
+    mod = null;
+  }
+  return mod;
+}
+
+export interface DeviceCalendar { id: string; title: string; color: string; account: string; google: boolean }
+
+export const deviceCalendarsSupported = (): boolean => !!cal();
+
+/** Czy appka może czytać kalendarze telefonu; `ask` = pokaż systemowe pytanie, jeśli jeszcze nie ma zgody. */
+export async function deviceCalendarPermission(ask: boolean): Promise<boolean> {
+  const c = cal();
+  if (!c) return false;
+  try {
+    const cur = await c.getCalendarPermissionsAsync();
+    if (cur.granted || !ask) return cur.granted;
+    return (await c.requestCalendarPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
+export async function listDeviceCalendars(): Promise<DeviceCalendar[]> {
+  const c = cal();
+  if (!c || !(await deviceCalendarPermission(false))) return [];
+  try {
+    const list = await c.getCalendarsAsync(c.EntityTypes.EVENT);
+    return list
+      .filter((k) => k.isVisible !== false)
+      .map((k) => ({
+        id: String(k.id),
+        title: k.title || k.name || 'Kalendarz',
+        color: k.color || '#8A8A8A',
+        account: k.source?.name || k.ownerAccount || '',
+        google: k.source?.type === 'com.google',
+      }))
+      .sort((a, b) => a.account.localeCompare(b.account) || a.title.localeCompare(b.title));
+  } catch {
+    return [];
+  }
+}
+
+/** Wydarzenia z wybranych kalendarzy telefonu: ~13 miesięcy wstecz (stawka i porównanie miesięcy) + rok naprzód. */
+export async function fetchDeviceEvents(ids: string[], daysBack = 400, daysForward = 365): Promise<CalendarEvent[]> {
+  const c = cal();
+  if (!c || !ids.length || !(await deviceCalendarPermission(false))) return [];
+  try {
+    const colors = new Map((await c.getCalendarsAsync(c.EntityTypes.EVENT)).map((k) => [String(k.id), k.color]));
+    const known = ids.filter((id) => colors.has(id));
+    if (!known.length) return [];
+    const from = new Date(); from.setDate(from.getDate() - daysBack); from.setHours(0, 0, 0, 0);
+    const to = new Date(); to.setDate(to.getDate() + daysForward);
+    const raw = await c.getEventsAsync(known, from, to);
+    const out: CalendarEvent[] = [];
+    for (const e of raw) {
+      const m = mapDeviceEvent(e, colors.get(String(e.calendarId)) ?? undefined);
+      if (m) out.push(m);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}

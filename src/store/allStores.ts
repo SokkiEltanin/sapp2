@@ -30,6 +30,7 @@ import { usePeopleStore } from './peopleStore';
 import { useProfileStore } from './profileStore';
 import { useReplacementsStore } from './replacementsStore';
 import { useTagPrefsStore } from './tagPrefsStore';
+import { useDeviceCalendarStore } from './deviceCalendarStore';
 import { useModulesStore } from './modulesStore';
 import { useScreenTimeStore } from './screenTimeStore';
 import { useAppIconsStore } from './screenTimeStore';
@@ -81,6 +82,7 @@ export const ALL_PERSISTED_STORES = [
   useProfileStore,
   useReplacementsStore,
   useTagPrefsStore,
+  useDeviceCalendarStore,
   useModulesStore,
   useScreenTimeStore,
   useAppIconsStore,
