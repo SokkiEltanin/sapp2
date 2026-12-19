@@ -95,6 +95,24 @@ export function editedShiftHours(ev: Pick<CalendarEvent, 'id' | 'title' | 'start
   return e?.hours ?? shiftHours(ev);
 }
 
+/**
+ * Ta sama zmiana zapisana dwa razy (2026-12-19, audyt dublowania): np. raz w appce i raz w Google albo w dwóch
+ * kalendarzach Google — liczona podwójnie podwajała godziny i zaniżała stawkę. Klucz = dzień + godziny + tytuł.
+ * Zostaje wpis z poprawką (`edits`), inaczej pierwszy. Kolejność zachowana.
+ */
+export function uniqueShifts<T extends Pick<CalendarEvent, 'id' | 'title' | 'date' | 'startTime' | 'endTime'>>(events: T[], edits?: Record<string, unknown>): T[] {
+  const best = new Map<string, T>();
+  const key = (e: T) => `${(e.date ?? '').slice(0, 10)}|${e.startTime ?? ''}|${e.endTime ?? ''}|${(e.title ?? '').trim().toLowerCase().replace(/\s+/g, ' ')}`;
+  for (const e of events) {
+    const k = key(e);
+    const cur = best.get(k);
+    if (!cur || (edits && !edits[cur.id] && edits[e.id])) best.set(k, e);
+  }
+  if (best.size === events.length) return events;
+  const keep = new Set(best.values());
+  return events.filter((e) => keep.has(e));
+}
+
 export function isWorkEvent(
   ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endTime' | 'color'>,
   opts: { workColor?: string; workPrefix?: string },

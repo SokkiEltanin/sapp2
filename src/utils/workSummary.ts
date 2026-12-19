@@ -1,7 +1,7 @@
 import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
-import { isWorkEvent, shiftHours, shiftClockRange, editedShiftHours, shiftSpan } from './workEvents';
+import { isWorkEvent, uniqueShifts, shiftHours, shiftClockRange, editedShiftHours, shiftSpan } from './workEvents';
 import { isPaycheck } from './paycheck';
 import { isEmployerPaycheck, normHours } from './etat';
 import { paycheckTargetMonth } from './paycheck';
@@ -29,8 +29,9 @@ export function computePayMonths(expenses: Expense[], events: CalendarEvent[], e
   const isWork = (e: CalendarEvent) => isWorkEvent(e, { workColor: wc, workPrefix: wp.toLowerCase() });
   // Etat: godziny = wymiar miesiąca (dni robocze × 8 h), wypłaty po nadawcy i okresie pracy (utils/etat.ts).
   const manual = !etat && (emp as Partial<Employer>).workMode === 'manual';
-  const hoursIn = (ym: string) => etat ? normHours(emp, ym) : manual ? ((emp as Partial<Employer>).hoursPerMonth ?? 0) : events
-    .filter((e) => isWork(e) && (e.date ?? '').slice(0, 7) === ym)
+  const workOnly = uniqueShifts(events.filter(isWork), emp.shiftEdits);
+  const hoursIn = (ym: string) => etat ? normHours(emp, ym) : manual ? ((emp as Partial<Employer>).hoursPerMonth ?? 0) : workOnly
+    .filter((e) => (e.date ?? '').slice(0, 7) === ym)
     .reduce((s, e) => s + (editedShiftHours(e, emp.shiftEdits) ?? 0), 0);
   const excluded = new Set(emp.excludedPayMonths ?? []);
   const paychecks = expenses
@@ -101,8 +102,7 @@ export function shiftsForEmployerInMonth(events: CalendarEvent[], emp: Pick<Empl
   const wp = (emp.workPrefix ?? '').trim().toLowerCase();
   const wc = emp.workColor;
   if (!wp && !wc) return [];
-  return events
-    .filter((e) => isWorkEvent(e, { workColor: wc, workPrefix: wp }) && (e.date ?? '').slice(0, 7) === ym)
+  return uniqueShifts(events.filter((e) => isWorkEvent(e, { workColor: wc, workPrefix: wp }) && (e.date ?? '').slice(0, 7) === ym), emp.shiftEdits)
     .map((e) => {
       const r = shiftClockRange(e);
       const ed = emp.shiftEdits?.[e.id];
@@ -138,7 +138,7 @@ export function workHistory(expenses: Expense[], events: CalendarEvent[], emp: E
   const pays = new Map(computePayMonths(expenses, events, emp).map((r) => [r.month, r.amount]));
   const wp = (emp.workPrefix ?? '').trim().toLowerCase();
   const work = !etat && !manual && (wp || emp.workColor)
-    ? events.filter((e) => isWorkEvent(e, { workColor: emp.workColor, workPrefix: wp }) && (e.date ?? '').slice(0, 10) <= today)
+    ? uniqueShifts(events.filter((e) => isWorkEvent(e, { workColor: emp.workColor, workPrefix: wp }) && (e.date ?? '').slice(0, 10) <= today), emp.shiftEdits)
     : [];
   const byMonth = new Map<string, { h: number; n: number }>();
   for (const e of work) {

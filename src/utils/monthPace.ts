@@ -14,7 +14,7 @@ import { round2 } from './money';
 export type PaceKey = BudgetScope | `fixed:${string}` | 'spend';
 
 export const PACE_LABEL: Record<string, string> = {
-  all: 'Wydatki', spend: 'Wydatki', food: 'Jedzenie', variable: 'Zmienne', fixed: 'Stałe',
+  all: 'Wydatki', spend: 'Bez stałych', food: 'Jedzenie', variable: 'Zmienne', fixed: 'Stałe',
   'food:słodycze': 'Słodycze', 'food:napoje': 'Napoje', 'food:przekąski': 'Przekąski', 'fixed:prąd': 'Prąd',
 };
 

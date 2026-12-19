@@ -176,7 +176,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cardsBtnTxt: { fontSize: 13.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
   rows: { gap: 7, marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], height: 20 },
-  label: { width: 70, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  label: { width: 82, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: c.ui.in2, position: 'relative', overflow: 'visible' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4 },
   avgMark: { position: 'absolute', top: -3, bottom: -3, width: 4, marginLeft: -2, borderRadius: 2, backgroundColor: c.text.bright, borderWidth: 1, borderColor: c.bg.card },

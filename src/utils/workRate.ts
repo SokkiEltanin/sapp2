@@ -1,7 +1,7 @@
 import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
-import { isWorkEvent, shiftMinutes, editedShiftHours } from './workEvents';
+import { isWorkEvent, uniqueShifts, shiftMinutes, editedShiftHours } from './workEvents';
 import { paycheckTargetMonth } from './paycheck';
 import { isEtat, etatMonth, isEmployerPaycheck } from './etat';
 
@@ -34,7 +34,7 @@ export function computeWorkRate(emp: Employer, events: CalendarEvent[], expenses
   }
   const isCalendarMode = emp.workMode !== 'manual' && !!(emp.workColor || emp.workPrefix?.trim());
   const wp = emp.workPrefix?.trim().toLowerCase();
-  const workEvents = isCalendarMode ? events.filter((e) => isWorkEvent(e, { workColor: emp.workColor, workPrefix: wp })) : [];
+  const workEvents = isCalendarMode ? uniqueShifts(events.filter((e) => isWorkEvent(e, { workColor: emp.workColor, workPrefix: wp })), emp.shiftEdits) : [];
   const hoursForMonth = (ym: string) => (isCalendarMode
     ? workEvents.filter((e) => (e.date ?? '').slice(0, 7) === ym).reduce((s, e) => s + (editedShiftHours(e, emp.shiftEdits) ?? 0), 0)
     : emp.hoursPerMonth > 0 ? emp.hoursPerMonth : 0);

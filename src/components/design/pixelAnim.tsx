@@ -47,10 +47,10 @@ export function useLoop(ms: number, run: boolean, pingPong = false) {
     const ease = pingPong ? Easing.inOut(Easing.sin) : Easing.linear;
     const anim = pingPong
       ? Animated.loop(Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: ms, easing: ease, useNativeDriver: NATIVE }),
-        Animated.timing(v, { toValue: 0, duration: ms, easing: ease, useNativeDriver: NATIVE }),
+        Animated.timing(v, { toValue: 1, duration: ms, easing: ease, useNativeDriver: NATIVE, isInteraction: false }),
+        Animated.timing(v, { toValue: 0, duration: ms, easing: ease, useNativeDriver: NATIVE, isInteraction: false }),
       ]))
-      : Animated.loop(Animated.timing(v, { toValue: 1, duration: ms, easing: ease, useNativeDriver: NATIVE }));
+      : Animated.loop(Animated.timing(v, { toValue: 1, duration: ms, easing: ease, useNativeDriver: NATIVE, isInteraction: false }));
     v.setValue(0);
     anim.start();
     return () => anim.stop();

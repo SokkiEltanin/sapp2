@@ -48,6 +48,10 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 - [ ] 17. Model płatności — DECYZJA (user 2026-12-13): cała appka płatna jednorazowo ~24,99 zł, bez premium/subskrypcji. Przy wejściu do sklepu: konto dewelopera, działalność nierejestrowana / sprawdzić umowę UoP, status handlowca w Play (adres publiczny), zaktualizować regulamin pkt 1 (`public/terms.html`).
 - [ ] 18. Język angielski: appka, powiadomienia, ciekawostki i widgety gotowe (napisy natywne widgetów od nowego APK); po polsku został zegarek.
 
+## Porządki
+
+- `habitsStore` (`habits-store-v1`) nie jest używany w UI — usunąć store, wpis w allStores, klucz kopii (`utils/backupSnapshot.ts`) i z `utils/syncScope.ts`.
+
 ## Zdecydowane, jeszcze niezbudowane
 
 - **Nowy rejestr humoru (2026-12-11): WSTRZYMANE** — user sam rozpisze, jak ma wyglądać, i podeśle; do tego czasu nic nie zmieniać.

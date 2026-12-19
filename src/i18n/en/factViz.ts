@@ -184,6 +184,7 @@ export const FACT_VIZ: Dict = {
   'Boże Ciało': "Corpus Christi",
   'Dzień wolny od pracy': "Public holiday",
   'Z banku': 'From bank',
+  'Bez stałych': 'Non-fixed',
   '· pozycje się zgadzają': '· items match',
   '· wpisano {0} · zostało {1}': '· entered {0} · {1} left',
   '· pozycje o {0} więcej': '· items {0} over',

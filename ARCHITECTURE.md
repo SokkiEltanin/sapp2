@@ -3215,3 +3215,13 @@ tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „
 - Przegląd synchronizacji (2026-12-19): dokument `sync_docs/ui` = moduły (`on`, bez `dev`), układ Dashboardu,
   wyróżnione tagi i tryb świąt. Celowo lokalne store'y z powodem w `src/utils/syncScope.ts` (`LOCAL_ONLY_STORES`);
   `__tests__/syncCoverage.test.ts` wywala się, gdy nowy store z persist nie jest ani w chmurze, ani na tej liście.
+
+## AUDYT: DUBLE I SPÓJNOŚĆ (2026-12-19)
+
+- `uniqueShifts(events, edits)` (utils/workEvents.ts): ta sama zmiana zapisana dwa razy (appka + Google, dwa
+  kalendarze) liczy się raz — dzień + godziny + tytuł; zostaje wpis z poprawką. Używane w `computeWorkRate`,
+  `computePayMonths`, `shiftsForEmployerInMonth`, `workHistory`, `wearSnapshot`. Test: `__tests__/uniqueShifts.test.ts`.
+- Trzy „wydatki w miesiącu” są celowo różne: Saldo = z Twojego konta (`affectsBalance`, bez przelewów własnych),
+  kafel Wydatki = wszystkie (też zapłacone przez inne osoby), Daily → Miesiąc „Bez stałych” (`PACE_LABEL.spend`).
+- Wszystkie `Animated.loop` mają `isInteraction: false` — pętla bez tego blokuje `InteractionManager` na zawsze.
+- Martwy `habitsStore` (nieużywany w UI) — w NEXT_STEPS do usunięcia razem z kluczem kopii.

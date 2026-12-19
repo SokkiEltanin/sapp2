@@ -4,7 +4,7 @@ import { buildWidgetSnapshot } from './widgetTasks';
 import type { Employer } from '@/types/work';
 import type { Expense } from '@/types/finances';
 import type { MoodEntry } from '@/types/mood';
-import { isWorkEvent, shiftClockRange } from './workEvents';
+import { isWorkEvent, uniqueShifts, shiftClockRange } from './workEvents';
 import { computeWorkRate } from './workRate';
 
 // Dane dla zegarka Wear OS. Telefon wysyła ten JSON przez Wear Data Layer
@@ -69,7 +69,7 @@ export function wearShifts(employers: Employer[], events: CalendarEvent[], expen
   for (const emp of employers) {
     if (emp.hidden || emp.workMode === 'manual' || !(emp.workColor || emp.workPrefix)) continue;
     const opts = { workColor: emp.workColor, workPrefix: emp.workPrefix };
-    const mine = events.filter((e) => !e.allDay && days.includes((e.date ?? '').slice(0, 10)) && isWorkEvent(e, opts) && !emp.shiftEdits?.[e.id]?.off);
+    const mine = uniqueShifts(events.filter((e) => !e.allDay && days.includes((e.date ?? '').slice(0, 10)) && isWorkEvent(e, opts) && !emp.shiftEdits?.[e.id]?.off));
     if (!mine.length) continue;
     const rate = computeWorkRate(emp, events, expenses, now).rate;
     if (!rate || !isFinite(rate) || rate <= 0) continue;

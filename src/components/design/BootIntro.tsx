@@ -36,8 +36,8 @@ export default function BootIntro({ ready, onDone }: { ready: boolean; onDone: (
       if (ready) return;
       hideNative();
       pulse.current = Animated.loop(Animated.stagger(160, bars.map((b) => Animated.sequence([
-        Animated.timing(b.o, { toValue: 0.35, duration: 380, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(b.o, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(b.o, { toValue: 0.35, duration: 380, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false }),
+        Animated.timing(b.o, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false }),
       ]))));
       pulse.current.start();
     }, HOLD_MS);
