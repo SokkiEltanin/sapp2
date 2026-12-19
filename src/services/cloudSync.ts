@@ -14,6 +14,10 @@ import { useReplacementsStore } from '@/store/replacementsStore';
 import { useVehiclesStore, cleanVehicles } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { useCountdownStore } from '@/store/countdownStore';
+import { useModulesStore } from '@/store/modulesStore';
+import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
+import { useTagPrefsStore } from '@/store/tagPrefsStore';
+import { DEFAULT_ORDER, DEFAULT_HIDDEN } from '@/utils/dashboardLayout';
 import { useWorkStore } from '@/store/workStore';
 import { useHealthStore } from '@/store/healthStore';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
@@ -197,6 +201,30 @@ const docBindings: DocBinding[] = [
       && !Object.keys(v.categories?.overrides ?? {}).length && !(v.categories?.added?.food ?? []).length && !(v.categories?.added?.var ?? []).length
       && !(v.notePalette ?? []).length && !v.profile?.name && !v.profile?.birthDate
       && !Object.keys(v.appCats?.cats ?? {}).length && !Object.keys(v.appCats?.fun ?? {}).length && !(v.people ?? []).length && !v.countdownId,
+    stamp: () => 0,
+  },
+  {
+    // Wygląd wspólny dla telefonu i komputera (2026-12-19, przegląd synchronizacji — patrz utils/syncScope.ts):
+    // włączone moduły (bez trybu deweloperskiego), układ Dashboardu, wyróżnione tagi i tryb świąt.
+    name: 'ui',
+    stores: [S(useModulesStore), S(useDashboardLayoutStore), S(useTagPrefsStore)],
+    get: () => ({
+      modules: useModulesStore.getState().on,
+      dashOrder: useDashboardLayoutStore.getState().order,
+      dashHidden: useDashboardLayoutStore.getState().hidden,
+      highlightTags: useTagPrefsStore.getState().highlight,
+      holidays: useTagPrefsStore.getState().holidays,
+    }),
+    set: (v) => {
+      if (v.modules && typeof v.modules === 'object') useModulesStore.getState().setAll(v.modules);
+      if (Array.isArray(v.dashOrder) && Array.isArray(v.dashHidden)) useDashboardLayoutStore.setState({ order: v.dashOrder, hidden: v.dashHidden });
+      if (Array.isArray(v.highlightTags)) useTagPrefsStore.setState({ highlight: v.highlightTags.filter((t: unknown) => typeof t === 'string'), seeded: true });
+      if (v.holidays === 'off' || v.holidays === 'free' || v.holidays === 'all') useTagPrefsStore.setState({ holidays: v.holidays });
+    },
+    isEmpty: (v) => Object.values(v.modules ?? {}).every((x) => x !== false)
+      && JSON.stringify(v.dashOrder ?? DEFAULT_ORDER) === JSON.stringify(DEFAULT_ORDER)
+      && JSON.stringify(v.dashHidden ?? DEFAULT_HIDDEN) === JSON.stringify(DEFAULT_HIDDEN)
+      && !(v.highlightTags ?? []).length && (v.holidays ?? 'free') === 'free',
     stamp: () => 0,
   },
   {

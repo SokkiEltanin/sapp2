@@ -168,7 +168,7 @@ export const SETTINGS: Dict = {
   'zmiana z innego urządzenia pobrana tutaj': 'a change from another device received here',
   'Synchronizuj teraz': 'Sync now',
   'Co się synchronizuje': 'What syncs',
-  'zadania, kalendarz, humor, wydatki, opłaty, budżety, wymiany, pojazdy, praca, notatki, reguły kategorii, wzory banku, sen i kroki, odliczanie, drobne ustawienia': 'tasks, calendar, mood, expenses, bills, budgets, replacements, vehicles, work, notes, category rules, bank patterns, sleep and steps, countdown, small settings',
+  'zadania, kalendarz, humor, wydatki, opłaty, budżety, wymiany, pojazdy, praca, notatki, reguły kategorii, wzory banku, sen i kroki, odliczanie, moduły i układ Dashboardu, święta, drobne ustawienia': 'tasks, calendar, mood, expenses, bills, budgets, replacements, vehicles, work, notes, category rules, bank patterns, sleep and steps, countdown, modules and Dashboard layout, holidays, small settings',
   'działa': 'working', 'łączę…': 'connecting…', 'wstrzymana': 'paused',
   'nic': 'nothing',
   'jeszcze nigdy': 'never yet',

@@ -3212,3 +3212,6 @@ tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „
   Zapętlone animacje (pogoda, monety w Saldzie; na komputerze widoczne naraz) trzymają go bez końca, więc web
   stał na „Stan: wyłączona” (wysyłał przy chowaniu karty, ale nie odbierał). Teraz start najpóźniej po `MAX_WAIT_MS` (3 s).
 - Odliczanie (`countdownStore.selectedEventId`) dopisane do dokumentu `prefs` (`countdownId`).
+- Przegląd synchronizacji (2026-12-19): dokument `sync_docs/ui` = moduły (`on`, bez `dev`), układ Dashboardu,
+  wyróżnione tagi i tryb świąt. Celowo lokalne store'y z powodem w `src/utils/syncScope.ts` (`LOCAL_ONLY_STORES`);
+  `__tests__/syncCoverage.test.ts` wywala się, gdy nowy store z persist nie jest ani w chmurze, ani na tej liście.

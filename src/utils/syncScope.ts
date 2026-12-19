@@ -1,0 +1,21 @@
+// Co celowo NIE idzie do chmury (2026-12-19, przegląd synchronizacji po „odliczanie się nie zsynchronizowało”).
+// Każdy store z `persist` musi być w synchronizacji (services/cloudSync.ts) albo tu, z powodem —
+// pilnuje __tests__/syncCoverage.test.ts. Nowy store → zdecyduj i dopisz.
+export const LOCAL_ONLY_STORES: Record<string, string> = {
+  useAnimStore: 'animacje zależą od urządzenia (oszczędzanie baterii na telefonie)',
+  useAppIconsStore: 'ikony aplikacji z telefonu — duże obrazki, odtwarzalne',
+  useBackgroundStore: 'odświeżanie w tle tylko na telefonie',
+  useFactTileStore: 'który kafel ciekawostki pokazuje ekran — per urządzenie',
+  useFormDraftStore: 'szkic formularza na tym urządzeniu',
+  useTaskDraftStore: 'szkic zadania na tym urządzeniu',
+  useGuardianStore: 'stan strażnika powiadomień telefonu',
+  useHabitsStore: 'nieużywany (stare nawyki) — do usunięcia',
+  useInsightSeenStore: 'pierwsze zobaczenie wniosku — per urządzenie',
+  useMoodReminderStore: 'przypomnienie o humorze to powiadomienie telefonu',
+  useTaskNudgeStore: 'przypomnienie o zadaniach to powiadomienie telefonu',
+  useNoteViewStore: 'widok notatek (siatka/lista) per ekran',
+  useOnboardingStore: 'przewodnik per urządzenie',
+  usePenStore: 'rysik zależy od urządzenia',
+  useWeatherStore: 'pamięć pogody, odtwarzalna',
+  useWidgetSettingsStore: 'widgety pulpitu tylko na telefonie',
+};
