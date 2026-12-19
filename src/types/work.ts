@@ -38,7 +38,12 @@ export interface Employer {
   workPrefix?: string;  // prefiks tytułu — eventy zaczynające się od tego liczą się jako praca
   monthlySalary: number;
   hoursPerMonth: number;
-  rateOverride?: number;  // stałe zł/h, nadpisuje wyliczoną stawkę NA STAŁE
+  rateOverride?: number;  // MARTWE (stare dane, ignorowane) — stała stawka to `rateMode: 'fixed'` + `hourlyRate`
+  // Stawka godzinowa (2026-12-19, user: „żeby mógł nadal wpisać, że ktoś ma stawkę na godzinę, albo jest liczona
+  // automatycznie z wypłat złapanych albo wpisanych”): 'pay' (domyślnie) = Σ wypłat ÷ Σ godzin (utils/workRate.ts);
+  // 'fixed' = `hourlyRate` zł/h na stałe — zarobek na żywo, przewidywana wypłata, zegarek. Etat tego nie używa.
+  rateMode?: 'pay' | 'fixed';
+  hourlyRate?: number;
   hoursOverride?: number; // ręczne nadpisanie godzin z poprzedniego miesiąca
   salaryOverride?: number; // ręczne nadpisanie kwoty ostatniej wypłaty
   // Miesiące osobiście POTWIERDZONE przez usera (pensja + godziny). Gdy istnieją,

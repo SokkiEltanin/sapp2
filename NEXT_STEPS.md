@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-19 — Praca: stała stawka.** OTA. Edytuj → „2 · Godziny i stawka” → Z wypłat (jak dotąd) albo Stała zł/h (wpisana).
+
 **2026-12-19 — Kalendarze z telefonu.** Nowy APK. Ustawienia → Kalendarz → „Kalendarze z telefonu” → zgoda → zaznacz kalendarz (np. Xiaomi). Wydarzenia tylko do odczytu, liczą się w Pracy.
 
 **2026-12-19 — Praca: zmiany, które nie pasują.** OTA. Praca → stuknij miesiąc → „Inne wydarzenia z godzinami” → „Licz jako pracę”. Pusta lista = zmian nie ma w kalendarzu, który appka czyta.

@@ -13,6 +13,12 @@ import { isEtat, etatMonth, isEmployerPaycheck } from './etat';
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 
+/** Stała stawka wpisana przez usera (Employer.rateMode 'fixed'), inaczej null — wtedy stawka z wypłat. */
+export function fixedHourlyRate(emp: Pick<Employer, 'rateMode' | 'hourlyRate' | 'payKind'>): number | null {
+  if (emp.payKind === 'etat' || emp.rateMode !== 'fixed') return null;
+  return emp.hourlyRate != null && Number.isFinite(emp.hourlyRate) && emp.hourlyRate > 0 ? emp.hourlyRate : null;
+}
+
 export interface WorkRateResult {
   rate: number | null; // zł/h
   monthWorkHours: number; // godziny tego (częściowego) miesiąca, do teraz
@@ -53,5 +59,6 @@ export function computeWorkRate(emp: Employer, events: CalendarEvent[], expenses
     const h = hoursForMonth(tm);
     if (h > 0) { totS += p.amount; totH += h; }
   }
-  return { rate: totH > 0 ? totS / totH : null, monthWorkHours, salaryUsed, isCalendarMode };
+  // Stała stawka (2026-12-19) wygrywa z wyliczoną; godziny i wypłaty liczone jak zawsze (historia, średnia obok).
+  return { rate: fixedHourlyRate(emp) ?? (totH > 0 ? totS / totH : null), monthWorkHours, salaryUsed, isCalendarMode };
 }

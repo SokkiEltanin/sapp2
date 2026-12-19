@@ -16,6 +16,7 @@ import { useWorkStore } from '@/store/workStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { computePayMonths, payMonthsSummary, shiftsForEmployerInMonth, otherTimedEventsInMonth, workHistory } from '@/utils/workSummary';
+import { fixedHourlyRate } from '@/utils/workRate';
 import WorkHistoryCard from '@/components/work/WorkHistoryCard';
 import { workMonthProgress, upcomingShifts, workMonthsAhead } from '@/utils/workMonth';
 import { activeIn } from '@/utils/payroll';
@@ -216,6 +217,7 @@ export default function WorkScreen() {
   const allPays = useMemo(() => (viewing ? employerPaychecks(expenses, viewing) : []), [viewing, expenses]);
   const etatPays = etat ? allPays : [];
   const hoursMode: 'etat' | 'calendar' | 'manual' = etat ? 'etat' : viewing?.workMode === 'manual' ? 'manual' : 'calendar';
+  const rateMode: 'pay' | 'fixed' = viewing?.rateMode === 'fixed' ? 'fixed' : 'pay';
   const setHoursMode = (k: 'etat' | 'calendar' | 'manual') => {
     if (!viewing) return;
     haptic.select();
@@ -264,6 +266,7 @@ export default function WorkScreen() {
     });
   };
   const rate = progress?.rate ?? null;
+  const fixedRate = viewing ? fixedHourlyRate(viewing) : null;
   const pct = progress?.hoursPlanned ? Math.min(100, ((progress.hoursDone ?? 0) / progress.hoursPlanned) * 100) : 0;
 
   return (
@@ -402,7 +405,7 @@ export default function WorkScreen() {
               <View style={s.stat}>
                 <Text style={s.statLbl}>Stawka</Text>
                 <Text style={s.statVal} numberOfLines={1} adjustsFontSizeToFit>{rate != null ? `${money(rate)} zł` : '—'}</Text>
-                <Text style={s.statSub} numberOfLines={1}>{summary.avgRate != null ? `śr. ${money(summary.avgRate)}` : 'za godzinę'}</Text>
+                <Text style={s.statSub} numberOfLines={1}>{fixedRate != null ? 'stała' : summary.avgRate != null ? `śr. ${money(summary.avgRate)}` : 'za godzinę'}</Text>
               </View>
               <View style={s.stat}>
                 <Text style={s.statLbl}>{new Date().getFullYear()}</Text>
@@ -412,7 +415,7 @@ export default function WorkScreen() {
             </View>
             {rate == null && (
               <TouchableOpacity style={s.hint} activeOpacity={0.7} onPress={() => { haptic.tap(); setEditOpen(true); }}>
-                <Text style={s.hintTxt}>Brak stawki — wskaż wypłatę w Edytuj, a policzę zł/h i zarobek na żywo</Text>
+                <Text style={s.hintTxt}>Brak stawki — wskaż wypłatę albo wpisz stałą stawkę w Edytuj, a policzę zarobek na żywo</Text>
                 <ChevronRight size={14} color={colors.text.muted} />
               </TouchableOpacity>
             )}
@@ -552,7 +555,7 @@ export default function WorkScreen() {
 
             {/* 2. Godziny */}
             <View style={[s.step, s.spaced]}>
-              <Text style={s.stepTitle}>2 · Godziny</Text>
+              <Text style={s.stepTitle}>{etat ? '2 · Godziny' : '2 · Godziny i stawka'}</Text>
               <View style={s.chipRow}>
                 {([['etat', 'Etat'], ['calendar', 'Z kalendarza'], ['manual', 'Ręcznie']] as const).map(([k, l]) => (
                   <TouchableOpacity key={k} style={[s.chip, hoursMode === k && s.chipOn]} activeOpacity={0.8} onPress={() => setHoursMode(k)}>
@@ -576,7 +579,7 @@ export default function WorkScreen() {
               {hoursMode === 'calendar' && (
                 <Text style={[s.stepHint, !viewing.workPrefix?.trim() && { color: colors.accent.orange }]}>
                   {viewing.workPrefix?.trim()
-                    ? `Wydarzenia zaczynające się od ${viewing.workPrefix.trim()}, godziny z tytułu, np. „${viewing.workPrefix.trim()} 8:00-16:00”. W tym miesiącu: ${hrs(progress?.hoursPlanned ?? 0)} h. Stawka = wypłaty ÷ godziny.`
+                    ? `Wydarzenia zaczynające się od ${viewing.workPrefix.trim()}, godziny z tytułu, np. „${viewing.workPrefix.trim()} 8:00-16:00”. W tym miesiącu: ${hrs(progress?.hoursPlanned ?? 0)} h.`
                     : 'Wpisz prefiks wyżej — po nim rozpoznam zmiany w kalendarzu.'}
                 </Text>
               )}
@@ -584,7 +587,30 @@ export default function WorkScreen() {
                 <>
                   <NumberInput value={viewing.hoursPerMonth || undefined} onChangeValue={(n) => updateEmployer(viewing.id, { hoursPerMonth: n ?? 0 })} style={s.input}
                     placeholder="godzin w miesiącu, np. 120" placeholderTextColor={colors.text.muted} />
-                  <Text style={s.stepHint}>Stawka = wypłata ÷ te godziny.</Text>
+                </>
+              )}
+              {/* Stawka (2026-12-19, user: „żeby mógł wpisać stawkę na godzinę albo liczona automatycznie z wypłat”) —
+                  Employer.rateMode/hourlyRate, utils/workRate.ts fixedHourlyRate. Etat ma pensję, bez tego wyboru. */}
+              {hoursMode !== 'etat' && (
+                <>
+                  <Text style={s.fieldLabel}>Stawka</Text>
+                  <View style={s.chipRow}>
+                    {([['pay', 'Z wypłat'], ['fixed', 'Stała zł/h']] as const).map(([k, l]) => (
+                      <TouchableOpacity key={k} style={[s.chip, rateMode === k && s.chipOn]} activeOpacity={0.8}
+                        onPress={() => { haptic.select(); updateEmployer(viewing.id, { rateMode: k }); }}>
+                        <Text style={[s.chipTxt, rateMode === k && s.chipTxtOn]}>{l}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  {rateMode === 'fixed' ? (
+                    <>
+                      <NumberInput value={viewing.hourlyRate || undefined} onChangeValue={(n) => updateEmployer(viewing.id, { hourlyRate: n ?? 0 })} style={s.input}
+                        placeholder="zł za godzinę, np. 31,40" placeholderTextColor={colors.text.muted} />
+                      <Text style={s.stepHint}>{`Zarobek i przewidywana wypłata = godziny × ta stawka.${summary.avgRate != null ? ` Z wypłat wychodzi ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
+                    </>
+                  ) : (
+                    <Text style={s.stepHint}>{`Stawka = wypłaty (złapane z banku albo wpisane jako wpływ) ÷ godziny.${summary.avgRate != null ? ` Teraz ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
+                  )}
                 </>
               )}
             </View>

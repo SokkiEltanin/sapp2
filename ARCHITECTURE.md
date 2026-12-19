@@ -1626,7 +1626,13 @@ Ręcznie → `payKind`/`workMode`; etat: wymiar, ręcznie: `hoursPerMonth`), 3 O
 pensja ręczna, ptaszek potwierdzania miesiąca (zostaje oko = wyklucz miesiąc). Logika: wypłata = zawsze
 `isEmployerPaycheck` (oba tryby); `computeWorkRate` = Σwypłat ÷ Σgodzin miesięcy, za które były (bez `excludedPayMonths`),
 inaczej null; `etatSalary` = mediana ≤3 ostatnich wypłat albo 0. Pola `rateOverride`/`salaryOverride`/`hoursOverride`/
-`confirmedMonths`/`monthlySalary`/kontrakt zostają w typach (stare dane), ale nic ich nie czyta. Bank (`bankIngest`) też bez
+`confirmedMonths`/`monthlySalary`/kontrakt zostają w typach (stare dane), ale nic ich nie czyta.
+**Stała stawka (2026-12-19, user: „żeby mógł wpisać stawkę na godzinę albo liczona automatycznie z wypłat”):**
+`Employer.rateMode` (`'pay'` domyślnie / `'fixed'`) + `hourlyRate`. `fixedHourlyRate(emp)` (utils/workRate.ts; null dla etatu,
+trybu 'pay' i pustej/zerowej stawki) wygrywa w `computeWorkRate` → kafel Finansów, ekran Praca (zarobek na żywo,
+przewidywana wypłata, kolejne miesiące), zegarek. Godziny i wypłaty liczone jak zawsze — historia i średnia z wypłat
+(„Z wypłat wychodzi X zł/h”) dalej widoczne. UI: Edytuj → „2 · Godziny i stawka” → Z wypłat / Stała zł/h (tylko bez etatu).
+Test: `__tests__/fixedRate.test.ts`. Martwe `rateOverride` NIE wraca do życia (stare wartości z sapp). Bank (`bankIngest`) też bez
 zgadywania: przychód = wypłata tylko z szablonu nadawcy (`paySenders`) albo prefiksu pracy w treści powiadomienia;
 `tx.isSalary` („wynagrodzenie”) i globalna lista `paycheckSenders` już nie oznaczają wypłaty (ręczny przełącznik
 w przeglądzie zostaje i uczy szablon).
