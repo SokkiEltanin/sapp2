@@ -13,6 +13,7 @@ import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useReplacementsStore } from '@/store/replacementsStore';
 import { useVehiclesStore, cleanVehicles } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
+import { useCountdownStore } from '@/store/countdownStore';
 import { useWorkStore } from '@/store/workStore';
 import { useHealthStore } from '@/store/healthStore';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
@@ -161,7 +162,7 @@ const docBindings: DocBinding[] = [
   },
   {
     name: 'prefs',
-    stores: [S(useBalanceStore), S(useSubscriptionsStore), S(useWorkStore), S(useCategoriesStore), S(useThresholdsStore), S(useNotesStore), S(useProfileStore), S(useAppCategoryStore), S(usePeopleStore)],
+    stores: [S(useBalanceStore), S(useSubscriptionsStore), S(useWorkStore), S(useCategoriesStore), S(useThresholdsStore), S(useNotesStore), S(useProfileStore), S(useAppCategoryStore), S(usePeopleStore), S(useCountdownStore)],
     get: () => ({
       balanceOffset: useBalanceStore.getState().offset ?? 0,
       dismissedBills: useSubscriptionsStore.getState().dismissedBills,
@@ -171,12 +172,14 @@ const docBindings: DocBinding[] = [
       notePalette: useNotesStore.getState().palette,
       profile: cleanProfile(useProfileStore.getState()),
       appCats: { cats: useAppCategoryStore.getState().cats, fun: useAppCategoryStore.getState().fun }, // 2026-11-22
+      countdownId: useCountdownStore.getState().selectedEventId, // kafel Odliczanie (2026-12-19)
       people: usePeopleStore.getState().people, // kto płacił — osoby dodane przez usera (2026-11-29)
     }),
     set: (v) => {
       if (typeof v.balanceOffset === 'number') useBalanceStore.setState({ offset: v.balanceOffset });
       if (Array.isArray(v.dismissedBills)) useSubscriptionsStore.setState({ dismissedBills: v.dismissedBills });
       if ('activeEmployerId' in v) useWorkStore.setState({ activeEmployerId: v.activeEmployerId ?? null });
+      if ('countdownId' in v) useCountdownStore.setState({ selectedEventId: typeof v.countdownId === 'string' ? v.countdownId : null });
       if (v.thresholds && typeof v.thresholds === 'object') useThresholdsStore.getState().set(v.thresholds);
       if (v.profile && typeof v.profile === 'object') useProfileStore.setState(cleanProfile(v.profile));
       if (v.appCats && typeof v.appCats === 'object') useAppCategoryStore.setState({ cats: v.appCats.cats ?? {}, fun: v.appCats.fun ?? {} });
@@ -193,7 +196,7 @@ const docBindings: DocBinding[] = [
     isEmpty: (v) => !v.balanceOffset && !(v.dismissedBills ?? []).length && v.activeEmployerId == null
       && !Object.keys(v.categories?.overrides ?? {}).length && !(v.categories?.added?.food ?? []).length && !(v.categories?.added?.var ?? []).length
       && !(v.notePalette ?? []).length && !v.profile?.name && !v.profile?.birthDate
-      && !Object.keys(v.appCats?.cats ?? {}).length && !Object.keys(v.appCats?.fun ?? {}).length && !(v.people ?? []).length,
+      && !Object.keys(v.appCats?.cats ?? {}).length && !Object.keys(v.appCats?.fun ?? {}).length && !(v.people ?? []).length && !v.countdownId,
     stamp: () => 0,
   },
   {

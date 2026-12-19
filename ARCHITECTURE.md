@@ -3205,3 +3205,10 @@ tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „
 - Arkusz (`AppBottomSheet`) bierze wysokość z `useWindowDimensions()` przy renderze, nie ze stałej z importu modułu:
   appka uruchomiona przez „Udostępnij” (paragon z Lidla) mogła złapać inny rozmiar okna, arkusz wystawał poza ekran,
   a końcówka listy kategorii pozycji (herbaty, przekąski…) nie dawała się przewinąć.
+
+## SYNCHRONIZACJA — START NIE CZEKA NA ANIMACJE (2026-12-19)
+
+- `hooks/useCloudSync.ts`: start po powrocie do appki/karty szedł przez `InteractionManager.runAfterInteractions`.
+  Zapętlone animacje (pogoda, monety w Saldzie; na komputerze widoczne naraz) trzymają go bez końca, więc web
+  stał na „Stan: wyłączona” (wysyłał przy chowaniu karty, ale nie odbierał). Teraz start najpóźniej po `MAX_WAIT_MS` (3 s).
+- Odliczanie (`countdownStore.selectedEventId`) dopisane do dokumentu `prefs` (`countdownId`).

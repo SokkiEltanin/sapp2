@@ -395,7 +395,7 @@ export function buildSections(
       { kind: 'value', key: 'sync-push', label: 'Ostatnio wysłane', description: 'zmiana z tego urządzenia zapisana w chmurze', icon: CloudUpload, value: sync.push },
       { kind: 'value', key: 'sync-pull', label: 'Ostatnio odebrane', description: 'zmiana z innego urządzenia pobrana tutaj', icon: CloudDownload, value: sync.pull },
       { kind: 'action', key: 'sync-now', label: 'Synchronizuj teraz', description: sync.now, icon: RefreshCw },
-      { kind: 'value', key: 'sync-what', label: 'Co się synchronizuje', description: 'zadania, kalendarz, humor, wydatki, opłaty, budżety, wymiany, pojazdy, praca, notatki, reguły kategorii, wzory banku, sen i kroki, drobne ustawienia', icon: RefreshCw, value: '' },
+      { kind: 'value', key: 'sync-what', label: 'Co się synchronizuje', description: 'zadania, kalendarz, humor, wydatki, opłaty, budżety, wymiany, pojazdy, praca, notatki, reguły kategorii, wzory banku, sen i kroki, odliczanie, drobne ustawienia', icon: RefreshCw, value: '' },
     ],
   },
   {

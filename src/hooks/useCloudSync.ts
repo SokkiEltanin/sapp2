@@ -15,6 +15,7 @@ import { ensureDataOwner, restartApp } from '@/services/dataOwner';
 // schowanie → wypchnij zmiany, zatrzymaj nasłuch, wyłącz sieć Firestore; powrót → start od nowa.
 // W tle chmurę odświeża zadanie co godzinę (backgroundRefresh).
 const START_DELAY_MS = 2500;
+const MAX_WAIT_MS = 3000;
 
 export function useCloudSync(uid: string | null | undefined): void {
   useEffect(() => {
@@ -32,13 +33,24 @@ export function useCloudSync(uid: string | null | undefined): void {
       if (running || startT) return;
       startT = setTimeout(() => {
         startT = null;
-        task = InteractionManager.runAfterInteractions(() => {
+        // Po animacjach, ale najpóźniej po MAX_WAIT_MS (2026-12-19, user: web „Stan: wyłączona”, dane sprzed tygodnia):
+        // zapętlone animacje (pogoda, monety w Saldzie — na komputerze widoczne naraz) trzymają InteractionManager
+        // bez końca, więc `runAfterInteractions` nigdy nie ruszał i nasłuch po powrocie do karty już nie wstawał.
+        let fired = false;
+        const run = () => {
+          if (fired) return;
+          fired = true;
+          clearTimeout(maxT);
+          task = null;
           if (cancelled || AppState.currentState !== 'active') return;
           running = true;
           owner.then((ok) => {
             if (ok && !cancelled && running) startCloudSync(uid).catch(() => {});
           });
-        });
+        };
+        const maxT = setTimeout(run, MAX_WAIT_MS);
+        const ia = InteractionManager.runAfterInteractions(run);
+        task = { cancel: () => { fired = true; clearTimeout(maxT); ia.cancel(); } };
       }, delay);
     };
     start(START_DELAY_MS);
