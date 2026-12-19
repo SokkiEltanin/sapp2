@@ -33,6 +33,7 @@ import { LANG_PREF, writeLangPref, type LangPref } from '@/i18n/lang';
 import { REPORT_OFF_KEY, setErrorReports } from '@/services/errorReports';
 
 import { useTagPrefsStore } from '@/store/tagPrefsStore';
+import { exactAlarmsAllowed } from '@/services/alarmTrigger';
 import type { HolidayMode } from '@/utils/holidays';
 import { useCalendarLink, refreshCalendarLink, linkGoogleCalendar, unlinkGoogleCalendar } from '@/hooks/useCalendarLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -47,6 +48,7 @@ import {
   BackHandler,
   Platform,
   Linking,
+  AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -269,6 +271,14 @@ export default function SettingsScreen() {
   const bankTemplates = useBankQueue((st) => (st.templates ?? []).length);
   const calLinked = useCalendarLink((st) => st.connected);
   const holidayMode = useTagPrefsStore((st) => st.holidays);
+  // Zgoda na dokładne przypomnienia — sprawdzana przy wejściu i po powrocie z ustawień systemu.
+  const [exactAlarm, setExactAlarm] = useState<boolean | null>(null);
+  useEffect(() => {
+    const check = () => { exactAlarmsAllowed().then(setExactAlarm).catch(() => {}); };
+    check();
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
+    return () => sub.remove();
+  }, []);
   useEffect(() => { refreshCalendarLink(); }, []);
   useEffect(() => { AsyncStorage.getItem(REPORT_OFF_KEY).then((v) => setReportsOn(v !== '1')).catch(() => {}); }, []);
   const sections = useMemo(
@@ -299,8 +309,9 @@ export default function SettingsScreen() {
       reportsOn,
       calLinked,
       holidayMode,
+      exactAlarm,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [exactAlarm, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -663,6 +674,7 @@ export default function SettingsScreen() {
     'bg-activity': leave(() => setBgActOpen(true)),
     people: leave(() => setPeopleOpen(true)),
     'highlight-tags': leave(() => setHlTagsOpen(true)),
+    'exact-alarm': () => { haptic.tap(); import('@/services/notifyTests').then((m) => m.fixStatus('exactAlarm')).catch(() => {}); },
     thresholds: leave(() => setThresholdsOpen(true)),
     'dash-layout': leave(() => setLayoutOpen(true)),
     'profile-edit': leave(() => setProfileOpen(true)),

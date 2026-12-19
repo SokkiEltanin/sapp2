@@ -2,6 +2,7 @@ import type { Expense } from '@/types/finances';
 import { Platform } from 'react-native';
 import type { Subscription } from '@/types/subscriptions';
 import { planBillReminders, BILL_REMINDER_PREFIX } from '@/utils/billReminders';
+import { makeTimestampTrigger } from './alarmTrigger';
 
 // Realne przypomnienia o Stałych opłatach (2026-11-11) — plan z
 // `utils/billReminders.ts` zamieniony na natywne triggery notifee. Ten sam
@@ -34,6 +35,7 @@ async function doSync(subs: Subscription[], expenses: Expense[]): Promise<void> 
   }
   const notifee = notifeeModule.default;
   const { AndroidImportance, AuthorizationStatus, TriggerType } = notifeeModule;
+  const trig = await makeTimestampTrigger(notifeeModule);
 
   const planned = planBillReminders(subs, new Date(), expenses);
   const wanted = new Set(planned.map((p) => p.id));
@@ -65,7 +67,7 @@ async function doSync(subs: Subscription[], expenses: Expense[]): Promise<void> 
         data: { route: 'subscriptions' },
         android: { channelId: CHANNEL_ID, pressAction: { id: 'default', launchActivity: 'default' } },
       },
-      { type: TriggerType.TIMESTAMP, timestamp: p.fireAt, alarmManager: { allowWhileIdle: true } },
+      trig(p.fireAt),
     );
   }
 }

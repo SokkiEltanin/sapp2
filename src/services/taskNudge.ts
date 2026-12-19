@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { planTaskNudges, TASK_NUDGE_PREFIX } from '@/utils/taskNudge';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useTaskNudgeStore } from '@/store/taskNudgeStore';
+import { makeTimestampTrigger } from './alarmTrigger';
 
 // Wieczorna zachęta do zadań (2026-11-29): "Seria N dni — zrób jedno zadanie" tylko w dni bez odhaczonego zadania.
 // Odhaczenie kasuje dzisiejsze (hooks/useTaskNudgeSync.ts przelicza po każdej zmianie zadań). Stuknięcie otwiera
@@ -19,7 +20,8 @@ async function doSync(): Promise<void> {
   let mod: typeof import('@notifee/react-native');
   try { mod = await import('@notifee/react-native'); } catch { return; }
   const notifee = mod.default;
-  const { AndroidImportance, AuthorizationStatus, TriggerType } = mod;
+  const { AndroidImportance, AuthorizationStatus } = mod;
+  const trig = await makeTimestampTrigger(mod);
   const planned = planTaskNudges(useCalendarStore.getState().tasks, new Date(), useTaskNudgeStore.getState());
   const wanted = new Set(planned.map((p) => p.id));
   for (const id of await notifee.getTriggerNotificationIds()) {
@@ -36,7 +38,7 @@ async function doSync(): Promise<void> {
         data: { route: 'tasks', ...(p.taskId ? { taskId: p.taskId } : {}) },
         android: { channelId: CHANNEL_ID, color: '#FB923C', pressAction: { id: 'default', launchActivity: 'default' } },
       },
-      { type: TriggerType.TIMESTAMP, timestamp: p.fireAt, alarmManager: { allowWhileIdle: true } },
+      trig(p.fireAt),
     );
   }
 }

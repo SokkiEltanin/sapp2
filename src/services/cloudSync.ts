@@ -160,7 +160,13 @@ const docBindings: DocBinding[] = [
     name: 'health',
     stores: [S(useHealthStore)],
     get: () => { const h = useHealthStore.getState(); return { today: h.today, history: h.history, manualWeights: h.manualWeights }; },
-    set: (v) => useHealthStore.setState({ today: v.today ?? null, history: v.history ?? {}, manualWeights: v.manualWeights ?? [], lastSyncedAt: typeof v._t === 'number' ? new Date(v._t).toISOString() : null }),
+    // Brak pola = nadawca go nie zna (starsza wersja) → zostaw lokalne, nie zeruj (2026-12-19, audyt kompatybilności).
+    set: (v) => useHealthStore.setState({
+      ...('today' in v ? { today: v.today ?? null } : {}),
+      ...(v.history && typeof v.history === 'object' ? { history: v.history } : {}),
+      ...(Array.isArray(v.manualWeights) ? { manualWeights: v.manualWeights } : {}),
+      lastSyncedAt: typeof v._t === 'number' ? new Date(v._t).toISOString() : null,
+    }),
     isEmpty: (v) => !v.today && Object.keys(v.history ?? {}).length === 0 && !(v.manualWeights ?? []).length,
     stamp: () => Date.parse(useHealthStore.getState().lastSyncedAt ?? '') || 0,
   },
@@ -185,7 +191,11 @@ const docBindings: DocBinding[] = [
       if ('activeEmployerId' in v) useWorkStore.setState({ activeEmployerId: v.activeEmployerId ?? null });
       if ('countdownId' in v) useCountdownStore.setState({ selectedEventId: typeof v.countdownId === 'string' ? v.countdownId : null });
       if (v.thresholds && typeof v.thresholds === 'object') useThresholdsStore.getState().set(v.thresholds);
-      if (v.profile && typeof v.profile === 'object') useProfileStore.setState(cleanProfile(v.profile));
+      // Tylko pola, które nadawca zna — starsza wersja bez np. celu kroków nie kasuje go tutaj.
+      if (v.profile && typeof v.profile === 'object') {
+        const clean = cleanProfile(v.profile) as unknown as Record<string, unknown>;
+        useProfileStore.setState(Object.fromEntries(Object.keys(clean).filter((k) => k in v.profile).map((k) => [k, clean[k]])));
+      }
       if (v.appCats && typeof v.appCats === 'object') useAppCategoryStore.setState({ cats: v.appCats.cats ?? {}, fun: v.appCats.fun ?? {} });
       if (Array.isArray(v.people)) {
         const remote = v.people.filter((p: any) => p && typeof p.id === 'string' && typeof p.name === 'string');
@@ -195,7 +205,11 @@ const docBindings: DocBinding[] = [
         usePeopleStore.setState({ people: used ? [local!, ...remote] : remote });
       }
       if (Array.isArray(v.notePalette)) useNotesStore.setState({ palette: v.notePalette.filter((c: unknown) => typeof c === 'string') });
-      if (v.categories && typeof v.categories === 'object') useCategoriesStore.getState().setPrefs({ added: { food: v.categories.added?.food ?? [], var: v.categories.added?.var ?? [] }, overrides: v.categories.overrides ?? {} });
+      if (v.categories && typeof v.categories === 'object') {
+        // `added.fixed` (własne kategorie Stałych) — dotąd gubione przy odbiorze.
+        const fixed = Array.isArray(v.categories.added?.fixed) ? v.categories.added.fixed : useCategoriesStore.getState().prefs.added.fixed;
+        useCategoriesStore.getState().setPrefs({ added: { food: v.categories.added?.food ?? [], var: v.categories.added?.var ?? [], ...(fixed ? { fixed } : {}) }, overrides: v.categories.overrides ?? {} });
+      }
     },
     isEmpty: (v) => !v.balanceOffset && !(v.dismissedBills ?? []).length && v.activeEmployerId == null
       && !Object.keys(v.categories?.overrides ?? {}).length && !(v.categories?.added?.food ?? []).length && !(v.categories?.added?.var ?? []).length

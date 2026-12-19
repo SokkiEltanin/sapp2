@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { planMoodReminders, MOOD_REMINDER_PREFIX, MOOD_QUICK, MOOD_QUICK_PREFIX } from '@/utils/moodReminder';
 import { useMoodStore } from '@/store/moodStore';
 import { useMoodReminderStore } from '@/store/moodReminderStore';
+import { makeTimestampTrigger } from './alarmTrigger';
 
 // Wieczorne przypomnienie o humorze (2026-11-18, user: "zachęcić do wpisu, jak nie został
 // wpisany danego dnia"). Na 7 dni do przodu, tylko dni bez wpisu — wpis kasuje dzisiejsze
@@ -21,7 +22,8 @@ async function doSync(): Promise<void> {
   let mod: typeof import('@notifee/react-native');
   try { mod = await import('@notifee/react-native'); } catch { return; }
   const notifee = mod.default;
-  const { AndroidImportance, AuthorizationStatus, TriggerType } = mod;
+  const { AndroidImportance, AuthorizationStatus } = mod;
+  const trig = await makeTimestampTrigger(mod);
   const cfg = useMoodReminderStore.getState();
   // moduł Humor wyłączony (2026-12-12) → żadnych przypomnień (istniejące kasowane niżej)
   const planned = moduleOn('mood') ? planMoodReminders(useMoodStore.getState().entries, new Date(), cfg) : [];
@@ -46,7 +48,7 @@ async function doSync(): Promise<void> {
           actions: MOOD_QUICK.map((q) => ({ title: q.label, pressAction: { id: MOOD_QUICK_PREFIX + q.level } })),
         },
       },
-      { type: TriggerType.TIMESTAMP, timestamp: p.fireAt, alarmManager: { allowWhileIdle: true } },
+      trig(p.fireAt),
     );
   }
 }

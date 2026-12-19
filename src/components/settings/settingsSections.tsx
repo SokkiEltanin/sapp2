@@ -150,6 +150,7 @@ export function buildSections(
   reports: boolean,
   calLinked: boolean | null,
   holidays: HolidayMode,
+  exactAlarm: boolean | null,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   return [
@@ -301,6 +302,10 @@ export function buildSections(
     items: [
       // Od 2026-11-17 jeden wpis → osobny ekran testów (app/notify-test.tsx): 5 testów
       // w kolorach, po JEDNYM powiadomieniu (stare odpalały się podwójnie), zgody na górze.
+      // Dokładne przypomnienia (2026-12-19, audyt kompatybilności): bez zgody „Alarmy i przypomnienia” (Android 14+
+      // nie daje jej nowym instalacjom) przypomnienia idą trybem zapasowym i mogą się spóźniać (services/alarmTrigger.ts).
+      ...(exactAlarm === false ? [{ kind: 'action' as const, key: 'exact-alarm', label: 'Dokładne przypomnienia', permission: true,
+        description: 'wyłączone — przypomnienia mogą przychodzić z opóźnieniem; stuknij i włącz „Alarmy i przypomnienia”', icon: AlertTriangle }] : []),
       { kind: 'action', key: 'thresholds', label: 'Progi i przypomnienia', description: thresholds, icon: Clock },
       // Wieczorne przypomnienie o humorze (2026-11-18) — tylko w dni bez wpisu, z przyciskami
       // Słabo / OK / Dobrze zapisującymi humor bez otwierania appki.

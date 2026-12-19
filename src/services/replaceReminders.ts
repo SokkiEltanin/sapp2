@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import type { ReplaceItem } from '@/types/replacements';
 import { planReplaceReminders, REPLACE_REMINDER_PREFIX, REPLACED_ACTION } from '@/utils/replaceReminders';
+import { makeTimestampTrigger } from './alarmTrigger';
 
 // Przypomnienia o wymianach (2026-11-13) — plan z utils/replaceReminders.ts →
 // natywne triggery notifee (ten sam mechanizm co services/billReminders.ts).
@@ -18,7 +19,8 @@ async function doSync(items: ReplaceItem[]): Promise<void> {
   let mod: typeof import('@notifee/react-native');
   try { mod = await import('@notifee/react-native'); } catch { return; }
   const notifee = mod.default;
-  const { AndroidImportance, AuthorizationStatus, TriggerType } = mod;
+  const { AndroidImportance, AuthorizationStatus } = mod;
+  const trig = await makeTimestampTrigger(mod);
 
   const planned = planReplaceReminders(items);
   const wanted = new Set(planned.map((p) => p.id));
@@ -43,7 +45,7 @@ async function doSync(items: ReplaceItem[]): Promise<void> {
           ...(p.vehicleId ? {} : { actions: [{ title: 'Wymienione', pressAction: { id: REPLACED_ACTION, launchActivity: 'default' } }] }),
         },
       },
-      { type: TriggerType.TIMESTAMP, timestamp: p.fireAt, alarmManager: { allowWhileIdle: true } },
+      trig(p.fireAt),
     );
   }
 }

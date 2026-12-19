@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import type { Task } from '@/types/calendar';
 import { planTaskReminders, snoozeFields, TASK_REMINDER_PREFIX, TASK_DONE_ACTION, TASK_SNOOZE_ACTION } from '@/utils/taskReminders';
 import { useCalendarStore } from '@/store/calendarStore';
+import { makeTimestampTrigger } from './alarmTrigger';
 
 // Przypomnienia o zadaniach z godziną (2026-11-14) — plan z utils/taskReminders.ts →
 // natywne triggery notifee (ten sam mechanizm co services/replaceReminders.ts).
@@ -25,7 +26,8 @@ async function doSync(tasks: Task[]): Promise<void> {
   let mod: typeof import('@notifee/react-native');
   try { mod = await import('@notifee/react-native'); } catch { return; }
   const notifee = mod.default;
-  const { AndroidImportance, AndroidCategory, AndroidVisibility, AuthorizationStatus, TriggerType } = mod;
+  const { AndroidImportance, AndroidCategory, AndroidVisibility, AuthorizationStatus } = mod;
+  const trig = await makeTimestampTrigger(mod);
 
   const planned = planTaskReminders(tasks);
   const wanted = new Set(planned.map((p) => p.id));
@@ -82,7 +84,7 @@ async function doSync(tasks: Task[]): Promise<void> {
         data: { route: 'tasks', taskId: p.taskId },
         android: android as any,
       },
-      { type: TriggerType.TIMESTAMP, timestamp: p.fireAt, alarmManager: { allowWhileIdle: true } },
+      trig(p.fireAt),
     );
   }
 }

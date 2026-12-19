@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -13,6 +13,7 @@ import { useModulesStore, MODULES, type ModuleKey } from '@/store/modulesStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { fixStatus } from '@/services/notifyTests';
+import { exactAlarmsAllowed } from '@/services/alarmTrigger';
 import { ensureHealthConnect, isHealthConnectAvailable } from '@/services/healthConnectService';
 import { useHealthStore } from '@/store/healthStore';
 import { screenTimeAvailable, openScreenAccess } from '@/services/screenTime';
@@ -22,11 +23,13 @@ import { useKeyboardScroll } from '@/hooks/useKeyboardScroll';
 // Pierwsze uruchomienie (2026-12-12, pod sprzedaż): imię → moduły → uprawnienia (każde z "po co" i bez
 // przymusu) → gotowe. Bramka w app/_layout.tsx kieruje tu nowego usera po zalogowaniu; istniejących pomija.
 // Wszystko da się potem zmienić w Ustawieniach (Profil, Moduły, Finanse → bank, Zegarek, Czas z telefonem).
-type PermKey = 'calendar' | 'notif' | 'bank' | 'health' | 'screen';
+type PermKey = 'calendar' | 'notif' | 'alarm' | 'bank' | 'health' | 'screen';
 const PERMS: { key: PermKey; icon: typeof Bell; title: string; why: string; module?: ModuleKey }[] = [
   // Osobno od logowania (2026-12-13): logowanie prosi tylko o imię i e-mail — patrz services/googleAuth.ts.
   { key: 'calendar', icon: CalendarDays, title: 'Kalendarz Google', why: 'Twoje wydarzenia w appce (Dashboard, Zadania), a nowe wydarzenia z appki trafiają do kalendarza.' },
   { key: 'notif', icon: Bell, title: 'Powiadomienia', why: 'Przypomnienia o zadaniach, rachunkach i terminach.' },
+  // Android 14+ nie daje tej zgody nowym instalacjom (2026-12-19) — bez niej przypomnienia mogą się spóźniać.
+  { key: 'alarm', icon: Bell, title: 'Dokładne przypomnienia', why: 'Przypomnienie co do minuty, także przy zgaszonym ekranie. W ustawieniach włącz „Alarmy i przypomnienia”.' },
   { key: 'bank', icon: Landmark, title: 'Płatności z banku', why: 'Appka czyta powiadomienia z aplikacji banku i sama dopisuje wydatki. Nic nie wysyła dalej.' },
   { key: 'health', icon: Watch, title: 'Zegarek i zdrowie', why: 'Kroki i sen z zegarka lub opaski (przez Health Connect). Markę wybierzesz w Ustawieniach → Połączenia.', module: 'watch' },
   { key: 'screen', icon: Smartphone, title: 'Czas z telefonem', why: 'Ile czasu spędzasz w appkach. Dane zostają na telefonie.', module: 'screenTime' },
@@ -41,7 +44,10 @@ export default function OnboardingScreen() {
   const setMod = useModulesStore((st) => st.set);
   const [granted, setGranted] = useState<Partial<Record<PermKey, boolean>>>({});
   const android = Platform.OS === 'android';
-  const perms = PERMS.filter((p) => !p.module || mods[p.module] !== false);
+  // Zgoda na dokładne alarmy tylko, gdy jej brak (Android 12+, na 14+ domyślnie wyłączona).
+  const [alarmNeeded, setAlarmNeeded] = useState(false);
+  useEffect(() => { exactAlarmsAllowed().then((v) => setAlarmNeeded(v === false)).catch(() => {}); }, []);
+  const perms = PERMS.filter((p) => (!p.module || mods[p.module] !== false) && (p.key !== 'alarm' || alarmNeeded));
 
   const finish = () => {
     haptic.tap();
@@ -60,6 +66,7 @@ export default function OnboardingScreen() {
     try {
       if (k === 'calendar') { if (!(await linkGoogleCalendar())) return; }
       else if (k === 'notif') await fixStatus('permission');
+      else if (k === 'alarm') await fixStatus('exactAlarm');
       else if (k === 'bank') {
         useBankQueue.getState().setEnabled(true);
         await Linking.sendIntent('android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS');

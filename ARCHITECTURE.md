@@ -3225,3 +3225,20 @@ tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „
   kafel Wydatki = wszystkie (też zapłacone przez inne osoby), Daily → Miesiąc „Bez stałych” (`PACE_LABEL.spend`).
 - Wszystkie `Animated.loop` mają `isInteraction: false` — pętla bez tego blokuje `InteractionManager` na zawsze.
 - Martwy `habitsStore` (nieużywany w UI) — w NEXT_STEPS do usunięcia razem z kluczem kopii.
+
+## AUDYT KOMPATYBILNOŚCI (2026-12-19)
+
+- **OTA ↔ APK:** `runtimeVersion: fingerprint`, a odcisk obejmuje `plugins/*.js` — OTA nigdy nie trafia na APK bez
+  pasującego kodu natywnego. Stare APK zostają na ostatnim JS dla swojego odcisku; baner „Nowy APK” czyta
+  `releases/latest`, a wydanie zegarka (`zegarek`) jest pre-release, więc nie zasłania telefonowego APK.
+- **Reguły Firestore:** `users/{uid}/**` otwarte dla właściciela — nowe dokumenty (np. `sync_docs/ui`) przechodzą.
+- **Różne wersje na dwóch urządzeniach:** edycje wpisów to łatki (`{...stary, ...zmiany}`), więc starsza wersja
+  nie gubi nowych pól. Dokumenty `sync_docs` przy odbiorze: **brak pola = nadawca go nie zna → zostaw lokalne**
+  (zdrowie: `today`/`history`/`manualWeights`; profil: tylko znane nadawcy klucze; kategorie: `added.fixed` zachowane).
+- **Aktualizacja appki (stare dane lokalne → nowy kod):** zagnieżdżone ustawienia uzupełniają brakujące klucze
+  (progi `applyThresholds`, moduły `merge`, widgety `version`).
+- **Android 12+/14 — dokładne alarmy:** notifee z `alarmManager` bez zgody „Alarmy i przypomnienia” NIE planuje
+  przypomnienia wcale. `services/alarmTrigger.ts` `makeTimestampTrigger(mod)` wybiera tryb: dokładny ze zgodą,
+  zwykły (WorkManager) bez niej. Używane w przypomnieniach zadań, rachunków, humoru, zachęty i wymian.
+  Zgoda: przewodnik (krok tylko, gdy jej brak) i Ustawienia → Powiadomienia → „Dokładne przypomnienia”.
+  Test: `__tests__/alarmTrigger.test.ts`.
