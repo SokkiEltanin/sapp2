@@ -116,4 +116,12 @@ export const WORK_NOTES: Dict = {
   'Usunięto pracę: {0}': 'Deleted job: {0}',
   'zostało': 'remaining',
   'z kalendarza': 'from calendar',
+  // prefiks pracy z kalendarza (2026-12-20, utils/workPrefixGuess.ts)
+  'wydarzenie': 'event', 'wydarzenia': 'events', 'wydarzeń': 'events',
+  'Liczę jako pracę: {0}': 'Counting as work: {0}',
+  'Ukryto podpowiedź': 'Suggestion hidden',
+  '„{0}” — {1} {2} z godzinami w kalendarzu ({3} h). To zmiany?': '"{0}" — {1} timed {2} in the calendar ({3} h). Are these shifts?',
+  'To nie są zmiany': 'These aren\'t shifts',
+  'nic nie pasuje · inne z godzinami: {0}': 'nothing matches · other timed: {0}',
+  'Wpisz prefiks wyżej albo stuknij, co powtarza się w kalendarzu:': 'Type a prefix above or tap what repeats in the calendar:',
 };

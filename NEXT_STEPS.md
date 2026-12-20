@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Praca: prefiks podpowiedziany z kalendarza.** OTA. Przyczyna u dziewczyny: zmiany „SPHINX 12:00-17:00 5H 34 ZŁ/H” były w kalendarzu appki, ale prefiks pracy ich nie łapał, a „Licz jako pracę” było schowane w miesiącu, którego nie dało się otworzyć (bez złapanych zmian wiersz był nieaktywny, a listopad bez zmian nie trafiał do porównania). Teraz: gdy praca w trybie kalendarza nic nie łapie (−120…+60 dni), na karcie podpowiedź „„SPHINX” — N wydarzeń z godzinami… To zmiany?” → „Licz jako pracę” ustawia prefiks (z „Cofnij”, × = nie pokazuj więcej); w Edytuj chipy „+ SPHINX (N×)”; miesiąc z samymi „innymi” wydarzeniami da się otworzyć. Jeśli u niej dalej nic: zrzut ekranu Praca + Edytuj.
+
 **2026-12-20 — Zadania: termin z tytułu.** OTA. „Kupić mleko jutro 18:00” → zadanie „Kupić mleko” na jutro 18:00 (podpowiedź pod tytułem, × = zostaw bez terminu). Rozumie: dziś, jutro, pojutrze, za tydzień, w piątek, 24.12, 18:00 / o 18.
 
 **2026-12-20 — Przewodnik: prawdziwe „✓”.** OTA. Przy pierwszym uruchomieniu „✓” przy powiadomieniach / dokładnych przypomnieniach pojawia się tylko, gdy zgoda naprawdę jest (wcześniej też po odmowie). Bank i czas z telefonu bez zmian — sprawdzenie zgody wymagałoby nowego APK (pomysł na później).

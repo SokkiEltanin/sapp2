@@ -56,6 +56,8 @@ export interface Employer {
   // `on` (2026-12-19, user: „z listopada nie łapie”): wydarzenie z godzinami, które NIE pasuje do koloru/prefiksu,
   // a user kazał je liczyć jako pracę (Praca → miesiąc → Inne wydarzenia → „Licz jako pracę”).
   shiftEdits?: Record<string, { off?: boolean; hours?: number; on?: boolean }>;
+  // Odrzucone podpowiedzi prefiksu z kalendarza (2026-12-20, utils/workPrefixGuess.ts) — małymi literami.
+  prefixGuessOff?: string[];
   hidden?: boolean; // wyłączony z ŁĄCZNYCH statystyk (dane zostają, można odkryć z powrotem)
   // Umowa i wypłata (2026-12-02, utils/payCalc.ts): pensja wpisana jako netto (domyślnie) albo brutto — wtedy netto
   // liczone z umowy i statusu (student do `studentUntil`, ulga do 26 lat z profilu).
