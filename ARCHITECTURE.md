@@ -96,6 +96,7 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   odtwarza CSS `mask-image` którego RN nie ma), `StackBar` (proporcjonalny pasek +
   legenda), `Bars` (słupkowy wykres kolumnowy, `Math.max(1,...)` na mianowniku to
   obowiązek wołającego, jak już w `foodStats.ts`).
+- **Termin z tytułu zadania (2026-12-20)** — `utils/taskWhen.ts` `parseTaskWhen` (tylko koniec tytułu; „18.12” bez „o” = data; kwota „3.50” bez dnia ≠ godzina), w `AddTaskCard` tylko nowe zadanie z „Bez terminu”: podpowiedź pod tytułem, przy zapisie tytuł bez frazy + termin; × = ignoruj. Test `__tests__/taskWhen.test.ts`.
 - **Fokus/klawiatura w popupie (2026-11-11)** — NIE używaj gołego `autoFocus` na
   `TextInput` w środku `AppBottomSheet` (na Androidzie klawiatura się nie
   pokazuje — `Modal` jeszcze nie ma fokusu). Zamiast tego `ref` na polu +

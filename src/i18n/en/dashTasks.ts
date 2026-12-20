@@ -253,4 +253,7 @@ export const DASH_TASKS: Dict = {
   'Najbliższe eventy': 'Upcoming events',
   'kalendarz, terminy zadań, opłaty': 'calendar, task due dates, bills',
   'wydatki na jedzenie, 6 miesięcy (domyślnie ukryte)': 'food spending, 6 months (hidden by default)',
+  // audyt UX (2026-12-20)
+  'termin z tytułu: {0}': 'due from title: {0}',
+  'Nie ustawiaj terminu z tytułu': 'Don’t set the due date from the title',
 };

@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Zadania: termin z tytułu.** OTA. „Kupić mleko jutro 18:00” → zadanie „Kupić mleko” na jutro 18:00 (podpowiedź pod tytułem, × = zostaw bez terminu). Rozumie: dziś, jutro, pojutrze, za tydzień, w piątek, 24.12, 18:00 / o 18.
+
 **2026-12-20 — Przewodnik: prawdziwe „✓”.** OTA. Przy pierwszym uruchomieniu „✓” przy powiadomieniach / dokładnych przypomnieniach pojawia się tylko, gdy zgoda naprawdę jest (wcześniej też po odmowie). Bank i czas z telefonu bez zmian — sprawdzenie zgody wymagałoby nowego APK (pomysł na później).
 
 **2026-12-20 — Zatwierdź wszystkie.** OTA. Ustawienia → Finanse → Płatności do zatwierdzenia (albo „jeszcze N” na Finansach): przycisk na dole zatwierdza wszystkie bez uwag naraz, z „Cofnij”. Kwoty tam po polsku (12,50 zamiast 12.50), też w edycji wydatku i salda.

@@ -1,8 +1,8 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { removeTaskTag } from '@/services/taskTags';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { openPicker } from '@/services/picker';
-import { X, Check, Trash2 } from 'lucide-react-native';
+import { X, Check, Trash2, CalendarClock } from 'lucide-react-native';
 import StepsEditor from './StepsEditor';
 import ColorPicker from '@/components/notes/ColorPicker';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
@@ -11,6 +11,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import { ymd, todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { deadlineHasTime, parseDeadline } from '@/utils/taskDeadline';
+import { parseTaskWhen, taskWhenDeadline } from '@/utils/taskWhen';
 import type { Task, Subtask, TaskAlarm } from '@/types/calendar';
 import { DATE_LOCALE } from '@/i18n';
 
@@ -210,7 +211,14 @@ export default function AddTaskCard({
     fillFromTask();
   };
 
+  // Termin z tytułu (2026-12-20, audyt UX, utils/taskWhen.ts): „Kupić mleko jutro 18:00” → przy zapisie tytuł
+  // „Kupić mleko”, termin jutro 18:00. Tylko nowe zadanie bez wybranego terminu; podpowiedź pod tytułem, × = ignoruj.
+  const [ignoreWhen, setIgnoreWhen] = useState(false);
+  const when = useMemo(() => (!editingTask && deadlineChoice === 'none' && !ignoreWhen ? parseTaskWhen(title) : null),
+    [editingTask, deadlineChoice, ignoreWhen, title]);
+
   const reset = () => {
+    setIgnoreWhen(false);
     useTaskDraftStore.getState().clear(draftKey);
     setRestoredAt(null);
     setTitle('');
@@ -272,10 +280,10 @@ export default function AddTaskCard({
   };
 
   const handleSave = () => {
-    const trimmedTitle = title.trim();
+    const trimmedTitle = when ? when.cleaned : title.trim();
     if (!trimmedTitle) return;
     haptic.success();
-    const deadline = computeDeadline();
+    const deadline = when ? taskWhenDeadline(when) : computeDeadline();
     const trimmedTag = tag.trim();
     onSave({ title: trimmedTitle, tags: trimmedTag ? [trimmedTag] : [], deadline, subtasks: steps.length ? steps : undefined, alarm: deadline && deadlineHasTime(deadline) ? alarm : undefined, textColor, edgeColor, edgeGlow: edgeColor ? edgeGlow : undefined });
     reset();
@@ -301,6 +309,15 @@ export default function AddTaskCard({
         onSubmitEditing={handleSave}
         submitBehavior="blurAndSubmit"
       />
+      {when && (
+        <View style={s.whenRow}>
+          <CalendarClock size={13} color={colors.text.secondary} />
+          <Text style={s.whenTxt} numberOfLines={1}>{`termin z tytułu: ${when.label}`}</Text>
+          <TouchableOpacity hitSlop={10} onPress={() => { haptic.tap(); setIgnoreWhen(true); }} accessibilityLabel="Nie ustawiaj terminu z tytułu">
+            <X size={14} color={colors.text.muted} />
+          </TouchableOpacity>
+        </View>
+      )}
       <TextInput
         value={tag}
         onChangeText={setTag}
@@ -444,6 +461,8 @@ export default function AddTaskCard({
 
 const makeS = themedStyles((c) => StyleSheet.create({
   card: { gap: spacing[2] },
+  whenRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2], paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.md, backgroundColor: c.ui.in2 },
+  whenTxt: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   draftRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.md, backgroundColor: c.ui.in2 },
   draftTxt: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   draftBtn: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
