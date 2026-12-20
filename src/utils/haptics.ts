@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Platform } from 'react-native';
+import { Platform, Vibration } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Faza 2.6 (2026-11-01) — port z sapp 1:1, uproszczony: sapp miał `appSettings.ts`
@@ -74,7 +74,31 @@ const A = Haptics.AndroidHaptics;
 const sys = (t: Haptics.AndroidHaptics, fallback: () => Promise<void>) =>
   Platform.OS === 'android' ? Haptics.performAndroidHapticsAsync(t).catch(fallback) : fallback();
 
-export const haptic = {
+// Inne niż Samsung (2026-12-20, user: „u mojej dziewczyny wibracje nie działają, u mnie super”): expo-haptics gra
+// krótkie fale z amplitudą 30–70/255 — na słabszych silniczkach (Xiaomi i in.) nieczuć, a wzorce systemowe
+// (performHapticFeedback) MIUI wycina przy wyłączonych „Wibracjach przy dotyku”. Tam: zwykła wibracja o domyślnej
+// sile silniczka (RN Vibration, VIBRATE w app.json), długość wg siły z Ustawień. Samsung bez zmian.
+const maker = String((Platform.constants as { Manufacturer?: string; Brand?: string } | undefined)?.Manufacturer ?? (Platform.constants as { Brand?: string } | undefined)?.Brand ?? '').toLowerCase();
+export const plainVibration = Platform.OS === 'android' && !maker.includes('samsung');
+const MS: Record<HapticStrength, number> = { light: 12, medium: 20, strong: 32 };
+const buzz = (p: number | number[]) => { try { Vibration.vibrate(p); } catch {} return Promise.resolve(); };
+const plain = {
+  tap: () => ok() && fresh() && buzz(MS[strength]),
+  tick: () => ok() && mark() && buzz(10),
+  fineTick: () => false as const, // gęste ząbki: krótkie buzzy zlewają się w brzęczenie
+  select: () => ok() && fresh() && buzz(MS[strength]),
+  toggle: (on: boolean) => ok() && fresh() && buzz(on ? MS[strength] + 8 : MS[strength]),
+  key: () => ok() && fresh() && buzz(MS[strength]),
+  longPress: () => ok() && mark() && buzz(MS[strength] + 20),
+  dragStart: () => ok() && mark() && buzz(MS[strength] + 10),
+  gestureEnd: () => ok() && mark() && buzz(12),
+  medium: () => ok() && mark() && buzz(MS[strength] + 15),
+  success: () => ok() && mark() && buzz([0, MS[strength], 70, MS[strength]]),
+  error: () => ok() && mark() && buzz([0, 35, 60, 35, 60, 35]),
+  warn: () => ok() && mark() && buzz([0, 30, 80, 30]),
+};
+
+const rich = {
   /** Zwykły przycisk — Vibrator z siłą z Ustawień (zawsze wyczuwalny). */
   tap: () => ok() && fresh() && Haptics.impactAsync(TAP[strength]),
   /** Ząbek kółka/wykresu/suwaka — tyknięcie zegara (jak przy ustawianiu budzika). */
@@ -99,3 +123,5 @@ export const haptic = {
   error: () => ok() && mark() && sys(A.Reject, () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)),
   warn: () => ok() && mark() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
 };
+
+export const haptic: typeof rich = plainVibration ? plain : rich;
