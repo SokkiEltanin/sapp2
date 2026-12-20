@@ -153,8 +153,9 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
                       <View style={s.histBox}>
                         {h.spent > 0 ? (
                           <View style={[s.histBar, { height: `${(h.spent / maxH) * 100}%` }]}>
-                            {!h.within && <View style={{ flex: h.spent - b.limit, backgroundColor: colors.accent.red }} />}
-                            <View style={{ flex: Math.min(h.spent, b.limit), backgroundColor: colors.text.secondary }} />
+                            {/* flex jako ułamek (suma 1) — przy sumie < 1 zł słupek wypełniał się tylko częściowo */}
+                            {!h.within && <View style={{ flex: (h.spent - b.limit) / h.spent, backgroundColor: colors.accent.red }} />}
+                            <View style={{ flex: Math.min(h.spent, b.limit) / h.spent, backgroundColor: colors.text.secondary }} />
                           </View>
                         ) : <View style={s.histNone} />}
                         <View style={[s.histLimit, { bottom: `${(b.limit / maxH) * 100}%` }]} />

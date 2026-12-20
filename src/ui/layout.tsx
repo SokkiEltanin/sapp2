@@ -374,7 +374,9 @@ export function StackBar({ parts, height = 10, legend = true, legendMax = 3 }: {
         {total === 0 ? (
           <View style={{ flex: 1, backgroundColor: C.in2 }} />
         ) : (
-          parts.map((p, i) => (p.value > 0 ? <View key={i} style={{ flex: p.value, backgroundColor: p.color }} /> : null))
+          // flex jako UŁAMEK sumy (2026-12-20): suma flex < 1 (np. 3× 0,001 przy pustym miesiącu) wypełniała w CSS i Yodze
+          // tylko ten ułamek szerokości — zamiast pustego paska dwie kreski.
+          parts.map((p, i) => (p.value > 0 ? <View key={i} style={{ flex: p.value / total, backgroundColor: p.color }} /> : null))
         )}
       </View>
       {legend ? (

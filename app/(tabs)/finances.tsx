@@ -260,15 +260,16 @@ export default function FinancesScreen() {
     const fixed = parseZl(wydatkiData.fixed.total);
     const food = parseZl(wydatkiData.food.total);
     const variable = parseZl(wydatkiData.variable.total);
+    const min = fixed + food + variable > 0 ? 0.001 : 0; // pusty miesiąc = pusty pasek (StackBar total 0)
     // `Math.max(…, 0.001)` TYLKO dla proporcji słupka (StackBar dzieli szerokość
     // przez `value` — zero zniknęłoby zamiast dać 3px minimum z DESIGN.md), NIE
     // dla `splitTotal` wyżej (ten pokazuje PRAWDZIWĄ sumę, nie podłogę 0,001 ×3).
     return [
       // Szarości (2026-11-23, user: "kolory tylko czerwony/zielony = wychodzi/przychodzi,
       // kategorie białym pinem, kolory dopiero w środku").
-      { value: Math.max(fixed, 0.001), color: SPLIT_GRAY[0], label: 'Stałe' },
-      { value: Math.max(food, 0.001), color: SPLIT_GRAY[1], label: 'Jedzenie' },
-      { value: Math.max(variable, 0.001), color: SPLIT_GRAY[2], label: 'Zmienne' },
+      { value: Math.max(fixed, min), color: SPLIT_GRAY[0], label: 'Stałe' },
+      { value: Math.max(food, min), color: SPLIT_GRAY[1], label: 'Jedzenie' },
+      { value: Math.max(variable, min), color: SPLIT_GRAY[2], label: 'Zmienne' },
     ];
   }, [wydatkiData]);
 
@@ -305,8 +306,9 @@ export default function FinancesScreen() {
           <Cap l="Saldo" r="stuknij, by ustawić" />
           <BalanceNumber react={moneyReact} balance={balance} curStyle={s.balanceCur} />
           <View style={s.balanceSumRow}>
-            <Text style={s.balanceIn}>+{fmtAmount(monthIncome)}</Text>
-            <Text style={s.balanceOut}>−{fmtAmount(monthExpense)}</Text>
+            {/* Zero bez koloru (2026-12-20): kolor tylko, gdy coś znaczy — „−0,00” na czerwono przy pustym miesiącu mylił. */}
+            <Text style={[s.balanceIn, !monthIncome && s.balanceZero]}>+{fmtAmount(monthIncome)}</Text>
+            <Text style={[s.balanceOut, !monthExpense && s.balanceZero]}>−{fmtAmount(monthExpense)}</Text>
           </View>
         </Tile>
         <View style={s.sideCol}>
@@ -604,6 +606,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   balanceSumRow: { flexDirection: 'row', gap: spacing[4], marginTop: spacing[2] },
   balanceIn: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.ok },
   balanceOut: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.warn },
+  balanceZero: { color: C.mut },
 
   sideCol: { gap: S.gap },
   budgetOf: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },

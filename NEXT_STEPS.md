@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Pusty miesiąc w Finansach.** OTA. Bez wydatków pasek „Wydatki” jest pustym torem (wcześniej dwie kreski), a „+0,00 / −0,00” pod saldem szare zamiast zielono-czerwonych.
+
 **2026-12-20 — Klawiatura od razu (część 2).** OTA. Nowe wydarzenie (tytuł), Szukaj zadań, pogoda bez miasta („Stuknij i wpisz miasto”), nowa dobra rzecz dnia, nowy / zmiana nazwy katalogu notatek — kursor od razu w polu (wcześniej goły `autoFocus`, który na Androidzie w arkuszu nie otwierał klawiatury).
 
 **2026-12-20 — Praca: prefiks podpowiedziany z kalendarza.** OTA. Przyczyna u dziewczyny: zmiany „SPHINX 12:00-17:00 5H 34 ZŁ/H” były w kalendarzu appki, ale prefiks pracy ich nie łapał, a „Licz jako pracę” było schowane w miesiącu, którego nie dało się otworzyć (bez złapanych zmian wiersz był nieaktywny, a listopad bez zmian nie trafiał do porównania). Teraz: gdy praca w trybie kalendarza nic nie łapie (−120…+60 dni), na karcie podpowiedź „„SPHINX” — N wydarzeń z godzinami… To zmiany?” → „Licz jako pracę” ustawia prefiks (z „Cofnij”, × = nie pokazuj więcej); w Edytuj chipy „+ SPHINX (N×)”; miesiąc z samymi „innymi” wydarzeniami da się otworzyć. Brak stawki, a w tytułach zmian jest „34 ZŁ/H” → „Ustaw 34,00 zł/h” (stała stawka, z „Cofnij”). Kafelek roku: „wypłacone” zamiast mylącego „zarobione”. Jeśli u niej dalej nic: zrzut ekranu Praca + Edytuj.
