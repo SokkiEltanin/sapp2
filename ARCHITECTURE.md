@@ -3212,7 +3212,8 @@ przez API — zmiany w kalendarzu Xiaomi/lokalnym, na innym koncie albo w drugim
 - `expo-calendar` (moduł natywny → nowy APK; `READ_CALENDAR` w `app.json`, `WRITE_CALENDAR` w `blockedPermissions` —
   plugin expo-calendar dodaje się sam jako „legacy auto plugin” i dopisałby zapis).
 - `services/deviceCalendar.ts`: leniwy `require` (web / stary APK → `deviceCalendarsSupported()` false),
-  `deviceCalendarPermission(ask)`, `listDeviceCalendars()` (widoczne, konto, kolor, czy Google),
+  `deviceCalendarPermission(ask)` (zablokowana zgoda — `canAskAgain` false → `Linking.openSettings()`; arkusz sprawdza
+  ją znów przy powrocie appki, `deviceCalendarPermState` = granted/ask/blocked do tekstu przycisku), `listDeviceCalendars()` (widoczne, konto, kolor, czy Google),
   `fetchDeviceEvents(ids)` — 400 dni wstecz + 365 naprzód, kolor = kolor kalendarza.
 - `utils/deviceCalendarMap.ts` (czyste, test `__tests__/deviceCalendar.test.ts`): `mapDeviceEvent` (z godziną → czas
   lokalny; całodniowe → data UTC, koniec wyłączny; id `dev-<event>-<start>` bo powtórzenia mają jedno id),

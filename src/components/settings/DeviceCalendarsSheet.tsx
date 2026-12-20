@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, AppState } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { spacing, radius, themedStyles, useColors } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useDeviceCalendarStore } from '@/store/deviceCalendarStore';
-import { deviceCalendarsSupported, deviceCalendarPermission, listDeviceCalendars, type DeviceCalendar } from '@/services/deviceCalendar';
+import { deviceCalendarsSupported, deviceCalendarPermission, deviceCalendarPermState, listDeviceCalendars, type DeviceCalendar } from '@/services/deviceCalendar';
 import { refreshGoogleCalendarNow } from '@/hooks/useGoogleCalendarSync';
 import { haptic } from '@/utils/haptics';
 
@@ -16,6 +16,7 @@ export default function DeviceCalendarsSheet({ visible, onClose }: { visible: bo
   const c = useColors();
   const ids = useDeviceCalendarStore((st) => st.ids);
   const [granted, setGranted] = useState<boolean | null>(null);
+  const [blocked, setBlocked] = useState(false);
   const [list, setList] = useState<DeviceCalendar[]>([]);
   const changed = useRef(false);
   const supported = deviceCalendarsSupported();
@@ -23,6 +24,7 @@ export default function DeviceCalendarsSheet({ visible, onClose }: { visible: bo
   const load = useCallback(async (ask: boolean) => {
     const ok = await deviceCalendarPermission(ask);
     setGranted(ok);
+    setBlocked(!ok && (await deviceCalendarPermState()) === 'blocked');
     setList(ok ? await listDeviceCalendars() : []);
   }, []);
 
@@ -30,6 +32,12 @@ export default function DeviceCalendarsSheet({ visible, onClose }: { visible: bo
     if (!visible || !supported) return;
     changed.current = false;
     load(false).catch(() => {});
+  }, [visible, supported, load]);
+  // Powrót z ustawień appki (zgoda zablokowana → włączona ręcznie): sprawdź jeszcze raz.
+  useEffect(() => {
+    if (!visible || !supported) return;
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') load(false).catch(() => {}); });
+    return () => sub.remove();
   }, [visible, supported, load]);
 
   const close = () => {
@@ -48,9 +56,9 @@ export default function DeviceCalendarsSheet({ visible, onClose }: { visible: bo
         <Text style={s.empty}>Ta wersja appki nie umie czytać kalendarzy telefonu — zainstaluj nowy APK (Ustawienia → Aplikacja).</Text>
       ) : granted === false ? (
         <View style={s.permBox}>
-          <Text style={s.empty}>Appka potrzebuje zgody na odczyt kalendarza telefonu.</Text>
+          <Text style={s.empty}>{blocked ? 'Zgoda wyłączona — w ustawieniach appki: Uprawnienia → Kalendarz → Zezwól.' : 'Appka potrzebuje zgody na odczyt kalendarza telefonu.'}</Text>
           <TouchableOpacity style={s.permBtn} activeOpacity={0.8} onPress={() => { haptic.tap(); load(true).catch(() => {}); }}>
-            <Text style={s.permTxt}>Zezwól na odczyt kalendarza</Text>
+            <Text style={s.permTxt}>{blocked ? 'Otwórz ustawienia appki' : 'Zezwól na odczyt kalendarza'}</Text>
           </TouchableOpacity>
         </View>
       ) : granted && list.length === 0 ? (

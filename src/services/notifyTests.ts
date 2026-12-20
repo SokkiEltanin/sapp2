@@ -56,7 +56,13 @@ export async function notifyStatus(): Promise<NotifyStatus> {
 
 export async function fixStatus(what: keyof NotifyStatus): Promise<void> {
   const m = await notifeeMod();
-  if (what === 'permission') await m.default.requestPermission();
+  if (what === 'permission') {
+    // Zablokowane (2026-12-20, audyt UX): po odmowie Android drugi raz nie pokazuje okienka i przycisk nic nie
+    // robił. Szybka odpowiedź bez zgody = okienka nie było → ustawienia powiadomień appki.
+    const t0 = Date.now();
+    const st = await m.default.requestPermission();
+    if (st.authorizationStatus < m.AuthorizationStatus.AUTHORIZED && Date.now() - t0 < 600) await m.default.openNotificationSettings();
+  }
   else if (what === 'exactAlarm') await m.default.openAlarmPermissionSettings();
   else if (what === 'batteryOptimized') await m.default.openBatteryOptimizationSettings();
   else if (what === 'fullScreen') (await import('./lockScreen')).openFullScreenIntentSettings();

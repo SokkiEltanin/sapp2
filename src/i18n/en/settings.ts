@@ -298,4 +298,7 @@ export const SETTINGS: Dict = {
   'Anuluj': 'Cancel',
   'Przywracam…': 'Restoring…',
   'Przywróć': 'Restore',
+  // audyt UX (2026-12-20)
+  'Zgoda wyłączona — w ustawieniach appki: Uprawnienia → Kalendarz → Zezwól.': 'Permission is off — in the app settings: Permissions → Calendar → Allow.',
+  'Otwórz ustawienia appki': 'Open app settings',
 };

@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Zablokowana zgoda.** OTA. Kalendarze z telefonu i powiadomienia: gdy system już nie pyta o zgodę (odmowa wcześniej), przycisk otwiera ustawienia appki zamiast nic nie robić; po powrocie lista kalendarzy sama się odświeża.
+
 **2026-12-20 — Logowanie bez straszenia.** OTA. Anulowanie wyboru konta nie pokazuje już „Błąd logowania: Google nie zwrócił idToken”; brak sieci / zła wersja appki / brak Usług Google Play mają zrozumiały komunikat. Kafelek „brak · Kalendarz” na Dashboardzie → „nic w planie”.
 
 **2026-12-20 — Nowy wydatek od razu z klawiaturą.** OTA. „+” → pisz nazwę, „Dalej” → kwota → Zapisz. Edycja bez klawiatury. Tak samo „Dodaj pojazd” / „Dodaj pracodawcę”: od razu pisz nazwę (domyślna znika).

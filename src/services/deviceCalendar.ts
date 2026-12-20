@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, Linking } from 'react-native';
 import type { CalendarEvent } from '@/types/calendar';
 import { mapDeviceEvent } from '@/utils/deviceCalendarMap';
 
@@ -32,9 +32,24 @@ export async function deviceCalendarPermission(ask: boolean): Promise<boolean> {
   try {
     const cur = await c.getCalendarPermissionsAsync();
     if (cur.granted || !ask) return cur.granted;
+    // Zablokowane (2026-12-20, audyt UX): po odmowie Android drugi raz nie pokazuje okienka — przycisk nic nie
+    // robił. Wtedy ustawienia appki (Uprawnienia → Kalendarz); arkusz sprawdza zgodę po powrocie do appki.
+    if (cur.canAskAgain === false) { await Linking.openSettings().catch(() => {}); return false; }
     return (await c.requestCalendarPermissionsAsync()).granted;
   } catch {
     return false;
+  }
+}
+
+/** Stan zgody do UI: 'blocked' = system już nie zapyta, tylko ustawienia appki. */
+export async function deviceCalendarPermState(): Promise<'granted' | 'ask' | 'blocked'> {
+  const c = cal();
+  if (!c) return 'ask';
+  try {
+    const cur = await c.getCalendarPermissionsAsync();
+    return cur.granted ? 'granted' : cur.canAskAgain === false ? 'blocked' : 'ask';
+  } catch {
+    return 'ask';
   }
 }
 
