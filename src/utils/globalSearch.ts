@@ -32,7 +32,7 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
     .filter((e) => {
       if (amt != null && Math.abs(e.amount - amt) < 0.005) return true;
       const items = (e.receiptItems ?? []).map((i) => i.name).join(' ');
-      return matches(`${e.storeName ?? ''} ${e.note} ${e.tags.join(' ')} ${items}`, ws);
+      return matches(`${e.storeName ?? ''} ${e.note} ${e.description ?? ''} ${e.tags.join(' ')} ${items}`, ws);
     })
     .sort((a, b) => b.date.localeCompare(a.date));
   out.expense = exp.slice(0, perKind).map((e) => {
@@ -40,7 +40,7 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
     return {
       kind: 'expense', id: e.id, date: e.date, amount: e.type === 'income' ? e.amount : -e.amount,
       title: e.storeName || e.note || (e.type === 'income' ? 'Przychód' : 'Wydatek'),
-      sub: item ? `pozycja: ${item.name}` : e.storeName && e.note ? e.note : '',
+      sub: item ? `pozycja: ${item.name}` : e.description?.trim() ? e.description.trim() : e.storeName && e.note ? e.note : '',
     };
   });
 

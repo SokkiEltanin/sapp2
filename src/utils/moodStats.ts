@@ -3,6 +3,7 @@ import type { Expense } from '@/types/finances';
 import type { HealthLog } from './monthCards';
 import { bucketOf, isOwnTransfer } from './fixedVariable';
 import { foodSplitOf } from './foodStats';
+import { netSpent } from './refund';
 
 // Statystyki humoru (2026-11-18, user: "przy humorze mini przycisk do zakładki humoru —
 // średnia, pixel year, wykresy, może zależności od zakupów"). Czyste funkcje
@@ -91,7 +92,7 @@ function dailySpend(expenses: Expense[]): { spend: Map<string, number>; sweets: 
   for (const e of expenses) {
     if (e.type !== 'expense' || isOwnTransfer(e) || !e.date) continue;
     const d = e.date.slice(0, 10);
-    if (bucketOf(e) !== 'fixed') spend.set(d, (spend.get(d) ?? 0) + e.amount);
+    if (bucketOf(e) !== 'fixed') spend.set(d, (spend.get(d) ?? 0) + netSpent(e));
     if ((foodSplitOf(e).get('słodycze') ?? 0) > 0) sweets.add(d);
   }
   return { spend, sweets };

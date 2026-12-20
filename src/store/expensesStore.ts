@@ -5,6 +5,7 @@ import type { Expense } from '@/types/finances';
 import { useCategoryRulesStore } from './categoryRulesStore';
 import { applyCategoryRules } from '@/utils/categoryRules';
 import { safeStorage } from '@/services/safeStorage';
+import { setRefundIndex } from '@/utils/refund';
 
 // Finanse — Faza 2.1 (2026-10-31), ten sam wzorzec co `calendarStore.ts`:
 // offline-first, AsyncStorage-persystowany, Firestore sync jako OSOBNA, ręczna
@@ -63,3 +64,7 @@ export const useExpensesStore = create<ExpensesState>()(
     },
   ),
 );
+
+// Zwroty pod wydatek (2026-12-20): indeks z `linkedTo` przeliczany przy KAŻDEJ zmianie listy (też synchro,
+// przywracanie kopii, wczytanie z dysku) — utils/refund.ts; nic pochodnego nie trafia do zapisu.
+useExpensesStore.subscribe((st, prev) => { if (st.expenses !== prev.expenses) setRefundIndex(st.expenses); });

@@ -10,6 +10,7 @@ import { ownReadings } from './vehicleDeadlines';
 import { expenseMatchesVehicle, mainCarId } from './vehicleMatch';
 import { vehicleHasFuel } from '@/types/vehicles';
 import { isOthersMoney } from './payer';
+import { netSpent } from './refund';
 import { monthLabel, type HealthLog, type MonthCard } from './monthCards';
 
 // Podsumowanie roku (2026-12-06, user: "karta w stylu kart miesięcy… wydatki (suma i top
@@ -73,7 +74,7 @@ export function buildYearCard(year: number, d: YearCardInput, now: Date = new Da
     }
     for (const e of yExp) {
       if (e.type !== 'expense' || isOthersMoney(e) || !expenseMatchesVehicle(e, v, mainId)) continue;
-      cost += e.amount; anyCar = true;
+      cost += netSpent(e); anyCar = true;
     }
   }
   const car = kmKnown || anyCar ? { km: kmKnown ? km : null, cost: round2(cost) } : null;

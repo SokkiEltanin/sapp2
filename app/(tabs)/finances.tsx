@@ -36,6 +36,7 @@ import { workMonthProgress } from '@/utils/workMonth';
 import { upcomingPayments } from '@/utils/recurringBills';
 import { accountBalance, affectsBalance } from '@/utils/balance';
 import { isOwnTransfer } from '@/utils/fixedVariable';
+import { countsAsIncome, netSpent, isLinkedIncome } from '@/utils/refund';
 import { txDetail, txColor, bucketLabel, grayRamp, otherPayer, FLOW_COLOR } from '@/utils/txGroup';
 import { useBalanceStore } from '@/store/balanceStore';
 import { useWydatkiData } from '@/hooks/useWydatkiData';
@@ -201,11 +202,12 @@ export default function FinancesScreen() {
   const moneyReact = useMoneyReaction(balance);
   const monthKey = today.slice(0, 7);
   const monthIncome = useMemo(
-    () => expenses.filter((e) => e.type === 'income' && affectsBalance(e) && !isOwnTransfer(e) && e.date.slice(0, 7) === monthKey).reduce((a, e) => a + e.amount, 0),
+    // Zwrot pod wydatek (2026-12-20, utils/refund.ts): nie jest przychodem, pomniejsza wydatek — różnica bez zmian.
+    () => expenses.filter((e) => countsAsIncome(e) && affectsBalance(e) && e.date.slice(0, 7) === monthKey).reduce((a, e) => a + e.amount, 0),
     [expenses, monthKey],
   );
   const monthExpense = useMemo(
-    () => expenses.filter((e) => e.type === 'expense' && affectsBalance(e) && !isOwnTransfer(e) && e.date.slice(0, 7) === monthKey).reduce((a, e) => a + e.amount, 0),
+    () => expenses.filter((e) => e.type === 'expense' && affectsBalance(e) && !isOwnTransfer(e) && e.date.slice(0, 7) === monthKey).reduce((a, e) => a + netSpent(e), 0),
     [expenses, monthKey],
   );
 
@@ -502,7 +504,7 @@ export default function FinancesScreen() {
                   </View>
                 </View>
                 {pendingFxOf(e) ? <Price amount={0} fx={pendingFxOf(e)} /> : (
-                  <Text style={[s.txAmt, e.type === 'income' && { color: C.ok }, isOwnTransfer(e) && { color: C.mut }, otherPayer(e) && { color: FLOW_COLOR.other }]}>
+                  <Text style={[s.txAmt, e.type === 'income' && { color: C.ok }, (isOwnTransfer(e) || isLinkedIncome(e)) && { color: C.mut }, otherPayer(e) && { color: FLOW_COLOR.other }]}>
                     {e.type === 'income' ? '+' : '−'}{money(e.amount)}
                   </Text>
                 )}

@@ -1,6 +1,7 @@
 import type { Expense } from '@/types/finances';
 import type { FoodCategoryBar } from './foodStats';
 import { normText } from './categoryRules';
+import { countsAsIncome } from './refund';
 
 // Kategorie przychodów (2026-11-14, z listy "czego brakuje": przychody były jednym
 // workiem). Ręczny wybór (`Expense.incomeCategory`) wygrywa; bez niego zgadujemy z
@@ -34,7 +35,7 @@ export function incomeByCategory(expenses: Expense[], monthKey?: string): (FoodC
   const sums = new Map<string, number>();
   const items = new Map<string, FoodCategoryBar['items']>();
   for (const e of expenses) {
-    if (e.type !== 'income' || e.fvOverride === 'transfer') continue;
+    if (!countsAsIncome(e)) continue; // też bez zwrotów pod wydatek (utils/refund.ts)
     if (monthKey && (e.date ?? '').slice(0, 7) !== monthKey) continue;
     const tag = incomeCategoryOf(e);
     sums.set(tag, (sums.get(tag) ?? 0) + e.amount);

@@ -3,7 +3,8 @@ import type { TxHit } from './txFilter';
 import { bucketOf, isOwnTransfer } from './fixedVariable';
 import { FOOD_SUBCAT_META } from './food';
 import { EXPENSE_CATEGORY_META } from './expenseCategory';
-import { round2 } from './money';
+import { round2, zl } from './money';
+import { countsAsIncome, netSpent, refundOf, refundTarget } from './refund';
 
 // Lista transakcji pogrupowana (2026-11-17, user: "po rozwinięciu listy nie tylko sklep
 // i data — posegregowane dniami / tygodniami / miesiącami / latami, domyślnie per dzień,
@@ -59,13 +60,21 @@ export function groupTransactions(hits: TxHit[], mode: GroupMode, now: Date = ne
     if (!g) { g = { key, label: groupLabel(key, mode, now), out: 0, in: 0, hits: [] }; map.set(key, g); }
     g.hits.push(h);
     if (isOwnTransfer(h.e) || h.e.originalCurrency) continue;
-    if (h.e.type === 'income') g.in += h.e.amount; else g.out += h.e.amount;
+    if (h.e.type === 'income') { if (countsAsIncome(h.e)) g.in += h.e.amount; } else g.out += netSpent(h.e);
   }
   return [...map.values()].map((g) => ({ ...g, out: round2(g.out), in: round2(g.in) }));
 }
 
-/** Druga linijka wiersza: co było na paragonie / fragment opisu / kategoria i tagi. */
+/** Druga linijka wiersza: zwrot / opis, potem co było na paragonie / fragment notatki / kategoria i tagi. */
 export function txDetail(e: Expense): string {
+  // Zwrot pod wydatek i opis usera (2026-12-20, utils/refund.ts) — na początku, żeby nie uciekły za ekran.
+  const pre: string[] = [];
+  const target = refundTarget(e);
+  if (target) pre.push(`zwrot za ${target.label}`);
+  const back = e.type === 'expense' ? refundOf(e) : 0;
+  if (back > 0) pre.push(`zwrot ${zl(back)}`);
+  const desc = (e.description ?? '').replace(/\s+/g, ' ').trim();
+  if (desc) pre.push(desc.length > 60 ? `${desc.slice(0, 58)}…` : desc);
   const items = (e.receiptItems ?? []).filter((it) => !it.excluded && it.kind !== 'deposit');
   if (items.length) {
     const sums = new Map<string, number>();
@@ -76,12 +85,12 @@ export function txDetail(e: Expense): string {
     }
     const top = [...sums.entries()].sort((a, b) => b[1] - a[1]).map(([l]) => l.toLowerCase());
     const cats = top.length ? `${top.slice(0, 3).join(', ')}${top.length > 3 ? ` +${top.length - 3}` : ''}` : items.slice(0, 2).map((it) => it.name).join(', ');
-    return `${items.length} poz. · ${cats}`;
+    return [...pre, `${items.length} poz. · ${cats}`].join(' · ');
   }
-  const parts: string[] = [];
+  const parts: string[] = pre;
   const name = (e.storeName || '').trim();
   const note = (e.note || '').trim();
-  if (note && note !== name && name) parts.push(note.length > 60 ? `${note.slice(0, 58)}…` : note);
+  if (!desc && note && note !== name && name) parts.push(note.length > 60 ? `${note.slice(0, 58)}…` : note);
   if (e.foodSubcat && FOOD_SUBCAT_META[e.foodSubcat]) parts.push(FOOD_SUBCAT_META[e.foodSubcat].label);
   else if (e.expenseCategory) parts.push(EXPENSE_CATEGORY_META[e.expenseCategory]?.label ?? e.expenseCategory);
   const tags = (e.tags ?? []).filter((t) => t && t.toLowerCase() !== name.toLowerCase());

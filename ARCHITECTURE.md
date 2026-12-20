@@ -3271,3 +3271,24 @@ przez API — zmiany w kalendarzu Xiaomi/lokalnym, na innym koncie albo w drugim
   zwykły (WorkManager) bez niej. Używane w przypomnieniach zadań, rachunków, humoru, zachęty i wymian.
   Zgoda: przewodnik (krok tylko, gdy jej brak) i Ustawienia → Powiadomienia → „Dokładne przypomnienia”.
   Test: `__tests__/alarmTrigger.test.ts`.
+
+## OPIS I ZWROT POD WYDATEK (2026-12-20)
+
+- **Opis** = `Expense.description` (wolny tekst „kto, co, jak”), osobno od `note` — ten bywa surową nazwą z banku
+  i czytają go automaty (paliwo, rachunki, reguły), więc formularz go nie zmienia. Pigułka „+ opis” w
+  `ExpenseDetails` (wydatek i przychód). Stara notatka obok nazwy (`legacyNote` w AddExpenseModal) wskakuje do pola
+  Opis; zapis tylko po zmianie (`''` = wyczyszczona — chowa starą notatkę w liście). Pokazywany na początku drugiej
+  linii wiersza (`txDetail`), szukany (txFilter, globalSearch), w CSV (kolumna „Opis”). Bez nazwy (przychód z banku)
+  pole nazwy pokazuje `note`.
+- **Zwrot pod wydatek** = przychód z `linkedTo: <id wydatku>` (np. Olesia oddaje za zakupy). `utils/refund.ts`:
+  indeks liczony z całej listy przy każdej zmianie (`useExpensesStore.subscribe` → `setRefundIndex`, jak payer.ts) —
+  nic pochodnego nie jest zapisywane ani synchronizowane. `fvSplitOf` skaluje kubły przez `costShare` (koszt po
+  zwrocie), więc kategorie, jedzenie per rodzaj, budżety, trend, rekordy, karty miesięcy liczą netto bez osobnej
+  obsługi; `bucketOf` z rozbicia BEZ zwrotu (całkiem oddany wydatek zostaje w swoim kuble). Surowe sumy:
+  `netSpent` (Saldo „−”, lista transakcji, nastrój, koszty pojazdu), przychody: `countsAsIncome` (bez przelewów
+  własnych i zwrotów — Saldo „+”, trend, rekordy, tabela, kategorie przychodów, lista). Saldo konta surowe.
+  Link nieważny (wydatek usunięty / przelew własny) → przychód znów jest przychodem; „Cofnij” przywraca.
+- UI: pigułka w formularzu — przychód „+ za wydatek” (jeden), wydatek „+ zwrot” (wiele; zapis = dokładnie ta lista
+  przy edycji, przy nowym/dołączonym tylko dopina). Panel `LinkPanel`: wybrane na górze, najbliższe datą (okno 60
+  dni), szukanie po nazwie/opisie/kwocie (`linkCandidates`). Lista: „zwrot za X” / „zwrot 40,00 zł” w drugiej
+  linii, kwota zwrotu wyszarzona. Test: `__tests__/refund.test.ts`.

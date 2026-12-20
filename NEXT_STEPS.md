@@ -97,6 +97,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Opis i zwrot pod wydatek.** OTA. Każdy wpis: pigułka „+ opis”. Przychód (np. od Olesi za zakupy):
+„+ za wydatek” → wybierz zakupy — przychód przestaje być przychodem, zakupy liczą się netto. Z wydatku: „+ zwrot”.
+Pomysł na później: przy przychodzie z banku od osoby z listy podpowiedzieć „za wydatek?”.
+
 **2026-12-19 — Praca: stała stawka.** OTA. Edytuj → „2 · Godziny i stawka” → Z wypłat (jak dotąd) albo Stała zł/h (wpisana).
 
 **2026-12-19 — Kalendarze z telefonu.** Nowy APK. Ustawienia → Kalendarz → „Kalendarze z telefonu” → zgoda → zaznacz kalendarz (np. Xiaomi). Wydarzenia tylko do odczytu, liczą się w Pracy.

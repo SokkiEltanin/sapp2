@@ -39,7 +39,13 @@ import { useFormDraftStore, draftTime, type FormDraft } from '@/store/formDraftS
 type ExpenseDraft = {
   type: 'expense' | 'income'; storeName: string; note: string; amountInput: string; date: string; paymentMethod: PaymentMethod;
   payer: string; items: ReceiptItem[]; tags: string[]; expenseCategory?: string; incomeCategory?: string; foodSubcat?: string;
+  description?: string;
 };
+
+// Stara notatka wpisana obok nazwy (przed polem `description`, 2026-12-20) — trafia do pola Opis do edycji.
+// `note` zostaje nietknięte: czytają je automaty (paliwo, rachunki, reguły), a z banku to surowa nazwa.
+const legacyNote = (e: Expense): string =>
+  e.description == null && !e.bankMatched && !e.payroll && e.storeName?.trim() && e.note?.trim() && e.note.trim() !== e.storeName.trim() ? e.note.trim() : '';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import ReceiptItemRow from './ReceiptItemRow';
 import FuelSheet from '@/components/vehicles/FuelSheet';
@@ -139,6 +145,10 @@ export default function AddExpenseModal({
   const [parsedTotal, setParsedTotal] = useState(0);
   const [storeName, setStoreName] = useState('');
   const [note, setNote] = useState('');
+  const [description, setDescription] = useState('');
+  // Zwrot pod wydatek (2026-12-20, utils/refund.ts): przychód → id wydatku; wydatek → id przychodów, które go oddają.
+  const [linkTo, setLinkTo] = useState<string | undefined>(undefined);
+  const [refundIds, setRefundIds] = useState<string[]>([]);
   const [amountInput, setAmountInput] = useState('');
   const [date, setDate] = useState(todayISO());
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
@@ -191,8 +201,8 @@ export default function AddExpenseModal({
 
   const reset = () => {
     setType('expense'); setOwn(false); setPasteText('');  setUsedPaste(false); setItems([]); setParsedTotal(0);
-    setStoreName(''); setNote(''); setAmountInput(''); setDate(todayISO()); setPaymentMethod('card');
-    setPayer('me'); setPanel(null); setOpenItem(null);
+    setStoreName(''); setNote(''); setDescription(''); setAmountInput(''); setDate(todayISO()); setPaymentMethod('card');
+    setPayer('me'); setPanel(null); setOpenItem(null); setLinkTo(undefined); setRefundIds([]);
     setFvChoice('auto'); setExpenseCategory(undefined); setIncomeCategory(undefined);
     setFoodSubcat(undefined);
     setTags([]); setTagInput(''); setClipboardSuggestion(null); setDuplicateOf(null);
@@ -206,8 +216,14 @@ export default function AddExpenseModal({
     setType(editingExpense.type);
     setOwn(editingExpense.fvOverride === 'transfer');
     setItems((editingExpense.receiptItems ?? []).map((it) => ({ ...it, parsedName: it.parsedName ?? it.name })));
-    setStoreName(editingExpense.storeName ?? '');
+    // Bez nazwy (przychód z banku, stary wpis) tytułem jest `note` — pokazujemy go w polu nazwy, zamiast pustego.
+    setStoreName(editingExpense.storeName || editingExpense.note || '');
     setNote(editingExpense.note ?? '');
+    setDescription(editingExpense.description ?? legacyNote(editingExpense));
+    setLinkTo(editingExpense.linkedTo);
+    setRefundIds(editingExpense.type === 'expense'
+      ? useExpensesStore.getState().expenses.filter((x) => x.type === 'income' && x.linkedTo === editingExpense.id).map((x) => x.id)
+      : []);
     // Puste (nie "0,00") gdy czeka na przeliczenie (2026-11-09) — placeholder
     // "0,00" wtedy czytelnie zaprasza do wpisania, zamiast wyglądać jak już
     // wypełnione zerowe pole.
@@ -235,7 +251,7 @@ export default function AddExpenseModal({
     const d = useFormDraftStore.getState().drafts.expense as FormDraft<ExpenseDraft> | undefined;
     if (d) {
       const x = d.data;
-      setType(x.type); setStoreName(x.storeName); setNote(x.note); setAmountInput(x.amountInput); setDate(x.date);
+      setType(x.type); setStoreName(x.storeName); setNote(''); setDescription(x.description ?? x.note ?? ''); setAmountInput(x.amountInput); setDate(x.date);
       setPaymentMethod(x.paymentMethod); setPayer(x.payer); setItems(x.items); setTags(x.tags);
       setExpenseCategory(x.expenseCategory); setIncomeCategory(x.incomeCategory); setFoodSubcat(x.foodSubcat);
       setDraftAt(d.savedAt);
@@ -246,10 +262,10 @@ export default function AddExpenseModal({
   useEffect(() => {
     if (!draftOn || !draftReady.current) return;
     const st = useFormDraftStore.getState();
-    if (!storeName.trim() && !note.trim() && !amountInput.trim() && items.length === 0) { st.clear('expense'); return; }
-    const data: ExpenseDraft = { type, storeName, note, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat };
+    if (!storeName.trim() && !description.trim() && !amountInput.trim() && items.length === 0) { st.clear('expense'); return; }
+    const data: ExpenseDraft = { type, storeName, note: '', amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat, description };
     st.save('expense', data);
-  }, [draftOn, type, storeName, note, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat]);
+  }, [draftOn, type, storeName, description, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat]);
   const discardDraft = () => { haptic.tap(); useFormDraftStore.getState().clear('expense'); setDraftAt(null); reset(); };
 
   const handleClose = () => { needsReset.current = true; onClose(); };
@@ -461,11 +477,17 @@ export default function AddExpenseModal({
     }
     haptic.success();
     const now = new Date().toISOString();
+    // Opis: niezmieniona stara notatka zostaje tylko w `note` (bez kopii); zmieniona/wyczyszczona → `description`
+    // ('' = wyczyszczona, chowa starą notatkę w liście). Nowe wpisy: tylko `description`.
+    const legacy = editingExpense ? legacyNote(editingExpense) : '';
+    const desc = description.trim();
     const shared = {
       type,
       amount,
       date,
       note: note.trim(),
+      description: legacy ? (desc === legacy ? undefined : desc) : desc || undefined,
+      linkedTo: type === 'income' && !own ? linkTo : undefined,
       storeName: storeName.trim() || undefined, // też przychód/przelew własny (2026-12-18 — wcześniej edycja gubiła nadawcę z banku)
       tags,
       receiptItems: type === 'expense' && !own && items.length > 0 ? items.map(stripParsedName) : undefined,
@@ -481,13 +503,28 @@ export default function AddExpenseModal({
       originalAmount: undefined,
       originalCurrency: undefined,
     };
+    let savedId: string;
     if (editingExpense) {
       updateExpense(editingExpense.id, { ...shared, updatedAt: now });
+      savedId = editingExpense.id;
     } else if (mergeInto) {
       updateExpense(mergeInto.id, { ...mergeReceiptInto(mergeInto, shared), updatedAt: now });
+      savedId = mergeInto.id;
     } else {
       const expense: Expense = { id: genId(), ...shared, source: usedPaste ? 'receipt' : 'manual', createdAt: now, updatedAt: now };
       addExpense(expense);
+      savedId = expense.id;
+    }
+    // Zwroty wybrane przy wydatku → `linkedTo` na tych przychodach. Edycja = dokładnie ta lista (odznaczone
+    // odpinamy); nowy / dołączony do płatności z banku = tylko dopinamy, istniejących nie ruszamy.
+    if (type === 'expense' && !own) {
+      const st = useExpensesStore.getState();
+      for (const x of st.expenses) {
+        if (x.type !== 'income') continue;
+        const want = refundIds.includes(x.id);
+        if (want && x.linkedTo !== savedId) st.updateExpense(x.id, { linkedTo: savedId });
+        else if (!want && editingExpense && x.linkedTo === savedId) st.updateExpense(x.id, { linkedTo: undefined });
+      }
     }
     // Zapis = moment nauki (było całkowicie brakujące w Fazie 2.2 — pamięć
     // istniała, ale nic jej nigdy nie zasilało). Tylko pozycje z realną nazwą/
@@ -577,6 +614,20 @@ export default function AddExpenseModal({
   );
 
   const incomeGuess = incomeCategoryOf({ type: 'income', tags, note, storeName });
+  // Pigułka zwrotu (2026-12-20): przychód — pod który wydatek, wydatek — ile oddano (utils/refund.ts).
+  const linkPill = useMemo(() => {
+    if (own) return null;
+    if (type === 'income') {
+      const t = linkTo ? expenses.find((x) => x.id === linkTo) : undefined;
+      return t ? `za: ${t.storeName || t.note || 'wydatek'} · ${t.date.slice(8, 10)}.${t.date.slice(5, 7)}` : '+ za wydatek';
+    }
+    const sum = refundIds.reduce((a, id) => a + (expenses.find((x) => x.id === id)?.amount ?? 0), 0);
+    return sum > 0 ? `zwrot ${zl(sum)}` : '+ zwrot';
+  }, [own, type, linkTo, refundIds, expenses]);
+  const toggleLink = (id: string) => {
+    if (type === 'income') setLinkTo((cur) => (cur === id ? undefined : id));
+    else setRefundIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  };
   return (
     <>
     <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer}>
@@ -885,8 +936,13 @@ export default function AddExpenseModal({
         setExpenseCategory={setExpenseCategory}
         tags={tags}
         removeTag={removeTag}
-        note={note}
-        setNote={setNote}
+        description={description}
+        setDescription={setDescription}
+        linkPill={linkPill}
+        linkSet={type === 'income' ? !!linkTo : refundIds.length > 0}
+        linkSelf={{ id: editingExpense?.id, type, date }}
+        linkIds={type === 'income' ? (linkTo ? [linkTo] : []) : refundIds}
+        toggleLink={toggleLink}
         storeName={storeName}
         payer={payer}
         setPayer={setPayer}

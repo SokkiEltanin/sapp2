@@ -116,6 +116,13 @@ export interface Expense {
   incomeCategory?: string;
   // Wpis wygenerowany z potrącenia z wypłaty (utils/payroll.ts): para wydatek + część wypłaty, poza saldem konta.
   payroll?: { emp: string; ded: string; month: string; side: 'expense' | 'income' };
+  // Opis (2026-12-20, user: „opcjonalnie opis… kto, co i jak”): wolny tekst usera, OSOBNO od `note`
+  // (ten bywa surową nazwą z banku albo tytułem). W liście transakcji, wyszukiwarce i CSV.
+  description?: string;
+  // Zwrot pod wydatek (2026-12-20, user: „Olesia chce mi wysłać za zakupy — podpinam tę płatność pod nie”):
+  // przychód z id wydatku = oddana część tego wydatku, nie zarobek. Wydatek liczy się netto, przychód
+  // wypada z przychodów, saldo bez zmian — utils/refund.ts.
+  linkedTo?: string;
   createdAt: string;
   updatedAt: string;
 }

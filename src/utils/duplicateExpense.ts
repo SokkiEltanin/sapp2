@@ -72,7 +72,7 @@ export function isConfidentReceiptMatch(existing: Expense, receiptStore?: string
 // (z godziną powiadomienia — paragon ma sam dzień), bankMatched, source.
 export function mergeReceiptInto(
   existing: Expense,
-  receipt: Partial<Pick<Expense, 'amount' | 'note' | 'storeName' | 'tags' | 'receiptItems' | 'fvOverride' | 'expenseCategory' | 'paymentMethod' | 'payer'>>,
+  receipt: Partial<Pick<Expense, 'amount' | 'note' | 'storeName' | 'tags' | 'receiptItems' | 'fvOverride' | 'expenseCategory' | 'paymentMethod' | 'payer' | 'description'>>,
 ): Partial<Expense> {
   const tags = [...(existing.tags ?? [])];
   for (const t of receipt.tags ?? []) if (!tags.some((x) => x.toLowerCase() === t.toLowerCase())) tags.push(t);
@@ -86,5 +86,6 @@ export function mergeReceiptInto(
     expenseCategory: receipt.expenseCategory ?? existing.expenseCategory,
     paymentMethod: existing.paymentMethod ?? receipt.paymentMethod,
     payer: receipt.payer ?? existing.payer,
+    description: receipt.description?.trim() ? receipt.description.trim() : existing.description,
   };
 }

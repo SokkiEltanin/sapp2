@@ -67,6 +67,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   chipLabelActive: { color: c.bg.primary },
   ruleChip: { marginTop: spacing[2], alignSelf: 'flex-start', borderStyle: 'dashed' },
   storeRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing[2] },
+  descInput: { minHeight: 64, maxHeight: 160, textAlignVertical: 'top', backgroundColor: c.ui.in2, borderWidth: 0 },
   storeInput: { flex: 1, fontSize: 15, fontFamily: 'Inter_800ExtraBold' },
   addItemBtnOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   itemList: { borderTopWidth: 1, borderTopColor: c.border.subtle, marginTop: spacing[1] },

@@ -1,6 +1,7 @@
 import { incomeCategoryOf, INCOME_META } from './incomeCategory';
 import type { Expense } from '@/types/finances';
 import { fvSplitOf } from './fixedVariable';
+import { isLinkedIncome, refundOf } from './refund';
 import { variableSplitOf, EXPENSE_CATEGORY_META, UNCATEGORIZED } from './expenseCategory';
 
 // Eksport transakcji do CSV (2026-11-14) — pod polskiego Excela: średnik, przecinek
@@ -27,8 +28,17 @@ function categories(e: Expense): string {
   return tags.map((t) => EXPENSE_CATEGORY_META[t]?.label ?? t).join(', ');
 }
 
+// Opis (wolny tekst usera) i zwrot pod wydatek (2026-12-20, utils/refund.ts): wydatek — ile oddano,
+// przychód — za który wydatek. Kwota zostaje surowa, jak w banku.
+function refundCell(e: Expense, byId: Map<string, Expense>): string {
+  if (e.type === 'expense') { const r = refundOf(e); return r > 0 ? num(r) : ''; }
+  const t = isLinkedIncome(e) && e.linkedTo ? byId.get(e.linkedTo) : undefined;
+  return t ? `za: ${t.storeName || t.note || 'wydatek'} ${t.date.slice(0, 10)}` : '';
+}
+
 export function transactionsCsv(expenses: Expense[]): string {
-  const head = ['Data', 'Typ', 'Sklep / opis', 'Kwota', 'Koszyk', 'Kategorie', 'Notatka', 'Płatność', 'Tagi', 'Pozycje'];
+  const head = ['Data', 'Typ', 'Nazwa', 'Kwota', 'Koszyk', 'Kategorie', 'Opis', 'Zwrot', 'Płatność', 'Tagi', 'Pozycje'];
+  const byId = new Map(expenses.map((e) => [e.id, e]));
   const rows = [...expenses].sort((a, b) => a.date.localeCompare(b.date)).map((e) => [
     e.date,
     e.type === 'income' ? 'przychód' : 'wydatek',
@@ -36,7 +46,8 @@ export function transactionsCsv(expenses: Expense[]): string {
     num(e.type === 'income' ? e.amount : -e.amount),
     bucket(e),
     categories(e),
-    e.storeName ? e.note : '',
+    [e.description?.trim(), e.storeName && e.note && e.note !== e.storeName ? e.note : ''].filter(Boolean).join(' · '),
+    refundCell(e, byId),
     e.paymentMethod ? PAY[e.paymentMethod] ?? e.paymentMethod : '',
     e.tags.join(', '),
     (e.receiptItems ?? []).filter((i) => !i.excluded).map((i) => `${i.name} ${num(i.price)}${i.discount ? ` (−${num(i.discount)})` : ''}`).join(' | '),

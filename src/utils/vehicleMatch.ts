@@ -4,6 +4,7 @@ import type { Vehicle, VehicleMaintenance, VehicleKind, OdometerReading } from '
 import { addMonthsClipped } from '@/utils/dateMath';
 import { odometerReadings, ownReadings } from '@/utils/vehicleDeadlines';
 import { isOthersMoney } from '@/utils/payer';
+import { netSpent } from '@/utils/refund';
 
 // Port z sapp (src/utils/vehicleMatch.ts) — adaptowane do sapp2 (bez `Expense.
 // vehicleId`/`category` — patrz komentarz w src/types/vehicles.ts). `addMonths`
@@ -113,9 +114,10 @@ export function summarizeVehicle(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expens
   let total = 0, fuel = 0, other = 0, thisMonth = 0;
   for (const e of mine) {
     if (isOthersMoney(e)) continue; // podarowane / zapłacił ktoś inny — widać na liście, nie w kosztach
-    total += e.amount;
-    if (looksLikeFuel(e)) fuel += e.amount; else other += e.amount;
-    if ((e.date ?? '').slice(0, 7) === ym) thisMonth += e.amount;
+    const amt = netSpent(e); // po zwrotach pod wydatek (utils/refund.ts)
+    total += amt;
+    if (looksLikeFuel(e)) fuel += amt; else other += amt;
+    if ((e.date ?? '').slice(0, 7) === ym) thisMonth += amt;
   }
   mine.sort((a, b) => (a.date < b.date ? 1 : -1));
   return { total, fuel, other, count: mine.length, thisMonth, expenses: mine };
@@ -141,11 +143,12 @@ export function vehicleYearSummary(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expe
   for (const e of mine) {
     if (isOthersMoney(e)) continue;
     const d = (e.date ?? '').slice(0, 10);
+    const amt = netSpent(e);
     if (d >= curStartStr && d <= nowStr) {
-      total += e.amount; count++;
-      if (looksLikeFuel(e)) fuel += e.amount; else other += e.amount;
+      total += amt; count++;
+      if (looksLikeFuel(e)) fuel += amt; else other += amt;
     } else if (d >= prevStartStr && d < curStartStr) {
-      prevTotal += e.amount; hasPrevData = true;
+      prevTotal += amt; hasPrevData = true;
     }
   }
   const deltaPct = hasPrevData && prevTotal > 0 ? Math.round(((total - prevTotal) / prevTotal) * 100) : null;
@@ -254,7 +257,7 @@ export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | '
   if (kmDelta < COST_MIN_KM || last.date <= first.date) return null;
   const spendDelta = mine
     .filter((e) => e.date.slice(0, 10) >= first.date && e.date.slice(0, 10) <= last.date)
-    .reduce((s, e) => s + e.amount, 0);
+    .reduce((s, e) => s + netSpent(e), 0);
   return { value: spendDelta / kmDelta, kmDelta, spendDelta, fromDate: first.date, toDate: last.date };
 }
 

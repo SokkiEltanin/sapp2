@@ -325,4 +325,13 @@ export const FINANCES: Dict = {
   'Telefon / abonament': 'Phone plan', 'Audiobooki / e-booki': 'Audiobooks / e-books', 'Siłownia / karnet': 'Gym / pass',
   'Prąd': 'Electricity', 'Woda': 'Water', 'Czynsz': 'Rent',
   '{0} poz. · {1}': '{0} items · {1}',
+  // Opis i zwrot pod wydatek (2026-12-20)
+  '+ opis': '+ description', 'Kto, co, jak — opcjonalnie': 'Who, what, how — optional',
+  '+ za wydatek': '+ for an expense', '+ zwrot': '+ refund', 'zwrot {0}': 'refund {0}', 'zwrot za {0}': 'refund for {0}',
+  'za: {0} · {1}': 'for: {0} · {1}', 'Zwrot': 'Refund',
+  'Zwrot za wydatek — nie liczy się jako przychód': 'Refund for an expense — not counted as income',
+  'Kto oddał część — ten przychód pomniejszy wydatek': 'Paid back by someone — this income reduces the expense',
+  'Szukaj wydatku — sklep albo kwota': 'Search expenses — shop or amount',
+  'Szukaj przychodu — od kogo albo kwota': 'Search income — sender or amount',
+  'Brak pasujących z ostatnich 60 dni — wyszukaj': 'Nothing matching in the last 60 days — search',
 };

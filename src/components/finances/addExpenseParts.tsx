@@ -6,7 +6,7 @@ import { makeS } from './addExpenseStyles';
 import { haptic } from '@/utils/haptics';
 
 // Drobne kawałki formularza wydatku (wydzielone z AddExpenseModal, 2026-11-25, bez zmian działania).
-export type Panel = 'paste' | 'fv' | 'cat' | 'food' | 'paid' | 'income' | 'note' | 'tags';
+export type Panel = 'paste' | 'fv' | 'cat' | 'food' | 'paid' | 'income' | 'note' | 'tags' | 'link';
 
 export function genId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;

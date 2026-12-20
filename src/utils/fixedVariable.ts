@@ -1,4 +1,5 @@
 import { isOthersMoney } from './payer';
+import { costShare } from './refund';
 import type { Expense, FvBucket } from '@/types/finances';
 import { looksLikeBill } from './recurringBills';
 import { foodAmountOf } from './food';
@@ -32,6 +33,15 @@ export interface FvSplit { fixed: number; variable: number; food: number }
 // pierwszeństwo i idą w 100% do jednego kubła — rozbicie dotyczy tylko zwykłych
 // zakupów.
 export function fvSplitOf(e: Expense): FvSplit {
+  const s = rawSplitOf(e);
+  // Zwrot pod wydatek (2026-12-20, utils/refund.ts): kubły proporcjonalnie po odjęciu oddanej części —
+  // stąd korzystają kategorie, jedzenie per rodzaj, budżety, trend, rekordy i karty miesięcy.
+  const k = costShare(e);
+  return k === 1 ? s : { fixed: s.fixed * k, variable: s.variable * k, food: s.food * k };
+}
+
+// Rozbicie bez zwrotów — `bucketOf` z niego, żeby całkiem oddany wydatek dalej miał swój kubeł.
+function rawSplitOf(e: Expense): FvSplit {
   // Zero wkładu do WSZYSTKICH trzech kubłów (nie czwarty kubeł, patrz komentarz
   // przy `FvOverride` w types/finances.ts) — transakcja dalej istnieje (widoczna
   // np. w "Ostatnie transakcje", dalej rusza saldo), po prostu nie liczy się jako
@@ -51,7 +61,7 @@ export function fvSplitOf(e: Expense): FvSplit {
 // liście transakcji). Dla mieszanego paragonu (jedzenie+zmienne oba >0) UI pokazujące
 // oba kubły wprost powinno czytać `fvSplitOf` bezpośrednio, nie to uproszczenie.
 export function bucketOf(e: Expense): FvBucket {
-  const s = fvSplitOf(e);
+  const s = rawSplitOf(e);
   if (s.fixed > 0 && s.fixed >= s.variable && s.fixed >= s.food) return 'fixed';
   if (s.food > 0 && s.food >= s.variable) return 'food';
   return 'variable';

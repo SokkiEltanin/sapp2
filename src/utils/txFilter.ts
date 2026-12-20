@@ -1,4 +1,5 @@
 import { isOthersMoney } from './payer';
+import { countsAsIncome, netSpent } from './refund';
 import type { Expense } from '@/types/finances';
 import { fvSplitOf } from './fixedVariable';
 import { EXPENSE_CATEGORY_META, variableSplitOf } from './expenseCategory';
@@ -66,8 +67,11 @@ export function filterTransactions(expenses: Expense[], f: TxFilter): TxHit[] {
 
 export function summarize(hits: TxHit[]): { count: number; out: number; in: number } {
   let o = 0, i = 0;
-  // Przelewy własne nie są ani wydatkiem, ani przychodem.
-  for (const { e } of hits) { if (e.fvOverride === 'transfer' || (e.type !== 'income' && isOthersMoney(e))) continue; if (e.type === 'income') i += e.amount; else o += e.amount; }
+  // Przelewy własne nie są ani wydatkiem, ani przychodem; zwrot pod wydatek pomniejsza wydatek (utils/refund.ts).
+  for (const { e } of hits) {
+    if (e.fvOverride === 'transfer' || (e.type !== 'income' && isOthersMoney(e))) continue;
+    if (e.type === 'income') { if (countsAsIncome(e)) i += e.amount; } else o += netSpent(e);
+  }
   return { count: hits.length, out: Math.round(o * 100) / 100, in: Math.round(i * 100) / 100 };
 }
 

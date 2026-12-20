@@ -19,6 +19,7 @@ import { labelFor } from '@/utils/fixedVariable';
 import { money, zl, round2 } from '@/utils/money';
 import { haptic } from '@/utils/haptics';
 import type { Expense } from '@/types/finances';
+import { countsAsIncome } from '@/utils/refund';
 
 // Tabela wydatków "jak w Sheets" (2026-11-16, user: "podoba mi się bardziej tabela jak
 // w excelu, jak w sheets"). Pierwsza kolumna (kategorie) stoi, miesiące przewijają się
@@ -156,7 +157,7 @@ export default function ExpenseTableScreen() {
 }
 
 function amountFor(e: Expense, key: string): number {
-  if (key === 'income') return e.type === 'income' && e.fvOverride !== 'transfer' ? e.amount : 0;
+  if (key === 'income') return countsAsIncome(e) ? e.amount : 0; // bez przelewów własnych i zwrotów pod wydatek
   return metricAmount(e, key as PaceKey);
 }
 

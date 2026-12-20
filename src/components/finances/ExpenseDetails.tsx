@@ -10,6 +10,7 @@ import type { PaymentMethod, FvOverride } from '@/types/finances';
 import { makeS } from './addExpenseStyles';
 import { Pill, FV_CHOICES, PAYMENT_CHOICES, PAYMENT_LABEL, type Panel } from './addExpenseParts';
 import PayerPicker from './PayerPicker';
+import LinkPanel from './LinkPanel';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel, isOthersMoney } from '@/utils/payer';
 
@@ -31,8 +32,14 @@ export type ExpenseDetailsProps = {
   setExpenseCategory: (v: string | undefined) => void;
   tags: string[];
   removeTag: (t: string) => void;
-  note: string;
-  setNote: (v: string) => void;
+  description: string;
+  setDescription: (v: string) => void;
+  // Zwrot pod wydatek (2026-12-20): tekst pigułki (null = bez pigułki) + panel wyboru (LinkPanel).
+  linkPill: string | null;
+  linkSet: boolean;
+  linkSelf: { id?: string; type: 'expense' | 'income'; date: string };
+  linkIds: string[];
+  toggleLink: (id: string) => void;
   storeName: string;
   payer: string;
   setPayer: (v: string) => void;
@@ -51,7 +58,7 @@ export type ExpenseDetailsProps = {
 export default function ExpenseDetails(p: ExpenseDetailsProps) {
   const s = makeS();
   const people = usePeopleStore((st) => st.people);
-  const { type, own, panel, setPanel, togglePanel, fvChoice, setFvChoice, foodWhole, foodSubcat, setFoodSubcat, mealGuess, expenseCategory, setExpenseCategory, tags, removeTag, note, setNote, storeName, payer, setPayer, paymentMethod, setPaymentMethod, ruleMatch, ruleSaved, setRuleSaved, tagInput, setTagInput, addTag, tagSuggestions, addSuggestedTag } = p;
+  const { type, own, panel, setPanel, togglePanel, fvChoice, setFvChoice, foodWhole, foodSubcat, setFoodSubcat, mealGuess, expenseCategory, setExpenseCategory, tags, removeTag, description, setDescription, linkPill, linkSet, linkSelf, linkIds, toggleLink, storeName, payer, setPayer, paymentMethod, setPaymentMethod, ruleMatch, ruleSaved, setRuleSaved, tagInput, setTagInput, addTag, tagSuggestions, addSuggestedTag } = p;
   return (
     <>
       {/* Szczegóły jako rząd pigułek (2026-11-23, zamiast 5 rozwijanych sekcji jedna pod drugą):
@@ -70,7 +77,9 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
         {type === 'expense' && !own && (
           <Pill value={`${payerLabel(payer, people)} · ${PAYMENT_LABEL[paymentMethod]}`} set={payer !== 'me' || paymentMethod !== 'card'} on={panel === 'paid'} onPress={() => togglePanel('paid')} />
         )}
-        <Pill value={note.trim() ? `„${note.trim()}”` : '+ notatka'} set={!!note.trim()} on={panel === 'note'} onPress={() => togglePanel('note')} />
+        {linkPill && <Pill value={linkPill} set={linkSet} on={panel === 'link'} onPress={() => togglePanel('link')} />}
+        {/* Opis (2026-12-20, osobne pole `description` — `note` bywa surową nazwą z banku). */}
+        <Pill value={description.trim() ? `„${description.trim().replace(/\s+/g, ' ')}”` : '+ opis'} set={!!description.trim()} on={panel === 'note'} onPress={() => togglePanel('note')} />
         {tags.map((t) => (
           <TouchableOpacity key={t} style={s.tagRemoveChip} onPress={() => { haptic.tap(); removeTag(t); }} activeOpacity={0.7} accessibilityLabel={`Usuń tag ${t}`}>
             <Text style={s.tagRemoveLabel}>{t}</Text>
@@ -154,15 +163,20 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
       {panel === 'note' && (
         <View style={s.panel}>
           <TextInput
-            value={note}
-            onChangeText={setNote}
-            placeholder="opcjonalny opis…"
+            value={description}
+            onChangeText={setDescription}
+            placeholder="Kto, co, jak — opcjonalnie"
             placeholderTextColor={colors.text.muted}
-            style={s.textInput}
+            style={[s.textInput, s.descInput]}
             autoFocus
-            returnKeyType="done"
-            onSubmitEditing={() => setPanel(null)}
+            multiline
           />
+        </View>
+      )}
+
+      {panel === 'link' && linkPill && (
+        <View style={s.panel}>
+          <LinkPanel self={linkSelf} selected={linkIds} onToggle={toggleLink} />
         </View>
       )}
 

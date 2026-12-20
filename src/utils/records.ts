@@ -3,6 +3,7 @@ import type { Task } from '@/types/calendar';
 import { fvSplitOf, isOwnTransfer } from './fixedVariable';
 import { foodSplitOf } from './foodStats';
 import { round2 } from './money';
+import { countsAsIncome } from './refund';
 import type { HealthLog, MonthCard } from './monthCards';
 
 // Rekordy (2026-11-17, user: "rekordy z danych, które się zapisują — ale żeby można było
@@ -57,7 +58,7 @@ export function computeRecords(expenses: Expense[], log: HealthLog, tasks: Task[
     const d = (e.date ?? '').slice(0, 10);
     if (!d) continue;
     const name = e.storeName || e.note || undefined;
-    if (e.type === 'income') { if (e.amount > 0) better('income', round2(e.amount), d, name, { ids: [e.id] }); continue; }
+    if (e.type === 'income') { if (e.amount > 0 && countsAsIncome(e)) better('income', round2(e.amount), d, name, { ids: [e.id] }); continue; }
     const s = fvSplitOf(e);
     if (s.fixed + s.food + s.variable <= 0) continue;
     if (!first || d < first) first = d;

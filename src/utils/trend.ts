@@ -5,6 +5,7 @@ import { variableSplitOf } from './expenseCategory';
 import { fixedCategoryOf } from './fixedCategory';
 import { foodSplitOf } from './foodStats';
 import { round2 } from './money';
+import { countsAsIncome } from './refund';
 
 // Trend 12 miesięcy (2026-11-14) — ile szło na koszyk/kategorię miesiąc po miesiącu.
 // JEDEN przebieg po wydatkach liczy wszystkie serie naraz (klucze jak zakresy
@@ -34,9 +35,9 @@ export function trendSeries(expenses: Expense[], n = 12, now: Date = new Date())
   for (const e of expenses) {
     const i = idx.get((e.date ?? '').slice(0, 7));
     if (i == null) continue;
-    // Przychody (2026-11-14): koszyk 'income' + `inc:<kategoria>`; przelewy własne pominięte.
+    // Przychody (2026-11-14): koszyk 'income' + `inc:<kategoria>`; przelewy własne i zwroty pod wydatek pominięte.
     if (e.type === 'income') {
-      if (e.fvOverride !== 'transfer') { add('income', i, e.amount); add(`inc:${incomeCategoryOf(e)}`, i, e.amount); }
+      if (countsAsIncome(e)) { add('income', i, e.amount); add(`inc:${incomeCategoryOf(e)}`, i, e.amount); }
       continue;
     }
     if (e.type !== 'expense') continue;
