@@ -82,3 +82,31 @@ export function workPrefixHint(events: CalendarEvent[], emp: Employer, employers
   const off = new Set((emp.prefixGuessOff ?? []).map(norm));
   return guessWorkPrefixes(events, employers, now, 5).find((g) => !off.has(norm(g.prefix))) ?? null;
 }
+
+// Stawka z tytułów zmian (2026-12-20, ten sam kalendarz: „SPHINX 12:00-17:00 5H 34 ZŁ/H”) — przy braku stawki
+// karta Pracy proponuje ją jako stałą (Employer.rateMode 'fixed'). „34 zł/h”, „34,50zl/h”, „34 PLN/godz.”.
+const RATE_RE = /(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:[zZ][łŁlL]|[pP][lL][nN])\s*\/\s*(?:[hH]|[gG][oO][dD][zZ])/;
+
+export function titleRate(title?: string | null): number | null {
+  const m = (title ?? '').match(RATE_RE);
+  if (!m) return null;
+  const v = parseFloat(m[1].replace(',', '.'));
+  return v >= 10 && v <= 500 ? v : null;
+}
+
+/** Najczęstsza stawka z tytułów zmian tej pracy w oknie (min. 2 zmiany z tą samą), inaczej null. */
+export function rateFromShiftTitles(events: CalendarEvent[], emp: Employer, now: Date = new Date()): number | null {
+  if (!usesCalendar(emp)) return null;
+  const from = shift(now, -DAYS_BACK);
+  const to = shift(now, DAYS_FORWARD);
+  const opts = { workColor: emp.workColor, workPrefix: emp.workPrefix, shiftEdits: emp.shiftEdits };
+  const n = new Map<number, number>();
+  for (const e of events) {
+    const d = (e.date ?? '').slice(0, 10);
+    if (d < from || d > to || !isWorkEvent(e, opts)) continue;
+    const r = titleRate(e.title);
+    if (r != null) n.set(r, (n.get(r) ?? 0) + 1);
+  }
+  const best = [...n.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
+  return best && best[1] >= 2 ? best[0] : null;
+}

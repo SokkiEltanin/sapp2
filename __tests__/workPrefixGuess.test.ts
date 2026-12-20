@@ -1,4 +1,4 @@
-import { caughtShiftsNear, guessWorkPrefixes, titleLead, workPrefixHint } from '@/utils/workPrefixGuess';
+import { caughtShiftsNear, guessWorkPrefixes, rateFromShiftTitles, titleLead, titleRate, workPrefixHint } from '@/utils/workPrefixGuess';
 import { mapDeviceEvent } from '@/utils/deviceCalendarMap';
 import { shiftsForEmployerInMonth } from '@/utils/workSummary';
 import type { CalendarEvent } from '@/types/calendar';
@@ -63,5 +63,16 @@ describe('prefiks pracy podpowiedziany z kalendarza', () => {
     expect(m).toMatchObject({ date: '2026-11-11', startTime: '12:00', endTime: '17:00' });
     const sh = shiftsForEmployerInMonth([m as CalendarEvent], emp({ workPrefix: 'SPHINX' }), '2026-11');
     expect(sh.map((x) => x.hours)).toEqual([5]);
+  });
+
+  it('stawka z tytułów zmian', () => {
+    expect(titleRate('SPHINX 12:00-17:00 5H 34 ZŁ/H')).toBe(34);
+    expect(titleRate('Bar 34,50zl/h')).toBe(34.5);
+    expect(titleRate('Kawiarnia 28 PLN / godz.')).toBe(28);
+    expect(titleRate('SPHINX 12:00-17:00 5H')).toBeNull();
+    expect(titleRate('Wyjazd 2000 zł/h')).toBeNull();
+    const events = [...sphinx, ...other];
+    expect(rateFromShiftTitles(events, emp({ workPrefix: 'SPHINX' }), NOW)).toBe(34);
+    expect(rateFromShiftTitles(events, emp(), NOW)).toBeNull(); // nic nie łapie = nie zgaduje
   });
 });

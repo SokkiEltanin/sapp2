@@ -124,4 +124,8 @@ export const WORK_NOTES: Dict = {
   'To nie są zmiany': 'These aren\'t shifts',
   'nic nie pasuje · inne z godzinami: {0}': 'nothing matches · other timed: {0}',
   'Wpisz prefiks wyżej albo stuknij, co powtarza się w kalendarzu:': 'Type a prefix above or tap what repeats in the calendar:',
+  'W tytułach zmian jest stawka {0} zł/h. Liczyć zarobek według niej?': 'Shift titles say {0} zł/h. Count earnings with this rate?',
+  'Ustaw {0} zł/h': 'Set {0} zł/h',
+  'Stała stawka: {0}': 'Fixed rate: {0}',
+  'wypłacone': 'paid out',
 };

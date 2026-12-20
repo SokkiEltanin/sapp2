@@ -24,7 +24,7 @@ import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstP
 import { openPicker } from '@/services/picker';
 import { haptic } from '@/utils/haptics';
 import { removeWithUndo, offerUndo } from '@/services/undo';
-import { guessWorkPrefixes, workPrefixHint, caughtShiftsNear, type PrefixGuess } from '@/utils/workPrefixGuess';
+import { guessWorkPrefixes, workPrefixHint, caughtShiftsNear, rateFromShiftTitles, type PrefixGuess } from '@/utils/workPrefixGuess';
 import { zl, money } from '@/utils/money';
 
 // Ekran "Praca" (2026-11-09 port z sapp; przebudowa 2026-11-12 wg CLAUDE.md
@@ -317,6 +317,16 @@ export default function WorkScreen() {
   };
   const rate = progress?.rate ?? null;
   const fixedRate = viewing ? fixedHourlyRate(viewing) : null;
+  // Stawka z tytułów zmian („… 34 ZŁ/H”, utils/workPrefixGuess.ts) — propozycja stałej stawki, gdy żadnej nie ma.
+  const titleRateGuess = useMemo(() => (viewing && rate == null ? rateFromShiftTitles(allEvents, viewing) : null), [viewing, allEvents, rate]);
+  const applyTitleRate = () => {
+    if (!viewing || titleRateGuess == null) return;
+    haptic.success();
+    const id = viewing.id;
+    const prev = { rateMode: viewing.rateMode, hourlyRate: viewing.hourlyRate };
+    updateEmployer(id, { rateMode: 'fixed', hourlyRate: titleRateGuess });
+    offerUndo(`${tr('Stała stawka: {0}').replace('{0}', `${money(titleRateGuess)} zł/h`)}`, () => updateEmployer(id, prev));
+  };
   const pct = progress?.hoursPlanned ? Math.min(100, ((progress.hoursDone ?? 0) / progress.hoursPlanned) * 100) : 0;
 
   return (
@@ -461,10 +471,20 @@ export default function WorkScreen() {
               <View style={s.stat}>
                 <Text style={s.statLbl}>{new Date().getFullYear()}</Text>
                 <Text style={s.statVal} numberOfLines={1} adjustsFontSizeToFit>{zl(yearEarned)}</Text>
-                <Text style={s.statSub} numberOfLines={1}>{summary.includedCount > 0 ? `${summary.includedCount} wypł.` : 'zarobione'}</Text>
+                <Text style={s.statSub} numberOfLines={1}>{summary.includedCount > 0 ? `${summary.includedCount} wypł.` : 'wypłacone'}</Text>
               </View>
             </View>
-            {rate == null && (
+            {rate == null && titleRateGuess != null && !prefixHint && (
+              <View style={s.guess}>
+                <Text style={s.guessTxt}>{`W tytułach zmian jest stawka ${money(titleRateGuess)} zł/h. Liczyć zarobek według niej?`}</Text>
+                <View style={s.guessBtns}>
+                  <TouchableOpacity style={s.guessBtn} activeOpacity={0.8} onPress={applyTitleRate}>
+                    <Text style={s.guessBtnTxt}>{`Ustaw ${money(titleRateGuess)} zł/h`}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+            {rate == null && titleRateGuess == null && (
               <TouchableOpacity style={s.hint} activeOpacity={0.7} onPress={() => { haptic.tap(); setEditOpen(true); }}>
                 <Text style={s.hintTxt}>Brak stawki — wskaż wypłatę albo wpisz stałą stawkę w Edytuj, a policzę zarobek na żywo</Text>
                 <ChevronRight size={14} color={colors.text.muted} />
