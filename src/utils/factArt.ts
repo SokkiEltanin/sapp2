@@ -61,6 +61,9 @@ export const ART_BY_FACT: Record<string, string> = {
   'l4-sen-glod': 'sleep', 'l4-prysznic': 'bed', 'l4-chleb': 'fridge', 't4-bluetooth': 'wifi', 't4-bug': 'bug', 't4-hasla': 'key',
   // paczka 5
   'z5-sauna': 'heart', 'z5-kroki': 'sneaker', 'm5-wyrostek': 'bacteria', 'm5-stetoskop': 'heart', 'mat5-kevlar': 'spring', 'mat5-aluminium': 'pan', 'k5-sl9': 'planet_red', 'k5-foton': 'sun', 's5-bambus': 'tree', 's5-wrony': 'brain', 'l5-20-20-20': 'monitor', 'l5-rozmrazanie': 'icecube', 't5-emoji': 'smile', 't5-captcha': 'web',
+  // paczka 6
+  'z6-halas': 'ear', 'z6-herbata': 'coffee', 'm6-helicobacter': 'bacteria', 'm6-lustro': 'brain', 'mat6-nierdzewna': 'spoon', 'mat6-ruperta': 'bubble', 'k6-plama': 'planet_red',
+  'k6-nuta': 'blackhole', 's6-piasek': 'desert', 's6-chimborazo': 'volcano', 'l6-zakwasy': 'dumbbell', 'l6-nie-plucz': 'smile', 't6-2038': 'hourglass', 't6-mysz': 'monitor',
 };
 
 // Dla nowych ciekawostek bez wpisu wyżej: pierwsze pasujące słowo (rdzeń) z tematu i zajawki.

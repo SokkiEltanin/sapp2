@@ -6,5 +6,6 @@ import { FACTS_P3 } from './p3';
 import { FACTS_P4 } from './p4';
 import { FACTS_P5 } from './p5';
 import { FACTS_P6 } from './p6';
+import { FACTS_P7 } from './p7';
 
-export const FACTS_EN: Record<string, FactEn> = { ...FACTS_P1, ...FACTS_P2, ...FACTS_P3, ...FACTS_P4, ...FACTS_P5, ...FACTS_P6 };
+export const FACTS_EN: Record<string, FactEn> = { ...FACTS_P1, ...FACTS_P2, ...FACTS_P3, ...FACTS_P4, ...FACTS_P5, ...FACTS_P6, ...FACTS_P7 };

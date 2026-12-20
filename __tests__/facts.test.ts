@@ -1,4 +1,5 @@
 import { FACT_LIST, FACT_CATS } from '@/utils/factsData';
+import { FACTS_EN } from '@/i18n/en/facts';
 import { FACT_ORDER, nextFact, rollFact, mergeFacts, factsLeft, type FactsData } from '@/utils/facts';
 
 const empty: FactsData = { cur: null, seen: [], known: [], off: [], round: 0, t: 0 };
@@ -17,6 +18,14 @@ describe('treść ciekawostek', () => {
       expect(f.src.length).toBeGreaterThan(3);
     }
     for (const c of FACT_CATS) expect(FACT_LIST.filter((f) => f.cat === c.k).length).toBeGreaterThanOrEqual(8);
+  });
+  it('każda ma tłumaczenie EN: te same akapity i wyróżnienia', () => {
+    for (const f of FACT_LIST) {
+      const en = FACTS_EN[f.id];
+      expect([f.id, !!en]).toEqual([f.id, true]);
+      expect([f.id, en[2].length]).toEqual([f.id, f.body.length]);
+      expect([f.id, en[2].join(' ').split('**').length]).toEqual([f.id, f.body.join(' ').split('**').length]);
+    }
   });
   it('kolejność przeplata dziedziny i zawiera wszystkie', () => {
     expect(FACT_ORDER.length).toBe(FACT_LIST.length);

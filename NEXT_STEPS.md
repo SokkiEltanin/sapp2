@@ -133,6 +133,8 @@ zapisuje szkic przy schowaniu. Na stronie Sapp2 nowe zrzuty Finansów i Zadań (
 na webie (warstwa absolute nad ikoną), nagłówek Tabeli wydatków w jednej linii (okres pod nim), nagłówek Ustawień
 jak na innych ekranach (17, primary). Reszta spójna; puste „duchy” w listach zostają (celowe, `FitList`).
 
+**2026-12-20 — Ciekawostki paczka 6.** OTA. +14 (razem 160) z wykresami i od razu po angielsku (`i18n/en/facts/p7.ts`); test pilnuje EN dla każdej.
+
 **2026-12-15 — Ciekawostki: wszystkie przepisane + wykresy.** OTA. 146 ciekawostek w nowym formacie (paczka 5: +14), każda z wykresem
 (słupki, kratka 10×10, oś czasu) w kolorze ikony (`utils/factViz.ts`). Kolejne paczki pisać od razu z wykresem.
 
@@ -311,8 +313,7 @@ odpięcie), inny pojazd; wszystko z Cofnij.
   'variable', zostaje w Zmiennych (zmienić w „Rozlicz jako”).
 
 **2026-11-16 — Ciekawostki 2.0** (70 faktów, 10 na dziedzinę ≈ 2,5 mies. przy 1/dzień):
-- [ ] Dopisać kolejną paczkę faktów przed wyczerpaniem (nowe id; dziedziny, które user lubi najbardziej). Paczka 3 Paczka 4 (2026-12-15): +21 w nowym formacie (bez kafelków, wyróżnienia). Stare 111 mają tylko automatyczne wyróżnienie liczb — do przepisania partiami na nowy format, jeśli user zechce.
-  (2026-11-29): +14 (`z3-…`, `m3-…`, `mat3-…`, `k3-…`, `s3-…`, `l3-…`, `t3-…`), razem 111; następna = `x4-…`.
+- [ ] Dopisać kolejną paczkę faktów przed wyczerpaniem (nowe id; dziedziny, które user lubi najbardziej). Ostatnia: paczka 6 (2026-12-20), razem 160; następna = id z sufiksem `7` (`z7-…`), z wykresem i EN w `p8.ts`.
 
 **2026-11-16 — zegarek: zadania z krokami + kalendarz, bez wydatków; historia/kosz zadań**:
 

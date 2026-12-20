@@ -187,4 +187,17 @@ export const VIZ_BY_FACT: Record<string, FactViz> = {
   'l5-rozmrazanie': b('Rozmrażanie 0,5 kg mięsa', [['Zimna woda', 1, '~1 h'], ['Lodówka', 5, '~5 h']]),
   't5-emoji': b('Liczba emoji', [['Dziś', 3700, '3 700+'], ['1999, NTT Docomo', 176, '176']], { hi: 1 }),
   't5-captcha': ln('reCAPTCHA', [['2000', 'CAPTCHA'], ['2007', 'reCAPTCHA'], ['2009', 'kupuje Google']], { hi: 1 }),
+  // ── paczka 6 ──
+  'z6-halas': w('Mieszka przy szkodliwym hałasie drogowym', 20, 'mieszkańców UE — co najmniej co piąty', { t: '20%+', rest: 'ciszej' }),
+  'z6-herbata': b('Ryzyko raka przełyku', [['700+ ml dziennie, 60 °C i więcej', 190, '+90%'], ['Mniej i chłodniejsza', 100, '100%']]),
+  'm6-helicobacter': ln('Helicobacter pylori', [['1982', 'udana hodowla'], ['1984', 'Marshall pije bakterie'], ['2005', 'Nobel']], { hi: 1 }),
+  'm6-lustro': b('Mniejszy ból po 4 tygodniach', [['Ćwiczenia z lustrem', 6, '6 z 6'], ['Zasłonięte lustro', 1, '1 z 6']], { hi: 0 }),
+  'mat6-nierdzewna': b('Skład stali 18/10 na sztućcach', [['Żelazo i dodatki', 72, '~72%'], ['Chrom', 18, '18%'], ['Nikiel', 10, '10%']], { hi: 1 }),
+  'mat6-ruperta': b('Prędkość', [['Pęknięcie w kropli', 1.65, '1,4–1,9 km/s'], ['Pocisk karabinowy', 0.85, '0,7–1 km/s'], ['Dźwięk w powietrzu', 0.34, '0,34 km/s']], { hi: 0 }),
+  'k6-plama': b('Szerokość Wielkiej Czerwonej Plamy', [['Koniec XIX w.', 40, '~40 tys. km'], ['1979, Voyager', 23, '~23 tys. km'], ['2017', 16, '~16 tys. km'], ['Średnica Ziemi', 12.7, '12,7 tys. km']], { hi: 2 }),
+  'k6-nuta': ln('Śpiewająca czarna dziura', [['2003', 'Chandra widzi fale'], ['10 mln lat', 'jedno drganie'], ['2022', 'NASA: nagranie']], { hi: 1 }),
+  's6-piasek': b('Wydobycie rocznie (mld ton)', [['Piasek i żwir', 45, '40–50'], ['Węgiel', 8, '~8']], { hi: 0 }),
+  'l6-zakwasy': ln('Po ciężkim treningu', [['~1 h', 'mleczan już zniknął'], ['24–72 h', 'szczyt bólu'], ['kolejne tygodnie', 'ten sam trening boli mniej']], { hi: 1 }),
+  't6-2038': ln('Czas uniksowy (32 bity)', [['1.01.1970', 'start licznika'], ['19.01.2038', 'koniec skali'], ['13.12.1901', 'cofnie się tutaj']], { hi: 1 }),
+  't6-mysz': ln('Mysz komputerowa', [['1964', 'drewniany prototyp'], ['1968', 'wielki pokaz'], ['1970', 'patent'], ['1972', 'kulka']], { hi: 0 }),
 };

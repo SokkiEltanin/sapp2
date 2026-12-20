@@ -7,6 +7,7 @@
 // usunięte 22 najbardziej znane (Fleming, lód pływa, niebo, 16 wschodów na ISS, pomodoro…).
 // Nowe dawać MNIEJ oczywiste — liczba/szczegół, którego nie ma w każdym quizie.
 // Paczka 3 (2026-11-29): +14, praktyczne (AED, szyby auta, kable USB-C, lista przed snem) — ikony w utils/factArt.ts.
+// Paczka 6 (2026-12-20): +14 — tłumaczenie w src/i18n/en/facts/p7.ts, wykresy w utils/factViz.ts.
 export type FactCat = 'zdrowie' | 'medycyna' | 'materialy' | 'kosmos' | 'swiat' | 'lifehacki' | 'tech';
 
 export interface Fact {
@@ -1821,5 +1822,174 @@ export const FACT_LIST: Fact[] = [
       'Google kupiło reCAPTCHA w 2009 r. Dziś zamiast słów zwykle analizuje **ruch myszy i zachowanie** na stronie.',
     ],
     src: 'von Ahn i in., Science 2008',
+  },
+  // Paczka 6 (2026-12-20): mniej oczywiste, z wykresami tam, gdzie liczby da się porównać.
+  {
+    id: 'z6-halas', cat: 'zdrowie', topic: 'Hałas a serce',
+    teaser: 'Hałas z ulicy działa na serce nawet wtedy, gdy śpisz — w Europie to tysiące przedwczesnych zgonów rocznie.',
+    nums: [],
+    body: [
+      'Europejska Agencja Środowiska szacuje, że długotrwały hałas, głównie z ulic, odpowiada w Europie za **12 tys. przedwczesnych zgonów** i 48 tys. nowych przypadków choroby wieńcowej rocznie.',
+      'Na hałas drogowy co najmniej 55 dB (średnio w ciągu doby) narażonych jest ok. **113 mln Europejczyków** — co najmniej co piąty mieszkaniec UE. WHO zaleca, by w ciągu doby nie przekraczał 53 dB, a w nocy 45 dB.',
+      'Działa nawet przez sen: hałas podnosi poziom **hormonów stresu** i ciśnienie, choć się nie budzimy. Z latami obciąża to serce i naczynia.',
+      'Najprościej: sypialnia od strony podwórza, zamknięte okno w nocy albo **zatyczki do uszu**. Przy ruchliwej ulicy to realna ochrona, nie fanaberia.',
+    ],
+    src: 'EEA, Environmental noise in Europe 2020; WHO Environmental Noise Guidelines 2018',
+  },
+  {
+    id: 'z6-herbata', cat: 'zdrowie', topic: 'Za gorąca herbata',
+    teaser: 'Groźna bywa nie sama herbata, tylko jej temperatura — wystarczy kilka minut cierpliwości.',
+    nums: [],
+    body: [
+      'W 2016 r. Międzynarodowa Agencja Badań nad Rakiem (IARC) uznała picie **bardzo gorących napojów (powyżej 65 °C)** za prawdopodobnie rakotwórcze. Sama kawa i herbata — nie; liczy się temperatura.',
+      'W irańskim badaniu Golestan (Islami i in., 2019) śledzono ok. **50 tys. osób** przez 10 lat. Ci, którzy pili co najmniej 700 ml herbaty dziennie o temperaturze 60 °C lub wyższej, mieli **o ok. 90% wyższe ryzyko** raka przełyku niż pijący mniej i chłodniejszej.',
+      'Prawdopodobny mechanizm to powtarzające się **oparzenia błony śluzowej** przełyku — uszkodzenia i stan zapalny, które z latami sprzyjają zmianom w komórkach.',
+      'Prosta zmiana: odczekaj **kilka minut** po zaparzeniu albo dolej trochę zimnej wody czy mleka. Świeżo zalana wrzątkiem herbata ma w kubku grubo ponad 65 °C.',
+    ],
+    src: 'IARC, Loomis i in., Lancet Oncology 2016; Islami i in., Int J Cancer 2019',
+  },
+  {
+    id: 'm6-helicobacter', cat: 'medycyna', topic: 'Wypił bakterie',
+    teaser: 'Lekarz wypił hodowlę bakterii, żeby udowodnić, że to one — a nie stres — powodują wrzody.',
+    nums: [],
+    body: [
+      'Przez dekady wrzody żołądka tłumaczono stresem i ostrym jedzeniem. Australijczycy Robin Warren i Barry Marshall twierdzili, że winna jest **bakteria** — ale nie umieli jej wyhodować.',
+      'Udało się przypadkiem w 1982 r.: przez wielkanocny weekend płytki zostały w inkubatorze **5 dni zamiast 2** — a Helicobacter pylori rośnie właśnie tak wolno.',
+      'Gdy koledzy wciąż nie wierzyli, w 1984 r. Marshall **wypił hodowlę bakterii**. Po kilku dniach miał zapalenie żołądka potwierdzone biopsją, a wyleczyły je antybiotyki.',
+      'W 2005 r. obaj dostali **Nobla**. Helicobacter ma dziś ok. 4,4 mld ludzi, czyli ponad połowa świata; wrzody z jego powodu leczy się zwykle antybiotykami przez 1–2 tygodnie.',
+    ],
+    src: 'Marshall i Warren, Lancet 1984; Nobel 2005; Hooi i in., Gastroenterology 2017',
+  },
+  {
+    id: 'm6-lustro', cat: 'medycyna', topic: 'Lustro kontra fantom',
+    teaser: 'Ból w ręce, której nie ma, można złagodzić tekturowym pudełkiem z lustrem.',
+    nums: [],
+    body: [
+      'Po amputacji **większość** pacjentów (w badaniach ok. 50–80%) czuje ból w kończynie, której już nie ma — kurcz, pieczenie albo zaciśniętą pięść, której nie da się otworzyć.',
+      'W 1996 r. neurolog V.S. Ramachandran wymyślił **pudełko z lustrem**: zdrowa ręka odbija się tak, że wygląda jak brakująca. Pacjent porusza zdrową, a mózg „widzi”, że rusza się ta utracona.',
+      'W małym badaniu (NEJM 2007) po 4 tygodniach ból zmalał u **6 z 6 osób** ćwiczących z lustrem, a tylko u 1 z 6 przy zasłoniętym lustrze.',
+      'Mózg ma **mapę ciała**, która po amputacji się przestawia, a sprzeczne sygnały (ręka „jest”, ale jej nie widać) mogą podtrzymywać ból. Lustro daje mu brakujący obraz za grosze.',
+    ],
+    src: 'Ramachandran i Rogers-Ramachandran, Proc. R. Soc. B 1996; Chan i in., NEJM 2007',
+  },
+  {
+    id: 'mat6-nierdzewna', cat: 'materialy', topic: 'Tajemnica nierdzewnej stali',
+    teaser: 'Stal nierdzewna jest pokryta warstwą tlenku cieńszą od fali światła — i ta warstwa sama się naprawia.',
+    nums: [],
+    body: [
+      'W 1913 r. Harry Brearley z Sheffield szukał stali na lufy, która wolniej się zużywa. Zauważył, że próbki z ok. **13% chromu** nie dają się wytrawić kwasem i nie rdzewieją.',
+      'Sekret to chrom: przy co najmniej **10,5%** na powierzchni tworzy się tlenek chromu grubości **kilku nanometrów**. Zarysowany odbudowuje się sam w kontakcie z tlenem.',
+      'Oznaczenie **18/10** na sztućcach to 18% chromu i 10% niklu; reszta, ok. 72%, to głównie żelazo. Nikiel stabilizuje strukturę stali i poprawia odporność.',
+      '„Nierdzewna” nie znaczy niezniszczalna: chlorki z soli i wybielacza potrafią przebić warstwę ochronną. Rdzawe kropki to często **drobinki zwykłego żelaza** z innych naczyń, które da się zetrzeć.',
+    ],
+    src: 'British Stainless Steel Association (Brearley 1913); norma EN 10088',
+  },
+  {
+    id: 'mat6-ruperta', cat: 'materialy', topic: 'Łzy księcia Ruperta',
+    teaser: 'Szklana kropla wytrzymuje uderzenie młotkiem, ale ułamanie jej ogonka zamienia ją w pył szybciej, niż leci kula.',
+    nums: [],
+    body: [
+      'Kropla roztopionego szkła wpuszczona do zimnej wody zastyga w kształt łezki. Jej główka wytrzymuje **uderzenia młotkiem**, ale wystarczy ułamać cienki ogonek, by cała kropla rozsypała się w pył.',
+      'Powierzchnia stygnie pierwsza i zostaje **ściśnięta** — pomiary pokazały naprężenia do ok. **700 MPa**. Środek, stygnąc później, ciągnie ją do wewnątrz. Pęknięcie, które dotrze do środka, uwalnia całą energię naraz.',
+      'Szybkie kamery zmierzyły, że pęknięcie biegnie przez kroplę z prędkością **1,4–1,9 km/s** — szybciej niż pocisk karabinowy (zwykle 0,7–1 km/s) i ok. pięć razy szybciej niż dźwięk w powietrzu (0,34 km/s).',
+      'Krople znano od XVII w.; w 1661 r. książę Rupert pokazał je królowi Anglii i trafiły do Royal Society. Ta sama zasada działa w **szkle hartowanym** — dlatego rozbite rozpada się na drobne kostki, a nie ostre kawały.',
+    ],
+    src: 'Chandrasekar i Chaudhri, Philosophical Magazine 1994; Aben i in., Applied Physics Letters 2016',
+  },
+  {
+    id: 'k6-plama', cat: 'kosmos', topic: 'Kurcząca się burza',
+    teaser: 'Największa burza Układu Słonecznego od 150 lat się kurczy — kiedyś zmieściłaby trzy Ziemie, dziś ledwie jedną.',
+    nums: [],
+    body: [
+      'Wielka Czerwona Plama to wir na Jowiszu obserwowany nieprzerwanie od lat 30. XIX w. Wiatry na jej skraju osiągają **ok. 430 km/h**.',
+      'Pod koniec XIX w. miała ok. **40 tys. km** szerokości — trzy Ziemie obok siebie. Voyager w 1979 r. zmierzył ok. 23 tys. km, a w 2017 r. było już ok. **16 tys. km**.',
+      'Sonda Juno pokazała w 2021 r., że burza sięga **350–500 km** w głąb atmosfery — płytko jak na planetę, ale wielokrotnie głębiej niż jakakolwiek ziemska burza.',
+      'Wciąż zmieściłaby Ziemię (12 742 km średnicy), ale dlaczego się kurczy — **nie wiadomo**. Astronomowie nie wiedzą, czy zniknie, czy zatrzyma się na mniejszym rozmiarze.',
+    ],
+    src: 'NASA/JPL (Voyager, Hubble, Juno); Bolton i in., Science 2021',
+  },
+  {
+    id: 'k6-nuta', cat: 'kosmos', topic: 'Nuta czarnej dziury',
+    teaser: 'Czarna dziura w gromadzie Perseusza „śpiewa” jedną nutą — 57 oktaw poniżej tego, co słyszymy.',
+    nums: [],
+    body: [
+      'Kosmos to prawie próżnia, ale gromady galaktyk wypełnia rozrzedzony, gorący gaz — a w gazie może biec **dźwięk**. W 2003 r. teleskop rentgenowski Chandra pokazał w gromadzie Perseusza (ok. 250 mln lat świetlnych od nas) koncentryczne fale wokół czarnej dziury.',
+      'To fale ciśnienia wywołane wyrzutami materii z jej otoczenia. Odpowiadają dźwiękowi b (si bemol) **57 oktaw** poniżej środkowego C — jedno drganie trwa ok. **10 mln lat**.',
+      'To biliardy razy niżej, niż sięga ludzki słuch. W 2022 r. NASA przesunęła te fale o 57–58 oktaw w górę — nagranie brzmi jak **niskie wycie** i można go posłuchać w sieci.',
+      'Te fale niosą energię, która **podgrzewa gaz** i nie pozwala mu ostygnąć na tyle, by powstawały z niego nowe gwiazdy.',
+    ],
+    src: 'Fabian i in., MNRAS 2003; NASA Chandra (sonifikacja 2022)',
+  },
+  {
+    id: 's6-piasek', cat: 'swiat', topic: 'Brakuje piasku',
+    teaser: 'Pustynie są pełne piasku, a mimo to światu zaczyna go brakować — do betonu nadaje się tylko kanciasty.',
+    nums: [],
+    body: [
+      'Po wodzie piasek i żwir to surowiec, którego ludzkość zużywa najwięcej: według ONZ **40–50 mld ton** rocznie. To ok. **18 kg** na każdego człowieka dziennie.',
+      'Większość idzie na beton, asfalt i szkło. Dla porównania: węgla wydobywa się rocznie ok. 8 mld ton — **kilka razy mniej**.',
+      'Pustynnego piasku jest w bród, ale do betonu się nie nadaje: wiatr **zaokrągla ziarna**, które potem się nie zazębiają. Potrzebny jest kanciasty piasek z rzek, jezior i dna morza.',
+      'Dlatego Zjednoczone Emiraty Arabskie **importują piasek**, a w wielu krajach nadmierne wydobycie z rzek niszczy brzegi i delty. ONZ nazywa to jednym z największych wyzwań środowiskowych tego wieku.',
+    ],
+    src: 'UNEP, Sand and Sustainability 2019 i 2022; IEA Coal 2022',
+  },
+  {
+    id: 's6-chimborazo', cat: 'swiat', topic: 'Wyżej niż Everest',
+    teaser: 'Najwyższa góra świata to Everest — chyba że liczyć od środka Ziemi. Wtedy wygrywa wulkan w Ekwadorze.',
+    nums: [],
+    body: [
+      'Ziemia nie jest idealną kulą: przez obrót jest **spłaszczona** na biegunach. Promień na równiku ma 6378 km, a do bieguna 6357 km, czyli **ok. 21 km** mniej.',
+      'Chimborazo w Ekwadorze leży prawie na równiku. Ma 6263 m n.p.m., ale jej szczyt jest **6384,4 km** od środka Ziemi — o ok. **2 km dalej** niż szczyt Everestu (8849 m n.p.m.), który leży 28° na północ.',
+      'Licząc od podstawy na dnie oceanu, najwyższa jest z kolei **Mauna Kea** na Hawajach: ok. 10 200 m, z czego nad wodą tylko 4207 m.',
+      'Everest wygrywa tam, gdzie liczy się powietrze: na jego szczycie ciśnienie to ok. **jedna trzecia** tego nad morzem.',
+    ],
+    src: 'NOAA National Ocean Service; WGS 84; pomiar Everestu 2020',
+  },
+  {
+    id: 'l6-zakwasy', cat: 'lifehacki', topic: 'Zakwasy bez kwasu',
+    teaser: 'Ból po treningu to nie kwas mlekowy — ten znika po godzinie. Winne są mikrouszkodzenia, a rozciąganie prawie nie pomaga.',
+    nums: [],
+    body: [
+      '„Zakwasy” to nie kwas mlekowy. Mleczan znika z krwi w ciągu **ok. godziny** po treningu, a ból mięśni szczytuje po **24–72 godzinach**.',
+      'Za ból odpowiadają mikrouszkodzenia włókien i stan zapalny, najczęściej po ruchu ekscentrycznym — gdy mięsień pracuje, wydłużając się (schodzenie z góry, opuszczanie ciężaru).',
+      'Rozciąganie niewiele daje: przegląd Cochrane (2011) wyliczył spadek bólu o **ok. 1 punkt** na skali do 100. Lepiej działa lekki ruch, a w metaanalizie z 2018 r. najlepiej wypadł **masaż**.',
+      'Dobra wiadomość: po jednym takim treningu mięsień się adaptuje i ten sam wysiłek przez **kolejne tygodnie** boli dużo mniej. Dlatego obciążenie zwiększa się stopniowo.',
+    ],
+    src: 'Cheung i in., Sports Medicine 2003; Herbert i in., Cochrane 2011; Dupuy i in., Frontiers in Physiology 2018',
+  },
+  {
+    id: 'l6-nie-plucz', cat: 'lifehacki', topic: 'Wypluj, nie płucz',
+    teaser: 'Płukanie ust wodą po myciu zębów zmywa to, co w paście chroni je najbardziej.',
+    nums: [],
+    body: [
+      'Po myciu zębów większość z nas płucze usta wodą. Brytyjskie zalecenia stomatologiczne mówią coś innego: **wypluj pastę, nie płucz**.',
+      'Fluor z pasty działa, dopóki zostaje na zębach — wzmacnia szkliwo i pomaga je odbudowywać po atakach kwasów. Woda zmywa go w kilka sekund. Pasta dla dorosłych powinna mieć **1350–1500 ppm** fluoru (jest na tubce).',
+      'Najważniejsze jest mycie **wieczorem**: w nocy ślina płynie dużo wolniej, więc słabiej chroni zęby. Myj 2 minuty, dwa razy dziennie.',
+      'Płynu do płukania używaj **o innej porze** niż mycie, np. po obiedzie — inaczej też spłucze fluor z pasty.',
+    ],
+    src: 'Public Health England / NHS, Delivering better oral health 2021',
+  },
+  {
+    id: 't6-2038', cat: 'tech', topic: 'Problem roku 2038',
+    teaser: 'Wiele urządzeń ma wpisany koniec czasu: 19 stycznia 2038 r., godz. 03:14:07 — potem cofną się do 1901 r.',
+    nums: [],
+    body: [
+      'Wiele systemów liczy czas jako liczbę sekund od **1 stycznia 1970** (tzw. czas uniksowy). Na zwykłej 32-bitowej liczbie ze znakiem mieści się najwyżej 2 147 483 647 sekund.',
+      'Ten licznik skończy się **19 stycznia 2038 r. o 03:14:07** czasu UTC. Sekundę później przeskoczy na liczbę ujemną — dla takiego systemu będzie **13 grudnia 1901**.',
+      'Komputery i telefony dawno przeszły na liczby 64-bitowe, które starczą na ok. **292 mld lat**. Problem zostaje w starszym sprzęcie wbudowanym (sterowniki, routery, auta) i w danych: pole TIMESTAMP w bazie MySQL nie przyjmie daty po 2038 r.',
+      'To kuzyn **pluskwy milenijnej** (Y2K) — z tą różnicą, że datę końca znamy co do sekundy od ponad 50 lat.',
+    ],
+    src: 'POSIX (time_t); jądro Linux 5.6 (2020); dokumentacja MySQL',
+  },
+  {
+    id: 't6-mysz', cat: 'tech', topic: 'Drewniana mysz',
+    teaser: 'Pierwsza mysz była drewnianym pudełkiem z dwoma kółkami, a jej wynalazca nie zarobił na niej ani grosza.',
+    nums: [],
+    body: [
+      'Pierwsza mysz komputerowa powstała w **1964 r.** w instytucie SRI w Kalifornii. Douglas Engelbart i Bill English zrobili ją z **drewnianej obudowy** z dwoma metalowymi kółkami — jedno liczyło ruch w poziomie, drugie w pionie.',
+      'Nazwę dał jej kabel wystający z tyłu jak ogon. Światu pokazano ją 9 grudnia 1968 r. na pokazie, który przeszedł do historii jako **„matka wszystkich demonstracji”**: były tam też okna, hiperłącza i wideorozmowa.',
+      'Patent przyznano w 1970 r., ale Engelbart **nie zarobił na nim nic** — należał do instytutu, który sprzedał licencję Apple’owi za ok. 40 tys. dolarów. Patent wygasł, zanim myszy trafiły pod strzechy.',
+      'Kulkę zamiast kółek wymyślono w 1972 r., a myszy optyczne z diodą i małą kamerą upowszechniły się dopiero **około 2000 r.**',
+    ],
+    src: 'SRI International; patent US 3 541 541 (1970); Computer History Museum',
   },
 ];
