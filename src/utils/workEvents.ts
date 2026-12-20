@@ -127,6 +127,8 @@ export function isWorkEvent(
   if (!hasShiftTimes(ev)) return false;
   if (ev.id && opts.shiftEdits?.[ev.id]?.on) return true; // dołączone ręcznie (Employer.shiftEdits `on`)
   if (wc && ev.color === wc) return true;
-  if (wp && (ev.title ?? '').toLowerCase().startsWith(wp)) return true;
+  // Tytuł bez spacji i niewidocznych znaków na początku (2026-12-20): Google nie przycina `summary`, a „ SPHINX …”
+  // nie łapał się na prefiks „SPHINX” (podpowiedź z utils/workPrefixGuess.ts czyta tytuł tak samo).
+  if (wp && (ev.title ?? '').replace(/^[\s\u200b-\u200f\u2060\ufeff]+/, '').toLowerCase().startsWith(wp)) return true;
   return false;
 }

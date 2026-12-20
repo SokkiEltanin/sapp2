@@ -75,4 +75,12 @@ describe('prefiks pracy podpowiedziany z kalendarza', () => {
     expect(rateFromShiftTitles(events, emp({ workPrefix: 'SPHINX' }), NOW)).toBe(34);
     expect(rateFromShiftTitles(events, emp(), NOW)).toBeNull(); // nic nie łapie = nie zgaduje
   });
+
+  it('tytuł ze spacją / niewidocznym znakiem na początku łapie się na prefiks', () => {
+    const e1 = ev('g1', '2026-12-02', ' SPHINX 12:00-17:00', '12:00', '17:00');
+    const e2 = ev('g2', '2026-12-03', '\u200bSPHINX 12:00-17:00', '12:00', '17:00');
+    const sh = shiftsForEmployerInMonth([e1, e2], emp({ workPrefix: 'SPHINX' }), '2026-12');
+    expect(sh.map((x) => x.id)).toEqual(['g1', 'g2']);
+  });
 });
+
