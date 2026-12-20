@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { commitBankTx, undoBankHistoryEntry } from '@/services/bankCommit';
+import { commitBankTx, undoBankHistoryEntry, acceptAllPendingBankTx } from '@/services/bankCommit';
+import { runUndo, dismissUndo, useUndoStore } from '@/services/undo';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useWorkStore } from '@/store/workStore';
 import { knownPaycheckSenderEmployer } from '@/utils/paycheckSenders';
@@ -212,3 +213,24 @@ describe('undoBankHistoryEntry — "Cofnij" w historii', () => {
     expect(useBankQueue.getState().history[0].undone).toBe(true);
   });
 });
+
+describe('Zatwierdź wszystkie (audyt UX 2026-12-20)', () => {
+  afterEach(() => dismissUndo());
+  test('zatwierdza paczkę, „Cofnij” usuwa wydatki i wraca je do przejrzenia', async () => {
+    const a = ptx({ id: 'a', amount: 10, storeKey: 'a', store: 'A' });
+    const b = ptx({ id: 'b', amount: 20, storeKey: 'b', store: 'B' });
+    useBankQueue.setState({
+      pending: [a, b],
+      history: [hist({ id: 'a', amount: 10 }), hist({ id: 'b', amount: 20 })],
+    });
+    expect(await acceptAllPendingBankTx([a, b])).toBe(2);
+    expect(useExpensesStore.getState().expenses).toHaveLength(2);
+    expect(useBankQueue.getState().pending).toHaveLength(0);
+    expect(useUndoStore.getState().label).toBe('Zatwierdzono 2');
+    runUndo();
+    expect(useExpensesStore.getState().expenses).toHaveLength(0);
+    expect(useBankQueue.getState().pending.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(useBankQueue.getState().history.every((h) => h.undone)).toBe(true);
+  });
+});
+

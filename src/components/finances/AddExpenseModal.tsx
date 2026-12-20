@@ -52,7 +52,7 @@ import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { looksLikeFuel, expenseMatchesVehicle, mainCarId } from '@/utils/vehicleMatch';
 import { vehicleUsesFuel, type Vehicle } from '@/types/vehicles';
-import { zl } from '@/utils/money';
+import { zl, money } from '@/utils/money';
 
 import { makeS } from './addExpenseStyles';
 import { INCOME_CATS, incomeCategoryOf } from '@/utils/incomeCategory';
@@ -232,7 +232,7 @@ export default function AddExpenseModal({
     // Puste (nie "0,00") gdy czeka na przeliczenie (2026-11-09) — placeholder
     // "0,00" wtedy czytelnie zaprasza do wpisania, zamiast wyglądać jak już
     // wypełnione zerowe pole.
-    setAmountInput(editingExpense.originalCurrency ? '' : editingExpense.amount.toFixed(2));
+    setAmountInput(editingExpense.originalCurrency ? '' : editingExpense.amount.toFixed(2).replace('.', ','));
     setDate(editingExpense.date);
     setPaymentMethod(editingExpense.paymentMethod ?? 'card');
     setPayer(editingExpense.payer ?? 'me');
@@ -594,7 +594,7 @@ export default function AddExpenseModal({
       {duplicateOf && (
         <View style={s.dupWarning}>
           <Text style={s.dupWarningText}>
-            Ta płatność już jest{duplicateOf.bankMatched ? ' (z powiadomienia banku)' : ''}: {duplicateOf.storeName || duplicateOf.note || 'Wydatek'} · {duplicateOf.amount.toFixed(2)} zł · {duplicateOf.date.slice(0, 10)}{duplicateOf.date.length > 10 ? ` ${duplicateOf.date.slice(11, 16)}` : ''}. Połączyć z nią ten {items.length > 0 ? 'paragon' : 'wpis'}?
+            Ta płatność już jest{duplicateOf.bankMatched ? ' (z powiadomienia banku)' : ''}: {duplicateOf.storeName || duplicateOf.note || 'Wydatek'} · {zl(duplicateOf.amount)} · {duplicateOf.date.slice(0, 10)}{duplicateOf.date.length > 10 ? ` ${duplicateOf.date.slice(11, 16)}` : ''}. Połączyć z nią ten {items.length > 0 ? 'paragon' : 'wpis'}?
           </Text>
           <View style={s.dupWarningActions}>
             <TouchableOpacity style={s.dupWarningBtnSecondary} onPress={() => handleSave('separate')} activeOpacity={0.7}>
@@ -775,7 +775,7 @@ export default function AddExpenseModal({
       {editingExpense?.originalCurrency && (
         <View style={[s.section, s.clipboardBanner]}>
           <Text style={s.clipboardBannerText}>
-            Płatność w obcej walucie: {editingExpense.originalAmount?.toFixed(2)} {editingExpense.originalCurrency} —
+            Płatność w obcej walucie: {money(editingExpense.originalAmount ?? 0)} {editingExpense.originalCurrency} —
             wpisz kwotę w PLN poniżej, żeby zapisać.
           </Text>
         </View>

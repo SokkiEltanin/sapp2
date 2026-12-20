@@ -18,7 +18,7 @@ export const FINANCES: Dict = {
   'Szablon · edytuj': 'Template · edit',
   'Stwórz szablon': 'Create template',
   // Przegląd płatności
-  'Brak nic do zatwierdzenia. Gdy zapłacisz kartą lub wpłynie przelew, powiadomienie z banku pojawi się tu automatycznie.': 'Nothing to review. When you pay by card or receive a transfer, the bank notification shows up here automatically.',
+  'Nic do zatwierdzenia. Gdy zapłacisz kartą lub wpłynie przelew, powiadomienie z banku pojawi się tu samo.': 'Nothing to review. When you pay by card or receive a transfer, the bank notification shows up here by itself.',
   'Waluta obca — zostanie dodana z kwotą 0 zł, otwórz ją potem w Finansach i wpisz realną kwotę w PLN.': 'Foreign currency — it’ll be added as 0 zł; open it later in Finances and enter the real amount in PLN.',
   'Nadawca': 'Sender',
   'Sklep': 'Shop',
@@ -336,4 +336,7 @@ export const FINANCES: Dict = {
   'Brak pasujących z ostatnich 60 dni — wyszukaj': 'Nothing matching in the last 60 days — search',
   // audyt UX (2026-12-20)
   'Odrzucono: {0}': 'Rejected: {0}',
+  'z uwagą: {0} — zostają do przejrzenia': 'flagged: {0} — left for review',
+  'Zatwierdź wszystkie ({0})': 'Approve all ({0})',
+  'Zatwierdzono {0}': 'Approved {0}',
 };

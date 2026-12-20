@@ -7,7 +7,7 @@ import { rememberPaycheckSender, rememberPaycheckSenderEmployer } from '@/utils/
 import { PendingBankTx, useBankQueue, type BankIngestHistoryEntry } from '@/store/bankQueueStore';
 import type { Expense } from '@/types/finances';
 import { senderKey } from '@/utils/etat';
-import { removeWithUndo } from '@/services/undo';
+import { removeWithUndo, offerUndo } from '@/services/undo';
 import { zl } from '@/utils/money';
 
 // Port z sapp (src/services/bankCommit.ts), ZMNIEJSZONY do tego co sapp2 faktycznie ma:
@@ -176,7 +176,7 @@ export async function acceptPendingBankTx(p: PendingBankTx): Promise<boolean> {
   const res = await commitBankTx(p, { corrected });
   if (!res.ok) return false;
   const q = useBankQueue.getState();
-  q.updateHistoryEntry(p.id, { tags: p.tags, matched: res.matched, expenseId: res.expenseId });
+  q.updateHistoryEntry(p.id, { tags: p.tags, matched: res.matched, expenseId: res.expenseId, undone: false });
   q.remove(p.id);
   return true;
 }
@@ -184,4 +184,24 @@ export async function acceptPendingBankTx(p: PendingBankTx): Promise<boolean> {
 /** Odrzucenie płatności z kolejki z „Cofnij” (2026-12-20, audyt UX: × leży tuż obok ✓, pomyłka = płatność przepada). */
 export function rejectPendingBankTx(p: PendingBankTx): void {
   removeWithUndo(useBankQueue, 'pending', p, `Odrzucono: ${p.store || zl(p.amount)}`, { touch: false });
+}
+
+/**
+ * Zatwierdź wszystkie bez uwag (2026-12-20, audyt UX: po weekendzie kilkanaście płatności = kilkanaście stuknięć).
+ * Po kolei, jak pojedyncze; „Cofnij” cofa całą paczkę (wydatki jak w historii) i wraca je do przejrzenia.
+ */
+export async function acceptAllPendingBankTx(list: PendingBankTx[]): Promise<number> {
+  const done: PendingBankTx[] = [];
+  for (const p of list) if (await acceptPendingBankTx(p)) done.push(p);
+  if (done.length) {
+    offerUndo(`Zatwierdzono ${done.length}`, () => {
+      const q = useBankQueue.getState();
+      for (const p of done) {
+        const h = q.history.find((x) => x.id === p.id);
+        if (h && !h.undone) void undoBankHistoryEntry(h);
+      }
+      useBankQueue.setState((st) => ({ pending: [...done.filter((p) => !st.pending.some((x) => x.id === p.id)), ...st.pending] }));
+    });
+  }
+  return done.length;
 }

@@ -14,6 +14,7 @@ import { undoBankHistoryEntry } from '@/services/bankCommit';
 import { loadMerchantMemory, merchantFor, type MerchantMemory } from '@/utils/merchantMemory';
 import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finances/MerchantTemplateSheet';
 import { haptic } from '@/utils/haptics';
+import { money } from '@/utils/money';
 import { DATE_LOCALE } from '@/i18n';
 
 // Ekran "Historia" (2026-11-01, user: "mam nadzieję że zrobiłeś w zatwierdzeniu
@@ -154,7 +155,7 @@ export default function BankHistory() {
               <View style={s.top}>
                 <Text style={s.store} numberOfLines={1}>{h.store || (isIn ? 'Przychód' : 'Płatność')}</Text>
                 <Text style={[s.amount, isIn && s.amountIncome]}>
-                  {isIn ? '+' : ''}{h.amount.toFixed(2)} {curLabel(h.currency)}
+                  {isIn ? '+' : ''}{money(h.amount)} {curLabel(h.currency)}
                 </Text>
               </View>
               <Text style={s.time}>

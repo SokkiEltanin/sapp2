@@ -1,7 +1,7 @@
 import { goBack } from '@/services/nav';
 import { useMemo, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { ChevronLeft, Check, X, Landmark, Zap, Sparkles, AlertTriangle, BookmarkPlus, History } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -10,11 +10,11 @@ import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { findExpenseForBankTx } from '@/utils/bankNotification';
-import { acceptPendingBankTx, rejectPendingBankTx } from '@/services/bankCommit';
+import { acceptPendingBankTx, rejectPendingBankTx, acceptAllPendingBankTx } from '@/services/bankCommit';
 import { loadMerchantMemory, setMerchantAuto, AUTO_THRESHOLD, type MerchantMemory } from '@/utils/merchantMemory';
 import { haptic } from '@/utils/haptics';
 import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finances/MerchantTemplateSheet';
-import { zl } from '@/utils/money';
+import { zl, money } from '@/utils/money';
 import BankTeachSheet, { type TeachInput } from '@/components/settings/BankTeachSheet';
 import { applyTemplate } from '@/utils/bankTemplates';
 import { useKeyboardScroll } from '@/hooks/useKeyboardScroll';
@@ -48,6 +48,16 @@ export default function BankReview() {
   const [mem, setMem] = useState<MerchantMemory>({});
   const [tagDrafts, setTagDrafts] = useState<Record<string, string>>({});
   const [submittingIds, setSubmittingIds] = useState<Set<string>>(new Set());
+  // Zatwierdź wszystkie (2026-12-20, audyt UX): tylko bez uwag — oflagowane (flagReason) zostają do przejrzenia.
+  const insets = useSafeAreaInsets();
+  const clean = pending.filter((p) => !p.flagReason);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const acceptAll = async () => {
+    if (bulkBusy || submittingIds.size) return;
+    haptic.success();
+    setBulkBusy(true);
+    try { if (await acceptAllPendingBankTx(clean)) reloadMem(); } finally { setBulkBusy(false); }
+  };
 
   const reloadMem = useCallback(() => { loadMerchantMemory().then(setMem).catch(() => {}); }, []);
   useFocusEffect(reloadMem);
@@ -119,7 +129,7 @@ export default function BankReview() {
           <ChevronLeft size={22} color={colors.text.primary} />
         </TouchableOpacity>
         <Text style={s.title}>Płatności z banku</Text>
-        <TouchableOpacity onPress={() => { haptic.tap(); router.push('/bank-history' as any); }} style={s.backBtn} hitSlop={8}>
+        <TouchableOpacity onPress={() => { haptic.tap(); router.push('/bank-history' as any); }} style={s.backBtn} hitSlop={8} accessibilityLabel="Historia">
           <History size={20} color={colors.text.primary} />
         </TouchableOpacity>
       </View>
@@ -129,8 +139,8 @@ export default function BankReview() {
           <View style={s.empty}>
             <Landmark size={30} color={colors.text.muted} />
             <Text style={s.emptyText}>
-              Brak nic do zatwierdzenia. Gdy zapłacisz kartą lub wpłynie przelew,
-              powiadomienie z banku pojawi się tu automatycznie.
+              Nic do zatwierdzenia. Gdy zapłacisz kartą lub wpłynie przelew,
+              powiadomienie z banku pojawi się tu samo.
             </Text>
           </View>
         )}
@@ -155,7 +165,7 @@ export default function BankReview() {
               )}
               <View style={s.cardTop}>
                 <Text style={[s.amount, isIn && s.amountIncome]}>
-                  {isIn ? '+' : ''}{p.amount.toFixed(2)} {curLabel(p.currency)}
+                  {isIn ? '+' : ''}{money(p.amount)} {curLabel(p.currency)}
                 </Text>
                 <Text style={s.time}>
                   {d.toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: 'short' })} · {d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}
@@ -309,6 +319,17 @@ export default function BankReview() {
         )}
         <View style={{ height: 40 }} />
       </ScrollView>
+      {clean.length >= 2 && (
+        <View style={[s.bulkBar, { paddingBottom: insets.bottom + spacing[2] }]}>
+          {clean.length < pending.length && (
+            <Text style={s.bulkHint}>{`z uwagą: ${pending.length - clean.length} — zostają do przejrzenia`}</Text>
+          )}
+          <TouchableOpacity style={[s.bulkBtn, bulkBusy && s.acceptBtnDisabled]} onPress={acceptAll} disabled={bulkBusy} activeOpacity={0.85}>
+            {bulkBusy ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Check size={16} color={colors.bg.primary} />}
+            <Text style={[s.actText, { color: colors.bg.primary }]}>{`Zatwierdź wszystkie (${clean.length})`}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       <BankTeachSheet input={teach} onClose={() => { setTeach(null); setTeachFor(null); }} onSaved={(t) => {
         const p = pending.find((x) => x.id === teachFor);
         const tx = p ? applyTemplate(t, p.raw, '') : null;
@@ -321,6 +342,9 @@ export default function BankReview() {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
+  bulkBar: { paddingHorizontal: spacing[4], paddingTop: spacing[2], gap: spacing[2] },
+  bulkBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14, borderRadius: radius.lg, backgroundColor: c.text.bright },
+  bulkHint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, textAlign: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },

@@ -1271,6 +1271,9 @@ jak `settings.tsx`), wejście z Ustawień → Finanse → "Płatności do zatwie
 Od 2026-12-08 kolejka też na Finansach: kafel „Ostatnie transakcje” pokazuje na górze do 3 płatności
 „do zatwierdzenia” (przerywana ramka, ✗ = odrzuć, ✓ = `acceptPendingBankTx` w `bankCommit.ts`, wspólne z
 przeglądem), stuknięcie / „jeszcze N” → `bank-review`.
+Od 2026-12-20: ✗ = `rejectPendingBankTx` (z „Cofnij”); w `bank-review` pasek na dole „Zatwierdź wszystkie (N)”
+(`acceptAllPendingBankTx` — tylko bez `flagReason`, po kolei jak pojedyncze; „Cofnij” cofa wydatki jak historia i wraca
+paczkę do kolejki). Kwoty w przeglądzie i historii po polsku (`money`).
 Szablony płatności (2026-12-08): Ustawienia → Finanse → „Szablony płatności” = `app/bank-templates.tsx` — lista
 szablonów (merchantMemory `auto`) + „Nowy szablon”: sklep ze złapanych powiadomień (historia banku, wydatki, bez
 już-szablonów, z licznikiem) albo wpisany ręcznie (klucz = pierwsze słowo) → `MerchantTemplateSheet`.

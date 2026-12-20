@@ -211,7 +211,7 @@ export default function FinancesScreen() {
     [expenses, monthKey],
   );
 
-  const openEditBalance = () => { setBalanceInput(balance.toFixed(2)); setEditingBalance(true); };
+  const openEditBalance = () => { setBalanceInput(balance.toFixed(2).replace('.', ',')); setEditingBalance(true); };
   const saveBalance = async () => {
     const real = parseFloat(balanceInput.replace(',', '.'));
     if (isFinite(real)) {
