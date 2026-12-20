@@ -72,6 +72,7 @@ import { useShareReceiptLaunch } from '@/hooks/useShareReceiptLaunch';
 import { useImportedTagFix } from '@/hooks/useImportedTagFix';
 import { useWatchBatteryCfg } from '@/hooks/useDeviceBatteries';
 import { loadHapticsEnabled, loadHapticStrength } from '@/utils/haptics';
+import { dropRetiredKeys } from '@/services/retiredKeys';
 import { drainBankNotifications } from '@/services/bankNotificationDrain';
 import { useExpensesStore } from '@/store/expensesStore';
 import { startAppUpdateChecks } from '@/services/appUpdate';
@@ -273,7 +274,7 @@ export default function RootLayout() {
 
   // Faza 2.6 (2026-11-01) — globalny przełącznik wibracji (utils/haptics.ts), wczytany
   // raz przy starcie tak samo jak własne imię wyżej.
-  useEffect(() => { loadHapticsEnabled().catch(() => {}); loadHapticStrength().catch(() => {}); }, []);
+  useEffect(() => { loadHapticsEnabled().catch(() => {}); loadHapticStrength().catch(() => {}); dropRetiredKeys(); }, []);
 
   // Aktualizacje: OTA (sam JS) + nowy APK z GitHub Releases — src/services/appUpdate.ts.
   useEffect(() => startAppUpdateChecks(), []);

@@ -81,7 +81,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   permBox: { gap: spacing[2], paddingBottom: spacing[3] },
   permBtn: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.text.primary },
   permTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.bg.primary },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.ui.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.ui.in2 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   mid: { flex: 1 },
   name: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },

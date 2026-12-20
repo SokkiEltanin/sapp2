@@ -422,8 +422,9 @@ importów) — wszystkie 4 ekrany są teraz na `src/ui/layout.tsx`. `Segmented.t
 `Tag.tsx`/`ChipRow.tsx`/`AppBottomSheet.tsx`/`MoodPad.tsx`/`Toggle.tsx` ZOSTAJĄ,
 wciąż żywe, poza zakresem tej migracji.
 
-**Faza 3.11 (nawyki: Woda/Słodycze/Trening) — ZROBIONA (2026-11-02, user: "zrób
-tę apkę w pełni funkcjonalną, trzymaj się zasad które mamy").** Pierwszy z
+**Faza 3.11 (nawyki: Woda/Słodycze/Trening) — HISTORIA: kafle usunięte 2026-11-09, store, typy i dane
+usunięte 2026-12-20 (opis poniżej nieaktualny, zostaje jako zapis decyzji).** (2026-11-02, user: "zrób
+tę apkę w pełni funkcjonalną, trzymaj się zasad które mamy"). Pierwszy z
 dwóch dużych stubów z Fazy 3.2/3.10 dostał realny store — DRUGI (Health
 Connect) zostaje świadomie odłożony, bo wymaga natywnej integracji z
 urządzeniem niemożliwej do zbudowania/zweryfikowania bez fizycznego Androida,
@@ -3253,7 +3254,8 @@ przez API — zmiany w kalendarzu Xiaomi/lokalnym, na innym koncie albo w drugim
 - Trzy „wydatki w miesiącu” są celowo różne: Saldo = z Twojego konta (`affectsBalance`, bez przelewów własnych),
   kafel Wydatki = wszystkie (też zapłacone przez inne osoby), Daily → Miesiąc „Bez stałych” (`PACE_LABEL.spend`).
 - Wszystkie `Animated.loop` mają `isInteraction: false` — pętla bez tego blokuje `InteractionManager` na zawsze.
-- Martwy `habitsStore` (nieużywany w UI) — w NEXT_STEPS do usunięcia razem z kluczem kopii.
+- Martwy `habitsStore` usunięty 2026-12-20. Dane usuniętych funkcji: `RETIRED_KEYS` (`utils/backupSnapshot.ts`) — poza
+  kopią, kasowane przy starcie (`services/retiredKeys.ts`). Usuwając kolejny store, dopisz tam jego klucz.
 
 ## AUDYT KOMPATYBILNOŚCI (2026-12-19)
 

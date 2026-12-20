@@ -9,7 +9,6 @@ export const LOCAL_ONLY_STORES: Record<string, string> = {
   useFormDraftStore: 'szkic formularza na tym urządzeniu',
   useTaskDraftStore: 'szkic zadania na tym urządzeniu',
   useGuardianStore: 'stan strażnika powiadomień telefonu',
-  useHabitsStore: 'nieużywany (stare nawyki) — do usunięcia',
   useInsightSeenStore: 'pierwsze zobaczenie wniosku — per urządzenie',
   useMoodReminderStore: 'przypomnienie o humorze to powiadomienie telefonu',
   useTaskNudgeStore: 'przypomnienie o zadaniach to powiadomienie telefonu',

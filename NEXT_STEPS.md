@@ -50,7 +50,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 
 ## Porządki
 
-- `habitsStore` (`habits-store-v1`) nie jest używany w UI — usunąć store, wpis w allStores, klucz kopii (`utils/backupSnapshot.ts`) i z `utils/syncScope.ts`.
+- [x] `habitsStore` usunięty (2026-12-20) z danymi: `RETIRED_KEYS` w `utils/backupSnapshot.ts` (poza kopią, kasowane przy starcie).
 
 ## Zdecydowane, jeszcze niezbudowane
 

@@ -17,13 +17,17 @@ export const BACKUP_CHUNK_CHARS = 300_000;
 // Sesja logowania Firebase (`firebase:authUser…`) NIE wchodzi do kopii —
 // przywrócenie cudzej/starej sesji nadpisałoby bieżące logowanie. Własne
 // klucze kopii (data ostatniej kopii, włącznik) też nie.
+// Klucze usuniętych funkcji — poza kopią; `dropRetiredKeys` (services/retiredKeys.ts) kasuje je przy starcie.
+// 2026-12-20: nawyki (woda/słodycze/trening) — store bez UI od 2026-11-09.
+export const RETIRED_KEYS = ['habits-store-v1'];
+
 export function shouldBackupKey(key: string): boolean {
   // `sync-*` (2026-11-13): stan synchronizacji jest per urządzenie — po przywróceniu
   // kopii (np. na nowym telefonie) synchronizacja ma zacząć od pełnego scalenia.
   // `cache-*` (2026-11-22): dane do odtworzenia w każdej chwili (np. ikony appek) — bez sensu w kopii.
   // `gcal_access_token` (2026-11-29): token Google wygasa po godzinie — w kopii bez sensu, a to dostęp do konta.
   return !key.startsWith('firebase:') && !key.startsWith(BACKUP_KEY_PREFIX) && !key.startsWith('sync-') && !key.startsWith('cache-')
-    && key !== 'gcal_access_token';
+    && key !== 'gcal_access_token' && !RETIRED_KEYS.includes(key);
 }
 
 export function chunkString(s: string, size: number = BACKUP_CHUNK_CHARS): string[] {
@@ -88,7 +92,6 @@ export const BACKUP_PARTS: BackupPart[] = [
     count: (s) => (Array.isArray(s?.employers) ? s.employers.reduce((a: number, e: any) => a + 1 + nkeys(e?.confirmedMonths), 0) : 0) },
   { id: 'health', label: 'Sen, kroki, waga (dni)', keys: ['health-store-v1'], count: (s) => nkeys(s?.history) + len(s?.manualWeights) },
   { id: 'budgets', label: 'Budżety', keys: ['budgets-v1'], count: (s) => len(s?.budgets) },
-  { id: 'habits', label: 'Nawyki (stare dni)', keys: ['habits-store-v1'], count: (s) => len(s?.days) },
   { id: 'collection', label: 'Karty miesięcy i rekordy', keys: ['collection-v1'], count: (s) => nkeys(s?.healthLog) + nkeys(s?.manual) + nkeys(s?.confirmed) },
   { id: 'facts', label: 'Ciekawostki (przeczytane, znane)', keys: ['facts-v1'], count: (s) => len(s?.seen) + len(s?.known) },
   { id: 'people', label: 'Osoby (kto płacił)', keys: ['people-v1'], count: (s) => len(s?.people) },

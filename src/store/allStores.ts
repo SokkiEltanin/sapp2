@@ -16,7 +16,6 @@ import { useFactTileStore } from './factTileStore';
 import { useFactsStore } from './factsStore';
 import { useGoodThingsStore } from './goodThingsStore';
 import { useGuardianStore } from './guardianStore';
-import { useHabitsStore } from './habitsStore';
 import { useHealthStore } from './healthStore';
 import { useInsightSeenStore } from './insightSeenStore';
 import { useMoodReminderStore } from './moodReminderStore';
@@ -68,7 +67,6 @@ export const ALL_PERSISTED_STORES = [
   useFactsStore,
   useGoodThingsStore,
   useGuardianStore,
-  useHabitsStore,
   useHealthStore,
   useInsightSeenStore,
   useMoodReminderStore,

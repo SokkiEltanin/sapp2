@@ -54,12 +54,8 @@ import { Tag, splitTag } from '@/ui/layout';
 import { useCalendarNeedsLink, linkGoogleCalendar } from '@/hooks/useCalendarLink';
 import { DATE_LOCALE } from '@/i18n';
 
-// Faza 3.11 (2026-11-02, user: "zrób tę apkę w pełni funkcjonalną") — Woda/
-// Słodycze/Trening dostały realny store (`habitsStore.ts`/`utils/habitStreak.ts`/
-// `HabitsModal.tsx`). 2026-11-09: kafle streak USUNIĘTE stąd (user: "wywalimy
-// streaki"), ich miejsce (lewa połowa Rzędu 1) zostaje świadomie puste —
-// odhaczanie nawyków przeniesione do `app/(tabs)/daily.tsx`'s rząd "Nawyki",
-// żeby nie zostawić dead-endu (ta sama logika/store, nowe wejście).
+// Nawyki (woda/słodycze/trening, 2026-11-02) — kafle usunięte 2026-11-09 (user: "wywalimy streaki"),
+// store i jego dane usunięte 2026-12-20 (utils/backupSnapshot.ts RETIRED_KEYS).
 // Faza 3.12 (2026-11-02, user: "masz w sapp jak były połączenia z health czemu
 // nie możesz tego zrobić na podstawie jak tam") — Sen DOSTAŁ realny Health
 // Connect (port z sapp, `src/services/healthConnectService.ts`), ten sam

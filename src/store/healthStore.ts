@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { HealthDaySnapshot } from '@/types/health';
 import { safeStorage } from '@/services/safeStorage';
 
-// Cache Health Connect — ten sam wzorzec co `habitsStore.ts`/`moodStore.ts`
+// Cache Health Connect — ten sam wzorzec co `moodStore.ts`
 // (zustand+persist+AsyncStorage). `connected` = user raz pomyślnie przeszedł
 // `ensureHealthConnect()` z Ustawień (patrz `healthConnectService.ts`) — UI czyta
 // TYLKO store, nie woła Health Connect bezpośrednio (patrz `hooks/useHealthSync.ts`).
