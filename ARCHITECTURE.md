@@ -3064,6 +3064,9 @@ User: „dużo kolorów i słupków, ciężko zrozumieć, dla ADHD-owców to mas
   Stan reakcji w ekranie Finansów: `useMoneyReaction(balance)` (start 450 ms po wejściu, do tego czasu liczba stoi
   na starym saldzie) → `<MoneyScene react>` + `BalanceNumber` z `useCountUp` (wpływ nalicza się, gdy monety lądują,
   wydatek odlicza od razu; osobny komponent, żeby klatki nie przerysowywały całego ekranu).
+  Skala (2026-12-20, zrzut z Xiaomi): piksel monety = cała liczba pikseli ekranu (`PixelRatio`, pozycje `snap`),
+  stosiki obok siebie (przerwa 2 piksele) w prawych 36% kafla; gdy się nie mieszczą — mniejszy piksel (min 1,5 dp),
+  dopiero potem zachodzą na siebie (krok min 8 pikseli monety).
 - Okno pogody: karta „teraz” z tą samą sceną (`WeatherScene` `px`/`inset`), wykresy 24 h i 7 dni z nieruchomymi ikonami
   `components/weather/PixelWeatherIcon.tsx` (te same rysunki). Fokus sceny przez `NavigationContext` (działa też poza
   nawigacją).

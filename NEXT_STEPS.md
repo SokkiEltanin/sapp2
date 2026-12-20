@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Monety w Saldzie na mniejszych telefonach.** OTA. Piksel monety to teraz cała liczba pikseli ekranu (wcześniej na Xiaomi rzędy miały nierówną grubość, brzegi były rozmyte), stosiki stoją obok siebie z przerwą zamiast zlewać się w jeden klocek, a na wąskim kaflu robią się mniejsze, żeby nie wejść na „−wydatki”.
+
 **2026-12-20 — Kalendarz „Rodzina” i wibracje na Xiaomi.** OTA. Kalendarze z telefonu zaznaczają się same (wszystkie poza świętami i urodzinami) przy następnej synchronizacji — zmiany z kalendarza „Rodzina” w Google trafiają do appki i Pracy bez przenoszenia do „Mój kalendarz”. Ustawienia → Kalendarz → Kalendarze z telefonu: przy każdym liczba wydarzeń (±2 mies.) i „ukryty w telefonie”. Na telefonach innych niż Samsung wibracje to zwykłe, mocne brzęczenie (siła z Ustawień → Wibracje).
 
 **2026-12-20 — Szukaj → Ustawienia.** OTA. Lupa: pod wynikami „Szukaj „bank” w Ustawieniach” — otwiera Ustawienia z tą frazą (wcześniej „bank”, „kopia”, „powiadomienia” dawały „Nic nie znaleziono”). „Wstecz” wraca do wyników szukania. Lupa szuka też w kalendarzu (własne, Google, kalendarze telefonu): najbliższe pierwsze, stuknięcie = ten dzień w Zadaniach.

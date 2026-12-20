@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Animated, Easing, Platform, StyleSheet, Text, type LayoutChangeEvent } from 'react-native';
+import { View, Animated, Easing, PixelRatio, Platform, StyleSheet, Text, type LayoutChangeEvent } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useBalanceStore } from '@/store/balanceStore';
 import { FLOW_COLOR } from '@/utils/txGroup';
@@ -194,22 +194,31 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
       <LinearGradient colors={glowOf(coinsFor(shown))} start={{ x: 0.35, y: 0.2 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
     </View>
   );
-  const px = Math.max(2, Math.round(Math.min(w / 90, h / 50)));
-  const right = 12, bottom = 12;
-  const base = h - bottom;                                        // dół stosików
-  const gap = px * 2;
-  const coinW = COIN_W * px;
+  // Piksel monety = CAŁA liczba pikseli ekranu (2026-12-20, zrzut z Xiaomi: przy gęstości 2,75 piksel 3 dp
+  // to 8,25 px ekranu → rzędy nierównej grubości, rozmyte brzegi). Pozycje też wyrównane do pikseli ekranu.
+  const dpr = PixelRatio.get();
+  const snap = (v: number) => Math.round(v * dpr) / dpr;
   const cur = coinsFor(shown);
   const from = ev ? coinsFor(ev.from) : cur, to = ev ? coinsFor(ev.from + ev.delta) : cur;
   // Stosik na metal (złote z lewej); w trakcie reakcji miejsce ma każdy metal obecny przed albo po.
   const slots = METALS.filter((m) => (ev ? Math.max(from[m], to[m]) : cur[m]) > 0);
-  // Stosiki zachodzą na siebie (lewy z tyłu) — 4 metale mieszczą się obok kwoty.
-  const stepX = slots.length > 3 ? coinW * 0.62 : slots.length > 2 ? coinW * 0.78 : coinW + gap;
+  // Stosiki obok siebie z przerwą 2 pikseli w prawych 36% kafla (obok „+wpływy −wydatki”). Gdy się nie mieszczą,
+  // najpierw mniejszy piksel (do 1,5 dp), dopiero potem zachodzą na siebie (lewy z tyłu).
+  const room = w * 0.36;
+  const needU = slots.length * COIN_W + Math.max(0, slots.length - 1) * 2;
+  const pxDev = Math.max(Math.round(1.5 * dpr), Math.min(Math.max(2, Math.round(Math.min(w / 90, h / 50) * dpr)), Math.floor((room / Math.max(1, needU)) * dpr)));
+  const px = pxDev / dpr;
+  const right = 12, bottom = 12;
+  const base = snap(h - bottom);                                  // dół stosików
+  const coinW = COIN_W * px;
+  // Krok w całych pikselach monety — bez ułamków.
+  const stepU = slots.length > 1 ? Math.max(8, Math.min(COIN_W + 2, Math.floor((room / px - COIN_W) / (slots.length - 1)))) : 0;
+  const stepX = stepU * px;
   const totalW = slots.length ? coinW + (slots.length - 1) * stepX : 0;
-  const left0 = w - right - totalW;
+  const left0 = snap(w - right - totalW);
   const xOf = (m: Metal) => left0 + slots.indexOf(m) * stepX;
   const still = (m: Metal) => (ev ? Math.min(from[m], to[m]) : cur[m]);   // monety, które się nie ruszają
-  const coinTop = (lvl: number) => base - (lvl * SIDE_H + SIDE_H + TOP_H) * px;
+  const coinTop = (lvl: number) => snap(base - (lvl * SIDE_H + SIDE_H + TOP_H) * px);
   const tallH = slots.length ? (Math.max(...slots.map((m) => Math.max(from[m], to[m]))) * SIDE_H + TOP_H) * px : 0;
   const startY = -px * 10;
   // Ruch: ubywające monety (wydatek → odlatują; wpływ → zamiana na wyższy nominał: błysk i znikają) najpierw,
@@ -239,7 +248,7 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
         if (n === 0) return null;
         const sh = (n * SIDE_H + TOP_H) * px;
         return (
-          <View key={m} style={{ position: 'absolute', left: xOf(m), top: base - sh }}>
+          <View key={m} style={{ position: 'absolute', left: xOf(m), top: snap(base - sh) }}>
             <Stack n={n} px={px} pal={PAL[m]} />
           </View>
         );
