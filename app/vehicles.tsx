@@ -110,10 +110,14 @@ export default function VehiclesScreen() {
   const [deadlineFor, setDeadlineFor] = useState<{ kind: MaintKind; entry?: VehicleMaintenance } | null>(null);
   const [editExp, setEditExp] = useState<Expense | null>(null);     // pełna edycja wydatku
 
+  // Nowy pojazd (2026-12-20, audyt UX): fokus na nazwie z zaznaczonym „Nowy pojazd” — pisanie od razu zastępuje.
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const nameRef = useRef<TextInput>(null);
   const handleAddVehicle = () => {
     haptic.tap();
     const v = addVehicle({ name: 'Nowy pojazd', kind: 'car', tag: '', color: SWATCHES[0] });
     setViewingId(v.id);
+    setJustAdded(v.id);
     setEditOpen(true); // nowy pojazd = od razu konfiguracja (jedyny moment, kiedy jest potrzebna)
   };
 
@@ -633,12 +637,12 @@ export default function VehiclesScreen() {
       <WorkSheet vehicle={viewing} open={maintOpen} editEntry={workEdit} onClose={() => { setMaintOpen(false); setWorkEdit(null); }}
         onDeadline={(k) => setDeadlineFor({ kind: k })} />
 
-      <AppBottomSheet visible={editOpen && !!viewing} onClose={() => setEditOpen(false)}>
+      <AppBottomSheet visible={editOpen && !!viewing} onClose={() => { setEditOpen(false); setJustAdded(null); }} initialFocusRef={justAdded && viewing?.id === justAdded ? nameRef : undefined}>
         {viewing && (
           <>
             <Text style={s.sheetTitle}>Edytuj pojazd</Text>
             <Text style={s.label}>Nazwa</Text>
-            <TextInput value={viewing.name} onChangeText={(t) => updateVehicle(viewing.id, { name: t })} style={s.input} placeholder="Nazwa pojazdu" placeholderTextColor={colors.text.muted} />
+            <TextInput ref={nameRef} selectTextOnFocus={viewing.name === 'Nowy pojazd'} value={viewing.name} onChangeText={(t) => updateVehicle(viewing.id, { name: t })} style={s.input} placeholder="Nazwa pojazdu" placeholderTextColor={colors.text.muted} />
 
             {/* Kolor znacznika (chipy, akcenty w listach) — osobno od lakieru auta niżej. */}
             <Text style={[s.label, s.spaced]}>Kolor znacznika</Text>

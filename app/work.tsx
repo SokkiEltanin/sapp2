@@ -1,7 +1,7 @@
 import { goBack } from '@/services/nav';
 import EmptyState from '@/components/design/EmptyState';
 import { employerShortName, nextEmployerName } from '@/utils/employerName';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { DATE_LOCALE, tr } from '@/i18n';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -95,6 +95,7 @@ export default function WorkScreen() {
     }
     setDraftId(null);
   };
+  const nameRef = useRef<TextInput>(null);
   // Z „Cofnij” (2026-12-20, audyt UX): jeden stuk kasował pracę z całą konfiguracją (stawka, wypłaty, zmiany).
   const deleteViewing = () => {
     if (!viewing) return;
@@ -520,11 +521,12 @@ export default function WorkScreen() {
       {/* Ustawienia pracy (2026-12-07, user: "formularz okropny, nie wiem co i jak, jak to się liczy — wypłata
           z wpływu z Finansów, godziny z kalendarza albo ręcznie, brutto/netto wywalamy"). Cztery kroki z jedną
           linijką wyjaśnienia każdy; bez umowy, nadpisań, koloru i "liczony w sumach". */}
-      <AppBottomSheet visible={editOpen && !!viewing} onClose={closeEdit}>
+      {/* Nowa praca (2026-12-20, audyt UX): fokus na nazwie z zaznaczonym „Pracodawca” — pisanie od razu zastępuje. */}
+      <AppBottomSheet visible={editOpen && !!viewing} onClose={closeEdit} initialFocusRef={draftId && viewing?.id === draftId ? nameRef : undefined}>
         {viewing && (
           <>
             <Text style={s.sheetTitle}>Ustawienia pracy</Text>
-            <TextInput value={viewing.name} onChangeText={(t) => updateEmployer(viewing.id, { name: t })} style={[s.input, { marginTop: 0 }]} placeholder="Nazwa pracy, np. Sklep, Biuro, Magazyn" placeholderTextColor={colors.text.muted} />
+            <TextInput ref={nameRef} selectTextOnFocus={/^Pracodawca( \d+)?$/.test(viewing.name)} value={viewing.name} onChangeText={(t) => updateEmployer(viewing.id, { name: t })} style={[s.input, { marginTop: 0 }]} placeholder="Nazwa pracy, np. Sklep, Biuro, Magazyn" placeholderTextColor={colors.text.muted} />
 
             {/* 1. Wypłata */}
             <View style={[s.step, s.spaced]}>
