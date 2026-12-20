@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { removeTaskTag } from '@/services/taskTags';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { Search, RotateCcw, Check } from 'lucide-react-native';
@@ -28,6 +28,7 @@ export default function TaskSearchSheet({ visible, onClose, onEdit, knownTags }:
   useEffect(() => { if (visible) setF(EMPTY_TASK_FILTER); }, [visible]);
 
   const today = todayISO();
+  const searchRef = useRef<TextInput>(null); // szukanie = od razu pisz (2026-12-20, audyt UX)
   const list = useMemo(() => (visible ? filterTasks(tasks, f, today) : []), [visible, tasks, f, today]);
   const set = (p: Partial<TaskFilter>) => { haptic.tap(); setF((x) => ({ ...x, ...p })); };
   const restore = (t: Task) => { haptic.success(); useCalendarStore.getState().updateTask(t.id, { status: 'pending', updatedAt: new Date().toISOString() }); };
@@ -39,12 +40,12 @@ export default function TaskSearchSheet({ visible, onClose, onEdit, knownTags }:
   );
 
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.92} header={
+    <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.92} initialFocusRef={searchRef} header={
       <View>
         <Text style={s.title}>Szukaj zadań</Text>
         <View style={s.searchRow}>
           <Search size={15} color={colors.text.muted} />
-          <TextInput value={f.q} onChangeText={(q) => setF((x) => ({ ...x, q }))} style={s.input} placeholder="tytuł, opis albo tag" placeholderTextColor={colors.text.muted} autoCorrect={false} />
+          <TextInput ref={searchRef} value={f.q} onChangeText={(q) => setF((x) => ({ ...x, q }))} style={s.input} placeholder="tytuł, opis albo tag" placeholderTextColor={colors.text.muted} autoCorrect={false} />
         </View>
       </View>
     }>

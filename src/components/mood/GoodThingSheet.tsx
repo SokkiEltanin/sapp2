@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import { Sparkles, Check } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -28,6 +28,9 @@ export default function GoodThingSheet({ visible, onClose, date: initial }: { vi
   const today = todayISO();
   const [date, setDate] = useState(initial || today);
   const [text, setText] = useState('');
+  // Klawiatura od razu tylko przy nowym wpisie dnia (2026-12-20, audyt UX; `initialFocusRef`, nie goły `autoFocus`).
+  const inputRef = useRef<TextInput>(null);
+  const fresh = !items.some((g) => g.date === (initial || today));
   useEffect(() => {
     if (!visible) return;
     const d = initial || today;
@@ -45,7 +48,7 @@ export default function GoodThingSheet({ visible, onClose, date: initial }: { vi
   const pick = (d: string) => { haptic.tap(); setDate(d); setText(items.find((g) => g.date === d)?.text ?? ''); };
 
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.88}
+    <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.88} initialFocusRef={fresh ? inputRef : undefined}
       header={
         <View style={s.head}>
           <Sparkles size={18} color={colors.accent.orange} />
@@ -61,6 +64,7 @@ export default function GoodThingSheet({ visible, onClose, date: initial }: { vi
       }>
       <Text style={s.hint}>Jedna rzecz, która dziś była dobra — nawet mała. Zapisywanie ich codziennie pomaga zauważać dobre chwile i obniża stres.</Text>
       <TextInput
+        ref={inputRef}
         value={text}
         onChangeText={setText}
         placeholder={`np. ${goodExample(date)}`}
@@ -68,7 +72,6 @@ export default function GoodThingSheet({ visible, onClose, date: initial }: { vi
         style={s.input}
         multiline
         maxLength={240}
-        autoFocus={visible}
         textAlignVertical="top"
       />
       {list.length > 0 && (

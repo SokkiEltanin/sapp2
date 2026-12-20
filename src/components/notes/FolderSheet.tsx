@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { Check, Trash2, Folder, FolderX } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -67,10 +67,11 @@ export default function FolderSheet({ mode, onClose }: { mode: FolderSheetMode |
     onClose();
   };
 
+  const nameRef = useRef<TextInput>(null); // fokus przez `initialFocusRef` (2026-12-20): goły `autoFocus` w `Modal`u na Androidzie nie działał
   const title = !mode ? '' : mode.kind === 'edit' ? 'Edytuj katalog' : mode.kind === 'new' ? 'Nowy katalog' : 'Przenieś do katalogu';
 
   return (
-    <AppBottomSheet visible={!!mode} onClose={onClose} header={<Text style={s.title}>{title}</Text>}>
+    <AppBottomSheet visible={!!mode} onClose={onClose} header={<Text style={s.title}>{title}</Text>} initialFocusRef={mode && mode.kind !== 'pick' ? nameRef : undefined}>
       {mode?.kind === 'pick' && (
         <View style={s.pickList}>
           <TouchableOpacity style={s.pickRow} onPress={() => pick(null)}>
@@ -91,8 +92,8 @@ export default function FolderSheet({ mode, onClose }: { mode: FolderSheetMode |
 
       <View style={s.nameRow}>
         <Folder size={18} color={color} />
-        <TextInput value={name} onChangeText={setName} placeholder="Nazwa, np. Praca, Dom, Pomysły" placeholderTextColor={colors.text.muted}
-          style={s.input} autoFocus={mode?.kind !== 'pick'} onSubmitEditing={save} returnKeyType="done" />
+        <TextInput ref={nameRef} value={name} onChangeText={setName} placeholder="Nazwa, np. Praca, Dom, Pomysły" placeholderTextColor={colors.text.muted}
+          style={s.input} onSubmitEditing={save} returnKeyType="done" />
       </View>
       <View style={s.swatches}>
         {FOLDER_COLORS.map((c) => (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, Linking } from 'react-native';
 import { MapPin, Navigation, RefreshCw, Search, Radar, ExternalLink, Droplets, Wind, Gauge, Sun, Sunrise, Sunset } from 'lucide-react-native';
 import HourlyChart from './HourlyChart';
@@ -36,6 +36,8 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
   const [hits, setHits] = useState<CityHit[]>([]);
   const [searching, setSearching] = useState(false);
   const [pickOpen, setPickOpen] = useState(false);
+  // Bez miasta („Stuknij i wpisz miasto”) od razu klawiatura na wyszukiwaniu; „zmień” w otwartym arkuszu = autoFocus.
+  const cityRef = useRef<TextInput>(null);
 
   useEffect(() => { if (visible) { setQuery(''); setHits([]); setPickOpen(!location); } }, [visible]);
 
@@ -96,7 +98,7 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
   );
 
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} header={header} maxHeightRatio={0.9}>
+    <AppBottomSheet visible={visible} onClose={onClose} header={header} maxHeightRatio={0.9} initialFocusRef={!location ? cityRef : undefined}>
       {error && <Text style={s.error}>{error}</Text>}
       {gpsDenied && !location && <Text style={s.error}>Brak zgody na lokalizację — wpisz miasto poniżej.</Text>}
 
@@ -246,7 +248,7 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
           </TouchableOpacity>
           <View style={s.searchRow}>
             <Search size={14} color={colors.text.muted} />
-            <TextInput value={query} onChangeText={setQuery} placeholder="albo wpisz miasto…" placeholderTextColor={colors.text.muted} style={s.searchInput} autoCorrect={false} />
+            <TextInput ref={cityRef} autoFocus={!!location} value={query} onChangeText={setQuery} placeholder="albo wpisz miasto…" placeholderTextColor={colors.text.muted} style={s.searchInput} autoCorrect={false} />
             {searching && <ActivityIndicator size="small" color={colors.text.muted} />}
           </View>
           {hits.map((h) => (

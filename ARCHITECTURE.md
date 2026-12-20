@@ -105,6 +105,7 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   Nowy wydatek (2026-12-20): `AddExpenseModal` `nameRef` (tylko nowy wpis, nie edycja/udostępniony paragon),
   „Dalej” na klawiaturze → `amountRef` (`submitBehavior="submit"`, klawiatura nie mruga).
   Nowy pojazd / nowa praca: fokus na nazwie, domyślna („Nowy pojazd”, „Pracodawca N”) zaznaczona `selectTextOnFocus`.
+  Też (2026-12-20): `EventEditSheet` (tylko nowe), `TaskSearchSheet`, `WeatherSheet` (bez miasta; „zmień” w otwartym arkuszu = `autoFocus`, bo pole montuje się po `onShow`), `GoodThingSheet` (tylko nowy wpis dnia), `FolderSheet` (nowy/edycja). Goły `autoFocus` OK tylko dla pola, które pojawia się w JUŻ otwartym arkuszu.
 - **Kopia zapasowa (2026-11-11)** — `services/cloudBackup.ts` zrzuca CAŁY
   AsyncStorage (poza `firebase:…`/`cloud_backup_…`) do `users/{uid}/backup`
   w Firestore, automat co ≥6h (`hooks/useAutoBackup.ts`). **Nowy store z

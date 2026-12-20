@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, Switch, Platform, ActivityIndicator } from 'react-native';
 import { openPicker } from '@/services/picker';
 import { CalendarDays, Clock, AlignLeft, Trash2, Palette } from 'lucide-react-native';
@@ -39,6 +39,8 @@ export default function EventEditSheet() {
   const s = makeS();
   const req = useEventEditor((st) => st.req);
   const editing = req && 'event' in req ? req.event : null;
+  // Fokus na tytule nowego wydarzenia przez `initialFocusRef` (2026-12-20, audyt UX): goły `autoFocus` w `Modal`u na Androidzie nie otwierał klawiatury.
+  const titleRef = useRef<TextInput>(null);
   const isGcal = !!editing?.id.startsWith('gcal-');
   const [f, setF] = useState<EventInput>({ title: '', date: ymd(new Date()), allDay: false });
   const [busy, setBusy] = useState(false);
@@ -197,7 +199,7 @@ export default function EventEditSheet() {
   );
 
   return (
-    <AppBottomSheet visible={!!req} onClose={closeEventEditor} maxHeightRatio={0.92} footer={footer}
+    <AppBottomSheet visible={!!req} onClose={closeEventEditor} maxHeightRatio={0.92} footer={footer} initialFocusRef={!editing ? titleRef : undefined}
       header={<Text style={s.sheetTitle}>{editing ? 'Wydarzenie' : 'Nowe wydarzenie'}{isGcal || (!editing && Platform.OS !== 'web') ? ' · Google' : ''}</Text>}>
       {draftAt && !editing && (
         <View style={s.draftRow}>
@@ -205,8 +207,8 @@ export default function EventEditSheet() {
           <TouchableOpacity onPress={discardDraft} hitSlop={8}><Text style={s.draftBtn}>Wyczyść</Text></TouchableOpacity>
         </View>
       )}
-      <TextInput value={f.title} onChangeText={(t) => set({ title: t })} placeholder="Tytuł" placeholderTextColor={colors.text.muted}
-        style={[s.title, { borderLeftColor: f.color ?? colors.text.secondary }]} autoFocus={!editing} />
+      <TextInput ref={titleRef} value={f.title} onChangeText={(t) => set({ title: t })} placeholder="Tytuł" placeholderTextColor={colors.text.muted}
+        style={[s.title, { borderLeftColor: f.color ?? colors.text.secondary }]} />
 
       <View style={s.card}>
         <View style={s.rowLine}>
