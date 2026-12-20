@@ -203,7 +203,7 @@ export function DashboardScreen(d: DashData) {
                 </>
               ) : (
                 <>
-                  <Text style={[T.unit, { color: C.dim }]}>{d.calLink ? 'stuknij, by połączyć' : 'brak'}</Text>
+                  <Text style={[T.unit, { color: C.dim }]}>{d.calLink ? 'stuknij, by połączyć' : 'nic w planie'}</Text>
                   <Text style={T.lab} numberOfLines={1}>{d.calLink ? 'Kalendarz Google' : 'Kalendarz'}</Text>
                 </>
               )}

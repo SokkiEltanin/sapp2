@@ -140,4 +140,12 @@ export const MAIN: Dict = {
   'Coś się wywaliło': 'Something crashed',
   'Zapisane w Ustawienia → Diagnostyka → Dziennik błędów. Dane są bezpieczne.': 'Saved in Settings → Diagnostics → Error log. Your data is safe.',
   'Spróbuj ponownie': 'Try again',
+  // audyt UX (2026-12-20)
+  'nic w planie': 'nothing planned',
+  'Brak połączenia z internetem — sprawdź sieć i spróbuj jeszcze raz.': 'No internet connection — check your network and try again.',
+  'Ta wersja appki nie jest dopisana w Google — daj znać autorowi.': 'This app version isn’t registered with Google — let the author know.',
+  'Na tym telefonie brakuje Usług Google Play — logowanie Google nie zadziała.': 'This phone has no Google Play services — Google sign-in won’t work.',
+  'Przeglądarka zablokowała okienko logowania — zezwól na wyskakujące okna.': 'The browser blocked the sign-in window — allow pop-ups.',
+  'Za dużo prób — odczekaj chwilę i spróbuj jeszcze raz.': 'Too many attempts — wait a moment and try again.',
+  'To konto jest zablokowane.': 'This account is disabled.',
 };

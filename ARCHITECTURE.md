@@ -507,6 +507,8 @@ lista w NEXT_STEPS.md "Faza 3.12".
 
 ## LOGOWANIE GOOGLE A KALENDARZ (2026-12-13)
 - `signInWithGoogle` (services/googleAuth.ts) — bez zakresów wrażliwych (opublikowana appka bez weryfikacji Google).
+  Anulowanie wyboru konta (google-signin v16 zwraca `type: 'cancelled'`, nie rzuca) → `Error('cancelled')`; tekst błędu
+  dla człowieka: `utils/loginError.ts` `loginErrorText` (anulowanie = cisza, sieć, DEVELOPER_ERROR, brak Usług Google Play, okienko na webie).
 - Kalendarz: `connectGoogleCalendar` (`addScopes` calendar.events, fallback `signIn` z zakresem) → `gcal-connected`='1'.
   `calendarConnected()` (stary token `gcal_access_token` = połączony), `configureGoogle()` dodaje zakres tylko połączonym;
   `googleCalendarService.refreshToken` bez połączenia zwraca null (sync = no-op).

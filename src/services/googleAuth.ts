@@ -28,6 +28,8 @@ export async function signInWithGoogle() {
   GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, offlineAccess: true });
   await GoogleSignin.hasPlayServices();
   const result = await GoogleSignin.signIn();
+  // v16 przy anulowaniu wyboru konta nie rzuca, tylko zwraca type 'cancelled' (utils/loginError.ts → cisza).
+  if (result.type !== 'success') throw new Error('cancelled');
   const idToken = result.data?.idToken;
   if (!idToken) throw new Error('Google nie zwrócił idToken');
   const credential = GoogleAuthProvider.credential(idToken);

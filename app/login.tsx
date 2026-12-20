@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { signInWithGoogle } from '@/services/googleAuth';
+import { loginErrorText } from '@/utils/loginError';
 import { haptic } from '@/utils/haptics';
 
 // Jedyna droga do appki (2026-10-28, user: "wymagaj logowania Google od razu") —
@@ -25,14 +26,7 @@ export default function LoginScreen() {
       // Sukces: bramka w app/_layout.tsx sama przekieruje na '/' po zmianie stanu
       // `onAuthStateChanged` — bez ręcznego router.replace tutaj.
     } catch (e: any) {
-      const msg = String(e?.message ?? e);
-      if (msg.includes('Native module') || msg.includes('cannot be null') || msg.includes('TurboModule')) {
-        setError('Logowanie Google wymaga builda APK — nie działa w Expo Go.');
-      } else if (msg.includes('cancel') || msg.includes('CANCELED')) {
-        setError(null);
-      } else {
-        setError(`Błąd logowania: ${msg}`);
-      }
+      setError(loginErrorText(e));
     } finally {
       setLoading(false);
     }
