@@ -2193,6 +2193,8 @@ Zadania z `task`, notatka → edytor, reszta → ich ekrany. Nowy rodzaj danych 
 `SearchData` + grupa w `GROUPS` + `openHit`.
 Pod wynikami (2026-12-20) zawsze wiersz „Szukaj „…” w Ustawieniach” → `/settings?q=<fraza>` (settings.tsx wpisuje
 frazę w swoje szukanie; `qFromSearch` — dopóki jej nie zmienisz, „wstecz”/przycisk Androida wraca do lupy).
+Wydarzenia (2026-12-20): `SearchData.events` = `events` + `gcalEvents` (bez `hol-`), od `today` w przód, potem minione;
+wynik → `/tasks?day=YYYY-MM-DD` (tasks.tsx `dayParam` → `DayDetailModal`).
 
 ## NOTATKI — KATALOGI I FORMATOWANIE (2026-11-14)
 

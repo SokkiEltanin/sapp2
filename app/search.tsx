@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, Repeat, RefreshCw, Car, Sparkles, Settings } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -23,6 +23,7 @@ const GROUPS: { kind: HitKind; label: string; Icon: typeof Receipt }[] = [
   { kind: 'expense', label: 'Transakcje', Icon: Receipt },
   { kind: 'note', label: 'Notatki', Icon: StickyNote },
   { kind: 'task', label: 'Zadania', Icon: CheckSquare },
+  { kind: 'event', label: 'Kalendarz', Icon: CalendarDays },
   { kind: 'subscription', label: 'Stałe opłaty', Icon: Repeat },
   { kind: 'replacement', label: 'Wymiany', Icon: RefreshCw },
   { kind: 'vehicle', label: 'Pojazdy', Icon: Car },
@@ -37,6 +38,7 @@ function openHit(h: SearchHit) {
     case 'expense': router.navigate({ pathname: '/finances', params: { expense: h.id } } as any); break;
     case 'note': openNote(h.id); break;
     case 'task': router.navigate({ pathname: '/tasks', params: { task: h.id } } as any); break;
+    case 'event': router.navigate({ pathname: '/tasks', params: { day: h.date } } as any); break; // dzień z wydarzeniami (DayDetailModal)
     case 'subscription': router.push('/subscriptions' as any); break;
     case 'replacement': router.push('/replacements' as any); break;
     case 'vehicle': router.push({ pathname: '/vehicles', params: { id: h.id } } as any); break;
@@ -55,9 +57,11 @@ export default function SearchScreen() {
   const replacements = useReplacementsStore((st) => st.items);
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const good = useGoodThingsStore((st) => st.items);
+  const ownEvents = useCalendarStore((st) => st.events);
+  const gcalEvents = useCalendarStore((st) => st.gcalEvents);
   const res = useMemo(
-    () => globalSearch({ expenses, notes, tasks, subscriptions, replacements, vehicles, good }, dq),
-    [dq, expenses, notes, tasks, subscriptions, replacements, vehicles, good],
+    () => globalSearch({ expenses, notes, tasks, subscriptions, replacements, vehicles, good, events: [...ownEvents, ...gcalEvents] }, dq),
+    [dq, expenses, notes, tasks, subscriptions, replacements, vehicles, good, ownEvents, gcalEvents],
   );
 
   return (
@@ -74,7 +78,7 @@ export default function SearchScreen() {
 
       <ScrollView contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
         {dq.trim().length < 2 ? (
-          <Text style={s.empty}>Wpisz co najmniej 2 znaki. Szuka w transakcjach (też w pozycjach paragonów i po kwocie, np. „12,50”), notatkach, zadaniach, stałych opłatach, wymianach i pojazdach.</Text>
+          <Text style={s.empty}>Wpisz co najmniej 2 znaki. Szuka w transakcjach (też w pozycjach paragonów i po kwocie, np. „12,50”), notatkach, zadaniach, kalendarzu, stałych opłatach, wymianach i pojazdach.</Text>
         ) : (<>
         {res.total === 0 ? (
           <Text style={s.empty}>Nic nie znaleziono dla „{dq.trim()}”.</Text>

@@ -68,7 +68,13 @@ export default function TasksScreen() {
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   // Wynik wyszukiwania w całej appce → edycja tego zadania.
-  const { task: taskParam } = useLocalSearchParams<{ task?: string }>();
+  // `day` (2026-12-20): wydarzenie z lupy → ten dzień z jego wydarzeniami (DayDetailModal).
+  const { task: taskParam, day: dayParam } = useLocalSearchParams<{ task?: string; day?: string }>();
+  useEffect(() => {
+    if (!dayParam || !/^\d{4}-\d{2}-\d{2}$/.test(dayParam)) return;
+    setDetailDate(dayParam);
+    router.setParams({ day: undefined } as any);
+  }, [dayParam]);
   useEffect(() => {
     if (!taskParam) return;
     const t = useCalendarStore.getState().tasks.find((x) => x.id === taskParam);

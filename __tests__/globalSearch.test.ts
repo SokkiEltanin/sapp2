@@ -46,4 +46,17 @@ describe('szukanie: dobre rzeczy dnia', () => {
     expect(r.good.map((h) => h.id)).toEqual(['2026-11-21', '2026-11-20']);
     expect(globalSearch(data, 'spacer').good).toEqual([]);
   });
+  it('wydarzenia: najbliższe pierwsze, potem minione; bez świąt', () => {
+    const ev = (id: string, date: string, title: string, startTime?: string, endTime?: string) => ({ id, title, date, allDay: !startTime, startTime, endTime, priority: 'normal', createdAt: '' });
+    const d = { ...data, today: '2026-12-20', events: [
+      ev('p', '2026-11-03', 'Dentysta', '10:00', '10:30'),
+      ev('f', '2027-01-12', 'Dentysta — kontrola', '09:00'),
+      ev('n', '2026-12-22', 'dentysta'),
+      ev('hol-x', '2026-12-25', 'Dentysta świąteczny'),
+    ] };
+    const r = globalSearch(d, 'dentysta');
+    expect(r.event.map((h) => [h.id, h.sub])).toEqual([['n', 'cały dzień'], ['f', '09:00'], ['p', '10:00–10:30']]);
+    expect(r.total).toBe(3);
+  });
 });
+

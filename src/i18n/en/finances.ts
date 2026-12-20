@@ -72,7 +72,7 @@ export const FINANCES: Dict = {
   'Stałe opłaty': 'Bills',
   'Dobre rzeczy': 'Good things',
   'Szukaj: sklep, produkt, notatka, kwota…': 'Search: shop, product, note, amount…',
-  'Wpisz co najmniej 2 znaki. Szuka w transakcjach (też w pozycjach paragonów i po kwocie, np. „12,50”), notatkach, zadaniach, stałych opłatach, wymianach i pojazdach.': 'Type at least 2 characters. Searches transactions (including receipt items and amounts, e.g. “12,50”), notes, tasks, bills, replacements and vehicles.',
+  'Wpisz co najmniej 2 znaki. Szuka w transakcjach (też w pozycjach paragonów i po kwocie, np. „12,50”), notatkach, zadaniach, kalendarzu, stałych opłatach, wymianach i pojazdach.': 'Type at least 2 characters. Searches transactions (including receipt items and amounts, e.g. “12,50”), notes, tasks, calendar, bills, replacements and vehicles.',
   'Nic nie znaleziono dla „': 'Nothing found for “',
   'pozycja: {0}': 'item: {0}', 'lista': 'list', 'rysunek': 'drawing', 'termin {0}': 'due {0}', 'kroki {0}/{1}': 'steps {0}/{1}',
   'następna': 'next', 'dobra rzecz dnia': 'good thing of the day',
