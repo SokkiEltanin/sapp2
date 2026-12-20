@@ -8,6 +8,7 @@ import GlassAddButton from '@/ui/GlassAddButton';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X, SlidersHorizontal } from 'lucide-react-native';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
+import { useBankListenerAccess, openBankListenerSettings } from '@/services/bankListener';
 import { acceptPendingBankTx, rejectPendingBankTx } from '@/services/bankCommit';
 import PayEmployerSheet from '@/components/work/PayEmployerSheet';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -237,6 +238,9 @@ export default function FinancesScreen() {
   // Do zatwierdzenia z banku (2026-12-08, user: „mogą się pokazywać na Finansach w kafelkach jako do
   // zatwierdzenia/odrzucenia”) — na górze Ostatnich transakcji, ✓ / ✗ od razu; stuknięcie = pełny przegląd.
   const bankPending = useBankQueue((st) => st.pending);
+  // Brak „Dostępu do powiadomień” przy włączonym banku = nic się nie łapie (2026-12-20) — widać to od razu tutaj.
+  const bankOn = useBankQueue((st) => st.enabled);
+  const bankAccess = useBankListenerAccess(bankOn);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const acceptPending = async (p: PendingBankTx) => {
     if (acceptingId) return;
@@ -450,6 +454,15 @@ export default function FinancesScreen() {
               </View>
             )}
           </TouchableOpacity>
+          {bankOn && bankAccess === 'denied' && (
+            <TouchableOpacity style={s.accessRow} activeOpacity={0.7} onPress={() => { haptic.tap(); openBankListenerSettings(); }}>
+              <View style={s.txTextCol}>
+                <Text style={T.row} numberOfLines={1}>Bank nic nie łapie</Text>
+                <Text style={[T.rowSub, { color: C.warnTxt }]} numberOfLines={2}>Brak dostępu do powiadomień — stuknij i włącz Sapp</Text>
+              </View>
+              <ChevronRight size={16} color={C.mut} />
+            </TouchableOpacity>
+          )}
           {bankPending.slice(0, PENDING_SHOWN).map((p) => (
             <View key={p.id} style={s.pendRow}>
               <TouchableOpacity style={s.txTextCol} activeOpacity={0.6} onPress={() => { haptic.tap(); router.push('/bank-review' as any); }}>
@@ -634,6 +647,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   payChipOn: { backgroundColor: C.ok },
   payChipTxt: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: C.ok },
   pendMore: { alignSelf: 'flex-end', marginBottom: 6 },
+  accessRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
   txAmt: { fontSize: 13, fontFamily: 'Inter_900Black', color: C.hi, fontVariant: ['tabular-nums'] },
 
   txFoot: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },

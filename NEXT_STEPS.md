@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Bank: złapane formaty i zgoda.** Ustawienia → Finanse → „Wzory powiadomień” (dawniej „Niezłapane i nauka formatu”): każdy format, który appka złapała, zapisuje się z przykładem i odczytem (kwota, sklep, ile razy) — stuknięcie pokazuje, co jest kwotą, a co sklepem, i pozwala poprawić (zapis = własny wzór). To OTA. Nowy APK: appka sama sprawdza „Dostęp do powiadomień” — gdy go brak, w Finansach jest wiersz „Bank nic nie łapie” z przejściem do ustawień systemu, a w Ustawieniach „BRAK” zamiast ogólnego opisu. Przy każdym wejściu appka prosi system o ponowne podpięcie nasłuchu (MIUI go ubija).
+
 **2026-12-20 — Monety w Saldzie na mniejszych telefonach.** OTA. Piksel monety to teraz cała liczba pikseli ekranu (wcześniej na Xiaomi rzędy miały nierówną grubość, brzegi były rozmyte), stosiki stoją obok siebie z przerwą zamiast zlewać się w jeden klocek, a na wąskim kaflu robią się mniejsze, żeby nie wejść na „−wydatki”.
 
 **2026-12-20 — Kalendarz „Rodzina” i wibracje na Xiaomi.** OTA. Kalendarze z telefonu zaznaczają się same (wszystkie poza świętami i urodzinami) przy następnej synchronizacji — zmiany z kalendarza „Rodzina” w Google trafiają do appki i Pracy bez przenoszenia do „Mój kalendarz”. Ustawienia → Kalendarz → Kalendarze z telefonu: przy każdym liczba wydarzeń (±2 mies.) i „ukryty w telefonie”. Na telefonach innych niż Samsung wibracje to zwykłe, mocne brzęczenie (siła z Ustawień → Wibracje).

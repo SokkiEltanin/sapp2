@@ -125,7 +125,7 @@ export type SettingsSection = {
 // zostają kolorowe.
 export function buildSections(
   email: string | null,
-  bank: { enabled: boolean; autoAll: boolean; pending: number; missed: number; templates: number },
+  bank: { enabled: boolean; autoAll: boolean; pending: number; missed: number; templates: number; caught?: number; access?: 'granted' | 'denied' | 'unknown' },
   hapticsEnabled: boolean,
   hapticStrength: HapticStrength,
   health: { connected: boolean; lastSyncedAt: string | null; brand: string | null },
@@ -263,6 +263,7 @@ export function buildSections(
   {
     id: 'finanse', title: 'Finanse', icon: Landmark, group: 'funkcje',
     summary: !bank.enabled ? 'kategorie, osoby · bank wyłączony'
+      : bank.access === 'denied' ? 'bank: brak dostępu do powiadomień — nic się nie łapie'
       : bank.pending > 0 ? `${bank.pending} płatności z banku do zatwierdzenia` : 'powiadomienia z banku włączone',
     items: [
       // Kategorie (2026-11-14): nazwy, kolory, nowe, usuwanie z przeniesieniem użyć.
@@ -280,12 +281,12 @@ export function buildSections(
       // podkategorii") — te 4 wiersze istnieją/mają sens TYLKO gdy wyłącznik wyżej
       // jest włączony, więc wizualnie są wcięte/zmniejszone pod nim, nie na równi.
       ...(bank.enabled ? [
-        { kind: 'action' as const, tier: 'sub' as const, permission: true, key: 'bank-notif-access', label: 'Dostęp do powiadomień', description: 'ekran systemowy — przyznaj Sapp RAZ, inaczej nasłuch nic nie złapie', icon: Bell },
+        { kind: 'action' as const, tier: 'sub' as const, permission: true, key: 'bank-notif-access', label: 'Dostęp do powiadomień', description: bank.access === 'granted' ? 'przyznany — nasłuch działa' : bank.access === 'denied' ? 'BRAK — nic z banku się nie złapie. Stuknij i włącz Sapp (przełącznik szary? Aplikacje → Sapp → ⋮ → Zezwól na ustawienia z ograniczeniami)' : 'ekran systemowy — przyznaj Sapp RAZ, inaczej nasłuch nic nie złapie', icon: Bell },
         { kind: 'switch' as const, tier: 'sub' as const, key: 'bank-auto-all', label: 'Dodawaj automatycznie', description: 'każda płatność kartą księguje się bez przeglądu', icon: Zap, value: bank.autoAll },
         ...(dev ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bank-test', label: 'Sprawdź teraz (diagnostyka)', description: 'czy nasłuch w ogóle coś odbiera — log na dole ekranu', icon: Stethoscope }] : []),
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-review', label: 'Płatności do zatwierdzenia', description: bank.pending > 0 ? `${bank.pending} czeka — stuknij, żeby przejrzeć` : 'pusto — nic nie czeka na zatwierdzenie', icon: Rocket },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-templates', label: 'Szablony płatności', description: 'sklepy księgowane same z tagami — nowy ze złapanych powiadomień albo ręcznie', icon: Zap },
-        { kind: 'action' as const, tier: 'sub' as const, key: 'bank-missed', label: 'Niezłapane i nauka formatu', description: bank.missed > 0 ? `${bank.missed} niezłapanych — naucz appkę albo wyślij autorowi` : bank.templates > 0 ? `wszystko rozpoznane · ${bank.templates} Twoich wzorów` : 'pusto — wszystko rozpoznane', icon: Bell },
+        { kind: 'action' as const, tier: 'sub' as const, key: 'bank-missed', label: 'Wzory powiadomień', description: bank.missed > 0 ? `${bank.missed} niezłapanych — naucz appkę albo wyślij autorowi` : bank.caught && bank.templates ? `${bank.caught} złapanych formatów · ${bank.templates} Twoich wzorów` : bank.caught ? `${bank.caught} złapanych formatów — stuknij, by sprawdzić` : bank.templates > 0 ? `wszystko rozpoznane · ${bank.templates} Twoich wzorów` : 'pusto — nic jeszcze nie przyszło', icon: Bell },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-history', label: 'Historia', description: 'co już złapaliśmy — cofnij błędną pozycję albo zapisz sklep jako szablon', icon: History },
       ] : []),
       // 2026-11-09, user: "musimy dodac zeby eksport zrobic z sapp danych do

@@ -5,6 +5,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import DashboardLayoutSheet from '@/components/settings/DashboardLayoutSheet';
 import AppHealthSheet from '@/components/settings/AppHealthSheet';
 import DeleteAccountSheet from '@/components/settings/DeleteAccountSheet';
+import { useBankListenerAccess, openBankListenerSettings } from '@/services/bankListener';
 import BankMissedSheet from '@/components/settings/BankMissedSheet';
 import BgActivitySheet from '@/components/settings/BgActivitySheet';
 import PeopleSheet from '@/components/settings/PeopleSheet';
@@ -276,6 +277,8 @@ export default function SettingsScreen() {
   const [missedOpen, setMissedOpen] = useState(false);
   const bankMissed = useBankQueue((st) => (st.missed ?? []).length);
   const bankTemplates = useBankQueue((st) => (st.templates ?? []).length);
+  const bankCaught = useBankQueue((st) => (st.caught ?? []).length);
+  const bankAccess = useBankListenerAccess(bankEnabled);
   const calLinked = useCalendarLink((st) => st.connected);
   const holidayMode = useTagPrefsStore((st) => st.holidays);
   const deviceCals = useDeviceCalendarStore((st) => st.ids.length);
@@ -292,7 +295,7 @@ export default function SettingsScreen() {
   const sections = useMemo(
     () => buildSections(
       user?.email ?? null,
-      { enabled: bankEnabled, autoAll: bankAutoAll, pending: bankPending, missed: bankMissed, templates: bankTemplates },
+      { enabled: bankEnabled, autoAll: bankAutoAll, pending: bankPending, missed: bankMissed, templates: bankTemplates, caught: bankCaught, access: bankAccess },
       hapticsEnabled,
       hapticStrength,
       { connected: healthConnected, lastSyncedAt: healthLastSyncedAt, brand: healthBrand },
@@ -320,7 +323,7 @@ export default function SettingsScreen() {
       exactAlarm,
       deviceCals,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [deviceCals, exactAlarm, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [deviceCals, exactAlarm, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -533,8 +536,8 @@ export default function SettingsScreen() {
   const toggleBankEnabled = () => { setBankEnabled(!bankEnabled); append(bankEnabled ? 'Powiadomienia z banku: wyłączone.' : 'Powiadomienia z banku: włączone — przyznaj dostęp do powiadomień niżej.'); };
   const toggleBankAutoAll = () => { setBankAutoAll(!bankAutoAll); append(bankAutoAll ? 'Auto-dodawanie: wyłączone.' : 'Auto-dodawanie: włączone — płatności kartą księgują się bez przeglądu.'); };
   const openNotificationAccess = () => {
-    Linking.sendIntent('android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS').catch(() => {
-      append('Nie udało się otworzyć ustawień — znajdź "Dostęp do powiadomień" ręcznie w Ustawieniach → Aplikacje.');
+    openBankListenerSettings().then((ok) => {
+      if (!ok) append('Nie udało się otworzyć ustawień — znajdź "Dostęp do powiadomień" ręcznie w Ustawieniach → Aplikacje.');
     });
   };
   const testBankCapture = async () => {

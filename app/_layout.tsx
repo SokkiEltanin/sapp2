@@ -74,6 +74,8 @@ import { useWatchBatteryCfg } from '@/hooks/useDeviceBatteries';
 import { loadHapticsEnabled, loadHapticStrength } from '@/utils/haptics';
 import { dropRetiredKeys } from '@/services/retiredKeys';
 import { drainBankNotifications } from '@/services/bankNotificationDrain';
+import { rebindBankListener } from '@/services/bankListener';
+import { useBankQueue } from '@/store/bankQueueStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { startAppUpdateChecks } from '@/services/appUpdate';
 import { installErrorLog, logError } from '@/services/errorLog';
@@ -291,9 +293,10 @@ export default function RootLayout() {
   // załadowane (dopasowywanie do istniejących wydatków inaczej nie ma czego porównać;
   // najbliższe wejście na Finanse i tak odpali to ponownie przez fokus ekranu).
   useEffect(() => {
-    const drainThenAuto = () => drainBankNotifications()
+    // Nasłuch ubity przez MIUI/OEM w tle → przy wejściu prosimy system o ponowne podpięcie (moduł BankListener).
+    const drainThenAuto = () => { if (useBankQueue.getState().enabled) rebindBankListener(); return drainBankNotifications()
       .then(() => { if (useExpensesStore.getState().expenses.length > 0) return import('@/services/bankAutoProcess').then((m) => m.processAutoBankQueue()); })
-      .catch((e) => logError('powiadomienia z banku', e));
+      .catch((e) => logError('powiadomienia z banku', e)); };
     const t = setTimeout(drainThenAuto, 1500);
     const sub = AppState.addEventListener('change', (state) => { if (state === 'active') drainThenAuto(); });
     return () => { clearTimeout(t); sub.remove(); };

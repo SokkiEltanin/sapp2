@@ -306,4 +306,13 @@ export const SETTINGS: Dict = {
   // audyt UX (2026-12-20)
   'Zgoda wyłączona — w ustawieniach appki: Uprawnienia → Kalendarz → Zezwól.': 'Permission is off — in the app settings: Permissions → Calendar → Allow.',
   'Otwórz ustawienia appki': 'Open app settings',
+  'Wzory powiadomień': 'Notification patterns',
+  '{0} złapanych formatów · {1} Twoich wzorów': '{0} caught formats · {1} of your patterns',
+  '{0} złapanych formatów — stuknij, by sprawdzić': '{0} caught formats — tap to check',
+  'pusto — nic jeszcze nie przyszło': 'empty — nothing has arrived yet',
+  'przyznany — nasłuch działa': 'granted — listener is working',
+  'BRAK — nic z banku się nie złapie. Stuknij i włącz Sapp (przełącznik szary? Aplikacje → Sapp → ⋮ → Zezwól na ustawienia z ograniczeniami)': 'MISSING — nothing from the bank will be caught. Tap and turn on Sapp (switch greyed out? Apps → Sapp → ⋮ → Allow restricted settings)',
+  'bank: brak dostępu do powiadomień — nic się nie łapie': 'bank: no notification access — nothing gets caught',
+  'Bank nic nie łapie': 'Bank catches nothing',
+  'Brak dostępu do powiadomień — stuknij i włącz Sapp': 'No notification access — tap and turn on Sapp',
 };
