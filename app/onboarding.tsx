@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform, Linking } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform, Linking, AppState } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Bell, Landmark, Watch, Smartphone, Check, CalendarDays } from 'lucide-react-native';
@@ -12,7 +12,7 @@ import { useProfileStore } from '@/store/profileStore';
 import { useModulesStore, MODULES, type ModuleKey } from '@/store/modulesStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { useBankQueue } from '@/store/bankQueueStore';
-import { fixStatus } from '@/services/notifyTests';
+import { fixStatus, notifyStatus } from '@/services/notifyTests';
 import { exactAlarmsAllowed } from '@/services/alarmTrigger';
 import { ensureHealthConnect, isHealthConnectAvailable } from '@/services/healthConnectService';
 import { useHealthStore } from '@/store/healthStore';
@@ -47,6 +47,20 @@ export default function OnboardingScreen() {
   // Zgoda na dokładne alarmy tylko, gdy jej brak (Android 12+, na 14+ domyślnie wyłączona).
   const [alarmNeeded, setAlarmNeeded] = useState(false);
   useEffect(() => { exactAlarmsAllowed().then((v) => setAlarmNeeded(v === false)).catch(() => {}); }, []);
+  // Prawdziwy stan zgód (2026-12-20, audyt UX): „✓” po odmowie wprowadzało w błąd — przypomnienia by nie działały.
+  // Powiadomienia i dokładne alarmy sprawdzane w systemie (też po powrocie z ustawień); bank i czas z telefonu nie
+  // mają odczytu zgody w JS — zostają „✓” po otwarciu ustawień.
+  const refreshReal = useCallback(async () => {
+    if (!android) return;
+    const st = await notifyStatus().catch(() => null);
+    if (!st) return;
+    setGranted((g) => ({ ...g, notif: st.permission === true, ...(st.exactAlarm != null ? { alarm: st.exactAlarm } : {}) }));
+  }, [android]);
+  useEffect(() => { if (step === 2) refreshReal(); }, [step, refreshReal]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (a) => { if (a === 'active') refreshReal(); });
+    return () => sub.remove();
+  }, [refreshReal]);
   const perms = PERMS.filter((p) => (!p.module || mods[p.module] !== false) && (p.key !== 'alarm' || alarmNeeded));
 
   const finish = () => {
@@ -65,8 +79,11 @@ export default function OnboardingScreen() {
     haptic.tap();
     try {
       if (k === 'calendar') { if (!(await linkGoogleCalendar())) return; }
-      else if (k === 'notif') await fixStatus('permission');
-      else if (k === 'alarm') await fixStatus('exactAlarm');
+      else if (k === 'notif' || k === 'alarm') {
+        await fixStatus(k === 'notif' ? 'permission' : 'exactAlarm');
+        await refreshReal();
+        return;
+      }
       else if (k === 'bank') {
         useBankQueue.getState().setEnabled(true);
         await Linking.sendIntent('android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS');

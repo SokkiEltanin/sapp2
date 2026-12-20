@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Przewodnik: prawdziwe „✓”.** OTA. Przy pierwszym uruchomieniu „✓” przy powiadomieniach / dokładnych przypomnieniach pojawia się tylko, gdy zgoda naprawdę jest (wcześniej też po odmowie). Bank i czas z telefonu bez zmian — sprawdzenie zgody wymagałoby nowego APK (pomysł na później).
+
 **2026-12-20 — Zatwierdź wszystkie.** OTA. Ustawienia → Finanse → Płatności do zatwierdzenia (albo „jeszcze N” na Finansach): przycisk na dole zatwierdza wszystkie bez uwag naraz, z „Cofnij”. Kwoty tam po polsku (12,50 zamiast 12.50), też w edycji wydatku i salda.
 
 **2026-12-20 — Zablokowana zgoda.** OTA. Kalendarze z telefonu i powiadomienia: gdy system już nie pyta o zgodę (odmowa wcześniej), przycisk otwiera ustawienia appki zamiast nic nie robić; po powrocie lista kalendarzy sama się odświeża.
