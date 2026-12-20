@@ -112,4 +112,8 @@ export const WORK_NOTES: Dict = {
   'Nie masz żadnej pracy — dodaj ją w Finanse → Praca.': 'You have no job — add one in Finances → Work.', 'Zwykły przychód (nie wypłata)': 'Regular income (not pay)',
   'Pracodawca': 'Employer', 'pracodawca {0}': 'employer {0}', 'Pracodawca {0}': 'Employer {0}', 'koniec studiów': 'end of studies', '26. urodziny': '26th birthday',
   '{0} (z wypłaty)': '{0} (from pay)', 'potrącenie': 'deduction', 'Wypłata — potrącone na {0}': 'Pay — deducted for {0}',
+  // audyt UX (2026-12-20)
+  'Usunięto pracę: {0}': 'Deleted job: {0}',
+  'zostało': 'remaining',
+  'z kalendarza': 'from calendar',
 };

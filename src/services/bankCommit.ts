@@ -7,6 +7,8 @@ import { rememberPaycheckSender, rememberPaycheckSenderEmployer } from '@/utils/
 import { PendingBankTx, useBankQueue, type BankIngestHistoryEntry } from '@/store/bankQueueStore';
 import type { Expense } from '@/types/finances';
 import { senderKey } from '@/utils/etat';
+import { removeWithUndo } from '@/services/undo';
+import { zl } from '@/utils/money';
 
 // Port z sapp (src/services/bankCommit.ts), ZMNIEJSZONY do tego co sapp2 faktycznie ma:
 // sapp tu też auto-opłacał subskrypcje (`subscriptionsStore`) i oznaczał "payday handled"
@@ -177,4 +179,9 @@ export async function acceptPendingBankTx(p: PendingBankTx): Promise<boolean> {
   q.updateHistoryEntry(p.id, { tags: p.tags, matched: res.matched, expenseId: res.expenseId });
   q.remove(p.id);
   return true;
+}
+
+/** Odrzucenie płatności z kolejki z „Cofnij” (2026-12-20, audyt UX: × leży tuż obok ✓, pomyłka = płatność przepada). */
+export function rejectPendingBankTx(p: PendingBankTx): void {
+  removeWithUndo(useBankQueue, 'pending', p, `Odrzucono: ${p.store || zl(p.amount)}`, { touch: false });
 }

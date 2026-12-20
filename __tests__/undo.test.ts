@@ -27,4 +27,15 @@ describe('Cofnij', () => {
     expect(s.getState().items).toHaveLength(1);
     expect(typeof s.getState().items[0].updatedAt).toBe('number');
   });
+
+  it('wraca na to samo miejsce; touch:false nie dopisuje updatedAt; after po przywróceniu', () => {
+    const s = store([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+    let after = 0;
+    removeWithUndo(s, 'items', s.getState().items[1], 'x', { touch: false, after: () => { after++; } });
+    expect(s.getState().items.map((x: any) => x.id)).toEqual(['a', 'c']);
+    runUndo();
+    expect(s.getState().items.map((x: any) => x.id)).toEqual(['a', 'b', 'c']);
+    expect('updatedAt' in s.getState().items[1]).toBe(false);
+    expect(after).toBe(1);
+  });
 });

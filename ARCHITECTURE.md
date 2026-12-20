@@ -2413,6 +2413,13 @@ przywraca to samo id z nowszym `updatedAt`, liczbowym albo ISO), pasek
 (AddExpenseModal), zadanie, notatka, wymiana, pojazd, stała opłata, reguła kategorii.
 Nowe usuwanie → `removeWithUndo` zamiast gołego filtra.
 
+**2026-12-20 (audyt UX):** `removeWithUndo` przywraca na to samo miejsce listy; opcje `touch: false` (lista lokalna
+bez `updatedAt`, np. kolejka banku) i `after` (np. przywrócenie aktywnej pracy). Pasek w oknie arkusza:
+`AppBottomSheet` (osobne okno `Modal`) rysuje własny `UndoToast sheet={id}`, `useSheetStack` w `services/undo.ts`
+pilnuje, żeby widać było tylko pasek najwyższego otwartego arkusza (wcześniej „Cofnij” po usunięciu w arkuszu
+leżało pod nim). Dopięte: odrzucenie płatności z banku (`rejectPendingBankTx`, Finanse i Przegląd), wzór
+i „Wyczyść listę” w Niezłapanych, „Usuń pracę”.
+
 ## KOPIA DO PLIKU (2026-11-14)
 
 `services/localBackup.ts` (SAF: `requestDirectoryPermissionsAsync`, folder w

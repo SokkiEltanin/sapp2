@@ -10,7 +10,7 @@ import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { findExpenseForBankTx } from '@/utils/bankNotification';
-import { acceptPendingBankTx } from '@/services/bankCommit';
+import { acceptPendingBankTx, rejectPendingBankTx } from '@/services/bankCommit';
 import { loadMerchantMemory, setMerchantAuto, AUTO_THRESHOLD, type MerchantMemory } from '@/utils/merchantMemory';
 import { haptic } from '@/utils/haptics';
 import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finances/MerchantTemplateSheet';
@@ -38,7 +38,7 @@ const curLabel = (cur?: string) => (!cur || cur === 'PLN') ? 'zł' : cur;
 export default function BankReview() {
   const s = makeS();
   const ks = useKeyboardScroll();   // pole nisko na ekranie → przewiń nad klawiaturę
-  const { pending, update, remove } = useBankQueue();
+  const { pending, update } = useBankQueue();
   // Popraw rozpoznawanie (2026-12-13): uczy wzoru z tej treści i od razu przelicza tę pozycję.
   const [teach, setTeach] = useState<TeachInput | null>(null);
   const [teachFor, setTeachFor] = useState<string | null>(null);
@@ -88,7 +88,7 @@ export default function BankReview() {
     });
   };
 
-  const reject = (p: PendingBankTx) => { haptic.tap(); remove(p.id); };
+  const reject = (p: PendingBankTx) => { haptic.tap(); rejectPendingBankTx(p); };
   const revoke = (storeKey: string) => { haptic.tap(); setMerchantAuto(storeKey, false).then(reloadMem).catch(() => {}); };
 
   // "Stwórz szablon z tego" (2026-11-01, user: "stworzyć szablon z wyłapanych") —

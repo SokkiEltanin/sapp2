@@ -6,7 +6,8 @@ import { bankBody } from '@/utils/bankTemplates';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useBankQueue } from '@/store/bankQueueStore';
-import { missedReport } from '@/utils/bankMissed';
+import { removeWithUndo, offerUndo } from '@/services/undo';
+import { missedReport, MISSED_MAX } from '@/utils/bankMissed';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE } from '@/i18n';
 
@@ -17,8 +18,17 @@ export default function BankMissedSheet({ visible, onClose }: { visible: boolean
   const missed = useBankQueue((st) => st.missed ?? []);
   const clear = useBankQueue((st) => st.clearMissed);
   const templates = useBankQueue((st) => st.templates ?? []);
-  const removeTemplate = useBankQueue((st) => st.removeTemplate);
   const [teach, setTeach] = useState<TeachInput | null>(null);
+  // „Wyczyść listę” z „Cofnij” (2026-12-20, audyt UX) — to próbki do nauki formatu; nowe, które przyszły w międzyczasie, zostają na górze.
+  const clearWithUndo = () => {
+    haptic.tap();
+    const prev = useBankQueue.getState().missed ?? [];
+    clear();
+    offerUndo(`Wyczyszczono niezłapane (${prev.length})`, () => useBankQueue.setState((st) => {
+      const cur = st.missed ?? [];
+      return { missed: [...cur, ...prev.filter((m) => !cur.some((c) => c.title === m.title && c.text === m.text))].slice(0, MISSED_MAX) };
+    }));
+  };
   const send = () => { haptic.tap(); Share.share({ message: missedReport(missed) }).catch(() => {}); };
   return (
     <>
@@ -33,7 +43,7 @@ export default function BankMissedSheet({ visible, onClose }: { visible: boolean
                 <Text style={s.itText} numberOfLines={2}>{t.example}</Text>
                 <Text style={s.meta}>{t.direction === 'in' ? 'wpływ' : 'wydatek'} · stuknij, by poprawić</Text>
               </TouchableOpacity>
-              <TouchableOpacity hitSlop={10} onPress={() => { haptic.tap(); removeTemplate(t.id); }}><Trash2 size={18} color={s.meta.color as string} /></TouchableOpacity>
+              <TouchableOpacity hitSlop={10} accessibilityLabel="Usuń wzór" onPress={() => { haptic.tap(); removeWithUndo(useBankQueue, 'templates', t, 'Usunięto wzór'); }}><Trash2 size={18} color={s.meta.color as string} /></TouchableOpacity>
             </View>
           ))}
           <Text style={s.cap}>Niezłapane</Text>
@@ -54,7 +64,7 @@ export default function BankMissedSheet({ visible, onClose }: { visible: boolean
           <TouchableOpacity onPress={send} style={s.btn} activeOpacity={0.8}>
             <Text style={s.btnTxt}>Wyślij autorowi</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => { haptic.tap(); clear(); }} style={s.ghost}>
+          <TouchableOpacity onPress={clearWithUndo} style={s.ghost}>
             <Text style={s.ghostTxt}>Wyczyść listę</Text>
           </TouchableOpacity>
         </>

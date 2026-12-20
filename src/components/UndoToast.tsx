@@ -1,15 +1,17 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, radius, themedStyles } from '@/theme';
-import { useUndoStore, runUndo } from '@/services/undo';
+import { useUndoStore, runUndo, useSheetStack } from '@/services/undo';
 import { haptic } from '@/utils/haptics';
 
-// Pasek "Cofnij" nad nawigacją — patrz services/undo.ts.
-export function UndoToast() {
+// Pasek "Cofnij" nad nawigacją — patrz services/undo.ts. `sheet` = id arkusza, w którego oknie leży
+// (AppBottomSheet); bez niego = główne okno. Widać tylko jeden: najwyższego otwartego arkusza.
+export function UndoToast({ sheet = 0 }: { sheet?: number }) {
   const s = makeS();
   const insets = useSafeAreaInsets();
   const label = useUndoStore((x) => x.label);
-  if (!label) return null;
+  const top = useSheetStack((x) => x.ids[x.ids.length - 1] ?? 0);
+  if (!label || top !== sheet) return null;
   return (
     <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + 156 }]}>
       <View style={s.bar}>

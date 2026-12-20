@@ -225,4 +225,8 @@ export const SETTINGS_SHEETS: Dict = {
   'odczyt nadchodzących wydarzeń': 'read upcoming events',
   'Sync kalendarza (test)': 'Calendar sync (test)',
   'round-trip dodaj/zmień/usuń, Firestore + Google': 'round-trip add/edit/delete, Firestore + Google',
+  // audyt UX (2026-12-20)
+  'Wyczyszczono niezłapane ({0})': 'Cleared missed ({0})',
+  'Usuń wzór': 'Delete pattern',
+  'Usunięto wzór': 'Pattern deleted',
 };

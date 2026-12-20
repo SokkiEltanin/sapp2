@@ -23,6 +23,7 @@ import { activeIn } from '@/utils/payroll';
 import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, templateTagPatches, payTagsOf, senderKey } from '@/utils/etat';
 import { openPicker } from '@/services/picker';
 import { haptic } from '@/utils/haptics';
+import { removeWithUndo } from '@/services/undo';
 import { zl, money } from '@/utils/money';
 
 // Ekran "Praca" (2026-11-09 port z sapp; przebudowa 2026-11-12 wg CLAUDE.md
@@ -94,11 +95,17 @@ export default function WorkScreen() {
     }
     setDraftId(null);
   };
+  // Z „Cofnij” (2026-12-20, audyt UX): jeden stuk kasował pracę z całą konfiguracją (stawka, wypłaty, zmiany).
   const deleteViewing = () => {
     if (!viewing) return;
     haptic.warn();
-    removeEmployer(viewing.id);
-    setViewingId(employers.find((e) => e.id !== viewing.id)?.id ?? null);
+    const gone = viewing;
+    const wasActive = useWorkStore.getState().activeEmployerId === gone.id;
+    removeWithUndo(useWorkStore, 'employers', gone, `Usunięto pracę: ${gone.name}`, {
+      after: () => { if (wasActive) useWorkStore.getState().setActiveEmployer(gone.id); setViewingId(gone.id); },
+    });
+    if (wasActive) useWorkStore.getState().setActiveEmployer(useWorkStore.getState().employers[0]?.id ?? null);
+    setViewingId(employers.find((e) => e.id !== gone.id)?.id ?? null);
     setEditOpen(false);
     setDraftId(null);
   };

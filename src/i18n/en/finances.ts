@@ -334,4 +334,6 @@ export const FINANCES: Dict = {
   'Szukaj wydatku — sklep albo kwota': 'Search expenses — shop or amount',
   'Szukaj przychodu — od kogo albo kwota': 'Search income — sender or amount',
   'Brak pasujących z ostatnich 60 dni — wyszukaj': 'Nothing matching in the last 60 days — search',
+  // audyt UX (2026-12-20)
+  'Odrzucono: {0}': 'Rejected: {0}',
 };

@@ -7,6 +7,8 @@ import {
 import { DESKTOP_MIN_W } from '@/utils/desktopColumns';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
+import { nextSheetId, sheetOpened, sheetClosed } from '@/services/undo';
+import { UndoToast } from '@/components/UndoToast';
 import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
 import { spacing, radius } from '@/theme';
@@ -132,6 +134,12 @@ export default function AppBottomSheet({
   // osobny od propa `visible`) trzyma `Modal` zamontowany przez czas trwania
   // animacji ZAMYKANIA, zanim faktycznie zniknie.
   const [modalVisible, setModalVisible] = useState(visible);
+  // „Cofnij” w oknie arkusza (services/undo.ts `useSheetStack`): zapis od `visible`, nie od `modalVisible` — przy
+  // zamykaniu pasek od razu wraca do głównego okna.
+  const sheetId = useRef(0);
+  if (!sheetId.current) sheetId.current = nextSheetId();
+  useEffect(() => { if (visible) sheetOpened(sheetId.current); else sheetClosed(sheetId.current); }, [visible]);
+  useEffect(() => () => sheetClosed(sheetId.current), []);
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const sheetY = useRef(new Animated.Value(SHEET_OFFSET)).current;
   const visibleRef = useRef(visible);
@@ -289,6 +297,7 @@ export default function AppBottomSheet({
             {footer && <View style={s.footer}>{footer}</View>}
           </Animated.View>
         </Animated.View>
+        <UndoToast sheet={sheetId.current} />
       </GestureHandlerRootView>
     </Modal>
   );

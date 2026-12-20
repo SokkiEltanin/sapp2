@@ -8,7 +8,7 @@ import GlassAddButton from '@/ui/GlassAddButton';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X, SlidersHorizontal } from 'lucide-react-native';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
-import { acceptPendingBankTx } from '@/services/bankCommit';
+import { acceptPendingBankTx, rejectPendingBankTx } from '@/services/bankCommit';
 import PayEmployerSheet from '@/components/work/PayEmployerSheet';
 import { spacing, radius, themedStyles } from '@/theme';
 import { Screen, Row, Tile, Cap, FitList, Item, Price, StackBar } from '@/ui/layout';
@@ -237,7 +237,6 @@ export default function FinancesScreen() {
   // Do zatwierdzenia z banku (2026-12-08, user: „mogą się pokazywać na Finansach w kafelkach jako do
   // zatwierdzenia/odrzucenia”) — na górze Ostatnich transakcji, ✓ / ✗ od razu; stuknięcie = pełny przegląd.
   const bankPending = useBankQueue((st) => st.pending);
-  const removePending = useBankQueue((st) => st.remove);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const acceptPending = async (p: PendingBankTx) => {
     if (acceptingId) return;
@@ -467,7 +466,7 @@ export default function FinancesScreen() {
               <Text style={[s.txAmt, p.direction === 'in' && { color: C.ok }]}>
                 {p.direction === 'in' ? '+' : '−'}{money(p.amount)}{p.currency && p.currency !== 'PLN' ? ` ${p.currency}` : ''}
               </Text>
-              <TouchableOpacity style={s.pendNo} hitSlop={4} onPress={() => { haptic.tap(); removePending(p.id); }} accessibilityLabel={`Odrzuć ${p.store}`}>
+              <TouchableOpacity style={s.pendNo} hitSlop={4} onPress={() => { haptic.tap(); rejectPendingBankTx(p); }} accessibilityLabel={`Odrzuć ${p.store}`}>
                 <X size={15} color={C.mut} />
               </TouchableOpacity>
               <TouchableOpacity style={[s.pendYes, acceptingId === p.id && { opacity: 0.5 }]} hitSlop={4} disabled={!!acceptingId} onPress={() => acceptPending(p)} accessibilityLabel={`Zatwierdź ${p.store}`}>
