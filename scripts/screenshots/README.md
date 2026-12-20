@@ -10,3 +10,6 @@ wpisanymi do localStorage (stany zustand) — bez logowania i bez Firebase.
    `SIZES=320x640,360x760,412x915` i `ROUTES=/,/finances,/tasks,/daily,/vehicles,/settings` zmieniają zestaw, `THEME=light` = jasny motyw.
 
 Web ma limit szerokości `WEB_MAX_W` (560) — prawdziwego tabletu tu nie widać, tylko „szeroki telefon”.
+
+Strona (`public/about.html`): `node scripts/screenshots/site.js` → podmienia `public/site/{dash,finances,tasks,daily,vehicles}.webp`
+(585×1266, godzina 10:40, pełne kafle: praca, pogoda, wydarzenia, humor, czas z telefonem).
