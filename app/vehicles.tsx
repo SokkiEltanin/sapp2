@@ -521,8 +521,8 @@ export default function VehiclesScreen() {
                 return (
                   <TouchableOpacity key={e.id} style={s.logRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setExpSheet(e); }} accessibilityLabel={`Płatność: ${e.storeName || e.note || 'Wydatek'}`}>
                     <View style={{ flex: 1 }}>
-                      <Text style={s.logMain} numberOfLines={1}>{e.storeName || e.note || 'Wydatek'} · {zl(e.amount)}</Text>
-                      <Text style={s.logSub}>{ddmm(e.date)}.{e.date.slice(2, 4)} · {from ?? (why === 'manual' ? 'podpięte ręcznie' : why === 'tag' ? `tag #${viewing.tag}` : 'paliwo (automatycznie)')}</Text>
+                      <Text style={s.logMain} numberOfLines={1}>{e.storeName || e.note || 'Wydatek'} · {(summary.share[e.id] ?? e.amount) < e.amount - 0.005 ? `${zl(summary.share[e.id])} z ${zl(e.amount)}` : zl(e.amount)}</Text>
+                      <Text style={s.logSub}>{ddmm(e.date)}.{e.date.slice(2, 4)} · {from ?? (why === 'manual' ? 'podpięte ręcznie' : why === 'tag' ? `tag #${viewing.tag}` : why === 'parts' ? 'Części i motoryzacja' : 'paliwo (automatycznie)')}</Text>
                     </View>
                     <TouchableOpacity
                       onPress={() => {

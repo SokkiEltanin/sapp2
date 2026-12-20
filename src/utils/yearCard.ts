@@ -7,7 +7,7 @@ import { seriesMeta } from './seriesMeta';
 import { round2 } from './money';
 import { computeRecords, type RecordKey, type Rec } from './records';
 import { ownReadings } from './vehicleDeadlines';
-import { expenseMatchesVehicle, mainCarId } from './vehicleMatch';
+import { vehicleShare, mainCarId } from './vehicleMatch';
 import { vehicleHasFuel } from '@/types/vehicles';
 import { isOthersMoney } from './payer';
 import { netSpent } from './refund';
@@ -73,8 +73,9 @@ export function buildYearCard(year: number, d: YearCardInput, now: Date = new Da
       if (end > start) { km += end - start; kmKnown = true; }
     }
     for (const e of yExp) {
-      if (e.type !== 'expense' || isOthersMoney(e) || !expenseMatchesVehicle(e, v, mainId)) continue;
-      cost += netSpent(e); anyCar = true;
+      if (e.type !== 'expense' || isOthersMoney(e)) continue;
+      const x = vehicleShare(e, v, mainId);   // też same pozycje „Części i motoryzacja”
+      if (x > 0) { cost += x; anyCar = true; }
     }
   }
   const car = kmKnown || anyCar ? { km: kmKnown ? km : null, cost: round2(cost) } : null;

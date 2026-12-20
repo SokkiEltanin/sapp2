@@ -6,7 +6,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useCategoriesVersion } from '@/store/categoriesStore';
 import { EXPENSE_CATEGORIES } from '@/utils/expenseCategory';
-import { detachPatch, vehicleMatchReason } from '@/utils/vehicleMatch';
+import { detachPatch, vehicleMatchReason, vehicleShare } from '@/utils/vehicleMatch';
 import { offerUndo } from '@/services/undo';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
@@ -31,6 +31,7 @@ export default function VehicleExpenseSheet({ expense, vehicle, vehicles, mainId
   const e = expense;
   const name = e ? e.storeName || e.note || 'Wydatek' : '';
   const why = e ? vehicleMatchReason(e, vehicle, mainId) : null;
+  const share = e ? vehicleShare(e, vehicle, mainId) : 0;
   const before = e ? { vehicleId: e.vehicleId ?? null, vehicleOff: e.vehicleOff ?? [], expenseCategory: e.expenseCategory } : null;
 
   const apply = (patch: Partial<Expense>, msg: string) => {
@@ -56,7 +57,7 @@ export default function VehicleExpenseSheet({ expense, vehicle, vehicles, mainId
         <View style={s.head}>
           <Text style={s.title} numberOfLines={1}>{name}</Text>
           <Text style={s.sub}>
-            {zl(e.amount)} · {e.date.slice(8, 10)}.{e.date.slice(5, 7)}.{e.date.slice(2, 4)} · {why === 'manual' ? 'podpięte ręcznie' : why === 'tag' ? `tag #${vehicle.tag}` : 'paliwo (automatycznie)'}
+            {zl(e.amount)} · {e.date.slice(8, 10)}.{e.date.slice(5, 7)}.{e.date.slice(2, 4)} · {why === 'manual' ? 'podpięte ręcznie' : why === 'tag' ? `tag #${vehicle.tag}` : why === 'parts' ? (share < e.amount - 0.005 ? `części ${zl(share)}` : 'Części i motoryzacja') : 'paliwo (automatycznie)'}
           </Text>
         </View>
       ) : null}>

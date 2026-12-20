@@ -47,6 +47,20 @@ export function looksLikeFuel(
   return e.amount == null || e.amount >= THRESHOLDS.fuelMin;
 }
 
+// Części do auta z paragonu (2026-12-20, user: „zaznaczam, że to do auta — czemu nie nalicza jako wydatek auta?”):
+// kategoria „Części i motoryzacja” (`części`, utils/nonFood.ts) na pozycji albo na całym wydatku liczy się do
+// GŁÓWNEGO auta — pozycja tylko swoją kwotą (Amazon: pokrowiec 25,99 z 92,81), cały wydatek w całości. Ręczne
+// decyzje (przypięty do innego pojazdu / odpięty) wygrywają.
+export const PARTS_CATEGORY = 'części';
+const r2 = (n: number) => Math.round(n * 100) / 100;
+/** Suma pozycji „Części i motoryzacja” (po rabatach pozycji, bez wykluczonych). */
+export function partsItemsAmount(e: Pick<Expense, 'receiptItems'>): number {
+  return r2((e.receiptItems ?? []).reduce((s, it) => s + (!it.excluded && it.nonFoodCategory === PARTS_CATEGORY ? it.price : 0), 0));
+}
+function partsEligible(e: Expense, v: Pick<Vehicle, 'id' | 'kind'>, mainId?: string): boolean {
+  return e.type === 'expense' && v.id === mainId && v.kind === 'car' && !e.vehicleId && !e.vehicleOff?.includes(v.id);
+}
+
 // Czy wydatek pasuje do pojazdu? Najpierw ręczne decyzje (vehicleOff / vehicleId,
 // 2026-11-15), potem: tag pojazdu na wydatku, LUB prefiks
 // #tag/[X] w notatce/sklepie, LUB (tylko dla wyznaczonego głównego samochodu)
@@ -63,8 +77,20 @@ export function expenseMatchesVehicle(e: Expense, v: Pick<Vehicle, 'id' | 'kind'
     if (txt.includes(`#${tag}`) || txt.includes(`[${tag[0]}]`)) return true;
   }
   if (v.id === mainCarId && v.kind === 'car' && looksLikeFuel(e)) return true;
+  if (partsEligible(e, v, mainCarId) && e.expenseCategory === PARTS_CATEGORY) return true;
   return false;
 }
+
+/** Ile z wydatku przypada na pojazd: cały (pasuje) albo tylko pozycje części (główne auto); 0 = nic. */
+export function vehicleShare(e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, mainId?: string): number {
+  if (expenseMatchesVehicle(e, v, mainId)) return netSpent(e);
+  if (!partsEligible(e, v, mainId)) return 0;
+  const parts = partsItemsAmount(e);
+  return parts > 0 ? Math.min(netSpent(e), parts) : 0;
+}
+/** Wydatek liczy się do pojazdu w całości albo częścią (pozycje części). */
+export const expenseTouchesVehicle = (e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, mainId?: string): boolean =>
+  expenseMatchesVehicle(e, v, mainId) || vehicleShare(e, v, mainId) > 0;
 
 // Samochód który łapie generyczne "wygląda jak paliwo" wydatki — oflagowany
 // `isMainCar`, inaczej: dokładnie jeden samochód w ogóle.
@@ -76,8 +102,8 @@ export function mainCarId(vehicles: Pick<Vehicle, 'id' | 'kind' | 'isMainCar'>[]
 }
 
 /** Dlaczego wydatek liczy się do pojazdu (podpis na liście "Wydatki pojazdu"). */
-export function vehicleMatchReason(e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, mainCarId?: string): 'manual' | 'tag' | 'fuel' | null {
-  if (!expenseMatchesVehicle(e, v, mainCarId)) return null;
+export function vehicleMatchReason(e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, mainCarId?: string): 'manual' | 'tag' | 'fuel' | 'parts' | null {
+  if (!expenseMatchesVehicle(e, v, mainCarId)) return vehicleShare(e, v, mainCarId) > 0 ? 'parts' : null;
   if (e.vehicleId === v.id) return 'manual';
   const tag = (v.tag ?? '').toLowerCase().trim();
   if (tag) {
@@ -85,7 +111,7 @@ export function vehicleMatchReason(e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 
     const txt = `${e.note ?? ''} ${e.storeName ?? ''}`.toLowerCase();
     if (txt.includes(`#${tag}`) || txt.includes(`[${tag[0]}]`)) return 'tag';
   }
-  return 'fuel';
+  return looksLikeFuel(e) ? 'fuel' : 'parts';
 }
 
 /** Przypięcie / odpięcie wydatku (patch do updateExpense). */
@@ -106,21 +132,23 @@ export interface VehicleSummary {
   count: number;
   thisMonth: number;
   expenses: Expense[]; // najnowsze pierwsze
+  share: Record<string, number>; // id → ile liczy się do pojazdu (mniej niż kwota = same pozycje części)
 }
 
 export function summarizeVehicle(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expenses: Expense[], mainId?: string, now: Date = new Date()): VehicleSummary {
   const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const mine = expenses.filter((e) => expenseMatchesVehicle(e, v, mainId));
+  const share: Record<string, number> = {};
+  const mine = expenses.filter((e) => { const x = vehicleShare(e, v, mainId); if (x > 0 || expenseMatchesVehicle(e, v, mainId)) { share[e.id] = x; return true; } return false; });
   let total = 0, fuel = 0, other = 0, thisMonth = 0;
   for (const e of mine) {
     if (isOthersMoney(e)) continue; // podarowane / zapłacił ktoś inny — widać na liście, nie w kosztach
-    const amt = netSpent(e); // po zwrotach pod wydatek (utils/refund.ts)
+    const amt = share[e.id]; // po zwrotach pod wydatek (utils/refund.ts); same części — tylko ich kwota
     total += amt;
-    if (looksLikeFuel(e)) fuel += amt; else other += amt;
+    if (expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e)) fuel += amt; else other += amt;
     if ((e.date ?? '').slice(0, 7) === ym) thisMonth += amt;
   }
   mine.sort((a, b) => (a.date < b.date ? 1 : -1));
-  return { total, fuel, other, count: mine.length, thisMonth, expenses: mine };
+  return { total, fuel, other, count: mine.length, thisMonth, expenses: mine, share };
 }
 
 export interface VehicleYearSummary {
@@ -132,7 +160,7 @@ export interface VehicleYearSummary {
 // "Roczne podsumowanie kosztu posiadania" — okno 12 miesięcy wstecz od `now` (nie
 // rok kalendarzowy), porównane z KOLEJNYMI 12 miesiącami przed tym oknem.
 export function vehicleYearSummary(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expenses: Expense[], mainId?: string, now: Date = new Date()): VehicleYearSummary {
-  const mine = expenses.filter((e) => expenseMatchesVehicle(e, v, mainId));
+  const mine = expenses.filter((e) => expenseTouchesVehicle(e, v, mainId));
   const nowStr = now.toISOString().slice(0, 10);
   const curStart = new Date(now); curStart.setFullYear(curStart.getFullYear() - 1);
   const curStartStr = curStart.toISOString().slice(0, 10);
@@ -143,10 +171,10 @@ export function vehicleYearSummary(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expe
   for (const e of mine) {
     if (isOthersMoney(e)) continue;
     const d = (e.date ?? '').slice(0, 10);
-    const amt = netSpent(e);
+    const amt = vehicleShare(e, v, mainId);
     if (d >= curStartStr && d <= nowStr) {
       total += amt; count++;
-      if (looksLikeFuel(e)) fuel += amt; else other += amt;
+      if (expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e)) fuel += amt; else other += amt;
     } else if (d >= prevStartStr && d < curStartStr) {
       prevTotal += amt; hasPrevData = true;
     }
@@ -246,7 +274,7 @@ export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[], kick
 // i musi mieć ≥ COST_MIN_KM km — inaczej jedna naprawa rozwala wynik → null ("—").
 export const COST_MIN_KM = 1000;
 export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'ownedKm' | 'maintenance'>>, expenses: Expense[], mainId?: string): CostPerKm | null {
-  const mine = expenses.filter((e) => e.type !== 'income' && expenseMatchesVehicle(e, v, mainId) && !isOthersMoney(e));
+  const mine = expenses.filter((e) => e.type !== 'income' && expenseTouchesVehicle(e, v, mainId) && !isOthersMoney(e));
   if (!mine.length) return null;
   const trackFrom = mine.reduce((m, e) => (e.date.slice(0, 10) < m ? e.date.slice(0, 10) : m), mine[0].date.slice(0, 10));
   const rs = ownReadings(v).filter((r) => r.date >= trackFrom);
@@ -257,7 +285,7 @@ export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | '
   if (kmDelta < COST_MIN_KM || last.date <= first.date) return null;
   const spendDelta = mine
     .filter((e) => e.date.slice(0, 10) >= first.date && e.date.slice(0, 10) <= last.date)
-    .reduce((s, e) => s + netSpent(e), 0);
+    .reduce((s, e) => s + vehicleShare(e, v, mainId), 0);
   return { value: spendDelta / kmDelta, kmDelta, spendDelta, fromDate: first.date, toDate: last.date };
 }
 

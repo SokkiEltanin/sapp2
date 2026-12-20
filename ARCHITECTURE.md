@@ -3226,6 +3226,20 @@ tagów podświetlona słabiej, stuknięcie = wybór ręczny), przy wypłacie „
   na czerwono w `WeekMonthCalendar` i `MonthViewModal` (`isDayOffHoliday`). Nazwy EN w `src/i18n/en/factViz.ts`.
 - Test: `__tests__/holidays.test.ts`.
 
+## POJAZDY — CZĘŚCI Z PARAGONU (2026-12-20, OTA)
+
+User: „w wydatkach zaznaczam, że to do auta (Części i motoryzacja) — czemu nie nalicza jako wydatek auta?”. Dopasowanie
+było tylko całym wydatkiem (tag pojazdu, przypięcie, paliwo). Teraz `utils/vehicleMatch.ts`:
+- `expenseMatchesVehicle`: cały wydatek z `expenseCategory: 'części'` → główne auto (`mainCarId`), o ile nie przypięty
+  gdzie indziej / nie odpięty (`vehicleId`/`vehicleOff` wygrywają).
+- `vehicleShare(e, v, mainId)` = ile liczy się do pojazdu: całość (`netSpent`) albo suma pozycji z
+  `nonFoodCategory: 'części'` (`partsItemsAmount`, bez wykluczonych) dla głównego auta; `expenseTouchesVehicle`.
+- Wszędzie kwota z `vehicleShare`: `summarizeVehicle` (+ `share` id → kwota do listy), `vehicleYearSummary`, `costPerKm`,
+  `yearCard` (koszt auta w podsumowaniu roku), kafel Dashboardu (przez `summarizeVehicle.thisMonth`). Części zawsze w
+  „inne”, nie w paliwie. `vehicleMatchReason` → `'parts'`; lista „Wydatki pojazdu” pokazuje „25,99 zł z 92,81 zł ·
+  Części i motoryzacja”, arkusz wydatku „części X zł”; „Odepnij” = `vehicleOff` (część też przestaje się liczyć).
+  Test `__tests__/vehicleParts.test.ts`.
+
 ## KALENDARZE Z TELEFONU (2026-12-19, nowy APK)
 
 User: „u dziewczyny na Xiaomi z listopada w ogóle nie łapie, złapało 5 godzin — limit dni wstecz?”. Limitu nie ma
