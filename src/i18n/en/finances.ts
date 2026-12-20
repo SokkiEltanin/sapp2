@@ -339,4 +339,6 @@ export const FINANCES: Dict = {
   'z uwagą: {0} — zostają do przejrzenia': 'flagged: {0} — left for review',
   'Zatwierdź wszystkie ({0})': 'Approve all ({0})',
   'Zatwierdzono {0}': 'Approved {0}',
+  // kafel etatu (Finanse → Praca)
+  'zarobione{0}': 'earned{0}', '· wypłata {0}': '· payday {0}',
 };
