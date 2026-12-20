@@ -80,8 +80,8 @@ function Device({ name, icon, now, log }: { name: string; icon: 'phone' | 'watch
         <Fact l={a.chargingSince ? 'Ładuje się od' : 'Ostatnio ładowany'}
           v={a.chargingSince ? dayHm(a.chargingSince) : a.chargedAt ? `${ageLabel(a.chargedAt)}${a.chargedTo != null ? ` · do ${a.chargedTo}%` : ''}` : charging ? 'teraz' : 'brak w historii'} />
         <Fact l="Zużycie od ładowania" v={a.drainPerHour != null ? `${a.drainPerHour} %/h` : '—'} sub={a.hoursLeft != null ? `starczy na ~${fmtH(a.hoursLeft)}` : undefined} />
-        <Fact l="Temperatura" v={temp != null ? `${temp.toFixed(1)} °C` : '—'} color={temp != null ? TONE[tempTone(temp)] : undefined}
-          sub={a.tempMax24h != null ? `max 24 h: ${a.tempMax24h.toFixed(1)} °C` : undefined} />
+        <Fact l="Temperatura" v={temp != null ? `${temp.toFixed(1).replace('.', ',')} °C` : '—'} color={temp != null ? TONE[tempTone(temp)] : undefined}
+          sub={a.tempMax24h != null ? `max 24 h: ${a.tempMax24h.toFixed(1).replace('.', ',')} °C` : undefined} />
       </View>}
 
       {log.length >= 2 && (

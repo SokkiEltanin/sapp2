@@ -975,7 +975,7 @@ export default function AddExpenseModal({
     </AppBottomSheet>
     <FuelSheet
       vehicle={fuelSheetFor}
-      prefill={editingExpense ? { expenseId: editingExpense.id, amount: editingExpense.amount, date: editingExpense.date, label: `${editingExpense.storeName || editingExpense.note || 'Wydatek'} · ${editingExpense.amount.toFixed(2)} zł` } : null}
+      prefill={editingExpense ? { expenseId: editingExpense.id, amount: editingExpense.amount, date: editingExpense.date, label: `${editingExpense.storeName || editingExpense.note || 'Wydatek'} · ${zl(editingExpense.amount)}` } : null}
       onClose={() => setFuelSheetFor(null)}
       onSaved={handleClose}
     />

@@ -863,7 +863,7 @@ function parseGeneric(text: string): ParsedReceipt {
       if (disc > 0) {
         li.discount   = (li.discount ?? 0) + disc;
         li.price      = Math.max(0, li.price - disc);
-        li.promotion  = li.promotion ?? detectPromotion(raw) ?? `−${disc.toFixed(2)} zł`;
+        li.promotion  = li.promotion ?? detectPromotion(raw) ?? `−${disc.toFixed(2).replace(".", ",")} zł`;
         subtotal      -= disc;
         totalDiscount += disc;
       }
