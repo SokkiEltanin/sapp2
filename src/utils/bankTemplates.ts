@@ -125,3 +125,79 @@ export function guessAmount(tokens: string[]): Range | null {
   }
   return null;
 }
+
+// Złapane formaty (2026-12-20, user: „jak coś złapało, niech zapisuje szablon powiadomienia do podglądu oraz
+// edycji”). Każde powiadomienie rozpoznane przez wbudowany parser zostawia swój KSZTAŁT: przykład (zamaskowany),
+// gdzie w nim była kwota i sklep, co odczytano. Klucz = appka + kierunek + wzór z buildPattern (sklep i cyfry są
+// zmiennymi), więc płatności w różnych sklepach w tym samym formacie to jeden wpis z licznikiem. Stuknięcie
+// otwiera naukę (BankTeachSheet) z tym przykładem i zaznaczeniami — zapis = własny wzór, który ma pierwszeństwo.
+export interface CaughtFormat {
+  id: string;                // klucz kształtu
+  pkg: string | null;
+  example: string;           // ostatni przykład, zamaskowany
+  amount: Range;
+  store: Range | null;
+  direction: 'in' | 'out';
+  method: TemplateMethod;
+  read: { amount: number; currency: string; store: string };
+  count: number;
+  firstAt: string;
+  lastAt: string;
+}
+export const CAUGHT_MAX = 30;
+
+const normW = (w: string) => (w ?? '').toLowerCase().replace(/[^0-9a-ząęółśżźćń]/g, '');
+
+/** Słowa przykładu, w których stoi kwota o tej wartości (z tysiącami „1 234,56” = dwa słowa). */
+export function amountRange(tokens: string[], amount: number): Range | null {
+  for (let i = 0; i < tokens.length; i++) {
+    const m = tokens[i].match(AMT);
+    if (!m) continue;
+    const one = num(m[0].replace(/^[-−+]/, ''));
+    if (Math.abs(one - amount) < 0.005) {
+      if (i > 0 && /^\d{1,3}$/.test(tokens[i - 1]) && /^\d{3}[.,]\d{2}/.test(tokens[i])) {
+        const two = num(`${tokens[i - 1]}${m[0]}`.replace(/^[-−+]/, ''));
+        if (Math.abs(two - amount) < 0.005) return [i - 1, i];
+      }
+      return [i, i];
+    }
+    if (i > 0 && /^\d{1,3}$/.test(tokens[i - 1])) {
+      const two = num(`${tokens[i - 1]}${m[0]}`.replace(/^[-−+]/, ''));
+      if (Math.abs(two - amount) < 0.005) return [i - 1, i];
+    }
+  }
+  return null;
+}
+
+/** Słowa przykładu z nazwą sklepu (dokładnie te słowa, poza kwotą); null = nie ma jej w treści. */
+export function storeRange(tokens: string[], store: string, amount: Range | null): Range | null {
+  const sw = store.split(/\s+/).map(normW).filter(Boolean);
+  if (!sw.length) return null;
+  const clash = (a: number, b: number) => !!amount && a <= amount[1] && b >= amount[0];
+  for (let i = 0; i + sw.length <= tokens.length; i++) {
+    if (clash(i, i + sw.length - 1)) continue;
+    if (sw.every((w, j) => normW(tokens[i + j]) === w)) return [i, i + sw.length - 1];
+  }
+  return null;
+}
+
+/** Kształt powiadomienia rozpoznanego parserem; null, gdy nie da się wskazać kwoty w treści. */
+export function caughtFormatOf(masked: string, pkg: string | null, tx: Pick<ParsedBankTx, 'amount' | 'currency' | 'store' | 'direction' | 'method'>): Omit<CaughtFormat, 'count' | 'firstAt' | 'lastAt'> | null {
+  const example = masked.replace(/\s+/g, ' ').trim();
+  const tokens = tokenize(example);
+  const amount = amountRange(tokens, tx.amount);
+  if (!amount) return null;
+  const store = tx.store ? storeRange(tokens, tx.store, amount) : null;
+  const b = buildPattern(tokens, amount, store);
+  if (!b.ok) return null;
+  return {
+    id: `${pkg ?? ''}|${tx.direction}|${b.pattern}`, pkg, example, amount, store, direction: tx.direction, method: tx.method,
+    read: { amount: tx.amount, currency: tx.currency, store: tx.store },
+  };
+}
+
+/** Dopisuje kształt (ten sam → licznik + nowszy przykład, na górę), max CAUGHT_MAX. */
+export function pushCaught(list: CaughtFormat[], f: Omit<CaughtFormat, 'count' | 'firstAt' | 'lastAt'>, at = new Date().toISOString()): CaughtFormat[] {
+  const old = list.find((x) => x.id === f.id);
+  return [{ ...f, count: (old?.count ?? 0) + 1, firstAt: old?.firstAt ?? at, lastAt: at }, ...list.filter((x) => x.id !== f.id)].slice(0, CAUGHT_MAX);
+}

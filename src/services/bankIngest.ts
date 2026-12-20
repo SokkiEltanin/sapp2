@@ -1,6 +1,6 @@
 import { parseBankNotification } from '@/utils/bankNotification';
 import { isMissedCandidate, maskNotif } from '@/utils/bankMissed';
-import { parseWithTemplates } from '@/utils/bankTemplates';
+import { parseWithTemplates, caughtFormatOf } from '@/utils/bankTemplates';
 import { loadMerchantMemory, merchantFor, learnedNameFor } from '@/utils/merchantMemory';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
@@ -33,13 +33,19 @@ export async function ingestBankNotification(title: string, text: string, notifK
   if (notifKey && store.wasNotificationSeen(notifKey)) return false;
   const pkg = notifKey ? notifKey.split(':')[0] : null;
   // Wzory usera mają pierwszeństwo (utils/bankTemplates.ts) — bank zmienił format = nowy przykład w appce.
-  const parsed = parseWithTemplates(store.templates ?? [], title, text, pkg) ?? parseBankNotification(title, text);
+  const byTemplate = parseWithTemplates(store.templates ?? [], title, text, pkg);
+  const parsed = byTemplate ?? parseBankNotification(title, text);
   const tx = parsed ? { ...parsed, notifText: maskNotif(title, text) } : null;
   if (!tx) {
     if (isMissedCandidate(title, text)) store.addMissed(title, text, pkg);
     return false;
   }
   if (notifKey) store.markNotificationSeen(notifKey);
+  // Złapany format do podglądu/edycji (Ustawienia → Wzory powiadomień) — tylko z wbudowanego parsera,
+  // własne wzory i tak są na liście.
+  if (!byTemplate) {
+    try { const f = caughtFormatOf(tx.notifText, pkg, tx); if (f) store.noteCaught(f); } catch {}
+  }
 
   // Waluta obca (płatność kartą za granicą) — JUŻ NIE blokuje auto-księgowanie
   // (2026-11-09, user: "wywal wgle to nieufanie wszystko z automatu niech

@@ -15,7 +15,8 @@ import { haptic } from '@/utils/haptics';
 type Mode = 'amount' | 'store';
 const METHODS: { k: TemplateMethod; l: string }[] = [{ k: 'card', l: 'Karta' }, { k: 'blik', l: 'BLIK' }, { k: 'transfer', l: 'Przelew' }];
 
-export interface TeachInput { body: string; pkg: string | null; edit?: BankTemplate }
+// `guess` — zaznaczenia ze złapanego formatu (CaughtFormat): nauka startuje od tego, co odczytał parser.
+export interface TeachInput { body: string; pkg: string | null; edit?: BankTemplate; guess?: Pick<BankTemplate, 'amount' | 'store' | 'direction' | 'method'> }
 
 function tap(r: Range | null, i: number): Range | null {
   if (!r) return [i, i];
@@ -40,7 +41,7 @@ export default function BankTeachSheet({ input, onClose, onSaved }: { input: Tea
 
   useEffect(() => {
     if (!input) return;
-    const e = input.edit;
+    const e = input.edit ?? input.guess;
     setAmount(e?.amount ?? guessAmount(tokens));
     setStore(e?.store ?? null);
     setDirection(e?.direction ?? (/wp[łl]yw|wp[łl]yn|zasilen|otrzyma|uznanie/i.test(input.body) ? 'in' : 'out'));
@@ -77,7 +78,7 @@ export default function BankTeachSheet({ input, onClose, onSaved }: { input: Tea
 
   const sign = direction === 'in' ? '+' : '−';
   return (
-    <AppBottomSheet visible={!!input} onClose={onClose} header={<Text style={s.title}>Naucz appkę</Text>}>
+    <AppBottomSheet visible={!!input} onClose={onClose} header={<Text style={s.title}>{input?.guess ? 'Format powiadomienia' : 'Naucz appkę'}</Text>}>
       {done ? (
         <>
           <Text style={s.done}>{done}</Text>

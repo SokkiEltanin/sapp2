@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Share } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
 import BankTeachSheet, { type TeachInput } from './BankTeachSheet';
-import { bankBody } from '@/utils/bankTemplates';
+import { bankBody, type CaughtFormat } from '@/utils/bankTemplates';
+import { zl } from '@/utils/money';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useBankQueue } from '@/store/bankQueueStore';
@@ -18,7 +19,14 @@ export default function BankMissedSheet({ visible, onClose }: { visible: boolean
   const missed = useBankQueue((st) => st.missed ?? []);
   const clear = useBankQueue((st) => st.clearMissed);
   const templates = useBankQueue((st) => st.templates ?? []);
+  const caught = useBankQueue((st) => st.caught ?? []);
   const [teach, setTeach] = useState<TeachInput | null>(null);
+  const [fromCaught, setFromCaught] = useState<CaughtFormat | null>(null);
+  const openCaught = (f: CaughtFormat) => {
+    haptic.tap();
+    setFromCaught(f);
+    setTeach({ body: f.example, pkg: f.pkg, guess: { amount: f.amount, store: f.store, direction: f.direction, method: f.method } });
+  };
   // „Wyczyść listę” z „Cofnij” (2026-12-20, audyt UX) — to próbki do nauki formatu; nowe, które przyszły w międzyczasie, zostają na górze.
   const clearWithUndo = () => {
     haptic.tap();
@@ -32,8 +40,8 @@ export default function BankMissedSheet({ visible, onClose }: { visible: boolean
   const send = () => { haptic.tap(); Share.share({ message: missedReport(missed) }).catch(() => {}); };
   return (
     <>
-    <AppBottomSheet visible={visible && !teach} onClose={onClose} header={<Text style={s.title}>Niezłapane z banku</Text>}>
-      <Text style={s.p}>Powiadomienia z aplikacji banku z kwotą, których appka nie rozpoznała jako płatności. <Text style={s.b}>Stuknij powiadomienie</Text>, zaznacz kwotę i sklep — appka nauczy się tego formatu. Albo wyślij je autorowi. Kody BLIK i hasła nie są zapisywane, numery kont i kart są zamaskowane.</Text>
+    <AppBottomSheet visible={visible && !teach} onClose={onClose} header={<Text style={s.title}>Wzory powiadomień</Text>}>
+      <Text style={s.p}>Jak appka czyta powiadomienia z banku. <Text style={s.b}>Stuknij powiadomienie</Text>, zaznacz kwotę i sklep — appka nauczy się tego formatu. Kody BLIK i hasła nie są zapisywane, numery kont i kart są zamaskowane.</Text>
       {templates.length > 0 && (
         <>
           <Text style={s.cap}>Twoje wzory ({templates.length})</Text>
@@ -46,11 +54,25 @@ export default function BankMissedSheet({ visible, onClose }: { visible: boolean
               <TouchableOpacity hitSlop={10} accessibilityLabel="Usuń wzór" onPress={() => { haptic.tap(); removeWithUndo(useBankQueue, 'templates', t, 'Usunięto wzór'); }}><Trash2 size={18} color={s.meta.color as string} /></TouchableOpacity>
             </View>
           ))}
-          <Text style={s.cap}>Niezłapane</Text>
         </>
       )}
+      {caught.length > 0 && (
+        <>
+          <Text style={s.cap}>Złapane formaty ({caught.length})</Text>
+          {caught.map((f) => (
+            <View key={f.id} style={s.tpl}>
+              <TouchableOpacity style={{ flex: 1 }} onPress={() => openCaught(f)}>
+                <Text style={s.itText} numberOfLines={2}>{f.example}</Text>
+                <Text style={s.meta} numberOfLines={1}>{[`${f.count}×`, `${f.direction === 'in' ? '+' : '−'}${f.read.currency === 'PLN' ? zl(f.read.amount) : `${f.read.amount} ${f.read.currency}`}`, f.read.store, 'stuknij, by sprawdzić'].filter(Boolean).join(' · ')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity hitSlop={10} accessibilityLabel="Usuń format" onPress={() => { haptic.tap(); removeWithUndo(useBankQueue, 'caught', f, 'Usunięto format', { touch: false }); }}><Trash2 size={18} color={s.meta.color as string} /></TouchableOpacity>
+            </View>
+          ))}
+        </>
+      )}
+      {(templates.length > 0 || caught.length > 0) && <Text style={s.cap}>Niezłapane</Text>}
       {missed.length === 0 ? (
-        <Text style={s.empty}>Pusto — wszystko z banku zostało rozpoznane.</Text>
+        <Text style={s.empty}>{caught.length ? 'Pusto — wszystko z banku zostało rozpoznane.' : 'Nic jeszcze nie przyszło z banku.'}</Text>
       ) : (
         <>
           {missed.map((m) => (
@@ -70,7 +92,12 @@ export default function BankMissedSheet({ visible, onClose }: { visible: boolean
         </>
       )}
     </AppBottomSheet>
-    <BankTeachSheet input={teach} onClose={() => setTeach(null)} />
+    <BankTeachSheet
+      input={teach}
+      onClose={() => { setTeach(null); setFromCaught(null); }}
+      // własny wzór z formatu zastępuje go na liście (kolejne takie powiadomienia czyta już wzór)
+      onSaved={() => { if (fromCaught) useBankQueue.setState((st) => ({ caught: (st.caught ?? []).filter((x) => x.id !== fromCaught.id) })); }}
+    />
     </>
   );
 }
@@ -84,7 +111,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   itTitle: { fontSize: 13.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, marginTop: 4 },
   b: { fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   cap: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4] },
-  tpl: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
+  tpl: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   teach: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.accent.blue, marginTop: 6 },
   itText: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 2, lineHeight: 18 },
   btn: { marginTop: spacing[4], paddingVertical: 14, borderRadius: radius.btn, backgroundColor: c.text.primary, alignItems: 'center' },

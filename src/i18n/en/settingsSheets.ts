@@ -229,4 +229,12 @@ export const SETTINGS_SHEETS: Dict = {
   'Wyczyszczono niezłapane ({0})': 'Cleared missed ({0})',
   'Usuń wzór': 'Delete pattern',
   'Usunięto wzór': 'Pattern deleted',
+  'Jak appka czyta powiadomienia z banku.': 'How the app reads bank notifications.',
+  ', zaznacz kwotę i sklep — appka nauczy się tego formatu. Kody BLIK i hasła nie są zapisywane, numery kont i kart są zamaskowane.': ', mark the amount and the shop — the app will learn this format. BLIK codes and passwords are not saved, account and card numbers are masked.',
+  'Złapane formaty (': 'Caught formats (',
+  'stuknij, by sprawdzić': 'tap to check',
+  'Usuń format': 'Delete format',
+  'Usunięto format': 'Format deleted',
+  'Nic jeszcze nie przyszło z banku.': 'Nothing has arrived from the bank yet.',
+  'Format powiadomienia': 'Notification format',
 };
