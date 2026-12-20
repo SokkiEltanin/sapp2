@@ -121,7 +121,9 @@ const FRAME_RATIO = 2;   // klatka 480×240
 const SPEC_MAX = 0.55;
 /** Jasny motyw (2026-12-13, user: „na jasnym tle auta ledwo widać, co jest czym”): render jest w ciemnym garażu, więc
  *  ciemny lakier na białym robi się plamą — lżejsze cieniowanie i zawsze trochę odblasków (jak zdjęcie w studiu). */
-const SHADE_O = isLight ? 0.8 : 1;
+const SHADE_O = isLight ? 0.7 : 1;
+/** Cieniowanie dziennego renderu (klatka spoczynkowa) w jasnym motywie — 2026-12-20 lżej, ciemne lakiery były plamą. */
+const DAY_SHADE_O = 0.85;
 const SPEC_MIN = isLight ? 0.3 : 0;
 /** Klatka spoczynkowa w jasnym motywie: render dzienny (studio, `<typ>-hero-day-*`) — już jasny, więc pełne
  *  cieniowanie i mniej odblasków; przy obracaniu arkusz nocny z poprawkami wyżej (dzienne arkusze = kilka MB więcej). */
@@ -231,7 +233,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
   // z obiektywu (warstwy beam-*, beams.py) zamiast dokładania jasności lampie; Klasyk bez snopa — stara podwójna lampa.
   const beamOf = (src: { beamLow?: number; beamHigh?: number }) => (look?.lights === 'high' ? src.beamHigh : look?.lights === 'low' ? src.beamLow : undefined);
   const build = (b: { rest: number; mask: number; shade: number; spec: number; beamLow?: number; beamHigh?: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined, day = false): [number, number][] => [
-    [b.rest, 1], [b.mask, 1], [b.shade, day ? 1 : SHADE_O],
+    [b.rest, 1], [b.mask, 1], [b.shade, day ? DAY_SHADE_O : SHADE_O],
     ...L(b.spec, Math.max(day ? 0.12 : SPEC_MIN, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0)),
     ...L(wheel, 1),
     ...L(lit.rear, pr),
@@ -247,7 +249,9 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
   const heroLayers = atRest && hero
     ? build(dayOf(hero) ?? hero, hero, hero.wheel ? (bodySet ? hero.wheel[rimColorOf(look)] ?? hero.wheel.graphite : hero.wheel[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? hero.wheel['hub-silver']) : undefined, !!dayOf(hero))
     : [];
-  const beamSrc = atRest && hero ? beamOf(hero) : bodySet ? beamOf(bodySet) : undefined;
+  // Snop świateł tylko w ciemnym motywie (2026-12-20): render garażowy dodaje światło, a na białej karcie wychodzi z tego
+  // żółtawa mgła ucięta krawędzią karty. Same lampy dalej świecą.
+  const beamSrc = isLight ? undefined : atRest && hero ? beamOf(hero) : bodySet ? beamOf(bodySet) : undefined;
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} {...pan.panHandlers}>
       {box && dispW > 0 && (
@@ -308,7 +312,7 @@ export const CarThumb = memo(function CarThumb({ body, paint, w }: { body: CarBo
     return (
       <View style={{ width: w, height: h, overflow: 'hidden' }} pointerEvents="none">
         {srcs.map((src, i) => (
-          <Image key={i} source={src} fadeDuration={0} style={[{ position: 'absolute', width: w, height: h }, i === 1 && { tintColor: renderPaint(paint) }, i === 2 && !day && SHADE_O < 1 && { opacity: SHADE_O }]} />
+          <Image key={i} source={src} fadeDuration={0} style={[{ position: 'absolute', width: w, height: h }, i === 1 && { tintColor: renderPaint(paint) }, i === 2 && { opacity: day ? DAY_SHADE_O : SHADE_O }]} />
         ))}
       </View>
     );

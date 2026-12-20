@@ -71,6 +71,8 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
 `python3 shadowfade.py *-rest.webp && python3 shadowsoft.py 0.4 *-rest.webp && python3 seamfill.py *-rest.webp`
 (z `assets/car`): cień zanika przy dolnej krawędzi klatki, cień 40%, szczeliny między lakierem a resztą zalane ciemnym
 podkładem (inaczej na białym tle prześwitują jasne linie). Każdy skrypt raz na świeży render.
+Też na dziennych `*-hero-day-rest.webp` (2026-12-20: liftback i suv miały cień ucięty prostą linią). Sprawdzenie:
+w każdej klatce (arkusz 6×4, hero 1×1) alfa 2 skrajnych wierszy/kolumn ≈ 0 — wyjątek: koła skutera dotykają dołu w 3 klatkach.
 
 ## Migacze (2026-12-14)
 `bodies.json lights`: `blink.mat` = materiał migacza (np. lusterka); bez niego albo z `blinkStrip: true` (dodatkowo)
