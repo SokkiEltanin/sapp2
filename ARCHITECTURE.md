@@ -101,6 +101,8 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   pokazuje — `Modal` jeszcze nie ma fokusu). Zamiast tego `ref` na polu +
   `<AppBottomSheet initialFocusRef={ref}>` (fokus z `Modal`'s `onShow`). Wzorzec:
   `app/(tabs)/tasks.tsx` → `AddTaskCard`'s `titleRef`.
+  Nowy wydatek (2026-12-20): `AddExpenseModal` `nameRef` (tylko nowy wpis, nie edycja/udostępniony paragon),
+  „Dalej” na klawiaturze → `amountRef` (`submitBehavior="submit"`, klawiatura nie mruga).
 - **Kopia zapasowa (2026-11-11)** — `services/cloudBackup.ts` zrzuca CAŁY
   AsyncStorage (poza `firebase:…`/`cloud_backup_…`) do `users/{uid}/backup`
   w Firestore, automat co ≥6h (`hooks/useAutoBackup.ts`). **Nowy store z

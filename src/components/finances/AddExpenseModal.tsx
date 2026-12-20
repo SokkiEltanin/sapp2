@@ -106,6 +106,11 @@ export default function AddExpenseModal({
   if (visible) lastEditing.current = editingExpenseProp ?? null;
   const editingExpense = visible ? editingExpenseProp : lastEditing.current;
   const needsReset = useRef(false);
+  // Od razu z klawiaturą (2026-12-20, audyt UX; user 2026-11-11: „jak klikam plusik… od razu z klawiaturą”):
+  // nowy wpis → fokus na nazwie, „Dalej” na klawiaturze → kwota. Edycja i udostępniony paragon bez fokusu.
+  const nameRef = useRef<TextInput>(null);
+  const amountRef = useRef<TextInput>(null);
+  const toAmount = () => { if (amountRef.current) amountRef.current.focus(); else nameRef.current?.blur(); };
   const expenses = useExpensesStore((st) => st.expenses);
   const addExpense = useExpensesStore((st) => st.addExpense);
   const updateExpense = useExpensesStore((st) => st.updateExpense);
@@ -630,7 +635,8 @@ export default function AddExpenseModal({
   };
   return (
     <>
-    <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer}>
+    <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer}
+      initialFocusRef={!editingExpense && !initialPasteText ? nameRef : undefined}>
       {draftAt && draftOn && (
         <View style={s.draftRow}>
           <Text style={s.draftTxt} numberOfLines={1}>Przywrócono szkic z {draftTime(draftAt)}</Text>
@@ -727,8 +733,12 @@ export default function AddExpenseModal({
         <View style={s.section}>
           <View style={s.storeRow}>
             <TextInput
+              ref={nameRef}
               value={storeName}
               onChangeText={setStoreName}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={toAmount}
               placeholder="Sklep — np. Lidl, Orlen…"
               placeholderTextColor={colors.text.muted}
               style={[s.textInput, s.storeInput]}
@@ -744,8 +754,12 @@ export default function AddExpenseModal({
         <View style={s.section}>
           <View style={s.storeRow}>
             <TextInput
+              ref={nameRef}
               value={storeName}
               onChangeText={setStoreName}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={toAmount}
               placeholder={own ? 'Konto — np. Revolut, oszczędności…' : 'Od kogo / za co — np. wypłata, zwrot od Ani…'}
               placeholderTextColor={colors.text.muted}
               style={[s.textInput, s.storeInput]}
@@ -771,6 +785,7 @@ export default function AddExpenseModal({
         <View style={s.section}>
           <View style={s.amountRow}>
             <TextInput
+              ref={amountRef}
               value={amountInput}
               onChangeText={setAmountInput}
               placeholder="0,00"

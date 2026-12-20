@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Nowy wydatek od razu z klawiaturą.** OTA. „+” → pisz nazwę, „Dalej” → kwota → Zapisz. Edycja bez klawiatury.
+
 **2026-12-20 — Audyt UX: Cofnij.** OTA. „Cofnij” widać też nad otwartym arkuszem (wcześniej chowało się pod nim). Z „Cofnij”: odrzucenie płatności z banku (× obok ✓), usunięcie pracy, wzory i lista niezłapanych.
 
 **2026-12-20 — Ciekawostki paczka 6.** OTA. +14 (razem 160) z wykresami i od razu po angielsku (`i18n/en/facts/p7.ts`); test pilnuje EN dla każdej.
