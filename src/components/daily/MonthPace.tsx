@@ -21,8 +21,9 @@ const SHEET_KEYS: PaceKey[] = ['spend', 'food', 'variable', 'fixed', 'food:słod
 export const windowLabel = (now: Date) => `1–${now.getDate()} ${MONTHS_GEN[now.getMonth()]}`;
 
 // Wydatki: mniej = dobrze (zielony), więcej = źle (pomarańczowy), ±5% = jak zwykle.
-export function deltaView(delta: number | null): { text: string; color: string } {
-  if (delta == null) return { text: 'nowe', color: colors.text.muted };
+// Bez porównania: „nowe” tylko, gdy w tym miesiącu coś jest (2026-12-20: przy 0,00 „nowe” myliło) — inaczej „—”.
+export function deltaView(delta: number | null, current = 1): { text: string; color: string } {
+  if (delta == null) return { text: current > 0 ? 'nowe' : '—', color: colors.text.muted };
   if (Math.abs(delta) < 5) return { text: 'jak zwykle', color: colors.text.secondary };
   return delta > 0 ? { text: `+${delta}%`, color: colors.accent.orange } : { text: `${delta}%`, color: colors.accent.green };
 }
@@ -57,7 +58,7 @@ export function MonthPaceRows({ expenses, now }: { expenses: Expense[]; now: Dat
 
 function PaceRow({ p }: { p: MonthPace }) {
   const s = makeS();
-  const d = deltaView(p.delta);
+  const d = deltaView(p.delta, p.current);
   const max = Math.max(p.current, p.avg ?? 0, 1) * 1.08;
   return (
     <View style={s.row}>
@@ -93,7 +94,7 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
       {tab === 'month' ? (
         <SheetCard title={`${windowLabel(now)} vs te same dni`}>
           {paces.map((p) => {
-            const d = deltaView(p.delta);
+            const d = deltaView(p.delta, p.current);
             const cols = [...p.months, { key: 'now', label: 'teraz', value: p.current }];
             const max = Math.max(1, ...cols.map((c) => c.value));
             return (
@@ -124,7 +125,7 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
       ) : (
         <SheetCard title={`Rok do dziś · ${now.getFullYear()} vs ${now.getFullYear() - 1}`}>
           {years.map((y) => {
-            const d = deltaView(y.delta);
+            const d = deltaView(y.delta, y.current);
             return (
               <View key={y.key} style={s.yearRow}>
                 <Text style={s.metricName}>{PACE_LABEL[y.key] ?? y.key}</Text>

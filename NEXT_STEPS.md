@@ -97,7 +97,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
-**2026-12-20 — Pusty miesiąc w Finansach.** OTA. Bez wydatków pasek „Wydatki” jest pustym torem (wcześniej dwie kreski), a „+0,00 / −0,00” pod saldem szare zamiast zielono-czerwonych.
+**2026-12-20 — Pusty miesiąc w Finansach.** OTA. Bez wydatków pasek „Wydatki” jest pustym torem (wcześniej dwie kreski), a „+0,00 / −0,00” pod saldem szare zamiast zielono-czerwonych. Daily → Miesiąc: przy 0,00 bez historii „—” zamiast mylącego „nowe”.
 
 **2026-12-20 — Klawiatura od razu (część 2).** OTA. Nowe wydarzenie (tytuł), Szukaj zadań, pogoda bez miasta („Stuknij i wpisz miasto”), nowa dobra rzecz dnia, nowy / zmiana nazwy katalogu notatek — kursor od razu w polu (wcześniej goły `autoFocus`, który na Androidzie w arkuszu nie otwierał klawiatury).
 
