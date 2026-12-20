@@ -288,6 +288,7 @@ export const SETTINGS: Dict = {
   'Szukaj': 'Search',
   'Kopiuj log': 'Copy log',
   'Szukaj w ustawieniach…': 'Search settings…',
+  'Szukaj „{0}” w Ustawieniach': 'Search settings for “{0}”',
   'Brak wyników dla „': 'No results for “',
   'ZAAWANSOWANE': 'ADVANCED',
   'Wczytać kopię z pliku?': 'Load backup from file?',

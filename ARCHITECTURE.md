@@ -2191,6 +2191,8 @@ Logika `utils/globalSearch.ts` (transakcje: sklep/opis/tagi/pozycje paragonu i k
 słowa). Wynik otwiera: wydatek → Finanse z parametrem `expense` (edycja), zadanie →
 Zadania z `task`, notatka → edytor, reszta → ich ekrany. Nowy rodzaj danych = pole w
 `SearchData` + grupa w `GROUPS` + `openHit`.
+Pod wynikami (2026-12-20) zawsze wiersz „Szukaj „…” w Ustawieniach” → `/settings?q=<fraza>` (settings.tsx wpisuje
+frazę w swoje szukanie; `qFromSearch` — dopóki jej nie zmienisz, „wstecz”/przycisk Androida wraca do lupy).
 
 ## NOTATKI — KATALOGI I FORMATOWANIE (2026-11-14)
 

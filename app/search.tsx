@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, Search, X, Receipt, StickyNote, CheckSquare, Repeat, RefreshCw, Car, Sparkles } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, Repeat, RefreshCw, Car, Sparkles, Settings } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -75,7 +75,8 @@ export default function SearchScreen() {
       <ScrollView contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
         {dq.trim().length < 2 ? (
           <Text style={s.empty}>Wpisz co najmniej 2 znaki. Szuka w transakcjach (też w pozycjach paragonów i po kwocie, np. „12,50”), notatkach, zadaniach, stałych opłatach, wymianach i pojazdach.</Text>
-        ) : res.total === 0 ? (
+        ) : (<>
+        {res.total === 0 ? (
           <Text style={s.empty}>Nic nie znaleziono dla „{dq.trim()}”.</Text>
         ) : GROUPS.filter((g) => res[g.kind].length).map(({ kind, label, Icon }) => (
           <View key={kind} style={s.group}>
@@ -94,6 +95,13 @@ export default function SearchScreen() {
             ))}
           </View>
         ))}
+        {/* Ustawienia mają własne szukanie (2026-12-20, audyt UX: „bank”, „kopia” tu nic nie dawały) — jeden stuk dalej. */}
+        <TouchableOpacity style={s.setRow} onPress={() => { haptic.tap(); router.push({ pathname: '/settings', params: { q: dq.trim() } } as any); }} activeOpacity={0.7}>
+          <Settings size={14} color={colors.text.muted} />
+          <Text style={s.setTxt} numberOfLines={1}>{`Szukaj „${dq.trim()}” w Ustawieniach`}</Text>
+          <ChevronRight size={14} color={colors.text.muted} />
+        </TouchableOpacity>
+        </>)}
       </ScrollView>
     </SafeAreaView>
   );
@@ -115,4 +123,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   sub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   amount: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[4], paddingVertical: 12, paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  setTxt: { flex: 1, minWidth: 0, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 }));

@@ -202,7 +202,11 @@ export default function SettingsScreen() {
   const [devCalOpen, setDevCalOpen] = useState(false);
   // Powiadomienie strażnika → /settings?health=1 = od razu Stan appki (2026-11-25).
   // /settings?section=<id> (2026-12-13) = od razu dana sekcja — puste stany kierują np. do Połączeń.
-  const { health: healthParam, section: sectionParam } = useLocalSearchParams<{ health?: string; section?: string }>();
+  // /settings?q=<fraza> (2026-12-20): z globalnego szukania („Szukaj … w Ustawieniach”) — od razu wyniki.
+  const { health: healthParam, section: sectionParam, q: qParam } = useLocalSearchParams<{ health?: string; section?: string; q?: string }>();
+  // Fraza z globalnego szukania: „wstecz” wraca od razu do wyników tam (nie tylko czyści pole), dopóki jej nie zmienisz.
+  const qFromSearch = useRef(false);
+  useEffect(() => { if (qParam) { qFromSearch.current = true; setQuery(qParam); router.setParams({ q: undefined } as any); } }, [qParam]);
   useEffect(() => { if (healthParam === '1') { setHealthOpen(true); router.setParams({ health: undefined } as any); } }, [healthParam]);
   useEffect(() => { if (sectionParam) { setOpenSectionId(sectionParam); router.setParams({ section: undefined } as any); } }, [sectionParam]);
   const [storage, setStorage] = useState<{ total: number; biggest: { key: string; size: number }[] } | undefined>(undefined);
@@ -705,7 +709,7 @@ export default function SettingsScreen() {
   }, [q, sections]);
 
   const handleBack = () => {
-    if (query) { setQuery(''); return; }
+    if (query && !qFromSearch.current) { setQuery(''); return; }
     goBack();
   };
 
@@ -718,7 +722,7 @@ export default function SettingsScreen() {
   // kategorii" ODPADŁA (2026-11-02, patrz niżej) — sekcje są teraz WSZYSTKIE naraz
   // widoczne, nie ma już stanu "w środku kategorii" do zamykania.
   useEffect(() => {
-    if (Platform.OS !== 'android' || !query) return;
+    if (Platform.OS !== 'android' || !query || qFromSearch.current) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setQuery('');
       return true;
@@ -794,13 +798,13 @@ export default function SettingsScreen() {
         <Search size={16} color={colors.text.muted} />
         <TextInput
           value={query}
-          onChangeText={setQuery}
+          onChangeText={(t) => { qFromSearch.current = false; setQuery(t); }}
           placeholder="Szukaj w ustawieniach…"
           placeholderTextColor={colors.text.muted}
           style={s.searchInput}
         />
         {query.length > 0 && (
-          <TouchableOpacity onPress={() => { haptic.tap(); setQuery(''); }} hitSlop={8}>
+          <TouchableOpacity onPress={() => { haptic.tap(); qFromSearch.current = false; setQuery(''); }} hitSlop={8}>
             <X size={15} color={colors.text.muted} />
           </TouchableOpacity>
         )}
