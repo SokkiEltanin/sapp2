@@ -45,6 +45,16 @@ export function mapDeviceEvent(e: DeviceEventLike, color?: string): CalendarEven
   return { ...base, date, allDay: false, startTime: localHm(s), ...(hasEnd ? { endTime: localHm(en) } : {}), ...(endDay > date ? { endDate: endDay } : {}) };
 }
 
+/**
+ * Kalendarze zaznaczane same przy pierwszej zgodzie (2026-12-20: domyślnie nic nie było zaznaczone, więc zmiany
+ * w kalendarzu „Rodzina” dalej nie trafiały do Pracy). Wszystkie poza świętami i urodzinami (appka ma własne święta,
+ * urodziny dublowałyby się co rok).
+ */
+export function autoPickCalendars(list: { id: string; title: string; owner?: string }[]): string[] {
+  const skip = /holiday|#contacts|birthday|urodzin|święt|swiet|imieniny|feiertag/i;
+  return list.filter((k) => !skip.test(`${k.title} ${k.owner ?? ''} ${k.id}`)).map((k) => k.id);
+}
+
 const dupKey = (e: CalendarEvent) => `${e.date}|${e.endDate ?? ''}|${e.startTime ?? ''}|${e.endTime ?? ''}|${(e.title ?? '').trim().toLowerCase().replace(/\s+/g, ' ')}`;
 
 /** Bez wydarzeń, które już przyszły z Google (ten sam kalendarz Google bywa też na liście telefonu) i bez dubli między kalendarzami. */

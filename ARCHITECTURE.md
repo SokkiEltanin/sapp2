@@ -1244,6 +1244,10 @@ banku... plus szablony wyłapywań")
    `warn()`, `medium()` usuwanie. Wzorce systemowe idą przez `performAndroidHapticsAsync` (One UI gra własne
    dopracowane efekty, działa z OTA) i podlegają systemowemu "Wibracje przy dotyku"; `tap` zostaje na Vibratorze
    z siłą z Ustawień. Wspólne komponenty (`Toggle`, `Segmented`, `ChipRow`, `RangeCalendar`) już to robią.
+   **Telefony inne niż Samsung (2026-12-20):** user: „u dziewczyny wibracje nie działają”. Xiaomi/MIUI wycisza
+   wzorce systemowe (wyłączone „Wibracje przy dotyku”), a `impactAsync` gra amplitudą 30–70/255 → nic nie czuć.
+   `plainVibration` (Android, producent ≠ samsung) przełącza `haptic` na obiekt `plain`: zwykłe `Vibration.vibrate`
+   pełną siłą, długość z Ustawień (`MS` lekka/średnia/mocna), wzorce dla success/error/warn, `fineTick` milczy.
 7. **Historia, cofnięcie, szablony — ZROBIONE (2026-11-01, user: "mam nadzieję że
    zrobiłeś w zatwierdzeniu historię żebym mógł cofnąć albo stworzyć szablon z
    wyłapanych")** — zamyka ostatni gap z Fazy 2.5. Patrz
@@ -3236,6 +3240,13 @@ przez API — zmiany w kalendarzu Xiaomi/lokalnym, na innym koncie albo w drugim
   Dashboard, Praca, zegarek, Wzorce, kopia na komputer `gcal`). Tylko odczyt: `isReadOnlyEvent` (services/eventEditor.ts,
   też święta) — formularz się nie otwiera, `DayDetailModal` bez `onPress`.
 - Diagnoza po stronie Pracy: miesiąc → „Inne wydarzenia z godzinami” (patrz Praca, „Dołączanie zmian”).
+- **Auto-wybór (2026-12-20, OTA).** User: „u dziewczyny zmiany w kalendarzu RODZINA niewidoczne, dopiero po
+  przeniesieniu do «Mój kalendarz»”. API Google czyta tylko `primary`, a lista telefonu startowała pusta (i chowała
+  kalendarze `isVisible: false`). Teraz `listDeviceCalendars` zwraca też ukryte (`hidden`, `owner`), a
+  `autoPickCalendars` (`utils/deviceCalendarMap.ts`, test `deviceCalendarPick.test.ts`) zaznacza wszystkie poza
+  świętami/urodzinami/kontaktami — raz (`chosen` w `deviceCalendarStore`; `toggle` też ustawia `chosen`), przy
+  pierwszej zgodzie w arkuszu i w `syncNow` (`useGoogleCalendarSync`). Arkusz pokazuje liczbę wydarzeń ±2 mies.
+  (`countDeviceEvents`) — widać, w którym kalendarzu są zmiany.
 
 ## BANK — NAZWY SPRZEDAWCÓW I KWOTA PRZY POZYCJACH (2026-12-18)
 

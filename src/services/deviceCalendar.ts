@@ -21,7 +21,7 @@ function cal(): CalMod | null {
   return mod;
 }
 
-export interface DeviceCalendar { id: string; title: string; color: string; account: string; google: boolean }
+export interface DeviceCalendar { id: string; title: string; color: string; account: string; google: boolean; hidden: boolean; owner: string }
 
 export const deviceCalendarsSupported = (): boolean => !!cal();
 
@@ -58,19 +58,38 @@ export async function listDeviceCalendars(): Promise<DeviceCalendar[]> {
   if (!c || !(await deviceCalendarPermission(false))) return [];
   try {
     const list = await c.getCalendarsAsync(c.EntityTypes.EVENT);
+    // Też ukryte w kalendarzu telefonu (2026-12-20, user: zmiany dziewczyny w kalendarzu „Rodzina” nie łapały się) —
+    // ukryty kalendarz to nadal czyjeś wydarzenia; w liście z dopiskiem.
     return list
-      .filter((k) => k.isVisible !== false)
       .map((k) => ({
         id: String(k.id),
         title: k.title || k.name || 'Kalendarz',
         color: k.color || '#8A8A8A',
         account: k.source?.name || k.ownerAccount || '',
         google: k.source?.type === 'com.google',
+        hidden: k.isVisible === false,
+        owner: k.ownerAccount || '',
       }))
       .sort((a, b) => a.account.localeCompare(b.account) || a.title.localeCompare(b.title));
   } catch {
     return [];
   }
+}
+
+/** Ile wydarzeń ma każdy kalendarz w oknie −60…+60 dni — w liście widać, gdzie są np. zmiany. */
+export async function countDeviceEvents(ids: string[], days = 60): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const c = cal();
+  if (!c || !ids.length || !(await deviceCalendarPermission(false))) return out;
+  try {
+    const from = new Date(); from.setDate(from.getDate() - days); from.setHours(0, 0, 0, 0);
+    const to = new Date(); to.setDate(to.getDate() + days);
+    for (const e of await c.getEventsAsync(ids, from, to)) {
+      const k = String(e.calendarId);
+      out.set(k, (out.get(k) ?? 0) + 1);
+    }
+  } catch {}
+  return out;
 }
 
 /** Wydarzenia z wybranych kalendarzy telefonu: ~13 miesięcy wstecz (stawka i porównanie miesięcy) + rok naprzód. */

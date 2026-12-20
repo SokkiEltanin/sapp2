@@ -3,9 +3,9 @@ import { AppState, Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useCalendarStore } from '@/store/calendarStore';
 import { googleCalendarService } from '@/services/googleCalendarService';
-import { fetchDeviceEvents } from '@/services/deviceCalendar';
+import { fetchDeviceEvents, listDeviceCalendars, deviceCalendarsSupported } from '@/services/deviceCalendar';
 import { useDeviceCalendarStore } from '@/store/deviceCalendarStore';
-import { withoutDuplicates } from '@/utils/deviceCalendarMap';
+import { withoutDuplicates, autoPickCalendars } from '@/utils/deviceCalendarMap';
 
 // Wzorzec 1:1 z `useHealthSync.ts` (dedup `inFlight` + throttle) — wydzielone z
 // `app/(tabs)/tasks.tsx`'s inline `useEffect` (2026-11-08, user: "jak wchodzę do
@@ -31,6 +31,11 @@ async function syncNow(): Promise<void> {
     if (Platform.OS === 'web') return;
     // + wybrane kalendarze telefonu (2026-12-19, services/deviceCalendar.ts) — w tej samej liście, więc widzą je
     // kalendarz, Dashboard, Praca, zegarek i kopia na komputer; bez dubli z tym, co przyszło z Google.
+    // Pierwsza zgoda na kalendarz telefonu → zaznacz kalendarze same (bez świąt/urodzin), raz (deviceCalendarStore.chosen).
+    if (!useDeviceCalendarStore.getState().chosen && deviceCalendarsSupported()) {
+      const list = await listDeviceCalendars().catch(() => []);
+      if (list.length) useDeviceCalendarStore.getState().autoPick(autoPickCalendars(list));
+    }
     const [fetched, device] = await Promise.all([
       googleCalendarService.fetchEvents(),
       fetchDeviceEvents(useDeviceCalendarStore.getState().ids),
