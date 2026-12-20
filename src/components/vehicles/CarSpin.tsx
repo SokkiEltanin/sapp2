@@ -124,6 +124,12 @@ const SPEC_MAX = 0.55;
 const SHADE_O = isLight ? 0.7 : 1;
 /** Cieniowanie dziennego renderu (klatka spoczynkowa) w jasnym motywie — 2026-12-20 lżej, ciemne lakiery były plamą. */
 const DAY_SHADE_O = 0.85;
+/** Arkusz obrotu (render nocny) przy nadwoziu z dziennym renderem spoczynku (2026-12-20, user: „lakier się różni i to
+ *  o wiele, a to ten sam samochód”): dobrane skryptem tak, by średni kolor lakieru klatki z arkusza = klatka dzienna
+ *  (7 nadwozi × granat/grafit/bordo, różnica ≤ 4/255; przy 0.7/0.3 było ~45). Klasyk bez dziennego zostaje na SHADE_O. */
+const SHEET_DAY_SHADE_O = 0.42, SHEET_DAY_SPEC_MIN = 0.06;
+/** Po puszczeniu auto wraca do ostrej klatki spoczynkowej (arkusz obrotu ma połowę rozdzielczości → rozmyty). */
+const BACK_AFTER_MS = 1200, BACK_STEP_MS = 45;
 const SPEC_MIN = isLight ? 0.3 : 0;
 /** Klatka spoczynkowa w jasnym motywie: render dzienny (studio, `<typ>-hero-day-*`) — już jasny, więc pełne
  *  cieniowanie i mniej odblasków; przy obracaniu arkusz nocny z poprawkami wyżej (dzienne arkusze = kilka MB więcej). */
@@ -184,6 +190,26 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
     return () => clearInterval(id);
   }, [active, box]);
 
+  // Powrót do ostrej klatki spoczynkowej po puszczeniu (najkrótszą drogą, klatka po klatce).
+  const backRef = useRef<{ t?: ReturnType<typeof setTimeout>; i?: ReturnType<typeof setInterval> }>({});
+  const stopBack = () => { clearTimeout(backRef.current.t); clearInterval(backRef.current.i); backRef.current = {}; };
+  const scheduleBack = () => {
+    stopBack();
+    backRef.current.t = setTimeout(() => {
+      backRef.current.i = setInterval(() => {
+        const cur = frameRef.current;
+        let d = (CAR_HERO_FRAME - cur + N) % N;
+        if (d === 0) { stopBack(); return; }
+        if (d > N / 2) d -= N;
+        set(cur + Math.sign(d));
+      }, BACK_STEP_MS);
+    }, BACK_AFTER_MS);
+  };
+  const backFns = useRef({ stopBack, scheduleBack });
+  backFns.current = { stopBack, scheduleBack };
+  useEffect(() => () => stopBack(), []);
+  useEffect(() => { if (!active) stopBack(); }, [active]);
+
   const dispW = box ? Math.min(box.w, box.h * FRAME_RATIO) : 0;
   const dispH = dispW / FRAME_RATIO;
   const tapRef = useRef(onTap);
@@ -198,17 +224,17 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
       onStartShouldSetPanResponder: () => !!tapRef.current,
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
       onPanResponderTerminationRequest: () => !dragging,
-      onPanResponderGrant: () => { start = frameRef.current; dragging = false; },
+      onPanResponderGrant: () => { backFns.current.stopBack(); start = frameRef.current; dragging = false; },
       onPanResponderMove: (_, g) => {
         if (!dragging && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy)) dragging = true;
         if (dragging) { lastDragAt = Date.now(); set(start + g.dx / step); }
       },
       onPanResponderRelease: (_, g) => {
-        if (dragging) lastDragAt = Date.now();
+        if (dragging) { lastDragAt = Date.now(); backFns.current.scheduleBack(); }
         else if (Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8) tapRef.current?.();
         dragging = false;
       },
-      onPanResponderTerminate: () => { dragging = false; },
+      onPanResponderTerminate: () => { if (dragging) backFns.current.scheduleBack(); dragging = false; },
     });
   }, [dispW]);
 
@@ -232,9 +258,9 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
   // Mijania / drogowe (2026-12-13, user: „fatalnie — jakby prawdziwe światła, smugi”): snop przed autem i smuga
   // z obiektywu (warstwy beam-*, beams.py) zamiast dokładania jasności lampie; Klasyk bez snopa — stara podwójna lampa.
   const beamOf = (src: { beamLow?: number; beamHigh?: number }) => (look?.lights === 'high' ? src.beamHigh : look?.lights === 'low' ? src.beamLow : undefined);
-  const build = (b: { rest: number; mask: number; shade: number; spec: number; beamLow?: number; beamHigh?: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined, day = false): [number, number][] => [
-    [b.rest, 1], [b.mask, 1], [b.shade, day ? DAY_SHADE_O : SHADE_O],
-    ...L(b.spec, Math.max(day ? 0.12 : SPEC_MIN, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0)),
+  const build = (b: { rest: number; mask: number; shade: number; spec: number; beamLow?: number; beamHigh?: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined, day = false, matchDay = false): [number, number][] => [
+    [b.rest, 1], [b.mask, 1], [b.shade, day ? DAY_SHADE_O : matchDay ? SHEET_DAY_SHADE_O : SHADE_O],
+    ...L(b.spec, Math.max(day ? 0.12 : matchDay ? SHEET_DAY_SPEC_MIN : SPEC_MIN, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0)),
     ...L(wheel, 1),
     ...L(lit.rear, pr),
     ...L(lit.front, pf),
@@ -242,9 +268,9 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
     ...L(lit.left, blinkL ? 1 : 0),
     ...L(lit.right, blinkR ? 1 : 0),
   ];
-  const layers = build(b, lit, wheel);
   // Auto stoi w widoku startowym → ostra klatka HERO 960×480 (carHero.ts) zamiast wycinka arkusza 480×240.
   const hero: HeroSet | undefined = HERO[(look?.body ?? 'octavia') as CarBody];
+  const layers = build(b, lit, wheel, false, !!(hero && dayOf(hero)));
   const atRest = frame === CAR_HERO_FRAME && !!hero;
   const heroLayers = atRest && hero
     ? build(dayOf(hero) ?? hero, hero, hero.wheel ? (bodySet ? hero.wheel[rimColorOf(look)] ?? hero.wheel.graphite : hero.wheel[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? hero.wheel['hub-silver']) : undefined, !!dayOf(hero))

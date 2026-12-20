@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Auto: ten sam lakier w obrocie i w spoczynku.** OTA. W jasnym motywie obracane auto (render nocny) ma teraz ten sam kolor co stojące (render dzienny) — wcześniej było wyraźnie ciemniejsze i szare. Po puszczeniu palca auto po ok. 1 s samo wraca do widoku startowego, czyli ostrej klatki (obrót z natury jest w połowie rozdzielczości).
+
 **2026-12-20 — Auta w jasnym motywie.** OTA. Ciemne lakiery jaśniejsze (granat/grafit nie są już plamą), lżejsze cieniowanie przy obracaniu i w spoczynku; cień pod liftbackiem i SUV-em nie urywa się prostą linią; bez żółtej mgły ze snopu świateł uciętej krawędzią karty (snop tylko w ciemnym motywie, lampy dalej świecą). Ciemny motyw bez zmian.
 
 **2026-12-20 — Bank: złapane formaty i zgoda.** Ustawienia → Finanse → „Wzory powiadomień” (dawniej „Niezłapane i nauka formatu”): każdy format, który appka złapała, zapisuje się z przykładem i odczytem (kwota, sklep, ile razy) — stuknięcie pokazuje, co jest kwotą, a co sklepem, i pozwala poprawić (zapis = własny wzór). To OTA. Nowy APK: appka sama sprawdza „Dostęp do powiadomień” — gdy go brak, w Finansach jest wiersz „Bank nic nie łapie” z przejściem do ustawień systemu, a w Ustawieniach „BRAK” zamiast ogólnego opisu. Przy każdym wejściu appka prosi system o ponowne podpięcie nasłuchu (MIUI go ubija).
