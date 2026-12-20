@@ -19,29 +19,29 @@ describe('zwrot pod wydatek', () => {
   const back = E({ id: 'back', type: 'income', storeName: 'Olesia', amount: 40, date: '2026-12-05', linkedTo: 'shop' });
   const pay = E({ id: 'pay', type: 'income', storeName: 'Firma', amount: 5000, date: '2026-12-10' });
 
-  it('wydatek liczy się netto, przychód wypada z przychodów', () => {
+  it('tylko informacja: wydatek w całości, zwrot zwykłym przychodem, podpis zostaje', () => {
     setRefundIndex([shop, back, pay]);
     expect(refundOf(shop)).toBe(40);
-    expect(fvSplitOf(shop).food).toBeCloseTo(60);
-    expect(netSpent(shop)).toBe(60);
+    expect(fvSplitOf(shop).food).toBeCloseTo(100);
+    expect(netSpent(shop)).toBe(100);
     expect(isLinkedIncome(back)).toBe(true);
-    expect(countsAsIncome(back)).toBe(false);
+    expect(countsAsIncome(back)).toBe(true);
     expect(countsAsIncome(pay)).toBe(true);
     expect(refundTarget(back)).toEqual({ id: 'shop', label: 'Biedronka', date: '2026-12-02' });
     const { months, series } = trendSeries([shop, back, pay], 2, new Date(2026, 11, 15));
     const i = months.indexOf('2026-12');
-    expect(series.get('income')![i]).toBe(5000);
-    expect(series.get('food')![i]).toBe(60);
-    expect(summarize(filterTransactions([shop, back, pay], EMPTY_FILTER))).toEqual({ count: 3, out: 60, in: 5000 });
+    expect(series.get('income')![i]).toBe(5040);
+    expect(series.get('food')![i]).toBe(100);
+    expect(summarize(filterTransactions([shop, back, pay], EMPTY_FILTER))).toEqual({ count: 3, out: 100, in: 5040 });
   });
 
-  it('całość oddana: koszt 0, kubeł zostaje; nadwyżka nie wraca do przychodów', () => {
+  it('całość oddana: wydatek dalej w całości w swoim kuble', () => {
     const all = E({ id: 'all', type: 'income', amount: 130, linkedTo: 'shop' });
     setRefundIndex([shop, all]);
-    expect(netSpent(shop)).toBe(0);
-    expect(fvSplitOf(shop)).toEqual({ fixed: 0, variable: 0, food: 0 });
+    expect(netSpent(shop)).toBe(100);
+    expect(fvSplitOf(shop)).toEqual({ fixed: 0, variable: 0, food: 100 });
     expect(bucketOf(shop)).toBe('food');
-    expect(countsAsIncome(all)).toBe(false);
+    expect(countsAsIncome(all)).toBe(true);
   });
 
   it('wydatek usunięty albo przelew własny → link nieważny, przychód znów przychodem', () => {

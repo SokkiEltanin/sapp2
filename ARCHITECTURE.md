@@ -3346,7 +3346,10 @@ przez API — zmiany w kalendarzu Xiaomi/lokalnym, na innym koncie albo w drugim
   `netSpent` (Saldo „−”, lista transakcji, nastrój, koszty pojazdu), przychody: `countsAsIncome` (bez przelewów
   własnych i zwrotów — Saldo „+”, trend, rekordy, tabela, kategorie przychodów, lista). Saldo konta surowe.
   Link nieważny (wydatek usunięty / przelew własny) → przychód znów jest przychodem; „Cofnij” przywraca.
+  **Od 2026-12-20 TYLKO INFORMACYJNIE** (user: „zwrot ma nie liczyć — kto za co oddał, informacyjnie; prąd liczy mi
+  mniej”): `costShare` = 1, `netSpent` = pełna kwota, `countsAsIncome` liczy też zwroty — żadna suma się nie zmienia,
+  zostają podpisy i wybór w formularzu. Funkcje zostają jako jedno miejsce decyzji (wołają je wszystkie statystyki).
 - UI: pigułka w formularzu — przychód „+ za wydatek” (jeden), wydatek „+ zwrot” (wiele; zapis = dokładnie ta lista
   przy edycji, przy nowym/dołączonym tylko dopina). Panel `LinkPanel`: wybrane na górze, najbliższe datą (okno 60
   dni), szukanie po nazwie/opisie/kwocie (`linkCandidates`). Lista: „zwrot za X” / „zwrot 40,00 zł” w drugiej
-  linii, kwota zwrotu wyszarzona. Test: `__tests__/refund.test.ts`.
+  linii (kwota zwrotu już nie wyszarzona — to zwykły przychód). Test: `__tests__/refund.test.ts`.

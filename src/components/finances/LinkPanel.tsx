@@ -34,7 +34,7 @@ export default function LinkPanel({ self, selected, onToggle }: {
   return (
     <View style={s.wrap}>
       <Text style={s.hint} numberOfLines={1}>
-        {forIncome ? 'Zwrot za wydatek — nie liczy się jako przychód' : 'Kto oddał część — ten przychód pomniejszy wydatek'}
+        {forIncome ? 'Zwrot za wydatek — tylko informacja, sumy bez zmian' : 'Kto oddał część — tylko informacja, wydatek liczy się w całości'}
       </Text>
       <TextInput
         value={q}

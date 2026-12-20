@@ -20,7 +20,6 @@ import { groupTransactions, txDetail, txColor, bucketLabel, otherPayer, FLOW_COL
 import { zl } from '@/utils/money';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel } from '@/utils/payer';
-import { isLinkedIncome } from '@/utils/refund';
 
 // Pełna lista transakcji (Faza 2.4, 2026-11-01) — "Ostatnie transakcje" na ekranie
 // Finanse pokazuje kilka pozycji, tu żyje reszta. `onSelect` NIE zamyka tego modala
@@ -306,7 +305,7 @@ const TxRow = memo(function TxRow({ hit, mode, onSelect }: { hit: TxHit; mode: G
           {pendingFxOf(e) ? (
             <Text style={s.fxAmount}>{formatFx(pendingFxOf(e)!)} · wpisz PLN</Text>
           ) : (
-            <Text style={[s.rowAmount, e.type === 'income' && s.rowAmountIncome, (e.fvOverride === 'transfer' || isLinkedIncome(e)) && { color: colors.text.muted }, !!paid && { color: FLOW_COLOR.other }]}>
+            <Text style={[s.rowAmount, e.type === 'income' && s.rowAmountIncome, e.fvOverride === 'transfer' && { color: colors.text.muted }, !!paid && { color: FLOW_COLOR.other }]}>
               {e.type === 'income' ? '+' : '−'}{zl(Math.abs(e.amount))}
             </Text>
           )}

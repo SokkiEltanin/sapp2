@@ -37,7 +37,7 @@ import { workMonthProgress } from '@/utils/workMonth';
 import { upcomingPayments } from '@/utils/recurringBills';
 import { accountBalance, affectsBalance } from '@/utils/balance';
 import { isOwnTransfer } from '@/utils/fixedVariable';
-import { countsAsIncome, netSpent, isLinkedIncome } from '@/utils/refund';
+import { countsAsIncome, netSpent } from '@/utils/refund';
 import { txDetail, txColor, bucketLabel, grayRamp, otherPayer, FLOW_COLOR } from '@/utils/txGroup';
 import { useBalanceStore } from '@/store/balanceStore';
 import { useWydatkiData } from '@/hooks/useWydatkiData';
@@ -518,7 +518,7 @@ export default function FinancesScreen() {
                   </View>
                 </View>
                 {pendingFxOf(e) ? <Price amount={0} fx={pendingFxOf(e)} /> : (
-                  <Text style={[s.txAmt, e.type === 'income' && { color: C.ok }, (isOwnTransfer(e) || isLinkedIncome(e)) && { color: C.mut }, otherPayer(e) && { color: FLOW_COLOR.other }]}>
+                  <Text style={[s.txAmt, e.type === 'income' && { color: C.ok }, isOwnTransfer(e) && { color: C.mut }, otherPayer(e) && { color: FLOW_COLOR.other }]}>
                     {e.type === 'income' ? '+' : '−'}{money(e.amount)}
                   </Text>
                 )}

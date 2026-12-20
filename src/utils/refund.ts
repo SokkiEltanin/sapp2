@@ -2,15 +2,10 @@ import type { Expense } from '@/types/finances';
 import { isOthersMoney } from './payer';
 
 // Zwrot pod wydatek (2026-12-20, user: „Olesia chce mi wysłać za zakupy — podpinam tę płatność pod nie”).
-// Przychód z `linkedTo` (id wydatku) to nie zarobek, tylko oddana część tego wydatku:
-//  • wydatek liczy się NETTO — `fvSplitOf` skaluje kubły przez `costShare`, więc kategorie, budżety,
-//    trend, rekordy i podsumowania miesięcy biorą koszt po zwrocie;
-//  • przychód wypada z sum przychodów (`countsAsIncome`);
-//  • saldo konta (balance.ts) zostaje surowe — pieniądze realnie przyszły i wyszły.
+// Przychód z `linkedTo` (id wydatku) = oddana część tego wydatku — od 2026-12-20 TYLKO jako informacja (niżej).
 // Indeks liczy się z całej listy przy każdej jej zmianie (subskrypcja w expensesStore.ts, jak payer.ts),
 // więc nic pochodnego nie jest zapisywane ani synchronizowane. Wydatek usunięty albo przelew własny →
 // link nieważny i przychód znów jest przychodem (`linkedTo` zostaje — „Cofnij” usunięcia go przywraca).
-// Zwrot większy niż wydatek: koszt spada do zera, nadwyżka nie wraca do przychodów.
 
 interface RefundIndex {
   byExpense: Map<string, number>;                          // id wydatku → suma zwrotów
@@ -58,22 +53,24 @@ export function refundTarget(e: Pick<Expense, 'id' | 'type'>): { id: string; lab
   return e.type === 'income' ? index.linked.get(e.id) ?? null : null;
 }
 
-/** Przychód liczony do przychodów: bez przelewów własnych i zwrotów pod wydatek. */
+// TYLKO INFORMACYJNIE (2026-12-20, user: „zwrot ma nie liczyć — po prostu kto za co oddał, informacyjnie; teraz prąd
+// liczy mi mniej w wydatkach”): podpięcie nie zmienia żadnej sumy — wydatek liczy się w całości, przelew zwrotu jest
+// zwykłym przychodem. Zostają podpisy (txDetail: „zwrot za X”, „zwrot 40 zł”) i lista w edycji. Funkcje niżej
+// zostają jako jedno miejsce decyzji (wołają je statystyki), gdyby zwroty miały kiedyś znów coś liczyć.
+
+/** Przychód liczony do przychodów: bez przelewów własnych (zwrot pod wydatek też się liczy — tylko informacja). */
 export function countsAsIncome(e: Pick<Expense, 'id' | 'type' | 'fvOverride'>): boolean {
-  return e.type === 'income' && e.fvOverride !== 'transfer' && !index.linked.has(e.id);
+  return e.type === 'income' && e.fvOverride !== 'transfer';
 }
 
-/** Część wydatku, która zostaje moim kosztem: 1 = całość, 0 = całość oddana. */
-export function costShare(e: Pick<Expense, 'id' | 'amount'>): number {
-  const r = index.byExpense.get(e.id);
-  if (!r || !(e.amount > 0)) return 1;
-  return Math.max(0, e.amount - r) / e.amount;
+/** Część wydatku, która zostaje moim kosztem — zawsze całość (zwroty tylko informacyjnie). */
+export function costShare(_e: Pick<Expense, 'id' | 'amount'>): number {
+  return 1;
 }
 
-/** Kwota wydatku po zwrotach — do sum „ile wyszło” liczonych z surowej kwoty, nie z kubłów. */
+/** Kwota wydatku do sum — pełna (zwroty tylko informacyjnie). */
 export function netSpent(e: Pick<Expense, 'id' | 'amount'>): number {
-  const r = index.byExpense.get(e.id);
-  return r ? Math.max(0, Math.round((e.amount - r) * 100) / 100) : e.amount;
+  return e.amount;
 }
 
 const DAY = 86400000;

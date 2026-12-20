@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-20 — Zwroty tylko informacyjnie.** OTA. Podpięty zwrot („+ zwrot” / „+ za wydatek”) nie zmienia już żadnej sumy: wydatek liczy się w całości (Stałe, kategorie, budżety, trend, pojazdy), a przelew zwrotu jest zwykłym wpływem. Na liście zostaje podpis „zwrot za X” / „zwrot 40 zł”.
+
 **2026-12-20 — Części do auta z paragonu.** OTA. Pozycja z kategorią „Części i motoryzacja” liczy się do głównego auta swoją kwotą (Amazon 92,81 zł z pokrowcem 25,99 zł → auto +25,99 zł), cały wydatek w tej kategorii — w całości. Widać w Pojazdach (miesiąc, rok, koszt/km, lista „Wydatki pojazdu”: „25,99 zł z 92,81 zł”), na kafelku auta i w podsumowaniu roku. Odepnij od auta = przestaje się liczyć.
 
 **2026-12-20 — Auto: ten sam lakier w obrocie i w spoczynku.** OTA. W jasnym motywie obracane auto (render nocny) ma teraz ten sam kolor co stojące (render dzienny) — wcześniej było wyraźnie ciemniejsze i szare. Po puszczeniu palca auto po ok. 1 s samo wraca do widoku startowego, czyli ostrej klatki (obrót z natury jest w połowie rozdzielczości).

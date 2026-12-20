@@ -142,7 +142,7 @@ export function summarizeVehicle(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expens
   let total = 0, fuel = 0, other = 0, thisMonth = 0;
   for (const e of mine) {
     if (isOthersMoney(e)) continue; // podarowane / zapłacił ktoś inny — widać na liście, nie w kosztach
-    const amt = share[e.id]; // po zwrotach pod wydatek (utils/refund.ts); same części — tylko ich kwota
+    const amt = share[e.id]; // same części — tylko ich kwota
     total += amt;
     if (expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e)) fuel += amt; else other += amt;
     if ((e.date ?? '').slice(0, 7) === ym) thisMonth += amt;
