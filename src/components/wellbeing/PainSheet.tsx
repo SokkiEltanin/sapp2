@@ -182,6 +182,7 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
           <Text style={[s.hint, { textAlign: 'center' }]}>
             {level.view === 'teeth' ? 'Stuknij zęby, które bolą (góra i dół)' : level.view === 'body' ? 'Obróć palcem, stuknij miejsce — potem dokładniej' : 'Obróć palcem, stuknij dokładne miejsce'}
           </Text>
+          {level.view === 'head' && <Text style={[s.credit, { textAlign: 'center' }]}>model głowy: Lee Perry-Smith, Infinite Realities (CC BY 3.0)</Text>}
           {(whole || level.view === 'teeth' || extras.length > 0) && !place && (
             <View style={[s.chips, { justifyContent: 'center' }]}>
               {level.view === 'teeth' && teethSel.length > 0 && (
@@ -304,6 +305,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cap: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.5 },
   cap2: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[1] },
   hint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  credit: { fontSize: 9.5, fontFamily: 'Inter_500Medium', color: c.text.muted, opacity: 0.7, marginTop: -4 },
   crumbs: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 28 },
   crumbTxt: { flex: 1, textAlign: 'right', fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 6, paddingRight: 10, paddingVertical: 5, borderRadius: radius.full, backgroundColor: c.ui.in },

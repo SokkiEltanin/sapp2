@@ -185,6 +185,6 @@ export function marksFor(level: Level, sex: 'f' | 'm', pains: { p: Pain; level: 
 export function extraParts(level: Level, sex: 'f' | 'm'): { area: AreaId; id: string; label: string; sided?: boolean }[] {
   const area = level.view === 'torso' ? level.from : level.view === 'head' ? (level.from === 'neck' ? 'neck' : 'head') : null;
   if (!area) return [];
-  const onFigure = new Set([...Object.keys(TORSO_AREA), 'forehead', 'crown', 'occiput', 'temple', 'eye', 'ear', 'sinus', 'mouth', 'teeth', 'jaw', 'throat', 'nape', 'neckSide']);
+  const onFigure = new Set([...Object.keys(TORSO_AREA), 'forehead', 'crown', 'occiput', 'temple', 'eye', 'ear', 'sinus', 'mouth', 'teeth', 'jaw', 'cheek', 'chin', 'throat', 'nape', 'neckSide']);
   return (AREA_BY_ID[area]?.parts ?? []).filter((x) => !onFigure.has(x.id) && (!x.sex || x.sex === sex)).map((x) => ({ area, id: x.id, label: x.label, sided: x.sided }));
 }

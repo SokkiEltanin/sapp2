@@ -57,7 +57,7 @@ export const BODY_AREAS: BodyArea[] = [
   { id: 'head', label: 'Głowa', views: ['front', 'back'], parts: [
     { id: 'forehead', label: 'czoło' }, { id: 'temple', label: 'skroń', sided: true, g: 'f' }, { id: 'crown', label: 'czubek głowy' },
     { id: 'occiput', label: 'tył głowy' }, { id: 'eye', label: 'oko', sided: true, g: 'n' }, { id: 'ear', label: 'ucho', sided: true, g: 'n' },
-    { id: 'sinus', label: 'nos i zatoki' }, { id: 'mouth', label: 'usta' }, { id: 'teeth', label: 'zęby' }, { id: 'jaw', label: 'szczęka', sided: true, g: 'f' },
+    { id: 'sinus', label: 'nos i zatoki' }, { id: 'cheek', label: 'policzek' }, { id: 'mouth', label: 'usta' }, { id: 'chin', label: 'broda', g: 'f' }, { id: 'teeth', label: 'zęby' }, { id: 'jaw', label: 'szczęka', sided: true, g: 'f' },
   ] },
   { id: 'neck', label: 'Szyja', views: ['front', 'back'], parts: [
     { id: 'throat', label: 'gardło' }, { id: 'nape', label: 'kark' }, { id: 'neckSide', label: 'bok szyi', sided: true },

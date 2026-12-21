@@ -66,5 +66,6 @@ export const WELLBEING: Dict = {
   'palec serdeczny': 'ring finger', 'mały palec': 'little finger', 'jedynka': 'central incisor', 'dwójka': 'lateral incisor', 'kieł': 'canine', 'czwórka': 'first premolar',
   'piątka': 'second premolar', 'szóstka': 'first molar', 'siódemka': 'second molar', 'ósemka': 'wisdom tooth', 'górna': 'upper', 'dolna': 'lower',
   '2 tygodnie': '2 weeks', 'miesiąc i dłużej': 'a month or more', 'osłabienie': 'weakness', 'ząb: {0}': 'tooth: {0}', 'zęby: {0}': 'teeth: {0}',
-  'kilka dni': 'a few days', 'tydzień': 'a week',
+  'kilka dni': 'a few days', 'tydzień': 'a week', 'policzek': 'cheek', 'broda': 'chin',
+  'model głowy: Lee Perry-Smith, Infinite Realities (CC BY 3.0)': 'head model: Lee Perry-Smith, Infinite Realities (CC BY 3.0)',
 };

@@ -9,6 +9,12 @@ Widoki (`assets/body/*.webp`): `body-f`/`body-m` (całe ciało), `head` (głowa 
 Części spoza widoku (np. tułów przy widoku ręki) są przyciemnione; granice części wpieczone w obraz (×0,6).
 
 Model: manekin Mixamo z przykładów three.js (`Xbot.glb`) — NIE trafia do repo (publiczne), `fetch.sh` go pobiera.
+**Głowa** (2026-12-21, user: „podział głowy jak lalka narysowana przez 8-latka”) = osobna strona `head.html`: skan
+Lee Perry-Smith (Infinite Realities, CC BY 3.0 — podpis w appce pod widokiem głowy; `head.glb` + `head-normal.jpg` z
+`fetch.sh`). Strefy z punktów zmierzonych na skanie: oczy, nos, usta = elipsy/pas z przodu; ucho = wystawanie poza
+czaszkę (mierzoną tuż przed i za uchem, osobno dla stron) rozszerzone do elipsy małżowiny; reszta (czoło, czubek,
+potylica, skronie, policzki, żuchwa, broda, gardło, kark, boki szyi) = najbliższy środek strefy (`SEEDS`) — granice
+idą łagodnie po krzywiźnie. Barki = poza widokiem. W `sheet.js` płeć 'h' = ta strona.
 Dorobione w `render.html`: poza A (ręce w dół o 62°), uszy (elipsoidy), wersja męska (`?sex=m`: płaska klatka,
 węższe biodra — przesunięcie wierzchołków w pozie T, w układzie siatki), zęby (zaokrąglone bryły z guzkami na łuku
 Catmull-Rom, dziąsło = rurka pod zębami).

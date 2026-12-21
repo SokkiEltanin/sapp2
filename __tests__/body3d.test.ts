@@ -34,6 +34,9 @@ describe('ludzik 3D: mapy stukania', () => {
       const [x, y] = center(k, id);
       expect(partAt(k, 0, x, y)).toBe(id);
     }
+    for (const id of ['cheekL', 'chin', 'mouth', 'forehead', 'throat']) { const [x, y] = center('head', id); expect(partAt('head', 0, x, y)).toBe(id); }
+    const [ex, ey] = center('head', 'earL', 4);
+    expect(partAt('head', 4, ex, ey)).toBe('earL');
     expect(partAt('body-f', 0, 2, 2)).toBeNull();
     expect(regionPath('body-f', 0, ['head'])).toMatch(/^M/);
   });
@@ -48,6 +51,8 @@ describe('ludzik 3D: mapy stukania', () => {
     expect(tapResult({ view: 'head', from: 'head' }, 'mouth')).toEqual({ drill: { view: 'teeth', from: 'head' } });
     expect(tapResult({ view: 'armL' }, 'hand')).toEqual({ drill: { view: 'handL' } });
     expect(tapResult({ view: 'head', from: 'head' }, 'eyeL')).toEqual({ place: { area: 'head', part: 'eye', side: 'L' } });
+    expect(tapResult({ view: 'head', from: 'head' }, 'cheekR')).toEqual({ place: { area: 'head', part: 'cheek', side: 'P' } });
+    expect(tapResult({ view: 'head', from: 'head' }, 'chin')).toEqual({ place: { area: 'head', part: 'chin' } });
     expect(tapResult({ view: 'head', from: 'head' }, 'neckSideR')).toEqual({ place: { area: 'neck', part: 'neckSide', side: 'P' } });
     expect(tapResult({ view: 'torso', from: 'chest' }, 'kidneyL')).toEqual({ place: { area: 'lowerBack', part: 'kidney', side: 'L' } });
     expect(tapResult({ view: 'handR' }, 'thumb')).toEqual({ place: { area: 'armR', part: 'fingers', detail: 'thumb' } });

@@ -45,6 +45,7 @@ describe('samopoczucie: bóle', () => {
     expect(painLabel(pain({}))).toBe('głowa — cały obszar');
     expect(painLabel(pain({ area: 'chest', part: 'ribs', side: 'L' }))).toBe('lewe żebra');
     expect(painLabel(pain({ part: 'teeth', teeth: [16] }))).toBe('ząb: prawa górna szóstka');
+    expect(painLabel(pain({ part: 'cheek', side: 'L' }))).toBe('lewy policzek');
     expect(painLabel(pain({ part: 'teeth', teeth: [36, 16] }))).toBe('zęby: 16, 36');
     expect(painLabel(pain({ area: 'armL', part: 'fingers', detail: 'thumb' }))).toBe('lewa ręka — kciuk');
   });

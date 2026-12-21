@@ -3,11 +3,11 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const OUT = path.join(__dirname, '../../assets/body'); fs.mkdirSync(OUT, { recursive: true });
 const N = 16, COLS = 4;
-// [nazwa pliku, płeć, widok, klatki, kratka mapy w px]
+// [nazwa pliku, płeć ('h' = osobna strona head.html ze skanem głowy), widok, klatki, kratka mapy w px]
 const JOBS = [
   ['body-f', 'f', 'body', N, 3], ['body-m', 'm', 'body', N, 3],
   ['torso-f', 'f', 'torso', N, 3], ['torso-m', 'm', 'torso', N, 3],
-  ['head', 'f', 'head', N, 4], ['armL', 'f', 'armL', N, 3], ['armR', 'f', 'armR', N, 3],
+  ['head', 'h', 'head', N, 4], ['armL', 'f', 'armL', N, 3], ['armR', 'f', 'armR', N, 3],
   ['legL', 'f', 'legL', N, 3], ['legR', 'f', 'legR', N, 3], ['handL', 'f', 'handL', N, 4], ['handR', 'f', 'handR', N, 4],
   ['teethU', 'f', 'teethU', 1, 4], ['teethL', 'f', 'teethL', 1, 4],
 ];
@@ -16,11 +16,11 @@ const HIT = path.join(__dirname, '../../src/data/bodyHit.json');
 (async () => {
   const hit = fs.existsSync(HIT) ? JSON.parse(fs.readFileSync(HIT, 'utf8')) : {};
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  for (const sex of ['f', 'm']) {
+  for (const sex of ['f', 'm', 'h']) {
     const jobs = JOBS.filter((j) => j[1] === sex && (!ONLY || ONLY.includes(j[0])));
     if (!jobs.length) continue;
     const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message));
-    await p.goto(`http://localhost:8124/render.html?sex=${sex}`); await p.waitForFunction(() => window.ready, null, { timeout: 180000 });
+    await p.goto(sex === 'h' ? 'http://localhost:8124/head.html' : `http://localhost:8124/render.html?sex=${sex}`); await p.waitForFunction(() => window.ready, null, { timeout: 180000 });
     for (const [file, , view, n, cell] of jobs) {
       const res = await p.evaluate(async ({ view, n, cell, COLS }) => {
         const load = async (u) => { const im = new Image(); im.src = u; await im.decode(); return im; };
