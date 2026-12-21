@@ -53,6 +53,7 @@ znane ograniczenia i rzeczy do zrobienia przez usera — NIE dopisuj checklist w
 - [x] `habitsStore` usunięty (2026-12-20) z danymi: `RETIRED_KEYS` w `utils/backupSnapshot.ts` (poza kopią, kasowane przy starcie).
 
 ## Zdecydowane, jeszcze niezbudowane
+- **Kto płacił za każdy produkt (pomysł, 2026-12-21):** podział paragonu per pozycja między osoby (wspólne zakupy). User: „fajnie by mieć, ale ciężkie i wprowadzi chaos do miejsc, które działają” — na razie NIE. Zwroty zostają informacyjne: wydatek w całości, zwrot = zwykły wpływ (saldo i suma wpływów się zgadzają).
 
 - **Nowy rejestr humoru (2026-12-11): WSTRZYMANE** — user sam rozpisze, jak ma wyglądać, i podeśle; do tego czasu nic nie zmieniać.
 
