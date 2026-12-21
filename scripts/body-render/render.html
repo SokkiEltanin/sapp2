@@ -8,9 +8,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { loadMH } from './mh.js';
 
 const q = new URLSearchParams(location.search);
 const SEX = q.get('sex') || 'f';
+// 'mh' = ciało MakeHuman (domyślnie, mh.js), 'xbot' = dawny manekin Mixamo
+const MODEL = q.get('model') || 'mh';
 const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
 const scene = new THREE.Scene();
@@ -30,7 +33,7 @@ const VIEWS = {
   hand: ['palm', 'handBack', 'thumb', 'index', 'middle', 'ring', 'pinky', 'wrist'],
 };
 
-const g = await new GLTFLoader().loadAsync('/model.glb');
+const g = MODEL === 'mh' ? await loadMH(SEX) : await new GLTFLoader().loadAsync('/model.glb');
 const model = g.scene; scene.add(model);
 model.updateMatrixWorld(true);
 const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
@@ -51,7 +54,7 @@ function worldVerts(m) {
   return out;
 }
 const sp2 = bp('Spine2');
-if (SEX === 'm') {
+if (SEX === 'm' && MODEL === 'xbot') {
   for (const m of meshes) {
     // uwaga: siatka ma skalę 0,01, ale kości ją znoszą — w pozie T współrzędne siatki = świat (sprawdzone), więc
     // przesunięcie idzie wprost, bez odwracania matrixWorld (inaczej ×100 i „talerz” w biodrach)
@@ -77,7 +80,7 @@ const headP = bp('Head'), topP = bp('HeadTop_End');
 const headH = topP.y - headP.y;
 const earMat = new THREE.MeshStandardMaterial({ color: 0xb8b8bc, roughness: 0.55 });
 const ears = [];
-for (const sgn of [1, -1]) {
+for (const sgn of MODEL === 'xbot' ? [1, -1] : []) {
   const geo = new THREE.SphereGeometry(1, 28, 18);
   geo.scale(0.07 * headH, 0.17 * headH, 0.13 * headH);
   const ear = new THREE.Mesh(geo, earMat);
@@ -100,6 +103,13 @@ for (const [S, s] of [['Left', 'L'], ['Right', 'R']]) {
   add(`${S}UpLeg`, `${S}Leg`, `thigh${s}`); add(`${S}Leg`, `${S}Foot`, `shin${s}`); add(`${S}Foot`, `${S}ToeBase`, `foot${s}`);
   if (bones[`${S}Toe_End`]) add(`${S}ToeBase`, `${S}Toe_End`, `toe${s}`);
 }
+// MakeHuman: biodro (staw) leży wysoko i głęboko — pośladki i krocze były bliżej odcinka uda niż tułowia.
+// Dodatkowe odcinki tułowia: miednica → krocze, miednica → środek pośladka (z każdej strony)
+if (MODEL === 'mh') {
+  const hp = bp('Hips'), ul = bp('LeftUpLeg'), crY = g.land.crotch, S = bp('LeftArm').x;
+  SEGS.push({ a: hp, b: new THREE.Vector3(0, crY + 0.01 * H, hp.z), tag: 'torso' });
+  for (const sg of [1, -1]) SEGS.push({ a: hp, b: new THREE.Vector3(sg * 0.4 * S, ul.y - 0.027 * H, hp.z - 0.035 * H), tag: 'torso' });
+}
 const tmp = new THREE.Vector3();
 function nearest(p) {
   let best = null, bd = Infinity, bt = 0;
@@ -112,6 +122,14 @@ function nearest(p) {
   return { s: best, t: bt };
 }
 const hipsY = bp('Hips').y, neckY = bp('Neck').y, sp1 = bp('Spine1');
+// granice tułowia: wysokości (ułamek wzrostu) i półszerokości. Manekin: dobrane ręcznie; MakeHuman: z punktów
+// orientacyjnych (sutki, krocze z mh.js; pępek ~0,605 wzrostu) i rozstawu barków S
+const TH = (() => {
+  if (MODEL === 'xbot') return { C: 0.665, Br: 0.69, S: 0.615, P: 0.555, K: 0.6, L: 0.51, T: 0.52, F: 0.5, wSide: 0.72 * 0.13 * H, wSideB: 0.78 * 0.13 * H, wStern: 0.035 * H, wBlades: 0.04 * H, wLumbar: 0.035 * H, wBladder: 0.04 * H, wTail: 0.03 * H };
+  const nip = g.land.nippleH, nav = 0.605, cr = g.land.crotchH, S = bp('LeftArm').x;
+  return { C: nip - 0.045, Br: nip - 0.028, S: nav + 0.03, P: nav - 0.03, K: nav - 0.005, L: cr + 0.055, T: cr + 0.06, F: cr + 0.035,
+    wSide: 0.77 * S, wSideB: 0.6 * S, wStern: 0.16 * S, wBlades: 0.19 * S, wLumbar: 0.16 * S, wBladder: 0.22 * S, wTail: 0.16 * S };
+})();
 // głowa: współrzędne względem głowy (0..1 wysokość, x/z znormalizowane do półszerokości)
 function classify(p, n) {
   const { s, t } = nearest(p);
@@ -139,22 +157,21 @@ function classify(p, n) {
     return out;
   }
   if (tag === 'torso') {
-    const h = yN(p.y), front = p.z > sp1.z - 0.005 * H, lx = p.x > 0;
-    const sideness = Math.abs(p.x) / (0.13 * H);
-    if (h > 0.665) {
+    const h = yN(p.y), front = p.z > sp1.z - 0.005 * H, lx = p.x > 0, ax = Math.abs(p.x);
+    if (h > TH.C) {
       out.body = front ? 'chest' : 'upperBack';
-      if (front) out.torso = sideness > 0.72 ? (lx ? 'ribsL' : 'ribsR') : Math.abs(p.x) < 0.035 * H ? 'sternum' : h > 0.69 ? (lx ? 'breastL' : 'breastR') : (lx ? 'ribsL' : 'ribsR');
-      else out.torso = Math.abs(p.x) < 0.04 * H ? 'betweenBlades' : lx ? 'shoulderBladeL' : 'shoulderBladeR';
-    } else if (h > 0.555) {
+      if (front) out.torso = ax > TH.wSide ? (lx ? 'ribsL' : 'ribsR') : ax < TH.wStern ? 'sternum' : h > TH.Br ? (lx ? 'breastL' : 'breastR') : (lx ? 'ribsL' : 'ribsR');
+      else out.torso = ax < TH.wBlades ? 'betweenBlades' : lx ? 'shoulderBladeL' : 'shoulderBladeR';
+    } else if (h > TH.P) {
       out.body = front ? 'belly' : 'lowerBack';
-      if (front) out.torso = sideness > 0.78 ? (lx ? 'bellySideL' : 'bellySideR') : h > 0.615 ? (Math.abs(p.x) < 0.035 * H ? 'stomach' : lx ? 'leftUpper' : 'rightUpper') : 'navel';
-      else out.torso = Math.abs(p.x) < 0.035 * H ? 'lumbar' : h > 0.6 ? (lx ? 'kidneyL' : 'kidneyR') : 'lumbar';
+      if (front) out.torso = ax > TH.wSideB ? (lx ? 'bellySideL' : 'bellySideR') : h > TH.S ? (ax < TH.wStern ? 'stomach' : lx ? 'leftUpper' : 'rightUpper') : 'navel';
+      else out.torso = ax < TH.wLumbar ? 'lumbar' : h > TH.K ? (lx ? 'kidneyL' : 'kidneyR') : 'lumbar';
     } else {
       out.body = front ? 'pelvis' : 'glutes';
-      if (front) out.torso = h > 0.51 ? 'lowerBelly' : Math.abs(p.x) < 0.04 * H ? 'bladder' : lx ? 'groinL' : 'groinR';
-      else out.torso = h > 0.52 && Math.abs(p.x) < 0.03 * H ? 'tailbone' : lx ? 'buttockL' : 'buttockR';
+      if (front) out.torso = h > TH.L ? 'lowerBelly' : ax < TH.wBladder ? 'bladder' : lx ? 'groinL' : 'groinR';
+      else out.torso = h > TH.T && ax < TH.wTail ? 'tailbone' : lx ? 'buttockL' : 'buttockR';
     }
-    if (h < 0.5) out.body = front ? 'pelvis' : 'glutes';
+    if (h < TH.F) out.body = front ? 'pelvis' : 'glutes';
     return out;
   }
   const sd = side(tag);
@@ -214,6 +231,7 @@ const FRAG = `
 uniform vec3 segA[64]; uniform vec3 segB[64]; uniform int segT[64]; uniform int segS[64];
 uniform int view; uniform int sideWant; uniform vec3 headP; uniform float headH; uniform float HH; uniform float minY; uniform float sp1z;
 uniform vec3 legL; uniform vec3 legR; uniform vec3 footL; uniform vec3 footR;
+uniform float thC, thBr, thS, thP, thK, thL, thT, thF, wSide, wSideB, wStern, wBlades, wLumbar, wBladder, wTail;
 varying vec3 vBind; varying vec3 vBN;
 int classifyId() {
   vec3 p = vBind; vec3 n = normalize(vBN);
@@ -237,20 +255,21 @@ int classifyId() {
       else hd = hy > 0.8 ? 2 : (hx > 0. ? 4 : 5);
     }
   } else if (tag == 0) {
-    bool front = p.z > sp1z - 0.005 * HH; bool lx = p.x > 0.; float ax = abs(p.x); float sideness = ax / (0.13 * HH);
-    if (h > 0.665) {
+    bool front = p.z > sp1z - 0.005 * HH; bool lx = p.x > 0.; float ax = abs(p.x);
+    if (h > thC) {
       body = front ? 3 : 6;
-      if (front) to = sideness > 0.72 ? (lx ? 4 : 5) : ax < 0.035 * HH ? 1 : h > 0.69 ? (lx ? 2 : 3) : (lx ? 4 : 5);
-      else to = ax < 0.04 * HH ? 18 : lx ? 16 : 17;
-    } else if (h > 0.555) {
+      if (front) to = ax > wSide ? (lx ? 4 : 5) : ax < wStern ? 1 : h > thBr ? (lx ? 2 : 3) : (lx ? 4 : 5);
+      else to = ax < wBlades ? 18 : lx ? 16 : 17;
+    } else if (h > thP) {
       body = front ? 4 : 7;
-      if (front) to = sideness > 0.78 ? (lx ? 11 : 12) : h > 0.615 ? (ax < 0.035 * HH ? 6 : lx ? 7 : 8) : 9;
-      else to = ax < 0.035 * HH ? 19 : h > 0.6 ? (lx ? 20 : 21) : 19;
+      if (front) to = ax > wSideB ? (lx ? 11 : 12) : h > thS ? (ax < wStern ? 6 : lx ? 7 : 8) : 9;
+      else to = ax < wLumbar ? 19 : h > thK ? (lx ? 20 : 21) : 19;
     } else {
       body = front ? 5 : 8;
-      if (front) to = h > 0.51 ? 10 : ax < 0.04 * HH ? 15 : lx ? 13 : 14;
-      else to = h > 0.52 && ax < 0.03 * HH ? 24 : lx ? 22 : 23;
+      if (front) to = h > thL ? 10 : ax < wBladder ? 15 : lx ? 13 : 14;
+      else to = h > thT && ax < wTail ? 24 : lx ? 22 : 23;
     }
+    if (h < thF) body = front ? 5 : 8;
   } else if (tag <= 10) {
     body = sd == 1 ? 9 : 10;
     if (tag == 3) ar = t < 0.22 ? 1 : t > 0.86 ? 3 : 2;
@@ -278,6 +297,7 @@ const idUniforms = {
   segA: { value: segU.A }, segB: { value: segU.B }, segT: { value: segU.T }, segS: { value: segU.S },
   view: { value: 0 }, sideWant: { value: 0 }, headP: { value: headP }, headH: { value: headH }, HH: { value: H }, minY: { value: box0.min.y }, sp1z: { value: sp1.z },
   legL: { value: bp('LeftLeg') }, legR: { value: bp('RightLeg') }, footL: { value: bp('LeftFoot') }, footR: { value: bp('RightFoot') },
+  ...Object.fromEntries(Object.entries(TH).map(([k, v]) => [k.startsWith('w') ? k : 'th' + k, { value: v }])),
 };
 idMat.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, idUniforms);
@@ -291,7 +311,8 @@ const rId = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDra
 rId.outputColorSpace = THREE.LinearSRGBColorSpace;
 
 // ── poza A ───────────────────────────────────────────────────────────────────────────────────────────
-const ARM = 62 * Math.PI / 180;
+// MakeHuman stoi już z rękami w dół pod kątem g.armDown — dokręcamy do tych samych 62° co manekin
+const ARM = 62 * Math.PI / 180 - (g.armDown || 0);
 bones.LeftArm.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), -ARM);
 bones.RightArm.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), ARM);
 model.updateMatrixWorld(true);
@@ -397,7 +418,7 @@ const flat = new THREE.MeshBasicMaterial({ vertexColors: true });
 const orig = new Map(); for (const m of meshes) orig.set(m, m.material);
 
 window.views = VIEWS;
-window.dbg = { ...Object.fromEntries(Object.entries(shotBox).map(([k, b]) => [k, [b.min.toArray().map((x) => +x.toFixed(3)), b.max.toArray().map((x) => +x.toFixed(3))]])), bones: Object.fromEntries(['LeftShoulder','LeftArm','LeftHand','LeftHandMiddle4'].map((n) => [n, bp(n).toArray().map((x) => +x.toFixed(3))])) };
+window.dbg = { land: g.land, ...Object.fromEntries(Object.entries(shotBox).map(([k, b]) => [k, [b.min.toArray().map((x) => +x.toFixed(3)), b.max.toArray().map((x) => +x.toFixed(3))]])), bones: Object.fromEntries(['LeftShoulder','LeftArm','LeftHand','LeftHandMiddle4'].map((n) => [n, bp(n).toArray().map((x) => +x.toFixed(3))])) };
 window.shot = (name, deg, mode) => {
   // name: body | head | torso | armL | armR | legL | legR | handL | handR | teethU | teethL
   const isTeeth = name.startsWith('teeth');
@@ -421,8 +442,13 @@ window.shot = (name, deg, mode) => {
   const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
   const fitH = Math.max(sz.y, sz.x / cam.aspect, sz.z / cam.aspect) * s.pad;
   const D = fitH / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) + Math.max(sz.x, sz.z) / 2;
-  const a = THREE.MathUtils.degToRad(deg);
+  // dłoń MakeHuman wisi bokiem do przodu — pierwsza klatka od strony grzbietu dłoni (z boku ciała)
+  const a = THREE.MathUtils.degToRad(deg + (MODEL === 'mh' && name.startsWith('hand') ? (name.endsWith('L') ? 90 : -90) : 0));
   cam.up.set(0, 1, 0); cam.position.set(c.x + Math.sin(a) * D, c.y, c.z + Math.cos(a) * D); cam.lookAt(c);
+  // ręka/noga/dłoń: z drugiej strony zasłaniał je tułów (albo druga noga) — przycinamy wszystko przed kadrem
+  const limb = /^(arm|leg|hand)/.test(name);
+  cam.near = limb ? Math.max(0.01, D - (Math.abs(Math.sin(a)) * sz.x + Math.abs(Math.cos(a)) * sz.z) / 2 * 1.15) : 0.01;
+  cam.updateProjectionMatrix();
   key.position.set(c.x + Math.sin(a + 0.6) * D, c.y + D * 0.7, c.z + Math.cos(a + 0.6) * D); key.target.position.copy(c);
   fill.position.set(c.x + Math.sin(a - 1.8) * D, c.y + D * 0.2, c.z + Math.cos(a - 1.8) * D); fill.target.position.copy(c);
   const view = name.replace(/[LR]$/, '') === 'hand' ? 'hand' : name.replace(/[LR]$/, '');
