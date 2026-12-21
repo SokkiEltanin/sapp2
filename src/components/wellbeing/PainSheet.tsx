@@ -19,7 +19,7 @@ import { DATE_LOCALE } from '@/i18n';
 // Ciało (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu, a fizyczne osobno”; „ludzik w 3D, zaznacza
 // się na ludziku i idziesz głębiej: całe ciało → głowa → zęby → które bolą; pomyłka = wstecz albo gest cofania; potem
 // rodzaj, nasilenie i od kiedy; ból ustaje, chyba że przy następnym wpisie potwierdzisz, że nadal boli”).
-// Zapis od razu przy każdym wyborze. Zamknięcie dziś = niepotwierdzone bóle przeszły (store.closeUnconfirmed).
+// Zapis od razu przy każdym wyborze (zgłoszenie bólu: „Dodaj ból” albo zamknięcie formularza). Zamknięcie dziś = niepotwierdzone bóle przeszły (store.closeUnconfirmed).
 // `date` z historii = edycja tamtego dnia (wtedy bez zamykania bólów).
 const LV = [1, 2, 3, 4, 5] as const;
 const ROOT: Level = { view: 'body' };
@@ -87,9 +87,9 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
   const partDef = place?.part ? AREA_BY_ID[place.area]?.parts.find((x) => x.id === place.part) ?? null : null;
   const needSide = !!partDef?.sided && !place?.side;
   const canAdd = !!place && (!needSide || !!side);
-  const addPain = () => {
-    if (!place || !canAdd) return;
-    haptic.success();
+  const addPain = (auto = false) => {
+    if (!place || (!canAdd && !auto)) return;
+    if (!auto) haptic.success();
     useWellbeingStore.getState().addPain({
       area: place.area, part: place.part ?? null, side: place.side ?? (needSide ? side : undefined), detail: place.detail, teeth: place.teeth,
       since: sinceDays > 0 ? shiftDate(date, -sinceDays) : undefined, kinds, note: undefined,
@@ -100,6 +100,10 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
   const saveNote = () => { const t = note.trim(); if (t !== (day?.note ?? '')) setDay(date, { note: t || undefined }); };
   const close = () => {
     saveNote();
+    // Rozpoczęte zgłoszenie zapisuje się też przy zamknięciu (2026-12-21, user: „jak zaznaczam, to czasami się nie
+    // zapisuje”): „Dodaj ból” bywał schowany pod „Gotowe”, a zamknięcie gubiło wybrane miejsce, rodzaj i siłę.
+    // Bez wybranej strony zapis bez strony — lepiej niż zgubić ból.
+    if (place) addPain(true);
     if (isToday) useWellbeingStore.getState().closeUnconfirmed(date);
     onClose();
   };
@@ -123,7 +127,7 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
   const footer = (
     <TouchableOpacity style={s.done} onPress={() => { haptic.tap(); close(); }} accessibilityRole="button">
       <Check size={16} color={s.doneTxt.color} />
-      <Text style={s.doneTxt}>Gotowe</Text>
+      <Text style={s.doneTxt}>{place ? 'Zapisz ból i zamknij' : 'Gotowe'}</Text>
     </TouchableOpacity>
   );
 
@@ -223,7 +227,7 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
                 {SINCE_OPTS.map((o) => <Chip key={o.days} on={sinceDays === o.days} label={o.label} onPress={() => { haptic.select(); setSinceDays(o.days); }} />)}
               </View>
               <View style={s.row2}>
-                <Btn label={canAdd ? 'Dodaj ból' : 'Wybierz stronę'} main disabled={!canAdd} onPress={addPain} />
+                <Btn label={canAdd ? 'Dodaj ból' : 'Wybierz stronę'} main disabled={!canAdd} onPress={() => addPain()} />
               </View>
             </View>
           )}

@@ -70,4 +70,5 @@ export const WELLBEING: Dict = {
   'model głowy: Lee Perry-Smith, Infinite Realities (CC BY 3.0)': 'head model: Lee Perry-Smith, Infinite Realities (CC BY 3.0)',
   'Siła bólu': 'Pain level', 'Usunięto rodzaj: {0}': 'Removed type: {0}', 'Usuń rodzaj {0}': 'Remove type {0}', 'np. ćmiący': 'e.g. nagging',
   'Dodaj własny rodzaj bólu': 'Add your own pain type', '{0} / 5 · przesuń albo stuknij pasek': '{0} / 5 · slide or tap the bar',
+  'Zapisz ból i zamknij': 'Save pain and close',
 };

@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- **Ból zapisuje się też przy zamknięciu** (2026-12-21, user: „jak zaznaczam, to czasami się nie zapisuje”): w chmurze nie było w ogóle kolekcji `sync_pains` — bóle nigdy nie trafiły do store'u, bo „Dodaj ból” bywał pod stopką, a zamknięcie gubiło zgłoszenie. Teraz `close()` w `PainSheet` zapisuje rozpoczęte zgłoszenie (stopka: „Zapisz ból i zamknij”). Sync na komputer działa przez istniejący `listBinding` `sync_pains`.
+
 **2026-12-21 — Auto: ostrzejsze klatki obrotu.** OTA (~+6 MB obrazków). Arkusze obrotu 720×360 (było 480×240), układ 4×6. Do sprawdzenia na telefonie płynność obracania i pamięć (warstwa ~25 MB w pamięci zamiast ~11 MB); gdyby Xiaomi przycinał albo zrywał obrazy — zejść do 600×300.
 
 **2026-12-21 — Ból: suwak z buźką, własne rodzaje.** OTA. Siła bólu = suwak (przeciągnij/stuknij) z buźką i kolorem zielony→czerwony; „Jaki to ból” = poziomy pasek, „+ własny” dodaje, krzyżyk usuwa (z „Cofnij”). Własne rodzaje synchronizują się między urządzeniami.
