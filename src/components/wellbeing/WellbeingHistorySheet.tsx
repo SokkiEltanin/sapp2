@@ -5,7 +5,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { moodColor } from '@/types/mood';
-import { PAIN_KINDS, FEEL_LABELS, SYMPTOMS } from '@/types/wellbeing';
+import { kindLabel, FEEL_LABELS, SYMPTOMS } from '@/types/wellbeing';
 import { painLabel, painFirst, painLast, painSpanDays, isPainActive, painByDate } from '@/utils/wellbeing';
 import { removeWithUndo } from '@/services/undo';
 import { todayISO } from '@/utils/date';
@@ -76,7 +76,7 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { vi
               <Text style={s.cap}>Bóle</Text>
               {data.pains.map((p) => {
                 const act = isPainActive(p, today);
-                const kinds = p.kinds.map((k) => PAIN_KINDS.find((x) => x.id === k)?.label).filter(Boolean).join(', ');
+                const kinds = p.kinds.map(kindLabel).filter(Boolean).join(', ');
                 const ds = Object.keys(p.days).sort();
                 const span = painSpanDays(p);
                 return (

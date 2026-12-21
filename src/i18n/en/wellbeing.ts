@@ -68,4 +68,6 @@ export const WELLBEING: Dict = {
   '2 tygodnie': '2 weeks', 'miesiąc i dłużej': 'a month or more', 'osłabienie': 'weakness', 'ząb: {0}': 'tooth: {0}', 'zęby: {0}': 'teeth: {0}',
   'kilka dni': 'a few days', 'tydzień': 'a week', 'policzek': 'cheek', 'broda': 'chin', 'stuknij, by zapisać humor': 'tap to log your mood',
   'model głowy: Lee Perry-Smith, Infinite Realities (CC BY 3.0)': 'head model: Lee Perry-Smith, Infinite Realities (CC BY 3.0)',
+  'Siła bólu': 'Pain level', 'Usunięto rodzaj: {0}': 'Removed type: {0}', 'Usuń rodzaj {0}': 'Remove type {0}', 'np. ćmiący': 'e.g. nagging',
+  'Dodaj własny rodzaj bólu': 'Add your own pain type', '{0} / 5 · przesuń albo stuknij pasek': '{0} / 5 · slide or tap the bar',
 };

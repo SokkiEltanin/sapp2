@@ -64,3 +64,29 @@ describe('samopoczucie: bóle', () => {
     expect(d[0].feel).toBe(4);
   });
 });
+
+describe('samopoczucie: własne rodzaje bólu', () => {
+  it('etykieta z id: wbudowane z listy, własne z prefiksu c:', () => {
+    const { kindLabel, customKindId } = require('@/types/wellbeing');
+    expect(kindLabel('sharp')).toBe('kłujący');
+    expect(kindLabel(customKindId('ćmiący'))).toBe('ćmiący');
+    expect(kindLabel('nieznany')).toBeUndefined();
+  });
+  it('dodawanie: bez duplikatów, nazwa wbudowanego = wbudowany, usuwanie z listy', () => {
+    const { useWellbeingStore } = require('@/store/wellbeingStore');
+    const st = () => useWellbeingStore.getState();
+    useWellbeingStore.setState({ customKinds: [] });
+    expect(st().addKind('  ćmiący  ')).toBe('c:ćmiący');
+    expect(st().addKind('Ćmiący')).toBe('c:ćmiący');
+    expect(st().customKinds).toEqual(['ćmiący']);
+    expect(st().addKind('Kłujący')).toBe('sharp');
+    expect(st().addKind('   ')).toBeNull();
+    st().removeKind('ćmiący');
+    expect(st().customKinds).toEqual([]);
+  });
+  it('czyszczenie z chmury: tylko niepuste napisy, bez powtórek', () => {
+    const { cleanKinds } = require('@/store/wellbeingStore');
+    expect(cleanKinds(['a', ' a ', 3, '', null, 'b'])).toEqual(['a', 'b']);
+    expect(cleanKinds('x')).toEqual([]);
+  });
+});

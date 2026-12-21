@@ -110,6 +110,12 @@ export const PAIN_KINDS: { id: string; label: string }[] = [
   { id: 'burn', label: 'piekący' }, { id: 'press', label: 'uciskający' }, { id: 'radiate', label: 'promieniujący' },
   { id: 'cramp', label: 'skurcze' }, { id: 'numb', label: 'drętwienie' }, { id: 'stiff', label: 'sztywność' },
 ];
+/** Własny rodzaj bólu (2026-12-21, user: „z możliwością dodania/usuwania własnego”) — id niesie etykietę, więc
+ *  stary wpis czyta się nawet po usunięciu rodzaju z listy albo na innym urządzeniu. */
+export const customKindId = (label: string) => `c:${label}`;
+export function kindLabel(id: string): string | undefined {
+  return PAIN_KINDS.find((k) => k.id === id)?.label ?? (id.startsWith('c:') ? id.slice(2) : undefined);
+}
 export const PAIN_LEVELS: Record<number, string> = { 1: 'lekki', 2: 'średni', 3: 'mocny', 4: 'bardzo mocny', 5: 'nie do wytrzymania' };
 
 export const SYMPTOMS: { id: string; label: string }[] = [

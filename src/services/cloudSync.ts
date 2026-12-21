@@ -24,7 +24,7 @@ import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
-import { useWellbeingStore } from '@/store/wellbeingStore';
+import { useWellbeingStore, cleanKinds } from '@/store/wellbeingStore';
 import { cleanWellDays, cleanPains } from '@/utils/wellbeing';
 import { useAppCategoryStore } from '@/store/appCategoryStore';
 import { useFactsStore } from '@/store/factsStore';
@@ -177,7 +177,7 @@ const docBindings: DocBinding[] = [
   },
   {
     name: 'prefs',
-    stores: [S(useBalanceStore), S(useSubscriptionsStore), S(useWorkStore), S(useCategoriesStore), S(useThresholdsStore), S(useNotesStore), S(useProfileStore), S(useAppCategoryStore), S(usePeopleStore), S(useCountdownStore)],
+    stores: [S(useBalanceStore), S(useSubscriptionsStore), S(useWorkStore), S(useCategoriesStore), S(useThresholdsStore), S(useNotesStore), S(useProfileStore), S(useAppCategoryStore), S(usePeopleStore), S(useCountdownStore), S(useWellbeingStore)],
     get: () => ({
       balanceOffset: useBalanceStore.getState().offset ?? 0,
       dismissedBills: useSubscriptionsStore.getState().dismissedBills,
@@ -189,6 +189,7 @@ const docBindings: DocBinding[] = [
       appCats: { cats: useAppCategoryStore.getState().cats, fun: useAppCategoryStore.getState().fun }, // 2026-11-22
       countdownId: useCountdownStore.getState().selectedEventId, // kafel Odliczanie (2026-12-19)
       people: usePeopleStore.getState().people, // kto płacił — osoby dodane przez usera (2026-11-29)
+      painKinds: useWellbeingStore.getState().customKinds, // własne rodzaje bólu (2026-12-21)
     }),
     set: (v) => {
       if (typeof v.balanceOffset === 'number') useBalanceStore.setState({ offset: v.balanceOffset });
@@ -209,6 +210,7 @@ const docBindings: DocBinding[] = [
         const used = local && !remote.some((p: any) => p.id === 'partner') && useExpensesStore.getState().expenses.some((e) => e.payer === 'partner');
         usePeopleStore.setState({ people: used ? [local!, ...remote] : remote });
       }
+      if (Array.isArray(v.painKinds)) useWellbeingStore.setState({ customKinds: cleanKinds(v.painKinds) });
       if (Array.isArray(v.notePalette)) useNotesStore.setState({ palette: v.notePalette.filter((c: unknown) => typeof c === 'string') });
       if (v.categories && typeof v.categories === 'object') {
         // `added.fixed` (własne kategorie Stałych) — dotąd gubione przy odbiorze.
@@ -219,7 +221,7 @@ const docBindings: DocBinding[] = [
     isEmpty: (v) => !v.balanceOffset && !(v.dismissedBills ?? []).length && v.activeEmployerId == null
       && !Object.keys(v.categories?.overrides ?? {}).length && !(v.categories?.added?.food ?? []).length && !(v.categories?.added?.var ?? []).length
       && !(v.notePalette ?? []).length && !v.profile?.name && !v.profile?.birthDate
-      && !Object.keys(v.appCats?.cats ?? {}).length && !Object.keys(v.appCats?.fun ?? {}).length && !(v.people ?? []).length && !v.countdownId,
+      && !Object.keys(v.appCats?.cats ?? {}).length && !Object.keys(v.appCats?.fun ?? {}).length && !(v.people ?? []).length && !v.countdownId && !(v.painKinds ?? []).length,
     stamp: () => 0,
   },
   {

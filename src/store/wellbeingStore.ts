@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeStorage } from '@/services/safeStorage';
-import type { Pain, WellDay } from '@/types/wellbeing';
+import { PAIN_KINDS, customKindId, type Pain, type WellDay } from '@/types/wellbeing';
 import { wellDayId, extendPain, endPain, samePlace, isPainActive, cleanWellDays, cleanPains, closeUnconfirmed } from '@/utils/wellbeing';
 
 // Samopoczucie (2026-12-21) — dni (sen, samopoczucie, objawy) i epizody bólu. Sync: services/cloudSync.ts
@@ -9,6 +9,10 @@ import { wellDayId, extendPain, endPain, samePlace, isPainActive, cleanWellDays,
 interface WellbeingState {
   days: WellDay[];
   pains: Pain[];
+  /** Własne rodzaje bólu (etykiety; w `Pain.kinds` jako `c:<etykieta>`, `kindLabel`) — sync w dokumencie prefs. */
+  customKinds: string[];
+  addKind: (label: string) => string | null;
+  removeKind: (label: string) => void;
   setDay: (date: string, patch: Partial<Omit<WellDay, 'id' | 'date' | 'createdAt' | 'updatedAt'>>) => void;
   /** Nowy ból albo — gdy to samo miejsce dalej trwa — wpis „nadal boli” na dziś. Zwraca id. */
   addPain: (p: Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth' | 'since' | 'kinds' | 'note'>, date: string, level: number) => string;
@@ -24,6 +28,7 @@ interface WellbeingState {
 }
 
 const now = () => new Date().toISOString();
+export const cleanKinds = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).map((x) => x.trim().slice(0, 30)))] : []);
 const newId = () => `p_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export const useWellbeingStore = create<WellbeingState>()(
@@ -31,6 +36,19 @@ export const useWellbeingStore = create<WellbeingState>()(
     (set, get) => ({
       days: [],
       pains: [],
+      customKinds: [],
+      addKind: (label) => {
+        const l = label.trim().replace(/\s+/g, ' ').slice(0, 30);
+        if (!l) return null;
+        const same = (x: string) => x.toLowerCase() === l.toLowerCase();
+        const builtIn = PAIN_KINDS.find((k) => same(k.label));
+        if (builtIn) return builtIn.id;
+        const had = get().customKinds.find(same);
+        if (had) return customKindId(had);
+        set((st) => ({ customKinds: [...st.customKinds, l] }));
+        return customKindId(l);
+      },
+      removeKind: (label) => set((st) => ({ customKinds: st.customKinds.filter((k) => k !== label) })),
       setDay: (date, patch) => set((st) => {
         const id = wellDayId(date);
         const prev = st.days.find((d) => d.id === id);
@@ -71,10 +89,10 @@ export const useWellbeingStore = create<WellbeingState>()(
     {
       name: 'wellbeing-v1',
       storage: createJSONStorage(() => safeStorage),
-      partialize: (st) => ({ days: st.days, pains: st.pains }),
+      partialize: (st) => ({ days: st.days, pains: st.pains, customKinds: st.customKinds }),
       merge: (persisted, current) => {
         const v = (persisted ?? {}) as Partial<WellbeingState>;
-        return { ...current, days: cleanWellDays(v.days ?? []), pains: cleanPains(v.pains ?? []) };
+        return { ...current, days: cleanWellDays(v.days ?? []), pains: cleanPains(v.pains ?? []), customKinds: cleanKinds(v.customKinds) };
       },
     },
   ),

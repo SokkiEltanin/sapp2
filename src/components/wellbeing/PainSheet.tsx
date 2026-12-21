@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
-import { Check, ChevronLeft, X } from 'lucide-react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
+import { Check, ChevronLeft, Plus, X } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import Body3D from '@/components/wellbeing/Body3D';
+import PainSlider from '@/components/wellbeing/PainSlider';
+import { offerUndo } from '@/services/undo';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { useProfileStore } from '@/store/profileStore';
 import { moodColor } from '@/types/mood';
-import { AREA_BY_ID, PAIN_KINDS, PAIN_LEVELS, SYMPTOMS, FEEL_LABELS, SINCE_OPTS, type Side } from '@/types/wellbeing';
+import { AREA_BY_ID, PAIN_KINDS, PAIN_LEVELS, customKindId, kindLabel, SYMPTOMS, FEEL_LABELS, SINCE_OPTS, type Side } from '@/types/wellbeing';
 import { activePains, painLabel, painLevelNow, painSpanDays, wellDayId, shiftDate } from '@/utils/wellbeing';
 import { tapResult, wholePlace, wholeLabel, levelTitle, marksFor, extraParts, type Level, type Place } from '@/utils/body3d';
 import { todayISO } from '@/utils/date';
@@ -134,7 +136,7 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
             {unconfirmed && <Text style={s.hint}>Bez potwierdzenia po zamknięciu uznam, że przeszło.</Text>}
             {ongoing.map((p) => {
               const lvlToday = p.days[date];
-              const kindsTxt = p.kinds.map((k) => PAIN_KINDS.find((x) => x.id === k)?.label).filter(Boolean).join(', ');
+              const kindsTxt = p.kinds.map(kindLabel).filter(Boolean).join(', ');
               const span = painSpanDays(p);
               return (
                 <View key={p.id} style={s.card}>
@@ -213,16 +215,9 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
                 </>
               )}
               <Text style={s.cap2}>Jaki to ból</Text>
-              <View style={s.chips}>
-                {PAIN_KINDS.map((k) => (
-                  <Chip key={k.id} on={kinds.includes(k.id)} label={k.label}
-                    onPress={() => { haptic.select(); setKinds((cur) => (cur.includes(k.id) ? cur.filter((x) => x !== k.id) : [...cur, k.id])); }} />
-                ))}
-              </View>
+              <KindRow kinds={kinds} setKinds={setKinds} />
               <Text style={s.cap2}>Jak mocno</Text>
-              <View style={s.chips}>
-                {LV.map((l) => <Chip key={l} on={lvl === l} label={PAIN_LEVELS[l]} onPress={() => { haptic.select(); setLvl(l); }} />)}
-              </View>
+              <PainSlider value={lvl} onChange={setLvl} />
               <Text style={s.cap2}>Od kiedy</Text>
               <View style={s.chips}>
                 {SINCE_OPTS.map((o) => <Chip key={o.days} on={sinceDays === o.days} label={o.label} onPress={() => { haptic.select(); setSinceDays(o.days); }} />)}
@@ -278,6 +273,61 @@ export function Scale({ label, hint, value, labels, onPick }: { label: string; h
   );
 }
 
+/** Rodzaje bólu: przewijany poziomo pasek (2026-12-21, user: „pozioma lista z możliwością dodania/usuwania własnego”).
+ *  Własne mają krzyżyk (usuwa z listy; stare wpisy zachowują nazwę — id `c:<etykieta>`), na końcu „+ własny”. */
+function KindRow({ kinds, setKinds }: { kinds: string[]; setKinds: (f: (cur: string[]) => string[]) => void }) {
+  const s = makeS();
+  const custom = useWellbeingStore((x) => x.customKinds);
+  const [adding, setAdding] = useState(false);
+  const [txt, setTxt] = useState('');
+  const toggle = (id: string) => { haptic.select(); setKinds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id])); };
+  const submit = () => {
+    const id = useWellbeingStore.getState().addKind(txt);
+    if (id) setKinds((cur) => (cur.includes(id) ? cur : [...cur, id]));
+    setTxt(''); setAdding(false);
+  };
+  const remove = (label: string) => {
+    haptic.tap();
+    const id = customKindId(label);
+    const idx = useWellbeingStore.getState().customKinds.indexOf(label);
+    useWellbeingStore.getState().removeKind(label);
+    setKinds((cur) => cur.filter((x) => x !== id));
+    offerUndo(`Usunięto rodzaj: ${label}`, () => useWellbeingStore.setState((st) => {
+      if (st.customKinds.includes(label)) return {};
+      const next = [...st.customKinds]; next.splice(Math.max(0, idx), 0, label);
+      return { customKinds: next };
+    }));
+  };
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.kindRow} style={s.kindScroll}>
+      {PAIN_KINDS.map((k) => <Chip key={k.id} on={kinds.includes(k.id)} label={k.label} onPress={() => toggle(k.id)} />)}
+      {custom.map((l) => {
+        const id = customKindId(l), on = kinds.includes(id);
+        return (
+          <View key={id} style={[s.chip, s.chipX, on && s.chipOn]}>
+            <TouchableOpacity onPress={() => toggle(id)} accessibilityRole="button" accessibilityState={{ selected: on }}>
+              <Text style={[s.chipTxt, on && s.chipTxtOn]}>{kindLabel(id)}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity hitSlop={10} onPress={() => remove(l)} accessibilityRole="button" accessibilityLabel={`Usuń rodzaj ${l}`}>
+              <X size={12} color={(on ? s.chipTxtOn.color : s.chipTxt.color) as string} />
+            </TouchableOpacity>
+          </View>
+        );
+      })}
+      {adding ? (
+        <TextInput value={txt} onChangeText={setTxt} autoFocus placeholder="np. ćmiący" placeholderTextColor={s.hint.color}
+          onSubmitEditing={submit} onBlur={() => (txt.trim() ? submit() : setAdding(false))} returnKeyType="done" maxLength={30}
+          style={[s.chip, s.kindInput]} />
+      ) : (
+        <TouchableOpacity style={[s.chip, s.chipX]} onPress={() => { haptic.tap(); setAdding(true); }} accessibilityRole="button" accessibilityLabel="Dodaj własny rodzaj bólu">
+          <Plus size={12} color={s.chipTxt.color as string} />
+          <Text style={s.chipTxt}>własny</Text>
+        </TouchableOpacity>
+      )}
+    </ScrollView>
+  );
+}
+
 function Chip({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
   const s = makeS();
   return (
@@ -322,6 +372,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in2 },
   chipOn: { backgroundColor: c.text.primary },
+  chipX: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  kindScroll: { marginHorizontal: -spacing[3] },
+  kindRow: { gap: 6, paddingHorizontal: spacing[3] },
+  kindInput: { minWidth: 120, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.primary, paddingVertical: 5 },
   chipTxt: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
   chipTxtOn: { color: c.bg.primary, fontFamily: 'Inter_700Bold' },
   row2: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[1] },
