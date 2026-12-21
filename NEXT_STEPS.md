@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-21 — Auto: ostrzejsze klatki obrotu.** OTA (~+6 MB obrazków). Arkusze obrotu 720×360 (było 480×240), układ 4×6. Do sprawdzenia na telefonie płynność obracania i pamięć (warstwa ~25 MB w pamięci zamiast ~11 MB); gdyby Xiaomi przycinał albo zrywał obrazy — zejść do 600×300.
+
 **2026-12-21 — Ból: suwak z buźką, własne rodzaje.** OTA. Siła bólu = suwak (przeciągnij/stuknij) z buźką i kolorem zielony→czerwony; „Jaki to ból” = poziomy pasek, „+ własny” dodaje, krzyżyk usuwa (z „Cofnij”). Własne rodzaje synchronizują się między urządzeniami.
 
 **2026-12-21 — Ciało: model MakeHuman; zamykanie arkuszy.** OTA (obrazki + JS). Ludzik = MakeHuman (CC0, bez podpisu): realne ciało kobiety/mężczyzny bez brodawek i z gładkim kroczem; ręce, nogi i dłonie widać z każdej strony (tułów ich nie zasłania). Arkusze zjeżdżają w dół całe zamiast znikać po 80 px. Auto w jasnym motywie: przy obracaniu ten sam dzienny render co w spoczynku (wcześniej nocny garaż → ciemniejszy); arkusz obrotu nadal ma połowę rozdzielczości HERO, więc w ruchu jest odrobinę mniej ostry. Znane: dłoń wisi bokiem (1. klatka od grzbietu), w widoku ręki/nogi z drugiej strony widać przycięte kawałki tułowia (przyciemnione).

@@ -10,7 +10,7 @@ for f in files:
     bodies.setdefault(b, {})[layer] = f
 R = lambda f: f"require('../../../assets/car/{f}')"
 out = ["// WYGENEROWANE przez scripts/car-render/hero-map.py — nie edytuj ręcznie.",
-       "// Klatka spoczynkowa 45° (CAR_HERO_FRAME) w 960×480: ostrzejsza niż arkusz 480×240, a jako jeden mały obraz",
+       "// Klatka spoczynkowa 45° (CAR_HERO_FRAME) w 960×480: ostrzejsza niż arkusz 720×360, a jako jeden mały obraz",
        "// tańsza w pamięci — CarSpin pokazuje ją, gdy auto stoi; CarThumb (wybór nadwozia) tylko ją.",
        "import type { CarBody } from '@/types/vehicles';",
        "export type HeroSet = { rest: number; mask: number; shade: number; spec: number; wheel?: Record<string, number>; front?: number; rear?: number; left?: number; right?: number; beamLow?: number; beamHigh?: number; dayRest?: number; dayShade?: number };",

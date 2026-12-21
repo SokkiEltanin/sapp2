@@ -22,7 +22,7 @@ for f in [x for x in sys.argv[1:] if x != '--redo']:
         m = a[..., 3] > 0.05
         p = np.percentile(L[m], 95) if m.any() else 1
         L = np.clip(L / max(p, 1e-3), 0, 1)
-    fw = a.shape[1] // (1 if '-hero-' in f else 6)
+    fw = a.shape[1] // (1 if '-hero-' in f else 6 if a.shape[1] == 3 * a.shape[0] else 4)
     e = max(2, round(4.5 * fw / 480))
     al = Image.fromarray((a[..., 3] * 255).astype(np.uint8))
     inner = al.point(lambda v: 255 if v > 128 else 0).filter(ImageFilter.MinFilter(2 * e + 1)).filter(ImageFilter.GaussianBlur(e * 0.35))

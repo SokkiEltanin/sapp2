@@ -1,4 +1,4 @@
-// Arkusze (6×4 klatek po 480×240, co 15°): MASK (kształt lakieru), SHADE (cieniowanie), REST (reszta auta),
+// Arkusze (4×6 klatek po 720×360, co 15°): MASK (kształt lakieru), SHADE (cieniowanie), REST (reszta auta),
 // SPEC (połysk / metalik: białe odblaski z alfą, w appce opacity = poziom połysku).
 // `node sheet.js [katalog] [warstwy, np. spec]` — domyślnie wszystkie.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
@@ -14,7 +14,9 @@ const ONLY = (process.argv[3] || ALL.map((x) => x[1]).join(',')).split(',');
   // HERO=1 (2026-12-13, user: „modele rozmyte”): tylko klatka spoczynkowa 45° (CarSpin CAR_HERO_FRAME=3) w 960×480 →
   // <typ>-hero-<warstwa>.webp; appka pokazuje ją, gdy auto stoi, arkusz tylko przy obracaniu.
   const HERO = !!process.env.HERO;
-  const N = HERO ? 1 : 24, COLS = HERO ? 1 : 6, FW = HERO ? 960 : 480, FH = HERO ? 480 : 240;
+  // arkusz obrotu 4×6 klatek po 720×360 (2026-12-21, user: „ostrzejsze klatki auta”; wcześniej 6×4 po 480×240) — 2880×2160,
+  // szerokość ≤ 4096 (limit tekstury części telefonów)
+  const N = HERO ? 1 : 24, COLS = HERO ? 1 : 4, FW = HERO ? 960 : 720, FH = HERO ? 480 : 360;
   const DEG = (i) => (HERO ? 45 : i * 15);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage();

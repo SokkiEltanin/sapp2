@@ -9,7 +9,8 @@ from PIL import Image
 for f in sys.argv[1:]:
     im = Image.open(f).convert('RGBA')
     hero = '-hero-' in f
-    cols, rows = (1, 1) if hero else (6, 4)
+    # arkusz 6×4 klatek (stary, 480×240) albo 4×6 (od 2026-12-21, 720×360 — szerokość ≤ 4096 px dla telefonu)
+    cols, rows = (1, 1) if hero else ((6, 4) if im.width == 3 * im.height else (4, 6))
     fw, fh = im.width // cols, im.height // rows
     a = np.array(im).astype(np.float32)
     band = int(fh * 0.16)

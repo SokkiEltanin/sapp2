@@ -1,7 +1,7 @@
 // Arkusze typów nadwozia (2026-12-12): `node body-sheet.js [typy, np. suv,van]` → assets/car/<typ>-{rest,mask,shade,spec}.webp
 //   + <typ>-wheel.webp (felgi; warianty kolorów robi wheels.py) i <typ>-light-{front,rear,left,right}.webp (z poświatą).
 //   Drugi argument = tylko wybrane warstwy, np. `node body-sheet.js suv wheel,light-front`.
-// (6×4 klatek 480×240, co 15°, klatka 0 = przód). Modele w models/<typ>/ (poza repo), konfiguracja w bodies.json.
+// (4×6 klatek 720×360, co 15°, klatka 0 = przód). Modele w models/<typ>/ (poza repo), konfiguracja w bodies.json.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const OUT = path.join(__dirname, '../../assets/car');
 const ALL = Object.keys(require('./bodies.json'));
@@ -15,7 +15,9 @@ const LAYERS = [[1, 'mask', 1.0], [2, 'shade', 0.9], [3, 'rest', 0.85], [4, 'spe
   // HERO=1 (2026-12-13, user: „modele rozmyte”): tylko klatka spoczynkowa 45° (CarSpin CAR_HERO_FRAME=3) w 960×480 →
   // <typ>-hero-<warstwa>.webp; appka pokazuje ją, gdy auto stoi, arkusz tylko przy obracaniu.
   const HERO = !!process.env.HERO;
-  const N = HERO ? 1 : 24, COLS = HERO ? 1 : 6, FW = HERO ? 960 : 480, FH = HERO ? 480 : 240;
+  // arkusz obrotu 4×6 klatek po 720×360 (2026-12-21, user: „ostrzejsze klatki auta”; wcześniej 6×4 po 480×240) — 2880×2160,
+  // szerokość ≤ 4096 (limit tekstury części telefonów)
+  const N = HERO ? 1 : 24, COLS = HERO ? 1 : 4, FW = HERO ? 960 : 720, FH = HERO ? 480 : 360;
   const DEG = (i) => (HERO ? 45 : i * 15);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const CFGS = require('./bodies.json');

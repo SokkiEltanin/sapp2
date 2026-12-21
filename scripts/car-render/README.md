@@ -1,7 +1,8 @@
 # Auto na Dashboardzie: arkusze klatek z modelu 3D
 
 Kafel auta (`src/components/vehicles/CarSpin.tsx`) nie renderuje 3D w appce (lagowałoby i wymagało natywnego
-modułu). Pokazuje 24 gotowe widoki co 15° (arkusze 6×4 klatek po 480×240, przezroczyste tło).
+modułu). Pokazuje 24 gotowe widoki co 15° (arkusze 4×6 klatek po 720×360 = 2880×2160, przezroczyste tło; do 2026-12-21
+6×4 po 480×240 — user: „ostrzejsze klatki auta”; szerokość arkusza ≤ 4096 px, limit tekstury części telefonów).
 
 Kolor lakieru wybiera user (Pojazdy → Edytuj → Lakier, `Vehicle.paint`), więc auto to 3 warstwy:
 - `assets/car/octavia-rest.webp`  — wszystko poza lakierem: szyby, koła, światła, grill, tablica, cień,
@@ -72,7 +73,7 @@ NC-SA = tylko niekomercyjnie — przy sprzedaży podmienić sedan i liftback.
 (z `assets/car`): cień zanika przy dolnej krawędzi klatki, cień 40%, szczeliny między lakierem a resztą zalane ciemnym
 podkładem (inaczej na białym tle prześwitują jasne linie). Każdy skrypt raz na świeży render.
 Też na dziennych `*-hero-day-rest.webp` (2026-12-20: liftback i suv miały cień ucięty prostą linią). Sprawdzenie:
-w każdej klatce (arkusz 6×4, hero 1×1) alfa 2 skrajnych wierszy/kolumn ≈ 0 — wyjątek: koła skutera dotykają dołu w 3 klatkach.
+w każdej klatce (arkusz 4×6, hero 1×1) alfa 2 skrajnych wierszy/kolumn ≈ 0 — wyjątek: koła skutera dotykają dołu w 3 klatkach.
 
 ## Migacze (2026-12-14)
 `bodies.json lights`: `blink.mat` = materiał migacza (np. lusterka); bez niego albo z `blinkStrip: true` (dodatkowo)
@@ -85,3 +86,10 @@ dzienna (studio), a obrót z nocnego garażu. Teraz też arkusz obrotu z dnia: `
 → `<typ>-day-{rest,shade}.webp` (CarSpin `DAY_SHEET`), potem na samych `<typ>-day-rest.webp` (NIE `*-day-rest`, bo to
 łapie też `*-hero-day-rest` — każdy skrypt raz na świeży render) `shadowfade.py`, `shadowsoft.py 0.4`, `seamfill.py`,
 i `compress.py` na nowych rest/shade. Lakier, odblaski, koła i lampy wspólne z nocnym. ~2,6 MB.
+
+## Ostrzejsze klatki obrotu (2026-12-21)
+Arkusze obrotu 720×360 w układzie 4×6 (`sheet.js`, `body-sheet.js`, CarSpin `COLS`/`ROWS`) — wszystkie warstwy
+i nadwozia naraz (układ musi być wspólny). Skrypty obróbki rozpoznają układ z proporcji (3:1 = stary 6×4, 4:3 = 4×6).
+Kolejność po pełnym renderze (pliki bez `-hero-`!): `wheels.py *-wheel.webp` → `lights.py *-light-*` → `blinkboost.py
+*-light-{left,right}` → `beams.py *-beam-*` → `shadowfade.py`, `shadowsoft.py 0.4`, `seamfill.py` na `*-rest` (też
+`*-day-rest`) → `compress.py` na rest/mask/shade/spec. Arkusze obrotu ~15 MB (było ~9 MB); pamięć: ~25 MB na warstwę.

@@ -10,7 +10,8 @@ AMBER = np.array([255, 150, 22], np.float32)
 for f in sys.argv[1:]:
     im = Image.open(f).convert('RGBA')
     hero = '-hero-' in f
-    cols, rows = (1, 1) if hero else (6, 4)
+    # arkusz 6×4 klatek (stary, 480×240) albo 4×6 (od 2026-12-21, 720×360 — szerokość ≤ 4096 px dla telefonu)
+    cols, rows = (1, 1) if hero else ((6, 4) if im.width == 3 * im.height else (4, 6))
     fw = im.width // cols
     s = fw / 480
     a = im.getchannel('A')

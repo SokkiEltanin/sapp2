@@ -131,8 +131,10 @@ export function bodyHas(body: CarBody | null) {
   return { rims: !!b.wheel, lights: !!b.front, blinkers: !!b.left };
 }
 const POWER = { off: [0, 0], parking: [0.35, 0.55], low: [0.8, 0.8], high: [1, 0.85] } as const; // [przód, tył]
-const N = 24, COLS = 6, ROWS = 4;
-const FRAME_RATIO = 2;   // klatka 480×240
+// Arkusz obrotu 4×6 klatek po 720×360 (2026-12-21, user: „ostrzejsze klatki auta”; wcześniej 6×4 po 480×240) —
+// 2880×2160, szerokość ≤ 4096 (limit tekstury części telefonów). Wszystkie warstwy i nadwozia w tym samym układzie.
+const N = 24, COLS = 4, ROWS = 6;
+const FRAME_RATIO = 2;   // klatka 720×360
 /** Siła odblasku lakieru przy połysku 1 (2026-12-13, user: „metalik o 5–8% mniej”, potem „suwak idzie za daleko,
  *  metalik odbija dosłownie wszystko” — z garażowym światłem odblaski są ostrzejsze, więc max ~połowa). */
 const SPEC_MAX = 0.55;
@@ -141,7 +143,7 @@ const SPEC_MAX = 0.55;
 const SHADE_O = isLight ? 0.7 : 1;
 /** Cieniowanie dziennego renderu (klatka spoczynkowa) w jasnym motywie — 2026-12-20 lżej, ciemne lakiery były plamą. */
 const DAY_SHADE_O = 0.85;
-/** Po puszczeniu auto wraca do ostrej klatki spoczynkowej (arkusz obrotu ma połowę rozdzielczości → rozmyty). */
+/** Po puszczeniu auto wraca do ostrej klatki spoczynkowej (arkusz obrotu ma 3/4 rozdzielczości HERO). */
 const BACK_AFTER_MS = 1200, BACK_STEP_MS = 45;
 const SPEC_MIN = isLight ? 0.3 : 0;
 /** Klatka spoczynkowa w jasnym motywie: render dzienny (studio, `<typ>-hero-day-*`) — już jasny, więc pełne
@@ -282,7 +284,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
     ...L(lit.left, blinkL ? 1 : 0),
     ...L(lit.right, blinkR ? 1 : 0),
   ];
-  // Auto stoi w widoku startowym → ostra klatka HERO 960×480 (carHero.ts) zamiast wycinka arkusza 480×240.
+  // Auto stoi w widoku startowym → ostra klatka HERO 960×480 (carHero.ts) zamiast wycinka arkusza 720×360.
   const hero: HeroSet | undefined = HERO[(look?.body ?? 'octavia') as CarBody];
   const layers = build(b, lit, wheel, !!daySheet);
   const atRest = frame === CAR_HERO_FRAME && !!hero;
