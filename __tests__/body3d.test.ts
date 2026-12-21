@@ -1,4 +1,4 @@
-import { sheetKeys, sheetOf, partAt, regionPath, tapResult, wholePlace, marksFor, painIn, extraParts } from '@/utils/body3d';
+import { sheetKeys, sheetOf, partAt, regionPath, tapResult, wholePlace, marksFor, painIn, extraParts, layersOf } from '@/utils/body3d';
 import HIT from '@/data/bodyHit.json';
 import type { Pain } from '@/types/wellbeing';
 
@@ -27,7 +27,7 @@ describe('ludzik 3D: mapy stukania', () => {
         expect(len).toBe(gw);
       }
     }
-    for (const v of ['body', 'head', 'torso', 'organs', 'armL', 'armR', 'legL', 'legR', 'handL', 'handR', 'teeth'] as const) for (const sex of ['f', 'm'] as const) for (const k of sheetKeys(v, sex)) expect(sheetOf(k)).toBeTruthy();
+    for (const v of ['body', 'organsBody', 'muscles', 'head', 'torso', 'organs', 'musclesTorso', 'armL', 'armR', 'legL', 'legR', 'handL', 'handR', 'teeth'] as const) for (const sex of ['f', 'm'] as const) for (const k of sheetKeys(v, sex)) expect(sheetOf(k)).toBeTruthy();
   });
   it('stuknięcie w środek części trafia tę część (przód)', () => {
     for (const [k, id] of [['body-f', 'head'], ['body-m', 'legL'], ['head', 'nose'], ['head', 'eyeL'], ['torso-f', 'navel'], ['handL', 'thumb'], ['teethU', '16'], ['teethL', '36']] as const) {
@@ -89,5 +89,25 @@ describe('ludzik 3D: mapy stukania', () => {
     // narządy nie dublują się jako przyciski pod ludzikiem
     expect(extraParts({ view: 'torso', from: 'chest' }, 'f').map((x) => x.id)).not.toContain('heart');
     expect(extraParts({ view: 'organs', from: 'pelvis' }, 'f').map((x) => x.id)).toContain('period');
+  });
+  it('mięśnie: warstwy, miejsce, zaznaczenie na skórze', () => {
+    expect(layersOf('body')).toEqual(['body', 'organsBody', 'muscles']);
+    expect(layersOf('organs')).toEqual(['torso', 'organs', 'musclesTorso']);
+    expect(layersOf('head')).toBeNull();
+    for (const sex of ['f', 'm'] as const) for (const id of ['abs', 'quadsL', 'bicepsR']) {
+      const k = `muscles-${sex}`; const [x, y] = center(k, id);
+      expect(partAt(k, 0, x, y)).toBe(id);
+    }
+    for (const id of ['traps', 'glutesL', 'hamstringR', 'calfL']) { const [x, y] = center('muscles-f', id, 8); expect(partAt('muscles-f', 8, x, y)).toBe(id); }
+    expect(tapResult({ view: 'muscles' }, 'bicepsL')).toEqual({ place: { area: 'armL', part: 'biceps' } });
+    expect(tapResult({ view: 'muscles' }, 'pecR')).toEqual({ place: { area: 'chest', part: 'pec', side: 'P' } });
+    expect(tapResult({ view: 'musclesTorso', from: 'glutes' }, 'glutesL')).toEqual({ place: { area: 'glutes', part: 'gluteus', side: 'L' } });
+    expect(wholePlace({ view: 'muscles' })).toBeNull();
+    const biceps = pain({ area: 'armL', part: 'biceps' });
+    expect(marksFor({ view: 'muscles' }, 'f', [{ p: biceps, level: 3 }])).toEqual({ bicepsL: 3 });
+    expect(painIn({ view: 'armL' }, 'upperArm', biceps)).toBe(true);
+    expect(painIn({ view: 'body' }, 'armL', biceps)).toBe(true);
+    expect(painIn({ view: 'torso', from: 'chest' }, 'breastL', pain({ area: 'chest', part: 'pec', side: 'L' }))).toBe(true);
+    expect(extraParts({ view: 'musclesTorso', from: 'upperBack' }, 'm').map((x) => x.id)).not.toContain('traps');
   });
 });

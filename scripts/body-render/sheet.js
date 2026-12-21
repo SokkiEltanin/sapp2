@@ -8,6 +8,9 @@ const JOBS = [
   ['body-f', 'f', 'body', N, 3], ['body-m', 'm', 'body', N, 3],
   ['torso-f', 'f', 'torso', N, 3], ['torso-m', 'm', 'torso', N, 3],
   ['organs-f', 'f', 'organs', N, 3], ['organs-m', 'm', 'organs', N, 3],
+  ['organsBody-f', 'f', 'organsBody', N, 3], ['organsBody-m', 'm', 'organsBody', N, 3],
+  ['muscles-f', 'f', 'muscles', N, 3], ['muscles-m', 'm', 'muscles', N, 3],
+  ['musclesTorso-f', 'f', 'musclesTorso', N, 3], ['musclesTorso-m', 'm', 'musclesTorso', N, 3],
   ['head', 'h', 'head', N, 4], ['armL', 'f', 'armL', N, 3], ['armR', 'f', 'armR', N, 3],
   ['legL', 'f', 'legL', N, 3], ['legR', 'f', 'legR', N, 3], ['handL', 'f', 'handL', N, 4], ['handR', 'f', 'handR', N, 4],
   ['teethU', 'f', 'teethU', 1, 4], ['teethL', 'f', 'teethL', 1, 4],
@@ -25,8 +28,8 @@ const HIT = path.join(__dirname, '../../src/data/bodyHit.json');
     for (const [file, , view, n, cell] of jobs) {
       const res = await p.evaluate(async ({ view, n, cell, COLS }) => {
         const load = async (u) => { const im = new Image(); im.src = u; await im.decode(); return im; };
-        const views = window.views; const key = view.startsWith('teeth') ? 'teeth' : view.replace(/[LR]$/, '');
-        const parts = views[key];
+        const views = window.views; const key = view.startsWith('teeth') ? 'teeth' : view.startsWith('muscles') ? 'muscles' : view.replace(/[LR]$/, '');
+        const parts = views[key] ?? views[view];
         let sheet = null, sctx = null, W = 0, Hh = 0; const frames = [];
         for (let i = 0; i < n; i++) {
           const deg = (i * 360) / n;
@@ -41,8 +44,10 @@ const HIT = path.join(__dirname, '../../src/data/bodyHit.json');
           // kontury między częściami wpieczone w obraz (widać, gdzie stuknąć)
           for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < W - 1; x++) {
             const a = idAt(x, y); if (!a) continue;
+            // mięśnie: szersze bruzdy (2 px) między grupami
             const nb = [idAt(x + 1, y), idAt(x, y + 1), idAt(x - 1, y), idAt(x, y - 1)];
-            if (nb.some((q) => q && q !== a)) { const k = (y * W + x) * 4; for (let c = 0; c < 3; c++) sd.data[k + c] *= 0.6; }
+            if (key === 'muscles' && x > 1 && y > 1 && x < W - 2 && y < Hh - 2) nb.push(idAt(x + 2, y), idAt(x, y + 2), idAt(x - 2, y), idAt(x, y - 2));
+            if (nb.some((q) => q && q !== a)) { const k = (y * W + x) * 4; for (let c = 0; c < 3; c++) sd.data[k + c] *= key === 'muscles' ? 0.5 : 0.6; }
           }
           x1.putImageData(sd, 0, 0);
           sctx.drawImage(c1, (i % COLS) * W, Math.floor(i / COLS) * Hh);

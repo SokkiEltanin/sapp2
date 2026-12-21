@@ -42,16 +42,19 @@ export interface Pain {
 
 // `g` = rodzaj części parzystej do „lewy/lewa/lewe” (f żeński, n nijaki i mnogi, brak = męski).
 // `organ` = narząd: stuka się go w widoku „Narządy” (utils/body3d ORGAN_PLACE), nie jako przycisk pod ludzikiem.
-export interface BodyPart { id: string; label: string; sided?: boolean; g?: 'f' | 'n'; sex?: 'f' | 'm'; organ?: true }
+// `muscle` = grupa mięśni z widoku „Mięśnie” (utils/body3d MUSCLE_PLACE), też nie jako przycisk.
+export interface BodyPart { id: string; label: string; sided?: boolean; g?: 'f' | 'n'; sex?: 'f' | 'm'; organ?: true; muscle?: true }
 export interface BodyArea { id: AreaId; label: string; views: BodyView[]; parts: BodyPart[] }
 
 const ARM: BodyPart[] = [
   { id: 'shoulder', label: 'bark' }, { id: 'upperArm', label: 'ramię' }, { id: 'elbow', label: 'łokieć' },
   { id: 'forearm', label: 'przedramię' }, { id: 'wrist', label: 'nadgarstek' }, { id: 'hand', label: 'dłoń' }, { id: 'fingers', label: 'palce' },
+  { id: 'delt', label: 'mięsień naramienny', muscle: true }, { id: 'biceps', label: 'biceps', muscle: true }, { id: 'triceps', label: 'triceps', muscle: true },
 ];
 const LEG: BodyPart[] = [
   { id: 'hip', label: 'biodro' }, { id: 'thigh', label: 'udo' }, { id: 'knee', label: 'kolano' }, { id: 'shin', label: 'piszczel' },
   { id: 'calf', label: 'łydka' }, { id: 'ankle', label: 'kostka' }, { id: 'foot', label: 'stopa' }, { id: 'heel', label: 'pięta' }, { id: 'toes', label: 'palce stóp' },
+  { id: 'quads', label: 'mięsień czworogłowy', muscle: true }, { id: 'adductors', label: 'przywodziciele', muscle: true }, { id: 'hamstrings', label: 'tył uda (dwugłowy)', muscle: true },
 ];
 
 export const BODY_AREAS: BodyArea[] = [
@@ -67,6 +70,7 @@ export const BODY_AREAS: BodyArea[] = [
     { id: 'sternum', label: 'mostek' }, { id: 'heart', label: 'okolica serca', organ: true }, { id: 'breast', label: 'pierś', sided: true, g: 'f' },
     { id: 'ribs', label: 'żebra', sided: true, g: 'n' }, { id: 'lungs', label: 'płuca / oddech', organ: true },
     { id: 'trachea', label: 'tchawica', organ: true }, { id: 'esophagus', label: 'przełyk', organ: true },
+    { id: 'pec', label: 'mięsień piersiowy', sided: true, muscle: true },
   ] },
   { id: 'belly', label: 'Brzuch', views: ['front'], parts: [
     { id: 'stomach', label: 'żołądek (nadbrzusze)' }, { id: 'rightUpper', label: 'prawe podżebrze' }, { id: 'leftUpper', label: 'lewe podżebrze' },
@@ -74,6 +78,7 @@ export const BODY_AREAS: BodyArea[] = [
     { id: 'liver', label: 'wątroba', organ: true }, { id: 'gallbladder', label: 'woreczek żółciowy', organ: true }, { id: 'spleen', label: 'śledziona', organ: true },
     { id: 'pancreas', label: 'trzustka', organ: true }, { id: 'intestine', label: 'jelito cienkie', organ: true }, { id: 'colon', label: 'jelito grube', organ: true },
     { id: 'appendix', label: 'wyrostek robaczkowy', organ: true },
+    { id: 'abs', label: 'mięśnie brzucha', muscle: true }, { id: 'oblique', label: 'mięśnie skośne', sided: true, g: 'n', muscle: true },
   ] },
   { id: 'pelvis', label: 'Miednica', views: ['front'], parts: [
     { id: 'groin', label: 'pachwina', sided: true, g: 'f' }, { id: 'bladder', label: 'pęcherz' },
@@ -82,12 +87,15 @@ export const BODY_AREAS: BodyArea[] = [
   ] },
   { id: 'upperBack', label: 'Górne plecy', views: ['back'], parts: [
     { id: 'shoulderBlade', label: 'łopatka', sided: true, g: 'f' }, { id: 'betweenBlades', label: 'między łopatkami' }, { id: 'thoracicSpine', label: 'kręgosłup (środek)' },
+    { id: 'traps', label: 'kaptur (czworoboczny)', muscle: true }, { id: 'lats', label: 'mięsień najszerszy grzbietu', sided: true, muscle: true },
   ] },
   { id: 'lowerBack', label: 'Dolne plecy', views: ['back'], parts: [
     { id: 'lumbar', label: 'lędźwie / krzyż' }, { id: 'kidney', label: 'nerka', sided: true, g: 'f' }, { id: 'lumbarSide', label: 'bok pleców', sided: true },
+    { id: 'erectors', label: 'prostowniki grzbietu', g: 'n', muscle: true },
   ] },
   { id: 'glutes', label: 'Pośladki', views: ['back'], parts: [
     { id: 'buttock', label: 'pośladek', sided: true }, { id: 'tailbone', label: 'kość ogonowa' }, { id: 'sciatic', label: 'rwa kulszowa', sided: true, g: 'f' },
+    { id: 'gluteus', label: 'mięsień pośladkowy', sided: true, muscle: true },
   ] },
   { id: 'armL', label: 'Lewa ręka', views: ['front', 'back'], parts: ARM },
   { id: 'armR', label: 'Prawa ręka', views: ['front', 'back'], parts: ARM },
@@ -113,7 +121,7 @@ export const AREA_BY_ID = Object.fromEntries(BODY_AREAS.map((a) => [a.id, a])) a
 export const PAIN_KINDS: { id: string; label: string }[] = [
   { id: 'dull', label: 'tępy' }, { id: 'sharp', label: 'kłujący' }, { id: 'throb', label: 'pulsujący' },
   { id: 'burn', label: 'piekący' }, { id: 'press', label: 'uciskający' }, { id: 'radiate', label: 'promieniujący' },
-  { id: 'cramp', label: 'skurcze' }, { id: 'numb', label: 'drętwienie' }, { id: 'stiff', label: 'sztywność' },
+  { id: 'cramp', label: 'skurcze' }, { id: 'doms', label: 'zakwasy' }, { id: 'numb', label: 'drętwienie' }, { id: 'stiff', label: 'sztywność' },
 ];
 /** Własny rodzaj bólu (2026-12-21, user: „z możliwością dodania/usuwania własnego”) — id niesie etykietę, więc
  *  stary wpis czyta się nawet po usunięciu rodzaju z listy albo na innym urządzeniu. */

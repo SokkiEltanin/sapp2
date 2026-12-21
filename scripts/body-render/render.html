@@ -232,6 +232,7 @@ uniform vec3 segA[64]; uniform vec3 segB[64]; uniform int segT[64]; uniform int 
 uniform int view; uniform int sideWant; uniform vec3 headP; uniform float headH; uniform float HH; uniform float minY; uniform float sp1z;
 uniform vec3 legL; uniform vec3 legR; uniform vec3 footL; uniform vec3 footR;
 uniform float thC, thBr, thS, thP, thK, thL, thT, thF, wSide, wSideB, wStern, wBlades, wLumbar, wBladder, wTail;
+uniform vec3 shL; uniform vec3 shR; uniform float upLen; uniform float Sx;
 varying vec3 vBind; varying vec3 vBN;
 int classifyId() {
   vec3 p = vBind; vec3 n = normalize(vBN);
@@ -282,6 +283,42 @@ int classifyId() {
     else if (tag == 13) lg = t < 0.14 ? 7 : 8;
     else lg = 9;
   }
+  // mięśnie (view 6): grupy na skórze — kolejność jak VIEWS.muscles
+  if (view == 6) {
+    bool L = tag <= 2 || tag == 0 ? p.x > 0. : sd == 1;
+    vec3 sj = p.x > 0. ? shL : shR; float dR = 0.36 * upLen;
+    float hj = (sj.y - minY) / HH;
+    if ((tag == 0 || tag == 3) && distance(p, sj) < dR && p.y > sj.y - dR * 1.1) return L ? 3 : 4;
+    if (tag == 0) {
+      bool front = p.z > sp1z - 0.005 * HH; float ax = abs(p.x);
+      float u = clamp(ax / wSide, 0., 1.5);
+      if (front) {
+        // kaptur widać z przodu nad obojczykiem; piersiowy: dolny brzeg wznosi się ku pasze
+        if (h > hj + 0.004 && ax > 0.28 * Sx) return 14;
+        if (h > thC - 0.012 + 0.04 * smoothstep(0.45, 1.05, u) && u < 1.05) return L ? 1 : 2;
+        if (u >= 1.0 && h > thP + 0.02) return L ? 15 : 16;
+        if (h > thF) return ax < 0.29 * Sx * (1. - 0.25 * smoothstep(thS, thF, h)) ? 11 : (L ? 12 : 13);
+        return L ? 22 : 23;
+      }
+      // kaptur: latawiec od szyi i barków do połowy pleców
+      float tip = thP + 0.06, top = hj - 0.03;
+      if (h > top || (h > tip && ax < 0.6 * Sx * (h - tip) / (top - tip))) return 14;
+      if (h > thT + 0.015 && ax < wLumbar * (h > thP ? 1.3 : 1.0)) return 17;
+      if (h > thP + 0.02) return L ? 15 : 16;
+      if (h > thP - 0.025) return L ? 12 : 13; // bok nad talerzem biodrowym = skośne
+      return L ? 18 : 19;
+    }
+    if (tag == 1) return p.z < headP.z - 0.05 * headH ? 14 : 0;
+    if (tag == 3) return n.z >= 0. ? (L ? 5 : 6) : (L ? 7 : 8);
+    if (tag == 4) return t < 0.86 ? (L ? 9 : 10) : 0;
+    if (tag == 11) {
+      if (t < 0.18 && n.z < -0.3) return L ? 18 : 19;
+      if (dot(n, vec3(L ? -1. : 1., 0., 0.)) > 0.5) return L ? 22 : 23;
+      return n.z > -0.2 ? (L ? 20 : 21) : (L ? 24 : 25);
+    }
+    if (tag == 12) { float cz = mix(L ? legL.z : legR.z, L ? footL.z : footR.z, t); return t > 0.9 ? 0 : p.z > cz ? (L ? 28 : 29) : (L ? 26 : 27); }
+    return 0;
+  }
   bool sideOk = sideWant == 0 || sideWant == sd;
   if (view == 0) return body;
   if (view == 1) return hd;
@@ -297,6 +334,7 @@ const idUniforms = {
   segA: { value: segU.A }, segB: { value: segU.B }, segT: { value: segU.T }, segS: { value: segU.S },
   view: { value: 0 }, sideWant: { value: 0 }, headP: { value: headP }, headH: { value: headH }, HH: { value: H }, minY: { value: box0.min.y }, sp1z: { value: sp1.z },
   legL: { value: bp('LeftLeg') }, legR: { value: bp('RightLeg') }, footL: { value: bp('LeftFoot') }, footR: { value: bp('RightFoot') },
+  shL: { value: bp('LeftArm') }, shR: { value: bp('RightArm') }, upLen: { value: bp('LeftArm').distanceTo(bp('LeftForeArm')) }, Sx: { value: Math.abs(bp('LeftArm').x) },
   ...Object.fromEntries(Object.entries(TH).map(([k, v]) => [k.startsWith('w') ? k : 'th' + k, { value: v }])),
 };
 idMat.onBeforeCompile = (sh) => {
@@ -306,7 +344,7 @@ idMat.onBeforeCompile = (sh) => {
   sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG + '\nvoid main() {')
     .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nint cid = classifyId(); gl_FragColor = vec4(float(cid) / 255., cid > 0 ? 1. : 0., 0., 1.);');
 };
-const VIEW_NO = { body: 0, head: 1, torso: 2, arm: 3, leg: 4, hand: 5, organs: 2 };
+const VIEW_NO = { body: 0, head: 1, torso: 2, arm: 3, leg: 4, hand: 5, organs: 2, organsBody: 0, muscles: 6, musclesTorso: 6 };
 const rId = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
 rId.outputColorSpace = THREE.LinearSRGBColorSpace;
 
@@ -411,7 +449,7 @@ shaded.onBeforeCompile = (sh) => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bindPos; attribute vec3 bindNrm; varying vec3 vBind; varying vec3 vBN;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = bindPos; vBN = bindNrm;');
   sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG + '\nvoid main() {')
-    .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (view > 0 && classifyId() == 0) gl_FragColor.rgb *= 0.28;');
+    .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nint cid0 = classifyId(); if (view == 6) gl_FragColor.rgb *= cid0 > 0 ? vec3(0.95, 0.46, 0.42) * (0.9 + 0.14 * fract(sin(float(cid0) * 12.9898) * 43758.5)) : vec3(0.42); else if (view > 0 && cid0 == 0) gl_FragColor.rgb *= 0.28;');
 };
 const earDim = new THREE.MeshStandardMaterial({ color: 0x323234, roughness: 0.55 });
 const flat = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -469,6 +507,12 @@ if (ORG) {
 }
 const ghost = new THREE.MeshStandardMaterial({ color: 0xb4b4b9, roughness: 0.6, transparent: true, opacity: 0.16, depthWrite: false });
 SHOT.organs = SHOT.torso; shotBox.organs = shotBox.torso;
+// mięśnie (2026-12-21, user: „jak zaznaczać mięśnie, że po treningu boli”): mapa grup na skórze (classifyId, view 6)
+VIEWS.muscles = ['pecL', 'pecR', 'deltL', 'deltR', 'bicepsL', 'bicepsR', 'tricepsL', 'tricepsR', 'forearmL', 'forearmR', 'abs', 'obliqueL', 'obliqueR',
+  'traps', 'latsL', 'latsR', 'erectors', 'glutesL', 'glutesR', 'quadsL', 'quadsR', 'adductorL', 'adductorR', 'hamstringL', 'hamstringR', 'calfL', 'calfR', 'shinL', 'shinR'];
+VIEWS.musclesTorso = VIEWS.muscles; if (VIEWS.organs) VIEWS.organsBody = VIEWS.organs;
+SHOT.muscles = SHOT.body; shotBox.muscles = shotBox.body; SHOT.musclesTorso = SHOT.torso; shotBox.musclesTorso = shotBox.torso;
+SHOT.organsBody = SHOT.body; shotBox.organsBody = shotBox.body;
 window.views = VIEWS;
 window.dbg = { land: g.land, ...Object.fromEntries(Object.entries(shotBox).map(([k, b]) => [k, [b.min.toArray().map((x) => +x.toFixed(3)), b.max.toArray().map((x) => +x.toFixed(3))]])), bones: Object.fromEntries(['LeftShoulder','LeftArm','LeftHand','LeftHandMiddle4'].map((n) => [n, bp(n).toArray().map((x) => +x.toFixed(3))])) };
 window.shot = (name, deg, mode) => {
@@ -511,7 +555,7 @@ window.shot = (name, deg, mode) => {
     const eid = view === 'body' ? 1 : view === 'head' ? VIEWS.head.indexOf(e.userData.ear) + 1 : 0;
     e.material = mode === 'id' ? new THREE.MeshBasicMaterial({ color: new THREE.Color(eid / 255, eid ? 1 : 0, 0) }) : eid ? earMat : earDim;
   }
-  const isOrg = view === 'organs'; organs.visible = isOrg;
+  const isOrg = view === 'organs' || view === 'organsBody'; organs.visible = isOrg;
   if (isOrg) {
     for (const m of meshes) { m.material = ghost; m.visible = mode !== 'id'; }
     for (const e of ears) e.visible = false;

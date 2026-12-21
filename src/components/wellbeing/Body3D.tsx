@@ -14,6 +14,12 @@ const IMG: Record<string, number> = {
   'torso-m': require('../../../assets/body/torso-m.webp'),
   'organs-f': require('../../../assets/body/organs-f.webp'),
   'organs-m': require('../../../assets/body/organs-m.webp'),
+  'organsBody-f': require('../../../assets/body/organsBody-f.webp'),
+  'organsBody-m': require('../../../assets/body/organsBody-m.webp'),
+  'muscles-f': require('../../../assets/body/muscles-f.webp'),
+  'muscles-m': require('../../../assets/body/muscles-m.webp'),
+  'musclesTorso-f': require('../../../assets/body/musclesTorso-f.webp'),
+  'musclesTorso-m': require('../../../assets/body/musclesTorso-m.webp'),
   head: require('../../../assets/body/head.webp'),
   armL: require('../../../assets/body/armL.webp'),
   armR: require('../../../assets/body/armR.webp'),
@@ -101,8 +107,9 @@ export default memo(function Body3D({ level, sex, height, marks, selected, onTap
             <Image source={IMG[f.key]} fadeDuration={0}
               style={{ position: 'absolute', width: sh.w * sh.cols * f.s, height: sh.h * rowsN * f.s, left: -col * f.w, top: -row * f.h }} />
             <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${sh.w} ${sh.h}`}>
-              {byLevel.map((d, i) => (d ? <Path key={i} d={d} fill={C.warn} opacity={0.22 + i * 0.08} /> : null))}
-              {sel ? <Path d={sel} fill={C.warn} opacity={0.75} /> : null}
+              {byLevel.map((d, i) => (d ? <Path key={i} d={d} fill={C.warn} fillRule="evenodd" opacity={0.22 + i * 0.08} /> : null))}
+              {/* jasny obrys: wybrane widać też na czerwonych mięśniach */}
+              {sel ? <Path d={sel} fill={C.warn} fillRule="evenodd" fillOpacity={0.75} stroke="#ffffff" strokeOpacity={0.9} strokeWidth={2} strokeLinejoin="round" /> : null}
             </Svg>
           </View>
         );

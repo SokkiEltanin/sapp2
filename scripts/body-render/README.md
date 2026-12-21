@@ -25,6 +25,10 @@ płuca w BP3D to tylko oskrzela i naczynia, więc ich obrys liczy sam (woksele w
 przeponą, wygładzenie, marching cubes — scipy + scikit-image). Dopasowanie do MakeHuman w `render.html`: wysokość i
 szerokość ze stawów (główki kości udowych/ramiennych ↔ `joint-*-upper-leg`/`-shoulder`, szerokość płynnie od bioder do
 barków), głębokość osobno na każdej wysokości z profilu skóry (przód/tył środka tułowia), żeby nic nie wyszło poza ciało.
+**Mięśnie** (widoki `muscles` = kadr całego ciała, `musclesTorso` = kadr tułowia): 29 grup (`VIEWS.muscles`) malowanych na
+skórze MakeHuman w `classifyId` (view 6) z tych samych odcinków kości i progów co tułów — piersiowy z dolnym brzegiem
+ku pasze, kaptur jako latawiec, biceps/triceps i czworogłowy/dwugłowy/przywodziciele z normalnej; `sheet.js` daje im
+szersze bruzdy (2 px). `organsBody` = narządy w kadrze całego ciała (przełącznik na poziomie całego ciała).
 Model jest męski (bez macicy/jajników — u kobiety „ból miesiączkowy”/„jajnik” zostają przyciskami), prostata pominięta.
 **Głowa** (2026-12-21, user: „podział głowy jak lalka narysowana przez 8-latka”) = osobna strona `head.html`: skan
 Lee Perry-Smith (Infinite Realities, CC BY 3.0 — podpis w appce pod widokiem głowy; `head.glb` + `head-normal.jpg` z

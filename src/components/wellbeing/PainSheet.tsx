@@ -11,7 +11,7 @@ import { useProfileStore } from '@/store/profileStore';
 import { moodColor } from '@/types/mood';
 import { AREA_BY_ID, PAIN_KINDS, PAIN_LEVELS, customKindId, kindLabel, SYMPTOMS, FEEL_LABELS, SINCE_OPTS, type Side } from '@/types/wellbeing';
 import { activePains, painLabel, painLevelNow, painSpanDays, wellDayId, shiftDate } from '@/utils/wellbeing';
-import { tapResult, wholePlace, wholeLabel, levelTitle, marksFor, extraParts, isTorsoView, type Level, type Place, type ViewKey } from '@/utils/body3d';
+import { tapResult, wholePlace, wholeLabel, levelTitle, marksFor, extraParts, layersOf, type Level, type Place, type ViewKey } from '@/utils/body3d';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE } from '@/i18n';
@@ -78,7 +78,7 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
     if ('drill' in r) { haptic.tap(); resetTicket(); setStack((st) => [...st, r.drill]); return; }
     choose(r.place, id);
   };
-  // Skóra ↔ Narządy: podmiana widoku na szczycie stosu (Wstecz wraca na całe ciało, nie do drugiej warstwy).
+  // Skóra / Narządy / Mięśnie: podmiana widoku na szczycie stosu (Wstecz wraca poziom wyżej, nie do innej warstwy).
   const switchView = (view: ViewKey) => {
     if (view === level.view) return;
     haptic.select(); resetTicket();
@@ -121,6 +121,7 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
 
   const unconfirmed = isToday && ongoing.some((p) => p.days[date] == null);
   const whole = wholePlace(level);
+  const layers = layersOf(level.view);
   const extras = extraParts(level, sex);
   const ticketLabel = place ? painLabel({ id: '', kinds: [], days: {}, createdAt: '', updatedAt: '', ...place, side: place.side ?? side }) : '';
   const dateLabel = isToday ? 'dziś' : new Date(`${date}T12:00:00`).toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -191,18 +192,20 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
             <Text style={s.crumbTxt} numberOfLines={1}>{stack.map(levelTitle).join(' › ')}</Text>
           </View>
           <Body3D level={level} sex={sex} height={level.view === 'teeth' ? 380 : 340} marks={marks} selected={selected} onTap={tap} />
-          {isTorsoView(level.view) && (
+          {layers && (
             <View style={[s.chips, { justifyContent: 'center' }]} accessibilityRole="tablist">
-              <Chip on={level.view === 'torso'} label="Skóra" onPress={() => switchView('torso')} />
-              <Chip on={level.view === 'organs'} label="Narządy" onPress={() => switchView('organs')} />
+              {(['Skóra', 'Narządy', 'Mięśnie'] as const).map((l, i) => (
+                <Chip key={l} on={level.view === layers[i]} label={l} onPress={() => switchView(layers[i])} />
+              ))}
             </View>
           )}
           <Text style={[s.hint, { textAlign: 'center' }]}>
             {level.view === 'teeth' ? 'Stuknij zęby, które bolą (góra i dół)' : level.view === 'body' ? 'Obróć palcem, stuknij miejsce — potem dokładniej'
-              : level.view === 'organs' ? 'Obróć palcem, stuknij narząd' : 'Obróć palcem, stuknij dokładne miejsce'}
+              : level.view === 'organs' || level.view === 'organsBody' ? 'Obróć palcem, stuknij narząd'
+              : level.view === 'muscles' || level.view === 'musclesTorso' ? 'Obróć palcem, stuknij mięsień' : 'Obróć palcem, stuknij dokładne miejsce'}
           </Text>
           {level.view === 'head' && <Text style={[s.credit, { textAlign: 'center' }]}>model głowy: Lee Perry-Smith, Infinite Realities (CC BY 3.0)</Text>}
-          {level.view === 'organs' && <Text style={[s.credit, { textAlign: 'center' }]}>model narządów: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)</Text>}
+          {(level.view === 'organs' || level.view === 'organsBody') && <Text style={[s.credit, { textAlign: 'center' }]}>model narządów: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)</Text>}
           {(whole || level.view === 'teeth' || extras.length > 0) && !place && (
             <View style={[s.chips, { justifyContent: 'center' }]}>
               {level.view === 'teeth' && teethSel.length > 0 && (
