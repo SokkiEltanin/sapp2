@@ -1,4 +1,4 @@
-import { sheetKeys, sheetOf, partAt, regionPath, tapResult, wholePlace, marksFor, painIn } from '@/utils/body3d';
+import { sheetKeys, sheetOf, partAt, regionPath, tapResult, wholePlace, marksFor, painIn, extraParts } from '@/utils/body3d';
 import HIT from '@/data/bodyHit.json';
 import type { Pain } from '@/types/wellbeing';
 
@@ -27,7 +27,7 @@ describe('ludzik 3D: mapy stukania', () => {
         expect(len).toBe(gw);
       }
     }
-    for (const v of ['body', 'head', 'torso', 'armL', 'armR', 'legL', 'legR', 'handL', 'handR', 'teeth'] as const) for (const sex of ['f', 'm'] as const) for (const k of sheetKeys(v, sex)) expect(sheetOf(k)).toBeTruthy();
+    for (const v of ['body', 'head', 'torso', 'organs', 'armL', 'armR', 'legL', 'legR', 'handL', 'handR', 'teeth'] as const) for (const sex of ['f', 'm'] as const) for (const k of sheetKeys(v, sex)) expect(sheetOf(k)).toBeTruthy();
   });
   it('stuknięcie w środek części trafia tę część (przód)', () => {
     for (const [k, id] of [['body-f', 'head'], ['body-m', 'legL'], ['head', 'nose'], ['head', 'eyeL'], ['torso-f', 'navel'], ['handL', 'thumb'], ['teethU', '16'], ['teethL', '36']] as const) {
@@ -71,5 +71,23 @@ describe('ludzik 3D: mapy stukania', () => {
     const thumb = pain({ area: 'armL', part: 'fingers', detail: 'thumb' });
     expect(marksFor({ view: 'armL' }, 'f', [{ p: thumb, level: 2 }])).toEqual({ hand: 2 });
     expect(marksFor({ view: 'handL' }, 'f', [{ p: thumb, level: 2 }])).toEqual({ thumb: 2 });
+  });
+  it('narządy: przełącznik skóra/narządy, stuknięcie = to samo miejsce co na skórze', () => {
+    for (const sex of ['f', 'm'] as const) for (const id of ['heart', 'liver', 'stomach', 'smallIntestine']) {
+      const k = `organs-${sex}`; const [x, y] = center(k, id);
+      expect(partAt(k, 0, x, y)).toBe(id);
+    }
+    const [kx, ky] = center('organs-m', 'kidneyL', 8);
+    expect(partAt('organs-m', 8, kx, ky)).toBe('kidneyL');
+    expect(tapResult({ view: 'organs', from: 'belly' }, 'liver')).toEqual({ place: { area: 'belly', part: 'liver' } });
+    expect(tapResult({ view: 'organs', from: 'belly' }, 'kidneyR')).toEqual({ place: { area: 'lowerBack', part: 'kidney', side: 'P' } });
+    expect(wholePlace({ view: 'organs', from: 'chest' })).toEqual({ area: 'chest', part: null });
+    // ból żołądka ze skóry świeci na narządzie i odwrotnie
+    const st = pain({ area: 'belly', part: 'stomach' });
+    expect(marksFor({ view: 'organs', from: 'belly' }, 'f', [{ p: st, level: 4 }])).toEqual({ stomach: 4 });
+    expect(marksFor({ view: 'organs', from: 'chest' }, 'm', [{ p: pain({ area: 'chest', part: 'lungs' }), level: 2 }])).toEqual({ lungL: 2, lungR: 2 });
+    // narządy nie dublują się jako przyciski pod ludzikiem
+    expect(extraParts({ view: 'torso', from: 'chest' }, 'f').map((x) => x.id)).not.toContain('heart');
+    expect(extraParts({ view: 'organs', from: 'pelvis' }, 'f').map((x) => x.id)).toContain('period');
   });
 });

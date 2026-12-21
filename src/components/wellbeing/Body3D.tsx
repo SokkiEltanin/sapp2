@@ -12,6 +12,8 @@ const IMG: Record<string, number> = {
   'body-m': require('../../../assets/body/body-m.webp'),
   'torso-f': require('../../../assets/body/torso-f.webp'),
   'torso-m': require('../../../assets/body/torso-m.webp'),
+  'organs-f': require('../../../assets/body/organs-f.webp'),
+  'organs-m': require('../../../assets/body/organs-m.webp'),
   head: require('../../../assets/body/head.webp'),
   armL: require('../../../assets/body/armL.webp'),
   armR: require('../../../assets/body/armR.webp'),

@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- **Narządy w widoku tułowia** (2026-12-21): przełącznik Skóra/Narządy, 16 narządów BodyParts3D dopasowanych do MakeHuman. Dalej: **mięśnie** jako trzecia warstwa (user: „mięśnie zrobimy później”) — ~15 grup na stronę, „zakwasy” samozamykające się po 3–4 dniach; ewentualnie macica/jajniki dla kobiety (BP3D ich nie ma).
+
 - **Ból zapisuje się też przy zamknięciu** (2026-12-21, user: „jak zaznaczam, to czasami się nie zapisuje”): w chmurze nie było w ogóle kolekcji `sync_pains` — bóle nigdy nie trafiły do store'u, bo „Dodaj ból” bywał pod stopką, a zamknięcie gubiło zgłoszenie. Teraz `close()` w `PainSheet` zapisuje rozpoczęte zgłoszenie (stopka: „Zapisz ból i zamknij”). Sync na komputer działa przez istniejący `listBinding` `sync_pains`.
 
 **2026-12-21 — Auto: ostrzejsze klatki obrotu.** OTA (~+6 MB obrazków). Arkusze obrotu 720×360 (było 480×240), układ 4×6. Do sprawdzenia na telefonie płynność obracania i pamięć (warstwa ~25 MB w pamięci zamiast ~11 MB); gdyby Xiaomi przycinał albo zrywał obrazy — zejść do 600×300.

@@ -11,7 +11,7 @@ import { useProfileStore } from '@/store/profileStore';
 import { moodColor } from '@/types/mood';
 import { AREA_BY_ID, PAIN_KINDS, PAIN_LEVELS, customKindId, kindLabel, SYMPTOMS, FEEL_LABELS, SINCE_OPTS, type Side } from '@/types/wellbeing';
 import { activePains, painLabel, painLevelNow, painSpanDays, wellDayId, shiftDate } from '@/utils/wellbeing';
-import { tapResult, wholePlace, wholeLabel, levelTitle, marksFor, extraParts, type Level, type Place } from '@/utils/body3d';
+import { tapResult, wholePlace, wholeLabel, levelTitle, marksFor, extraParts, isTorsoView, type Level, type Place, type ViewKey } from '@/utils/body3d';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE } from '@/i18n';
@@ -77,6 +77,12 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
     const r = tapResult(level, id);
     if ('drill' in r) { haptic.tap(); resetTicket(); setStack((st) => [...st, r.drill]); return; }
     choose(r.place, id);
+  };
+  // Skóra ↔ Narządy: podmiana widoku na szczycie stosu (Wstecz wraca na całe ciało, nie do drugiej warstwy).
+  const switchView = (view: ViewKey) => {
+    if (view === level.view) return;
+    haptic.select(); resetTicket();
+    setStack((st) => [...st.slice(0, -1), { ...st[st.length - 1], view }]);
   };
   const back = (): boolean => {
     if (place) { haptic.tap(); resetTicket(); return true; }
@@ -185,10 +191,18 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
             <Text style={s.crumbTxt} numberOfLines={1}>{stack.map(levelTitle).join(' › ')}</Text>
           </View>
           <Body3D level={level} sex={sex} height={level.view === 'teeth' ? 380 : 340} marks={marks} selected={selected} onTap={tap} />
+          {isTorsoView(level.view) && (
+            <View style={[s.chips, { justifyContent: 'center' }]} accessibilityRole="tablist">
+              <Chip on={level.view === 'torso'} label="Skóra" onPress={() => switchView('torso')} />
+              <Chip on={level.view === 'organs'} label="Narządy" onPress={() => switchView('organs')} />
+            </View>
+          )}
           <Text style={[s.hint, { textAlign: 'center' }]}>
-            {level.view === 'teeth' ? 'Stuknij zęby, które bolą (góra i dół)' : level.view === 'body' ? 'Obróć palcem, stuknij miejsce — potem dokładniej' : 'Obróć palcem, stuknij dokładne miejsce'}
+            {level.view === 'teeth' ? 'Stuknij zęby, które bolą (góra i dół)' : level.view === 'body' ? 'Obróć palcem, stuknij miejsce — potem dokładniej'
+              : level.view === 'organs' ? 'Obróć palcem, stuknij narząd' : 'Obróć palcem, stuknij dokładne miejsce'}
           </Text>
           {level.view === 'head' && <Text style={[s.credit, { textAlign: 'center' }]}>model głowy: Lee Perry-Smith, Infinite Realities (CC BY 3.0)</Text>}
+          {level.view === 'organs' && <Text style={[s.credit, { textAlign: 'center' }]}>model narządów: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)</Text>}
           {(whole || level.view === 'teeth' || extras.length > 0) && !place && (
             <View style={[s.chips, { justifyContent: 'center' }]}>
               {level.view === 'teeth' && teethSel.length > 0 && (

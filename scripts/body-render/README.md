@@ -17,6 +17,15 @@ dodatkowe odcinki tułowia miednica→krocze i miednica→pośladki (inaczej po�
 punktów orientacyjnych (`TH`: sutki, krocze z `mh.js`, pępek 0,605 wzrostu), widoki rąk/nóg/dłoni z przycięciem
 wszystkiego przed kadrem (`cam.near` — tułów nie zasłania ręki z drugiej strony), dłoń od strony grzbietu w 1. klatce.
 Pliki MakeHuman (`mh/`) i stary manekin Mixamo (`Xbot.glb`, `?model=xbot`) NIE trafiają do repo — `fetch.sh` je pobiera.
+**Narządy** (2026-12-21, user: „model realnego wnętrza: serce, płuca, jelita, wątroba”; „przełącznik widoku ciała: skóra,
+narządy, mięśnie”): widok `organs` (`organs-f`/`organs-m`) = ta sama kamera i kadr co `torso`, ciało półprzezroczyste, w
+środku 16 narządów z **BodyParts3D** (© DBCLS, CC BY-SA 2.1 JP — podpis w appce pod widokiem; model w repo NIE ląduje,
+`fetch.sh` pobiera 143 MB do `bp3d/`). `bp3d-prep.py` wybiera części z drzewa „part of” i składa `bp3d/organs.bin`;
+płuca w BP3D to tylko oskrzela i naczynia, więc ich obrys liczy sam (woksele wokół drzewa, minus serce i narządy pod
+przeponą, wygładzenie, marching cubes — scipy + scikit-image). Dopasowanie do MakeHuman w `render.html`: wysokość i
+szerokość ze stawów (główki kości udowych/ramiennych ↔ `joint-*-upper-leg`/`-shoulder`, szerokość płynnie od bioder do
+barków), głębokość osobno na każdej wysokości z profilu skóry (przód/tył środka tułowia), żeby nic nie wyszło poza ciało.
+Model jest męski (bez macicy/jajników — u kobiety „ból miesiączkowy”/„jajnik” zostają przyciskami), prostata pominięta.
 **Głowa** (2026-12-21, user: „podział głowy jak lalka narysowana przez 8-latka”) = osobna strona `head.html`: skan
 Lee Perry-Smith (Infinite Realities, CC BY 3.0 — podpis w appce pod widokiem głowy; `head.glb` + `head-normal.jpg` z
 `fetch.sh`). Strefy z punktów zmierzonych na skanie: oczy, nos, usta = elipsy/pas z przodu; ucho = wystawanie poza

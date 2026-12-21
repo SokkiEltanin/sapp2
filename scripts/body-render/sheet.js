@@ -7,6 +7,7 @@ const N = 16, COLS = 4;
 const JOBS = [
   ['body-f', 'f', 'body', N, 3], ['body-m', 'm', 'body', N, 3],
   ['torso-f', 'f', 'torso', N, 3], ['torso-m', 'm', 'torso', N, 3],
+  ['organs-f', 'f', 'organs', N, 3], ['organs-m', 'm', 'organs', N, 3],
   ['head', 'h', 'head', N, 4], ['armL', 'f', 'armL', N, 3], ['armR', 'f', 'armR', N, 3],
   ['legL', 'f', 'legL', N, 3], ['legR', 'f', 'legR', N, 3], ['handL', 'f', 'handL', N, 4], ['handR', 'f', 'handR', N, 4],
   ['teethU', 'f', 'teethU', 1, 4], ['teethL', 'f', 'teethL', 1, 4],

@@ -41,7 +41,8 @@ export interface Pain {
 }
 
 // `g` = rodzaj części parzystej do „lewy/lewa/lewe” (f żeński, n nijaki i mnogi, brak = męski).
-export interface BodyPart { id: string; label: string; sided?: boolean; g?: 'f' | 'n'; sex?: 'f' | 'm' }
+// `organ` = narząd: stuka się go w widoku „Narządy” (utils/body3d ORGAN_PLACE), nie jako przycisk pod ludzikiem.
+export interface BodyPart { id: string; label: string; sided?: boolean; g?: 'f' | 'n'; sex?: 'f' | 'm'; organ?: true }
 export interface BodyArea { id: AreaId; label: string; views: BodyView[]; parts: BodyPart[] }
 
 const ARM: BodyPart[] = [
@@ -63,12 +64,16 @@ export const BODY_AREAS: BodyArea[] = [
     { id: 'throat', label: 'gardło' }, { id: 'nape', label: 'kark' }, { id: 'neckSide', label: 'bok szyi', sided: true },
   ] },
   { id: 'chest', label: 'Klatka piersiowa', views: ['front'], parts: [
-    { id: 'sternum', label: 'mostek' }, { id: 'heart', label: 'okolica serca' }, { id: 'breast', label: 'pierś', sided: true, g: 'f' },
-    { id: 'ribs', label: 'żebra', sided: true, g: 'n' }, { id: 'lungs', label: 'płuca / oddech' },
+    { id: 'sternum', label: 'mostek' }, { id: 'heart', label: 'okolica serca', organ: true }, { id: 'breast', label: 'pierś', sided: true, g: 'f' },
+    { id: 'ribs', label: 'żebra', sided: true, g: 'n' }, { id: 'lungs', label: 'płuca / oddech', organ: true },
+    { id: 'trachea', label: 'tchawica', organ: true }, { id: 'esophagus', label: 'przełyk', organ: true },
   ] },
   { id: 'belly', label: 'Brzuch', views: ['front'], parts: [
     { id: 'stomach', label: 'żołądek (nadbrzusze)' }, { id: 'rightUpper', label: 'prawe podżebrze' }, { id: 'leftUpper', label: 'lewe podżebrze' },
     { id: 'navel', label: 'okolica pępka' }, { id: 'lowerBelly', label: 'podbrzusze' }, { id: 'bellySide', label: 'bok brzucha', sided: true },
+    { id: 'liver', label: 'wątroba', organ: true }, { id: 'gallbladder', label: 'woreczek żółciowy', organ: true }, { id: 'spleen', label: 'śledziona', organ: true },
+    { id: 'pancreas', label: 'trzustka', organ: true }, { id: 'intestine', label: 'jelito cienkie', organ: true }, { id: 'colon', label: 'jelito grube', organ: true },
+    { id: 'appendix', label: 'wyrostek robaczkowy', organ: true },
   ] },
   { id: 'pelvis', label: 'Miednica', views: ['front'], parts: [
     { id: 'groin', label: 'pachwina', sided: true, g: 'f' }, { id: 'bladder', label: 'pęcherz' },

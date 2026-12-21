@@ -4,7 +4,7 @@
 import HIT from '@/data/bodyHit.json';
 import { AREA_BY_ID, type AreaId, type Pain, type Side } from '@/types/wellbeing';
 
-export type ViewKey = 'body' | 'head' | 'torso' | 'armL' | 'armR' | 'legL' | 'legR' | 'handL' | 'handR' | 'teeth';
+export type ViewKey = 'body' | 'head' | 'torso' | 'organs' | 'armL' | 'armR' | 'legL' | 'legR' | 'handL' | 'handR' | 'teeth';
 export interface Sheet { w: number; h: number; cell: number; cols: number; parts: string[]; frames: string[] }
 export type Place = Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth'>;
 export interface Level { view: ViewKey; from?: AreaId }
@@ -15,7 +15,7 @@ const AL = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /** Arkusz(e) widoku: ciało i tułów osobno dla kobiety i mężczyzny, zęby = góra + dół. */
 export function sheetKeys(view: ViewKey, sex: 'f' | 'm'): string[] {
   if (view === 'teeth') return ['teethU', 'teethL'];
-  if (view === 'body' || view === 'torso') return [`${view}-${sex}`];
+  if (view === 'body' || view === 'torso' || view === 'organs') return [`${view}-${sex}`];
   return [view];
 }
 export const sheetOf = (key: string): Sheet | null => SHEETS[key] ?? null;
@@ -81,6 +81,20 @@ const TORSO_AREA: Record<string, AreaId> = {
   groin: 'pelvis', bladder: 'pelvis', shoulderBlade: 'upperBack', betweenBlades: 'upperBack', lumbar: 'lowerBack', kidney: 'lowerBack', buttock: 'glutes', tailbone: 'glutes',
 };
 const HEAD_PART: Record<string, string> = { nose: 'sinus' };
+/** Widok „Narządy” (2026-12-21, user: „model realnego wnętrza: serce, płuca, jelita, wątroba”; „przełącznik widoku
+ *  ciała: skóra, narządy, mięśnie”): narząd → miejsce bólu. Zapis jak przy skórze (obszar + część), więc ból żołądka
+ *  stuknięty na skórze i na narządzie to ten sam ból; to miejsce, nie diagnoza (ból bywa promieniujący). */
+const ORGAN_PLACE: Record<string, Place> = {
+  heart: { area: 'chest', part: 'heart' }, lungL: { area: 'chest', part: 'lungs' }, lungR: { area: 'chest', part: 'lungs' },
+  trachea: { area: 'chest', part: 'trachea' }, esophagus: { area: 'chest', part: 'esophagus' },
+  liver: { area: 'belly', part: 'liver' }, gallbladder: { area: 'belly', part: 'gallbladder' }, stomach: { area: 'belly', part: 'stomach' },
+  spleen: { area: 'belly', part: 'spleen' }, pancreas: { area: 'belly', part: 'pancreas' },
+  smallIntestine: { area: 'belly', part: 'intestine' }, colon: { area: 'belly', part: 'colon' }, appendix: { area: 'belly', part: 'appendix' },
+  kidneyL: { area: 'lowerBack', part: 'kidney', side: 'L' }, kidneyR: { area: 'lowerBack', part: 'kidney', side: 'P' },
+  bladder: { area: 'pelvis', part: 'bladder' },
+};
+/** Przełącznik widoku tułowia: skóra ↔ narządy (ta sama kamera i klatki, więc obrót zostaje). */
+export const isTorsoView = (v: ViewKey) => v === 'torso' || v === 'organs';
 const NECK = new Set(['throat', 'nape', 'neckSide']);
 const TORSO_FROM = new Set<AreaId>(['chest', 'belly', 'pelvis', 'upperBack', 'lowerBack', 'glutes']);
 const FINGERS = new Set(['thumb', 'index', 'middle', 'ring', 'pinky']);
@@ -100,6 +114,7 @@ export function tapResult(level: Level, id: string): { drill: Level } | { place:
     const { base, side } = S(id);
     return { place: { area: NECK.has(base) ? 'neck' : 'head', part: HEAD_PART[base] ?? base, ...(side ? { side } : {}) } };
   }
+  if (view === 'organs') return { place: { ...(ORGAN_PLACE[id] ?? { area: level.from ?? 'chest', part: null }) } };
   if (view === 'torso') {
     const { base, side } = S(id);
     return { place: { area: TORSO_AREA[base] ?? level.from ?? 'chest', part: base, ...(side ? { side } : {}) } };
@@ -122,7 +137,7 @@ export function wholePlace(level: Level): Place | null {
   switch (level.view) {
     case 'body': return null;
     case 'head': return { area: level.from === 'neck' ? 'neck' : 'head', part: null };
-    case 'torso': return { area: level.from ?? 'chest', part: null };
+    case 'torso': case 'organs': return { area: level.from ?? 'chest', part: null };
     case 'teeth': return { area: 'head', part: 'teeth' };
     case 'handL': return { area: 'armL', part: 'hand' };
     case 'handR': return { area: 'armR', part: 'hand' };
@@ -134,7 +149,7 @@ export function levelTitle(level: Level): string {
   switch (level.view) {
     case 'body': return 'Całe ciało';
     case 'head': return level.from === 'neck' ? 'Szyja' : 'Głowa';
-    case 'torso': return AREA_BY_ID[level.from ?? 'chest']?.label ?? 'Tułów';
+    case 'torso': case 'organs': return AREA_BY_ID[level.from ?? 'chest']?.label ?? 'Tułów';
     case 'teeth': return 'Zęby';
     case 'handL': return 'Lewa dłoń';
     case 'handR': return 'Prawa dłoń';
@@ -144,7 +159,7 @@ export function levelTitle(level: Level): string {
 export function wholeLabel(level: Level): string {
   switch (level.view) {
     case 'head': return level.from === 'neck' ? 'Cała szyja' : 'Cała głowa';
-    case 'torso': return `${AREA_BY_ID[level.from ?? 'chest']?.label ?? 'Tułów'} — cały obszar`;
+    case 'torso': case 'organs': return `${AREA_BY_ID[level.from ?? 'chest']?.label ?? 'Tułów'} — cały obszar`;
     case 'teeth': return 'Zęby ogólnie';
     case 'handL': case 'handR': return 'Cała dłoń';
     case 'armL': case 'armR': return 'Cała ręka';
@@ -181,10 +196,11 @@ export function marksFor(level: Level, sex: 'f' | 'm', pains: { p: Pain; level: 
   return out;
 }
 
-/** Części obszarów tułowia, których nie ma na ludziku (narządy, „ból miesiączkowy”) — jako przyciski pod widokiem. */
+/** Części obszarów tułowia, których nie ma na ludziku („ból miesiączkowy”, rwa kulszowa…) — jako przyciski pod widokiem.
+ *  Narządy (`organ`) stuka się w widoku „Narządy”. */
 export function extraParts(level: Level, sex: 'f' | 'm'): { area: AreaId; id: string; label: string; sided?: boolean }[] {
-  const area = level.view === 'torso' ? level.from : level.view === 'head' ? (level.from === 'neck' ? 'neck' : 'head') : null;
+  const area = isTorsoView(level.view) ? level.from : level.view === 'head' ? (level.from === 'neck' ? 'neck' : 'head') : null;
   if (!area) return [];
   const onFigure = new Set([...Object.keys(TORSO_AREA), 'forehead', 'crown', 'occiput', 'temple', 'eye', 'ear', 'sinus', 'mouth', 'teeth', 'jaw', 'cheek', 'chin', 'throat', 'nape', 'neckSide']);
-  return (AREA_BY_ID[area]?.parts ?? []).filter((x) => !onFigure.has(x.id) && (!x.sex || x.sex === sex)).map((x) => ({ area, id: x.id, label: x.label, sided: x.sided }));
+  return (AREA_BY_ID[area]?.parts ?? []).filter((x) => !onFigure.has(x.id) && !x.organ && (!x.sex || x.sex === sex)).map((x) => ({ area, id: x.id, label: x.label, sided: x.sided }));
 }

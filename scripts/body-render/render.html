@@ -306,7 +306,7 @@ idMat.onBeforeCompile = (sh) => {
   sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG + '\nvoid main() {')
     .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nint cid = classifyId(); gl_FragColor = vec4(float(cid) / 255., cid > 0 ? 1. : 0., 0., 1.);');
 };
-const VIEW_NO = { body: 0, head: 1, torso: 2, arm: 3, leg: 4, hand: 5 };
+const VIEW_NO = { body: 0, head: 1, torso: 2, arm: 3, leg: 4, hand: 5, organs: 2 };
 const rId = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
 rId.outputColorSpace = THREE.LinearSRGBColorSpace;
 
@@ -417,6 +417,58 @@ const earDim = new THREE.MeshStandardMaterial({ color: 0x323234, roughness: 0.55
 const flat = new THREE.MeshBasicMaterial({ vertexColors: true });
 const orig = new Map(); for (const m of meshes) orig.set(m, m.material);
 
+
+// ── narządy (BodyParts3D, CC BY-SA 2.1 JP — bp3d-prep.py) — widok „organs”: ciało jako cień, narządy w środku ──
+// Model narządów jest męski i w milimetrach; dopasowanie do MakeHuman: wysokość i szerokość ze stawów (biodra,
+// barki), głębokość per wysokość z profilu skóry tułowia (przód/tył) — żeby narządy nie wyszły poza ciało.
+const ORG = MODEL === 'mh' ? await (await fetch('/bp3d/organs.json')).json() : null;
+const organs = new THREE.Group(); organs.visible = false; scene.add(organs);
+const ORG_COL = { heart: 0x9e3434, lungL: 0xc98a8a, lungR: 0xc98a8a, liver: 0x7e3a2c, gallbladder: 0x5f7a3a, stomach: 0xc4867a,
+  spleen: 0x6e3a52, pancreas: 0xc9a46a, kidneyL: 0x8a3e36, kidneyR: 0x8a3e36, smallIntestine: 0xd09a86, colon: 0xb7826c,
+  appendix: 0xb7826c, bladder: 0xc9b07a, esophagus: 0xb98a7a, trachea: 0xcbbfae };
+if (ORG) {
+  VIEWS.organs = Object.keys(ORG.organs);
+  const buf = await (await fetch('/bp3d/organs.bin')).arrayBuffer();
+  const P0 = new Float32Array(buf, 0, ORG.nv * 3), I0 = new Uint32Array(buf, ORG.nv * 12);
+  const J = g.joints, L = ORG.land;
+  const by0 = (L.hipL[1] + L.hipR[1]) / 2, by1 = (L.shL[1] + L.shR[1]) / 2;
+  const my0 = (J['l-upper-leg'].y + J['r-upper-leg'].y) / 2, my1 = (J['l-shoulder'].y + J['r-shoulder'].y) / 2;
+  const sy = (my1 - my0) / (by1 - by0);
+  const sx0 = Math.abs(J['l-upper-leg'].x - J['r-upper-leg'].x) / (L.hipL[0] - L.hipR[0]);
+  const sx1 = Math.abs(J['l-shoulder'].x - J['r-shoulder'].x) / (L.shL[0] - L.shR[0]);
+  const sgn = Math.sign(J['l-upper-leg'].x - J['r-upper-leg'].x);
+  const mx = (J['l-upper-leg'].x + J['r-upper-leg'].x) / 2;
+  const tOf = (by) => Math.min(1, Math.max(0, (by - by0) / (by1 - by0)));
+  // głębokość: przód/tył skóry MakeHuman na odpowiadających wysokościach (środek tułowia, bez rąk)
+  const wv0 = worldVerts(meshes[0]);
+  const prof = ORG.prof.map(([by, bf, bb]) => {
+    const y = my0 + (by - by0) * sy, half = 70 * (sx0 + (sx1 - sx0) * tOf(by)), tol = 0.012 * H;
+    let f = -1e9, k = 1e9, n = 0;
+    for (let i = 0; i < wv0.length; i += 3) if (Math.abs(wv0[i + 1] - y) < tol && Math.abs(wv0[i] - mx) < half) { f = Math.max(f, wv0[i + 2]); k = Math.min(k, wv0[i + 2]); n++; }
+    const a = (f - k) / (bf - bb); return n >= 8 ? [by, a, f - a * bf] : null;
+  }).filter(Boolean);
+
+  const zMap = (by, bz) => {
+    let i = 0; while (i < prof.length - 2 && by > prof[i + 1][0]) i++;
+    const [y0, a0, b0] = prof[i], [y1, a1, b1] = prof[i + 1], t = Math.min(1, Math.max(0, (by - y0) / (y1 - y0)));
+    return (a0 + (a1 - a0) * t) * bz + (b0 + (b1 - b0) * t);
+  };
+  for (const [name, o] of Object.entries(ORG.organs)) {
+    const pos = new Float32Array(o.nv * 3);
+    for (let i = 0; i < o.nv; i++) {
+      const bx = P0[(o.v + i) * 3], by = P0[(o.v + i) * 3 + 1], bz = P0[(o.v + i) * 3 + 2];
+      const sx = sx0 + (sx1 - sx0) * tOf(by);
+      pos[i * 3] = mx + sgn * bx * sx; pos[i * 3 + 1] = my0 + (by - by0) * sy; pos[i * 3 + 2] = zMap(by, bz);
+    }
+    const idx = new Uint32Array(o.ni); for (let i = 0; i < o.ni; i++) idx[i] = I0[o.i + i];
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: ORG_COL[name] ?? 0xaa8888, roughness: 0.5, metalness: 0 }));
+    m.userData.organ = name; m.userData.mat = m.material; organs.add(m);
+  }
+}
+const ghost = new THREE.MeshStandardMaterial({ color: 0xb4b4b9, roughness: 0.6, transparent: true, opacity: 0.16, depthWrite: false });
+SHOT.organs = SHOT.torso; shotBox.organs = shotBox.torso;
 window.views = VIEWS;
 window.dbg = { land: g.land, ...Object.fromEntries(Object.entries(shotBox).map(([k, b]) => [k, [b.min.toArray().map((x) => +x.toFixed(3)), b.max.toArray().map((x) => +x.toFixed(3))]])), bones: Object.fromEntries(['LeftShoulder','LeftArm','LeftHand','LeftHandMiddle4'].map((n) => [n, bp(n).toArray().map((x) => +x.toFixed(3))])) };
 window.shot = (name, deg, mode) => {
@@ -459,6 +511,12 @@ window.shot = (name, deg, mode) => {
     const eid = view === 'body' ? 1 : view === 'head' ? VIEWS.head.indexOf(e.userData.ear) + 1 : 0;
     e.material = mode === 'id' ? new THREE.MeshBasicMaterial({ color: new THREE.Color(eid / 255, eid ? 1 : 0, 0) }) : eid ? earMat : earDim;
   }
+  const isOrg = view === 'organs'; organs.visible = isOrg;
+  if (isOrg) {
+    for (const m of meshes) { m.material = ghost; m.visible = mode !== 'id'; }
+    for (const e of ears) e.visible = false;
+    for (const m of organs.children) m.material = mode === 'id' ? new THREE.MeshBasicMaterial({ color: new THREE.Color((VIEWS.organs.indexOf(m.userData.organ) + 1) / 255, 1, 0) }) : m.userData.mat;
+  } else { for (const m of meshes) m.visible = true; for (const e of ears) e.visible = true; }
   if (mode === 'id') { rId.setSize(s.w, s.h); rId.setClearColor(0x000000, 0); rId.render(scene, cam); return rId.domElement.toDataURL('image/png'); }
   r.outputColorSpace = mode === 'id' ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
   r.setClearColor(0x000000, 0); r.render(scene, cam);
