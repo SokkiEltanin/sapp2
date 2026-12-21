@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-21 — Bateria bez zegarka (Xiaomi).** OTA. Telefon zapisuje poziom także przy odświeżaniu w tle; ładowanie, którego nie widać w odczytach, appka wykrywa po skoku poziomu („Ostatnio ładowany: ok. …”); zużycie %/h liczy się tylko z ciągłych odcinków; wykres ma przerwy tam, gdzie nie było odczytów. Na Xiaomi odczyty w tle zależą od Autostartu i „Bez ograniczeń” w oszczędzaniu baterii. Bateria zegarka idzie tylko z Wear OS z zainstalowaną appką Sapp na zegarku.
+
 **2026-12-20 — Zwroty tylko informacyjnie.** OTA. Podpięty zwrot („+ zwrot” / „+ za wydatek”) nie zmienia już żadnej sumy: wydatek liczy się w całości (Stałe, kategorie, budżety, trend, pojazdy), a przelew zwrotu jest zwykłym wpływem. Na liście zostaje podpis „zwrot za X” / „zwrot 40 zł”.
 
 **2026-12-20 — Części do auta z paragonu.** OTA. Pozycja z kategorią „Części i motoryzacja” liczy się do głównego auta swoją kwotą (Amazon 92,81 zł z pokrowcem 25,99 zł → auto +25,99 zł), cały wydatek w tej kategorii — w całości. Widać w Pojazdach (miesiąc, rok, koszt/km, lista „Wydatki pojazdu”: „25,99 zł z 92,81 zł”), na kafelku auta i w podsumowaniu roku. Odepnij od auta = przestaje się liczyć.

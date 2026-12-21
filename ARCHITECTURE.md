@@ -2296,6 +2296,7 @@ podładować; paski naładowania zamiast Ciekawostki na Dashboardzie”.
   prośba do zegarka). Komputer: `store/deviceBatteryStore.ts` + doc `devices` w cloudSync
   (telefon pisze przy zmianie / co 10 min, web czyta) → 3 paski: Komputer, Telefon, Zegarek. Ciekawostki → `utils/facts.ts`, kafel w Daily zamiast planu dnia
   (plan dnia, DayPlanTagsSheet, dayPlanStore, utils/dayPlan USUNIĘTE).
+- Dziury w historii (2026-12-21, Xiaomi bez zegarka: „kilka dni pokazuje bzdury”): telefon bez raportów zegarka ma odczyty tylko przy otwartej appce i z zadania w tle (`backgroundRefresh` krok „bateria” woła `samplePhoneBattery`). `analyzeBattery`: skok poziomu ≥ 3 pkt bez ładowania = ładowanie w dziurze (`chargeGuessed`, w panelu „ok. …”), zużycie %/h tylko z par odczytów ≤ `GAP_MS` (3 h), `sparse` = były dziury. Wykres: `splitAtGaps` — przerwa w linii zamiast prostej przez noc.
 - Panel `components/battery/BatterySheet.tsx` (2026-11-22, user: „ucina, nie da się przewinąć”): zakres
   wykresów ładowanie / 24 h / 7 dni / 30 dni (historia 30 dni), szerokość wykresu z `onLayout` (nie z
   ekranu), palec po wykresie = kreska + wartość i czas najbliższej próbki (responder).

@@ -38,6 +38,8 @@ export async function runBackgroundRefresh(): Promise<boolean> {
     const [lvl, st] = await Promise.all([Battery.getBatteryLevelAsync(), Battery.getBatteryStateAsync()]);
     const w = await (await import('./watchBattery')).readWatchBattery();
     if (lvl >= 0) useDeviceBatteryStore.getState().report({ level: Math.round(lvl * 100), charging: st === Battery.BatteryState.CHARGING || st === Battery.BatteryState.FULL }, w);
+    // Próbka telefonu do historii (2026-12-21): bez zegarka (Xiaomi) historia miała wpisy prawie tylko przy otwartej appce.
+    (await import('./watchBattery')).samplePhoneBattery();
     const logs = await (await import('./watchBattery')).readBatteryLogs();
     useDeviceBatteryStore.getState().setLogs(logs.phone, logs.watch);
   });

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Platform, TouchableOpacity, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
-import Svg, { Polyline, Polygon, Line } from 'react-native-svg';
+import Svg, { Polyline, Polygon, Line, Circle, G } from 'react-native-svg';
 import { Smartphone, Watch, Laptop, Zap, Thermometer } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
@@ -9,7 +9,7 @@ const CHARGE = isLight ? '#16A34A' : '#4ADE80';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
-import { analyzeBattery, ageLabel, tempTone, type BatSample } from '@/utils/deviceBattery';
+import { analyzeBattery, ageLabel, tempTone, splitAtGaps, type BatSample } from '@/utils/deviceBattery';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE } from '@/i18n';
 
@@ -46,7 +46,7 @@ export default function BatterySheet({ visible, onClose, phone, watch, laptop }:
       {Platform.OS === 'web' && laptop && <Device name="Komputer" icon="laptop" now={laptop} log={[]} />}
       <Device name="Telefon" icon="phone" now={phone} log={phoneLog} />
       <Device name="Zegarek" icon="watch" now={watch} log={watchLog} />
-      <Text style={s.note}>Historia zbiera się sama co ~15 min (przy raportach zegarka) i przy każdej zmianie poziomu, gdy appka jest otwarta — wykresy wypełnią się w ciągu kilku godzin. Temperatura: do 38 °C w normie, 38–42 °C ciepło, ponad 42 °C gorąco.</Text>
+      <Text style={s.note}>Historia zbiera się sama co ~15 min (przy raportach zegarka), w tle (Ustawienia → Wibracje i bateria → odświeżanie w tle) i przy każdej zmianie poziomu, gdy appka jest otwarta. Przerwa w wykresie = brak odczytów (np. Xiaomi usypia appkę w tle — pomaga Autostart i „Bez ograniczeń” w oszczędzaniu baterii). Temperatura: do 38 °C w normie, 38–42 °C ciepło, ponad 42 °C gorąco.</Text>
     </AppBottomSheet>
   );
 }
@@ -78,8 +78,9 @@ function Device({ name, icon, now, log }: { name: string; icon: 'phone' | 'watch
       {icon !== 'laptop' && <View style={s.grid}>
         <Fact l="Ostatni odczyt" v={readAt ? ageLabel(readAt) : '—'} />
         <Fact l={a.chargingSince ? 'Ładuje się od' : 'Ostatnio ładowany'}
-          v={a.chargingSince ? dayHm(a.chargingSince) : a.chargedAt ? `${ageLabel(a.chargedAt)}${a.chargedTo != null ? ` · do ${a.chargedTo}%` : ''}` : charging ? 'teraz' : 'brak w historii'} />
-        <Fact l="Zużycie od ładowania" v={a.drainPerHour != null ? `${a.drainPerHour} %/h` : '—'} sub={a.hoursLeft != null ? `starczy na ~${fmtH(a.hoursLeft)}` : undefined} />
+          v={a.chargingSince ? dayHm(a.chargingSince) : a.chargedAt ? `${a.chargeGuessed ? 'ok. ' : ''}${ageLabel(a.chargedAt)}${a.chargedTo != null ? ` · do ${a.chargedTo}%` : ''}` : charging ? 'teraz' : 'brak w historii'}
+          sub={a.chargeGuessed ? 'między odczytami' : undefined} />
+        <Fact l="Zużycie od ładowania" v={a.drainPerHour != null ? `${a.drainPerHour} %/h` : '—'} sub={a.hoursLeft != null ? `starczy na ~${fmtH(a.hoursLeft)}` : a.sparse ? 'mało odczytów' : undefined} />
         <Fact l="Temperatura" v={temp != null ? `${temp.toFixed(1).replace('.', ',')} °C` : '—'} color={temp != null ? TONE[tempTone(temp)] : undefined}
           sub={a.tempMax24h != null ? `max 24 h: ${a.tempMax24h.toFixed(1).replace('.', ',')} °C` : undefined} />
       </View>}
@@ -132,8 +133,11 @@ function Chart({ pts, min, max, unit, color, mark }: { pts: { t: number; v: numb
   const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
   const x = (t: number) => ((t - t0) / Math.max(1, t1 - t0)) * W;
   const y = (v: number) => H - ((v - min) / Math.max(1, max - min)) * H;
-  const line = pts.map((p) => `${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
-  const area = `0,${H} ${line} ${W.toFixed(1)},${H}`;
+  // Dziury > 3 h = przerwa w linii (utils/deviceBattery.ts splitAtGaps), każdy odcinek z własnym wypełnieniem.
+  const segs = splitAtGaps(pts).map((g) => {
+    const line = g.map((p) => `${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+    return { line, area: `${x(g[0].t).toFixed(1)},${H} ${line} ${x(g[g.length - 1].t).toFixed(1)},${H}`, dot: g.length === 1 ? g[0] : null };
+  });
   const pick = (e: GestureResponderEvent) => {
     if (W <= 0) return;
     const t = t0 + (Math.max(0, Math.min(W, e.nativeEvent.locationX)) / W) * (t1 - t0);
@@ -159,8 +163,14 @@ function Chart({ pts, min, max, unit, color, mark }: { pts: { t: number; v: numb
               <Line x1={0} y1={H / 2} x2={W} y2={H / 2} stroke={colors.ui.line} strokeWidth={1} strokeDasharray="3,4" />
               <Line x1={0} y1={H} x2={W} y2={H} stroke={colors.ui.line} strokeWidth={1} />
               {mark != null && mark > min && mark < max && <Line x1={0} y1={y(mark)} x2={W} y2={y(mark)} stroke={colors.accent.red} strokeWidth={1} strokeDasharray="4,4" opacity={0.6} />}
-              <Polygon points={area} fill={color} opacity={0.15} />
-              <Polyline points={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              {segs.map((g, i) => (g.dot
+                ? <Circle key={i} cx={x(g.dot.t)} cy={y(g.dot.v)} r={2.5} fill={color} />
+                : (
+                  <G key={i}>
+                    <Polygon points={g.area} fill={color} opacity={0.15} />
+                    <Polyline points={g.line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                  </G>
+                )))}
               {tp && <Line x1={x(tp.t)} y1={0} x2={x(tp.t)} y2={H} stroke={colors.text.bright} strokeWidth={1} />}
             </Svg>
           )}

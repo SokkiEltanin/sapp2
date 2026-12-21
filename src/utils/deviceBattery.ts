@@ -56,10 +56,18 @@ export interface BatteryAnalysis {
   sinceCharge: BatSample[];      // próbki od końca ładowania (do wykresu)
   tempNow: number | null;
   tempMax24h: number | null;
+  chargeGuessed: boolean;        // ładowania nie widać w odczytach — wynika ze skoku poziomu w górę (czas ≈)
+  sparse: boolean;               // od ładowania są dziury > GAP_MS — zużycie liczone tylko z ciągłych odcinków
 }
 
+/** Przerwa między odczytami, której nie łączymy (2026-12-20, Xiaomi: bez zegarka odczyty są prawie tylko przy
+ *  otwartej appce — wcześniej wykres/zużycie przeciągały linię przez całe noce i ładowania). */
+export const GAP_MS = 3 * 3600000;
+/** Skok poziomu w górę bez ładowania w odczytach = ładowanie w dziurze. */
+const JUMP = 3;
+
 export function analyzeBattery(samples: BatSample[], now = Date.now()): BatteryAnalysis {
-  const out: BatteryAnalysis = { chargedAt: null, chargedTo: null, chargingSince: null, drainPerHour: null, hoursLeft: null, sinceCharge: [], tempNow: null, tempMax24h: null };
+  const out: BatteryAnalysis = { chargedAt: null, chargedTo: null, chargingSince: null, drainPerHour: null, hoursLeft: null, sinceCharge: [], tempNow: null, tempMax24h: null, chargeGuessed: false, sparse: false };
   if (!samples.length) return out;
   const last = samples[samples.length - 1];
   const temps = samples.filter((x) => x.tp != null && now - x.t <= 24 * 3600000).map((x) => x.tp!);
@@ -71,17 +79,31 @@ export function analyzeBattery(samples: BatSample[], now = Date.now()): BatteryA
     out.chargingSince = samples[i].t;
     return out;
   }
-  // koniec ostatniego ładowania = pierwsza próbka bez ładowania po ostatniej z ładowaniem
-  let k = -1;
-  for (let i = samples.length - 1; i >= 0; i--) if (samples[i].c) { k = i; break; }
-  const start = k >= 0 ? k + 1 : 0;
-  const run = samples.slice(start);
-  out.sinceCharge = k >= 0 ? [samples[k], ...run] : run;
-  if (k >= 0) { out.chargedAt = samples[k].t; out.chargedTo = Math.max(samples[k].l, run[0]?.l ?? 0); }
-  const first = out.sinceCharge[0];
-  const hours = (last.t - first.t) / 3600000;
-  if (hours >= 1 && first.l > last.l) {
-    out.drainPerHour = Math.round(((first.l - last.l) / hours) * 10) / 10;
+  // koniec ostatniego ładowania = ostatnia próbka z ładowaniem ALBO ostatni skok poziomu w górę (ładowanie w dziurze)
+  let k = -1, guessed = false;
+  for (let i = samples.length - 1; i >= 0; i--) {
+    if (samples[i].c) { k = i; break; }
+    if (i > 0 && !samples[i - 1].c && samples[i].l >= samples[i - 1].l + JUMP) { k = i; guessed = true; break; }
+  }
+  if (guessed) {
+    out.sinceCharge = samples.slice(k);
+    out.chargedAt = samples[k].t; out.chargedTo = samples[k].l; out.chargeGuessed = true;
+  } else {
+    const run = samples.slice(k >= 0 ? k + 1 : 0);
+    out.sinceCharge = k >= 0 ? [samples[k], ...run] : run;
+    if (k >= 0) { out.chargedAt = samples[k].t; out.chargedTo = Math.max(samples[k].l, run[0]?.l ?? 0); }
+  }
+  // zużycie tylko z par odczytów bez dziury (noc bez odczytów nie rozmywa tempa)
+  let drop = 0, ms = 0;
+  const sc = out.sinceCharge;
+  for (let i = 1; i < sc.length; i++) {
+    const dt = sc[i].t - sc[i - 1].t;
+    if (dt > GAP_MS) { out.sparse = true; continue; }
+    if (sc[i].c) continue;
+    drop += sc[i - 1].l - sc[i].l; ms += dt;
+  }
+  if (ms >= 3600000 && drop > 0) {
+    out.drainPerHour = Math.round((drop / (ms / 3600000)) * 10) / 10;
     out.hoursLeft = out.drainPerHour > 0 ? Math.round((last.l / out.drainPerHour) * 10) / 10 : null;
   }
   return out;
@@ -110,4 +132,14 @@ export function mergeBatLogs(a: BatSample[], b: BatSample[], now = Date.now(), k
     if (keep) out.push(x);
   }
   return out.slice(-1500);
+}
+
+/** Odcinki wykresu: dziura > GAP_MS = przerwa w linii (zamiast prostej przez całą noc/ładowanie). */
+export function splitAtGaps<T extends { t: number }>(pts: T[], gap = GAP_MS): T[][] {
+  const out: T[][] = [];
+  for (const p of pts) {
+    const cur = out[out.length - 1];
+    if (!cur || p.t - cur[cur.length - 1].t > gap) out.push([p]); else cur.push(p);
+  }
+  return out;
 }
