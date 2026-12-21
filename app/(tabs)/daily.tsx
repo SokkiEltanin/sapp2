@@ -29,7 +29,7 @@ import GoodThingSheet from '@/components/mood/GoodThingSheet';
 import BodyTile from '@/components/wellbeing/BodyTile';
 import PainSheet from '@/components/wellbeing/PainSheet';
 import WellbeingHistorySheet from '@/components/wellbeing/WellbeingHistorySheet';
-import { isMorning, MOOD_FROM_HOUR, wellDayId } from '@/utils/wellbeing';
+import { isMorning, wellDayId } from '@/utils/wellbeing';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { SLEEP_LABELS } from '@/types/wellbeing';
 
@@ -185,7 +185,8 @@ export default function DailyScreen() {
   const moodSeries = useMemo(() => moodStreak(entries), [entries, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // wieczorem bez wpisu kafel lekko się wyróżnia (2026-11-18)
   const moodEvening = !lastToday && new Date().getHours() >= 18;
-  // Humor od 12:00 (2026-12-21, user: „humor od 12, żeby była już jakaś część dnia za nami; rano sen i samopoczucie”).
+  // Rano (do 12:00) kafel pyta najpierw o sen (2026-12-21, user: „humor od 12, rano sen”), ale stuknięcie zawsze
+  // otwiera zapis — sen na górze, pod nim humor (2026-12-21, user: „cały kafel prowadzi do statystyk, a nie do zapisu”).
   const moodLocked = !lastToday && isMorning();
   // Sen rano w tym samym kaflu (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu”).
   const sleepQ = useWellbeingStore((st) => st.days.find((d) => d.id === wellDayId(today))?.sleepQ ?? null);
@@ -337,7 +338,7 @@ export default function DailyScreen() {
             wieczoru i podmieniała się cała zawartość, a kafel ma natywną animację wciśnięcia — Android (Fabric)
             gubił wtedy zawartość. Ramka ma teraz zawsze ten sam kształt (zmienia się tylko kolor), a przejście
             "bez wpisu → z wpisem" buduje kafel od nowa (`key`). */}
-        {moodOn && <Tile key={lastToday ? 'mood-logged' : moodLocked ? (sleepQ != null ? 'mood-slept' : 'mood-locked') : 'mood-empty'} span={watchOn ? 1.5 : 2} onPress={() => (moodLocked ? setMoodStatsOpen(true) : setMoodOpen(true))} style={[st.moodFrame, (moodEvening || (moodLocked && sleepQ == null)) && st.moodEvening]}>
+        {moodOn && <Tile key={lastToday ? 'mood-logged' : moodLocked ? (sleepQ != null ? 'mood-slept' : 'mood-locked') : 'mood-empty'} span={watchOn ? 1.5 : 2} onPress={() => setMoodOpen(true)} style={[st.moodFrame, (moodEvening || (moodLocked && sleepQ == null)) && st.moodEvening]}>
           {/* Mini przycisk → zakładka humoru (2026-11-18): średnia, rok w pikselach, zależności.
               Reszta kafla dalej = zapisz humor. */}
           <View style={st.moodCap}>
@@ -363,7 +364,7 @@ export default function DailyScreen() {
           ) : moodLocked && sleepQ == null ? (
             <>
               <FitText style={T.rowHi} minimumFontScale={0.7}>Jak się spało?</FitText>
-              <Text style={T.small} numberOfLines={1}>humor od {MOOD_FROM_HOUR}:00</Text>
+              <Text style={T.small} numberOfLines={1}>stuknij kolor</Text>
               <View style={st.moodQuick}>
                 {([1, 2, 3, 4, 5] as const).map((l) => (
                   <Pressable key={l} hitSlop={6} onPress={() => { haptic.success(); setTimeout(() => addQuickSleep(l), 120); }} accessibilityLabel={`Sen: ${SLEEP_LABELS[l]}`}
@@ -374,7 +375,7 @@ export default function DailyScreen() {
           ) : moodLocked ? (
             <>
               <Text style={[T.rowHi, { color: moodColor(sleepQ!) }]} numberOfLines={1}>Sen: {SLEEP_LABELS[sleepQ!].toLowerCase()}</Text>
-              <Text style={T.small} numberOfLines={1}>humor od {MOOD_FROM_HOUR}:00</Text>
+              <Text style={T.small} numberOfLines={1}>stuknij, by zapisać humor</Text>
               <View style={st.moodDots}>
                 {moodWeek.map((d) => (
                   <View key={d.key} style={st.moodDotCol}>
