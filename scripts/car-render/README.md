@@ -78,3 +78,10 @@ w każdej klatce (arkusz 6×4, hero 1×1) alfa 2 skrajnych wierszy/kolumn ≈ 0 
 `bodies.json lights`: `blink.mat` = materiał migacza (np. lusterka); bez niego albo z `blinkStrip: true` (dodatkowo)
 migacz = zewnętrzny pasek lamp przód/tył, szerokość `blinkOuter` (część max |x| lampy, domyślnie 0.7; 0.9 = wąsko).
 Po renderze: `lights.py`, potem `blinkboost.py` (pełny bursztyn w kształcie, wycięte na kołach).
+
+## Dzienne arkusze obrotu (2026-12-21)
+User: „pod jednym kątem jest taki, a pod innymi ciemny i mniej wyraźny”. W jasnym motywie klatka spoczynkowa była
+dzienna (studio), a obrót z nocnego garażu. Teraz też arkusz obrotu z dnia: `DAY=1 node body-sheet.js <typy> rest,shade`
+→ `<typ>-day-{rest,shade}.webp` (CarSpin `DAY_SHEET`), potem na samych `<typ>-day-rest.webp` (NIE `*-day-rest`, bo to
+łapie też `*-hero-day-rest` — każdy skrypt raz na świeży render) `shadowfade.py`, `shadowsoft.py 0.4`, `seamfill.py`,
+i `compress.py` na nowych rest/shade. Lakier, odblaski, koła i lampy wspólne z nocnym. ~2,6 MB.

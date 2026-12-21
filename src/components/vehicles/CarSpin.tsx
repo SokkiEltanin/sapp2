@@ -106,6 +106,23 @@ const BODY: Record<Exclude<CarBody, 'octavia'>, BodySet> = {
     rest: require('../../../assets/car/motorower-rest.webp'), mask: require('../../../assets/car/motorower-mask.webp'), shade: require('../../../assets/car/motorower-shade.webp'), spec: require('../../../assets/car/motorower-spec.webp'),
   },
 };
+/** Arkusze obrotu z dziennego studia pod jasny motyw (2026-12-21, user: „pod jednym kątem jest taki, a pod innymi ciemny
+ *  i mniej wyraźny”): klatka spoczynkowa była dzienna, a obrót z nocnego garażu → inne światło i kolor. Teraz obie dzienne;
+ *  lakier/odblaski/koła/lampy wspólne z nocnym (`body-sheet.js` z DAY=1, tylko rest i shade). */
+const DAY_SHEET: Record<Exclude<CarBody, 'octavia'>, { rest: number; shade: number }> = {
+  hatchback: { rest: require('../../../assets/car/hatchback-day-rest.webp'), shade: require('../../../assets/car/hatchback-day-shade.webp') },
+  sedan: { rest: require('../../../assets/car/sedan-day-rest.webp'), shade: require('../../../assets/car/sedan-day-shade.webp') },
+  kombi: { rest: require('../../../assets/car/kombi-day-rest.webp'), shade: require('../../../assets/car/kombi-day-shade.webp') },
+  liftback: { rest: require('../../../assets/car/liftback-day-rest.webp'), shade: require('../../../assets/car/liftback-day-shade.webp') },
+  suv: { rest: require('../../../assets/car/suv-day-rest.webp'), shade: require('../../../assets/car/suv-day-shade.webp') },
+  pickup: { rest: require('../../../assets/car/pickup-day-rest.webp'), shade: require('../../../assets/car/pickup-day-shade.webp') },
+  van: { rest: require('../../../assets/car/van-day-rest.webp'), shade: require('../../../assets/car/van-day-shade.webp') },
+  rower: { rest: require('../../../assets/car/rower-day-rest.webp'), shade: require('../../../assets/car/rower-day-shade.webp') },
+  skuter: { rest: require('../../../assets/car/skuter-day-rest.webp'), shade: require('../../../assets/car/skuter-day-shade.webp') },
+  hulajnoga: { rest: require('../../../assets/car/hulajnoga-day-rest.webp'), shade: require('../../../assets/car/hulajnoga-day-shade.webp') },
+  motocykl: { rest: require('../../../assets/car/motocykl-day-rest.webp'), shade: require('../../../assets/car/motocykl-day-shade.webp') },
+  motorower: { rest: require('../../../assets/car/motorower-day-rest.webp'), shade: require('../../../assets/car/motorower-day-shade.webp') },
+};
 /** Co da się zmienić w danej bryle (edytor pokazuje tylko te opcje). */
 export function bodyHas(body: CarBody | null) {
   if (!body) return { rims: false, lights: false, blinkers: false };
@@ -124,15 +141,11 @@ const SPEC_MAX = 0.55;
 const SHADE_O = isLight ? 0.7 : 1;
 /** Cieniowanie dziennego renderu (klatka spoczynkowa) w jasnym motywie — 2026-12-20 lżej, ciemne lakiery były plamą. */
 const DAY_SHADE_O = 0.85;
-/** Arkusz obrotu (render nocny) przy nadwoziu z dziennym renderem spoczynku (2026-12-20, user: „lakier się różni i to
- *  o wiele, a to ten sam samochód”): dobrane skryptem tak, by średni kolor lakieru klatki z arkusza = klatka dzienna
- *  (7 nadwozi × granat/grafit/bordo, różnica ≤ 4/255; przy 0.7/0.3 było ~45). Klasyk bez dziennego zostaje na SHADE_O. */
-const SHEET_DAY_SHADE_O = 0.42, SHEET_DAY_SPEC_MIN = 0.06;
 /** Po puszczeniu auto wraca do ostrej klatki spoczynkowej (arkusz obrotu ma połowę rozdzielczości → rozmyty). */
 const BACK_AFTER_MS = 1200, BACK_STEP_MS = 45;
 const SPEC_MIN = isLight ? 0.3 : 0;
 /** Klatka spoczynkowa w jasnym motywie: render dzienny (studio, `<typ>-hero-day-*`) — już jasny, więc pełne
- *  cieniowanie i mniej odblasków; przy obracaniu arkusz nocny z poprawkami wyżej (dzienne arkusze = kilka MB więcej). */
+ *  cieniowanie i mniej odblasków; przy obracaniu dzienny arkusz (`DAY_SHEET`). Klasyk nie ma dziennego renderu. */
 const dayOf = <T extends HeroSet>(h: T): T | null => (isLight && h.dayRest != null && h.dayShade != null ? { ...h, rest: h.dayRest, shade: h.dayShade } : null);
 /** Snop świateł renderowany w kadrze 2× szerszym (beams.py WIDE) — rysowany poza ramką auta, przycina go dopiero kafel
  *  (2026-12-13, user: „światła wylatują kwadratem — czy może być na cały kafelek?”). */
@@ -253,14 +266,15 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
   const wheel = bodySet
     ? (bodySet.wheel ? bodySet.wheel[rimColorOf(look)] ?? bodySet.wheel.graphite : undefined)
     : WHEELS[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? WHEELS['hub-silver'];
-  const b = bodySet ?? { rest: REST, mask: MASK, shade: SHADE, spec: SPEC };
+  const daySheet = isLight && look?.body && look.body !== 'octavia' ? DAY_SHEET[look.body] : undefined;
+  const b = bodySet ? (daySheet ? { ...bodySet, ...daySheet } : bodySet) : { rest: REST, mask: MASK, shade: SHADE, spec: SPEC };
   const L = (src: number | undefined, o: number): [number, number][] => (src != null && o > 0 ? [[src, o]] : []);
   // Mijania / drogowe (2026-12-13, user: „fatalnie — jakby prawdziwe światła, smugi”): snop przed autem i smuga
   // z obiektywu (warstwy beam-*, beams.py) zamiast dokładania jasności lampie; Klasyk bez snopa — stara podwójna lampa.
   const beamOf = (src: { beamLow?: number; beamHigh?: number }) => (look?.lights === 'high' ? src.beamHigh : look?.lights === 'low' ? src.beamLow : undefined);
-  const build = (b: { rest: number; mask: number; shade: number; spec: number; beamLow?: number; beamHigh?: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined, day = false, matchDay = false): [number, number][] => [
-    [b.rest, 1], [b.mask, 1], [b.shade, day ? DAY_SHADE_O : matchDay ? SHEET_DAY_SHADE_O : SHADE_O],
-    ...L(b.spec, Math.max(day ? 0.12 : matchDay ? SHEET_DAY_SPEC_MIN : SPEC_MIN, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0)),
+  const build = (b: { rest: number; mask: number; shade: number; spec: number; beamLow?: number; beamHigh?: number }, lit: Partial<Record<'front' | 'rear' | 'left' | 'right', number>>, wheel: number | undefined, day = false): [number, number][] => [
+    [b.rest, 1], [b.mask, 1], [b.shade, day ? DAY_SHADE_O : SHADE_O],
+    ...L(b.spec, Math.max(day ? 0.12 : SPEC_MIN, gloss > 0.01 ? Math.min(1, gloss) * SPEC_MAX : 0)),
     ...L(wheel, 1),
     ...L(lit.rear, pr),
     ...L(lit.front, pf),
@@ -270,7 +284,7 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
   ];
   // Auto stoi w widoku startowym → ostra klatka HERO 960×480 (carHero.ts) zamiast wycinka arkusza 480×240.
   const hero: HeroSet | undefined = HERO[(look?.body ?? 'octavia') as CarBody];
-  const layers = build(b, lit, wheel, false, !!(hero && dayOf(hero)));
+  const layers = build(b, lit, wheel, !!daySheet);
   const atRest = frame === CAR_HERO_FRAME && !!hero;
   const heroLayers = atRest && hero
     ? build(dayOf(hero) ?? hero, hero, hero.wheel ? (bodySet ? hero.wheel[rimColorOf(look)] ?? hero.wheel.graphite : hero.wheel[`${look?.rims ?? 'hub'}-${rimColorOf(look)}`] ?? hero.wheel['hub-silver']) : undefined, !!dayOf(hero))
