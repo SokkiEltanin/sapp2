@@ -82,6 +82,7 @@ export const BACKUP_PARTS: BackupPart[] = [
   { id: 'expenses', label: 'Wydatki i wpływy', keys: ['expenses-store-v1'], count: (s) => len(s?.expenses) },
   { id: 'calendar', label: 'Zadania i wydarzenia', keys: ['calendar-store-v1'], count: (s) => len(s?.tasks) + len(s?.events) },
   { id: 'mood', label: 'Humor', keys: ['mood-store-v1'], count: (s) => len(s?.entries) },
+  { id: 'wellbeing', label: 'Samopoczucie i bóle', keys: ['wellbeing-v1'], count: (s) => len(s?.days) + len(s?.pains) },
   { id: 'good', label: 'Dobre rzeczy z dnia', keys: ['good-things-v1'], count: (s) => len(s?.items) },
   { id: 'notes', label: 'Notatki (z rysunkami)', keys: ['notes-v1'], count: (s) => len(s?.notes) },
   { id: 'vehicles', label: 'Pojazdy: tankowania, serwis, licznik', keys: ['vehicles-storage'],

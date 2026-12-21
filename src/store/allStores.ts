@@ -15,6 +15,7 @@ import { useExpensesStore } from './expensesStore';
 import { useFactTileStore } from './factTileStore';
 import { useFactsStore } from './factsStore';
 import { useGoodThingsStore } from './goodThingsStore';
+import { useWellbeingStore } from './wellbeingStore';
 import { useGuardianStore } from './guardianStore';
 import { useHealthStore } from './healthStore';
 import { useInsightSeenStore } from './insightSeenStore';
@@ -93,4 +94,5 @@ export const ALL_PERSISTED_STORES = [
   useWeatherStore,
   useWidgetSettingsStore,
   useWorkStore,
+  useWellbeingStore,
 ];

@@ -6,6 +6,7 @@ export const SYNC_NAMES: Record<string, string> = {
   sync_subscriptions: 'stałe opłaty', sync_replacements: 'wymiany', sync_vehicles: 'pojazdy', sync_employers: 'praca',
   sync_budgets: 'budżety', sync_notes: 'notatki', sync_note_folders: 'foldery notatek', sync_rules: 'reguły kategorii',
   sync_good: 'dobre rzeczy', sync_bank_templates: 'wzory banku',
+  sync_wellbeing: 'samopoczucie', sync_pains: 'bóle',
 };
 
 export interface SyncInput {

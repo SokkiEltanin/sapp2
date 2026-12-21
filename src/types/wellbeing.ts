@@ -1,0 +1,105 @@
+// Samopoczucie (2026-12-21, user: „rano jak ci się spało zamiast humoru — jakość snu i samopoczucie;
+// formularz z ludzikiem (kobieta/mężczyzna z profilu), najpierw obszar, potem konkretna część albo cały
+// obszar; przedłużanie bólu, że nadal boli, rodzaj bólu; historia jak w humorze”).
+// Dwa rodzaje wpisów, oba synchronizowane (services/cloudSync.ts sync_wellbeing / sync_pains):
+//   WellDay — jeden na dzień (id `w_<data>`): jakość snu, samopoczucie, objawy, notatka.
+//   Pain    — epizod bólu: miejsce + rodzaj + siła dzień po dniu (`days`), „przeszło” = `endedAt`.
+// Logika: utils/wellbeing.ts (testy), ludzik: components/wellbeing/BodyMap.tsx.
+
+export interface WellDay {
+  id: string;            // w_<RRRR-MM-DD>
+  date: string;
+  sleepQ?: number;       // 1..5 jak się spało
+  feel?: number;         // 1..5 jak się czujesz (ciało)
+  symptoms?: string[];   // klucze SYMPTOMS
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type BodyView = 'front' | 'back';
+export type AreaId =
+  | 'head' | 'neck' | 'chest' | 'belly' | 'pelvis'
+  | 'upperBack' | 'lowerBack' | 'glutes'
+  | 'armL' | 'armR' | 'legL' | 'legR';
+export type Side = 'L' | 'P' | 'LP';
+
+export interface Pain {
+  id: string;
+  area: AreaId;
+  part: string | null;          // null = cały obszar
+  side?: Side;                  // tylko dla części parzystych (ucho, oko, kolano w obszarze głowy/tułowia)
+  kinds: string[];              // klucze PAIN_KINDS
+  days: Record<string, number>; // data → siła 1..5 (dni, w które bolało)
+  endedAt?: string | null;      // data „przeszło”
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// `g` = rodzaj części parzystej do „lewy/lewa/lewe” (f żeński, n nijaki i mnogi, brak = męski).
+export interface BodyPart { id: string; label: string; sided?: boolean; g?: 'f' | 'n'; sex?: 'f' | 'm' }
+export interface BodyArea { id: AreaId; label: string; views: BodyView[]; parts: BodyPart[] }
+
+const ARM: BodyPart[] = [
+  { id: 'shoulder', label: 'bark' }, { id: 'upperArm', label: 'ramię' }, { id: 'elbow', label: 'łokieć' },
+  { id: 'forearm', label: 'przedramię' }, { id: 'wrist', label: 'nadgarstek' }, { id: 'hand', label: 'dłoń' }, { id: 'fingers', label: 'palce' },
+];
+const LEG: BodyPart[] = [
+  { id: 'hip', label: 'biodro' }, { id: 'thigh', label: 'udo' }, { id: 'knee', label: 'kolano' }, { id: 'shin', label: 'piszczel' },
+  { id: 'calf', label: 'łydka' }, { id: 'ankle', label: 'kostka' }, { id: 'foot', label: 'stopa' }, { id: 'heel', label: 'pięta' }, { id: 'toes', label: 'palce stóp' },
+];
+
+export const BODY_AREAS: BodyArea[] = [
+  { id: 'head', label: 'Głowa', views: ['front', 'back'], parts: [
+    { id: 'forehead', label: 'czoło' }, { id: 'temple', label: 'skroń', sided: true, g: 'f' }, { id: 'crown', label: 'czubek głowy' },
+    { id: 'occiput', label: 'tył głowy' }, { id: 'eye', label: 'oko', sided: true, g: 'n' }, { id: 'ear', label: 'ucho', sided: true, g: 'n' },
+    { id: 'sinus', label: 'nos i zatoki' }, { id: 'teeth', label: 'zęby' }, { id: 'jaw', label: 'szczęka', sided: true, g: 'f' },
+  ] },
+  { id: 'neck', label: 'Szyja', views: ['front', 'back'], parts: [
+    { id: 'throat', label: 'gardło' }, { id: 'nape', label: 'kark' }, { id: 'neckSide', label: 'bok szyi', sided: true },
+  ] },
+  { id: 'chest', label: 'Klatka piersiowa', views: ['front'], parts: [
+    { id: 'sternum', label: 'mostek' }, { id: 'heart', label: 'okolica serca' }, { id: 'breast', label: 'pierś', sided: true, g: 'f' },
+    { id: 'ribs', label: 'żebra', sided: true, g: 'n' }, { id: 'lungs', label: 'płuca / oddech' },
+  ] },
+  { id: 'belly', label: 'Brzuch', views: ['front'], parts: [
+    { id: 'stomach', label: 'żołądek (nadbrzusze)' }, { id: 'rightUpper', label: 'prawe podżebrze' }, { id: 'leftUpper', label: 'lewe podżebrze' },
+    { id: 'navel', label: 'okolica pępka' }, { id: 'lowerBelly', label: 'podbrzusze' }, { id: 'bellySide', label: 'bok brzucha', sided: true },
+  ] },
+  { id: 'pelvis', label: 'Miednica', views: ['front'], parts: [
+    { id: 'groin', label: 'pachwina', sided: true, g: 'f' }, { id: 'bladder', label: 'pęcherz' },
+    { id: 'period', label: 'ból miesiączkowy', sex: 'f' }, { id: 'ovary', label: 'jajnik', sided: true, sex: 'f' },
+    { id: 'intimate', label: 'okolice intymne' },
+  ] },
+  { id: 'upperBack', label: 'Górne plecy', views: ['back'], parts: [
+    { id: 'shoulderBlade', label: 'łopatka', sided: true, g: 'f' }, { id: 'betweenBlades', label: 'między łopatkami' }, { id: 'thoracicSpine', label: 'kręgosłup (środek)' },
+  ] },
+  { id: 'lowerBack', label: 'Dolne plecy', views: ['back'], parts: [
+    { id: 'lumbar', label: 'lędźwie / krzyż' }, { id: 'kidney', label: 'nerka', sided: true, g: 'f' }, { id: 'lumbarSide', label: 'bok pleców', sided: true },
+  ] },
+  { id: 'glutes', label: 'Pośladki', views: ['back'], parts: [
+    { id: 'buttock', label: 'pośladek', sided: true }, { id: 'tailbone', label: 'kość ogonowa' }, { id: 'sciatic', label: 'rwa kulszowa', sided: true, g: 'f' },
+  ] },
+  { id: 'armL', label: 'Lewa ręka', views: ['front', 'back'], parts: ARM },
+  { id: 'armR', label: 'Prawa ręka', views: ['front', 'back'], parts: ARM },
+  { id: 'legL', label: 'Lewa noga', views: ['front', 'back'], parts: LEG },
+  { id: 'legR', label: 'Prawa noga', views: ['front', 'back'], parts: LEG },
+];
+export const AREA_BY_ID = Object.fromEntries(BODY_AREAS.map((a) => [a.id, a])) as Record<AreaId, BodyArea>;
+
+export const PAIN_KINDS: { id: string; label: string }[] = [
+  { id: 'dull', label: 'tępy' }, { id: 'sharp', label: 'kłujący' }, { id: 'throb', label: 'pulsujący' },
+  { id: 'burn', label: 'piekący' }, { id: 'press', label: 'uciskający' }, { id: 'radiate', label: 'promieniujący' },
+  { id: 'cramp', label: 'skurcze' }, { id: 'numb', label: 'drętwienie' }, { id: 'stiff', label: 'sztywność' },
+];
+export const PAIN_LEVELS: Record<number, string> = { 1: 'lekki', 2: 'średni', 3: 'mocny', 4: 'bardzo mocny', 5: 'nie do wytrzymania' };
+
+export const SYMPTOMS: { id: string; label: string }[] = [
+  { id: 'tired', label: 'zmęczenie' }, { id: 'cold', label: 'katar' }, { id: 'cough', label: 'kaszel' }, { id: 'fever', label: 'gorączka' },
+  { id: 'nausea', label: 'mdłości' }, { id: 'dizzy', label: 'zawroty głowy' }, { id: 'allergy', label: 'alergia' },
+  { id: 'appetite', label: 'brak apetytu' }, { id: 'digest', label: 'trawienie' }, { id: 'stress', label: 'napięcie / stres' },
+];
+
+export const SLEEP_LABELS: Record<number, string> = { 1: 'Fatalnie', 2: 'Słabo', 3: 'Tak sobie', 4: 'Dobrze', 5: 'Świetnie' };
+export const FEEL_LABELS: Record<number, string> = { 1: 'Bardzo źle', 2: 'Słabo', 3: 'Tak sobie', 4: 'Dobrze', 5: 'Świetnie' };

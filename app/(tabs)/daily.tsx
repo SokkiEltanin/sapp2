@@ -26,6 +26,10 @@ import { C, T, S, R } from '@/ui/theme';
 import MoodModal from '@/components/mood/MoodModal';
 import MoodStatsSheet from '@/components/mood/MoodStatsSheet';
 import GoodThingSheet from '@/components/mood/GoodThingSheet';
+import WellbeingTile from '@/components/wellbeing/WellbeingTile';
+import WellbeingSheet from '@/components/wellbeing/WellbeingSheet';
+import WellbeingHistorySheet from '@/components/wellbeing/WellbeingHistorySheet';
+import { isMorning, MOOD_FROM_HOUR } from '@/utils/wellbeing';
 
 
 import { useConfirmTap } from '@/hooks/useConfirmTap';
@@ -86,6 +90,11 @@ export default function DailyScreen() {
 
 
   const [moodStatsOpen, setMoodStatsOpen] = useState(false);
+  // Samopoczucie (2026-12-21): formularz (dziś albo dzień z historii) i historia.
+  const [wb, setWb] = useState<{ open: boolean; date: string | null }>({ open: false, date: null });
+  const [wbHistOpen, setWbHistOpen] = useState(false);
+  const { wellbeing: wbParam } = useLocalSearchParams<{ wellbeing?: string }>();
+  useEffect(() => { if (wbParam) setWb({ open: true, date: null }); }, [wbParam]);
   const [knowArmed, knowTap] = useConfirmTap();
   const [sleepOpen, setSleepOpen] = useState(false);
   const [paceOpen, setPaceOpen] = useState(false);
@@ -174,6 +183,8 @@ export default function DailyScreen() {
   const moodSeries = useMemo(() => moodStreak(entries), [entries, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // wieczorem bez wpisu kafel lekko się wyróżnia (2026-11-18)
   const moodEvening = !lastToday && new Date().getHours() >= 18;
+  // Humor od 12:00 (2026-12-21, user: „humor od 12, żeby była już jakaś część dnia za nami; rano sen i samopoczucie”).
+  const moodLocked = !lastToday && isMorning();
 
   const moodWeek = useMemo(() => {
     const now = new Date();
@@ -303,8 +314,9 @@ export default function DailyScreen() {
       </Row>
 
       {(watchOn || moodOn) && <Row>
-        {watchOn && <Tile span={moodOn ? 2 : 4} onPress={() => setBodyOpen(true)}>
-          <Cap l="Kroki" r={stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
+        {/* Kroki węższe (2026-12-21): 1 kolumna, obok Samopoczucie i Humor po 1,5. */}
+        {watchOn && <Tile span={moodOn ? 1 : 4} onPress={() => setBodyOpen(true)}>
+          <Cap l="Kroki" r={moodOn ? undefined : stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
           <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString(DATE_LOCALE) : '—'}</FitText>
           <View style={st.stepsBars}>
             {stepsWeek.map((x, i) => (
@@ -320,7 +332,8 @@ export default function DailyScreen() {
             wieczoru i podmieniała się cała zawartość, a kafel ma natywną animację wciśnięcia — Android (Fabric)
             gubił wtedy zawartość. Ramka ma teraz zawsze ten sam kształt (zmienia się tylko kolor), a przejście
             "bez wpisu → z wpisem" buduje kafel od nowa (`key`). */}
-        {moodOn && <Tile key={lastToday ? 'mood-logged' : 'mood-empty'} span={watchOn ? 2 : 4} onPress={() => setMoodOpen(true)} style={[st.moodFrame, moodEvening && st.moodEvening]}>
+        {moodOn && <WellbeingTile span={watchOn ? 1.5 : 2} today={today} onOpen={() => setWb({ open: true, date: null })} onHistory={() => setWbHistOpen(true)} />}
+        {moodOn && <Tile key={lastToday ? 'mood-logged' : moodLocked ? 'mood-locked' : 'mood-empty'} span={watchOn ? 1.5 : 2} onPress={() => (moodLocked ? setMoodStatsOpen(true) : setMoodOpen(true))} style={[st.moodFrame, moodEvening && st.moodEvening]}>
           {/* Mini przycisk → zakładka humoru (2026-11-18): średnia, rok w pikselach, zależności.
               Reszta kafla dalej = zapisz humor. */}
           <View style={st.moodCap}>
@@ -343,11 +356,23 @@ export default function DailyScreen() {
                 ))}
               </View>
             </>
+          ) : moodLocked ? (
+            <>
+              <Text style={[T.rowHi, { color: C.mut }]} numberOfLines={1}>Od {MOOD_FROM_HOUR}:00</Text>
+              <Text style={T.small} numberOfLines={1}>{moodSeries.days >= 1 ? `seria ${moodSeries.days} dni` : 'najpierw sen'}</Text>
+              <View style={st.moodDots}>
+                {moodWeek.map((d) => (
+                  <View key={d.key} style={st.moodDotCol}>
+                    {d.mood != null ? <View style={[st.moodDot, { backgroundColor: moodColor(d.mood), width: 6, height: 6 }]} /> : <View style={st.dotEmpty} />}
+                  </View>
+                ))}
+              </View>
+            </>
           ) : (
             // Brak wpisu (2026-11-18, user: "zachęcić do wpisu humoru"): 5 kolorów = jedno
             // stuknięcie zapisuje humor (energia średnia); szczegóły dalej po stuknięciu kafla.
             <>
-              <Text style={T.rowHi} numberOfLines={1}>Jak minął dzień?</Text>
+              <FitText style={T.rowHi} minimumFontScale={0.7}>Jak minął dzień?</FitText>
               <Text style={T.small} numberOfLines={1}>{moodSeries.days >= 1 ? `seria ${moodSeries.days} dni — nie przerwij` : 'stuknij kolor'}</Text>
               <View style={st.moodQuick}>
                 {([1, 2, 3, 4, 5] as const).map((l) => (
@@ -389,6 +414,13 @@ export default function DailyScreen() {
           onAdd={() => { setMoodStatsOpen(false); setTimeout(() => setMoodOpen(true), 280); }}
           onGood={(date) => { setMoodStatsOpen(false); setTimeout(() => setGood({ open: true, date }), 280); }} />
       </LazyMount>
+      <LazyMount visible={wb.open}>
+        <WellbeingSheet visible={wb.open} date={wb.date} onClose={() => setWb({ open: false, date: null })} />
+      </LazyMount>
+      <LazyMount visible={wbHistOpen}>
+        <WellbeingHistorySheet visible={wbHistOpen} onClose={() => setWbHistOpen(false)}
+          onEdit={(date) => { setWbHistOpen(false); setTimeout(() => setWb({ open: true, date }), 280); }} />
+      </LazyMount>
       <LazyMount visible={moodOpen}>
         <MoodModal visible={moodOpen} onClose={() => setMoodOpen(false)} />
       </LazyMount>
@@ -425,9 +457,9 @@ const st = StyleSheet.create({
   stepCol: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' },
   stepBar: { width: '75%', borderRadius: 2, backgroundColor: C.mut },
   moodCap: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8, marginTop: -6 },
-  moodStatsBtn: { width: 26, height: 26, borderRadius: 8, backgroundColor: C.in2, alignItems: 'center', justifyContent: 'center' },
+  moodStatsBtn: { width: 22, height: 22, borderRadius: 7, backgroundColor: C.in2, alignItems: 'center', justifyContent: 'center' },
   moodQuick: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, height: 24 },
-  moodQuickDot: { width: 20, height: 20, borderRadius: 10 },
+  moodQuickDot: { width: 16, height: 16, borderRadius: 8 },
   moodFrame: { borderWidth: 1, borderColor: 'transparent' },
   moodEvening: { borderColor: 'rgba(163,230,53,0.45)', backgroundColor: 'rgba(163,230,53,0.06)' },
   moodDots: { flexDirection: 'row', marginTop: 8, height: 14, alignItems: 'center' },

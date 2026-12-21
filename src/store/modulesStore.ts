@@ -11,7 +11,7 @@ export const MODULES: { key: ModuleKey; label: string; hint: string }[] = [
   { key: 'work', label: 'Praca', hint: 'godziny, zmiany z kalendarza, wypłaty' },
   { key: 'watch', label: 'Zegarek i zdrowie', hint: 'zegarek lub opaska (Health Connect): kroki, sen, bateria zegarka' },
   { key: 'screenTime', label: 'Czas z telefonem', hint: 'ile czasu w appkach, odblokowania' },
-  { key: 'mood', label: 'Humor', hint: 'dziennik humoru i przypomnienie wieczorem' },
+  { key: 'mood', label: 'Humor i samopoczucie', hint: 'humor od 12:00, rano sen, samopoczucie i bóle, przypomnienie wieczorem' },
 ];
 
 interface ModulesState {

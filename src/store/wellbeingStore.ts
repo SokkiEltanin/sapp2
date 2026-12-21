@@ -1,0 +1,74 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { safeStorage } from '@/services/safeStorage';
+import type { Pain, WellDay } from '@/types/wellbeing';
+import { wellDayId, extendPain, endPain, samePlace, isPainActive, cleanWellDays, cleanPains } from '@/utils/wellbeing';
+
+// Samopoczucie (2026-12-21) — dni (sen, samopoczucie, objawy) i epizody bólu. Sync: services/cloudSync.ts
+// (sync_wellbeing, sync_pains), kopia: utils/backupSnapshot.ts, lista: store/allStores.ts.
+interface WellbeingState {
+  days: WellDay[];
+  pains: Pain[];
+  setDay: (date: string, patch: Partial<Omit<WellDay, 'id' | 'date' | 'createdAt' | 'updatedAt'>>) => void;
+  /** Nowy ból albo — gdy to samo miejsce dalej trwa — wpis „nadal boli” na dziś. Zwraca id. */
+  addPain: (p: Pick<Pain, 'area' | 'part' | 'side' | 'kinds' | 'note'>, date: string, level: number) => string;
+  updatePain: (id: string, patch: Partial<Pain>) => void;
+  stillHurts: (id: string, date: string, level?: number) => void;
+  painGone: (id: string, date: string) => void;
+  /** Usuń wpis siły z jednego dnia (pomyłka); pusty ból znika. */
+  clearPainDay: (id: string, date: string) => void;
+  deletePain: (id: string) => void;
+  restorePain: (p: Pain) => void;
+}
+
+const now = () => new Date().toISOString();
+const newId = () => `p_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+export const useWellbeingStore = create<WellbeingState>()(
+  persist(
+    (set, get) => ({
+      days: [],
+      pains: [],
+      setDay: (date, patch) => set((st) => {
+        const id = wellDayId(date);
+        const prev = st.days.find((d) => d.id === id);
+        const t = now();
+        if (prev) return { days: st.days.map((d) => (d.id === id ? { ...d, ...patch, updatedAt: t } : d)) };
+        return { days: [...st.days, { id, date, ...patch, createdAt: t, updatedAt: t }] };
+      }),
+      addPain: (p, date, level) => {
+        const same = get().pains.find((x) => samePlace(x, p) && isPainActive(x, date));
+        if (same) {
+          const kinds = [...new Set([...same.kinds, ...p.kinds])];
+          set((st) => ({ pains: st.pains.map((x) => (x.id === same.id ? { ...extendPain(x, date, level), kinds, note: p.note || x.note } : x)) }));
+          return same.id;
+        }
+        const t = now();
+        const id = newId();
+        set((st) => ({ pains: [...st.pains, { id, area: p.area, part: p.part ?? null, ...(p.side ? { side: p.side } : {}), kinds: p.kinds, days: { [date]: level }, endedAt: null, ...(p.note ? { note: p.note } : {}), createdAt: t, updatedAt: t }] }));
+        return id;
+      },
+      updatePain: (id, patch) => set((st) => ({ pains: st.pains.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now() } : p)) })),
+      stillHurts: (id, date, level) => set((st) => ({ pains: st.pains.map((p) => (p.id === id ? extendPain(p, date, level) : p)) })),
+      painGone: (id, date) => set((st) => ({ pains: st.pains.map((p) => (p.id === id ? endPain(p, date) : p)) })),
+      clearPainDay: (id, date) => set((st) => ({
+        pains: st.pains.flatMap((p) => {
+          if (p.id !== id) return [p];
+          const days = { ...p.days }; delete days[date];
+          return Object.keys(days).length ? [{ ...p, days, updatedAt: now() }] : [];
+        }),
+      })),
+      deletePain: (id) => set((st) => ({ pains: st.pains.filter((p) => p.id !== id) })),
+      restorePain: (p) => set((st) => ({ pains: [...st.pains.filter((x) => x.id !== p.id), p] })),
+    }),
+    {
+      name: 'wellbeing-v1',
+      storage: createJSONStorage(() => safeStorage),
+      partialize: (st) => ({ days: st.days, pains: st.pains }),
+      merge: (persisted, current) => {
+        const v = (persisted ?? {}) as Partial<WellbeingState>;
+        return { ...current, days: cleanWellDays(v.days ?? []), pains: cleanPains(v.pains ?? []) };
+      },
+    },
+  ),
+);

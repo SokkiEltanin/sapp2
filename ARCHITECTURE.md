@@ -2923,6 +2923,15 @@ historie zapisywać”. Docs `devices` i `screen` w cloudSync mają `mergeFirst`
 Komputer: brak ostatniego odczytu → ostatnia próbka z historii (`useDeviceBatteries`); na kaflu Baterie zawsze wiek
 odczytu; w panelu czasu z telefonem „stan na …”.
 
+## SAMOPOCZUCIE + BÓLE Z LUDZIKIEM (2026-12-21)
+
+User: „rano jak się spało i samopoczucie zamiast humoru (humor od 12:00); kafel Kroki mniejszy, humor rozszerzyć i podzielić na Humor i Samopoczucie; formularz z ludzikiem (kobieta/mężczyzna z profilu) — najpierw obszar, potem konkretna część albo cały obszar; przedłużanie bólu, rodzaj bólu; mały przycisk z historią jak w humorze”.
+- Model `types/wellbeing.ts`: `WellDay` (id `w_<data>`: `sleepQ` 1..5, `feel` 1..5, `symptoms`, `note`) i `Pain` (epizod: `area` + `part` (null = cały obszar) + `side` dla części parzystych, `kinds`, `days` data → siła 1..5, `endedAt` = „przeszło”). `BODY_AREAS` (12 obszarów, część z `sex` tylko dla K/M, `g` = rodzaj do „lewy/lewa/lewe”), `PAIN_KINDS`, `SYMPTOMS`.
+- Logika `utils/wellbeing.ts` (testy `__tests__/wellbeing.test.ts`): trwający ból = bez „przeszło” i ostatni wpis ≤ 3 dni (`PAIN_STALE_DAYS`), `extendPain` („nadal boli” = wpis dziś, siła jak ostatnio), `painByDate` (najmocniejszy ból dnia — do Wzorców), `painLabel`, `isMorning`/`MOOD_FROM_HOUR` = 12.
+- Store `store/wellbeingStore.ts` ('wellbeing-v1'): `setDay`, `addPain` (to samo miejsce, które trwa → przedłuża zamiast dublować), `stillHurts`, `painGone`, `clearPainDay`. Sync `sync_wellbeing` + `sync_pains` (cloudSync, porządek `cleanWellDays`/`cleanPains`), kopia (`BACKUP_PARTS` 'wellbeing'), `allStores`.
+- UI: `components/wellbeing/BodyMap.tsx` (SVG z prostych kształtów, każdy obszar = ścieżka do stuknięcia; przód: lewa strona ekranu = prawa ciała, podpisy L/P; ból = czerwień wg siły), `WellbeingSheet.tsx` (zapis od razu: sen, samopoczucie, „Nadal boli?” z siłą i Nadal/Przeszło, ludzik → części → strona → rodzaj → siła → Dodaj ból, objawy, notatka; `date` = edycja dnia z historii), `WellbeingHistorySheet.tsx` (średnie 30 dni, epizody bólu z paskami siły i usuwaniem z Cofnij, dni → edycja), `WellbeingTile.tsx`.
+- Daily: rząd Kroki (1 kolumna, `Tile span` może być 1,5) | Samopoczucie (1,5) | Humor (1,5). Rano bez wpisu Samopoczucie ma zieloną ramkę i 5 kropek = jakość snu jednym stuknięciem (potem formularz). Humor przed 12:00 bez wpisu: „Od 12:00”, stuknięcie = statystyki humoru. Moduł 'mood' = „Humor i samopoczucie”. Link `/daily?wellbeing=1` otwiera formularz.
+
 ## WZORCE ZACHOWAŃ + KATEGORIE APPEK (2026-11-22)
 
 User: „sensowne porównanie danych i schematy zachowań — mniej energii, więcej słodyczy jak więcej pracuję, rozrywka

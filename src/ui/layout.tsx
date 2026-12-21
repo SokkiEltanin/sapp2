@@ -83,7 +83,8 @@ export function Row({ h, flex, children }: { h?: number; flex?: number; children
 }
 
 type TileProps = {
-  span?: 1 | 2 | 3 | 4;
+  // 1.5 (2026-12-21): Daily — Kroki 1 + Samopoczucie 1,5 + Humor 1,5 = 4 kolumny (szerokość wg wzoru niżej się sumuje).
+  span?: 1 | 1.5 | 2 | 3 | 4;
   onPress?: () => void;
   hot?: boolean;
   center?: boolean;

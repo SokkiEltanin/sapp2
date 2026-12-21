@@ -219,7 +219,8 @@ export function DashboardScreen(d: DashData) {
               {Platform.OS === 'web' && <BatteryRow icon="laptop" b={d.batteries.phone} lowPct={d.batteries.lowPct} />}
               <BatteryRow icon="phone" b={Platform.OS === 'web' ? d.batteries.remotePhone ?? null : d.batteries.phone} lowPct={d.batteries.lowPct}
                 at={Platform.OS === 'web' ? d.batteries.remotePhone?.t : undefined} />
-              {watchOn && <BatteryRow icon="watch" b={d.batteries.watch} lowPct={d.batteries.lowPct} at={d.batteries.watch?.t} />}
+              {/* Zegarek bez danych (nigdy nie wysłał albo > 7 dni) = bez paska (2026-12-21, user: „ukryte, jak nie ma danych”). */}
+              {watchOn && d.batteries.watch && Date.now() - d.batteries.watch.t < WATCH_STALE_MS && <BatteryRow icon="watch" b={d.batteries.watch} lowPct={d.batteries.lowPct} at={d.batteries.watch?.t} />}
             </Tile>
             <Tile span={2} onPress={() => d.onOpen('weather')} accessibilityLabel={d.weather ? `Pogoda: ${d.weather.label}, odczuwalna ${d.weather.feels}, termometr ${d.weather.temp}` : 'Pogoda'} style={[{ justifyContent: 'flex-end', overflow: 'hidden' }, d.weather && st.wxGlassEdge]}>
               {d.weather ? (
@@ -481,6 +482,8 @@ function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
 
 const BAT_TONE = { charge: isLight ? '#16A34A' : '#4ADE80', low: isLight ? '#DC2626' : '#F87171', mid: isLight ? '#EA6A0C' : '#FB923C', ok: C.txt };
 const BAT_RED_PCT = 25; // czerwień na kaflu najpóźniej od 25% (próg powiadomienia może być niższy)
+const WATCH_STALE_MS = 7 * 24 * 3600000;
+
 function BatteryRow({ icon, b, lowPct, at }: { icon: 'phone' | 'watch' | 'laptop'; b: { level: number; charging: boolean } | null; lowPct: number; at?: number }) {
   const Icon = icon === 'phone' ? Smartphone : icon === 'laptop' ? Laptop : Watch;
   const kind = b ? batteryTone(b.level, b.charging, Math.max(lowPct, BAT_RED_PCT)) : null;

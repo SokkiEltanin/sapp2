@@ -45,7 +45,8 @@ export default function BatterySheet({ visible, onClose, phone, watch, laptop }:
     <AppBottomSheet fixedHeight visible={visible} onClose={onClose} maxHeightRatio={0.92} header={<Text style={s.title}>Baterie</Text>}>
       {Platform.OS === 'web' && laptop && <Device name="Komputer" icon="laptop" now={laptop} log={[]} />}
       <Device name="Telefon" icon="phone" now={phone} log={phoneLog} />
-      <Device name="Zegarek" icon="watch" now={watch} log={watchLog} />
+      {/* Zegarek bez żadnych danych = bez sekcji (2026-12-21); stare odczyty są — sekcja zostaje. */}
+      {(watch || watchLog.length > 0) && <Device name="Zegarek" icon="watch" now={watch} log={watchLog} />}
       <Text style={s.note}>Historia zbiera się sama co ~15 min (przy raportach zegarka), w tle (Ustawienia → Wibracje i bateria → odświeżanie w tle) i przy każdej zmianie poziomu, gdy appka jest otwarta. Przerwa w wykresie = brak odczytów (np. Xiaomi usypia appkę w tle — pomaga Autostart i „Bez ograniczeń” w oszczędzaniu baterii). Temperatura: do 38 °C w normie, 38–42 °C ciepło, ponad 42 °C gorąco.</Text>
     </AppBottomSheet>
   );

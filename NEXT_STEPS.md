@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**2026-12-21 — Samopoczucie i bóle.** OTA. W Daily rząd Kroki | Samopoczucie | Humor. Rano kafel pyta „Jak się spało?” (kropka = zapis, potem formularz), humor dopiero od 12:00. Formularz: sen, samopoczucie, ludzik (płeć z profilu, przód/tył) → obszar → część albo cały obszar → strona → rodzaj → siła; trwające bóle co dzień pytają „Nadal boli?”; objawy, notatka. Historia z przycisku na kafelku. Zegarek bez danych o baterii jest ukryty (kafel i okno Baterie). Jeszcze nie ma: poranne przypomnienie o samopoczuciu, szukanie w notatkach samopoczucia.
+
 **2026-12-21 — Bateria bez zegarka (Xiaomi).** OTA. Telefon zapisuje poziom także przy odświeżaniu w tle; ładowanie, którego nie widać w odczytach, appka wykrywa po skoku poziomu („Ostatnio ładowany: ok. …”); zużycie %/h liczy się tylko z ciągłych odcinków; wykres ma przerwy tam, gdzie nie było odczytów. Na Xiaomi odczyty w tle zależą od Autostartu i „Bez ograniczeń” w oszczędzaniu baterii. Bateria zegarka idzie tylko z Wear OS z zainstalowaną appką Sapp na zegarku.
 
 **2026-12-20 — Zwroty tylko informacyjnie.** OTA. Podpięty zwrot („+ zwrot” / „+ za wydatek”) nie zmienia już żadnej sumy: wydatek liczy się w całości (Stałe, kategorie, budżety, trend, pojazdy), a przelew zwrotu jest zwykłym wpływem. Na liście zostaje podpis „zwrot za X” / „zwrot 40 zł”.
