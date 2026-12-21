@@ -64,6 +64,10 @@ const DEFAULT_MAX_HEIGHT_RATIO = 0.78;
 // do treści), więc nie znamy jego realnej wysokości z góry; 80px daje wyraźny,
 // czytelny "wjazd z dołu" bez próby liczenia dokładnej wysokości treści.
 const SHEET_OFFSET = 80;
+// Zjazd przy zamykaniu — CAŁA wysokość okna, nie 80px (2026-12-21, user: "animacje
+// chowania zaczynają się, a potem kafelek nagle znika"): przy 80px sheet był po
+// animacji nadal prawie cały na ekranie i znikał w jednej klatce przy odmontowaniu
+// `Modal`. Wysokość okna ≥ wysokość sheeta, więc zawsze wyjeżdża całkiem.
 
 export default function AppBottomSheet({
   visible,
@@ -152,6 +156,8 @@ export default function AppBottomSheet({
   onCloseRef.current = onClose;
   const onClosedRef = useRef(onClosed);
   onClosedRef.current = onClosed;
+  const closeDistRef = useRef(0);
+  closeDistRef.current = (winH || SCREEN_H) + 40;
   useEffect(() => {
     if (visible) {
       // Ponowne otwarcie W TRAKCIE animacji zamykania — `Modal` nigdy nie
@@ -168,8 +174,8 @@ export default function AppBottomSheet({
       ]).start();
     } else {
       Animated.parallel([
-        Animated.timing(backdropOpacity, { toValue: 0, duration: 160, useNativeDriver: true }),
-        Animated.timing(sheetY, { toValue: SHEET_OFFSET, duration: 200, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(backdropOpacity, { toValue: 0, duration: 220, useNativeDriver: true }),
+        Animated.timing(sheetY, { toValue: closeDistRef.current, duration: 240, easing: Easing.in(Easing.quad), useNativeDriver: true }),
       ]).start(({ finished }) => {
         // Przerwane ponownym otwarciem (`visible` znów true) → NIE chowaj —
         // wcześniej szybkie zamknij+otwórz potrafiło schować świeżo otwarty sheet.
