@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Zap, Wallet, Smartphone, Moon, Smile, Footprints, Candy, Pizza, ShoppingBag, Briefcase, Lock, Sparkles } from 'lucide-react-native';
+import { Zap, Wallet, Smartphone, Moon, Smile, Footprints, Candy, Pizza, ShoppingBag, Briefcase, Lock, Sparkles, HeartPulse } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -13,7 +13,7 @@ import { haptic } from '@/utils/haptics';
 // utils/insights.ts + hooks/useInsights.ts. Karta = zdanie + dwa paski (więcej vs mniej).
 const GROUPS: { id: Group | 'all'; label: string }[] = [
   { id: 'all', label: 'Wszystkie' }, { id: 'praca', label: 'Praca' }, { id: 'energia', label: 'Energia i humor' }, { id: 'wydatki', label: 'Wydatki' },
-  { id: 'telefon', label: 'Telefon' }, { id: 'sen', label: 'Sen' },
+  { id: 'telefon', label: 'Telefon' }, { id: 'sen', label: 'Sen' }, { id: 'zdrowie', label: 'Samopoczucie' },
 ];
 // Ikona wg tego, CO jest mierzone (y), nie wg grupy (2026-11-22, user: "dwa razy energia —
 // humor niech ma buźkę"): humor ≠ energia ≠ kroki, choć są w jednej grupie filtra.
@@ -21,8 +21,9 @@ const Y_ICON: Partial<Record<FeatKey, typeof Zap>> = {
   mood: Smile, energy: Zap, sleep: Moon, steps: Footprints,
   sweets: Candy, fastfood: Pizza, shop: ShoppingBag, spend: Wallet,
   fun: Smartphone, screen: Smartphone, unlocks: Lock, night: Moon, work: Briefcase, good: Sparkles,
+  sleepQ: Moon, feel: HeartPulse, pain: HeartPulse, lateEve: Moon, social: Smartphone, video: Smartphone, games: Smartphone, chat: Smartphone,
 };
-const GROUP_ICON = { praca: Briefcase, energia: Zap, wydatki: Wallet, telefon: Smartphone, sen: Moon };
+const GROUP_ICON = { praca: Briefcase, energia: Zap, wydatki: Wallet, telefon: Smartphone, sen: Moon, zdrowie: HeartPulse };
 const TONE = { good: colors.accent.green, bad: colors.accent.orange, neutral: colors.text.secondary };
 
 export default function InsightsSheet({ visible, onClose, onOpenScreen }: { visible: boolean; onClose: () => void; onOpenScreen?: () => void }) {
@@ -52,18 +53,19 @@ export default function InsightsSheet({ visible, onClose, onOpenScreen }: { visi
       {insights.length === 0 ? (
         <View style={s.empty}>
           <Text style={s.emptyTitle}>Zbieram dane</Text>
-          <Text style={s.emptyTxt}>Wzorzec pokazuje się dopiero, gdy jest pewny: min. 14 dni danych, po 5 w każdej grupie (np. 5 dni pracy i 5 wolnych), wyraźna różnica i test statystyczny z poprawką na to, że sprawdzamy ok. 45 par naraz — żeby nie było przypadkowych „strzałów”. Zwykle po 2–4 tygodniach.</Text>
+          <Text style={s.emptyTxt}>Wzorzec pokazuje się dopiero, gdy jest pewny: min. 14 dni danych, po 5 w każdej grupie (np. 5 dni pracy i 5 wolnych), wyraźna różnica i test statystyczny z poprawką na to, że sprawdzamy kilkadziesiąt par naraz — żeby nie było przypadkowych „strzałów”. Zwykle po 2–4 tygodniach.</Text>
           <View style={s.cov}>
             {Object.entries(coverage).map(([k, n]) => (
               <View key={k} style={s.covItem}><Text style={s.covN}>{n}</Text><Text style={s.covL}>{k}</Text></View>
             ))}
           </View>
-          <Text style={s.emptyTxt}>dni z danymi · humor z wpisów, sen i kroki z zegarka, wydatki z banku i paragonów, praca z kalendarza, telefon z „Czas z telefonem”.</Text>
+          <Text style={s.emptyTxt}>dni z danymi · humor z wpisów, sen z zegarka i z kafla Samopoczucie (tam też ból), kroki z zegarka, wydatki z banku i paragonów, praca z kalendarza, telefon z „Czas z telefonem”.</Text>
         </View>
       ) : list.map((x) => <InsightCard key={x.id} x={x} />)}
 
       <Text style={s.note}>
         Jak czytać: dni dzielone są na dwie grupy (np. praca vs wolne, więcej vs mniej rozrywki w telefonie — próg to Twoja mediana), a pasek pokazuje średni wynik w każdej. Praca rozbita jest też między samymi dniami pracy: zmiana 10 h+ vs do 8,5 h, od rana (przed 10:00) vs od popołudnia (od 12:00), do późna (21:00+) vs do 19:00, po 7 h+ snu vs poniżej 6,5 h — godziny zmian z tytułu wydarzenia w kalendarzu. Każdy pokazany wzorzec przeszedł test statystyczny (z poprawką na wiele porównań); „silny” = duża i bardzo pewna różnica, „słaby” = pewna, ale mniejsza.
+        Bez humoru też działa: telefon (kategorie appek, wieczór po 22:00), praca, sen, kroki, wypłata (dzień wpływu i 2 kolejne) i weekendy porównują się między sobą.
         Rozrywka w telefonie = społeczności, wideo i gry — appki źle złapane zmienisz stukając je w „Czas z telefonem”.
       </Text>
       {onOpenScreen && (

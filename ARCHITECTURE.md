@@ -2953,6 +2953,8 @@ w telefonie a słodycze/zakupy; oznaczyć appki, które to rozrywka”.
   odblokowanie + ekran ×) → kategorie → appki (paski BIAŁE, bez kolorów kategorii) → 7 dni; wykres godzin `HourChart` (minuty nad słupkiem, godziny co 2, odblokowania na godzinę z
   natywnego `uh` — od nowego APK, stuknięcie = dokładny przedział).
 
+**Wzorce z większej liczby danych (2026-12-21, user: „mamy sporo danych, a jak jakiegoś nie będzie, wzorce muszą być oparte na innych realnych danych: sen, appki, kiedy i jak często telefon, w jakich celach, praca a sen, wydatki, wypłata, humor”).** Nowe cechy w `utils/insights.ts`: `sleepQ` i `feel` (kafel Samopoczucie; `sleepQ` dnia D = noc przed D, przyczyny z dnia poprzedniego mają `lag` 1), `pain` (najmocniejszy ból dnia, 0 od pierwszego wpisu samopoczucia), `lateEve` (telefon 22–24), `social`/`video`/`games`/`chat` (minuty w kategoriach appek, `catOf` z ustawieniami usera), `payday` (wpływ „Wypłata” wg `incomeCategoryOf` + 2 kolejne dni, min. 2 wypłaty), `weekend`. ~50 nowych par, nowa grupa filtra `zdrowie` („Samopoczucie”). Pary bez humoru (weekend, wypłata, praca ↔ telefon/kroki, kroki → sen, wideo/gry → sen) dają wzorce, nawet gdy humoru nie ma. Dane zbiera `hooks/useInsights.ts`. Lokalizacji telefonu („gdzie używam”) appka nie zbiera — wymagałoby uprawnienia i nowego APK. Testy `__tests__/insightsMore.test.ts`.
+
 ## ZEGAREK: OKRĄGŁY UKŁAD + PIERWSZY EKRAN (2026-11-22)
 
 User: „dostosować wszystko pod koło; ekran główny podzielić — zamiast liczby zadań najbliższy event z odliczaniem jak

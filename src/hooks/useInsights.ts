@@ -7,11 +7,14 @@ import { useWorkStore } from '@/store/workStore';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { useAppCategoryStore } from '@/store/appCategoryStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
+import { useWellbeingStore } from '@/store/wellbeingStore';
+import { painByDate } from '@/utils/wellbeing';
+import { incomeCategoryOf } from '@/utils/incomeCategory';
 import { dailyMood } from '@/utils/moodStats';
 import { fvSplitOf } from '@/utils/fixedVariable';
 import { foodSplitOf } from '@/utils/foodStats';
 import { isWorkEvent, shiftMinutes, shiftSpan } from '@/utils/workEvents';
-import { funMinutes, nightMinutes, dayStarts, ymd } from '@/utils/screenTime';
+import { funMinutes, nightMinutes, dayStarts, ymd, catOf } from '@/utils/screenTime';
 import { buildDays, computeInsights, coverage, type FeatInput } from '@/utils/insights';
 import { todayISO } from '@/utils/date';
 
@@ -28,6 +31,8 @@ export function useInsights() {
   const cats = useAppCategoryStore((st) => st.cats);
   const fun = useAppCategoryStore((st) => st.fun);
   const good = useGoodThingsStore((st) => st.items);
+  const wellDays = useWellbeingStore((st) => st.days);
+  const pains = useWellbeingStore((st) => st.pains);
   const today = todayISO();
 
   return useMemo(() => {
@@ -71,7 +76,18 @@ export function useInsights() {
 
     const prefs = { cats, fun };
     const screen: FeatInput['screen'] = {};
-    for (const [d, x] of Object.entries(screenDays)) screen[d] = { total: x.total, fun: funMinutes(x, prefs), unlocks: x.unlocks, night: nightMinutes(x) };
+    const screenCats: FeatInput['screenCats'] = {};
+    for (const [d, x] of Object.entries(screenDays)) {
+      screen[d] = { total: x.total, fun: funMinutes(x, prefs), unlocks: x.unlocks, night: nightMinutes(x) };
+      const cat = { lateEve: (x.hours[22] ?? 0) + (x.hours[23] ?? 0), social: 0, video: 0, games: 0, chat: 0 };
+      for (const a of x.apps) { const k = catOf(a, prefs); if (k === 'social' || k === 'video' || k === 'games' || k === 'chat') cat[k] += a.m; }
+      screenCats[d] = cat;
+    }
+    // Samopoczucie (2026-12-21): sen i samopoczucie z kafla, ból z epizodów (0 od pierwszego wpisu).
+    const wellBy = new Map(wellDays.map((w) => [w.date, { sleepQ: w.sleepQ, feel: w.feel }]));
+    const pain = painByDate(pains);
+    const wellFrom = [...wellDays.map((w) => w.date), ...pain.keys()].sort()[0] ?? null;
+    const paydays = expenses.filter((e) => e.type === 'income' && e.date && incomeCategoryOf(e) === 'pensja').map((e) => e.date.slice(0, 10));
 
     const goodDates = new Set(good.filter((g) => g.text.trim()).map((g) => g.date));
     const goodFrom = [...goodDates].sort()[0] ?? null;
@@ -85,7 +101,10 @@ export function useInsights() {
       workShift: shiftBy,
       screen,
       good: { from: goodFrom, dates: goodDates },
+      well: { from: wellFrom, byDay: wellBy, pain },
+      screenCats,
+      paydays,
     });
     return { insights: computeInsights(feats), coverage: coverage(feats), days: feats.length };
-  }, [mood, healthLog, expenses, events, gcal, employers, screenDays, cats, fun, good, today]);
+  }, [mood, healthLog, expenses, events, gcal, employers, screenDays, cats, fun, good, wellDays, pains, today]);
 }
