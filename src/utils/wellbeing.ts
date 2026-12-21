@@ -41,6 +41,19 @@ export function extendPain(p: Pain, today: string, level?: number, now = new Dat
   return { ...p, days: { ...p.days, [today]: level ?? painLevelNow(p) }, endedAt: null, updatedAt: now };
 }
 
+/** „Cofnij” zmiany bólów (2026-12-21, user: „jak niechcący coś zaznaczę, mogę to odznaczyć”): wpisy `ids` wracają do
+ *  wersji z `prev` (nowy updatedAt, żeby synchronizacja też je cofnęła); nowe, których w `prev` nie było, znikają. */
+export function revertPains(cur: Pain[], prev: Pain[], ids: string[], now = new Date().toISOString()): Pain[] {
+  const set = new Set(ids);
+  return [...cur.filter((p) => !set.has(p.id)), ...prev.filter((p) => set.has(p.id)).map((p) => ({ ...p, updatedAt: now }))];
+}
+
+/** Id wpisów, które zmiana `prev` → `next` dodała, zmieniła albo usunęła. */
+export function changedPainIds(prev: Pain[], next: Pain[]): string[] {
+  const ids = next.filter((p) => !prev.includes(p)).map((p) => p.id);
+  return [...new Set([...ids, ...prev.filter((p) => !next.some((x) => x.id === p.id)).map((p) => p.id)])];
+}
+
 /** „Przeszło” dziś. */
 export function endPain(p: Pain, today: string, now = new Date().toISOString()): Pain {
   return { ...p, endedAt: today, updatedAt: now };

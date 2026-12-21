@@ -31,6 +31,8 @@ const IMG: Record<string, number> = {
   teethL: require('../../../assets/body/teethL.webp'),
 };
 const N = 16;
+/** Swędzenie, drętwienie… — chłodny niebieski: widać na jasnym modelu i nie myli się z bólem (czerwień). */
+export const SOFT = '#60A5FA';
 
 type Fit = { key: string; x: number; y: number; w: number; h: number; s: number };
 
@@ -132,12 +134,12 @@ function Frame({ sheetKey, frame, scale, marks, softMarks, selected }: {
             <Stop offset="1" stopColor={C.warn} stopOpacity={0} />
           </RadialGradient>
           <RadialGradient id="softSpot" cx="50%" cy="50%" rx="50%" ry="50%">
-            <Stop offset="0" stopColor={C.hi} stopOpacity={0.8} />
-            <Stop offset="0.6" stopColor={C.hi} stopOpacity={0.4} />
-            <Stop offset="1" stopColor={C.hi} stopOpacity={0} />
+            <Stop offset="0" stopColor={SOFT} stopOpacity={0.9} />
+            <Stop offset="0.6" stopColor={SOFT} stopOpacity={0.5} />
+            <Stop offset="1" stopColor={SOFT} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        {soft.map((p, k) => <SpotE key={`o${k}`} p={p} opacity={0.45} fill="url(#softSpot)" />)}
+        {soft.map((p, k) => <SpotE key={`o${k}`} p={p} opacity={0.75} fill="url(#softSpot)" />)}
         {byLevel.map((sp, i) => sp.map((p, k) => <SpotE key={`${i}-${k}`} p={p} opacity={0.3 + i * 0.1} />))}
         {sel.map((p, k) => <SpotE key={`s${k}`} p={p} opacity={0.9} />)}
       </Svg>

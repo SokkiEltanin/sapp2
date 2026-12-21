@@ -100,3 +100,21 @@ describe('samopoczucie: własne rodzaje bólu', () => {
     expect(cleanPains([itch])[0].sense).toBe('itch');
   });
 });
+
+describe('cofanie zmian bólów', () => {
+  const { revertPains, changedPainIds } = require('../src/utils/wellbeing');
+  const a = { id: 'a', area: 'head', part: null, kinds: [], days: { '2026-12-20': 2 }, createdAt: 'x', updatedAt: 'x' };
+  it('nowy wpis znika, zmieniony wraca', () => {
+    const b = { id: 'b', area: 'legL', part: 'knee', kinds: [], days: { '2026-12-21': 3 }, createdAt: 'y', updatedAt: 'y' };
+    const a2 = { ...a, days: { ...a.days, '2026-12-21': 4 } };
+    const next = [a2, b];
+    const ids = changedPainIds([a], next);
+    expect(ids.sort()).toEqual(['a', 'b']);
+    const back = revertPains(next, [a], ids, 'z');
+    expect(back).toEqual([{ ...a, updatedAt: 'z' }]);
+  });
+  it('usunięty wraca', () => {
+    const ids = changedPainIds([a], []);
+    expect(revertPains([], [a], ids, 'z')).toEqual([{ ...a, updatedAt: 'z' }]);
+  });
+});

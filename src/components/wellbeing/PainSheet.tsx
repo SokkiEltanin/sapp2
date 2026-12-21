@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, useWin
 import { Check, ChevronLeft, Dumbbell, HeartPulse, PersonStanding, Plus, X } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
-import Body3D from '@/components/wellbeing/Body3D';
+import Body3D, { SOFT } from '@/components/wellbeing/Body3D';
 import PainSlider, { painColor } from '@/components/wellbeing/PainSlider';
 import { offerUndo } from '@/services/undo';
 import { useWellbeingStore } from '@/store/wellbeingStore';
@@ -106,10 +106,12 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
   const addPain = (auto = false) => {
     if (!place || (!canAdd && !auto)) return;
     if (!auto) haptic.success();
-    useWellbeingStore.getState().addPain({
+    const st = useWellbeingStore.getState();
+    // „Cofnij” po zapisie — niechcący zaznaczone miejsce (2026-12-21, user: „jak niechcący coś zaznaczę, mogę to odznaczyć”)
+    st.withUndo(`Zapisano: ${ticketLabel}`, () => st.addPain({
       area: place.area, part: place.part ?? null, side: place.side ?? (needSide ? side : undefined), detail: place.detail, teeth: place.teeth,
       since: sinceDays > 0 ? shiftDate(date, -sinceDays) : undefined, kinds: sense === 'pain' ? kinds : [], note: undefined, sense,
-    }, date, lvl);
+    }, date, lvl));
     resetTicket(); setTeethSel([]);
   };
 
@@ -245,23 +247,31 @@ function OngoingRow({ p, date, isToday, first, onOpen }: { p: Pain; date: string
   const l = p.days[date];
   const sn = senseOf(p);
   const span = painSpanDays(p);
+  const st = useWellbeingStore.getState();
+  const name = painLabel(p);
+  const onlyThisDay = l != null && Object.keys(p.days).length === 1;
   const meta = [SENSE_BY_ID[sn].verb, l != null ? levelLabels(sn)[l] : null, ...(sn === 'pain' ? p.kinds.map(kindLabel).filter(Boolean) : []), span > 1 ? `${span} dni` : null, p.endedAt ? 'przeszło' : null].filter(Boolean).join(' · ');
   return (
     <View style={[s.oRow, !first && s.oRowLine]}>
       <TouchableOpacity style={s.oMain} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${painLabel(p)}, ${meta}`}>
-        <View style={[s.oDot, { backgroundColor: l != null ? (isRealPain(p) ? painColor(l) : s.hint.color) : 'transparent', borderColor: isRealPain(p) ? painColor(painLevelNow(p)) : s.hint.color }]} />
+        <View style={[s.oDot, { backgroundColor: l != null ? (isRealPain(p) ? painColor(l) : SOFT) : 'transparent', borderColor: isRealPain(p) ? painColor(painLevelNow(p)) : SOFT }]} />
         <View style={{ flex: 1 }}>
           <Text style={s.painName} numberOfLines={1}>{painLabel(p)}</Text>
           <Text style={s.painMeta} numberOfLines={1}>{meta}</Text>
         </View>
       </TouchableOpacity>
       {l == null && (
-        <TouchableOpacity style={[s.oBtn, s.btnMain]} onPress={() => { haptic.success(); useWellbeingStore.getState().stillHurts(p.id, date); }} accessibilityRole="button">
+        <TouchableOpacity style={[s.oBtn, s.btnMain]} onPress={() => { haptic.success(); st.withUndo(`Nadal: ${name}`, () => st.stillHurts(p.id, date)); }} accessibilityRole="button">
           <Text style={[s.oBtnTxt, s.btnTxtMain]}>Nadal</Text>
         </TouchableOpacity>
       )}
-      {(l == null || (!p.endedAt && isToday)) && (
-        <TouchableOpacity style={s.oBtn} onPress={() => { haptic.tap(); useWellbeingStore.getState().painGone(p.id, date); }} accessibilityRole="button">
+      {/* zapisane tylko tego dnia (np. przed chwilą, niechcący) — „Usuń”, nie „Przeszło” */}
+      {onlyThisDay ? (
+        <TouchableOpacity style={s.oBtn} onPress={() => { haptic.tap(); st.withUndo(`Usunięto: ${name}`, () => st.clearPainDay(p.id, date)); }} accessibilityRole="button" accessibilityLabel={`Usuń: ${name}`}>
+          <Text style={s.oBtnTxt}>Usuń</Text>
+        </TouchableOpacity>
+      ) : (l == null || (!p.endedAt && isToday)) && (
+        <TouchableOpacity style={s.oBtn} onPress={() => { haptic.tap(); st.withUndo(`Przeszło: ${name}`, () => st.painGone(p.id, date)); }} accessibilityRole="button">
           <Text style={s.oBtnTxt}>Przeszło</Text>
         </TouchableOpacity>
       )}
@@ -352,9 +362,9 @@ function PlaceSheet(props: {
         )}
         {edit && (
           <View style={s.row2}>
-            {edit.days[date] == null && <Btn label={`Nadal ${SENSE_BY_ID[sense].verb}`} main onPress={() => { haptic.success(); st().stillHurts(edit.id, date); props.onClose(true); }} />}
-            {!edit.endedAt && <Btn label="Przeszło" onPress={() => { haptic.tap(); st().painGone(edit.id, date); props.onClose(true); }} />}
-            {edit.days[date] != null && <Btn label="Usuń wpis z tego dnia" onPress={() => { haptic.tap(); st().clearPainDay(edit.id, date); props.onClose(true); }} />}
+            {edit.days[date] == null && <Btn label={`Nadal ${SENSE_BY_ID[sense].verb}`} main onPress={() => { haptic.success(); st().withUndo(`Nadal: ${props.title}`, () => st().stillHurts(edit.id, date)); props.onClose(true); }} />}
+            {!edit.endedAt && <Btn label="Przeszło" onPress={() => { haptic.tap(); st().withUndo(`Przeszło: ${props.title}`, () => st().painGone(edit.id, date)); props.onClose(true); }} />}
+            {edit.days[date] != null && <Btn label="Usuń wpis z tego dnia" onPress={() => { haptic.tap(); st().withUndo(`Usunięto: ${props.title}`, () => st().clearPainDay(edit.id, date)); props.onClose(true); }} />}
           </View>
         )}
       </View>

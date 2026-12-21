@@ -1,12 +1,18 @@
-import { useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Plus, Trash2 } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { moodColor } from '@/types/mood';
 import { kindLabel, FEEL_LABELS, SYMPTOMS, SENSE_BY_ID, isRealPain, senseOf } from '@/types/wellbeing';
-import { painLabel, painFirst, painLast, painSpanDays, isPainActive, painByDate } from '@/utils/wellbeing';
+import { painLabel, painFirst, painLast, painSpanDays, isPainActive, painByDate, shiftDate } from '@/utils/wellbeing';
+import { useProfileStore } from '@/store/profileStore';
+import { marksFor } from '@/utils/body3d';
+import Body3D, { SOFT } from '@/components/wellbeing/Body3D';
+import BodyTimeline, { type DayMark } from '@/components/wellbeing/BodyTimeline';
+import { painColor } from '@/components/wellbeing/PainSlider';
+import { levelLabels } from '@/types/wellbeing';
 import { removeWithUndo } from '@/services/undo';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
@@ -14,10 +20,13 @@ import { DATE_LOCALE } from '@/i18n';
 
 // Historia ciała (2026-12-21, user: „mały przycisk na kafelku z historią, jak w humorze”; potem „psychiczne osobno,
 // fizyczne osobno” — sen jest w statystykach Samopoczucia). Góra: 30 dni; Bóle: zgłoszenia (trwa / przeszło, ile dni,
-// siła dzień po dniu); Dni: ciało, bóle, objawy, notatka — stuknięcie = edycja tego dnia (PainSheet z `date`).
+// siła dzień po dniu). Oś czasu (2026-12-21, user: „oś czasu na dole, na górze ten sam model ciała; przesuwam oś, na niej
+// moje zapisy”): ludzik pokazuje wybrany dzień, pod nim co było tego dnia (Edytuj = PainSheet z `date`), oś w stopce.
 const DAY_MS = 86400000;
 const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' });
 const dayHead = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
+const ROOT = { view: 'body' } as const;
+const NOOP = () => {};
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { visible: boolean; onClose: () => void; onEdit: (date: string | null) => void }) {
@@ -25,6 +34,34 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { vi
   const days = useWellbeingStore((st) => st.days);
   const pains = useWellbeingStore((st) => st.pains);
   const today = todayISO();
+  const sex = useProfileStore((st) => st.sex) === 'f' ? 'f' : 'm';
+  const { height: winH } = useWindowDimensions();
+  const [sel, setSel] = useState(today);
+
+  // oś: od pierwszego zapisu (min. 30 dni wstecz) do dziś; kropki = zapisy tego dnia
+  const line = useMemo(() => {
+    const marks = new Map<string, DayMark>();
+    const get = (d: string) => marks.get(d) ?? (marks.set(d, { pain: null, soft: false, body: false }), marks.get(d)!);
+    for (const p of pains) for (const [d, l] of Object.entries(p.days)) {
+      const m = get(d);
+      if (isRealPain(p)) m.pain = Math.max(m.pain ?? 0, l); else m.soft = true;
+    }
+    for (const d of days) if (d.feel != null || d.symptoms?.length || d.note) get(d.date).body = true;
+    const first = [...marks.keys()].sort()[0];
+    const min = shiftDate(today, -29);
+    const last = [...marks.keys()].filter((d) => d <= today).sort().pop() ?? today;
+    return { marks, from: first && first < min ? first : min, last };
+  }, [pains, days, today]);
+  // start: ostatni dzień z zapisem (dziś, jeśli coś dziś zapisane)
+  useEffect(() => { if (visible) setSel(line.last); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selPains = useMemo(() => pains.filter((p) => p.days[sel] != null), [pains, sel]);
+  const selDay = days.find((d) => d.date === sel) ?? null;
+  const [bodyMarks, softMarks] = useMemo(() => {
+    const lv = selPains.map((p) => ({ p, level: p.days[sel] }));
+    return [marksFor({ view: 'body' }, sex, lv.filter((x) => isRealPain(x.p))), marksFor({ view: 'body' }, sex, lv.filter((x) => !isRealPain(x.p)))];
+  }, [selPains, sel, sex]);
+  const figH = Math.round(Math.min(460, Math.max(300, winH * 0.42)));
 
   const data = useMemo(() => {
     const from = new Date(Date.parse(`${today}T12:00:00`) - 29 * DAY_MS);
@@ -58,11 +95,34 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { vi
 
   const empty = !data.list.length && !data.pains.length;
   return (
-    <AppBottomSheet fixedHeight visible={visible} onClose={onClose} header={header} maxHeightRatio={0.92}>
+    <AppBottomSheet fixedHeight visible={visible} onClose={onClose} header={header} maxHeightRatio={0.94}
+      footer={empty ? undefined : <BodyTimeline from={line.from} to={today} marks={line.marks} value={sel} onChange={setSel} />}>
       {empty ? (
         <Text style={s.empty}>Jeszcze nic tu nie ma. Gdy coś boli, stuknij kafel Ciało i zaznacz miejsce na ludziku.</Text>
       ) : (
         <View style={s.body}>
+          <Body3D level={ROOT} sex={sex} height={figH} marks={bodyMarks} softMarks={softMarks} selected={[]} onTap={NOOP} />
+          <View style={s.card}>
+            <View style={s.cardTop}>
+              <Text style={[s.dayHead, { flex: 1 }]}>{sel === today ? 'dziś' : dayHead(sel)}</Text>
+              <TouchableOpacity hitSlop={10} style={s.edit} onPress={() => { haptic.tap(); onEdit(sel === today ? null : sel); }} accessibilityRole="button" accessibilityLabel="Edytuj ten dzień">
+                <Pencil size={12} color={s.meta.color} />
+                <Text style={s.editTxt}>Edytuj</Text>
+              </TouchableOpacity>
+            </View>
+            {selPains.map((p) => (
+              <View key={p.id} style={s.lvl}>
+                <View style={[s.dot, isRealPain(p) ? { backgroundColor: painColor(p.days[sel]) } : s.dotSoft]} />
+                <Text style={[s.lvlTxt, { flexShrink: 1 }]} numberOfLines={1}>{painLabel(p)}</Text>
+                <Text style={s.meta} numberOfLines={1}>{SENSE_BY_ID[senseOf(p)].verb} · {levelLabels(senseOf(p))[p.days[sel]]}</Text>
+              </View>
+            ))}
+            {selDay?.feel != null && <Lvl l="ciało" v={selDay.feel} text={FEEL_LABELS[selDay.feel]} />}
+            {selDay?.symptoms?.length ? <Text style={s.meta}>{(selDay?.symptoms ?? []).map((k) => SYMPTOMS.find((x) => x.id === k)?.label).filter(Boolean).join(', ')}</Text> : null}
+            {selDay?.note ? <Text style={s.note}>{selDay.note}</Text> : null}
+            {!selPains.length && selDay?.feel == null && !selDay?.symptoms?.length && !selDay?.note && <Text style={s.meta}>Bez zapisów — przesuń oś</Text>}
+          </View>
+
           <View style={s.stats}>
             <Stat l="Ciało (30 dni)" v={data.feel} labels={FEEL_LABELS} />
             <View style={s.stat}>
@@ -103,25 +163,6 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { vi
             </View>
           )}
 
-          {data.list.length > 0 && (
-            <View style={s.section}>
-              <Text style={s.cap}>Dni</Text>
-              {data.list.map(({ date, day, pains: ps }) => {
-                const sym = (day?.symptoms ?? []).map((k) => SYMPTOMS.find((x) => x.id === k)?.label).filter(Boolean).join(', ');
-                return (
-                  <TouchableOpacity key={date} style={s.card} onPress={() => { haptic.tap(); onEdit(date); }} accessibilityRole="button">
-                    <Text style={s.dayHead}>{date === today ? 'dziś' : dayHead(date)}</Text>
-                    <View style={s.dayRow}>
-                      {day?.feel != null && <Lvl l="ciało" v={day.feel} text={FEEL_LABELS[day.feel]} />}
-                    </View>
-                    {ps.length > 0 && <Text style={s.meta}>boli: {ps.map((p) => painLabel(p)).join(', ')}</Text>}
-                    {sym ? <Text style={s.meta}>{sym}</Text> : null}
-                    {day?.note ? <Text style={s.note}>{day.note}</Text> : null}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
         </View>
       )}
     </AppBottomSheet>
@@ -173,5 +214,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] },
   lvl: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  dotSoft: { borderWidth: 2, borderColor: SOFT },
+  edit: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  editTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   lvlTxt: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
 }));

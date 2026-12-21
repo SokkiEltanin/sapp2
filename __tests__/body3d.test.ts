@@ -115,3 +115,12 @@ describe('ludzik 3D: mapy stukania', () => {
     expect(extraParts({ view: 'musclesTorso', from: 'upperBack' }, 'm').map((x) => x.id)).not.toContain('traps');
   });
 });
+
+describe('cały obszar na widoku obszaru', () => {
+  it('ból całej nogi świeci na kolanie i udzie, nie na mięśniach', () => {
+    const { marksFor } = require('../src/utils/body3d');
+    const pain = { id: 'x', area: 'legL', part: null, kinds: [], days: { '2026-12-21': 2 }, createdAt: '', updatedAt: '' };
+    const m = marksFor({ view: 'legL' }, 'm', [{ p: pain, level: 2 }]);
+    expect(Object.keys(m).length).toBeGreaterThan(2);
+  });
+});

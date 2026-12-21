@@ -253,6 +253,11 @@ export function painIn(level: Level, id: string, pain: Pain): boolean {
   // ból mięśnia na skórze: porównujemy z najbliższą częścią skóry (biceps → ramię, pośladkowy → pośladek…)
   if (!isMuscles(level.view) && p.part && MUSCLE_SKIN[p.part] && AREA_BY_ID[p.area]?.parts.find((x) => x.id === p.part)?.muscle) p = { ...p, part: MUSCLE_SKIN[p.part] };
   if (q.teeth?.length) return p.area === 'head' && p.part === 'teeth' && !!p.teeth?.includes(q.teeth[0]);
+  // „cały obszar” (bez części) świeci na całym obszarze skóry, nie na narządach/mięśniach
+  if (!p.part && p.area === q.area && !p.teeth?.length) {
+    const qd = q.part ? AREA_BY_ID[q.area]?.parts.find((x) => x.id === q.part) : null;
+    return !qd?.organ && !qd?.muscle && (!q.side || !p.side || p.side === 'LP' || p.side === q.side);
+  }
   if (p.area !== q.area || p.part !== q.part) return false;
   if (q.side && p.side && p.side !== 'LP' && p.side !== q.side) return false;
   if (q.detail && p.detail && q.detail !== p.detail) return false;

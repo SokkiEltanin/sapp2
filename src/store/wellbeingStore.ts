@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeStorage } from '@/services/safeStorage';
 import { PAIN_KINDS, customKindId, type Pain, type WellDay } from '@/types/wellbeing';
-import { wellDayId, extendPain, endPain, samePlace, isPainActive, cleanWellDays, cleanPains, closeUnconfirmed } from '@/utils/wellbeing';
+import { wellDayId, extendPain, endPain, samePlace, isPainActive, cleanWellDays, cleanPains, closeUnconfirmed, revertPains, changedPainIds } from '@/utils/wellbeing';
+import { offerUndo } from '@/services/undo';
 
 // Samopoczucie (2026-12-21) — dni (sen, samopoczucie, objawy) i epizody bólu. Sync: services/cloudSync.ts
 // (sync_wellbeing, sync_pains), kopia: utils/backupSnapshot.ts, lista: store/allStores.ts.
@@ -25,6 +26,8 @@ interface WellbeingState {
   clearPainDay: (id: string, date: string) => void;
   deletePain: (id: string) => void;
   restorePain: (p: Pain) => void;
+  /** Zrób `fn` (zmiany bólów) i zaproponuj „Cofnij” (pasek na 6 s). */
+  withUndo: (label: string, fn: () => void) => void;
 }
 
 const now = () => new Date().toISOString();
@@ -85,6 +88,12 @@ export const useWellbeingStore = create<WellbeingState>()(
       })),
       deletePain: (id) => set((st) => ({ pains: st.pains.filter((p) => p.id !== id) })),
       restorePain: (p) => set((st) => ({ pains: [...st.pains.filter((x) => x.id !== p.id), p] })),
+      withUndo: (label, fn) => {
+        const before = get().pains;
+        fn();
+        const ids = changedPainIds(before, get().pains);
+        if (ids.length) offerUndo(label, () => set((st) => ({ pains: revertPains(st.pains, before, ids) })));
+      },
     }),
     {
       name: 'wellbeing-v1',
