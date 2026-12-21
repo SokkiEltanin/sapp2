@@ -1,4 +1,4 @@
-import { sheetKeys, sheetOf, partAt, regionPath, tapResult, wholePlace, marksFor, painIn, extraParts, layersOf } from '@/utils/body3d';
+import { sheetKeys, sheetOf, partAt, regionSpots, tapResult, wholePlace, marksFor, painIn, extraParts, layersOf } from '@/utils/body3d';
 import HIT from '@/data/bodyHit.json';
 import type { Pain } from '@/types/wellbeing';
 
@@ -38,7 +38,11 @@ describe('ludzik 3D: mapy stukania', () => {
     const [ex, ey] = center('head', 'earL', 4);
     expect(partAt('head', 4, ex, ey)).toBe('earL');
     expect(partAt('body-f', 0, 2, 2)).toBeNull();
-    expect(regionPath('body-f', 0, ['head'])).toMatch(/^M/);
+    const [hs] = regionSpots('body-f', 0, ['head']); const [hx, hy] = center('body-f', 'head');
+    expect(Math.abs(hs.cx - hx)).toBeLessThan(4); expect(Math.abs(hs.cy - hy)).toBeLessThan(4);
+    expect(hs.rx).toBeGreaterThan(10);
+    // ręka w pozie A leży skośnie — plama obrócona wzdłuż niej
+    const [arm] = regionSpots('body-f', 0, ['armL']); expect(Math.abs(Math.abs(arm.deg) - 90)).toBeGreaterThan(5); expect(Math.abs(arm.deg) % 180).toBeGreaterThan(5);
   });
   it('lewa strona ciała jest po prawej stronie obrazu z przodu, a z tyłu po lewej', () => {
     const sh = sheetOf('body-f')!;

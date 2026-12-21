@@ -76,67 +76,48 @@ function gridOf(key: string, frame: number) {
   return out;
 }
 
-/** Obrys części jako gładka ścieżka SVG w px obrazu (2026-12-21, user: „zaznaczenie spikselowane, z nierównymi
- *  krawędziami — zrób smooth”): marching squares po środkach kratek mapy, pętle wygładzone krzywymi (Q przez środki
- *  krawędzi). Dziury i osobne kawałki: fillRule evenodd. */
-const pathCache = new Map<string, string>();
-export function regionPath(key: string, frame: number, ids: string[]): string {
+/** Plama bólu nad częścią (2026-12-21, user: „bez białej otoczki, miękki gradient — trochę wylewa się za krawędzie,
+ *  ale głównie strefa; że ból się rozszerza”): elipsa z rozkładu kratek części (środek + osie główne z kowariancji),
+ *  powiększona o ~30 %, wypełniana w Body3D gradientem radialnym. Jedna plama na kawałek części (spójną składową). */
+export interface Spot { cx: number; cy: number; rx: number; ry: number; deg: number }
+const spotCache = new Map<string, Spot[]>();
+export function regionSpots(key: string, frame: number, ids: string[]): Spot[] {
   const sh = SHEETS[key];
-  if (!sh || !ids.length) return '';
+  if (!sh || !ids.length) return [];
   const ck = `${key}:${frame}:${ids.join(',')}`;
-  const cached = pathCache.get(ck);
-  if (cached !== undefined) return cached;
+  const cached = spotCache.get(ck);
+  if (cached) return cached;
   const want = new Set(ids.map((id) => sh.parts.indexOf(id) + 1).filter((v) => v > 0));
   const { gw, gh, g } = gridOf(key, frame);
   const c = sh.cell;
-  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < gw && y < gh && want.has(g[y * gw + x]);
-  // punkty = środki krawędzi między środkami kratek; klucz: 2× współrzędne w kratkach (całkowite)
-  const adj = new Map<number, number[]>();
-  const K = (x2: number, y2: number) => (y2 + 2) * 4096 + (x2 + 2);
-  const link = (a: number, b: number) => { (adj.get(a) ?? adj.set(a, []).get(a)!).push(b); (adj.get(b) ?? adj.set(b, []).get(b)!).push(a); };
-  for (let y = -1; y < gh; y++) for (let x = -1; x < gw; x++) {
-    const a = on(x, y), b = on(x + 1, y), d = on(x, y + 1), e = on(x + 1, y + 1);
-    const m = (a ? 1 : 0) | (b ? 2 : 0) | (e ? 4 : 0) | (d ? 8 : 0);
-    if (m === 0 || m === 15) continue;
-    const T = K(2 * x + 1, 2 * y), R = K(2 * x + 2, 2 * y + 1), B = K(2 * x + 1, 2 * y + 2), Lf = K(2 * x, 2 * y + 1);
-    switch (m) {
-      case 1: case 14: link(Lf, T); break;
-      case 2: case 13: link(T, R); break;
-      case 4: case 11: link(R, B); break;
-      case 8: case 7: link(B, Lf); break;
-      case 3: case 12: link(Lf, R); break;
-      case 6: case 9: link(T, B); break;
-      case 5: link(Lf, B); link(T, R); break; // siodło: rogi po przekątnej osobno
-      case 10: link(Lf, T); link(R, B); break;
+  const seen = new Uint8Array(gw * gh);
+  const out: Spot[] = [];
+  for (let k0 = 0; k0 < g.length; k0++) {
+    if (seen[k0] || !want.has(g[k0])) continue;
+    // spójna składowa (4-sąsiedztwo) tej samej części
+    const v = g[k0], st = [k0]; seen[k0] = 1;
+    let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    while (st.length) {
+      const k = st.pop()!, x = k % gw, y = (k - x) / gw;
+      n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+        const nk = ny * gw + nx;
+        if (!seen[nk] && g[nk] === v) { seen[nk] = 1; st.push(nk); }
+      }
     }
+    if (n < 2) continue;
+    const mx = sx / n, my = sy / n;
+    const vxx = sxx / n - mx * mx, vyy = syy / n - my * my, vxy = sxy / n - mx * my;
+    const tr = vxx + vyy, det = vxx * vyy - vxy * vxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+    const l1 = tr / 2 + disc, l2 = Math.max(0, tr / 2 - disc);
+    const ang = Math.atan2(l1 - vxx, vxy || 1e-9);
+    // równomierna elipsa: półoś = 2·odchylenie; ×1,3 — plama wychodzi trochę poza część
+    const r = (l: number) => Math.max(1.5, 2 * Math.sqrt(l)) * c * 1.3;
+    out.push({ cx: (mx + 0.5) * c, cy: (my + 0.5) * c, rx: r(l1), ry: r(l2), deg: Math.abs(vxy) < 1e-9 ? (vxx >= vyy ? 0 : 90) : (ang * 180) / Math.PI });
   }
-  const px = (k: number) => [((k % 4096) - 2) / 2 * c + c / 2, (Math.floor(k / 4096) - 2) / 2 * c + c / 2];
-  const f = (v: number) => Math.round(v * 10) / 10;
-  const seen = new Set<number>();
-  let d = '';
-  for (const start of adj.keys()) {
-    if (seen.has(start)) continue;
-    const loop: number[] = [];
-    let prev = -1, cur = start;
-    while (!seen.has(cur)) {
-      seen.add(cur); loop.push(cur);
-      const nb = adj.get(cur)!;
-      const next = nb[0] !== prev ? nb[0] : nb[1];
-      if (next === undefined) break;
-      prev = cur; cur = next;
-    }
-    if (loop.length < 3) continue;
-    let P = loop.map(px);
-    // wygładzenie schodków z kratek mapy (3 przejścia średniej z sąsiadami; pętla minimalnie się kurczy)
-    for (let it = 0; it < 3 && P.length > 6; it++) P = P.map((q, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length]; return [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4]; });
-    const mid = (i: number) => { const p = P[i % P.length], q = P[(i + 1) % P.length]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
-    const m0 = mid(P.length - 1);
-    d += `M${f(m0[0])} ${f(m0[1])}`;
-    for (let i = 0; i < P.length; i++) { const m = mid(i); d += `Q${f(P[i][0])} ${f(P[i][1])} ${f(m[0])} ${f(m[1])}`; }
-    d += 'Z';
-  }
-  pathCache.set(ck, d);
-  return d;
+  spotCache.set(ck, out);
+  return out;
 }
 
 const S = (id: string): { base: string; side?: Side } => (/[a-z][LR]$/.test(id) ? { base: id.slice(0, -1), side: id.endsWith('L') ? 'L' : 'P' } : { base: id });

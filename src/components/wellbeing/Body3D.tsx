@@ -1,8 +1,8 @@
 import { memo, useMemo, useRef, useState } from 'react';
 import { View, Image, PanResponder, StyleSheet, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { C } from '@/ui/theme';
-import { sheetKeys, sheetOf, partAt, regionPath, type Level } from '@/utils/body3d';
+import { sheetKeys, sheetOf, partAt, regionSpots, type Level, type Spot } from '@/utils/body3d';
 
 // Ludzik 3D (2026-12-21): klatki co 22,5° wyrenderowane z modelu (scripts/body-render), jak auto w CarSpin — bez silnika
 // 3D w appce. Przeciągnięcie w poziomie obraca, stuknięcie = część spod palca (mapa stukania z tego samego renderu).
@@ -100,16 +100,23 @@ export default memo(function Body3D({ level, sex, height, marks, selected, onTap
         const sh = sheetOf(f.key)!;
         const col = fr % sh.cols, row = Math.floor(fr / sh.cols);
         const rowsN = Math.ceil(sh.frames.length / sh.cols);
-        const byLevel = [1, 2, 3, 4, 5].map((l) => regionPath(f.key, fr, markIds.filter((id) => marks[id] === l)));
-        const sel = regionPath(f.key, fr, selected);
+        const byLevel = [1, 2, 3, 4, 5].map((l) => regionSpots(f.key, fr, markIds.filter((id) => marks[id] === l)));
+        const sel = regionSpots(f.key, fr, selected);
         return (
           <View key={f.key} pointerEvents="none" style={{ position: 'absolute', left: f.x, top: f.y, width: f.w, height: f.h, overflow: 'hidden' }}>
             <Image source={IMG[f.key]} fadeDuration={0}
               style={{ position: 'absolute', width: sh.w * sh.cols * f.s, height: sh.h * rowsN * f.s, left: -col * f.w, top: -row * f.h }} />
             <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${sh.w} ${sh.h}`}>
-              {byLevel.map((d, i) => (d ? <Path key={i} d={d} fill={C.warn} fillRule="evenodd" opacity={0.22 + i * 0.08} /> : null))}
-              {/* jasny obrys: wybrane widać też na czerwonych mięśniach */}
-              {sel ? <Path d={sel} fill={C.warn} fillRule="evenodd" fillOpacity={0.75} stroke="#ffffff" strokeOpacity={0.9} strokeWidth={2} strokeLinejoin="round" /> : null}
+              <Defs>
+                <RadialGradient id="painSpot" cx="50%" cy="50%" rx="50%" ry="50%">
+                  <Stop offset="0" stopColor={C.warn} stopOpacity={1} />
+                  <Stop offset="0.5" stopColor={C.warn} stopOpacity={0.75} />
+                  <Stop offset="0.8" stopColor={C.warn} stopOpacity={0.25} />
+                  <Stop offset="1" stopColor={C.warn} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              {byLevel.map((sp, i) => sp.map((p, k) => <SpotE key={`${i}-${k}`} p={p} opacity={0.3 + i * 0.1} />))}
+              {sel.map((p, k) => <SpotE key={`s${k}`} p={p} opacity={0.9} />)}
             </Svg>
           </View>
         );
@@ -117,3 +124,8 @@ export default memo(function Body3D({ level, sex, height, marks, selected, onTap
     </View>
   );
 });
+
+/** Plama bólu: miękki gradient od środka części, lekko poza jej krawędzie (bez obrysu). */
+function SpotE({ p, opacity }: { p: Spot; opacity: number }) {
+  return <Ellipse cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} fill="url(#painSpot)" opacity={opacity} transform={`rotate(${p.deg.toFixed(1)} ${p.cx.toFixed(1)} ${p.cy.toFixed(1)})`} />;
+}
