@@ -5,6 +5,8 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { SheetCard, Legend } from '@/components/design/SheetCard';
+import { useWellbeingStore } from '@/store/wellbeingStore';
+import { SLEEP_LABELS } from '@/types/wellbeing';
 import { useMoodStore } from '@/store/moodStore';
 import { useCollectionStore } from '@/store/collectionStore';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
@@ -40,6 +42,14 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, expens
   const goodDates = useMemo(() => new Set(goods.map((g) => g.date)), [goods]);
   const links = useMemo(() => moodLinks(days, expenses, healthLog, screenDays, goodDates), [days, expenses, healthLog, screenDays, goodDates]);
   const tags = useMemo(() => tagMood(entries), [entries]);
+  // Sen (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu”): jakość snu z rana, ostatnie 30 dni.
+  const wellDays = useWellbeingStore((st) => st.days);
+  const sleep30 = useMemo(() => {
+    const byDate = new Map(wellDays.filter((d) => d.sleepQ != null).map((d) => [d.date, d.sleepQ as number]));
+    const list = month.map(({ date }) => ({ date, v: byDate.get(date) ?? null }));
+    const vs = list.map((x) => x.v).filter((x): x is number => x != null);
+    return { list, n: vs.length, avg: vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null };
+  }, [wellDays, month]);
   const years = useMemo(() => {
     const ys = new Set<number>([new Date().getFullYear()]);
     for (const d of days.keys()) ys.add(Number(d.slice(0, 4)));
@@ -56,7 +66,7 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, expens
     <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.92}
       header={
         <View style={s.headRow}>
-          <Text style={s.title}>Humor</Text>
+          <Text style={s.title}>Samopoczucie</Text>
           <TouchableOpacity style={s.addBtn} onPress={() => { haptic.tap(); onAdd(); }} activeOpacity={0.8} accessibilityLabel="Zapisz humor">
             <Plus size={14} color={colors.bg.primary} /><Text style={s.addTxt}>Zapisz</Text>
           </TouchableOpacity>
@@ -90,6 +100,23 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, expens
             </View>
             <View style={s.axisRow}><Text style={s.axis}>30 dni temu</Text><Text style={s.axis}>dziś</Text></View>
           </SheetCard>
+
+          {sleep30.n > 0 && (
+            <SheetCard title="Sen" right={<Text style={s.capR}>{sleep30.n} nocy z oceną</Text>}>
+              <View style={s.sumRow}>
+                <Text style={[s.big, sleep30.avg != null && { color: moodColor(sleep30.avg) }]}>{sleep30.avg != null ? SLEEP_LABELS[roundLevel(sleep30.avg)] : '—'}</Text>
+                {sleep30.avg != null && <Text style={s.bigNum}>{n1(sleep30.avg)}</Text>}
+              </View>
+              <View style={s.month}>
+                {sleep30.list.map(({ date, v }) => (
+                  <View key={date} style={s.monthCol}>
+                    {v != null ? <View style={[s.monthBar, { height: `${12 + ((v - 1) / 4) * 88}%`, backgroundColor: moodColor(v) }]} /> : <View style={s.monthEmpty} />}
+                  </View>
+                ))}
+              </View>
+              <View style={s.axisRow}><Text style={s.axis}>30 dni temu</Text><Text style={s.axis}>dziś</Text></View>
+            </SheetCard>
+          )}
 
           <SheetCard title="Rok w pikselach"
             right={years.length > 1 ? (

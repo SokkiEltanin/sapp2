@@ -1,26 +1,28 @@
 // Samopoczucie i bóle — czyste funkcje (__tests__/wellbeing.test.ts). Model: types/wellbeing.ts.
-import { AREA_BY_ID, type Pain, type WellDay } from '@/types/wellbeing';
+import { AREA_BY_ID, HAND_DETAIL, toothLabel, type Pain, type WellDay } from '@/types/wellbeing';
 
 export const wellDayId = (date: string) => `w_${date}`;
 
-const shift = (date: string, n: number) => {
+export const shiftDate = (date: string, n: number) => {
   const d = new Date(`${date}T12:00:00`);
   d.setDate(d.getDate() + n);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-/** Ból bez wpisu „nadal boli” przez tyle dni = uznany za miniony (nie wisi w nieskończoność). */
-export const PAIN_STALE_DAYS = 3;
+/** Zgłoszenie bólu (2026-12-21, user: „ból ustaje, chyba że przy następnym wpisie pytać, czy nadal boli”): otwarte, aż
+ *  user przy kolejnym wpisie potwierdzi albo zamknie — bez potwierdzenia zamyka je `closeUnconfirmed`. Limit tylko na
+ *  zapomniane (nikt nie otwierał formularza przez miesiąc): wtedy nie pytamy już o nie. */
+export const PAIN_STALE_DAYS = 30;
 
 export const painDates = (p: Pain) => Object.keys(p.days).sort();
-export const painFirst = (p: Pain) => painDates(p)[0] ?? p.createdAt.slice(0, 10);
+export const painFirst = (p: Pain) => { const d = painDates(p)[0] ?? p.createdAt.slice(0, 10); return p.since && p.since < d ? p.since : d; };
 export const painLast = (p: Pain) => { const d = painDates(p); return d[d.length - 1] ?? p.createdAt.slice(0, 10); };
 export const painLevelNow = (p: Pain) => p.days[painLast(p)] ?? 1;
 
-/** Trwający ból: nie „przeszło” i ostatni dzień nie starszy niż PAIN_STALE_DAYS. */
+/** Otwarte zgłoszenie: nie „przeszło” i ostatni wpis nie starszy niż PAIN_STALE_DAYS. */
 export function isPainActive(p: Pain, today: string): boolean {
   if (p.endedAt) return false;
-  return painLast(p) >= shift(today, -PAIN_STALE_DAYS);
+  return painLast(p) >= shiftDate(today, -PAIN_STALE_DAYS);
 }
 
 /** Bóle do pytania „nadal boli?” (trwające, jeszcze bez wpisu dziś) i już potwierdzone dziś. */
@@ -44,6 +46,11 @@ export function endPain(p: Pain, today: string, now = new Date().toISOString()):
   return { ...p, endedAt: today, updatedAt: now };
 }
 
+/** Bóle niepotwierdzone przy wpisie z `today` (otwarte, bez wpisu dziś) — zamknięte z datą ostatniego dnia z bólem. */
+export function closeUnconfirmed(pains: Pain[], today: string, now = new Date().toISOString()): Pain[] {
+  return pains.map((p) => (isPainActive(p, today) && p.days[today] == null && painLast(p) < today ? { ...p, endedAt: painLast(p), updatedAt: now } : p));
+}
+
 /** Siła bólu tego dnia: najmocniejszy z bólów (0 = nic nie bolało, gdy są jakiekolwiek wpisy). */
 export function painByDate(pains: Pain[]): Map<string, number> {
   const out = new Map<string, number>();
@@ -51,23 +58,28 @@ export function painByDate(pains: Pain[]): Map<string, number> {
   return out;
 }
 
-/** „Lewe ucho”, „głowa — cały obszar”, „lewa noga — kolano”. */
+const sideWord = (side: 'L' | 'P', g?: 'f' | 'n') => (side === 'L' ? { f: 'lewa', n: 'lewe', m: 'lewy' } : { f: 'prawa', n: 'prawe', m: 'prawy' })[g ?? 'm'];
+
+/** „Lewe ucho”, „głowa — cały obszar”, „lewa noga — kolano”, „lewa ręka — kciuk”, „ząb: prawa górna szóstka”. */
 export function painLabel(p: Pain): string {
   const area = AREA_BY_ID[p.area];
   if (!area) return 'ból';
   const part = p.part ? area.parts.find((x) => x.id === p.part) : null;
   if (!part) return `${area.label.toLowerCase()} — cały obszar`;
+  if (p.part === 'teeth' && p.teeth?.length) return p.teeth.length === 1 ? `ząb: ${toothLabel(p.teeth[0])}` : `zęby: ${[...p.teeth].sort((a, b) => a - b).join(', ')}`;
   const limb = p.area === 'armL' || p.area === 'armR' || p.area === 'legL' || p.area === 'legR';
-  if (limb) return `${area.label.toLowerCase()} — ${part.label}`;
+  if (limb) return `${area.label.toLowerCase()} — ${p.detail && HAND_DETAIL[p.detail] ? HAND_DETAIL[p.detail] : part.label}`;
   if (!p.side) return part.label;
   if (p.side === 'LP') return `${part.label} — obie strony`;
-  const w = p.side === 'L' ? { f: 'lewa', n: 'lewe', m: 'lewy' } : { f: 'prawa', n: 'prawe', m: 'prawy' };
-  return `${w[part.g ?? 'm']} ${part.label}`;
+  return `${sideWord(p.side, part.g)} ${part.label}`;
 }
 
-/** Ten sam obszar + część + strona = ten sam ból (dodanie drugi raz przedłuża zamiast dublować). */
-export function samePlace(a: Pick<Pain, 'area' | 'part' | 'side'>, b: Pick<Pain, 'area' | 'part' | 'side'>): boolean {
-  return a.area === b.area && (a.part ?? null) === (b.part ?? null) && (a.side ?? null) === (b.side ?? null);
+type Place = Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth'>;
+const teethKey = (t?: number[]) => (t?.length ? [...t].sort((a, b) => a - b).join(',') : '');
+/** To samo miejsce (obszar + część + strona + palec / zęby) = ten sam ból (drugi raz przedłuża zamiast dublować). */
+export function samePlace(a: Place, b: Place): boolean {
+  return a.area === b.area && (a.part ?? null) === (b.part ?? null) && (a.side ?? null) === (b.side ?? null)
+    && (a.detail ?? null) === (b.detail ?? null) && teethKey(a.teeth) === teethKey(b.teeth);
 }
 
 /** Porządek wpisów dnia z chmury / starszej wersji: bez śmieci, wartości w 1..5. */
@@ -79,7 +91,7 @@ export function cleanWellDays(xs: WellDay[]): WellDay[] {
 
 export function cleanPains(xs: Pain[]): Pain[] {
   return (Array.isArray(xs) ? xs : []).filter((p) => p && typeof p.id === 'string' && AREA_BY_ID[p.area] && p.days && typeof p.days === 'object')
-    .map((p) => ({ ...p, kinds: Array.isArray(p.kinds) ? p.kinds : [] }));
+    .map((p) => ({ ...p, kinds: Array.isArray(p.kinds) ? p.kinds : [], teeth: Array.isArray(p.teeth) ? p.teeth.filter((n) => Number.isInteger(n) && n >= 11 && n <= 48) : undefined }));
 }
 
 /** Rano (do 12:00) kafel pyta o sen i samopoczucie, humor dopiero od 12:00. */

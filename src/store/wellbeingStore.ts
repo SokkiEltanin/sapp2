@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeStorage } from '@/services/safeStorage';
 import type { Pain, WellDay } from '@/types/wellbeing';
-import { wellDayId, extendPain, endPain, samePlace, isPainActive, cleanWellDays, cleanPains } from '@/utils/wellbeing';
+import { wellDayId, extendPain, endPain, samePlace, isPainActive, cleanWellDays, cleanPains, closeUnconfirmed } from '@/utils/wellbeing';
 
 // Samopoczucie (2026-12-21) — dni (sen, samopoczucie, objawy) i epizody bólu. Sync: services/cloudSync.ts
 // (sync_wellbeing, sync_pains), kopia: utils/backupSnapshot.ts, lista: store/allStores.ts.
@@ -11,7 +11,9 @@ interface WellbeingState {
   pains: Pain[];
   setDay: (date: string, patch: Partial<Omit<WellDay, 'id' | 'date' | 'createdAt' | 'updatedAt'>>) => void;
   /** Nowy ból albo — gdy to samo miejsce dalej trwa — wpis „nadal boli” na dziś. Zwraca id. */
-  addPain: (p: Pick<Pain, 'area' | 'part' | 'side' | 'kinds' | 'note'>, date: string, level: number) => string;
+  addPain: (p: Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth' | 'since' | 'kinds' | 'note'>, date: string, level: number) => string;
+  /** Zamknięcie formularza dziś: otwarte bóle bez „nadal boli” = przeszły (z datą ostatniego dnia z bólem). */
+  closeUnconfirmed: (date: string) => void;
   updatePain: (id: string, patch: Partial<Pain>) => void;
   stillHurts: (id: string, date: string, level?: number) => void;
   painGone: (id: string, date: string) => void;
@@ -45,9 +47,14 @@ export const useWellbeingStore = create<WellbeingState>()(
         }
         const t = now();
         const id = newId();
-        set((st) => ({ pains: [...st.pains, { id, area: p.area, part: p.part ?? null, ...(p.side ? { side: p.side } : {}), kinds: p.kinds, days: { [date]: level }, endedAt: null, ...(p.note ? { note: p.note } : {}), createdAt: t, updatedAt: t }] }));
+        set((st) => ({ pains: [...st.pains, { id, area: p.area, part: p.part ?? null, ...(p.side ? { side: p.side } : {}), ...(p.detail ? { detail: p.detail } : {}),
+          ...(p.teeth?.length ? { teeth: p.teeth } : {}), ...(p.since && p.since < date ? { since: p.since } : {}), kinds: p.kinds, days: { [date]: level }, endedAt: null, ...(p.note ? { note: p.note } : {}), createdAt: t, updatedAt: t }] }));
         return id;
       },
+      closeUnconfirmed: (date) => set((st) => {
+        const next = closeUnconfirmed(st.pains, date);
+        return next.some((p, i) => p !== st.pains[i]) ? { pains: next } : {};
+      }),
       updatePain: (id, patch) => set((st) => ({ pains: st.pains.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now() } : p)) })),
       stillHurts: (id, date, level) => set((st) => ({ pains: st.pains.map((p) => (p.id === id ? extendPain(p, date, level) : p)) })),
       painGone: (id, date) => set((st) => ({ pains: st.pains.map((p) => (p.id === id ? endPain(p, date) : p)) })),

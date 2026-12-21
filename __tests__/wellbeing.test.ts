@@ -1,16 +1,29 @@
-import { activePains, extendPain, endPain, painByDate, painLabel, painSpanDays, samePlace, isPainActive, cleanWellDays } from '@/utils/wellbeing';
+import { activePains, extendPain, endPain, painByDate, painLabel, painSpanDays, samePlace, isPainActive, cleanWellDays, closeUnconfirmed, painFirst } from '@/utils/wellbeing';
 import type { Pain } from '@/types/wellbeing';
 
 const T = '2026-12-01T08:00:00.000Z';
 const pain = (o: Partial<Pain>): Pain => ({ id: 'p', area: 'head', part: null, kinds: [], days: {}, endedAt: null, createdAt: T, updatedAt: T, ...o });
 
 describe('samopoczucie: bóle', () => {
-  it('trwający ból: do 3 dni bez wpisu, „przeszło” kończy', () => {
+  it('otwarte zgłoszenie: czeka na następny wpis (do 30 dni), „przeszło” kończy', () => {
     const p = pain({ days: { '2026-12-10': 3 } });
-    expect(isPainActive(p, '2026-12-13')).toBe(true);
-    expect(isPainActive(p, '2026-12-14')).toBe(false);
+    expect(isPainActive(p, '2026-12-20')).toBe(true);
+    expect(isPainActive(p, '2027-01-10')).toBe(false);
     expect(isPainActive(endPain(p, '2026-12-11'), '2026-12-11')).toBe(false);
-    expect(activePains([p, pain({ id: 'q', days: { '2026-11-01': 2 } })], '2026-12-12').map((x) => x.id)).toEqual(['p']);
+    expect(activePains([p, pain({ id: 'q', days: { '2026-10-01': 2 } })], '2026-12-12').map((x) => x.id)).toEqual(['p']);
+  });
+  it('bez potwierdzenia przy następnym wpisie ból przeszedł (z datą ostatniego dnia)', () => {
+    const a = pain({ id: 'a', days: { '2026-12-10': 3 } });
+    const b = pain({ id: 'b', days: { '2026-12-10': 2, '2026-12-12': 2 } });
+    const c = pain({ id: 'c', days: { '2026-12-12': 4 } });
+    const out = closeUnconfirmed([a, b, c], '2026-12-12');
+    expect(out[0].endedAt).toBe('2026-12-10');
+    expect(out[1]).toBe(b);
+    expect(out[2]).toBe(c);
+  });
+  it('od kiedy: początek przed pierwszym wpisem', () => {
+    expect(painFirst(pain({ days: { '2026-12-10': 3 }, since: '2026-12-07' }))).toBe('2026-12-07');
+    expect(painSpanDays(pain({ days: { '2026-12-10': 3 }, since: '2026-12-07' }))).toBe(4);
   });
   it('nadal boli: dzień z siłą jak ostatnio, zdejmuje koniec, liczy dni', () => {
     const p = endPain(pain({ days: { '2026-12-10': 4 } }), '2026-12-10');
@@ -31,10 +44,16 @@ describe('samopoczucie: bóle', () => {
     expect(painLabel(pain({ area: 'legL', part: 'knee' }))).toBe('lewa noga — kolano');
     expect(painLabel(pain({}))).toBe('głowa — cały obszar');
     expect(painLabel(pain({ area: 'chest', part: 'ribs', side: 'L' }))).toBe('lewe żebra');
+    expect(painLabel(pain({ part: 'teeth', teeth: [16] }))).toBe('ząb: prawa górna szóstka');
+    expect(painLabel(pain({ part: 'teeth', teeth: [36, 16] }))).toBe('zęby: 16, 36');
+    expect(painLabel(pain({ area: 'armL', part: 'fingers', detail: 'thumb' }))).toBe('lewa ręka — kciuk');
   });
   it('to samo miejsce = ten sam ból', () => {
     expect(samePlace({ area: 'head', part: 'ear', side: 'L' }, { area: 'head', part: 'ear', side: 'L' })).toBe(true);
     expect(samePlace({ area: 'head', part: 'ear', side: 'L' }, { area: 'head', part: 'ear', side: 'P' })).toBe(false);
+    expect(samePlace({ area: 'head', part: 'teeth', teeth: [16, 17] }, { area: 'head', part: 'teeth', teeth: [17, 16] })).toBe(true);
+    expect(samePlace({ area: 'head', part: 'teeth', teeth: [16] }, { area: 'head', part: 'teeth', teeth: [26] })).toBe(false);
+    expect(samePlace({ area: 'armL', part: 'fingers', detail: 'thumb' }, { area: 'armL', part: 'fingers', detail: 'index' })).toBe(false);
   });
   it('porządek dni z chmury', () => {
     const d = cleanWellDays([{ id: 'x', date: '2026-12-01', sleepQ: 9, feel: 4, createdAt: T, updatedAt: T }, { date: 'zła' } as never]);

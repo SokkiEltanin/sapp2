@@ -1,0 +1,442 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#000}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head>
+<body><script type="module">
+// Ludzik 3D do zaznaczania bólu (2026-12-21) — klatki i mapy stukania dla appki (README.md obok).
+// Manekin Mixamo (model.glb, fetch.sh) w pozie A; wersja męska = ta sama bryła przerobiona (płaska klatka, węższe
+// biodra). Uszy dorobione, zęby wygenerowane. Każdy wierzchołek dostaje obszar z najbliższego odcinka kości
+// (ramię, przedramię, udo…) + pozycji (przód/tył, wysokość) — bez ręcznego malowania.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const q = new URLSearchParams(location.search);
+const SEX = q.get('sex') || 'f';
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(20, 1, 0.01, 2000);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x3a3a44, 1.5); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xffffff, 2.0); scene.add(key); scene.add(key.target);
+const fill = new THREE.DirectionalLight(0xffffff, 0.9); scene.add(fill); scene.add(fill.target);
+
+// ── części (kolejność = litera w mapie stukania a, b, c…) ──────────────────────────────────────────
+const VIEWS = {
+  body: ['head', 'neck', 'chest', 'belly', 'pelvis', 'upperBack', 'lowerBack', 'glutes', 'armL', 'armR', 'legL', 'legR'],
+  head: ['forehead', 'crown', 'occiput', 'templeL', 'templeR', 'eyeL', 'eyeR', 'earL', 'earR', 'nose', 'mouth', 'jawL', 'jawR', 'throat', 'nape', 'neckSideL', 'neckSideR'],
+  torso: ['sternum', 'breastL', 'breastR', 'ribsL', 'ribsR', 'stomach', 'leftUpper', 'rightUpper', 'navel', 'lowerBelly', 'bellySideL', 'bellySideR',
+    'groinL', 'groinR', 'bladder', 'shoulderBladeL', 'shoulderBladeR', 'betweenBlades', 'lumbar', 'kidneyL', 'kidneyR', 'buttockL', 'buttockR', 'tailbone'],
+  arm: ['shoulder', 'upperArm', 'elbow', 'forearm', 'wrist', 'hand'],
+  leg: ['hip', 'thigh', 'knee', 'shin', 'calf', 'ankle', 'heel', 'foot', 'toes'],
+  hand: ['palm', 'handBack', 'thumb', 'index', 'middle', 'ring', 'pinky', 'wrist'],
+};
+
+const g = await new GLTFLoader().loadAsync('/model.glb');
+const model = g.scene; scene.add(model);
+model.updateMatrixWorld(true);
+const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+// pozycje jako zwykłe float32 (plik może je mieć skwantowane / przeplatane) + aktualne macierze kości
+for (const m of meshes) { const a = m.geometry.attributes.position, f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) f.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); m.geometry.setAttribute('position', new THREE.BufferAttribute(f, 3)); if (m.isSkinnedMesh) m.skeleton.update(); }
+const bones = {}; model.traverse((o) => { if (o.isBone) bones[o.name.replace('mixamorig', '')] = o; });
+const bp = (n) => bones[n].getWorldPosition(new THREE.Vector3());
+const box0 = new THREE.Box3().setFromObject(model); const H = box0.max.y - box0.min.y;
+const yN = (y) => (y - box0.min.y) / H;
+
+// ── wersja męska: przeróbka bryły w pozie spoczynkowej (T) ───────────────────────────────────────────
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const bump = (x, c, w) => 1 - sstep(0, w, Math.abs(x - c));
+const v = new THREE.Vector3();
+function worldVerts(m) {
+  const pos = m.geometry.attributes.position, out = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) { if (m.isSkinnedMesh) m.getVertexPosition(i, v); else v.fromBufferAttribute(pos, i); v.applyMatrix4(m.matrixWorld); out.set([v.x, v.y, v.z], i * 3); }
+  return out;
+}
+const sp2 = bp('Spine2');
+if (SEX === 'm') {
+  for (const m of meshes) {
+    // uwaga: siatka ma skalę 0,01, ale kości ją znoszą — w pozie T współrzędne siatki = świat (sprawdzone), więc
+    // przesunięcie idzie wprost, bez odwracania matrixWorld (inaczej ×100 i „talerz” w biodrach)
+    const wv = worldVerts(m), pos = m.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = wv[i * 3], y = wv[i * 3 + 1], z = wv[i * 3 + 2], h = yN(y);
+      const d = new THREE.Vector3();
+      const torso = 1 - sstep(0.15 * H, 0.2 * H, Math.abs(x));
+      // płaska klatka: przód 0,69–0,80 wysokości ściągnięty do linii mostka
+      const zc = sp2.z + 0.045 * H;
+      if (z > zc) d.z -= (z - zc) * 0.8 * bump(h, 0.745, 0.065) * torso;
+      // węższe biodra, mniej wcięta talia
+      const sx = -0.11 * bump(h, 0.5, 0.09) + 0.05 * bump(h, 0.62, 0.05);
+      d.x += x * sx * (1 - sstep(0.17 * H, 0.24 * H, Math.abs(x)));
+      pos.setXYZ(i, pos.getX(i) + d.x, pos.getY(i) + d.y, pos.getZ(i) + d.z);
+    }
+    pos.needsUpdate = true; m.geometry.computeVertexNormals();
+  }
+}
+
+// ── uszy (manekin ich nie ma) ────────────────────────────────────────────────────────────────────────
+const headP = bp('Head'), topP = bp('HeadTop_End');
+const headH = topP.y - headP.y;
+const earMat = new THREE.MeshStandardMaterial({ color: 0xb8b8bc, roughness: 0.55 });
+const ears = [];
+for (const sgn of [1, -1]) {
+  const geo = new THREE.SphereGeometry(1, 28, 18);
+  geo.scale(0.07 * headH, 0.17 * headH, 0.13 * headH);
+  const ear = new THREE.Mesh(geo, earMat);
+  ear.position.set(headP.x + sgn * 0.4 * headH, headP.y + 0.42 * headH, headP.z - 0.03 * headH);
+  ear.rotation.y = sgn * 0.3; ear.userData.ear = sgn > 0 ? 'earL' : 'earR'; scene.add(ear); ear.updateMatrixWorld(true); ears.push(ear);
+}
+model.updateMatrixWorld(true);
+
+// ── klasyfikacja wierzchołków ──────────────────────────────────────────────────────────────────────────
+const segOf = (a, b) => ({ a: bp(a), b: bp(b), na: a });
+const L = (s) => s; // osoba: lewa = +x (przodem do kamery na +z)
+const SEGS = [];
+const add = (a, b, tag) => SEGS.push({ ...segOf(a, b), tag });
+add('Hips', 'Spine', 'torso'); add('Spine', 'Spine1', 'torso'); add('Spine1', 'Spine2', 'torso'); add('Spine2', 'Neck', 'torso');
+add('Neck', 'Head', 'neck'); add('Head', 'HeadTop_End', 'head');
+for (const [S, s] of [['Left', 'L'], ['Right', 'R']]) {
+  add(`${S}Shoulder`, `${S}Arm`, 'torso');
+  add(`${S}Arm`, `${S}ForeArm`, `upper${s}`); add(`${S}ForeArm`, `${S}Hand`, `fore${s}`);
+  for (const f of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) { add(`${S}Hand`, `${S}Hand${f}1`, `hand${s}`); add(`${S}Hand${f}1`, `${S}Hand${f}2`, `${f}${s}`); add(`${S}Hand${f}2`, `${S}Hand${f}3`, `${f}${s}`); if (bones[`${S}Hand${f}4`]) add(`${S}Hand${f}3`, `${S}Hand${f}4`, `${f}${s}`); }
+  add(`${S}UpLeg`, `${S}Leg`, `thigh${s}`); add(`${S}Leg`, `${S}Foot`, `shin${s}`); add(`${S}Foot`, `${S}ToeBase`, `foot${s}`);
+  if (bones[`${S}Toe_End`]) add(`${S}ToeBase`, `${S}Toe_End`, `toe${s}`);
+}
+const tmp = new THREE.Vector3();
+function nearest(p) {
+  let best = null, bd = Infinity, bt = 0;
+  for (const s of SEGS) {
+    const ab = tmp.subVectors(s.b, s.a); const len2 = ab.lengthSq();
+    const t = Math.min(1, Math.max(0, p.clone().sub(s.a).dot(ab) / len2));
+    const d = p.distanceTo(s.a.clone().addScaledVector(ab, t));
+    if (d < bd) { bd = d; best = s; bt = t; }
+  }
+  return { s: best, t: bt };
+}
+const hipsY = bp('Hips').y, neckY = bp('Neck').y, sp1 = bp('Spine1');
+// głowa: współrzędne względem głowy (0..1 wysokość, x/z znormalizowane do półszerokości)
+function classify(p, n) {
+  const { s, t } = nearest(p);
+  const side = (tag) => tag.slice(-1);
+  const out = {};
+  const tag = s.tag;
+  if (tag === 'head' || tag === 'neck') {
+    const hy = (p.y - headP.y) / headH, hx = (p.x - headP.x) / (0.42 * headH), hz = (p.z - headP.z) / (0.5 * headH);
+    if (tag === 'neck' || hy < -0.02) {
+      out.body = 'neck';
+      out.head = hz > 0.25 ? 'throat' : hz < -0.25 ? 'nape' : hx > 0 ? 'neckSideL' : 'neckSideR';
+    } else {
+      out.body = 'head';
+      const front = hz > 0.45, back = hz < -0.15;
+      if (hy > 0.92) out.head = 'crown';
+      else if (back) out.head = hy > 0.8 ? 'crown' : 'occiput';
+      else if (front && Math.abs(hx) < 0.16 && hy > 0.33 && hy < 0.55) out.head = 'nose';
+      else if (front && Math.abs(hx) < 0.42 && hy > 0.15 && hy <= 0.33) out.head = 'mouth';
+      else if (front && Math.abs(hx) >= 0.13 && Math.abs(hx) < 0.62 && hy >= 0.5 && hy < 0.66) out.head = hx > 0 ? 'eyeL' : 'eyeR';
+      else if (hy >= 0.66 && hz > 0.1 && Math.abs(hx) < 0.62) out.head = 'forehead';
+      else if (Math.abs(hx) >= 0.55 && hy >= 0.5) out.head = hx > 0 ? 'templeL' : 'templeR';
+      else if (hy < 0.5) out.head = hx > 0 ? 'jawL' : 'jawR';
+      else out.head = hy > 0.8 ? 'crown' : hx > 0 ? 'templeL' : 'templeR';
+    }
+    return out;
+  }
+  if (tag === 'torso') {
+    const h = yN(p.y), front = p.z > sp1.z - 0.005 * H, lx = p.x > 0;
+    const sideness = Math.abs(p.x) / (0.13 * H);
+    if (h > 0.665) {
+      out.body = front ? 'chest' : 'upperBack';
+      if (front) out.torso = sideness > 0.72 ? (lx ? 'ribsL' : 'ribsR') : Math.abs(p.x) < 0.035 * H ? 'sternum' : h > 0.69 ? (lx ? 'breastL' : 'breastR') : (lx ? 'ribsL' : 'ribsR');
+      else out.torso = Math.abs(p.x) < 0.04 * H ? 'betweenBlades' : lx ? 'shoulderBladeL' : 'shoulderBladeR';
+    } else if (h > 0.555) {
+      out.body = front ? 'belly' : 'lowerBack';
+      if (front) out.torso = sideness > 0.78 ? (lx ? 'bellySideL' : 'bellySideR') : h > 0.615 ? (Math.abs(p.x) < 0.035 * H ? 'stomach' : lx ? 'leftUpper' : 'rightUpper') : 'navel';
+      else out.torso = Math.abs(p.x) < 0.035 * H ? 'lumbar' : h > 0.6 ? (lx ? 'kidneyL' : 'kidneyR') : 'lumbar';
+    } else {
+      out.body = front ? 'pelvis' : 'glutes';
+      if (front) out.torso = h > 0.51 ? 'lowerBelly' : Math.abs(p.x) < 0.04 * H ? 'bladder' : lx ? 'groinL' : 'groinR';
+      else out.torso = h > 0.52 && Math.abs(p.x) < 0.03 * H ? 'tailbone' : lx ? 'buttockL' : 'buttockR';
+    }
+    if (h < 0.5) out.body = front ? 'pelvis' : 'glutes';
+    return out;
+  }
+  const sd = side(tag);
+  if (/^(upper|fore|hand|Thumb|Index|Middle|Ring|Pinky)/.test(tag)) {
+    out.body = `arm${sd}`;
+    if (tag.startsWith('upper')) out.arm = t < 0.22 ? 'shoulder' : t > 0.86 ? 'elbow' : 'upperArm';
+    else if (tag.startsWith('fore')) out.arm = t < 0.12 ? 'elbow' : t > 0.84 ? 'wrist' : 'forearm';
+    else {
+      out.arm = 'hand';
+      if (tag.startsWith('hand')) out.hand = t < 0.15 ? 'wrist' : (n && n.y < 0 ? 'palm' : 'handBack');
+      else out.hand = tag.slice(0, -1).toLowerCase();
+    }
+    if (tag.startsWith('fore') && t > 0.84) out.hand = 'wrist';
+    return out;
+  }
+  out.body = `leg${sd}`;
+  if (tag.startsWith('thigh')) out.leg = t < 0.14 ? 'hip' : t > 0.86 ? 'knee' : 'thigh';
+  else if (tag.startsWith('shin')) {
+    const lp = bp(sd === 'L' ? 'LeftLeg' : 'RightLeg'), fp = bp(sd === 'L' ? 'LeftFoot' : 'RightFoot');
+    const cz = lp.z + (fp.z - lp.z) * t;
+    out.leg = t < 0.1 ? 'knee' : t > 0.88 ? 'ankle' : p.z > cz ? 'shin' : 'calf';
+  } else if (tag.startsWith('foot')) out.leg = t < 0.2 && yN(p.y) < 0.03 ? 'heel' : t < 0.12 ? 'heel' : 'foot';
+  else out.leg = 'toes';
+  return out;
+}
+
+for (const m of [...meshes, ...ears]) {
+  const wv = worldVerts(m), nrm = m.geometry.attributes.normal, nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
+  const ids = {}; for (const k of Object.keys(VIEWS)) ids[k] = new Float32Array(wv.length);
+  const nn = new THREE.Vector3();
+  for (let i = 0; i < wv.length / 3; i++) {
+    const p = new THREE.Vector3(wv[i * 3], wv[i * 3 + 1], wv[i * 3 + 2]);
+    nn.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize();
+    const c = m.userData.ear ? { body: 'head', head: m.userData.ear } : classify(p, nn);
+    for (const k of Object.keys(VIEWS)) {
+      let id = c[k];
+      if (k === 'arm' || k === 'leg' || k === 'hand') { /* strona dobierana przy renderze */ }
+      const idx = id ? VIEWS[k].indexOf(id) + 1 : 0;
+      ids[k].set([idx / 255, (c.body && c.body.endsWith('L') ? 1 : c.body && c.body.endsWith('R') ? 2 : 0) / 255, 0], i * 3);
+    }
+  }
+  m.userData.ids = ids;
+  // pozycja i normalna w pozie T — shader liczy z nich obszar co piksel (gładkie granice)
+  const bn = new Float32Array(wv.length);
+  for (let i = 0; i < wv.length / 3; i++) { nn.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize(); bn.set([nn.x, nn.y, nn.z], i * 3); }
+  m.geometry.setAttribute('bindPos', new THREE.BufferAttribute(wv, 3));
+  m.geometry.setAttribute('bindNrm', new THREE.BufferAttribute(bn, 3));
+}
+
+
+// ── obszar co piksel (GLSL, ta sama logika co classify() wyżej) ──────────────────────────────────────
+const TAGS = { torso: 0, neck: 1, head: 2, upper: 3, fore: 4, hand: 5, Thumb: 6, Index: 7, Middle: 8, Ring: 9, Pinky: 10, thigh: 11, shin: 12, foot: 13, toe: 14 };
+const segU = { A: [], B: [], T: [], S: [] };
+for (const sg of SEGS) { const m = sg.tag.match(/^(torso|neck|head|upper|fore|hand|Thumb|Index|Middle|Ring|Pinky|thigh|shin|foot|toe)(L|R)?$/); segU.A.push(sg.a); segU.B.push(sg.b); segU.T.push(TAGS[m[1]]); segU.S.push(m[2] === 'L' ? 1 : m[2] === 'R' ? 2 : 0); }
+while (segU.A.length < 64) { segU.A.push(new THREE.Vector3(1e3, 1e3, 1e3)); segU.B.push(new THREE.Vector3(1e3, 1e3, 1e3)); segU.T.push(0); segU.S.push(0); }
+const FRAG = `
+uniform vec3 segA[64]; uniform vec3 segB[64]; uniform int segT[64]; uniform int segS[64];
+uniform int view; uniform int sideWant; uniform vec3 headP; uniform float headH; uniform float HH; uniform float minY; uniform float sp1z;
+uniform vec3 legL; uniform vec3 legR; uniform vec3 footL; uniform vec3 footR;
+varying vec3 vBind; varying vec3 vBN;
+int classifyId() {
+  vec3 p = vBind; vec3 n = normalize(vBN);
+  float bd = 1e9; int tag = 0; int sd = 0; float t = 0.;
+  for (int i = 0; i < 64; i++) { vec3 a = segA[i]; vec3 ab = segB[i] - a; float tt = clamp(dot(p - a, ab) / dot(ab, ab), 0., 1.); float d = distance(p, a + ab * tt); if (d < bd) { bd = d; tag = segT[i]; sd = segS[i]; t = tt; } }
+  float h = (p.y - minY) / HH;
+  int body = 0; int hd = 0; int to = 0; int ar = 0; int lg = 0; int hn = 0;
+  if (tag == 1 || tag == 2) {
+    float hy = (p.y - headP.y) / headH, hx = (p.x - headP.x) / (0.42 * headH), hz = (p.z - headP.z) / (0.5 * headH);
+    if (tag == 1 || hy < -0.02) { body = 2; hd = hz > 0.25 ? 14 : hz < -0.25 ? 15 : hx > 0. ? 16 : 17; }
+    else {
+      body = 1; bool front = hz > 0.45; bool back = hz < -0.15; float ax = abs(hx);
+      if (hy > 0.92) hd = 2;
+      else if (back) hd = hy > 0.8 ? 2 : 3;
+      else if (front && length(vec2(hx / 0.13, (hy - 0.43) / 0.12)) < 1.) hd = 10;
+      else if (front && length(vec2(hx / 0.34, (hy - 0.22) / 0.1)) < 1.) hd = 11;
+      else if (front && length(vec2((ax - 0.34) / 0.2, (hy - 0.58) / 0.085)) < 1.) hd = hx > 0. ? 6 : 7;
+      else if (hz > 0.1 && hy >= 0.64 && length(vec2(hx / 0.64, (hy - 0.8) / 0.26)) < 1.) hd = 1;
+      else if (ax >= 0.55 && hy >= 0.5) hd = hx > 0. ? 4 : 5;
+      else if (hy < 0.5) hd = hx > 0. ? 12 : 13;
+      else hd = hy > 0.8 ? 2 : (hx > 0. ? 4 : 5);
+    }
+  } else if (tag == 0) {
+    bool front = p.z > sp1z - 0.005 * HH; bool lx = p.x > 0.; float ax = abs(p.x); float sideness = ax / (0.13 * HH);
+    if (h > 0.665) {
+      body = front ? 3 : 6;
+      if (front) to = sideness > 0.72 ? (lx ? 4 : 5) : ax < 0.035 * HH ? 1 : h > 0.69 ? (lx ? 2 : 3) : (lx ? 4 : 5);
+      else to = ax < 0.04 * HH ? 18 : lx ? 16 : 17;
+    } else if (h > 0.555) {
+      body = front ? 4 : 7;
+      if (front) to = sideness > 0.78 ? (lx ? 11 : 12) : h > 0.615 ? (ax < 0.035 * HH ? 6 : lx ? 7 : 8) : 9;
+      else to = ax < 0.035 * HH ? 19 : h > 0.6 ? (lx ? 20 : 21) : 19;
+    } else {
+      body = front ? 5 : 8;
+      if (front) to = h > 0.51 ? 10 : ax < 0.04 * HH ? 15 : lx ? 13 : 14;
+      else to = h > 0.52 && ax < 0.03 * HH ? 24 : lx ? 22 : 23;
+    }
+  } else if (tag <= 10) {
+    body = sd == 1 ? 9 : 10;
+    if (tag == 3) ar = t < 0.22 ? 1 : t > 0.86 ? 3 : 2;
+    else if (tag == 4) { ar = t < 0.12 ? 3 : t > 0.84 ? 5 : 4; if (t > 0.84) hn = 8; }
+    else { ar = 6; hn = tag == 5 ? (t < 0.15 ? 8 : (n.y < 0. ? 1 : 2)) : tag - 3; }
+  } else {
+    body = sd == 1 ? 11 : 12;
+    if (tag == 11) lg = t < 0.14 ? 1 : t > 0.86 ? 3 : 2;
+    else if (tag == 12) { float cz = mix(sd == 1 ? legL.z : legR.z, sd == 1 ? footL.z : footR.z, t); lg = t < 0.1 ? 3 : t > 0.88 ? 6 : p.z > cz ? 4 : 5; }
+    else if (tag == 13) lg = t < 0.14 ? 7 : 8;
+    else lg = 9;
+  }
+  bool sideOk = sideWant == 0 || sideWant == sd;
+  if (view == 0) return body;
+  if (view == 1) return hd;
+  if (view == 2) return to;
+  if (view == 3) return sideOk ? ar : 0;
+  if (view == 4) return sideOk ? lg : 0;
+  if (view == 5) return sideOk ? hn : 0;
+  return 0;
+}
+`;
+const idMat = new THREE.MeshBasicMaterial();
+const idUniforms = {
+  segA: { value: segU.A }, segB: { value: segU.B }, segT: { value: segU.T }, segS: { value: segU.S },
+  view: { value: 0 }, sideWant: { value: 0 }, headP: { value: headP }, headH: { value: headH }, HH: { value: H }, minY: { value: box0.min.y }, sp1z: { value: sp1.z },
+  legL: { value: bp('LeftLeg') }, legR: { value: bp('RightLeg') }, footL: { value: bp('LeftFoot') }, footR: { value: bp('RightFoot') },
+};
+idMat.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, idUniforms);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bindPos; attribute vec3 bindNrm; varying vec3 vBind; varying vec3 vBN;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = bindPos; vBN = bindNrm;');
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG + '\nvoid main() {')
+    .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nint cid = classifyId(); gl_FragColor = vec4(float(cid) / 255., cid > 0 ? 1. : 0., 0., 1.);');
+};
+const VIEW_NO = { body: 0, head: 1, torso: 2, arm: 3, leg: 4, hand: 5 };
+const rId = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+rId.outputColorSpace = THREE.LinearSRGBColorSpace;
+
+// ── poza A ───────────────────────────────────────────────────────────────────────────────────────────
+const ARM = 62 * Math.PI / 180;
+bones.LeftArm.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), -ARM);
+bones.RightArm.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), ARM);
+model.updateMatrixWorld(true);
+for (const m of meshes) if (m.isSkinnedMesh) m.skeleton.update();
+
+// ── zęby (wygenerowane): łuk górny i dolny, numeracja FDI ────────────────────────────────────────────
+const teeth = new THREE.Group(); scene.add(teeth); teeth.visible = false;
+const TOOTH = [ // [mm szerokość, rodzaj] od jedynki do ósemki
+  [8.5, 'inc'], [6.6, 'inc'], [7.6, 'can'], [7, 'pre'], [6.6, 'pre'], [10.2, 'mol'], [9.2, 'mol'], [8.6, 'mol']];
+const TOOTH_LOW = [[5.3, 'inc'], [5.9, 'inc'], [6.9, 'can'], [7, 'pre'], [7.1, 'pre'], [11, 'mol'], [10.2, 'mol'], [9.8, 'mol']];
+const toothMat = new THREE.MeshStandardMaterial({ color: 0xeeeae2, roughness: 0.35 });
+const gumMat = new THREE.MeshStandardMaterial({ color: 0x9a6a70, roughness: 0.7 });
+function toothGeo(w, kind) {
+  const d = kind === 'inc' ? w * 0.75 : kind === 'can' ? w * 1.0 : kind === 'pre' ? w * 1.25 : w * 1.05;
+  const geo = new RoundedBoxGeometry(w * 0.92, 8, d, 3, Math.min(w, d) * 0.3);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) { // guzki na powierzchni żującej (+y)
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    if (y > 3.5) {
+      let lift = 0;
+      if (kind === 'can') lift = 1.8 * (1 - Math.min(1, Math.hypot(x / (w * 0.46), z / (d * 0.5))));
+      else if (kind === 'pre') lift = 0.9 * Math.cos((z / d) * Math.PI * 2) ;
+      else if (kind === 'mol') lift = 0.7 * (Math.cos((x / w) * Math.PI * 2) + Math.cos((z / d) * Math.PI * 2));
+      else lift = -0.4 * Math.abs(z / d);
+      pos.setY(i, y + lift);
+    }
+  }
+  geo.computeVertexNormals(); return geo;
+}
+function arch(widths, upper) {
+  // łuk zębowy (mm): od jedynki (przód, z+) do ósemki; krzywa przez punkty, zęby wg długości łuku
+  const k = upper ? 1 : 0.93;
+  const half = new THREE.CatmullRomCurve3([[0, 30], [8, 28.6], [15, 24.4], [20.3, 17.6], [23.6, 9.4], [25.8, 0], [27.2, -10], [28, -21]].map(([x, z]) => new THREE.Vector3(x * k, 0, z)));
+  const L = half.getLength();
+  const total = widths.reduce((a, [w]) => a + w, 0);
+  const grp = new THREE.Group();
+  // strona +1 / -1 → ćwiartka FDI tak, by w widoku prawa strona pacjenta była po lewej ekranu
+  for (const side of [1, -1]) {
+    let s0 = 0;
+    widths.forEach(([w, kind], i) => {
+      const u = Math.min(1, ((s0 + w / 2) / total) * (total / L) * 0.98);
+      s0 += w;
+      const pt = half.getPointAt(u), tg = half.getTangentAt(u);
+      const m = new THREE.Mesh(toothGeo(w, kind), toothMat);
+      m.position.set(side * pt.x, 0, pt.z);
+      m.rotation.y = Math.atan2(-tg.z, side * tg.x);
+      const q = upper ? (side > 0 ? 2 : 1) : (side > 0 ? 4 : 3);
+      m.userData.tooth = q * 10 + (i + 1);
+      grp.add(m);
+    });
+  }
+  // dziąsło: pas pod zębami wzdłuż całego łuku
+  const pts = [];
+  for (let i = 40; i >= 0; i--) { const p = half.getPointAt(i / 40); pts.push(new THREE.Vector3(-p.x, 0, p.z)); }
+  for (let i = 1; i <= 40; i++) { const p = half.getPointAt(i / 40); pts.push(new THREE.Vector3(p.x, 0, p.z)); }
+  const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 7.2, 16, false);
+  tube.scale(1, 0.45, 1);
+  const gum = new THREE.Mesh(tube, gumMat); gum.position.y = -3.2;
+  grp.add(gum);
+  return grp;
+}
+const upperArch = arch(TOOTH, true), lowerArch = arch(TOOTH_LOW, false);
+teeth.add(upperArch); teeth.add(lowerArch);
+const TEETH_IDS = [...[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28], ...[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38]];
+VIEWS.teeth = TEETH_IDS.map(String);
+
+// ── kadry ─────────────────────────────────────────────────────────────────────────────────────────────
+function boxOf(pred) {
+  const b = new THREE.Box3();
+  for (const m of [...meshes, ...ears]) {
+    const wv = worldVerts(m), ids = m.userData.ids.body;
+    for (let i = 0; i < wv.length / 3; i++) { const id = VIEWS.body[Math.round(ids[i * 3] * 255) - 1]; if (pred(id)) b.expandByPoint(new THREE.Vector3(wv[i * 3], wv[i * 3 + 1], wv[i * 3 + 2])); }
+  }
+  return b;
+}
+const SHOT = {
+  body: { w: 360, h: 720, pred: () => true, pad: 1.04 },
+  head: { w: 480, h: 480, pred: (id) => id === 'head' || id === 'neck', pad: 1.25 },
+  torso: { w: 420, h: 600, pred: (id) => ['chest', 'belly', 'pelvis', 'upperBack', 'lowerBack', 'glutes'].includes(id), pad: 1.12 },
+  armL: { w: 360, h: 640, pred: (id) => id === 'armL', pad: 1.08 },
+  armR: { w: 360, h: 640, pred: (id) => id === 'armR', pad: 1.08 },
+  legL: { w: 320, h: 720, pred: (id) => id === 'legL', pad: 1.05 },
+  legR: { w: 320, h: 720, pred: (id) => id === 'legR', pad: 1.05 },
+};
+const shotBox = {};
+for (const [k, s] of Object.entries(SHOT)) shotBox[k] = boxOf(s.pred);
+// dłoń: kadr z wierzchołków dłoni
+shotBox.handL = (() => { const b = new THREE.Box3(); for (const m of meshes) { const wv = worldVerts(m), ids = m.userData.ids.arm; for (let i = 0; i < wv.length / 3; i++) if (Math.round(ids[i * 3] * 255) === VIEWS.arm.indexOf('hand') + 1 && Math.round(ids[i * 3 + 1] * 255) === 1) b.expandByPoint(new THREE.Vector3(wv[i * 3], wv[i * 3 + 1], wv[i * 3 + 2])); } return b; })();
+shotBox.handR = (() => { const b = new THREE.Box3(); for (const m of meshes) { const wv = worldVerts(m), ids = m.userData.ids.arm; for (let i = 0; i < wv.length / 3; i++) if (Math.round(ids[i * 3] * 255) === VIEWS.arm.indexOf('hand') + 1 && Math.round(ids[i * 3 + 1] * 255) === 2) b.expandByPoint(new THREE.Vector3(wv[i * 3], wv[i * 3 + 1], wv[i * 3 + 2])); } return b; })();
+SHOT.handL = { w: 480, h: 480, pad: 1.2 }; SHOT.handR = { w: 480, h: 480, pad: 1.2 };
+
+const shaded = new THREE.MeshStandardMaterial({ color: 0xb4b4b9, roughness: 0.55, metalness: 0.04 });
+// części spoza widoku (np. tułów przy widoku ręki) przyciemnione — uwaga zostaje na tym, co da się stuknąć
+shaded.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, idUniforms);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bindPos; attribute vec3 bindNrm; varying vec3 vBind; varying vec3 vBN;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = bindPos; vBN = bindNrm;');
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG + '\nvoid main() {')
+    .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (view > 0 && classifyId() == 0) gl_FragColor.rgb *= 0.28;');
+};
+const earDim = new THREE.MeshStandardMaterial({ color: 0x323234, roughness: 0.55 });
+const flat = new THREE.MeshBasicMaterial({ vertexColors: true });
+const orig = new Map(); for (const m of meshes) orig.set(m, m.material);
+
+window.views = VIEWS;
+window.dbg = { ...Object.fromEntries(Object.entries(shotBox).map(([k, b]) => [k, [b.min.toArray().map((x) => +x.toFixed(3)), b.max.toArray().map((x) => +x.toFixed(3))]])), bones: Object.fromEntries(['LeftShoulder','LeftArm','LeftHand','LeftHandMiddle4'].map((n) => [n, bp(n).toArray().map((x) => +x.toFixed(3))])) };
+window.shot = (name, deg, mode) => {
+  // name: body | head | torso | armL | armR | legL | legR | handL | handR | teethU | teethL
+  const isTeeth = name.startsWith('teeth');
+  model.visible = !isTeeth; teeth.visible = isTeeth;
+  if (isTeeth) {
+    const W = 560, Hh = 460; r.setSize(W, Hh); cam.aspect = W / Hh; cam.fov = 20; cam.updateProjectionMatrix();
+    const up = name === 'teethU';
+    upperArch.visible = up; lowerArch.visible = !up;
+    const grp = up ? upperArch : lowerArch;
+    grp.updateMatrixWorld(true);
+    // „otwarte usta”: górna szczęka u góry ekranu (jedynki w dół), dolna niżej (jedynki w górę); patrzymy z góry
+    cam.position.set(0, 220, 2); cam.up.set(0, 0, up ? -1 : 1); cam.lookAt(0, 0, 2);
+    key.position.set(40, 220, 80); key.target.position.set(0, 0, 0); fill.position.set(-60, 140, -40); fill.target.position.set(0, 0, 0);
+    grp.traverse((o) => { if (o.isMesh && o.userData.tooth) { o.material = mode === 'id' ? new THREE.MeshBasicMaterial({ color: new THREE.Color((VIEWS.teeth.indexOf(String(o.userData.tooth)) + 1) / 255, 1, 0) }) : toothMat; } else if (o.isMesh) o.material = mode === 'id' ? new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0 }) : gumMat; });
+    if (mode === 'id') { rId.setSize(W, Hh); rId.setClearColor(0x000000, 0); rId.render(scene, cam); return rId.domElement.toDataURL('image/png'); }
+    r.setClearColor(0x000000, 0); r.render(scene, cam);
+    return r.domElement.toDataURL('image/png');
+  }
+  const s = SHOT[name]; const b = shotBox[name];
+  r.setSize(s.w, s.h); cam.aspect = s.w / s.h; cam.fov = 20; cam.updateProjectionMatrix();
+  const c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+  const fitH = Math.max(sz.y, sz.x / cam.aspect, sz.z / cam.aspect) * s.pad;
+  const D = fitH / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) + Math.max(sz.x, sz.z) / 2;
+  const a = THREE.MathUtils.degToRad(deg);
+  cam.up.set(0, 1, 0); cam.position.set(c.x + Math.sin(a) * D, c.y, c.z + Math.cos(a) * D); cam.lookAt(c);
+  key.position.set(c.x + Math.sin(a + 0.6) * D, c.y + D * 0.7, c.z + Math.cos(a + 0.6) * D); key.target.position.copy(c);
+  fill.position.set(c.x + Math.sin(a - 1.8) * D, c.y + D * 0.2, c.z + Math.cos(a - 1.8) * D); fill.target.position.copy(c);
+  const view = name.replace(/[LR]$/, '') === 'hand' ? 'hand' : name.replace(/[LR]$/, '');
+  const sideWant = name.endsWith('L') ? 1 : name.endsWith('R') ? 2 : 0;
+  idUniforms.view.value = VIEW_NO[view]; idUniforms.sideWant.value = sideWant;
+  for (const m of meshes) m.material = mode === 'id' ? idMat : shaded;
+  for (const e of ears) {
+    const eid = view === 'body' ? 1 : view === 'head' ? VIEWS.head.indexOf(e.userData.ear) + 1 : 0;
+    e.material = mode === 'id' ? new THREE.MeshBasicMaterial({ color: new THREE.Color(eid / 255, eid ? 1 : 0, 0) }) : eid ? earMat : earDim;
+  }
+  if (mode === 'id') { rId.setSize(s.w, s.h); rId.setClearColor(0x000000, 0); rId.render(scene, cam); return rId.domElement.toDataURL('image/png'); }
+  r.outputColorSpace = mode === 'id' ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
+  r.setClearColor(0x000000, 0); r.render(scene, cam);
+  return r.domElement.toDataURL('image/png');
+};
+window.ready = true;
+</script></body></html>

@@ -12,6 +12,12 @@ import { goodExample, goodMemory } from '@/utils/goodThings';
 import { PRESET_TAGS, sortMoodTags, levelSignal } from '@/utils/moodTags';
 import MoodPad from '@/components/design/MoodPad';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
+import { Scale } from '@/components/wellbeing/PainSheet';
+import { useWellbeingStore } from '@/store/wellbeingStore';
+import { useHealthStore } from '@/store/healthStore';
+import { SLEEP_LABELS } from '@/types/wellbeing';
+import { wellDayId } from '@/utils/wellbeing';
+import { fmtMin } from '@/utils/insights';
 import { DATE_LOCALE } from '@/i18n';
 
 // Port z sapp (MoodCheckInModal.tsx) + NOWA sekcja "Pamiętnik" w JEDNYM modalu (user,
@@ -50,6 +56,9 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
   const [good, setGood] = useState('');
 
   const todayStr = todayISO();
+  const sleepDate = (editingId ? entries.find((e) => e.id === editingId)?.date : null) ?? todayStr;
+  const sleepQ = useWellbeingStore((st) => st.days.find((d) => d.id === wellDayId(sleepDate))?.sleepQ ?? null);
+  const sleepMin = useHealthStore((st) => st.history[sleepDate]?.sleepMinutes ?? null);
   const todayCount = useMemo(() => entries.filter((e) => e.date === todayStr).length, [entries, todayStr]);
   const editingEntry = editingId ? entries.find((e) => e.id === editingId) ?? null : null;
   const ordinal = editingEntry ? null : todayCount + 1;
@@ -193,6 +202,9 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
     >
       {view === 'checkin' ? (
         <View style={s.checkinBody}>
+          {/* Sen w tym samym miejscu co humor (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu”). */}
+          <Scale label="Jak się spało?" hint={sleepMin ? `zegarek: ${fmtMin(sleepMin)}` : undefined} value={sleepQ ?? undefined} labels={SLEEP_LABELS}
+            onPick={(v) => useWellbeingStore.getState().setDay(sleepDate, { sleepQ: sleepQ === v ? undefined : v })} />
           <View style={s.section}>
             <Text style={s.sectionLabel}>Co czujesz?</Text>
             <View style={s.tagsRow}>

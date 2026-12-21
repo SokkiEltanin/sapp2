@@ -1,0 +1,70 @@
+import { sheetKeys, sheetOf, partAt, regionPath, tapResult, wholePlace, marksFor, painIn } from '@/utils/body3d';
+import HIT from '@/data/bodyHit.json';
+import type { Pain } from '@/types/wellbeing';
+
+const T = '2026-12-01T08:00:00.000Z';
+const pain = (o: Partial<Pain>): Pain => ({ id: 'p', area: 'head', part: null, kinds: [], days: {}, endedAt: null, createdAt: T, updatedAt: T, ...o });
+const AL = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+/** Środek części w klatce (px obrazu) — z tej samej mapy, którą czyta appka. */
+function center(key: string, id: string, frame = 0): [number, number] {
+  const sh = sheetOf(key)!;
+  const ch = AL[sh.parts.indexOf(id)];
+  let sx = 0, sy = 0, n = 0;
+  sh.frames[frame].split('|').forEach((r, gy) => {
+    let gx = 0;
+    for (const m of r.matchAll(/([a-zA-Z.])(\d*)/g)) { const L = m[2] ? +m[2] : 1; if (m[1] === ch) for (let i = 0; i < L; i++) { sx += gx + i; sy += gy; n++; } gx += L; }
+  });
+  return [((sx / n) + 0.5) * sh.cell, ((sy / n) + 0.5) * sh.cell];
+}
+
+describe('ludzik 3D: mapy stukania', () => {
+  it('każdy widok ma arkusz z klatkami i wiersze pełnej szerokości', () => {
+    for (const k of Object.keys(HIT)) {
+      const sh = sheetOf(k)!;
+      const gw = Math.ceil(sh.w / sh.cell);
+      for (const f of sh.frames) for (const r of f.split('|')) {
+        const len = [...r.matchAll(/([a-zA-Z.])(\d*)/g)].reduce((a, m) => a + (m[2] ? +m[2] : 1), 0);
+        expect(len).toBe(gw);
+      }
+    }
+    for (const v of ['body', 'head', 'torso', 'armL', 'armR', 'legL', 'legR', 'handL', 'handR', 'teeth'] as const) for (const sex of ['f', 'm'] as const) for (const k of sheetKeys(v, sex)) expect(sheetOf(k)).toBeTruthy();
+  });
+  it('stuknięcie w środek części trafia tę część (przód)', () => {
+    for (const [k, id] of [['body-f', 'head'], ['body-m', 'legL'], ['head', 'nose'], ['head', 'eyeL'], ['torso-f', 'navel'], ['handL', 'thumb'], ['teethU', '16'], ['teethL', '36']] as const) {
+      const [x, y] = center(k, id);
+      expect(partAt(k, 0, x, y)).toBe(id);
+    }
+    expect(partAt('body-f', 0, 2, 2)).toBeNull();
+    expect(regionPath('body-f', 0, ['head'])).toMatch(/^M/);
+  });
+  it('lewa strona ciała jest po prawej stronie obrazu z przodu, a z tyłu po lewej', () => {
+    const sh = sheetOf('body-f')!;
+    expect(center('body-f', 'armL', 0)[0]).toBeGreaterThan(sh.w / 2);
+    expect(center('body-f', 'armL', 8)[0]).toBeLessThan(sh.w / 2);
+  });
+  it('zagłębianie: ciało → głowa → zęby, ręka → dłoń; reszta = miejsce bólu', () => {
+    expect(tapResult({ view: 'body' }, 'head')).toEqual({ drill: { view: 'head', from: 'head' } });
+    expect(tapResult({ view: 'body' }, 'belly')).toEqual({ drill: { view: 'torso', from: 'belly' } });
+    expect(tapResult({ view: 'head', from: 'head' }, 'mouth')).toEqual({ drill: { view: 'teeth', from: 'head' } });
+    expect(tapResult({ view: 'armL' }, 'hand')).toEqual({ drill: { view: 'handL' } });
+    expect(tapResult({ view: 'head', from: 'head' }, 'eyeL')).toEqual({ place: { area: 'head', part: 'eye', side: 'L' } });
+    expect(tapResult({ view: 'head', from: 'head' }, 'neckSideR')).toEqual({ place: { area: 'neck', part: 'neckSide', side: 'P' } });
+    expect(tapResult({ view: 'torso', from: 'chest' }, 'kidneyL')).toEqual({ place: { area: 'lowerBack', part: 'kidney', side: 'L' } });
+    expect(tapResult({ view: 'handR' }, 'thumb')).toEqual({ place: { area: 'armR', part: 'fingers', detail: 'thumb' } });
+    expect(tapResult({ view: 'legR' }, 'knee')).toEqual({ place: { area: 'legR', part: 'knee' } });
+    expect(wholePlace({ view: 'torso', from: 'glutes' })).toEqual({ area: 'glutes', part: null });
+    expect(wholePlace({ view: 'body' })).toBeNull();
+  });
+  it('bóle zaznaczone w każdym poziomie', () => {
+    const tooth = pain({ part: 'teeth', teeth: [16, 17] });
+    expect(painIn({ view: 'body' }, 'head', tooth)).toBe(true);
+    expect(painIn({ view: 'head', from: 'head' }, 'mouth', tooth)).toBe(true);
+    expect(painIn({ view: 'teeth', from: 'head' }, '16', tooth)).toBe(true);
+    expect(painIn({ view: 'teeth', from: 'head' }, '26', tooth)).toBe(false);
+    const m = marksFor({ view: 'head', from: 'head' }, 'f', [{ p: pain({ part: 'ear', side: 'L' }), level: 3 }, { p: tooth, level: 5 }]);
+    expect(m).toEqual({ earL: 3, mouth: 5 });
+    const thumb = pain({ area: 'armL', part: 'fingers', detail: 'thumb' });
+    expect(marksFor({ view: 'armL' }, 'f', [{ p: thumb, level: 2 }])).toEqual({ hand: 2 });
+    expect(marksFor({ view: 'handL' }, 'f', [{ p: thumb, level: 2 }])).toEqual({ thumb: 2 });
+  });
+});

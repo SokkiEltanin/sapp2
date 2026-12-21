@@ -26,10 +26,12 @@ import { C, T, S, R } from '@/ui/theme';
 import MoodModal from '@/components/mood/MoodModal';
 import MoodStatsSheet from '@/components/mood/MoodStatsSheet';
 import GoodThingSheet from '@/components/mood/GoodThingSheet';
-import WellbeingTile from '@/components/wellbeing/WellbeingTile';
-import WellbeingSheet from '@/components/wellbeing/WellbeingSheet';
+import BodyTile from '@/components/wellbeing/BodyTile';
+import PainSheet from '@/components/wellbeing/PainSheet';
 import WellbeingHistorySheet from '@/components/wellbeing/WellbeingHistorySheet';
-import { isMorning, MOOD_FROM_HOUR } from '@/utils/wellbeing';
+import { isMorning, MOOD_FROM_HOUR, wellDayId } from '@/utils/wellbeing';
+import { useWellbeingStore } from '@/store/wellbeingStore';
+import { SLEEP_LABELS } from '@/types/wellbeing';
 
 
 import { useConfirmTap } from '@/hooks/useConfirmTap';
@@ -185,6 +187,9 @@ export default function DailyScreen() {
   const moodEvening = !lastToday && new Date().getHours() >= 18;
   // Humor od 12:00 (2026-12-21, user: „humor od 12, żeby była już jakaś część dnia za nami; rano sen i samopoczucie”).
   const moodLocked = !lastToday && isMorning();
+  // Sen rano w tym samym kaflu (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu”).
+  const sleepQ = useWellbeingStore((st) => st.days.find((d) => d.id === wellDayId(today))?.sleepQ ?? null);
+  const addQuickSleep = (v: number) => useWellbeingStore.getState().setDay(today, { sleepQ: v });
 
   const moodWeek = useMemo(() => {
     const now = new Date();
@@ -332,13 +337,12 @@ export default function DailyScreen() {
             wieczoru i podmieniała się cała zawartość, a kafel ma natywną animację wciśnięcia — Android (Fabric)
             gubił wtedy zawartość. Ramka ma teraz zawsze ten sam kształt (zmienia się tylko kolor), a przejście
             "bez wpisu → z wpisem" buduje kafel od nowa (`key`). */}
-        {moodOn && <WellbeingTile span={watchOn ? 1.5 : 2} today={today} onOpen={() => setWb({ open: true, date: null })} onHistory={() => setWbHistOpen(true)} />}
-        {moodOn && <Tile key={lastToday ? 'mood-logged' : moodLocked ? 'mood-locked' : 'mood-empty'} span={watchOn ? 1.5 : 2} onPress={() => (moodLocked ? setMoodStatsOpen(true) : setMoodOpen(true))} style={[st.moodFrame, moodEvening && st.moodEvening]}>
+        {moodOn && <Tile key={lastToday ? 'mood-logged' : moodLocked ? (sleepQ != null ? 'mood-slept' : 'mood-locked') : 'mood-empty'} span={watchOn ? 1.5 : 2} onPress={() => (moodLocked ? setMoodStatsOpen(true) : setMoodOpen(true))} style={[st.moodFrame, (moodEvening || (moodLocked && sleepQ == null)) && st.moodEvening]}>
           {/* Mini przycisk → zakładka humoru (2026-11-18): średnia, rok w pikselach, zależności.
               Reszta kafla dalej = zapisz humor. */}
           <View style={st.moodCap}>
-            <Text style={T.cap} numberOfLines={1}>Humor</Text>
-            <Pressable style={st.moodStatsBtn} hitSlop={10} onPress={() => { haptic.tap(); setMoodStatsOpen(true); }} accessibilityLabel="Statystyki humoru">
+            <FitText style={[T.cap, { flexShrink: 1 }]} minimumFontScale={0.75}>Samopoczucie</FitText>
+            <Pressable style={st.moodStatsBtn} hitSlop={10} onPress={() => { haptic.tap(); setMoodStatsOpen(true); }} accessibilityLabel="Statystyki samopoczucia">
               <BarChart3 size={13} color={C.txt} />
             </Pressable>
           </View>
@@ -356,10 +360,21 @@ export default function DailyScreen() {
                 ))}
               </View>
             </>
+          ) : moodLocked && sleepQ == null ? (
+            <>
+              <FitText style={T.rowHi} minimumFontScale={0.7}>Jak się spało?</FitText>
+              <Text style={T.small} numberOfLines={1}>humor od {MOOD_FROM_HOUR}:00</Text>
+              <View style={st.moodQuick}>
+                {([1, 2, 3, 4, 5] as const).map((l) => (
+                  <Pressable key={l} hitSlop={6} onPress={() => { haptic.success(); setTimeout(() => addQuickSleep(l), 120); }} accessibilityLabel={`Sen: ${SLEEP_LABELS[l]}`}
+                    style={({ pressed }) => [st.moodQuickDot, { backgroundColor: MOOD_COLORS[l] }, pressed && { transform: [{ scale: 0.85 }] }]} />
+                ))}
+              </View>
+            </>
           ) : moodLocked ? (
             <>
-              <Text style={[T.rowHi, { color: C.mut }]} numberOfLines={1}>Od {MOOD_FROM_HOUR}:00</Text>
-              <Text style={T.small} numberOfLines={1}>{moodSeries.days >= 1 ? `seria ${moodSeries.days} dni` : 'najpierw sen'}</Text>
+              <Text style={[T.rowHi, { color: moodColor(sleepQ!) }]} numberOfLines={1}>Sen: {SLEEP_LABELS[sleepQ!].toLowerCase()}</Text>
+              <Text style={T.small} numberOfLines={1}>humor od {MOOD_FROM_HOUR}:00</Text>
               <View style={st.moodDots}>
                 {moodWeek.map((d) => (
                   <View key={d.key} style={st.moodDotCol}>
@@ -383,6 +398,7 @@ export default function DailyScreen() {
             </>
           )}
         </Tile>}
+        {moodOn && <BodyTile span={watchOn ? 1.5 : 2} today={today} onOpen={() => setWb({ open: true, date: null })} onHistory={() => setWbHistOpen(true)} />}
       </Row>}
 
       <LazyMount visible={good.open}>
@@ -415,7 +431,7 @@ export default function DailyScreen() {
           onGood={(date) => { setMoodStatsOpen(false); setTimeout(() => setGood({ open: true, date }), 280); }} />
       </LazyMount>
       <LazyMount visible={wb.open}>
-        <WellbeingSheet visible={wb.open} date={wb.date} onClose={() => setWb({ open: false, date: null })} />
+        <PainSheet visible={wb.open} date={wb.date} onClose={() => setWb({ open: false, date: null })} />
       </LazyMount>
       <LazyMount visible={wbHistOpen}>
         <WellbeingHistorySheet visible={wbHistOpen} onClose={() => setWbHistOpen(false)}

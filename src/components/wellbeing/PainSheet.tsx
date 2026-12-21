@@ -1,87 +1,120 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
-import { Check, X } from 'lucide-react-native';
+import { Check, ChevronLeft, X } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
-import BodyMap from '@/components/wellbeing/BodyMap';
+import Body3D from '@/components/wellbeing/Body3D';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { useProfileStore } from '@/store/profileStore';
-import { useHealthStore } from '@/store/healthStore';
 import { moodColor } from '@/types/mood';
-import {
-  AREA_BY_ID, PAIN_KINDS, PAIN_LEVELS, SYMPTOMS, SLEEP_LABELS, FEEL_LABELS,
-  type AreaId, type BodyView, type Side,
-} from '@/types/wellbeing';
-import { activePains, painLabel, painLevelNow, painSpanDays, painLast, wellDayId } from '@/utils/wellbeing';
+import { AREA_BY_ID, PAIN_KINDS, PAIN_LEVELS, SYMPTOMS, FEEL_LABELS, SINCE_OPTS, type Side } from '@/types/wellbeing';
+import { activePains, painLabel, painLevelNow, painSpanDays, wellDayId, shiftDate } from '@/utils/wellbeing';
+import { tapResult, wholePlace, wholeLabel, levelTitle, marksFor, extraParts, type Level, type Place } from '@/utils/body3d';
 import { todayISO } from '@/utils/date';
-import { fmtMin } from '@/utils/insights';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE } from '@/i18n';
 
-// Samopoczucie (2026-12-21, user: „rano jak ci się spało i samopoczucie; formularz z ludzikiem — najpierw obszar,
-// potem konkretna część albo cały obszar; przedłużanie bólu, rodzaj bólu”). Zapis od razu przy każdym wyborze
-// (nic nie ginie po zamknięciu); bóle to osobne epizody (store/wellbeingStore.ts), dzień = sen + samopoczucie
-// + objawy + notatka. `date` z historii = edycja tamtego dnia.
+// Ciało (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu, a fizyczne osobno”; „ludzik w 3D, zaznacza
+// się na ludziku i idziesz głębiej: całe ciało → głowa → zęby → które bolą; pomyłka = wstecz albo gest cofania; potem
+// rodzaj, nasilenie i od kiedy; ból ustaje, chyba że przy następnym wpisie potwierdzisz, że nadal boli”).
+// Zapis od razu przy każdym wyborze. Zamknięcie dziś = niepotwierdzone bóle przeszły (store.closeUnconfirmed).
+// `date` z historii = edycja tamtego dnia (wtedy bez zamykania bólów).
 const LV = [1, 2, 3, 4, 5] as const;
+const ROOT: Level = { view: 'body' };
 
-export default function WellbeingSheet({ visible, onClose, date: dateProp }: { visible: boolean; onClose: () => void; date?: string | null }) {
+export default function PainSheet({ visible, onClose, date: dateProp }: { visible: boolean; onClose: () => void; date?: string | null }) {
   const s = makeS();
   const date = dateProp ?? todayISO();
   const isToday = date === todayISO();
   const day = useWellbeingStore((st) => st.days.find((d) => d.id === wellDayId(date)) ?? null);
   const pains = useWellbeingStore((st) => st.pains);
   const setDay = useWellbeingStore((st) => st.setDay);
-  const sex = useProfileStore((st) => st.sex) ?? 'm';
-  const sleepMin = useHealthStore((st) => st.history[date]?.sleepMinutes ?? null);
+  const sex = useProfileStore((st) => st.sex) === 'f' ? 'f' : 'm';
 
   const [note, setNote] = useState(day?.note ?? '');
   useEffect(() => { if (visible) setNote(day?.note ?? ''); }, [visible, date]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Bóle: trwające (pytanie „nadal boli?”) + te, które mają wpis tego dnia.
+  // Otwarte zgłoszenia (pytanie „nadal boli?”) + bóle z wpisem tego dnia.
   const ongoing = useMemo(() => {
-    const act = activePains(pains, date);
+    const act = activePains(pains, date).filter((p) => p.days[date] != null || Object.keys(p.days).some((d) => d < date));
     const that = pains.filter((p) => p.days[date] != null && !act.includes(p));
     return [...act, ...that];
   }, [pains, date]);
-  const heat = useMemo(() => {
-    const h: Partial<Record<AreaId, number>> = {};
-    for (const p of ongoing) { const l = p.days[date] ?? (painLast(p) < date ? painLevelNow(p) : 0); if (l) h[p.area] = Math.max(h[p.area] ?? 0, l); }
-    return h;
-  }, [ongoing, date]);
 
-  const [view, setView] = useState<BodyView>('front');
-  const [area, setArea] = useState<AreaId | null>(null);
-  const [part, setPart] = useState<string | null | undefined>(undefined); // undefined = nie wybrano, null = cały obszar
+  const [stack, setStack] = useState<Level[]>([ROOT]);
+  const level = stack[stack.length - 1];
+  const [place, setPlace] = useState<Place | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [teethSel, setTeethSel] = useState<number[]>([]);
   const [side, setSide] = useState<Side | undefined>();
   const [kinds, setKinds] = useState<string[]>([]);
-  const [level, setLevel] = useState(2);
-  const resetPick = () => { setArea(null); setPart(undefined); setSide(undefined); setKinds([]); setLevel(2); };
-  useEffect(() => { if (!visible) resetPick(); }, [visible]);
+  const [lvl, setLvl] = useState(2);
+  const [sinceDays, setSinceDays] = useState(0);
+  const resetTicket = () => { setPlace(null); setPickedId(null); setSide(undefined); setKinds([]); setLvl(2); setSinceDays(0); };
+  const resetAll = () => { resetTicket(); setStack([ROOT]); setTeethSel([]); };
+  useEffect(() => { if (!visible) resetAll(); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const areaDef = area ? AREA_BY_ID[area] : null;
-  const partDef = areaDef && part ? areaDef.parts.find((x) => x.id === part) ?? null : null;
-  const needSide = !!partDef?.sided;
-  const canAdd = area != null && part !== undefined && (!needSide || !!side);
+  const marks = useMemo(
+    () => marksFor(level, sex, ongoing.map((p) => ({ p, level: p.days[date] ?? painLevelNow(p) }))),
+    [level, sex, ongoing, date],
+  );
+  const selected = level.view === 'teeth' ? teethSel.map(String) : pickedId ? [pickedId] : [];
 
-  const pickArea = (a: AreaId) => { haptic.select(); if (a === area) { resetPick(); return; } setArea(a); setPart(undefined); setSide(undefined); };
-  const addPain = () => {
-    if (!canAdd || !area) return;
-    haptic.success();
-    useWellbeingStore.getState().addPain({ area, part: part ?? null, side: needSide ? side : undefined, kinds, note: undefined }, date, level);
-    resetPick();
+  const choose = (p: Place, id: string | null) => {
+    haptic.select();
+    setPlace(p); setPickedId(id); setSide(p.side);
   };
+  const tap = (id: string) => {
+    if (level.view === 'teeth') {
+      haptic.select();
+      const n = Number(id);
+      setTeethSel((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
+      setPlace(null);
+      return;
+    }
+    const r = tapResult(level, id);
+    if ('drill' in r) { haptic.tap(); resetTicket(); setStack((st) => [...st, r.drill]); return; }
+    choose(r.place, id);
+  };
+  const back = (): boolean => {
+    if (place) { haptic.tap(); resetTicket(); return true; }
+    if (stack.length > 1) { haptic.tap(); setStack((st) => st.slice(0, -1)); setTeethSel([]); return true; }
+    return false;
+  };
+
+  const partDef = place?.part ? AREA_BY_ID[place.area]?.parts.find((x) => x.id === place.part) ?? null : null;
+  const needSide = !!partDef?.sided && !place?.side;
+  const canAdd = !!place && (!needSide || !!side);
+  const addPain = () => {
+    if (!place || !canAdd) return;
+    haptic.success();
+    useWellbeingStore.getState().addPain({
+      area: place.area, part: place.part ?? null, side: place.side ?? (needSide ? side : undefined), detail: place.detail, teeth: place.teeth,
+      since: sinceDays > 0 ? shiftDate(date, -sinceDays) : undefined, kinds, note: undefined,
+    }, date, lvl);
+    resetAll();
+  };
+
   const saveNote = () => { const t = note.trim(); if (t !== (day?.note ?? '')) setDay(date, { note: t || undefined }); };
-  const close = () => { saveNote(); onClose(); };
+  const close = () => {
+    saveNote();
+    if (isToday) useWellbeingStore.getState().closeUnconfirmed(date);
+    onClose();
+  };
   const toggleSym = (id: string) => {
     haptic.select();
     const cur = day?.symptoms ?? [];
     setDay(date, { symptoms: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
   };
 
+  const unconfirmed = isToday && ongoing.some((p) => p.days[date] == null);
+  const whole = wholePlace(level);
+  const extras = extraParts(level, sex);
+  const ticketLabel = place ? painLabel({ id: '', kinds: [], days: {}, createdAt: '', updatedAt: '', ...place, side: place.side ?? side }) : '';
   const dateLabel = isToday ? 'dziś' : new Date(`${date}T12:00:00`).toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
   const header = (
     <View>
-      <Text style={s.title}>Samopoczucie</Text>
+      <Text style={s.title}>Ciało</Text>
       <Text style={s.sub}>{dateLabel}</Text>
     </View>
   );
@@ -93,16 +126,12 @@ export default function WellbeingSheet({ visible, onClose, date: dateProp }: { v
   );
 
   return (
-    <AppBottomSheet visible={visible} onClose={close} header={header} footer={footer} maxHeightRatio={0.94}>
+    <AppBottomSheet visible={visible} onClose={close} onBack={back} header={header} footer={footer} maxHeightRatio={0.94}>
       <View style={s.body}>
-        <Scale label="Jak się spało?" hint={sleepMin ? `zegarek: ${fmtMin(sleepMin)}` : undefined} value={day?.sleepQ} labels={SLEEP_LABELS}
-          onPick={(v) => setDay(date, { sleepQ: day?.sleepQ === v ? undefined : v })} />
-        <Scale label="Jak się czujesz?" value={day?.feel} labels={FEEL_LABELS}
-          onPick={(v) => setDay(date, { feel: day?.feel === v ? undefined : v })} />
-
         {ongoing.length > 0 && (
           <View style={s.section}>
             <Text style={s.cap}>{isToday ? 'Nadal boli?' : 'Bóle tego dnia'}</Text>
+            {unconfirmed && <Text style={s.hint}>Bez potwierdzenia po zamknięciu uznam, że przeszło.</Text>}
             {ongoing.map((p) => {
               const lvlToday = p.days[date];
               const kindsTxt = p.kinds.map((k) => PAIN_KINDS.find((x) => x.id === k)?.label).filter(Boolean).join(', ');
@@ -140,24 +169,37 @@ export default function WellbeingSheet({ visible, onClose, date: dateProp }: { v
         )}
 
         <View style={s.section}>
-          <Text style={s.cap}>Coś boli?</Text>
-          <Text style={s.hint}>Stuknij obszar na ludziku, potem dokładne miejsce albo cały obszar.</Text>
-          <View style={s.mapRow}>
-            <BodyMap sex={sex} view={view} selected={area} heat={heat} onSelect={pickArea} height={300} />
+          <View style={s.crumbs}>
+            {stack.length > 1 ? (
+              <TouchableOpacity style={s.backBtn} hitSlop={8} onPress={back} accessibilityRole="button" accessibilityLabel="Wstecz">
+                <ChevronLeft size={16} color={s.backTxt.color} />
+                <Text style={s.backTxt}>Wstecz</Text>
+              </TouchableOpacity>
+            ) : <Text style={s.cap}>Coś boli?</Text>}
+            <Text style={s.crumbTxt} numberOfLines={1}>{stack.map(levelTitle).join(' › ')}</Text>
           </View>
-          <View style={[s.chips, { justifyContent: 'center' }]}>
-            <Chip on={view === 'front'} label="Przód" onPress={() => { haptic.select(); setView('front'); }} />
-            <Chip on={view === 'back'} label="Tył" onPress={() => { haptic.select(); setView('back'); }} />
-          </View>
+          <Body3D level={level} sex={sex} height={level.view === 'teeth' ? 380 : 340} marks={marks} selected={selected} onTap={tap} />
+          <Text style={[s.hint, { textAlign: 'center' }]}>
+            {level.view === 'teeth' ? 'Stuknij zęby, które bolą (góra i dół)' : level.view === 'body' ? 'Obróć palcem, stuknij miejsce — potem dokładniej' : 'Obróć palcem, stuknij dokładne miejsce'}
+          </Text>
+          {(whole || level.view === 'teeth' || extras.length > 0) && !place && (
+            <View style={[s.chips, { justifyContent: 'center' }]}>
+              {level.view === 'teeth' && teethSel.length > 0 && (
+                <Chip on label={`Dalej · ${teethSel.length} ${teethSel.length === 1 ? 'ząb' : teethSel.length < 5 ? 'zęby' : 'zębów'}`}
+                  onPress={() => choose({ area: 'head', part: 'teeth', teeth: [...teethSel].sort((a, b) => a - b) }, null)} />
+              )}
+              {whole && <Chip on={false} label={wholeLabel(level)} onPress={() => choose(whole, null)} />}
+              {extras.map((x) => <Chip key={x.id} on={false} label={x.label} onPress={() => choose({ area: x.area, part: x.id }, null)} />)}
+            </View>
+          )}
 
-          {areaDef && (
+          {place && (
             <View style={s.card}>
-              <Text style={s.painName}>{areaDef.label}</Text>
-              <View style={s.chips}>
-                <Chip on={part === null} label="cały obszar" onPress={() => { haptic.select(); setPart(null); setSide(undefined); }} />
-                {areaDef.parts.filter((x) => !x.sex || x.sex === sex).map((x) => (
-                  <Chip key={x.id} on={part === x.id} label={x.label} onPress={() => { haptic.select(); setPart(x.id); setSide(x.sided ? side : undefined); }} />
-                ))}
+              <View style={s.cardTop}>
+                <Text style={[s.painName, { flex: 1 }]}>{ticketLabel}</Text>
+                <TouchableOpacity hitSlop={8} onPress={() => { haptic.tap(); resetTicket(); }} accessibilityLabel="Anuluj">
+                  <X size={16} color={s.painMeta.color} />
+                </TouchableOpacity>
               </View>
               {needSide && (
                 <>
@@ -169,28 +211,30 @@ export default function WellbeingSheet({ visible, onClose, date: dateProp }: { v
                   </View>
                 </>
               )}
-              {part !== undefined && (
-                <>
-                  <Text style={s.cap2}>Jaki to ból</Text>
-                  <View style={s.chips}>
-                    {PAIN_KINDS.map((k) => (
-                      <Chip key={k.id} on={kinds.includes(k.id)} label={k.label}
-                        onPress={() => { haptic.select(); setKinds((cur) => (cur.includes(k.id) ? cur.filter((x) => x !== k.id) : [...cur, k.id])); }} />
-                    ))}
-                  </View>
-                  <Text style={s.cap2}>Jak mocno</Text>
-                  <View style={s.chips}>
-                    {LV.map((l) => <Chip key={l} on={level === l} label={PAIN_LEVELS[l]} onPress={() => { haptic.select(); setLevel(l); }} />)}
-                  </View>
-                </>
-              )}
+              <Text style={s.cap2}>Jaki to ból</Text>
+              <View style={s.chips}>
+                {PAIN_KINDS.map((k) => (
+                  <Chip key={k.id} on={kinds.includes(k.id)} label={k.label}
+                    onPress={() => { haptic.select(); setKinds((cur) => (cur.includes(k.id) ? cur.filter((x) => x !== k.id) : [...cur, k.id])); }} />
+                ))}
+              </View>
+              <Text style={s.cap2}>Jak mocno</Text>
+              <View style={s.chips}>
+                {LV.map((l) => <Chip key={l} on={lvl === l} label={PAIN_LEVELS[l]} onPress={() => { haptic.select(); setLvl(l); }} />)}
+              </View>
+              <Text style={s.cap2}>Od kiedy</Text>
+              <View style={s.chips}>
+                {SINCE_OPTS.map((o) => <Chip key={o.days} on={sinceDays === o.days} label={o.label} onPress={() => { haptic.select(); setSinceDays(o.days); }} />)}
+              </View>
               <View style={s.row2}>
-                <Btn label={canAdd ? 'Dodaj ból' : needSide ? 'Wybierz stronę' : 'Wybierz miejsce'} main disabled={!canAdd} onPress={addPain} />
-                <Btn label="Anuluj" onPress={() => { haptic.tap(); resetPick(); }} />
+                <Btn label={canAdd ? 'Dodaj ból' : 'Wybierz stronę'} main disabled={!canAdd} onPress={addPain} />
               </View>
             </View>
           )}
         </View>
+
+        <Scale label="Jak się czuje ciało?" value={day?.feel} labels={FEEL_LABELS}
+          onPick={(v) => setDay(date, { feel: day?.feel === v ? undefined : v })} />
 
         <View style={s.section}>
           <Text style={s.cap}>Objawy</Text>
@@ -201,7 +245,7 @@ export default function WellbeingSheet({ visible, onClose, date: dateProp }: { v
 
         <View style={s.section}>
           <Text style={s.cap}>Notatka</Text>
-          <TextInput value={note} onChangeText={setNote} onEndEditing={saveNote} onBlur={saveNote} multiline placeholder="np. obudziłem się w nocy, wziąłem tabletkę"
+          <TextInput value={note} onChangeText={setNote} onEndEditing={saveNote} onBlur={saveNote} multiline placeholder="np. wziąłem tabletkę, byłem u dentysty"
             placeholderTextColor={s.hint.color} style={s.input} />
         </View>
       </View>
@@ -209,7 +253,7 @@ export default function WellbeingSheet({ visible, onClose, date: dateProp }: { v
   );
 }
 
-function Scale({ label, hint, value, labels, onPick }: { label: string; hint?: string; value?: number; labels: Record<number, string>; onPick: (v: number) => void }) {
+export function Scale({ label, hint, value, labels, onPick }: { label: string; hint?: string; value?: number; labels: Record<number, string>; onPick: (v: number) => void }) {
   const s = makeS();
   return (
     <View style={s.section}>
@@ -260,6 +304,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cap: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.5 },
   cap2: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[1] },
   hint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  crumbs: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 28 },
+  crumbTxt: { flex: 1, textAlign: 'right', fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 6, paddingRight: 10, paddingVertical: 5, borderRadius: radius.full, backgroundColor: c.ui.in },
+  backTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   scale: { flexDirection: 'row', gap: 6 },
   scaleBtn: { flex: 1, alignItems: 'center', gap: 5, paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.ui.in },
   scaleDot: { width: 8, height: 8, borderRadius: 4 },
@@ -279,7 +327,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   btnMain: { backgroundColor: c.text.primary },
   btnTxt: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   btnTxtMain: { color: c.bg.primary },
-  mapRow: { alignItems: 'center', paddingVertical: spacing[2] },
   input: {
     fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary, backgroundColor: c.ui.in, borderRadius: radius.md,
     padding: spacing[3], minHeight: 70, textAlignVertical: 'top',

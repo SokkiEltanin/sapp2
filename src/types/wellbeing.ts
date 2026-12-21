@@ -29,6 +29,9 @@ export interface Pain {
   area: AreaId;
   part: string | null;          // null = cały obszar
   side?: Side;                  // tylko dla części parzystych (ucho, oko, kolano w obszarze głowy/tułowia)
+  detail?: string;              // dłoń: HAND_DETAIL (wnętrze, grzbiet, który palec)
+  teeth?: number[];             // part 'teeth': numery FDI (11–48), puste = zęby ogólnie
+  since?: string;               // od kiedy boli (data), gdy zaczęło się przed pierwszym wpisem
   kinds: string[];              // klucze PAIN_KINDS
   days: Record<string, number>; // data → siła 1..5 (dni, w które bolało)
   endedAt?: string | null;      // data „przeszło”
@@ -54,7 +57,7 @@ export const BODY_AREAS: BodyArea[] = [
   { id: 'head', label: 'Głowa', views: ['front', 'back'], parts: [
     { id: 'forehead', label: 'czoło' }, { id: 'temple', label: 'skroń', sided: true, g: 'f' }, { id: 'crown', label: 'czubek głowy' },
     { id: 'occiput', label: 'tył głowy' }, { id: 'eye', label: 'oko', sided: true, g: 'n' }, { id: 'ear', label: 'ucho', sided: true, g: 'n' },
-    { id: 'sinus', label: 'nos i zatoki' }, { id: 'teeth', label: 'zęby' }, { id: 'jaw', label: 'szczęka', sided: true, g: 'f' },
+    { id: 'sinus', label: 'nos i zatoki' }, { id: 'mouth', label: 'usta' }, { id: 'teeth', label: 'zęby' }, { id: 'jaw', label: 'szczęka', sided: true, g: 'f' },
   ] },
   { id: 'neck', label: 'Szyja', views: ['front', 'back'], parts: [
     { id: 'throat', label: 'gardło' }, { id: 'nape', label: 'kark' }, { id: 'neckSide', label: 'bok szyi', sided: true },
@@ -86,6 +89,20 @@ export const BODY_AREAS: BodyArea[] = [
   { id: 'legL', label: 'Lewa noga', views: ['front', 'back'], parts: LEG },
   { id: 'legR', label: 'Prawa noga', views: ['front', 'back'], parts: LEG },
 ];
+/** Dłoń w widoku 3D (2026-12-21): część `hand` / `fingers` + dokładne miejsce. */
+export const HAND_DETAIL: Record<string, string> = {
+  palm: 'wnętrze dłoni', handBack: 'grzbiet dłoni', thumb: 'kciuk', index: 'palec wskazujący', middle: 'palec środkowy', ring: 'palec serdeczny', pinky: 'mały palec',
+};
+/** Zęby w numeracji FDI: ćwiartka (1 prawa góra, 2 lewa góra, 3 lewa dół, 4 prawa dół) + ząb od jedynki (1) do ósemki (8). */
+export const TOOTH_NAMES: Record<number, string> = { 1: 'jedynka', 2: 'dwójka', 3: 'kieł', 4: 'czwórka', 5: 'piątka', 6: 'szóstka', 7: 'siódemka', 8: 'ósemka' };
+export function toothLabel(n: number): string {
+  const q = Math.floor(n / 10), t = n % 10;
+  return `${q === 1 || q === 4 ? 'prawa' : 'lewa'} ${q <= 2 ? 'górna' : 'dolna'} ${TOOTH_NAMES[t] ?? t}`;
+}
+export const SINCE_OPTS: { days: number; label: string }[] = [
+  { days: 0, label: 'dziś' }, { days: 1, label: 'wczoraj' }, { days: 3, label: 'kilka dni' }, { days: 7, label: 'tydzień' },
+  { days: 14, label: '2 tygodnie' }, { days: 30, label: 'miesiąc i dłużej' },
+];
 export const AREA_BY_ID = Object.fromEntries(BODY_AREAS.map((a) => [a.id, a])) as Record<AreaId, BodyArea>;
 
 export const PAIN_KINDS: { id: string; label: string }[] = [
@@ -98,7 +115,8 @@ export const PAIN_LEVELS: Record<number, string> = { 1: 'lekki', 2: 'średni', 3
 export const SYMPTOMS: { id: string; label: string }[] = [
   { id: 'tired', label: 'zmęczenie' }, { id: 'cold', label: 'katar' }, { id: 'cough', label: 'kaszel' }, { id: 'fever', label: 'gorączka' },
   { id: 'nausea', label: 'mdłości' }, { id: 'dizzy', label: 'zawroty głowy' }, { id: 'allergy', label: 'alergia' },
-  { id: 'appetite', label: 'brak apetytu' }, { id: 'digest', label: 'trawienie' }, { id: 'stress', label: 'napięcie / stres' },
+  { id: 'appetite', label: 'brak apetytu' }, { id: 'digest', label: 'trawienie' },
+  { id: 'weak', label: 'osłabienie' },
 ];
 
 export const SLEEP_LABELS: Record<number, string> = { 1: 'Fatalnie', 2: 'Słabo', 3: 'Tak sobie', 4: 'Dobrze', 5: 'Świetnie' };

@@ -5,16 +5,16 @@ import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { moodColor } from '@/types/mood';
-import { PAIN_KINDS, SLEEP_LABELS, FEEL_LABELS, SYMPTOMS } from '@/types/wellbeing';
+import { PAIN_KINDS, FEEL_LABELS, SYMPTOMS } from '@/types/wellbeing';
 import { painLabel, painFirst, painLast, painSpanDays, isPainActive, painByDate } from '@/utils/wellbeing';
 import { removeWithUndo } from '@/services/undo';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE } from '@/i18n';
 
-// Historia samopoczucia (2026-12-21, user: „mały przycisk na kafelku z historią, jak w humorze”).
-// Góra: średnie z 30 dni; Bóle: epizody (trwa / przeszło, ile dni, siła dzień po dniu); Dni: sen,
-// samopoczucie, objawy, notatka — stuknięcie = edycja tego dnia (WellbeingSheet z `date`).
+// Historia ciała (2026-12-21, user: „mały przycisk na kafelku z historią, jak w humorze”; potem „psychiczne osobno,
+// fizyczne osobno” — sen jest w statystykach Samopoczucia). Góra: 30 dni; Bóle: zgłoszenia (trwa / przeszło, ile dni,
+// siła dzień po dniu); Dni: ciało, bóle, objawy, notatka — stuknięcie = edycja tego dnia (PainSheet z `date`).
 const DAY_MS = 86400000;
 const shortDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' });
 const dayHead = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -30,15 +30,15 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { vi
     const from = new Date(Date.parse(`${today}T12:00:00`) - 29 * DAY_MS);
     const fromKey = `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`;
     const recent = days.filter((d) => d.date >= fromKey);
+    const bodyDay = (d: (typeof days)[number]) => d.feel != null || !!d.symptoms?.length || !!d.note;
     const pd = painByDate(pains);
     const painDays = [...pd.entries()].filter(([d, l]) => d >= fromKey && l > 0).length;
-    const dates = new Set([...days.map((d) => d.date), ...pd.keys()]);
+    const dates = new Set([...days.filter(bodyDay).map((d) => d.date), ...pd.keys()]);
     const list = [...dates].sort((a, b) => b.localeCompare(a)).slice(0, 60).map((date) => ({
       date, day: days.find((d) => d.date === date) ?? null,
       pains: pains.filter((p) => p.days[date] != null),
     }));
     return {
-      sleep: avg(recent.map((d) => d.sleepQ).filter((x): x is number => x != null)),
       feel: avg(recent.map((d) => d.feel).filter((x): x is number => x != null)),
       painDays,
       pains: [...pains].sort((a, b) => painLast(b).localeCompare(painLast(a))).slice(0, 30),
@@ -48,7 +48,7 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { vi
 
   const header = (
     <View style={s.headRow}>
-      <Text style={s.title}>Samopoczucie</Text>
+      <Text style={s.title}>Ciało</Text>
       <TouchableOpacity style={s.add} onPress={() => { haptic.tap(); onEdit(null); }} accessibilityRole="button" accessibilityLabel="Wpis na dziś">
         <Plus size={15} color={s.addTxt.color} />
         <Text style={s.addTxt}>Dziś</Text>
@@ -60,12 +60,11 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { vi
   return (
     <AppBottomSheet fixedHeight visible={visible} onClose={onClose} header={header} maxHeightRatio={0.92}>
       {empty ? (
-        <Text style={s.empty}>Jeszcze nic tu nie ma. Rano stuknij kafel Samopoczucie: jak się spało, jak się czujesz i czy coś boli.</Text>
+        <Text style={s.empty}>Jeszcze nic tu nie ma. Gdy coś boli, stuknij kafel Ciało i zaznacz miejsce na ludziku.</Text>
       ) : (
         <View style={s.body}>
           <View style={s.stats}>
-            <Stat l="Sen (30 dni)" v={data.sleep} labels={SLEEP_LABELS} />
-            <Stat l="Samopoczucie" v={data.feel} labels={FEEL_LABELS} />
+            <Stat l="Ciało (30 dni)" v={data.feel} labels={FEEL_LABELS} />
             <View style={s.stat}>
               <Text style={s.statV}>{data.painDays}</Text>
               <Text style={s.statL}>dni z bólem</Text>
@@ -113,8 +112,7 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { vi
                   <TouchableOpacity key={date} style={s.card} onPress={() => { haptic.tap(); onEdit(date); }} accessibilityRole="button">
                     <Text style={s.dayHead}>{date === today ? 'dziś' : dayHead(date)}</Text>
                     <View style={s.dayRow}>
-                      {day?.sleepQ != null && <Lvl l="sen" v={day.sleepQ} text={SLEEP_LABELS[day.sleepQ]} />}
-                      {day?.feel != null && <Lvl l="czuję się" v={day.feel} text={FEEL_LABELS[day.feel]} />}
+                      {day?.feel != null && <Lvl l="ciało" v={day.feel} text={FEEL_LABELS[day.feel]} />}
                     </View>
                     {ps.length > 0 && <Text style={s.meta}>boli: {ps.map((p) => painLabel(p)).join(', ')}</Text>}
                     {sym ? <Text style={s.meta}>{sym}</Text> : null}

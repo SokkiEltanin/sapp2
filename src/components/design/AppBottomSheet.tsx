@@ -75,10 +75,14 @@ export default function AppBottomSheet({
   fixedHeight = false,
   initialFocusRef,
   onClosed,
+  onBack,
   children,
 }: {
   visible: boolean;
   onClose: () => void;
+  // Systemowe „wstecz” (gest / przycisk Androida): zwraca true, gdy obsłużył je sam arkusz (np. cofnięcie poziomu
+  // w ludziku 3D, 2026-12-21) — wtedy arkusz się nie zamyka. Brak / false = zwykłe zamknięcie.
+  onBack?: () => boolean;
   header?: React.ReactNode;
   footer?: React.ReactNode;
   scrollable?: boolean;
@@ -242,7 +246,7 @@ export default function AppBottomSheet({
     : { style: [s.body, !!footer && s.bodyWithFooter, Platform.OS === 'web' && s.webShrink] };
 
   return (
-    <Modal visible={modalVisible} transparent animationType="none" onRequestClose={onClose} onShow={focusInitial} statusBarTranslucent>
+    <Modal visible={modalVisible} transparent animationType="none" onRequestClose={() => { if (!onBack?.()) onClose(); }} onShow={focusInitial} statusBarTranslucent>
       {/* `GestureHandlerRootView` WŁASNY, drugi w appce (2026-11-04, user: w
           Humorze "nie mogę kliknąć" MoodPada) — `Modal` z 'react-native'
           renderuje swoją treść w OSOBNYM natywnym oknie (Android:
