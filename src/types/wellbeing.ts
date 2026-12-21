@@ -32,6 +32,7 @@ export interface Pain {
   detail?: string;              // dłoń: HAND_DETAIL (wnętrze, grzbiet, który palec)
   teeth?: number[];             // part 'teeth': numery FDI (11–48), puste = zęby ogólnie
   since?: string;               // od kiedy boli (data), gdy zaczęło się przed pierwszym wpisem
+  sense?: Sense;                // co się czuje: brak (albo 'pain') = ból (2026-12-21, user: „jak coś swędzi, nie tylko boli”)
   kinds: string[];              // klucze PAIN_KINDS
   days: Record<string, number>; // data → siła 1..5 (dni, w które bolało)
   endedAt?: string | null;      // data „przeszło”
@@ -129,6 +130,20 @@ export const customKindId = (label: string) => `c:${label}`;
 export function kindLabel(id: string): string | undefined {
   return PAIN_KINDS.find((k) => k.id === id)?.label ?? (id.startsWith('c:') ? id.slice(2) : undefined);
 }
+/** Co czujesz w danym miejscu. Tylko „ból” liczy się jako ból (kafel na czerwono, wzorce, dni z bólem). */
+export type Sense = 'pain' | 'itch' | 'numb' | 'stiff' | 'other';
+export const SENSES: { id: Sense; label: string; verb: string }[] = [
+  { id: 'pain', label: 'ból', verb: 'boli' }, { id: 'itch', label: 'swędzenie', verb: 'swędzi' },
+  { id: 'numb', label: 'drętwienie', verb: 'drętwieje' }, { id: 'stiff', label: 'sztywność', verb: 'sztywnieje' },
+  { id: 'other', label: 'dyskomfort', verb: 'dokucza' },
+];
+export const senseOf = (p: { sense?: Sense }): Sense => p.sense ?? 'pain';
+export const isRealPain = (p: { sense?: Sense }) => senseOf(p) === 'pain';
+export const SENSE_BY_ID = Object.fromEntries(SENSES.map((x) => [x.id, x])) as Record<Sense, (typeof SENSES)[number]>;
+/** Rodzaje bólu, które są osobnym odczuciem (SENSES) — w pasku rodzajów ukryte, stare wpisy czytają się dalej. */
+export const KINDS_AS_SENSE = new Set(['numb', 'stiff']);
+export const SENSE_LEVELS: Record<number, string> = { 1: 'lekko', 2: 'średnio', 3: 'mocno', 4: 'bardzo mocno', 5: 'nie do wytrzymania' };
+export const levelLabels = (sense: Sense) => (sense === 'pain' ? PAIN_LEVELS : SENSE_LEVELS);
 export const PAIN_LEVELS: Record<number, string> = { 1: 'lekki', 2: 'średni', 3: 'mocny', 4: 'bardzo mocny', 5: 'nie do wytrzymania' };
 
 export const SYMPTOMS: { id: string; label: string }[] = [

@@ -7,7 +7,7 @@ import { C, T } from '@/ui/theme';
 import { themedStyles } from '@/theme';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { moodColor } from '@/types/mood';
-import { FEEL_LABELS, SYMPTOMS } from '@/types/wellbeing';
+import { FEEL_LABELS, SYMPTOMS, SENSE_BY_ID, isRealPain, senseOf, type Pain } from '@/types/wellbeing';
 import { activePains, painLabel, wellDayId } from '@/utils/wellbeing';
 import { haptic } from '@/utils/haptics';
 
@@ -25,23 +25,30 @@ export default function BodyTile({ span, today, onOpen, onHistory }: {
   const day = days.find((d) => d.id === wellDayId(today)) ?? null;
   const act = useMemo(() => activePains(pains, today), [pains, today]);
   const ask = act.find((p) => p.days[today] == null) ?? null;
-  const hurts = pains.filter((p) => p.days[today] != null);
+  const todays = pains.filter((p) => p.days[today] != null);
+  // czerwone „Boli” tylko dla bólu; swędzenie, drętwienie… zwykłym kolorem (2026-12-21, user: „jak swędzi, niech nie pokazuje, że boli, i na czerwono”)
+  const hurts = todays.filter(isRealPain);
+  const others = todays.filter((p) => !isRealPain(p));
+  const verb = (p: Pain) => SENSE_BY_ID[senseOf(p)].verb;
+  const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
   const syms = (day?.symptoms ?? []).map((id) => SYMPTOMS.find((x) => x.id === id)?.label).filter(Boolean) as string[];
 
   const week = useMemo(() => {
     const now = new Date();
     return Array.from({ length: 7 }, (_, i) => {
       const k = keyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - i)));
-      const pain = Math.max(0, ...pains.map((p) => p.days[k] ?? 0));
+      const pain = Math.max(0, ...pains.filter(isRealPain).map((p) => p.days[k] ?? 0));
       const feel = days.find((x) => x.date === k)?.feel ?? null;
       return { k, pain, feel };
     });
   }, [days, pains]);
 
   const [head, sub, warn] = ask
-    ? ['Nadal boli?', painLabel(ask), true]
+    ? [`Nadal ${verb(ask)}?`, painLabel(ask), isRealPain(ask)]
     : hurts.length
-      ? ['Boli', `${painLabel(hurts[0])}${hurts.length > 1 ? ` +${hurts.length - 1}` : ''}`, true]
+      ? ['Boli', `${painLabel(hurts[0])}${hurts.length + others.length > 1 ? ` +${hurts.length + others.length - 1}` : ''}`, true]
+      : others.length
+        ? [cap(verb(others[0])), `${painLabel(others[0])}${others.length > 1 ? ` +${others.length - 1}` : ''}`, false]
       : day?.feel != null
         ? [FEEL_LABELS[day.feel], syms.length ? syms.join(', ') : 'nic nie boli', false]
         : syms.length

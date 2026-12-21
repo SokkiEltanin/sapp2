@@ -34,9 +34,9 @@ const N = 16;
 
 type Fit = { key: string; x: number; y: number; w: number; h: number; s: number };
 
-export default memo(function Body3D({ level, sex, height, marks, selected, onTap }: {
+export default memo(function Body3D({ level, sex, height, marks, softMarks, selected, onTap }: {
   level: Level; sex: 'f' | 'm'; height: number;
-  marks: Record<string, number>; selected: string[]; onTap: (id: string) => void;
+  marks: Record<string, number>; softMarks?: Record<string, number>; selected: string[]; onTap: (id: string) => void;
 }) {
   const [boxW, setBoxW] = useState(0);
   const [frame, setFrame] = useState(0);
@@ -101,6 +101,7 @@ export default memo(function Body3D({ level, sex, height, marks, selected, onTap
         const col = fr % sh.cols, row = Math.floor(fr / sh.cols);
         const rowsN = Math.ceil(sh.frames.length / sh.cols);
         const byLevel = [1, 2, 3, 4, 5].map((l) => regionSpots(f.key, fr, markIds.filter((id) => marks[id] === l)));
+        const soft = regionSpots(f.key, fr, Object.keys(softMarks ?? {}).filter((id) => !marks[id]));
         const sel = regionSpots(f.key, fr, selected);
         return (
           <View key={f.key} pointerEvents="none" style={{ position: 'absolute', left: f.x, top: f.y, width: f.w, height: f.h, overflow: 'hidden' }}>
@@ -114,7 +115,13 @@ export default memo(function Body3D({ level, sex, height, marks, selected, onTap
                   <Stop offset="0.8" stopColor={C.warn} stopOpacity={0.25} />
                   <Stop offset="1" stopColor={C.warn} stopOpacity={0} />
                 </RadialGradient>
+                <RadialGradient id="softSpot" cx="50%" cy="50%" rx="50%" ry="50%">
+                  <Stop offset="0" stopColor={C.hi} stopOpacity={0.8} />
+                  <Stop offset="0.6" stopColor={C.hi} stopOpacity={0.4} />
+                  <Stop offset="1" stopColor={C.hi} stopOpacity={0} />
+                </RadialGradient>
               </Defs>
+              {soft.map((p, k) => <SpotE key={`o${k}`} p={p} opacity={0.45} fill="url(#softSpot)" />)}
               {byLevel.map((sp, i) => sp.map((p, k) => <SpotE key={`${i}-${k}`} p={p} opacity={0.3 + i * 0.1} />))}
               {sel.map((p, k) => <SpotE key={`s${k}`} p={p} opacity={0.9} />)}
             </Svg>
@@ -126,6 +133,6 @@ export default memo(function Body3D({ level, sex, height, marks, selected, onTap
 });
 
 /** Plama bólu: miękki gradient od środka części, lekko poza jej krawędzie (bez obrysu). */
-function SpotE({ p, opacity }: { p: Spot; opacity: number }) {
-  return <Ellipse cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} fill="url(#painSpot)" opacity={opacity} transform={`rotate(${p.deg.toFixed(1)} ${p.cx.toFixed(1)} ${p.cy.toFixed(1)})`} />;
+function SpotE({ p, opacity, fill = 'url(#painSpot)' }: { p: Spot; opacity: number; fill?: string }) {
+  return <Ellipse cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} fill={fill} opacity={opacity} transform={`rotate(${p.deg.toFixed(1)} ${p.cx.toFixed(1)} ${p.cy.toFixed(1)})`} />;
 }

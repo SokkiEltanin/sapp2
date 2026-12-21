@@ -5,7 +5,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { moodColor } from '@/types/mood';
-import { kindLabel, FEEL_LABELS, SYMPTOMS } from '@/types/wellbeing';
+import { kindLabel, FEEL_LABELS, SYMPTOMS, SENSE_BY_ID, isRealPain, senseOf } from '@/types/wellbeing';
 import { painLabel, painFirst, painLast, painSpanDays, isPainActive, painByDate } from '@/utils/wellbeing';
 import { removeWithUndo } from '@/services/undo';
 import { todayISO } from '@/utils/date';
@@ -86,7 +86,7 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { vi
                         <Text style={s.name}>{painLabel(p)}</Text>
                         <Text style={s.meta}>
                           {[act ? 'trwa' : p.endedAt ? `przeszło ${shortDate(p.endedAt)}` : `ostatnio ${shortDate(painLast(p))}`,
-                            `od ${shortDate(painFirst(p))}`, span > 1 ? `${span} dni` : '1 dzień', kinds || null].filter(Boolean).join(' · ')}
+                            isRealPain(p) ? null : SENSE_BY_ID[senseOf(p)].label, `od ${shortDate(painFirst(p))}`, span > 1 ? `${span} dni` : '1 dzień', kinds || null].filter(Boolean).join(' · ')}
                         </Text>
                       </View>
                       <TouchableOpacity hitSlop={10} onPress={() => { haptic.tap(); removeWithUndo(useWellbeingStore, 'pains', p, 'Usunięto ból'); }} accessibilityLabel="Usuń ból">
@@ -95,7 +95,7 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit }: { vi
                     </View>
                     {/* Siła dzień po dniu (wysokość = siła 1..5), max 21 ostatnich dni wpisu. */}
                     <View style={s.bars}>
-                      {ds.slice(-21).map((d) => <View key={d} style={[s.bar, { height: 4 + p.days[d] * 4 }]} />)}
+                      {ds.slice(-21).map((d) => <View key={d} style={[s.bar, { height: 4 + p.days[d] * 4 }, !isRealPain(p) && s.barSoft]} />)}
                     </View>
                   </View>
                 );
@@ -168,6 +168,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   note: { fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_400Regular', color: c.text.secondary },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 26, marginTop: 4 },
   bar: { width: 8, borderRadius: 2, backgroundColor: c.accent.red },
+  barSoft: { backgroundColor: c.text.muted },
   dayHead: { fontSize: 11, fontFamily: 'Inter_900Black', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   dayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] },
   lvl: { flexDirection: 'row', alignItems: 'center', gap: 6 },

@@ -15,7 +15,7 @@ interface WellbeingState {
   removeKind: (label: string) => void;
   setDay: (date: string, patch: Partial<Omit<WellDay, 'id' | 'date' | 'createdAt' | 'updatedAt'>>) => void;
   /** Nowy ból albo — gdy to samo miejsce dalej trwa — wpis „nadal boli” na dziś. Zwraca id. */
-  addPain: (p: Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth' | 'since' | 'kinds' | 'note'>, date: string, level: number) => string;
+  addPain: (p: Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth' | 'since' | 'kinds' | 'note' | 'sense'>, date: string, level: number) => string;
   /** Zamknięcie formularza dziś: otwarte bóle bez „nadal boli” = przeszły (z datą ostatniego dnia z bólem). */
   closeUnconfirmed: (date: string) => void;
   updatePain: (id: string, patch: Partial<Pain>) => void;
@@ -66,7 +66,7 @@ export const useWellbeingStore = create<WellbeingState>()(
         const t = now();
         const id = newId();
         set((st) => ({ pains: [...st.pains, { id, area: p.area, part: p.part ?? null, ...(p.side ? { side: p.side } : {}), ...(p.detail ? { detail: p.detail } : {}),
-          ...(p.teeth?.length ? { teeth: p.teeth } : {}), ...(p.since && p.since < date ? { since: p.since } : {}), kinds: p.kinds, days: { [date]: level }, endedAt: null, ...(p.note ? { note: p.note } : {}), createdAt: t, updatedAt: t }] }));
+          ...(p.teeth?.length ? { teeth: p.teeth } : {}), ...(p.sense && p.sense !== 'pain' ? { sense: p.sense } : {}), ...(p.since && p.since < date ? { since: p.since } : {}), kinds: p.kinds, days: { [date]: level }, endedAt: null, ...(p.note ? { note: p.note } : {}), createdAt: t, updatedAt: t }] }));
         return id;
       },
       closeUnconfirmed: (date) => set((st) => {

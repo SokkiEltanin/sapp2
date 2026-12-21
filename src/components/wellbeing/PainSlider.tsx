@@ -46,7 +46,7 @@ export function PainFace({ level, size = 44 }: { level: number; size?: number })
   );
 }
 
-export default function PainSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+export default function PainSlider({ value, onChange, labels = PAIN_LEVELS }: { value: number; onChange: (v: number) => void; labels?: Record<number, string> }) {
   const s = makeS();
   const [w, setW] = useState(0);
   const [drag, setDrag] = useState<number | null>(null); // ciągła wartość w trakcie przeciągania
@@ -82,12 +82,12 @@ export default function PainSlider({ value, onChange }: { value: number; onChang
       <View style={s.head}>
         <PainFace level={cur} />
         <View style={{ flex: 1 }}>
-          <Text style={[s.lvl, { color: painColor(cur) }]}>{PAIN_LEVELS[Math.round(cur)]}</Text>
+          <Text style={[s.lvl, { color: painColor(cur) }]}>{labels[Math.round(cur)]}</Text>
           <Text style={s.sub}>{Math.round(cur)} / 5 · przesuń albo stuknij pasek</Text>
         </View>
       </View>
       <View ref={track} style={s.track} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} {...pan.panHandlers}
-        accessibilityRole="adjustable" accessibilityLabel="Siła bólu" accessibilityValue={{ min: 1, max: 5, now: value, text: PAIN_LEVELS[value] }}
+        accessibilityRole="adjustable" accessibilityLabel="Siła" accessibilityValue={{ min: 1, max: 5, now: value, text: labels[value] }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => { const n = Math.min(5, Math.max(1, value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))); if (n !== value) onChange(n); }}>
         {w > 0 && (

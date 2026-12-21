@@ -1,5 +1,5 @@
 // Samopoczucie i bóle — czyste funkcje (__tests__/wellbeing.test.ts). Model: types/wellbeing.ts.
-import { AREA_BY_ID, HAND_DETAIL, toothLabel, type Pain, type WellDay } from '@/types/wellbeing';
+import { AREA_BY_ID, HAND_DETAIL, SENSE_BY_ID, isRealPain, senseOf, toothLabel, type Pain, type WellDay } from '@/types/wellbeing';
 
 export const wellDayId = (date: string) => `w_${date}`;
 
@@ -54,7 +54,8 @@ export function closeUnconfirmed(pains: Pain[], today: string, now = new Date().
 /** Siła bólu tego dnia: najmocniejszy z bólów (0 = nic nie bolało, gdy są jakiekolwiek wpisy). */
 export function painByDate(pains: Pain[]): Map<string, number> {
   const out = new Map<string, number>();
-  for (const p of pains) for (const [d, l] of Object.entries(p.days)) out.set(d, Math.max(out.get(d) ?? 0, l));
+  // tylko ból — swędzenie, drętwienie itp. nie robią „dnia z bólem”
+  for (const p of pains) if (isRealPain(p)) for (const [d, l] of Object.entries(p.days)) out.set(d, Math.max(out.get(d) ?? 0, l));
   return out;
 }
 
@@ -74,11 +75,11 @@ export function painLabel(p: Pain): string {
   return `${sideWord(p.side, part.g)} ${part.label}`;
 }
 
-type Place = Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth'>;
+type Place = Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth' | 'sense'>;
 const teethKey = (t?: number[]) => (t?.length ? [...t].sort((a, b) => a - b).join(',') : '');
 /** To samo miejsce (obszar + część + strona + palec / zęby) = ten sam ból (drugi raz przedłuża zamiast dublować). */
 export function samePlace(a: Place, b: Place): boolean {
-  return a.area === b.area && (a.part ?? null) === (b.part ?? null) && (a.side ?? null) === (b.side ?? null)
+  return a.area === b.area && (a.part ?? null) === (b.part ?? null) && (a.side ?? null) === (b.side ?? null) && senseOf(a) === senseOf(b)
     && (a.detail ?? null) === (b.detail ?? null) && teethKey(a.teeth) === teethKey(b.teeth);
 }
 
@@ -91,7 +92,7 @@ export function cleanWellDays(xs: WellDay[]): WellDay[] {
 
 export function cleanPains(xs: Pain[]): Pain[] {
   return (Array.isArray(xs) ? xs : []).filter((p) => p && typeof p.id === 'string' && AREA_BY_ID[p.area] && p.days && typeof p.days === 'object')
-    .map((p) => ({ ...p, kinds: Array.isArray(p.kinds) ? p.kinds : [], teeth: Array.isArray(p.teeth) ? p.teeth.filter((n) => Number.isInteger(n) && n >= 11 && n <= 48) : undefined }));
+    .map((p) => ({ ...p, sense: p.sense && SENSE_BY_ID[p.sense] && p.sense !== 'pain' ? p.sense : undefined, kinds: Array.isArray(p.kinds) ? p.kinds : [], teeth: Array.isArray(p.teeth) ? p.teeth.filter((n) => Number.isInteger(n) && n >= 11 && n <= 48) : undefined }));
 }
 
 /** Rano (do 12:00) kafel pyta o sen i samopoczucie, humor dopiero od 12:00. */

@@ -79,4 +79,7 @@ export const WELLBEING: Dict = {
   'Siła bólu': 'Pain level', 'Usunięto rodzaj: {0}': 'Removed type: {0}', 'Usuń rodzaj {0}': 'Remove type {0}', 'np. ćmiący': 'e.g. nagging',
   'Dodaj własny rodzaj bólu': 'Add your own pain type', '{0} / 5 · przesuń albo stuknij pasek': '{0} / 5 · slide or tap the bar',
   'Zapisz ból i zamknij': 'Save pain and close',
+  'Coś dokucza?': 'Anything bothering you?', 'Trwa nadal?': 'Still there?', 'bez potwierdzenia = przeszło': 'not confirmed = gone', 'Nadal': 'Still',
+  'co czujesz w tym miejscu?': 'what do you feel here?', 'Co czujesz': 'What you feel', 'Jak mocno tego dnia': 'How strong that day', 'Nadal {0}?': 'Still {0}?', 'Nadal {0}': 'Still {0}',
+  'swędzenie': 'itching', 'swędzi': 'itches', 'drętwieje': 'goes numb', 'dyskomfort': 'discomfort', 'bardzo mocno': 'very strong',
 };

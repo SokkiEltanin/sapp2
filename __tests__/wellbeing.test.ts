@@ -1,4 +1,4 @@
-import { activePains, extendPain, endPain, painByDate, painLabel, painSpanDays, samePlace, isPainActive, cleanWellDays, closeUnconfirmed, painFirst } from '@/utils/wellbeing';
+import { activePains, extendPain, endPain, painByDate, painLabel, painSpanDays, samePlace, isPainActive, cleanWellDays, closeUnconfirmed, painFirst, cleanPains } from '@/utils/wellbeing';
 import type { Pain } from '@/types/wellbeing';
 
 const T = '2026-12-01T08:00:00.000Z';
@@ -88,5 +88,15 @@ describe('samopoczucie: własne rodzaje bólu', () => {
     const { cleanKinds } = require('@/store/wellbeingStore');
     expect(cleanKinds(['a', ' a ', 3, '', null, 'b'])).toEqual(['a', 'b']);
     expect(cleanKinds('x')).toEqual([]);
+  });
+  it('odczucie: swędzenie to nie ból (dni z bólem, osobny epizod, sprzątanie)', () => {
+    const T = '2026-12-01T08:00:00.000Z';
+    const itch: Pain = { id: 'i', area: 'head', part: 'sinus', sense: 'itch', kinds: [], days: { '2026-12-20': 3 }, endedAt: null, createdAt: T, updatedAt: T };
+    const pain: Pain = { ...itch, id: 'p', sense: undefined, days: { '2026-12-21': 2 } };
+    expect([...painByDate([itch, pain]).keys()]).toEqual(['2026-12-21']);
+    expect(samePlace(itch, pain)).toBe(false);
+    expect(samePlace(pain, { ...pain, sense: 'pain' })).toBe(true);
+    expect(cleanPains([{ ...itch, sense: 'bzdura' as never }, { ...itch, id: 'j', sense: 'pain' }]).map((p) => p.sense)).toEqual([undefined, undefined]);
+    expect(cleanPains([itch])[0].sense).toBe('itch');
   });
 });
