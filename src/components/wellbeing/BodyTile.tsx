@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { History } from 'lucide-react-native';
 import { Tile } from '@/ui/layout';
@@ -8,7 +8,10 @@ import { themedStyles } from '@/theme';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { moodColor } from '@/types/mood';
 import { FEEL_LABELS, SYMPTOMS, SENSE_BY_ID, isRealPain, senseOf, type Pain } from '@/types/wellbeing';
-import { activePains, painLabel, wellDayId } from '@/utils/wellbeing';
+import { activePains, painLabel, painLevelNow, wellDayId } from '@/utils/wellbeing';
+import { marksFor } from '@/utils/body3d';
+import { BodyStill } from '@/components/wellbeing/Body3D';
+import { useProfileStore } from '@/store/profileStore';
 import { haptic } from '@/utils/haptics';
 
 // Kafel Ciało w Daily (2026-12-21, user: „wszystko psychiczne w jednym miejscu, a fizyczne osobno”): bóle, objawy,
@@ -16,9 +19,13 @@ import { haptic } from '@/utils/haptics';
 // Sen i humor są w kaflu Samopoczucie (app/(tabs)/daily.tsx).
 const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export default function BodyTile({ span, today, onOpen, onHistory }: {
-  span: 1.5 | 2 | 4; today: string; onOpen: () => void; onHistory: () => void;
+// `tall` (2026-12-21, user: „Ciało rozszerzyć i zrobić tam podgląd, co boli, na szybko”): wysoki kafel obok
+// zwężonego Miesiąca — ludzik z plamami (ból na czerwono, swędzenie itp. neutralnie).
+export default function BodyTile({ span, today, onOpen, onHistory, tall }: {
+  span: 1.5 | 2 | 4; today: string; onOpen: () => void; onHistory: () => void; tall?: boolean;
 }) {
+  const sex = useProfileStore((st) => st.sex) === 'f' ? 'f' : 'm';
+  const [figH, setFigH] = useState(0);
   const s = makeS();
   const days = useWellbeingStore((st) => st.days);
   const pains = useWellbeingStore((st) => st.pains);
@@ -31,6 +38,11 @@ export default function BodyTile({ span, today, onOpen, onHistory }: {
   const others = todays.filter((p) => !isRealPain(p));
   const verb = (p: Pain) => SENSE_BY_ID[senseOf(p)].verb;
   const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+  const [marks, soft] = useMemo(() => {
+    if (!tall) return [{}, {}];
+    const shown = [...new Set([...act, ...todays])].map((p) => ({ p, level: p.days[today] ?? painLevelNow(p) }));
+    return [marksFor({ view: 'body' }, sex, shown.filter((x) => isRealPain(x.p))), marksFor({ view: 'body' }, sex, shown.filter((x) => !isRealPain(x.p)))];
+  }, [tall, act, todays, today, sex]); // eslint-disable-line react-hooks/exhaustive-deps
   const syms = (day?.symptoms ?? []).map((id) => SYMPTOMS.find((x) => x.id === id)?.label).filter(Boolean) as string[];
 
   const week = useMemo(() => {
@@ -64,7 +76,12 @@ export default function BodyTile({ span, today, onOpen, onHistory }: {
         </Pressable>
       </View>
       <FitText style={[T.rowHi, warn && { color: C.warn }, !warn && day?.feel != null && { color: moodColor(day.feel) }]} minimumFontScale={0.7}>{head}</FitText>
-      <Text style={T.small} numberOfLines={1}>{sub}</Text>
+      <Text style={T.small} numberOfLines={tall ? 2 : 1}>{sub}</Text>
+      {tall && (
+        <View style={s.fig} onLayout={(e) => setFigH(Math.floor(e.nativeEvent.layout.height))} pointerEvents="none">
+          {figH > 40 && <BodyStill sex={sex} height={figH} marks={marks} softMarks={soft} />}
+        </View>
+      )}
       <View style={s.dots}>
         {week.map((d, i) => (
           <View key={d.k} style={s.dotCol}>
@@ -83,6 +100,7 @@ export default function BodyTile({ span, today, onOpen, onHistory }: {
 const makeS = themedStyles(() => StyleSheet.create({
   cap: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 4, marginTop: -6 },
   btn: { width: 22, height: 22, borderRadius: 7, backgroundColor: C.in2, alignItems: 'center', justifyContent: 'center' },
+  fig: { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 4, minHeight: 0 },
   dots: { flexDirection: 'row', marginTop: 8, height: 14, alignItems: 'center' },
   dotCol: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },

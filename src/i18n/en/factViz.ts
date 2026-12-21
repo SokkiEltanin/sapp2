@@ -200,6 +200,7 @@ export const FACT_VIZ: Dict = {
   'Dzień wolny od pracy': "Public holiday",
   'Z banku': 'From bank',
   'Bez stałych': 'Non-fixed',
+  'Bieżące': 'Day-to-day',
   '· pozycje się zgadzają': '· items match',
   '· wpisano {0} · zostało {1}': '· entered {0} · {1} left',
   '· pozycje o {0} więcej': '· items {0} over',

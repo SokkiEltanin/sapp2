@@ -312,16 +312,17 @@ export default function DailyScreen() {
       {/* MIESIĄC DO DZIŚ (2026-11-16, user: "duży kafelek podzielić... progress miesiąca,
           porównuje pierwsze dni ostatnich miesięcy do pierwszych dni tego... prąd").
           components/daily/MonthPace.tsx, logika utils/monthPace.ts. */}
-      <Row>
-        <Tile span={4} onPress={() => setPaceOpen(true)}>
-          <Cap l={`Miesiąc · ${windowLabel(paceNow)}`} r={`karty ${monthCards.length} · rekordy ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
-          <MonthPaceRows expenses={expenses} now={paceNow} />
+      {/* Ciało wysokie obok zwężonego Miesiąca (2026-12-21, user: „Miesiąc skondensowany, bez pasków, procenty;
+          Ciało rozszerzyć i zrobić podgląd, co boli, na szybko”). Bez Samopoczucia — stary układ. */}
+      {moodOn ? (
+        <Row>
+          <View style={{ gap: S.gap }}>
+        <Tile span={2.5} onPress={() => setPaceOpen(true)}>
+          <Cap l={`Miesiąc · 1–${paceNow.getDate()}`} r={`karty ${monthCards.length} ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
+          <MonthPaceRows expenses={expenses} now={paceNow} compact />
         </Tile>
-      </Row>
-
-      {(watchOn || moodOn) && <Row>
-        {/* Kroki węższe (2026-12-21): 1 kolumna, obok Samopoczucie i Humor po 1,5. */}
-        {watchOn && <Tile span={moodOn ? 1 : 4} onPress={() => setBodyOpen(true)}>
+            <Row>
+        {watchOn && <Tile span={1} onPress={() => setBodyOpen(true)}>
           <Cap l="Kroki" r={moodOn ? undefined : stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
           <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString(DATE_LOCALE) : '—'}</FitText>
           <View style={st.stepsBars}>
@@ -338,7 +339,7 @@ export default function DailyScreen() {
             wieczoru i podmieniała się cała zawartość, a kafel ma natywną animację wciśnięcia — Android (Fabric)
             gubił wtedy zawartość. Ramka ma teraz zawsze ten sam kształt (zmienia się tylko kolor), a przejście
             "bez wpisu → z wpisem" buduje kafel od nowa (`key`). */}
-        {moodOn && <Tile key={lastToday ? 'mood-logged' : moodLocked ? (sleepQ != null ? 'mood-slept' : 'mood-locked') : 'mood-empty'} span={watchOn ? 1.5 : 2} onPress={() => setMoodOpen(true)} style={[st.moodFrame, (moodEvening || (moodLocked && sleepQ == null)) && st.moodEvening]}>
+        {moodOn && <Tile key={lastToday ? 'mood-logged' : moodLocked ? (sleepQ != null ? 'mood-slept' : 'mood-locked') : 'mood-empty'} span={watchOn ? 1.5 : 2.5} onPress={() => setMoodOpen(true)} style={[st.moodFrame, (moodEvening || (moodLocked && sleepQ == null)) && st.moodEvening]}>
           {/* Mini przycisk → zakładka humoru (2026-11-18): średnia, rok w pikselach, zależności.
               Reszta kafla dalej = zapisz humor. */}
           <View style={st.moodCap}>
@@ -399,8 +400,35 @@ export default function DailyScreen() {
             </>
           )}
         </Tile>}
-        {moodOn && <BodyTile span={watchOn ? 1.5 : 2} today={today} onOpen={() => setWb({ open: true, date: null })} onHistory={() => setWbHistOpen(true)} />}
-      </Row>}
+            </Row>
+          </View>
+          <BodyTile tall span={1.5} today={today} onOpen={() => setWb({ open: true, date: null })} onHistory={() => setWbHistOpen(true)} />
+        </Row>
+      ) : (
+        <>
+      <Row>
+        <Tile span={4} onPress={() => setPaceOpen(true)}>
+          <Cap l={`Miesiąc · ${windowLabel(paceNow)}`} r={`karty ${monthCards.length} · rekordy ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
+          <MonthPaceRows expenses={expenses} now={paceNow} />
+        </Tile>
+      </Row>
+          {watchOn && <Row>
+        {watchOn && <Tile span={4} onPress={() => setBodyOpen(true)}>
+          <Cap l="Kroki" r={moodOn ? undefined : stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
+          <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString(DATE_LOCALE) : '—'}</FitText>
+          <View style={st.stepsBars}>
+            {stepsWeek.map((x, i) => (
+              <View key={x.key} style={st.stepCol}>
+                {x.steps != null
+                  ? <View style={[st.stepBar, { height: `${Math.max(8, (x.steps / maxSteps) * 100)}%` }, i === 6 && { backgroundColor: C.hi }, x.steps >= stepsGoal && { backgroundColor: C.ok }]} />
+                  : <View style={st.dotEmpty} />}
+              </View>
+            ))}
+          </View>
+        </Tile>}
+          </Row>}
+        </>
+      )}
 
       <LazyMount visible={good.open}>
         <GoodThingSheet visible={good.open} date={good.date} onClose={() => setGood({ open: false, date: null })} />

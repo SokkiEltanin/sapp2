@@ -29,13 +29,36 @@ export function deltaView(delta: number | null, current = 1): { text: string; co
 }
 
 /** Wiersze kafla (bez Tile — Tile i nagłówek w daily.tsx). */
-export function MonthPaceRows({ expenses, now }: { expenses: Expense[]; now: Date }) {
+export function MonthPaceRows({ expenses, now, compact }: { expenses: Expense[]; now: Date; compact?: boolean }) {
   const s = makeS();
   const paces = useMemo(() => TILE_KEYS.map((k) => monthPace(expenses, k, now)), [expenses, now]);
   const power = useMemo(() => monthlySeries(expenses, 'fixed:prąd', 12, now), [expenses, now]);
   const powerMax = Math.max(1, ...power.map((x) => x.value));
   const hasPower = power.some((x) => x.value > 0);
   const season = seasonCompare(power);
+  // Wąski kafel (2026-12-21, user: „skondensowane, bez pasków, tylko procentowe”) — obok wysoki kafel Ciało.
+  if (compact) {
+    return (
+      <View style={s.rows}>
+        {paces.map((p) => {
+          const d = deltaView(p.delta, p.current);
+          return (
+            <View key={p.key} style={[s.row, s.rowC]}>
+              <Text style={s.labelC} numberOfLines={1}>{(p.key === 'spend' ? 'Bieżące' : PACE_LABEL[p.key]) ?? p.key}</Text>
+              <Text style={s.valueC} numberOfLines={1}>{money(p.current)}</Text>
+              <Text style={[s.deltaC, { color: d.color }]} numberOfLines={1}>{d.text === 'jak zwykle' ? '±0%' : d.text}</Text>
+            </View>
+          );
+        })}
+        <View style={[s.row, s.rowC]}>
+          <Text style={s.labelC}>Prąd</Text>
+          <Text style={[s.deltaC, { width: 'auto', color: colors.text.secondary }]} numberOfLines={1}>
+            {!hasPower ? '—' : season.delta != null ? `zima ${season.delta > 0 ? '+' : ''}${season.delta}%` : '12 mies.'}
+          </Text>
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={s.rows}>
       {paces.map((p) => <PaceRow key={p.key} p={p} />)}
@@ -181,6 +204,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: c.ui.in2, position: 'relative', overflow: 'visible' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4 },
   avgMark: { position: 'absolute', top: -3, bottom: -3, width: 4, marginLeft: -2, borderRadius: 2, backgroundColor: c.text.bright, borderWidth: 1, borderColor: c.bg.card },
+  rowC: { gap: 6 },
+  // wąski kafel: osobne style (nadpisanie `width: undefined` na webie nie działa)
+  labelC: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  valueC: { textAlign: 'right', fontSize: 11.5, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
+  deltaC: { width: 40, textAlign: 'right', fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', fontVariant: ['tabular-nums'] },
   value: { width: 64, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
   delta: { width: 62, textAlign: 'right', fontSize: 11, fontFamily: 'Inter_800ExtraBold', fontVariant: ['tabular-nums'] },
   spark: { flex: 1, height: 18, flexDirection: 'row', alignItems: 'flex-end', gap: 2 },

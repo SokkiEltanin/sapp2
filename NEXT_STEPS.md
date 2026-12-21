@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- Historia ciała na osi czasu (ludzik z punktami, gdzie bolało) — czeka na szkic od usera.
+
 - **Narządy w widoku tułowia** (2026-12-21): przełącznik Skóra/Narządy, 16 narządów BodyParts3D dopasowanych do MakeHuman. Mięśnie dorobione jako trzecia warstwa (29 grup malowanych na skórze, rodzaj „zakwasy”). Dalej ewentualnie: macica/jajniki dla kobiety (BP3D ich nie ma), mięśnie z prawdziwego modelu zamiast mapy na skórze, warstwy też w widoku ręki/nogi.
 
 - **Ból zapisuje się też przy zamknięciu** (2026-12-21, user: „jak zaznaczam, to czasami się nie zapisuje”): w chmurze nie było w ogóle kolekcji `sync_pains` — bóle nigdy nie trafiły do store'u, bo „Dodaj ból” bywał pod stopką, a zamknięcie gubiło zgłoszenie. Teraz `close()` w `PainSheet` zapisuje rozpoczęte zgłoszenie (stopka: „Zapisz ból i zamknij”). Sync na komputer działa przez istniejący `listBinding` `sync_pains`.

@@ -92,45 +92,70 @@ export default memo(function Body3D({ level, sex, height, marks, softMarks, sele
   }, [boxW, spin]);
 
   const onLayout = (e: LayoutChangeEvent) => { const w = e.nativeEvent.layout.width; if (Math.abs(w - boxW) > 1) setBoxW(w); };
-  const markIds = Object.keys(marks);
 
   return (
     <View style={{ height }} onLayout={onLayout} {...pan.panHandlers}>
       {fits.map((f) => {
         const sh = sheetOf(f.key)!;
-        const col = fr % sh.cols, row = Math.floor(fr / sh.cols);
-        const rowsN = Math.ceil(sh.frames.length / sh.cols);
-        const byLevel = [1, 2, 3, 4, 5].map((l) => regionSpots(f.key, fr, markIds.filter((id) => marks[id] === l)));
-        const soft = regionSpots(f.key, fr, Object.keys(softMarks ?? {}).filter((id) => !marks[id]));
-        const sel = regionSpots(f.key, fr, selected);
         return (
-          <View key={f.key} pointerEvents="none" style={{ position: 'absolute', left: f.x, top: f.y, width: f.w, height: f.h, overflow: 'hidden' }}>
-            <Image source={IMG[f.key]} fadeDuration={0}
-              style={{ position: 'absolute', width: sh.w * sh.cols * f.s, height: sh.h * rowsN * f.s, left: -col * f.w, top: -row * f.h }} />
-            <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${sh.w} ${sh.h}`}>
-              <Defs>
-                <RadialGradient id="painSpot" cx="50%" cy="50%" rx="50%" ry="50%">
-                  <Stop offset="0" stopColor={C.warn} stopOpacity={1} />
-                  <Stop offset="0.5" stopColor={C.warn} stopOpacity={0.75} />
-                  <Stop offset="0.8" stopColor={C.warn} stopOpacity={0.25} />
-                  <Stop offset="1" stopColor={C.warn} stopOpacity={0} />
-                </RadialGradient>
-                <RadialGradient id="softSpot" cx="50%" cy="50%" rx="50%" ry="50%">
-                  <Stop offset="0" stopColor={C.hi} stopOpacity={0.8} />
-                  <Stop offset="0.6" stopColor={C.hi} stopOpacity={0.4} />
-                  <Stop offset="1" stopColor={C.hi} stopOpacity={0} />
-                </RadialGradient>
-              </Defs>
-              {soft.map((p, k) => <SpotE key={`o${k}`} p={p} opacity={0.45} fill="url(#softSpot)" />)}
-              {byLevel.map((sp, i) => sp.map((p, k) => <SpotE key={`${i}-${k}`} p={p} opacity={0.3 + i * 0.1} />))}
-              {sel.map((p, k) => <SpotE key={`s${k}`} p={p} opacity={0.9} />)}
-            </Svg>
+          <View key={f.key} pointerEvents="none" style={{ position: 'absolute', left: f.x, top: f.y }}>
+            <Frame sheetKey={f.key} frame={fr} scale={f.s} marks={marks} softMarks={softMarks} selected={selected} />
           </View>
         );
       })}
     </View>
   );
 });
+
+/** Jedna klatka arkusza z plamami (ból na czerwono, inne odczucia neutralnie, wybrane najmocniej). */
+function Frame({ sheetKey, frame, scale, marks, softMarks, selected }: {
+  sheetKey: string; frame: number; scale: number; marks: Record<string, number>; softMarks?: Record<string, number>; selected: string[];
+}) {
+  const sh = sheetOf(sheetKey)!;
+  const w = sh.w * scale, h = sh.h * scale;
+  const col = frame % sh.cols, row = Math.floor(frame / sh.cols);
+  const rowsN = Math.ceil(sh.frames.length / sh.cols);
+  const markIds = Object.keys(marks);
+  const byLevel = [1, 2, 3, 4, 5].map((l) => regionSpots(sheetKey, frame, markIds.filter((id) => marks[id] === l)));
+  const soft = regionSpots(sheetKey, frame, Object.keys(softMarks ?? {}).filter((id) => !marks[id]));
+  const sel = regionSpots(sheetKey, frame, selected);
+  return (
+    <View style={{ width: w, height: h, overflow: 'hidden' }}>
+      <Image source={IMG[sheetKey]} fadeDuration={0}
+        style={{ position: 'absolute', width: sh.w * sh.cols * scale, height: sh.h * rowsN * scale, left: -col * w, top: -row * h }} />
+      <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${sh.w} ${sh.h}`}>
+        <Defs>
+          <RadialGradient id="painSpot" cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0" stopColor={C.warn} stopOpacity={1} />
+            <Stop offset="0.5" stopColor={C.warn} stopOpacity={0.75} />
+            <Stop offset="0.8" stopColor={C.warn} stopOpacity={0.25} />
+            <Stop offset="1" stopColor={C.warn} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="softSpot" cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0" stopColor={C.hi} stopOpacity={0.8} />
+            <Stop offset="0.6" stopColor={C.hi} stopOpacity={0.4} />
+            <Stop offset="1" stopColor={C.hi} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        {soft.map((p, k) => <SpotE key={`o${k}`} p={p} opacity={0.45} fill="url(#softSpot)" />)}
+        {byLevel.map((sp, i) => sp.map((p, k) => <SpotE key={`${i}-${k}`} p={p} opacity={0.3 + i * 0.1} />))}
+        {sel.map((p, k) => <SpotE key={`s${k}`} p={p} opacity={0.9} />)}
+      </Svg>
+    </View>
+  );
+}
+
+/** Nieruchomy ludzik z plamami (kafel Ciało w Daily, 2026-12-21, user: „podgląd, co boli, na szybko”): przód albo
+ *  tył — ten, na którym widać więcej zaznaczeń. */
+export function BodyStill({ sex, height, marks, softMarks }: { sex: 'f' | 'm'; height: number; marks: Record<string, number>; softMarks?: Record<string, number> }) {
+  const key = `body-${sex}`;
+  const sh = sheetOf(key);
+  if (!sh) return null;
+  const ids = [...Object.keys(marks), ...Object.keys(softMarks ?? {})];
+  const seen = (f: number) => regionSpots(key, f, ids).length;
+  const frame = ids.length && seen(8) > seen(0) ? 8 : 0;
+  return <Frame sheetKey={key} frame={frame} scale={height / sh.h} marks={marks} softMarks={softMarks} selected={[]} />;
+}
 
 /** Plama bólu: miękki gradient od środka części, lekko poza jej krawędzie (bez obrysu). */
 function SpotE({ p, opacity, fill = 'url(#painSpot)' }: { p: Spot; opacity: number; fill?: string }) {
