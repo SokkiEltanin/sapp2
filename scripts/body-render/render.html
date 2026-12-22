@@ -87,6 +87,21 @@ for (const sgn of MODEL === 'xbot' ? [1, -1] : []) {
   ear.position.set(headP.x + sgn * 0.4 * headH, headP.y + 0.42 * headH, headP.z - 0.03 * headH);
   ear.rotation.y = sgn * 0.3; ear.userData.ear = sgn > 0 ? 'earL' : 'earR'; scene.add(ear); ear.updateMatrixWorld(true); ears.push(ear);
 }
+// ── oczy MakeHuman: kule w oczodołach (twardówka jaśniejsza od skóry, tęczówka i źrenica w szarościach) ──
+const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0 });
+for (const e of g.eyes ?? []) {
+  const geo = new THREE.SphereGeometry(e.r * 0.98, 48, 32);
+  const nrm = geo.attributes.normal, col = new Float32Array(nrm.count * 3);
+  for (let i = 0; i < nrm.count; i++) {
+    const z = nrm.getZ(i); // patrzy w +z (przód)
+    const c = z > 0.965 ? 0.09 : z > 0.86 ? 0.32 + 0.12 * (0.965 - z) / 0.105 : z > 0.84 ? 0.5 : 0.82;
+    col.set([c, c, c * 1.01], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const m = new THREE.Mesh(geo, eyeMat);
+  m.position.copy(e.center); m.userData.ear = e.side === 'l' ? 'eyeL' : 'eyeR'; m.userData.eye = true;
+  scene.add(m); m.updateMatrixWorld(true); ears.push(m);
+}
 model.updateMatrixWorld(true);
 
 // ── klasyfikacja wierzchołków ──────────────────────────────────────────────────────────────────────────
@@ -357,6 +372,18 @@ const ARM = 62 * Math.PI / 180 - (g.armDown || 0);
 bones.LeftArm.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), -ARM);
 bones.RightArm.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), ARM);
 model.updateMatrixWorld(true);
+// palce lekko zgięte, jak u stojącego swobodnie (2026-12-22, user: „popraw dłonie” — proste palce wyglądały jak łopatki)
+if (MODEL === 'mh') {
+  const CURL = [0.2, 0.3, 0.22];
+  for (const [S, sg] of [['Left', 1], ['Right', -1]]) {
+    const axis = bp(`${S}HandPinky1`).sub(bp(`${S}HandIndex1`)).normalize();
+    for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) for (let k = 1; k <= 3; k++) {
+      bones[`${S}Hand${f}${k}`].rotateOnWorldAxis(axis, sg * CURL[k - 1] * (window.CURL_SIGN ?? 1) * (f === 'Pinky' ? 1.15 : f === 'Index' ? 0.85 : 1));
+      model.updateMatrixWorld(true);
+    }
+  }
+}
+model.updateMatrixWorld(true);
 for (const m of meshes) if (m.isSkinnedMesh) m.skeleton.update();
 
 // ── zęby (wygenerowane): łuk górny i dolny, numeracja FDI ────────────────────────────────────────────
@@ -558,7 +585,7 @@ window.shot = (name, deg, mode) => {
   for (const m of meshes) m.material = mode === 'id' ? idMat : shaded;
   for (const e of ears) {
     const eid = view === 'body' ? 1 : view === 'head' ? VIEWS.head.indexOf(e.userData.ear) + 1 : 0;
-    e.material = mode === 'id' ? new THREE.MeshBasicMaterial({ color: new THREE.Color(eid / 255, eid ? 1 : 0, 0) }) : eid ? earMat : earDim;
+    e.material = mode === 'id' ? new THREE.MeshBasicMaterial({ color: new THREE.Color(eid / 255, eid ? 1 : 0, 0) }) : e.userData.eye ? (eid || view === 'torso' ? eyeMat : earDim) : eid ? earMat : earDim;
   }
   const isOrg = view === 'organs' || view === 'organsBody'; organs.visible = isOrg;
   if (isOrg) {

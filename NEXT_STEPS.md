@@ -98,7 +98,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
-- Ludzik: oczy MakeHuman wyglądają jak puste oczodoły (białe obwódki), dłonie bez detalu — ewentualnie lepszy model / tekstura oczu. Na telefonie sprawdzić pamięć przy obrocie (2 pliki × ~21 MB po zdekodowaniu na widok).
+- Ludzik: na telefonie sprawdzić pamięć i płynność obrotu (2 pliki × ~21 MB po zdekodowaniu na widok).
 
 
 - **Narządy w widoku tułowia** (2026-12-21): przełącznik Skóra/Narządy, 16 narządów BodyParts3D dopasowanych do MakeHuman. Mięśnie dorobione jako trzecia warstwa (29 grup malowanych na skórze, rodzaj „zakwasy”). Dalej ewentualnie: macica/jajniki dla kobiety (BP3D ich nie ma), mięśnie z prawdziwego modelu zamiast mapy na skórze, warstwy też w widoku ręki/nogi.

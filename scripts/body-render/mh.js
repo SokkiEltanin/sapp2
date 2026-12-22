@@ -144,5 +144,13 @@ export async function loadMH(sex) {
   mesh.bind(new THREE.Skeleton(list));
   // kąt ramienia w pozie spoczynkowej (od poziomu) — render.html dobiera obrót do pozy A
   const a = BP.LeftForeArm.clone().sub(BP.LeftArm);
-  return { scene: root, armDown: Math.atan2(-a.y, a.x), joints: J, land };
+  // oczy (2026-12-22, user: „popraw oczy”): siatka skóry ma w oczodołach dziury — środek i promień gałki z brył
+  // pomocniczych helper-l/r-eye (po kształcie), render.html stawia w nich kule z tęczówką
+  const eyes = ['l', 'r'].map((s) => {
+    const ids = new Set(G[`helper-${s}-eye`].flat()), b = new THREE.Box3();
+    for (const i of ids) b.expandByPoint(new THREE.Vector3(V[i * 3], V[i * 3 + 1], V[i * 3 + 2]));
+    const sz = b.getSize(new THREE.Vector3());
+    return { side: s, center: b.getCenter(new THREE.Vector3()), r: Math.max(sz.x, sz.y, sz.z) / 2 };
+  });
+  return { scene: root, armDown: Math.atan2(-a.y, a.x), joints: J, land, eyes };
 }
