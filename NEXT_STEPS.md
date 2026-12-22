@@ -98,7 +98,6 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
-- Ciało → wzorce na dashboardzie (user: „później podłączyć pod schematy zależności”): dziś `useInsights` bierze tylko ogólny `painByDate`; dodać cechy wg miejsca (głowa, plecy, nogi…) i odczucia (swędzenie), np. ból głowy vs sen/ekran, kolano vs kroki.
 
 - **Narządy w widoku tułowia** (2026-12-21): przełącznik Skóra/Narządy, 16 narządów BodyParts3D dopasowanych do MakeHuman. Mięśnie dorobione jako trzecia warstwa (29 grup malowanych na skórze, rodzaj „zakwasy”). Dalej ewentualnie: macica/jajniki dla kobiety (BP3D ich nie ma), mięśnie z prawdziwego modelu zamiast mapy na skórze, warstwy też w widoku ręki/nogi.
 

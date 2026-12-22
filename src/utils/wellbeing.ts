@@ -72,6 +72,28 @@ export function painByDate(pains: Pain[]): Map<string, number> {
   return out;
 }
 
+/** Miejsca bólu do wzorców (2026-12-22, user: „podłączyć ciało pod schematy zależności na dashboardzie”):
+ *  głowa (ból głowy, bez zębów/oczu/uszu…), plecy i kark, nogi, a osobno swędzenie (dowolne miejsce). */
+export type BodyFeat = 'headache' | 'backPain' | 'legPain' | 'itch';
+const HEAD_PARTS = new Set([null, 'forehead', 'temple', 'crown', 'occiput']);
+export function bodyFeatOf(p: Pain): BodyFeat | null {
+  if (senseOf(p) === 'itch') return 'itch';
+  if (!isRealPain(p)) return null;
+  if (p.area === 'head' && HEAD_PARTS.has(p.part ?? null)) return 'headache';
+  if (p.area === 'upperBack' || p.area === 'lowerBack' || (p.area === 'neck' && p.part === 'nape')) return 'backPain';
+  if (p.area === 'legL' || p.area === 'legR') return 'legPain';
+  return null;
+}
+/** Siła wg miejsca dzień po dniu (najmocniejszy wpis). */
+export function bodyFeatsByDate(pains: Pain[]): Record<BodyFeat, Map<string, number>> {
+  const out: Record<BodyFeat, Map<string, number>> = { headache: new Map(), backPain: new Map(), legPain: new Map(), itch: new Map() };
+  for (const p of pains) {
+    const k = bodyFeatOf(p);
+    if (k) for (const [d, l] of Object.entries(p.days)) out[k].set(d, Math.max(out[k].get(d) ?? 0, l));
+  }
+  return out;
+}
+
 const sideWord = (side: 'L' | 'P', g?: 'f' | 'n') => (side === 'L' ? { f: 'lewa', n: 'lewe', m: 'lewy' } : { f: 'prawa', n: 'prawe', m: 'prawy' })[g ?? 'm'];
 
 /** „Lewe ucho”, „głowa — cały obszar”, „lewa noga — kolano”, „lewa ręka — kciuk”, „ząb: prawa górna szóstka”. */

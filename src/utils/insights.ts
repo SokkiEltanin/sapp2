@@ -25,8 +25,13 @@ export type FeatKey =
   | 'pain'         // najmocniejszy ból dnia (0 = nic, od pierwszego wpisu samopoczucia)
   | 'lateEve'      // telefon 22:00–24:00 (min)
   | 'social' | 'video' | 'games' | 'chat'  // minuty w kategoriach appek
+  // 2026-12-22 (user: „podłączyć ciało pod schematy zależności”): siła wg miejsca (0 = nic, od pierwszego wpisu)
+  | 'headache' | 'backPain' | 'legPain' | 'itch'
   | 'payday'       // 1 = dzień wypłaty i 2 kolejne
   | 'weekend';     // 1 = sobota/niedziela
+
+const BODY_KEYS = ['headache', 'backPain', 'legPain', 'itch'] as const;
+type BodyKey = (typeof BODY_KEYS)[number];
 
 export interface DayFeat { date: string; v: Partial<Record<FeatKey, number>> }
 
@@ -39,7 +44,7 @@ export interface FeatInput {
   workShift?: Map<string, { start: number; end: number }>;  // godziny zmian (gdy znane z tytułu/eventu)
   screen?: Record<string, { total: number; fun: number; unlocks: number; night: number }>;
   good?: { from: string | null; dates: Set<string> };
-  well?: { from: string | null; byDay: Map<string, { sleepQ?: number; feel?: number }>; pain: Map<string, number> };
+  well?: { from: string | null; byDay: Map<string, { sleepQ?: number; feel?: number }>; pain: Map<string, number>; body?: Partial<Record<BodyKey, Map<string, number>>> };
   screenCats?: Record<string, { lateEve: number; social: number; video: number; games: number; chat: number }>;
   paydays?: string[];                                      // daty wpływów „Wypłata”
 }
@@ -81,7 +86,10 @@ export function buildDays(inp: FeatInput): DayFeat[] {
     const w = inp.well?.byDay.get(date);
     if (w?.sleepQ != null) v.sleepQ = w.sleepQ;
     if (w?.feel != null) v.feel = w.feel;
-    if (inp.well?.from && date >= inp.well.from) v.pain = inp.well.pain.get(date) ?? 0;
+    if (inp.well?.from && date >= inp.well.from) {
+      v.pain = inp.well.pain.get(date) ?? 0;
+      for (const k of BODY_KEYS) if (inp.well.body?.[k]) v[k] = inp.well.body[k]!.get(date) ?? 0;
+    }
     const wd = new Date(`${date}T12:00:00`).getDay();
     v.weekend = wd === 0 || wd === 6 ? 1 : 0;
     if (pay && date >= pay.first) v.payday = pay.near.has(date) ? 1 : 0;
@@ -94,14 +102,14 @@ const UNIT: Record<FeatKey, Unit> = {
   mood: 'pkt', energy: 'pkt', sleep: 'min', steps: 'kroków', spend: 'zł', sweets: 'zł', fastfood: 'zł', shop: 'zł',
   work: 'h', screen: 'min', fun: 'min', unlocks: 'razy', night: 'min', good: 'razy',
   shiftLen: 'h', shiftStart: 'min', shiftEnd: 'min', workSleep: 'min',
-  sleepQ: 'pkt', feel: 'pkt', pain: 'pkt', lateEve: 'min', social: 'min', video: 'min', games: 'min', chat: 'min', payday: 'razy', weekend: 'razy',
+  sleepQ: 'pkt', feel: 'pkt', pain: 'pkt', headache: 'pkt', backPain: 'pkt', legPain: 'pkt', itch: 'pkt', lateEve: 'min', social: 'min', video: 'min', games: 'min', chat: 'min', payday: 'razy', weekend: 'razy',
 };
 // Najmniejsza różnica, która coś znaczy (żeby nie pokazywać "0,4 zł więcej").
 const MIN_DIFF: Record<FeatKey, number> = {
   mood: 0.25, energy: 0.25, sleep: 15, steps: 800, spend: 10, sweets: 3, fastfood: 5, shop: 10,
   work: 0.5, screen: 15, fun: 10, unlocks: 6, night: 5, good: 0.1,
   shiftLen: 0.5, shiftStart: 30, shiftEnd: 30, workSleep: 15,
-  sleepQ: 0.3, feel: 0.3, pain: 0.3, lateEve: 10, social: 10, video: 10, games: 10, chat: 10, payday: 1, weekend: 1,
+  sleepQ: 0.3, feel: 0.3, pain: 0.3, headache: 0.3, backPain: 0.3, legPain: 0.3, itch: 0.3, lateEve: 10, social: 10, video: 10, games: 10, chat: 10, payday: 1, weekend: 1,
 };
 
 export type Group = 'praca' | 'energia' | 'wydatki' | 'telefon' | 'sen' | 'zdrowie';
@@ -128,6 +136,10 @@ const SPLIT: Partial<Record<FeatKey, Split>> = {
   sleepQ: { hi: (x) => (x >= 4 ? true : x <= 2 ? false : null), hiLabel: () => 'Po dobrze przespanej nocy', loLabel: () => 'po słabej', short: ['Dobrze spane', 'Słabo spane'] },
   feel: { hi: (x) => (x >= 4 ? true : x <= 2 ? false : null), hiLabel: () => 'W dni, gdy czujesz się dobrze,', loLabel: () => 'gdy źle', short: ['Czuję się dobrze', 'Czuję się źle'] },
   pain: { hi: (x) => (x >= 2 ? true : x === 0 ? false : null), hiLabel: () => 'W dni z bólem', loLabel: () => 'bez bólu', short: ['Z bólem', 'Bez bólu'] },
+  headache: { hi: (x) => (x >= 2 ? true : x === 0 ? false : null), hiLabel: () => 'W dni z bólem głowy', loLabel: () => 'bez niego', short: ['Ból głowy', 'Bez'] },
+  backPain: { hi: (x) => (x >= 2 ? true : x === 0 ? false : null), hiLabel: () => 'W dni z bólem pleców', loLabel: () => 'bez niego', short: ['Ból pleców', 'Bez'] },
+  legPain: { hi: (x) => (x >= 2 ? true : x === 0 ? false : null), hiLabel: () => 'W dni z bólem nóg', loLabel: () => 'bez niego', short: ['Ból nóg', 'Bez'] },
+  itch: { hi: (x) => (x >= 1 ? true : x === 0 ? false : null), hiLabel: () => 'W dni ze swędzeniem', loLabel: () => 'bez niego', short: ['Swędzi', 'Nie swędzi'] },
   lateEve: { hi: (x) => (x >= 30 ? true : x < 5 ? false : null), hiLabel: () => 'Po wieczorze z telefonem po 22:00 (30 min+)', loLabel: () => 'po wieczorze bez', short: ['Telefon po 22', 'Bez po 22'] },
   social: { hi: (x, m) => x > m, hiLabel: (m) => `W dni z ponad ${fmtMin(m)} w społecznościach`, loLabel: () => 'przy mniejszej', short: ['Więcej społ.', 'Mniej społ.'] },
   video: { hi: (x, m) => x > m, hiLabel: (m) => `W dni z ponad ${fmtMin(m)} wideo`, loLabel: () => 'przy mniejszej', short: ['Więcej wideo', 'Mniej wideo'] },
@@ -143,7 +155,7 @@ const OUTCOME: Record<FeatKey, string> = {
   fastfood: 'jedzenie na mieście', shop: 'zakupy (zmienne)', work: 'praca', screen: 'czas z telefonem', fun: 'rozrywka w telefonie',
   unlocks: 'odblokowania', night: 'telefon w nocy', good: 'dobra rzecz',
   shiftLen: 'długość zmiany', shiftStart: 'początek zmiany', shiftEnd: 'koniec zmiany', workSleep: 'sen przed pracą',
-  sleepQ: 'jakość snu', feel: 'samopoczucie', pain: 'ból', lateEve: 'telefon po 22:00', social: 'społeczności', video: 'wideo', games: 'gry',
+  sleepQ: 'jakość snu', feel: 'samopoczucie', pain: 'ból', headache: 'ból głowy', backPain: 'ból pleców', legPain: 'ból nóg', itch: 'swędzenie', lateEve: 'telefon po 22:00', social: 'społeczności', video: 'wideo', games: 'gry',
   chat: 'komunikatory', payday: 'wypłata', weekend: 'weekend',
 };
 
@@ -232,6 +244,30 @@ export const PAIRS: PairDef[] = [
   { id: 'shiftLen-pain', x: 'shiftLen', y: 'pain', group: 'praca', good: -1 },
   { id: 'work-feel-next', x: 'work', y: 'feel', lag: 1, group: 'praca', good: 1, label: AFTER_WORK },
   { id: 'sleep-pain', x: 'sleep', y: 'pain', group: 'zdrowie', good: -1 },
+  // Ciało wg miejsca (2026-12-22). Skutek z dnia D; `lag` 1 = przyczyna z dnia przed (wieczór, kroki, słodycze).
+  { id: 'sleep-headache', x: 'sleep', y: 'headache', group: 'zdrowie', good: -1 },
+  { id: 'sleepQ-headache', x: 'sleepQ', y: 'headache', group: 'zdrowie', good: -1 },
+  { id: 'screen-headache', x: 'screen', y: 'headache', group: 'zdrowie', good: -1 },
+  { id: 'lateEve-headache', x: 'lateEve', y: 'headache', lag: 1, group: 'zdrowie', good: -1, label: { hi: 'Dzień po wieczorze z telefonem po 22:00', lo: 'po wieczorze bez', short: ['Po telefonie po 22', 'Bez'] } },
+  { id: 'night-headache', x: 'night', y: 'headache', lag: 1, group: 'zdrowie', good: -1, label: { hi: 'Dzień po nocnym telefonie', lo: 'po nocy bez', short: ['Po nocnym tel.', 'Bez'] } },
+  { id: 'work-headache', x: 'work', y: 'headache', group: 'praca', good: -1 },
+  { id: 'shiftLen-headache', x: 'shiftLen', y: 'headache', group: 'praca', good: -1 },
+  { id: 'headache-mood', x: 'headache', y: 'mood', group: 'zdrowie', good: 1 },
+  { id: 'headache-energy', x: 'headache', y: 'energy', group: 'zdrowie', good: 1 },
+  { id: 'work-backPain', x: 'work', y: 'backPain', group: 'praca', good: -1 },
+  { id: 'shiftLen-backPain', x: 'shiftLen', y: 'backPain', group: 'praca', good: -1 },
+  { id: 'screen-backPain', x: 'screen', y: 'backPain', group: 'zdrowie', good: -1 },
+  { id: 'steps-backPain', x: 'steps', y: 'backPain', group: 'zdrowie', good: -1 },
+  { id: 'sleep-backPain', x: 'sleep', y: 'backPain', group: 'zdrowie', good: -1 },
+  { id: 'backPain-mood', x: 'backPain', y: 'mood', group: 'zdrowie', good: 1 },
+  { id: 'steps-legPain', x: 'steps', y: 'legPain', group: 'zdrowie', good: -1 },
+  { id: 'steps-legPain-next', x: 'steps', y: 'legPain', lag: 1, group: 'zdrowie', good: -1, label: { hi: 'Po dniu z 8 000+ kroków', lo: 'po dniu z mniej niż 5 000', short: ['Po 8 000+', 'Po < 5 000'] } },
+  { id: 'work-legPain', x: 'work', y: 'legPain', group: 'praca', good: -1 },
+  { id: 'shiftLen-legPain', x: 'shiftLen', y: 'legPain', group: 'praca', good: -1 },
+  { id: 'legPain-steps', x: 'legPain', y: 'steps', group: 'zdrowie', good: 1 },
+  { id: 'sweets-itch', x: 'sweets', y: 'itch', lag: 1, group: 'zdrowie', good: -1 },
+  { id: 'sleep-itch', x: 'sleep', y: 'itch', group: 'zdrowie', good: -1 },
+  { id: 'itch-sleepQ', x: 'itch', y: 'sleepQ', lag: 1, group: 'zdrowie', good: 1, label: { hi: 'Po dniu ze swędzeniem', lo: 'po dniu bez', short: ['Po swędzeniu', 'Bez'] } },
   // Telefon: w jakich celach (kategorie) i kiedy — działa też bez humoru i samopoczucia.
   { id: 'social-mood', x: 'social', y: 'mood', group: 'telefon', good: 1 },
   { id: 'social-shop', x: 'social', y: 'shop', group: 'wydatki', good: -1 },
@@ -311,6 +347,7 @@ const VERB: Record<FeatKey, (v: string) => string> = {
   shiftLen: (v) => `pracujesz średnio ${v}`, shiftStart: (v) => `zaczynasz średnio ${v}`, shiftEnd: (v) => `kończysz średnio ${v}`,
   workSleep: (v) => `przed pracą śpisz średnio ${v}`,
   sleepQ: (v) => `sen oceniasz średnio na ${v}`, feel: (v) => `samopoczucie średnio ${v}`, pain: (v) => `ból średnio ${v}`,
+  headache: (v) => `ból głowy średnio ${v}`, backPain: (v) => `ból pleców średnio ${v}`, legPain: (v) => `ból nóg średnio ${v}`, itch: (v) => `swędzenie średnio ${v}`,
   lateEve: (v) => `po 22:00 telefon średnio ${v}`, social: (v) => `w społecznościach średnio ${v}`, video: (v) => `wideo średnio ${v}`,
   games: (v) => `gry średnio ${v}`, chat: (v) => `komunikatory średnio ${v}`, payday: (v) => v, weekend: (v) => v,
 };
@@ -423,7 +460,7 @@ export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPe
 export function coverage(days: DayFeat[]): Record<'humor' | 'sen' | 'zdrowie' | 'wydatki' | 'praca' | 'telefon', number> {
   const c = (k: FeatKey) => days.filter((d) => d.v[k] != null).length;
   return {
-    humor: c('mood'), sen: days.filter((d) => d.v.sleep != null || d.v.sleepQ != null).length, zdrowie: days.filter((d) => d.v.feel != null || (d.v.pain ?? 0) > 0).length,
+    humor: c('mood'), sen: days.filter((d) => d.v.sleep != null || d.v.sleepQ != null).length, zdrowie: days.filter((d) => d.v.feel != null || (d.v.pain ?? 0) > 0 || (d.v.itch ?? 0) > 0).length,
     wydatki: c('spend'), praca: days.filter((d) => (d.v.work ?? 0) > 0).length, telefon: c('screen'),
   };
 }

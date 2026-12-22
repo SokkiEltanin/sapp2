@@ -8,7 +8,7 @@ import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { useAppCategoryStore } from '@/store/appCategoryStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { useWellbeingStore } from '@/store/wellbeingStore';
-import { painByDate } from '@/utils/wellbeing';
+import { painByDate, bodyFeatsByDate } from '@/utils/wellbeing';
 import { incomeCategoryOf } from '@/utils/incomeCategory';
 import { dailyMood } from '@/utils/moodStats';
 import { fvSplitOf } from '@/utils/fixedVariable';
@@ -86,7 +86,8 @@ export function useInsights() {
     // Samopoczucie (2026-12-21): sen i samopoczucie z kafla, ból z epizodów (0 od pierwszego wpisu).
     const wellBy = new Map(wellDays.map((w) => [w.date, { sleepQ: w.sleepQ, feel: w.feel }]));
     const pain = painByDate(pains);
-    const wellFrom = [...wellDays.map((w) => w.date), ...pain.keys()].sort()[0] ?? null;
+    // od pierwszego wpisu (też samego swędzenia — inaczej dni ze swędzeniem bez bólu nie miałyby „od kiedy”)
+    const wellFrom = [...wellDays.map((w) => w.date), ...pains.flatMap((p) => Object.keys(p.days))].sort()[0] ?? null;
     const paydays = expenses.filter((e) => e.type === 'income' && e.date && incomeCategoryOf(e) === 'pensja').map((e) => e.date.slice(0, 10));
 
     const goodDates = new Set(good.filter((g) => g.text.trim()).map((g) => g.date));
@@ -101,7 +102,7 @@ export function useInsights() {
       workShift: shiftBy,
       screen,
       good: { from: goodFrom, dates: goodDates },
-      well: { from: wellFrom, byDay: wellBy, pain },
+      well: { from: wellFrom, byDay: wellBy, pain, body: bodyFeatsByDate(pains) },
       screenCats,
       paydays,
     });

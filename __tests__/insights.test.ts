@@ -102,3 +102,33 @@ describe('wzorce: rozbicie dni pracy', () => {
     expect(f[0].v).toMatchObject({ shiftStart: 840, shiftEnd: 1350, shiftLen: 8.5 });
   });
 });
+
+describe('ciało wg miejsca', () => {
+  const { bodyFeatsByDate, bodyFeatOf } = require('../src/utils/wellbeing');
+  const P = (o: any) => ({ id: 'x', part: null, kinds: [], createdAt: '', updatedAt: '', ...o });
+  it('głowa, plecy, nogi, swędzenie; zęby i nos to nie ból głowy', () => {
+    expect(bodyFeatOf(P({ area: 'head', part: 'temple', days: {} }))).toBe('headache');
+    expect(bodyFeatOf(P({ area: 'head', part: 'teeth', days: {} }))).toBe(null);
+    expect(bodyFeatOf(P({ area: 'lowerBack', days: {} }))).toBe('backPain');
+    expect(bodyFeatOf(P({ area: 'legR', part: 'knee', days: {} }))).toBe('legPain');
+    expect(bodyFeatOf(P({ area: 'head', part: 'sinus', sense: 'itch', days: {} }))).toBe('itch');
+    expect(bodyFeatOf(P({ area: 'legL', sense: 'numb', days: {} }))).toBe(null);
+  });
+  it('krótki sen → częściej ból głowy', () => {
+    const { buildDays, computeInsights } = require('../src/utils/insights');
+    const days: string[] = []; const health: Record<string, [number | null, number | null]> = {}; const ps: any[] = [];
+    const head: Record<string, number> = {};
+    for (let i = 0; i < 40; i++) {
+      const d = `2026-10-${String((i % 30) + 1).padStart(2, '0')}`.replace(/^2026-10/, i < 30 ? '2026-10' : '2026-11');
+      days.push(d);
+      const short = i % 2 === 0;
+      health[d] = [null, short ? 330 + (i % 5) * 5 : 460 + (i % 5) * 5];
+      if (short) head[d] = 3 + (i % 3 === 0 ? 1 : 0);
+    }
+    ps.push(P({ area: 'head', part: 'forehead', days: head }));
+    const body = bodyFeatsByDate(ps);
+    const feats = buildDays({ days: days.sort(), health, well: { from: days[0], byDay: new Map(), pain: new Map(), body } });
+    const ins = computeInsights(feats);
+    expect(ins.some((x: any) => x.id === 'sleep-headache' && x.hi.mean < x.lo.mean)).toBe(true);
+  });
+});

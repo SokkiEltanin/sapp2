@@ -44,6 +44,11 @@ export const WELLBEING: Dict = {
   // Wzorce (2026-12-21)
   'Po dobrze przespanej nocy': 'After a well-slept night', 'po słabej': 'after a poor one', 'Dobrze spane': 'Slept well', 'Słabo spane': 'Slept poorly',
   'W dni, gdy czujesz się dobrze,': 'On days you feel good,', 'gdy źle': 'when bad', 'Czuję się dobrze': 'Feeling good', 'Czuję się źle': 'Feeling bad',
+  'W dni z bólem głowy': 'On days with a headache', 'bez niego': 'without it', 'Ból głowy': 'Headache', 'W dni z bólem pleców': 'On days with back pain',
+  'Ból pleców': 'Back pain', 'W dni z bólem nóg': 'On days with leg pain', 'Ból nóg': 'Leg pain', 'W dni ze swędzeniem': 'On itchy days', 'Swędzi': 'Itchy', 'Nie swędzi': 'Not itchy',
+  'ból głowy': 'headache', 'ból pleców': 'back pain', 'ból nóg': 'leg pain', 'Dzień po nocnym telefonie': 'The day after late-night phone use', 'po nocy bez': 'after a night without',
+  'Po nocnym tel.': 'After night phone', 'Po dniu ze swędzeniem': 'After an itchy day', 'Po swędzeniu': 'After itch',
+  'ból głowy średnio {0}': 'headache {0} on average', 'ból pleców średnio {0}': 'back pain {0} on average', 'ból nóg średnio {0}': 'leg pain {0} on average', 'swędzenie średnio {0}': 'itch {0} on average',
   'W dni z bólem': 'On days with pain', 'bez bólu': 'without pain', 'Z bólem': 'With pain', 'Bez bólu': 'No pain',
   'Po wieczorze z telefonem po 22:00 (30 min+)': 'After an evening with the phone after 22:00 (30 min+)', 'po wieczorze bez': 'after an evening without',
   'Telefon po 22': 'Phone after 22', 'Bez po 22': 'None after 22', 'W dni z ponad {0} w społecznościach': 'On days with over {0} on social',
