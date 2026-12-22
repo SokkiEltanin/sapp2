@@ -54,6 +54,14 @@ describe('workMonthProgress — kafel Praca', () => {
     expect(workMonthProgress(t, ev, exp.slice(0, 1), new Date(2026, 10, 20)).nextPay).toEqual({ month: '2026-11', amount: 600 });
   });
 
+  test('stała pensja (umowa o pracę): przewidywana = typowa wypłata, niezależnie od godzin', () => {
+    const t = emp({ workPrefix: '[JD]', rateMode: 'salary' });
+    const exp = [income({ amount: 4600, tags: ['[jd]'], date: '2026-10-10' }), income({ amount: 4627.48, tags: ['[jd]'], date: '2026-11-10' })];
+    const r = workMonthProgress(t, events, exp, new Date(2026, 10, 11, 12));
+    expect(r.nextPay).toEqual({ month: '2026-11', amount: 4613.74 });
+    expect(workMonthsAhead(t, events, r.rate, new Date(2026, 10, 11), 2, 4613.74).map((m) => m.pay)).toEqual([4613.74, null]);
+  });
+
   test('godziny ręcznie: plan = godziny/mies., wypłata = stawka z wpływów × plan (pensja z umowy ignorowana)', () => {
     const m = emp({ workMode: 'manual', workPrefix: '[JD]', hoursPerMonth: 160 });
     const r = workMonthProgress(m, events, [income({ amount: 4000, tags: ['[jd]'], date: '2026-11-05' })], new Date(2026, 10, 11));

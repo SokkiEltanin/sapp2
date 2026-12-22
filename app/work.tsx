@@ -19,7 +19,7 @@ import { computePayMonths, payMonthsSummary, shiftsForEmployerInMonth, otherTime
 import { fixedHourlyRate } from '@/utils/workRate';
 import WorkHistoryCard from '@/components/work/WorkHistoryCard';
 import PayMonthSheet, { type PayRef } from '@/components/work/PayMonthSheet';
-import { workMonthProgress, upcomingShifts, workMonthsAhead } from '@/utils/workMonth';
+import { workMonthProgress, upcomingShifts, workMonthsAhead, fixedSalary } from '@/utils/workMonth';
 import { activeIn } from '@/utils/payroll';
 import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, templateTagPatches, payTagsOf, senderKey } from '@/utils/etat';
 import { openPicker } from '@/services/picker';
@@ -238,7 +238,7 @@ export default function WorkScreen() {
                         </View>
   ));
   const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 10) : []), [viewing, allEvents, isCalendar]);
-  const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null) : []), [viewing, allEvents, isCalendar, progress?.rate]);
+  const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null, new Date(), 3, fixedSalary(viewing, expenses)) : []), [viewing, allEvents, isCalendar, progress?.rate, expenses]);
   // Miesiąc bez złapanych zmian, ale z innymi wydarzeniami z godzinami, też się otwiera (2026-12-20) — inaczej
   // „Licz jako pracę” było nieosiągalne właśnie wtedy, gdy nic nie łapie.
   const aheadOther = useMemo(() => (viewing && isCalendar ? ahead.map((m) => (m.shifts ? 0 : otherTimedEventsInMonth(allEvents, viewing, m.month).length)) : []), [viewing, allEvents, isCalendar, ahead]);
@@ -269,7 +269,7 @@ export default function WorkScreen() {
     () => (editOpen && viewing && hoursMode === 'calendar' && caughtShiftsNear(allEvents, viewing) === 0 ? guessWorkPrefixes(allEvents, employers) : []),
     [editOpen, viewing, hoursMode, allEvents, employers],
   );
-  const rateMode: 'pay' | 'fixed' = viewing?.rateMode === 'fixed' ? 'fixed' : 'pay';
+  const rateMode: 'pay' | 'fixed' | 'salary' = viewing?.rateMode === 'fixed' || viewing?.rateMode === 'salary' ? viewing.rateMode : 'pay';
   const setHoursMode = (k: 'etat' | 'calendar' | 'manual') => {
     if (!viewing) return;
     haptic.select();
@@ -308,13 +308,20 @@ export default function WorkScreen() {
     updateEmployer(viewing.id, { deductions: [...(viewing.deductions ?? []), { id: `d${Date.now().toString(36)}`, name: dedName.trim(), amount: Math.round(dedAmount * 100) / 100, since: curYm }] });
     setDedName(''); setDedAmount(undefined);
   };
-  const endDeduction = (id: string) => {
+  // × (2026-12-22, user: „x nie działa — jak normalnie: raz czerwony, drugi raz usuwa”): wcześniej × przy potrąceniu
+  // z historią tylko je kończyło (until), co wyglądało jak brak reakcji. Teraz 1. stuk = czerwony, 2. = usuwa całe
+  // potrącenie (wygenerowane pary wydatek/przychód znikają przez payrollDiff) — z Cofnij.
+  const [dedArmed, setDedArmed] = useState<string | null>(null);
+  useEffect(() => { if (!dedArmed) return; const t = setTimeout(() => setDedArmed(null), 3000); return () => clearTimeout(t); }, [dedArmed]);
+  const removeDeduction = (id: string) => {
     if (!viewing) return;
-    haptic.tap();
-    const used = expenses.filter((e) => e.payroll?.ded === id && e.payroll.side === 'expense').map((e) => e.payroll!.month).sort();
-    const list = viewing.deductions ?? [];
-    updateEmployer(viewing.id, {
-      deductions: used.length ? list.map((d) => (d.id === id ? { ...d, until: used[used.length - 1] } : d)) : list.filter((d) => d.id !== id),
+    if (dedArmed !== id) { haptic.tap(); setDedArmed(id); return; }
+    haptic.success(); setDedArmed(null);
+    const list = viewing.deductions ?? [], d = list.find((x) => x.id === id), empId = viewing.id;
+    updateEmployer(empId, { deductions: list.filter((x) => x.id !== id) });
+    offerUndo(`Usunięto: ${d?.name ?? ''}`, () => {
+      const cur = useWorkStore.getState().employers.find((e) => e.id === empId);
+      if (cur && d) updateEmployer(empId, { deductions: [...(cur.deductions ?? []), d] });
     });
   };
   const rate = progress?.rate ?? null;
@@ -689,7 +696,7 @@ export default function WorkScreen() {
                 <>
                   <Text style={s.fieldLabel}>Stawka</Text>
                   <View style={s.chipRow}>
-                    {([['pay', 'Z wypłat'], ['fixed', 'Stała zł/h']] as const).map(([k, l]) => (
+                    {([['pay', 'Z wypłat'], ['fixed', 'Stała zł/h'], ['salary', 'Stała pensja']] as const).map(([k, l]) => (
                       <TouchableOpacity key={k} style={[s.chip, rateMode === k && s.chipOn]} activeOpacity={0.8}
                         onPress={() => { haptic.select(); updateEmployer(viewing.id, { rateMode: k }); }}>
                         <Text style={[s.chipTxt, rateMode === k && s.chipTxtOn]}>{l}</Text>
@@ -702,6 +709,8 @@ export default function WorkScreen() {
                         placeholder="zł za godzinę, np. 31,40" placeholderTextColor={colors.text.muted} />
                       <Text style={s.stepHint}>{`Zarobek i przewidywana wypłata = godziny × ta stawka.${summary.avgRate != null ? ` Z wypłat wychodzi ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
                     </>
+                  ) : rateMode === 'salary' ? (
+                    <Text style={s.stepHint}>{`Umowa o pracę: wypłata co miesiąc ta sama, niezależnie od godzin — przewidywana = typowa z ostatnich wypłat${fixedSalary(viewing, expenses) != null ? ` (${zl(fixedSalary(viewing, expenses)!)})` : ' (jeszcze żadnej)'}. Stawka zł/h tylko informacyjnie.`}</Text>
                   ) : (
                     <Text style={s.stepHint}>{`Stawka = wypłaty (złapane z banku albo wpisane jako wpływ) ÷ godziny.${summary.avgRate != null ? ` Teraz ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
                   )}
@@ -736,7 +745,7 @@ export default function WorkScreen() {
             {/* 4. Potrącenia (utils/payroll.ts) */}
             <View style={[s.step, s.spaced]}>
               <Text style={s.stepTitle}>4 · Potrącenia z wypłaty</Text>
-              <Text style={s.stepHint}>Np. LuxMed — liczone jako wydatek stały przy każdej wypłacie, bez ruchu na koncie.</Text>
+              <Text style={s.stepHint}>Np. LuxMed — już potrącone z wypłaty: nie zmniejsza wypłaty ani salda, widać je tylko w Stałych jako koszt (z tą samą kwotą jako przychód, więc bilans się zgadza).</Text>
               {(viewing.deductions ?? []).map((d) => (
                 <View key={d.id} style={s.row}>
                   <View style={{ flex: 1 }}>
@@ -744,8 +753,9 @@ export default function WorkScreen() {
                     <Text style={s.rowSub}>od wypłaty za {monthName(d.since)} {d.since.slice(0, 4)}{d.until ? ` do ${monthName(d.until)} ${d.until.slice(0, 4)}` : ''}</Text>
                   </View>
                   <Text style={s.rowRight}>{zl(d.amount)} / mies.</Text>
-                  <TouchableOpacity style={s.miniBtn} hitSlop={6} accessibilityLabel={`Zakończ ${d.name}`} onPress={() => endDeduction(d.id)}>
-                    <X size={13} color={colors.text.muted} />
+                  <TouchableOpacity style={[s.miniBtn, dedArmed === d.id && { backgroundColor: colors.accent.red }]} hitSlop={6}
+                    accessibilityLabel={dedArmed === d.id ? `Stuknij ponownie, by usunąć ${d.name}` : `Usuń ${d.name}`} onPress={() => removeDeduction(d.id)}>
+                    {dedArmed === d.id ? <Trash2 size={13} color="#fff" /> : <X size={13} color={colors.text.muted} />}
                   </TouchableOpacity>
                 </View>
               ))}

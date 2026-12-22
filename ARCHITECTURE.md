@@ -1555,7 +1555,9 @@ workStore.ts` (`employers[]`+`activeEmployerId`, AsyncStorage-persist),
 `Employer.payTiming: 'same'` (wypłata pod koniec miesiąca, za który się pracuje) →
 fallback: wypłata z dołu = miesiąc przed datą; przełączane z Praca → stuknij
 wypłatę → `components/work/PayMonthSheet.tsx` (cała praca albo tylko ta jedna,
-z Cofnij; przy 'same' `etatMonth`/`workMonthProgress` przewidują wypłatę za bieżący miesiąc); `isPaycheck` — przychód z tagiem/notatką pasującą do prefiksu), `src/
+z Cofnij; przy 'same' `etatMonth`/`workMonthProgress` przewidują wypłatę za bieżący miesiąc); `rateMode: 'salary'` (Stała pensja, umowa o pracę z godzinami
+z kalendarza) — `workMonth.ts fixedSalary` = mediana ≤3 ostatnich wypłat jako przewidywana
+wypłata (też `workMonthsAhead`), niezależnie od godzin; potrącenia: × dwa stuknięcia = usuń (z Cofnij); `isPaycheck` — przychód z tagiem/notatką pasującą do prefiksu), `src/
 utils/workSummary.ts` (`computePayMonths`/`payMonthsSummary`/
 `computePayMonthsForEmployers`/`shiftsForEmployerInMonth`), `src/utils/
 workRate.ts` (`computeWorkRate` — statyczna stawka zł/h, kolejność pierwszeństwa

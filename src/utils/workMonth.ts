@@ -4,7 +4,15 @@ import type { Employer } from '@/types/work';
 import { computeWorkRate } from './workRate';
 import { shiftsForEmployerInMonth } from './workSummary';
 import { paycheckTargetMonth } from './paycheck';
-import { isEtat, etatMonth, isEmployerPaycheck } from './etat';
+import { isEtat, etatMonth, isEmployerPaycheck, employerPaychecks, etatSalary } from './etat';
+
+/** Stała pensja przy godzinach z kalendarza/ręcznie (Employer.rateMode 'salary', 2026-12-22, user: „na umowie o pracę
+ *  wypłata co miesiąc jest taka sama, niezależnie od godzin”): mediana ≤3 ostatnich wypłat, inaczej null. */
+export function fixedSalary(emp: Employer, expenses: Expense[]): number | null {
+  if (isEtat(emp) || emp.rateMode !== 'salary') return null;
+  const a = etatSalary(emp, employerPaychecks(expenses, emp)).amount;
+  return a > 0 ? a : null;
+}
 
 // Kafel "Praca" w Finansach (2026-11-11, user: "więcej info w kafelku pracy może
 // ile wypłaty przyszłej oraz ile godzin przepracowanych z ilu oraz ile średnio na
@@ -49,7 +57,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
   if (!wr.isCalendarMode) {
     // Godziny ręcznie: plan = `hoursPerMonth`, wypłata ≈ stawka z wpływów × plan.
     const planned = emp.hoursPerMonth > 0 ? emp.hoursPerMonth : null;
-    const amount = wr.rate != null && planned ? wr.rate * planned : wr.salaryUsed;
+    const amount = fixedSalary(emp, expenses) ?? (wr.rate != null && planned ? wr.rate * planned : wr.salaryUsed);
     return { rate: wr.rate, hoursDone: null, hoursPlanned: planned, nextPay: amount > 0 ? { month: ym, amount } : null, isCalendarMode: false };
   }
 
@@ -71,7 +79,9 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     if (elapsed > 0 && elapsed < sh.hours) live = { doneH: elapsed, hours: sh.hours, end: new Date(start.getTime() + sh.hours * 3_600_000) };
   }
 
-  const rate = wr.rate;
+  // Stała pensja: miesiąc wypłaty jak niżej, kwota = pensja (godziny nie zmieniają kwoty); stawka tylko informacyjnie.
+  const salary = fixedSalary(emp, expenses);
+  const rate = salary != null ? (wr.rate ?? (hoursPlanned > 0 ? salary / hoursPlanned : null)) : wr.rate;
   let nextPay: WorkMonthProgress['nextPay'] = null;
   if (rate != null && rate > 0) {
     const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp));
@@ -97,6 +107,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     }
   }
 
+  if (salary != null && nextPay) nextPay = { ...nextPay, amount: salary };
   return { rate, hoursDone, hoursPlanned, nextPay, isCalendarMode: true, live };
 }
 
@@ -120,14 +131,14 @@ export function upcomingShifts(
 // i złapało z kalendarza”). Bieżący + `count - 1` następnych: godziny i zmiany z kalendarza, prognoza
 // = godziny × stawka (null bez stawki). Miesiące bez zmian zostają (0 h) — UI pisze „jeszcze nic”.
 export function workMonthsAhead(
-  emp: Employer, events: CalendarEvent[], rate: number | null, now: Date = new Date(), count = 3,
+  emp: Employer, events: CalendarEvent[], rate: number | null, now: Date = new Date(), count = 3, salary: number | null = null,
 ): { month: string; hours: number; shifts: number; pay: number | null }[] {
   const out: { month: string; hours: number; shifts: number; pay: number | null }[] = [];
   for (let i = 0; i < count; i++) {
     const ym = ymOf(new Date(now.getFullYear(), now.getMonth() + i, 1));
     const sh = shiftsForEmployerInMonth(events, emp, ym);
     const hours = sh.reduce((s, x) => s + x.hours, 0);
-    out.push({ month: ym, hours, shifts: sh.length, pay: rate != null && rate > 0 && hours > 0 ? hours * rate : null });
+    out.push({ month: ym, hours, shifts: sh.length, pay: salary != null && hours > 0 ? salary : rate != null && rate > 0 && hours > 0 ? hours * rate : null });
   }
   return out;
 }

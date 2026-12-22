@@ -42,7 +42,7 @@ export interface Employer {
   // Stawka godzinowa (2026-12-19, user: „żeby mógł nadal wpisać, że ktoś ma stawkę na godzinę, albo jest liczona
   // automatycznie z wypłat złapanych albo wpisanych”): 'pay' (domyślnie) = Σ wypłat ÷ Σ godzin (utils/workRate.ts);
   // 'fixed' = `hourlyRate` zł/h na stałe — zarobek na żywo, przewidywana wypłata, zegarek. Etat tego nie używa.
-  rateMode?: 'pay' | 'fixed';
+  rateMode?: 'pay' | 'fixed' | 'salary'; // 'salary' = stała pensja (utils/workMonth.ts fixedSalary)
   hourlyRate?: number;
   hoursOverride?: number; // ręczne nadpisanie godzin z poprzedniego miesiąca
   salaryOverride?: number; // ręczne nadpisanie kwoty ostatniej wypłaty
