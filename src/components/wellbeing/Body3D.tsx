@@ -9,24 +9,43 @@ import { sheetKeys, sheetOf, partAt, regionSpots, type Level, type Spot } from '
 // Zęby: dwie klatki (górna szczęka nad dolną, widok z góry/z dołu), bez obrotu. Czerwone = boli (mocniej = wybrane teraz).
 const IMG: Record<string, number> = {
   'body-f': require('../../../assets/body/body-f.webp'),
+  'body-f.2': require('../../../assets/body/body-f.2.webp'),
   'body-m': require('../../../assets/body/body-m.webp'),
+  'body-m.2': require('../../../assets/body/body-m.2.webp'),
   'torso-f': require('../../../assets/body/torso-f.webp'),
+  'torso-f.2': require('../../../assets/body/torso-f.2.webp'),
   'torso-m': require('../../../assets/body/torso-m.webp'),
+  'torso-m.2': require('../../../assets/body/torso-m.2.webp'),
   'organs-f': require('../../../assets/body/organs-f.webp'),
+  'organs-f.2': require('../../../assets/body/organs-f.2.webp'),
   'organs-m': require('../../../assets/body/organs-m.webp'),
+  'organs-m.2': require('../../../assets/body/organs-m.2.webp'),
   'organsBody-f': require('../../../assets/body/organsBody-f.webp'),
+  'organsBody-f.2': require('../../../assets/body/organsBody-f.2.webp'),
   'organsBody-m': require('../../../assets/body/organsBody-m.webp'),
+  'organsBody-m.2': require('../../../assets/body/organsBody-m.2.webp'),
   'muscles-f': require('../../../assets/body/muscles-f.webp'),
+  'muscles-f.2': require('../../../assets/body/muscles-f.2.webp'),
   'muscles-m': require('../../../assets/body/muscles-m.webp'),
+  'muscles-m.2': require('../../../assets/body/muscles-m.2.webp'),
   'musclesTorso-f': require('../../../assets/body/musclesTorso-f.webp'),
+  'musclesTorso-f.2': require('../../../assets/body/musclesTorso-f.2.webp'),
   'musclesTorso-m': require('../../../assets/body/musclesTorso-m.webp'),
+  'musclesTorso-m.2': require('../../../assets/body/musclesTorso-m.2.webp'),
   head: require('../../../assets/body/head.webp'),
+  'head.2': require('../../../assets/body/head.2.webp'),
   armL: require('../../../assets/body/armL.webp'),
+  'armL.2': require('../../../assets/body/armL.2.webp'),
   armR: require('../../../assets/body/armR.webp'),
+  'armR.2': require('../../../assets/body/armR.2.webp'),
   legL: require('../../../assets/body/legL.webp'),
+  'legL.2': require('../../../assets/body/legL.2.webp'),
   legR: require('../../../assets/body/legR.webp'),
+  'legR.2': require('../../../assets/body/legR.2.webp'),
   handL: require('../../../assets/body/handL.webp'),
+  'handL.2': require('../../../assets/body/handL.2.webp'),
   handR: require('../../../assets/body/handR.webp'),
+  'handR.2': require('../../../assets/body/handR.2.webp'),
   teethU: require('../../../assets/body/teethU.webp'),
   teethL: require('../../../assets/body/teethL.webp'),
 };
@@ -115,16 +134,22 @@ function Frame({ sheetKey, frame, scale, marks, softMarks, selected }: {
 }) {
   const sh = sheetOf(sheetKey)!;
   const w = sh.w * scale, h = sh.h * scale;
-  const col = frame % sh.cols, row = Math.floor(frame / sh.cols);
-  const rowsN = Math.ceil(sh.frames.length / sh.cols);
+  const per = sh.per ?? sh.frames.length;
+  const file = Math.floor(frame / per), local = frame % per;
+  const col = local % sh.cols, row = Math.floor(local / sh.cols);
+  const rowsN = Math.ceil(per / sh.cols);
+  const files = Math.ceil(sh.frames.length / per);
   const markIds = Object.keys(marks);
   const byLevel = [1, 2, 3, 4, 5].map((l) => regionSpots(sheetKey, frame, markIds.filter((id) => marks[id] === l)));
   const soft = regionSpots(sheetKey, frame, Object.keys(softMarks ?? {}).filter((id) => !marks[id]));
   const sel = regionSpots(sheetKey, frame, selected);
   return (
     <View style={{ width: w, height: h, overflow: 'hidden' }}>
-      <Image source={IMG[sheetKey]} fadeDuration={0}
-        style={{ position: 'absolute', width: sh.w * sh.cols * scale, height: sh.h * rowsN * scale, left: -col * w, top: -row * h }} />
+      {/* wszystkie pliki arkusza zamontowane (zdekodowane), widać tylko ten z bieżącą klatką — obrót bez mrugania */}
+      {Array.from({ length: files }, (_, k) => (
+        <Image key={k} source={IMG[k ? `${sheetKey}.${k + 1}` : sheetKey]} fadeDuration={0}
+          style={{ position: 'absolute', width: sh.w * sh.cols * scale, height: sh.h * rowsN * scale, left: -col * w, top: -row * h, opacity: k === file ? 1 : 0 }} />
+      ))}
       <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${sh.w} ${sh.h}`}>
         <Defs>
           <RadialGradient id="painSpot" cx="50%" cy="50%" rx="50%" ry="50%">

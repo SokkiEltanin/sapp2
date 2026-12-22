@@ -138,7 +138,8 @@ function classify(p, n) {
   const tag = s.tag;
   if (tag === 'head' || tag === 'neck') {
     const hy = (p.y - headP.y) / headH, hx = (p.x - headP.x) / (0.42 * headH), hz = (p.z - headP.z) / (0.5 * headH);
-    if (tag === 'neck' || hy < -0.02) {
+    const sm = Math.min(1, Math.max(0, (hz + 0.1) / 0.5)), lim = -0.02 - 0.2 * sm * sm * (3 - 2 * sm);
+    if ((tag === 'neck' && hz < 0.25) || hy < lim) {
       out.body = 'neck';
       out.head = hz > 0.25 ? 'throat' : hz < -0.25 ? 'nape' : hx > 0 ? 'neckSideL' : 'neckSideR';
     } else {
@@ -242,7 +243,9 @@ int classifyId() {
   int body = 0; int hd = 0; int to = 0; int ar = 0; int lg = 0; int hn = 0;
   if (tag == 1 || tag == 2) {
     float hy = (p.y - headP.y) / headH, hx = (p.x - headP.x) / (0.42 * headH), hz = (p.z - headP.z) / (0.5 * headH);
-    if (tag == 1 || hy < -0.02) { body = 2; hd = hz > 0.25 ? 14 : hz < -0.25 ? 15 : hx > 0. ? 16 : 17; }
+    // twarz nad brodą zawsze głowa (2026-12-22: kość szyi sięga do żuchwy — kontur szyi szedł przez usta)
+    float lim = mix(-0.02, -0.22, smoothstep(-0.1, 0.4, hz));
+    if ((tag == 1 && hz < 0.25) || hy < lim) { body = 2; hd = hz > 0.25 ? 14 : hz < -0.25 ? 15 : hx > 0. ? 16 : 17; }
     else {
       body = 1; bool front = hz > 0.45; bool back = hz < -0.15; float ax = abs(hx);
       if (hy > 0.92) hd = 2;
@@ -516,6 +519,8 @@ SHOT.organsBody = SHOT.body; shotBox.organsBody = shotBox.body;
 window.views = VIEWS;
 window.dbg = { land: g.land, ...Object.fromEntries(Object.entries(shotBox).map(([k, b]) => [k, [b.min.toArray().map((x) => +x.toFixed(3)), b.max.toArray().map((x) => +x.toFixed(3))]])), bones: Object.fromEntries(['LeftShoulder','LeftArm','LeftHand','LeftHandMiddle4'].map((n) => [n, bp(n).toArray().map((x) => +x.toFixed(3))])) };
 window.shot = (name, deg, mode) => {
+  // gęstość pikseli klatek (sheet.js ustawia window.PR; mapa stukania liczona w jednostkach logicznych)
+  r.setPixelRatio(window.PR || 1); rId.setPixelRatio(window.PR || 1);
   // name: body | head | torso | armL | armR | legL | legR | handL | handR | teethU | teethL
   const isTeeth = name.startsWith('teeth');
   model.visible = !isTeeth; teeth.visible = isTeeth;

@@ -127,6 +127,7 @@ const dbgMat = withP(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness
 const box = new THREE.Box3(new THREE.Vector3(-2.05, -1.75, -2.2), new THREE.Vector3(2.05, 4.05, 2.7));
 window.views = { head: HEAD };
 window.shot = (name, deg, mode) => {
+  r.setPixelRatio(window.PR || 1); rId.setPixelRatio(window.PR || 1);
   const W = 480, Hh = 480;
   const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
   cam.aspect = 1; cam.updateProjectionMatrix();

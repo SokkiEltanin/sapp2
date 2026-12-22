@@ -54,3 +54,9 @@ Odtworzenie:
 3. `node sheet.js` — wszystkie widoki, albo `node sheet.js head,teethU` — wybrane. `node dbg.js` = kadry (`window.dbg`).
 Nowa część: dopisz id w `VIEWS` (na końcu listy widoku — inaczej przesuną się litery), regułę w `classifyId` i `classify`,
 mapowanie w `utils/body3d.ts` (`tapResult`, `painIn`) i podpis w `types/wellbeing.ts`.
+
+## Rozdzielczość (2026-12-22)
+
+Klatki renderują się z gęstością `PR` (6. pole w `JOBS`: 1,6, głowa/dłonie/zęby 2) — `window.PR` w render.html/head.html.
+Mapy stukania i `w`/`h`/`cell` w `src/data/bodyHit.json` są w jednostkach logicznych (jak dotąd). 16 klatek = 2 pliki
+po 8 (`nazwa.webp`, `nazwa.2.webp`, pole `per`), żeby bok arkusza nie przekraczał 4096 px.

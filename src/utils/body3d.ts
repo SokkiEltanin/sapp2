@@ -5,7 +5,8 @@ import HIT from '@/data/bodyHit.json';
 import { AREA_BY_ID, type AreaId, type Pain, type Side } from '@/types/wellbeing';
 
 export type ViewKey = 'body' | 'organsBody' | 'muscles' | 'head' | 'torso' | 'organs' | 'musclesTorso' | 'armL' | 'armR' | 'legL' | 'legR' | 'handL' | 'handR' | 'teeth';
-export interface Sheet { w: number; h: number; cell: number; cols: number; parts: string[]; frames: string[] }
+/** `per` = klatek w jednym pliku (2026-12-22: 16 klatek w 2 plikach `key` i `key.2`, ostrzejsze obrazy); brak = wszystkie w jednym. */
+export interface Sheet { w: number; h: number; cell: number; cols: number; per?: number; parts: string[]; frames: string[] }
 export type Place = Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth'>;
 export interface Level { view: ViewKey; from?: AreaId }
 
