@@ -14,6 +14,9 @@ import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { DatePill, InputPill, Hints, PartsPicker, LinkRow, num, fmtDate } from './Pills';
 import PayerPicker from '@/components/finances/PayerPicker';
+import ReceiptItemsPicker from './ReceiptItemsPicker';
+import { itemsCost } from '@/utils/vehicleItems';
+import type { MaintItem } from '@/types/vehicles';
 
 // "Praca przy aucie" (2026-11-29, user: "wszystko co będę robił przy aucie zapisywał — książka serwisowa").
 // Jeden formularz na każdą pracę poza olejem / OC / przeglądem (te mają okno terminu — DeadlineSheet; ich
@@ -47,6 +50,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
   const [kmText, setKmText] = useState('');
   const [moText, setMoText] = useState('');
   const [linkOff, setLinkOff] = useState(false);
+  const [items, setItems] = useState<MaintItem[]>([]); // części z paragonu (koszt bez nowego wydatku)
   const [payer, setPayer] = useState('me'); // kto zapłacił (np. poprzedni właściciel / podarowane)
 
   useEffect(() => {
@@ -56,7 +60,9 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
     setDate(e?.date.slice(0, 10) ?? todayISO());
     const o = e ? e.odometerKm : odometerOf(v);
     setOdo(o != null ? String(o) : '');
-    setCost(e?.cost ? String(e.cost).replace('.', ',') : '');
+    // przy częściach z paragonu pole kosztu = dopłata ponad nie (robocizna)
+    const extra0 = e?.cost ? Math.round((e.cost - itemsCost(e.items ?? [])) * 100) / 100 : 0;
+    setCost(extra0 > 0 ? String(extra0).replace('.', ',') : ''); setItems(e?.items ?? []);
     setShop(e?.shop ?? ''); setNote(e?.note ?? ''); setParts(e?.parts ?? []); setNewPart('');
     setKmText(e?.intervalKm ? String(e.intervalKm) : ''); setMoText(e?.intervalMonths ? String(e.intervalMonths) : '');
     setLinkOff(false); setLabelFocus(false);
@@ -110,7 +116,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
       shop: shop.trim() || undefined, note: note.trim() || undefined,
       parts: parts.length ? parts : undefined,
     };
-    const money = { cost: costV > 0 ? costV : undefined, linkExpenseId: link?.id ?? null, payer };
+    const money = { cost: costV > 0 ? costV : undefined, linkExpenseId: link?.id ?? null, payer, items };
     if (editEntry) editMaintenance(v.id, editEntry.id, entry, money);
     else logMaintenance(v.id, entry, money);
     onClose();
@@ -144,9 +150,10 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
         {km && <InputPill pre="przy" suf="km" value={odo} onChange={setOdo} placeholder="przebieg" numeric flex label="Przy przebiegu" />}
       </View>
       <View style={s.row}>
-        <InputPill pre="koszt" suf="zł" value={cost} onChange={setCost} placeholder="0" numeric flex label="Koszt" />
+        <InputPill pre={items.length ? 'dopłata' : 'koszt'} suf="zł" value={cost} onChange={setCost} placeholder={items.length ? 'np. robocizna' : '0'} numeric flex label={items.length ? 'Dopłata (np. robocizna)' : 'Koszt'} />
         <InputPill pre="gdzie" value={shop} onChange={setShop} placeholder="warsztat" flex label="Warsztat" />
       </View>
+      <ReceiptItemsPicker value={items} onChange={setItems} entryId={editEntry?.id} />
       {linkable && <LinkRow expense={linkable} linked={!!link} onToggle={() => setLinkOff((o) => !o)} />}
       {costV > 0 && (
         <>

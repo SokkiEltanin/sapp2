@@ -1,6 +1,8 @@
 import { useExpensesStore } from '@/store/expensesStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
-import { FUEL_TYPE_LABEL, type FuelType, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, type FuelType, type MaintItem, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
+import { itemsCost } from '@/utils/vehicleItems';
+import { PARTS_CATEGORY } from '@/utils/vehicleMatch';
 import { maintKindOf, sameMaintDay } from '@/utils/vehicleDeadlines';
 import { offerUndo } from '@/services/undo';
 import { zl } from '@/utils/money';
@@ -144,6 +146,26 @@ function maintExpenseFields(vehicle: Vehicle, entry: Pick<VehicleMaintenance, 'l
 // od poprzedniego właściciela zostaje w książce serwisowej, ale nie w moich wydatkach.
 const payerField = (payer?: string) => ({ payer: payer && payer !== 'me' ? payer : undefined });
 
+const r2c = (n: number) => Math.round(n * 100) / 100;
+/** `cost` przy `items` = dopłata ponad części z paragonu (np. robocizna) — własny wydatek. */
+export type MaintMoney = { cost?: number; linkExpenseId?: string | null; payer?: string; items?: MaintItem[] };
+
+/** Pozycje użyte w aucie liczą się do kosztów auta: kategoria „Części i motoryzacja”, jeśli pozycja nie ma innej. */
+function markPartsItems(items: MaintItem[]): void {
+  const st = useExpensesStore.getState();
+  for (const id of new Set(items.map((x) => x.expenseId))) {
+    const e = st.expenses.find((x) => x.id === id);
+    if (!e?.receiptItems) continue;
+    const names = new Set(items.filter((x) => x.expenseId === id).map((x) => x.name));
+    let changed = false;
+    const receiptItems = e.receiptItems.map((it) => {
+      if (!names.has(it.name) || it.nonFoodCategory || it.foodSubcat) return it;
+      changed = true; return { ...it, nonFoodCategory: PARTS_CATEGORY };
+    });
+    if (changed) st.updateExpense(id, { receiptItems, updatedAt: new Date().toISOString() });
+  }
+}
+
 function attachCost(vehicle: Vehicle, entry: Pick<VehicleMaintenance, 'label' | 'kind' | 'date'>, cost: number, linkExpenseId?: string | null, payer?: string): Pick<VehicleMaintenance, 'expenseId' | 'linkedExisting' | 'cost'> {
   const st = useExpensesStore.getState();
   const now = new Date().toISOString();
@@ -166,13 +188,20 @@ function attachCost(vehicle: Vehicle, entry: Pick<VehicleMaintenance, 'label' | 
 export function logMaintenance(
   vehicleId: string,
   entry: Omit<VehicleMaintenance, 'id' | 'expenseId' | 'linkedExisting' | 'cost'>,
-  money?: { cost?: number; linkExpenseId?: string | null; payer?: string },
+  money?: MaintMoney,
 ): void {
   const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
   if (!vehicle) return;
   // Ten sam rodzaj i dzień już jest (np. drugie "Zapisz") → poprawka tamtego, nie drugi wpis.
   const same = vehicle.maintenance.find((m) => sameMaintDay(m, entry));
   if (same) { editMaintenance(vehicleId, same.id, entry, money); return; }
+  if (money?.items?.length) {
+    // części z paragonu (bez nowego wydatku) + ewentualna dopłata (robocizna) jako własny wydatek
+    markPartsItems(money.items);
+    const extra = money.cost && money.cost > 0 ? attachCost(vehicle, entry, money.cost, money.linkExpenseId, money.payer) : {};
+    useVehiclesStore.getState().addMaintenance(vehicleId, { ...entry, ...extra, items: money.items, cost: r2c(itemsCost(money.items) + (money.cost && money.cost > 0 ? money.cost : 0)) });
+    return;
+  }
   const costPart = money?.cost && money.cost > 0 ? attachCost(vehicle, entry, money.cost, money.linkExpenseId, money.payer) : {};
   useVehiclesStore.getState().addMaintenance(vehicleId, { ...entry, ...costPart });
 }
@@ -182,7 +211,7 @@ export function editMaintenance(
   vehicleId: string,
   entryId: string,
   patch: Partial<Omit<VehicleMaintenance, 'id' | 'expenseId' | 'linkedExisting' | 'cost'>>,
-  money?: { cost?: number; linkExpenseId?: string | null; payer?: string },
+  money?: MaintMoney,
 ): void {
   const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
   const prev = vehicle?.maintenance.find((m) => m.id === entryId);
@@ -192,6 +221,18 @@ export function editMaintenance(
   const cost = money?.cost && money.cost > 0 ? money.cost : 0;
   const st = useExpensesStore.getState();
   const own = prev.expenseId && !prev.linkedExisting ? st.expenses.find((e) => e.id === prev.expenseId) : undefined;
+  // z paragonu: własny wydatek wpisu (gdyby był) znika — koszt jest już w paragonie
+  if (money?.items?.length) {
+    markPartsItems(money.items);
+    let extraPart: Partial<VehicleMaintenance> = {};
+    if (cost && own) st.updateExpense(own.id, { amount: cost, date: next.date.slice(0, 10), ...(money.payer ? payerField(money.payer) : {}), updatedAt: new Date().toISOString() });
+    else if (cost && !prev.expenseId) extraPart = attachCost(vehicle, next, cost, money.linkExpenseId, money.payer);
+    else if (!cost && own) { st.deleteExpense(own.id); extraPart = { expenseId: undefined }; }
+    else if (!cost && prev.linkedExisting) extraPart = { expenseId: undefined, linkedExisting: undefined };
+    useVehiclesStore.getState().updateMaintenance(vehicleId, entryId, { ...patch, ...extraPart, items: money.items, cost: r2c(itemsCost(money.items) + cost) });
+    return;
+  }
+  if (prev.items?.length) costPart = { items: undefined, cost: undefined };
   if (cost && own) {
     st.updateExpense(own.id, { amount: cost, date: next.date.slice(0, 10), ...(money?.payer ? payerField(money.payer) : {}), updatedAt: new Date().toISOString() });
     costPart = { cost };

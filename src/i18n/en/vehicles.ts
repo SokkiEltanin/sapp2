@@ -2,6 +2,11 @@ import type { Dict } from '../translate';
 
 // Pojazdy i wymiany.
 export const VEHICLES: Dict = {
+  'paragon usunięty': 'receipt deleted', 'Mniej sztuk': 'Fewer', 'Więcej sztuk': 'More', 'Dodaj kolejną z paragonu': 'Add another from a receipt',
+  'Z paragonu — kupione wcześniej': 'From a receipt — bought earlier', 'z paragonu — bez drugiego wydatku': 'from the receipt — no second expense', 'Z paragonu': 'From a receipt',
+  'Szukaj: olej, filtr, sklep': 'Search: oil, filter, shop', 'Pozycje z paragonów w Wydatkach (2 lata) · części do auta na górze': 'Receipt items from Expenses (2 years) · car parts on top',
+  'Brak pozycji. Dodaj paragon w Wydatkach z pozycjami (np. olej, filtr) i ich cenami.': 'No items. Add a receipt in Expenses with its items (e.g. oil, filter) and prices.',
+  ' · zostało {0} z {1}': ' · {0} of {1} left', 'dopłata': 'extra', 'np. robocizna': 'e.g. labour', 'Dopłata (np. robocizna)': 'Extra (e.g. labour)', 'z paragonu: {0}': 'from receipt: {0}',
   // Wymiany
   'Filtry, końcówki szczoteczki, olej w aucie — dodaj, co wymieniasz, a appka przypomni i pokaże koszt na rok.': 'Filters, toothbrush heads, car oil — add what you replace and the app reminds you and shows the yearly cost.',
   'po terminie': 'overdue',

@@ -31,6 +31,7 @@ export function maintLines(m: VehicleMaintenance): string[] {
   if (m.oil) out.push(m.oil);
   if (m.filter) out.push(`filtr ${m.filter}`);
   if (m.parts?.length) out.push(`+ ${m.parts.map((p) => p.toLowerCase()).join(', ')}`);
+  if (m.items?.length) out.push(`z paragonu: ${m.items.map((x) => (x.qty > 1 ? `${x.name} ×${x.qty}` : x.name)).join(', ')}`);
   if (m.shop) out.push(m.shop);
   if (m.intervalKm || m.intervalMonths) {
     const every = [m.intervalKm ? `co ${km(m.intervalKm)}` : null, m.intervalMonths ? `${m.intervalKm ? 'lub ' : 'co '}${m.intervalMonths} mies.` : null].filter(Boolean).join(' ');

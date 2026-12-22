@@ -3,6 +3,10 @@ import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-nativ
 import { Check, ShieldCheck, ClipboardCheck, Droplet, Trash2 } from 'lucide-react-native';
 import { DatePill, InputPill, Hints, PartsPicker, LinkRow, num, fmtDate, plusMonths, parseYmd as parse } from './Pills';
 import PayerPicker from '@/components/finances/PayerPicker';
+import ReceiptItemsPicker from './ReceiptItemsPicker';
+import { itemsCost, itemKey } from '@/utils/vehicleItems';
+import { normText } from '@/utils/categoryRules';
+import type { MaintItem } from '@/types/vehicles';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -60,6 +64,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
   const [newPart, setNewPart] = useState('');
   const [cost, setCost] = useState('');
   const [linkOff, setLinkOff] = useState(false);
+  const [items, setItems] = useState<MaintItem[]>([]); // części z paragonu (koszt bez nowego wydatku)
   const [payer, setPayer] = useState('me'); // kto zapłacił
 
   const target = editEntry ?? (editing ? latest : null); // wpis poprawiany (null = nowy)
@@ -82,7 +87,9 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
     setFocus(null); setDueTouched(false);
     setOil(base.oil ?? ''); setFilter(base.filter ?? '');
     setParts(base.parts ?? (kind === 'olej' ? ['Filtr oleju'] : [])); setNewPart('');
-    setCost(target?.cost ? String(target.cost).replace('.', ',') : '');
+    // przy częściach z paragonu pole kosztu = dopłata ponad nie (robocizna)
+    const extra0 = target?.cost ? Math.round((target.cost - itemsCost(target.items ?? [])) * 100) / 100 : 0;
+    setCost(extra0 > 0 ? String(extra0).replace('.', ',') : ''); setItems(target?.items ?? []);
     setLinkOff(false);
     setPayer((target?.expenseId && useExpensesStore.getState().expenses.find((x) => x.id === target.expenseId)?.payer) || 'me');
   }, [v?.id, kind, target?.id, open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,6 +130,17 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
     return opts;
   }, [v, parts]);
 
+  // olej / filtr oleju wybrany z paragonu wpisuje się w puste pola „olej” i „filtr”
+  const pickItems = (xs: MaintItem[]) => {
+    const added = xs.find((x) => !items.some((y) => itemKey(y) === itemKey(x)));
+    if (added && kind === 'olej') {
+      const n = normText(added.name);
+      if (/filtr|filter/.test(n)) { if (!filter.trim() && /olej|oil/.test(n)) setFilter(added.name.replace(/^filtr(\s+oleju)?\s*/i, '')); }
+      else if (!oil.trim() && /olej|oil|\dw-?\d/.test(n)) setOil(added.name);
+    }
+    setItems(xs);
+  };
+
   const save = () => {
     if (!v || !kind || !valid) return;
     haptic.success();
@@ -132,7 +150,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
         oil: oil.trim() || undefined, filter: filter.trim() || undefined, parts,
       }
       : { label: MAINT_KIND_LABEL[kind], kind, date, dueDate: due, ...(kind === 'przeglad' ? { odometerKm: odoV > 0 ? Math.round(odoV) : undefined } : {}) };
-    const money = { cost: costV > 0 ? costV : undefined, linkExpenseId: link?.id ?? null, payer };
+    const money = { cost: costV > 0 ? costV : undefined, linkExpenseId: link?.id ?? null, payer, items };
     if (target) editMaintenance(v.id, target.id, { ...entry, label: target.label }, money);
     else logMaintenance(v.id, entry, money);
     onClose();
@@ -227,8 +245,9 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
       )}
 
       <View style={s.row}>
-        <InputPill pre="koszt" suf="zł" value={cost} onChange={setCost} placeholder="opcjonalnie" numeric flex label="Koszt" />
+        <InputPill pre={items.length ? 'dopłata' : 'koszt'} suf="zł" value={cost} onChange={setCost} placeholder={items.length ? 'np. robocizna' : 'opcjonalnie'} numeric flex label={items.length ? 'Dopłata (np. robocizna)' : 'Koszt'} />
       </View>
+      <ReceiptItemsPicker value={items} onChange={pickItems} entryId={target?.id} />
       {linkable && <LinkRow expense={linkable} linked={!!link} onToggle={() => setLinkOff((o) => !o)} />}
       {costV > 0 && (
         <>

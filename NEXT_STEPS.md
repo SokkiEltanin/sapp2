@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- Modele ciała: lepsza jakość (user: „później zwiększ jakość tych modeli ciała”) — wyższa rozdzielczość klatek, ostrzejsze krawędzie, może więcej klatek obrotu (rozmiar APK!).
+
 
 - **Narządy w widoku tułowia** (2026-12-21): przełącznik Skóra/Narządy, 16 narządów BodyParts3D dopasowanych do MakeHuman. Mięśnie dorobione jako trzecia warstwa (29 grup malowanych na skórze, rodzaj „zakwasy”). Dalej ewentualnie: macica/jajniki dla kobiety (BP3D ich nie ma), mięśnie z prawdziwego modelu zamiast mapy na skórze, warstwy też w widoku ręki/nogi.
 

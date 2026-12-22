@@ -108,7 +108,13 @@ export interface VehicleMaintenance {
   // Praca przy aucie (2026-11-29, książka serwisowa): gdzie i co dokładnie.
   shop?: string;            // warsztat / kto robił
   note?: string;            // opis
+  // Części z paragonu (2026-12-22, user: „kupiłem oleje i filtry wcześniej — żeby nie naliczyło drugi raz; podpiąć
+  // cenę oleju jako jednostkowy produkt z paragonu”): koszt = suma pozycji, bez nowego wydatku (paragon już jest).
+  items?: MaintItem[];
 }
+
+/** Pozycja paragonu zużyta przy wpisie: `qty` sztuk po `unitPrice` (część zakupu — np. 1 z 2 butelek oleju). */
+export interface MaintItem { expenseId: string; name: string; unitPrice: number; qty: number }
 
 /** Rzeczy zwykle wymieniane razem z olejem (do zaznaczenia przy wymianie). */
 export const OIL_EXTRA_PARTS = ['Filtr oleju', 'Filtr powietrza', 'Filtr kabinowy', 'Filtr paliwa', 'Filtry LPG', 'Świece'];
