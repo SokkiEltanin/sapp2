@@ -64,7 +64,7 @@ export function normHours(emp: Pick<Employer, 'etatFraction' | 'startDate' | 'en
 }
 
 // ─── Wypłaty pracodawcy ──────────────────────────────────────────────────────
-type PayEmp = Pick<Employer, 'workPrefix' | 'paySenders' | 'startDate' | 'endDate'>;
+type PayEmp = Pick<Employer, 'workPrefix' | 'paySenders' | 'startDate' | 'endDate'> & Partial<Pick<Employer, 'payTiming'>>;
 export function isEmployerPaycheck(e: Expense, emp: PayEmp): boolean {
   if (e.type !== 'income' || e.fvOverride === 'transfer' || e.payroll || !(e.amount > 0)) return false;
   const key = senderKey(e);
@@ -80,7 +80,7 @@ export function isEmployerPaycheck(e: Expense, emp: PayEmp): boolean {
 export interface EtatPay { id: string; date: string; amount: number; month: string; sender: string }
 export function employerPaychecks(expenses: Expense[], emp: PayEmp): EtatPay[] {
   return expenses.filter((e) => isEmployerPaycheck(e, emp))
-    .map((e) => ({ id: e.id, date: e.date.slice(0, 10), amount: e.amount, month: paycheckTargetMonth(e), sender: e.storeName || e.note || '' }))
+    .map((e) => ({ id: e.id, date: e.date.slice(0, 10), amount: e.amount, month: paycheckTargetMonth(e, emp), sender: e.storeName || e.note || '' }))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
@@ -132,7 +132,13 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
     const paidPrev = pays.some((p) => p.month === prevYm);
     const workedPrev = normHours(emp, prevYm) > 0;
     const dim = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
-    if (workedPrev && !paidPrev) {
+    if (emp.payTiming === 'same') {
+      // wypłata za bieżący miesiąc: w tym miesiącu (jeszcze nie wpłynęła) albo w następnym za następny
+      const paidCur = pays.some((p) => p.month === ym);
+      const n = paidCur ? new Date(now.getFullYear(), now.getMonth() + 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
+      const date = `${ymOf(n)}-${pad(Math.min(payDay, dim(n.getFullYear(), n.getMonth())))}`;
+      if (!former || !paidCur) nextPay = { date, month: ymOf(n), amount: sal.amount, late: date < today };
+    } else if (workedPrev && !paidPrev) {
       const date = `${ym}-${pad(Math.min(payDay, dim(now.getFullYear(), now.getMonth())))}`;
       nextPay = { date, month: prevYm, amount: sal.amount, late: date < today };
     } else if (!former) {

@@ -52,4 +52,12 @@ describe('etat', () => {
     expect(m.earned).toBeCloseTo(6150 * 36 / 168, 1);
     expect(m.nextPay).toMatchObject({ date: '2026-12-10', month: '2026-11', late: false });
   });
+  test('wypłata za bieżący miesiąc: następna w tym miesiącu za ten miesiąc, po wpływie — za kolejny', () => {
+    const cur = emp({ paySenders: ['pratt whitney rzeszow'], startDate: '2026-09-01', payTiming: 'same' });
+    const m = etatMonth(cur, pays, new Date(2026, 11, 7, 12));
+    expect(employerPaychecks(pays, cur)[0].month).toBe(pays.filter((p) => p.amount === 6200)[0].date.slice(0, 7));
+    expect(m.nextPay?.month).toBe('2026-12');
+    const paid = etatMonth(cur, [...pays, I('2026-12-22', 6200, 'PRATT WHITNEY RZESZOW')], new Date(2026, 11, 23, 12));
+    expect(paid.nextPay?.month).toBe('2027-01');
+  });
 });

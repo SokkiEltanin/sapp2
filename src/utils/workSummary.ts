@@ -17,11 +17,12 @@ export interface PayMonthRow {
   excluded: boolean;  // wykluczony przez usera ze średniej
   date: string;       // data wypłaty (YYYY-MM-DD)
   count: number;      // ile wypłat trafia w ten miesiąc (flaga duplikatu)
+  id?: string;        // id wydatku-wypłaty (najnowszej za ten miesiąc)
 }
 
 // Jeden wiersz na realną wypłatę (docelowy miesiąc + kwota + godziny kalendarza tego
 // miesiąca), najnowsze pierwsze.
-export function computePayMonths(expenses: Expense[], events: CalendarEvent[], emp: Pick<Employer, 'workPrefix' | 'workColor' | 'excludedPayMonths'> & Partial<Pick<Employer, 'shiftEdits' | 'payKind' | 'paySenders' | 'startDate' | 'endDate' | 'etatFraction' | 'workMode' | 'hoursPerMonth'>>): PayMonthRow[] {
+export function computePayMonths(expenses: Expense[], events: CalendarEvent[], emp: Pick<Employer, 'workPrefix' | 'workColor' | 'excludedPayMonths'> & Partial<Pick<Employer, 'shiftEdits' | 'payTiming' | 'payKind' | 'paySenders' | 'startDate' | 'endDate' | 'etatFraction' | 'workMode' | 'hoursPerMonth'>>): PayMonthRow[] {
   const wp = (emp.workPrefix ?? '').trim();
   const wc = emp.workColor;
   const etat = emp.payKind === 'etat';
@@ -38,14 +39,14 @@ export function computePayMonths(expenses: Expense[], events: CalendarEvent[], e
     .filter((e) => isEmployerPaycheck(e, emp))
     .sort((a, b) => b.date.localeCompare(a.date));
   const countByMonth: Record<string, number> = {};
-  for (const p of paychecks) { const m = paycheckTargetMonth(p); countByMonth[m] = (countByMonth[m] ?? 0) + 1; }
+  for (const p of paychecks) { const m = paycheckTargetMonth(p, emp); countByMonth[m] = (countByMonth[m] ?? 0) + 1; }
   const seen = new Set<string>();
   const rows: PayMonthRow[] = [];
   for (const p of paychecks) {
-    const month = paycheckTargetMonth(p);
+    const month = paycheckTargetMonth(p, emp);
     if (seen.has(month)) continue;
     seen.add(month);
-    rows.push({ month, amount: p.amount, hours: hoursIn(month), excluded: excluded.has(month), date: p.date.slice(0, 10), count: countByMonth[month] });
+    rows.push({ month, amount: p.amount, hours: hoursIn(month), excluded: excluded.has(month), date: p.date.slice(0, 10), count: countByMonth[month], id: p.id });
   }
   return rows;
 }

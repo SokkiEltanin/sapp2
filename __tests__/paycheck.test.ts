@@ -26,6 +26,19 @@ describe('paycheck — paycheckTargetMonth', () => {
   });
 });
 
+describe('paycheck — wypłata za bieżący miesiąc / ręczny miesiąc (2026-12-22)', () => {
+  test('praca payTiming same: 22.12 → grudzień, bez reguły → listopad', () => {
+    expect(paycheckTargetMonth({ note: 'Wynagrodzenie', date: '2026-12-22' }, { payTiming: 'same' })).toBe('2026-12');
+    expect(paycheckTargetMonth({ note: 'Wynagrodzenie', date: '2026-12-22' }, {})).toBe('2026-11');
+  });
+  test('ręczny payMonth wygrywa z regułą i tytułem', () => {
+    expect(paycheckTargetMonth({ note: 'WYPŁATA ZA LISTOPAD', date: '2026-12-22', payMonth: '2026-12' }, { payTiming: 'prev' })).toBe('2026-12');
+  });
+  test('tytuł „za <miesiąc>” wygrywa z regułą pracy', () => {
+    expect(paycheckTargetMonth({ note: 'WYPŁATA ZA LISTOPAD', date: '2026-12-02' }, { payTiming: 'same' })).toBe('2026-11');
+  });
+});
+
 describe('paycheck — isPaycheck', () => {
   const e = (o: Partial<Expense>): Expense => ({
     id: 'x', type: 'income', amount: 3000, date: '2026-08-10', note: '', tags: [],

@@ -1551,8 +1551,11 @@ razu"). Satelicki ekran `app/work.tsx`, wejście z Finanse's kafelka "Praca"
 workStore.ts` (`employers[]`+`activeEmployerId`, AsyncStorage-persist),
 `src/utils/workEvents.ts` (parsowanie godzin zmiany z tytułu eventu kalendarza,
 `isWorkEvent` kolor-LUB-prefiks), `src/utils/paycheck.ts` (`paycheckTargetMonth`
-— "WYPŁATA ZA <miesiąc>" w notatce, fallback: wypłata z dołu = miesiąc przed
-datą; `isPaycheck` — przychód z tagiem/notatką pasującą do prefiksu), `src/
+— kolejność: ręczny `Expense.payMonth` → "WYPŁATA ZA <miesiąc>" w notatce →
+`Employer.payTiming: 'same'` (wypłata pod koniec miesiąca, za który się pracuje) →
+fallback: wypłata z dołu = miesiąc przed datą; przełączane z Praca → stuknij
+wypłatę → `components/work/PayMonthSheet.tsx` (cała praca albo tylko ta jedna,
+z Cofnij; przy 'same' `etatMonth`/`workMonthProgress` przewidują wypłatę za bieżący miesiąc); `isPaycheck` — przychód z tagiem/notatką pasującą do prefiksu), `src/
 utils/workSummary.ts` (`computePayMonths`/`payMonthsSummary`/
 `computePayMonthsForEmployers`/`shiftsForEmployerInMonth`), `src/utils/
 workRate.ts` (`computeWorkRate` — statyczna stawka zł/h, kolejność pierwszeństwa

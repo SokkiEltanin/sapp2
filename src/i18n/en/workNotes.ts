@@ -2,6 +2,16 @@ import type { Dict } from '../translate';
 
 // Praca, notatki, czas z telefonem.
 export const WORK_NOTES: Dict = {
+  // Za który miesiąc wypłata (PayMonthSheet)
+  'Za który miesiąc ta wypłata?': 'Which month is this pay for?', 'Za który miesiąc ta wypłata': 'Which month is this pay for',
+  'Wpłynęła {0} · {1}': 'Received {0} · {1}', 'za {0}': 'for {0}', 'Teraz: za {0} (z tytułu przelewu)': 'Now: for {0} (from the transfer title)',
+  'z dołu — wypłata do ~10. za poprzedni miesiąc': 'in arrears — paid by ~the 10th for the previous month',
+  'pod koniec miesiąca, za który pracujesz': 'at the end of the month you work',
+  'Wypłaty za bieżący miesiąc': 'Pay for the current month', 'Wypłaty za poprzedni miesiąc': 'Pay for the previous month', 'Wypłata za {0}': 'Pay for {0}',
+  'Wszystkie wypłaty tej pracy': 'All pay from this job', 'też wcześniejsze i kolejne': 'earlier and future ones too', 'tylko ta jedna wypłata': 'only this one',
+  ' · wpłynęło {0}': ' · received {0}', 'Zmiany z kalendarza': 'Calendar shifts',
+  'Stuknij wypłatę, by zmienić, za który miesiąc jest. Oko = miesiąc liczony do stawki (wyłącz nietypowy, np. z premią)': 'Tap a pay to change which month it’s for. Eye = month counted in the rate (turn off unusual ones, e.g. with a bonus)',
+  'Stuknij wypłatę, by zmienić, za który miesiąc jest.': 'Tap a pay to change which month it’s for.',
   // Notatki
   'Pióro': 'Pen', 'stała grubość': 'constant width', 'Pędzel': 'Brush', 'S-Pen: mocniej = grubiej': 'S-Pen: harder = thicker',
   'Ołówek': 'Pencil', 'cienki, jak grafit': 'thin, like graphite', 'Zakreślacz': 'Highlighter', 'szeroki, przezroczysty': 'wide, transparent',

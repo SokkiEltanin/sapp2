@@ -18,6 +18,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { computePayMonths, payMonthsSummary, shiftsForEmployerInMonth, otherTimedEventsInMonth, workHistory } from '@/utils/workSummary';
 import { fixedHourlyRate } from '@/utils/workRate';
 import WorkHistoryCard from '@/components/work/WorkHistoryCard';
+import PayMonthSheet, { type PayRef } from '@/components/work/PayMonthSheet';
 import { workMonthProgress, upcomingShifts, workMonthsAhead } from '@/utils/workMonth';
 import { activeIn } from '@/utils/payroll';
 import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, templateTagPatches, payTagsOf, senderKey } from '@/utils/etat';
@@ -71,6 +72,7 @@ export default function WorkScreen() {
     [employers, activeEmployerId],
   );
   const [editOpen, setEditOpen] = useState(false);
+  const [payPick, setPayPick] = useState<PayRef | null>(null); // „za który miesiąc ta wypłata?” (PayMonthSheet)
   const [moreOpen, setMoreOpen] = useState(false);
   const viewing = employers.find((e) => e.id === viewingId) ?? null;
   const isCalendar = (viewing?.workMode ?? 'calendar') === 'calendar';
@@ -542,7 +544,7 @@ export default function WorkScreen() {
             {etat ? (etatPays.length === 0 ? (
               <Text style={s.note}>Brak wypłat tej pracy. Wybierz nadawcę w Edytuj albo przypisz z wykrytych.</Text>
             ) : etatPays.map((p) => (
-              <View key={p.id} style={s.row}>
+              <TouchableOpacity key={p.id} style={s.row} activeOpacity={0.7} onPress={() => { haptic.tap(); setPayPick(p); }} accessibilityLabel="Za który miesiąc ta wypłata">
                 <View style={{ flex: 1 }}>
                   <Text style={s.rowMain}>za {monthName(p.month)} {p.month.slice(0, 4)}</Text>
                   <Text style={s.rowSub} numberOfLines={1}>wpłynęło {dmy(p.date)} · {p.sender}</Text>
@@ -551,7 +553,7 @@ export default function WorkScreen() {
                   )}
                 </View>
                 <Text style={s.payAmount}>{zl(p.amount)}</Text>
-              </View>
+              </TouchableOpacity>
             ))) : payMonths.length === 0 ? (
               <Text style={s.note}>
                 Brak wypłat — ustaw szablon albo prefiks w Edytuj.
@@ -561,11 +563,20 @@ export default function WorkScreen() {
               return (
                 <Fragment key={row.month}>
                 <View style={[s.row, row.excluded && { opacity: 0.45 }]}>
-                  <TouchableOpacity style={{ flex: 1 }} disabled={!isCalendar} onPress={() => toggleMonth(row.month, 'pay')} activeOpacity={0.7}>
-                    <Text style={s.rowMain}>{monthName(row.month)} {row.month.slice(0, 4)}{isCalendar ? (isOpen(row.month, 'pay') ? ' ▴' : ' ▾') : ''}</Text>
-                    <Text style={s.rowSub}>{hrs(row.hours)} h{monthRate != null ? ` · ${zl(monthRate)}/h` : ''}{row.excluded ? ' · poza średnią' : ''}</Text>
+                  {/* stuk = za który miesiąc ta wypłata (PayMonthSheet); strzałka = zmiany z kalendarza */}
+                  <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }} disabled={!row.id} activeOpacity={0.7} accessibilityLabel="Za który miesiąc ta wypłata"
+                    onPress={() => { if (!row.id) return; haptic.tap(); setPayPick({ id: row.id, date: row.date, amount: row.amount, month: row.month }); }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.rowMain}>{monthName(row.month)} {row.month.slice(0, 4)}</Text>
+                      <Text style={s.rowSub}>{hrs(row.hours)} h{monthRate != null ? ` · ${zl(monthRate)}/h` : ''}{` · wpłynęło ${dmy(row.date).slice(0, 5)}`}{row.excluded ? ' · poza średnią' : ''}</Text>
+                    </View>
+                    <Text style={s.payAmount}>{zl(row.amount)}</Text>
                   </TouchableOpacity>
-                  <Text style={s.payAmount}>{zl(row.amount)}</Text>
+                  {isCalendar && (
+                    <TouchableOpacity style={s.miniBtn} onPress={() => toggleMonth(row.month, 'pay')} hitSlop={6} accessibilityLabel="Zmiany z kalendarza">
+                      {isOpen(row.month, 'pay') ? <ChevronUp size={13} color={colors.text.secondary} /> : <ChevronDown size={13} color={colors.text.secondary} />}
+                    </TouchableOpacity>
+                  )}
                   <TouchableOpacity style={s.miniBtn} onPress={() => toggleExcludeMonth(row.month)} hitSlop={6} accessibilityLabel="Wyklucz ze średniej">
                     {row.excluded ? <EyeOff size={13} color={colors.text.muted} /> : <Eye size={13} color={colors.text.secondary} />}
                   </TouchableOpacity>
@@ -574,7 +585,8 @@ export default function WorkScreen() {
                 </Fragment>
               );
             })}
-            {!etat && payMonths.length > 0 && <Text style={s.note}>Oko = miesiąc liczony do stawki (wyłącz nietypowy, np. z premią)</Text>}
+            {!etat && payMonths.length > 0 && <Text style={s.note}>Stuknij wypłatę, by zmienić, za który miesiąc jest. Oko = miesiąc liczony do stawki (wyłącz nietypowy, np. z premią)</Text>}
+            {etat && etatPays.length > 0 && <Text style={s.note}>Stuknij wypłatę, by zmienić, za który miesiąc jest.</Text>}
           </View>
 
           <View style={{ height: 40 }} />
@@ -585,6 +597,7 @@ export default function WorkScreen() {
           z wpływu z Finansów, godziny z kalendarza albo ręcznie, brutto/netto wywalamy"). Cztery kroki z jedną
           linijką wyjaśnienia każdy; bez umowy, nadpisań, koloru i "liczony w sumach". */}
       {/* Nowa praca (2026-12-20, audyt UX): fokus na nazwie z zaznaczonym „Pracodawca” — pisanie od razu zastępuje. */}
+      <PayMonthSheet pay={payPick} employer={viewing ?? null} onClose={() => setPayPick(null)} />
       <AppBottomSheet visible={editOpen && !!viewing} onClose={closeEdit} initialFocusRef={draftId && viewing?.id === draftId ? nameRef : undefined}>
         {viewing && (
           <>

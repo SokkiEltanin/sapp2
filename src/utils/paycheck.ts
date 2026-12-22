@@ -23,15 +23,19 @@ function monthIndexFromText(text: string): number {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-// YYYY-MM za który jest wypłata. Preferowane źródło: tytuł "[JD] WYPŁATA ZA <miesiąc>".
+// YYYY-MM za który jest wypłata. Kolejność: ręcznie wybrany miesiąc (`payMonth`, Praca → stuknij wypłatę),
+// tytuł "[JD] WYPŁATA ZA <miesiąc>", praca płacąca za bieżący miesiąc (`payTiming: 'same'` — wypłata za miesiąc,
+// w którym wpłynęła; 2026-12-22, user: „dostaję wypłatę pod koniec miesiąca, za który pracowałem”).
 // Fallback: pensje wypłaca się z dołu, więc wypłata datowana na miesiąc M jest za M-1.
-export function paycheckTargetMonth(e: { note?: string; date: string }): string {
+export function paycheckTargetMonth(e: { note?: string; date: string; payMonth?: string }, emp?: { payTiming?: 'prev' | 'same' }): string {
+  if (e.payMonth && /^\d{4}-\d{2}$/.test(e.payMonth)) return e.payMonth;
   const [y, m] = e.date.slice(0, 10).split('-').map(Number);
   const mi = monthIndexFromText(e.note ?? '');
   if (mi >= 0) {
     const year = mi > (m - 1) ? y - 1 : y;
     return `${year}-${pad(mi + 1)}`;
   }
+  if (emp?.payTiming === 'same') return e.date.slice(0, 7);
   const d = new Date(y, m - 2, 1);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 }

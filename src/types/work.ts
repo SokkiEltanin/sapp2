@@ -71,6 +71,9 @@ export interface Employer {
   startDate?: string;         // YYYY-MM-DD — od kiedy praca (domyślnie z pierwszej wypłaty)
   endDate?: string | null;    // YYYY-MM-DD — koniec = była praca
   etatFraction?: number;      // 1 = pełny etat (8 h/dzień), 0.75, 0.5
+  // Za który miesiąc wypłata (2026-12-22, utils/paycheck.ts): 'prev' (domyślnie) = z dołu, do 10. za poprzedni;
+  // 'same' = pod koniec miesiąca, za który się pracuje. Ustawiane z Praca → stuknij wypłatę.
+  payTiming?: 'prev' | 'same';
   deductions?: PayDeduction[]; // potrącenia z wypłaty (LuxMed, Multisport…) — utils/payroll.ts
   createdAt: number;
   updatedAt?: number; // synchronizacja (2026-11-13)

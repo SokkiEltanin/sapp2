@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- Praca: wypłata za bieżący miesiąc (stuknij wypłatę → „za grudzień”, cała praca albo jedna). Potrącenia z wypłaty (LuxMed) liczą się za miesiąc wypłaty, więc po przełączeniu przeskakują o miesiąc — sprawdzić na telefonie, czy to oczekiwane.
+
 - Ludzik: na telefonie sprawdzić pamięć i płynność obrotu (2 pliki × ~21 MB po zdekodowaniu na widok).
 
 

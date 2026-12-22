@@ -53,7 +53,7 @@ export function computeWorkRate(emp: Employer, events: CalendarEvent[], expenses
   const seen = new Set<string>();
   let totS = 0, totH = 0;
   for (const p of paychecks) {
-    const tm = paycheckTargetMonth(p);
+    const tm = paycheckTargetMonth(p, emp);
     if (seen.has(tm) || excluded.has(tm)) continue;
     seen.add(tm);
     const h = hoursForMonth(tm);

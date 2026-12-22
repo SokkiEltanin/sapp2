@@ -75,12 +75,15 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
   let nextPay: WorkMonthProgress['nextPay'] = null;
   if (rate != null && rate > 0) {
     const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp));
-    const paidMonths = new Set(paychecks.map(paycheckTargetMonth));
+    const paidMonths = new Set(paychecks.map((p) => paycheckTargetMonth(p, emp)));
     const prevYm = ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
     const prevHours = shiftsForEmployerInMonth(events, emp, prevYm).reduce((s, x) => s + x.hours, 0);
     // Tylko gdy wypłaty w ogóle są księgowane (≥1 w historii) — inaczej każdy
     // poprzedni miesiąc wyglądałby na "niewypłacony" na zawsze.
-    if (paychecks.length > 0 && prevHours > 0 && !paidMonths.has(prevYm)) {
+    if (emp.payTiming === 'same') {
+      // wypłata za bieżący miesiąc (utils/paycheck.ts) — przewidywana tylko, póki ten miesiąc nie wpłynął
+      if (!paidMonths.has(ym) && hoursPlanned > 0) nextPay = { month: ym, amount: hoursPlanned * rate };
+    } else if (paychecks.length > 0 && prevHours > 0 && !paidMonths.has(prevYm)) {
       nextPay = { month: prevYm, amount: prevHours * rate };
     } else if (hoursPlanned > 0) {
       nextPay = { month: ym, amount: hoursPlanned * rate };
