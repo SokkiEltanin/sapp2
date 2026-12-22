@@ -52,7 +52,7 @@ export const MAIN: Dict = {
   'Dodaj pracodawcę': 'Add employer',
   ' · wypłata {0}.{1}': ' · payday {0}.{1}',
   'wypłata za {0}': 'payday in {0}',
-  'brak stawki': 'no rate',
+  'brak stawki': 'no rate', 'brak zmian w kalendarzu': 'no shifts in calendar',
   'Najbliższa opłata': 'Next bill',
   'z historii': 'from history',
   'Brak stałych opłat': 'No bills',

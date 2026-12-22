@@ -463,7 +463,7 @@ export default function WorkScreen() {
               <View style={s.stat}>
                 <Text style={s.statLbl}>Wypłata</Text>
                 <Text style={s.statVal} numberOfLines={1} adjustsFontSizeToFit>{progress?.nextPay ? `≈${zl(progress.nextPay.amount)}` : '—'}</Text>
-                <Text style={s.statSub} numberOfLines={1}>{progress?.nextPay ? `za ${monthName(progress.nextPay.month)}` : 'brak stawki'}</Text>
+                <Text style={s.statSub} numberOfLines={1}>{progress?.nextPay ? `za ${monthName(progress.nextPay.month)}` : rate != null ? 'brak zmian w kalendarzu' : 'brak stawki'}</Text>
               </View>
               <View style={s.stat}>
                 <Text style={s.statLbl}>Stawka</Text>
