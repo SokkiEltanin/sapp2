@@ -27,14 +27,15 @@ describe('ludzik 3D: mapy stukania', () => {
         expect(len).toBe(gw);
       }
     }
-    for (const v of ['body', 'organsBody', 'muscles', 'head', 'torso', 'organs', 'musclesTorso', 'armL', 'armR', 'legL', 'legR', 'handL', 'handR', 'teeth'] as const) for (const sex of ['f', 'm'] as const) for (const k of sheetKeys(v, sex)) expect(sheetOf(k)).toBeTruthy();
+    for (const v of ['body', 'muscles', 'head', 'torso', 'organs', 'musclesTorso', 'armL', 'armR', 'legL', 'legR', 'handL', 'handR', 'footL', 'footR', 'teeth'] as const) for (const sex of ['f', 'm'] as const) for (const k of sheetKeys(v, sex)) expect(sheetOf(k)).toBeTruthy();
   });
   it('stuknięcie w środek części trafia tę część (przód)', () => {
-    for (const [k, id] of [['body-f', 'head'], ['body-m', 'legL'], ['head', 'nose'], ['head', 'eyeL'], ['torso-f', 'navel'], ['handL', 'thumb'], ['teethU', '16'], ['teethL', '36']] as const) {
+    for (const [k, id] of [['body-f', 'head'], ['body-m', 'legL'], ['head', 'nose'], ['head', 'eyeL'], ['torso-f', 'navel'], ['handL-f', 'thumb'], ['handR-m', 'index'], ['footL-m', 'bigToe'], ['footR-f', 'instep'], ['teethU', '16'], ['teethL', '36']] as const) {
       const [x, y] = center(k, id);
       expect(partAt(k, 0, x, y)).toBe(id);
     }
     for (const id of ['cheekL', 'chin', 'mouth', 'forehead', 'throat']) { const [x, y] = center('head', id); expect(partAt('head', 0, x, y)).toBe(id); }
+    const [sx, sy] = center('footR-f', 'sole', 8); expect(partAt('footR-f', 8, sx, sy)).toBe('sole'); // podeszwa: od tyłu, z dołu
     const [ex, ey] = center('head', 'earL', 4);
     expect(partAt('head', 4, ex, ey)).toBe('earL');
     expect(partAt('body-f', 0, 2, 2)).toBeNull();
@@ -54,6 +55,11 @@ describe('ludzik 3D: mapy stukania', () => {
     expect(tapResult({ view: 'body' }, 'belly')).toEqual({ drill: { view: 'torso', from: 'belly' } });
     expect(tapResult({ view: 'head', from: 'head' }, 'mouth')).toEqual({ drill: { view: 'teeth', from: 'head' } });
     expect(tapResult({ view: 'armL' }, 'hand')).toEqual({ drill: { view: 'handL' } });
+    expect(tapResult({ view: 'legR' }, 'toes')).toEqual({ drill: { view: 'footR' } });
+    expect(tapResult({ view: 'legL' }, 'knee')).toEqual({ place: { area: 'legL', part: 'knee' } });
+    expect(tapResult({ view: 'footL' }, 'bigToe')).toEqual({ place: { area: 'legL', part: 'toes', detail: 'bigToe' } });
+    expect(tapResult({ view: 'footR' }, 'sole')).toEqual({ place: { area: 'legR', part: 'foot', detail: 'sole' } });
+    expect(tapResult({ view: 'footR' }, 'heel')).toEqual({ place: { area: 'legR', part: 'heel' } });
     expect(tapResult({ view: 'head', from: 'head' }, 'eyeL')).toEqual({ place: { area: 'head', part: 'eye', side: 'L' } });
     expect(tapResult({ view: 'head', from: 'head' }, 'cheekR')).toEqual({ place: { area: 'head', part: 'cheek', side: 'P' } });
     expect(tapResult({ view: 'head', from: 'head' }, 'chin')).toEqual({ place: { area: 'head', part: 'chin' } });
@@ -72,6 +78,10 @@ describe('ludzik 3D: mapy stukania', () => {
     expect(painIn({ view: 'teeth', from: 'head' }, '26', tooth)).toBe(false);
     const m = marksFor({ view: 'head', from: 'head' }, 'f', [{ p: pain({ part: 'ear', side: 'L' }), level: 3 }, { p: tooth, level: 5 }]);
     expect(m).toEqual({ earL: 3, mouth: 5 });
+    const toe = pain({ area: 'legR', part: 'toes', detail: 'bigToe' });
+    expect(painIn({ view: 'legR' }, 'toes', toe)).toBe(true);
+    expect(painIn({ view: 'legR' }, 'foot', toe)).toBe(false);
+    expect(marksFor({ view: 'footR' }, 'm', [{ p: toe, level: 4 }])).toEqual({ bigToe: 4 });
     const thumb = pain({ area: 'armL', part: 'fingers', detail: 'thumb' });
     expect(marksFor({ view: 'armL' }, 'f', [{ p: thumb, level: 2 }])).toEqual({ hand: 2 });
     expect(marksFor({ view: 'handL' }, 'f', [{ p: thumb, level: 2 }])).toEqual({ thumb: 2 });
@@ -95,7 +105,7 @@ describe('ludzik 3D: mapy stukania', () => {
     expect(extraParts({ view: 'organs', from: 'pelvis' }, 'f').map((x) => x.id)).toContain('period');
   });
   it('mięśnie: warstwy, miejsce, zaznaczenie na skórze', () => {
-    expect(layersOf('body')).toEqual(['body', 'organsBody', 'muscles']);
+    expect(layersOf('body')).toEqual(['body', 'organs', 'muscles']);
     expect(layersOf('organs')).toEqual(['torso', 'organs', 'musclesTorso']);
     expect(layersOf('head')).toBeNull();
     for (const sex of ['f', 'm'] as const) for (const id of ['abs', 'quadsL', 'bicepsR']) {

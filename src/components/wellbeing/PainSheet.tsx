@@ -92,6 +92,8 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
   const switchView = (view: ViewKey) => {
     if (view === level.view) return;
     haptic.select(); resetTicket();
+    // narządy z całego ciała: przybliżenie na brzuch (nowy poziom — Wstecz wraca do całego ciała)
+    if (view === 'organs' && (level.view === 'body' || level.view === 'muscles')) { setStack((st) => [...st, { view: 'organs', from: 'belly' }]); return; }
     setStack((st) => [...st.slice(0, -1), { ...st[st.length - 1], view }]);
   };
   const back = (): boolean => {
@@ -186,11 +188,11 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
           </View>
           <Text style={[s.hint, { textAlign: 'center' }]}>
             {level.view === 'teeth' ? 'Stuknij zęby, które bolą (góra i dół)' : level.view === 'body' ? 'Obróć palcem, stuknij miejsce — potem dokładniej'
-              : level.view === 'organs' || level.view === 'organsBody' ? 'Obróć palcem, stuknij narząd'
+              : level.view === 'organs' ? 'Obróć palcem, stuknij narząd'
               : level.view === 'muscles' || level.view === 'musclesTorso' ? 'Obróć palcem, stuknij mięsień' : 'Obróć palcem, stuknij dokładne miejsce'}
           </Text>
           {level.view === 'head' && <Text style={[s.credit, { textAlign: 'center' }]}>model głowy: Lee Perry-Smith, Infinite Realities (CC BY 3.0)</Text>}
-          {(level.view === 'organs' || level.view === 'organsBody') && <Text style={[s.credit, { textAlign: 'center' }]}>model narządów: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)</Text>}
+          {(level.view === 'organs') && <Text style={[s.credit, { textAlign: 'center' }]}>model narządów: BodyParts3D, © DBCLS (CC BY-SA 2.1 JP)</Text>}
           {(whole || level.view === 'teeth' || extras.length > 0) && (
             <View style={[s.chips, { justifyContent: 'center' }]}>
               {level.view === 'teeth' && teethSel.length > 0 && (

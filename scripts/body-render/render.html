@@ -31,6 +31,8 @@ const VIEWS = {
   arm: ['shoulder', 'upperArm', 'elbow', 'forearm', 'wrist', 'hand'],
   leg: ['hip', 'thigh', 'knee', 'shin', 'calf', 'ankle', 'heel', 'foot', 'toes'],
   hand: ['palm', 'handBack', 'thumb', 'index', 'middle', 'ring', 'pinky', 'wrist'],
+  // stopa (2026-12-23, user: „to co z ręką zrób ze stopami”): zbliżenie jak dłoń, każdy palec osobno
+  foot: ['ankle', 'heel', 'instep', 'sole', 'arch', 'ball', 'bigToe', 'toe2', 'toe3', 'toe4', 'toe5'],
 };
 
 const g = MODEL === 'mh' ? await loadMH(SEX) : await new GLTFLoader().loadAsync('/model.glb');
@@ -246,7 +248,7 @@ while (segU.A.length < 64) { segU.A.push(new THREE.Vector3(1e3, 1e3, 1e3)); segU
 const FRAG = `
 uniform vec3 segA[64]; uniform vec3 segB[64]; uniform int segT[64]; uniform int segS[64];
 uniform int view; uniform int sideWant; uniform vec3 headP; uniform float headH; uniform float HH; uniform float minY; uniform float sp1z;
-uniform vec3 legL; uniform vec3 legR; uniform vec3 footL; uniform vec3 footR;
+uniform vec3 legL; uniform vec3 legR; uniform vec3 footL; uniform vec3 footR; uniform vec3 ballL; uniform vec3 ballR; uniform vec3 toeA[10]; uniform vec3 toeB[10];
 uniform float thC, thBr, thS, thP, thK, thL, thT, thF, wSide, wSideB, wStern, wBlades, wLumbar, wBladder, wTail;
 uniform vec3 shL; uniform vec3 shR; uniform float upLen; uniform float Sx;
 varying vec3 vBind; varying vec3 vBN;
@@ -255,7 +257,7 @@ int classifyId() {
   float bd = 1e9; int tag = 0; int sd = 0; float t = 0.;
   for (int i = 0; i < 64; i++) { vec3 a = segA[i]; vec3 ab = segB[i] - a; float tt = clamp(dot(p - a, ab) / dot(ab, ab), 0., 1.); float d = distance(p, a + ab * tt); if (d < bd) { bd = d; tag = segT[i]; sd = segS[i]; t = tt; } }
   float h = (p.y - minY) / HH;
-  int body = 0; int hd = 0; int to = 0; int ar = 0; int lg = 0; int hn = 0;
+  int body = 0; int hd = 0; int to = 0; int ar = 0; int lg = 0; int hn = 0; int ft = 0;
   if (tag == 1 || tag == 2) {
     float hy = (p.y - headP.y) / headH, hx = (p.x - headP.x) / (0.42 * headH), hz = (p.z - headP.z) / (0.5 * headH);
     // twarz nad brodą zawsze głowa (2026-12-22: kość szyi sięga do żuchwy — kontur szyi szedł przez usta)
@@ -300,6 +302,20 @@ int classifyId() {
     else if (tag == 12) { float cz = mix(sd == 1 ? legL.z : legR.z, sd == 1 ? footL.z : footR.z, t); lg = t < 0.1 ? 3 : t > 0.88 ? 6 : p.z > cz ? 4 : 5; }
     else if (tag == 13) lg = t < 0.14 ? 7 : 8;
     else lg = 9;
+    // stopa: kostka = dół goleni; palce = najbliższy łańcuch stawów palca (MakeHuman), reszta z położenia i normalnej
+    if (tag == 12 && t > 0.86) ft = 1;
+    else if (tag >= 13) {
+      vec3 a = sd == 1 ? footL : footR; vec3 bl = sd == 1 ? ballL : ballR;
+      float fl = bl.z - a.z, along = (p.z - a.z) / fl, fh = a.y - minY;
+      float med = (p.x - a.x) * (sd == 1 ? 1. : -1.); // < 0 = strona palucha
+      float td = 1e9; int tn = 0; float tz = 1e9;
+      for (int k = 0; k < 5; k++) { int i = (sd == 1 ? 0 : 5) + k; vec3 ta = toeA[i]; vec3 tb = toeB[i] - ta; float tt = clamp(dot(p - ta, tb) / dot(tb, tb), 0., 1.); float d = distance(p, ta + tb * tt); if (d < td) { td = d; tn = k; tz = ta.z; } }
+      if (p.z > tz - 0.05 * fl && p.y < minY + 0.55 * fh) ft = 7 + tn;
+      else if (n.y < -0.55) ft = along < 0.12 ? 2 : along > 0.78 ? 6 : med < 0. ? 5 : 4;
+      else if (along < 0.12 && p.y < minY + 0.6 * fh) ft = 2;
+      else if (p.y > minY + 0.72 * fh && along < 0.35) ft = 1;
+      else ft = 3;
+    }
   }
   // mięśnie (view 6): grupy na skórze — kolejność jak VIEWS.muscles
   if (view == 6) {
@@ -344,14 +360,22 @@ int classifyId() {
   if (view == 3) return sideOk ? ar : 0;
   if (view == 4) return sideOk ? lg : 0;
   if (view == 5) return sideOk ? hn : 0;
+  if (view == 7) return sideOk ? ft : 0;
   return 0;
 }
 `;
+// łańcuchy palców stóp (stawy MakeHuman l/r-toe-N-1 → ostatni); bez nich (manekin) — daleko, nieużywane
+const TOES = { A: [], B: [] };
+for (const s of ['l', 'r']) for (let n = 1; n <= 5; n++) {
+  const J = g.joints || {}, last = J[`${s}-toe-${n}-4`] ? 4 : 3;
+  TOES.A.push(J[`${s}-toe-${n}-1`]?.clone() ?? new THREE.Vector3(1e3, 1e3, 1e3)); TOES.B.push(J[`${s}-toe-${n}-${last}`]?.clone() ?? new THREE.Vector3(1e3, 1e3, 1e4));
+}
 const idMat = new THREE.MeshBasicMaterial();
 const idUniforms = {
   segA: { value: segU.A }, segB: { value: segU.B }, segT: { value: segU.T }, segS: { value: segU.S },
   view: { value: 0 }, sideWant: { value: 0 }, headP: { value: headP }, headH: { value: headH }, HH: { value: H }, minY: { value: box0.min.y }, sp1z: { value: sp1.z },
   legL: { value: bp('LeftLeg') }, legR: { value: bp('RightLeg') }, footL: { value: bp('LeftFoot') }, footR: { value: bp('RightFoot') },
+  ballL: { value: bp('LeftToeBase') }, ballR: { value: bp('RightToeBase') }, toeA: { value: TOES.A }, toeB: { value: TOES.B },
   shL: { value: bp('LeftArm') }, shR: { value: bp('RightArm') }, upLen: { value: bp('LeftArm').distanceTo(bp('LeftForeArm')) }, Sx: { value: Math.abs(bp('LeftArm').x) },
   ...Object.fromEntries(Object.entries(TH).map(([k, v]) => [k.startsWith('w') ? k : 'th' + k, { value: v }])),
 };
@@ -362,7 +386,7 @@ idMat.onBeforeCompile = (sh) => {
   sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG + '\nvoid main() {')
     .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nint cid = classifyId(); gl_FragColor = vec4(float(cid) / 255., cid > 0 ? 1. : 0., 0., 1.);');
 };
-const VIEW_NO = { body: 0, head: 1, torso: 2, arm: 3, leg: 4, hand: 5, organs: 2, organsBody: 0, muscles: 6, musclesTorso: 6 };
+const VIEW_NO = { body: 0, head: 1, torso: 2, arm: 3, leg: 4, hand: 5, foot: 7, organs: 2, organsBody: 0, muscles: 6, musclesTorso: 6 };
 const rId = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
 rId.outputColorSpace = THREE.LinearSRGBColorSpace;
 
@@ -471,6 +495,12 @@ for (const [k, s] of Object.entries(SHOT)) shotBox[k] = boxOf(s.pred);
 shotBox.handL = (() => { const b = new THREE.Box3(); for (const m of meshes) { const wv = worldVerts(m), ids = m.userData.ids.arm; for (let i = 0; i < wv.length / 3; i++) if (Math.round(ids[i * 3] * 255) === VIEWS.arm.indexOf('hand') + 1 && Math.round(ids[i * 3 + 1] * 255) === 1) b.expandByPoint(new THREE.Vector3(wv[i * 3], wv[i * 3 + 1], wv[i * 3 + 2])); } return b; })();
 shotBox.handR = (() => { const b = new THREE.Box3(); for (const m of meshes) { const wv = worldVerts(m), ids = m.userData.ids.arm; for (let i = 0; i < wv.length / 3; i++) if (Math.round(ids[i * 3] * 255) === VIEWS.arm.indexOf('hand') + 1 && Math.round(ids[i * 3 + 1] * 255) === 2) b.expandByPoint(new THREE.Vector3(wv[i * 3], wv[i * 3 + 1], wv[i * 3 + 2])); } return b; })();
 SHOT.handL = { w: 480, h: 480, pad: 1.2 }; SHOT.handR = { w: 480, h: 480, pad: 1.2 };
+// stopa: kadr z wierzchołków kostki, pięty, stopy i palców (mapa nogi)
+for (const [k, sv] of [['footL', 1], ['footR', 2]]) {
+  const want = new Set(['ankle', 'heel', 'foot', 'toes'].map((x) => VIEWS.leg.indexOf(x) + 1)), b = new THREE.Box3();
+  for (const m of meshes) { const wv = worldVerts(m), ids = m.userData.ids.leg; for (let i = 0; i < wv.length / 3; i++) if (want.has(Math.round(ids[i * 3] * 255)) && Math.round(ids[i * 3 + 1] * 255) === sv) b.expandByPoint(new THREE.Vector3(wv[i * 3], wv[i * 3 + 1], wv[i * 3 + 2])); }
+  shotBox[k] = b; SHOT[k] = { w: 480, h: 480, pad: 1.25 };
+}
 
 const shaded = new THREE.MeshStandardMaterial({ color: 0xb4b4b9, roughness: 0.55, metalness: 0.04 });
 // części spoza widoku (np. tułów przy widoku ręki) przyciemnione — uwaga zostaje na tym, co da się stuknąć
@@ -548,7 +578,7 @@ window.dbg = { land: g.land, ...Object.fromEntries(Object.entries(shotBox).map((
 window.shot = (name, deg, mode) => {
   // gęstość pikseli klatek (sheet.js ustawia window.PR; mapa stukania liczona w jednostkach logicznych)
   r.setPixelRatio(window.PR || 1); rId.setPixelRatio(window.PR || 1);
-  // name: body | head | torso | armL | armR | legL | legR | handL | handR | teethU | teethL
+  // name: body | head | torso | armL | armR | legL | legR | handL | handR | footL | footR | teethU | teethL
   const isTeeth = name.startsWith('teeth');
   model.visible = !isTeeth; teeth.visible = isTeeth;
   if (isTeeth) {
@@ -572,14 +602,16 @@ window.shot = (name, deg, mode) => {
   const D = fitH / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) + Math.max(sz.x, sz.z) / 2;
   // dłoń MakeHuman wisi bokiem do przodu — pierwsza klatka od strony grzbietu dłoni (z boku ciała)
   const a = THREE.MathUtils.degToRad(deg + (MODEL === 'mh' && name.startsWith('hand') ? (name.endsWith('L') ? 90 : -90) : 0));
-  cam.up.set(0, 1, 0); cam.position.set(c.x + Math.sin(a) * D, c.y, c.z + Math.cos(a) * D); cam.lookAt(c);
+  // stopa: orbita pochylona — z przodu kamera nad stopą (grzbiet, palce), z tyłu pod nią (podeszwa, pięta)
+  const el = name.startsWith('foot') ? 0.55 * Math.cos(a) : 0;
+  cam.up.set(0, 1, 0); cam.position.set(c.x + Math.sin(a) * Math.cos(el) * D, c.y + Math.sin(el) * D, c.z + Math.cos(a) * Math.cos(el) * D); cam.lookAt(c);
   // ręka/noga/dłoń: z drugiej strony zasłaniał je tułów (albo druga noga) — przycinamy wszystko przed kadrem
-  const limb = /^(arm|leg|hand)/.test(name);
+  const limb = /^(arm|leg|hand|foot)/.test(name);
   cam.near = limb ? Math.max(0.01, D - (Math.abs(Math.sin(a)) * sz.x + Math.abs(Math.cos(a)) * sz.z) / 2 * 1.15) : 0.01;
   cam.updateProjectionMatrix();
   key.position.set(c.x + Math.sin(a + 0.6) * D, c.y + D * 0.7, c.z + Math.cos(a + 0.6) * D); key.target.position.copy(c);
-  fill.position.set(c.x + Math.sin(a - 1.8) * D, c.y + D * 0.2, c.z + Math.cos(a - 1.8) * D); fill.target.position.copy(c);
-  const view = name.replace(/[LR]$/, '') === 'hand' ? 'hand' : name.replace(/[LR]$/, '');
+  fill.position.set(c.x + Math.sin(a - 1.8) * D, c.y + (el < -0.2 ? -0.8 * D : D * 0.2), c.z + Math.cos(a - 1.8) * D); fill.target.position.copy(c);
+  const view = name.replace(/[LR]$/, '');
   const sideWant = name.endsWith('L') ? 1 : name.endsWith('R') ? 2 : 0;
   idUniforms.view.value = VIEW_NO[view]; idUniforms.sideWant.value = sideWant;
   for (const m of meshes) m.material = mode === 'id' ? idMat : shaded;

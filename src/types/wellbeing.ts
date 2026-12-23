@@ -103,9 +103,11 @@ export const BODY_AREAS: BodyArea[] = [
   { id: 'legL', label: 'Lewa noga', views: ['front', 'back'], parts: LEG },
   { id: 'legR', label: 'Prawa noga', views: ['front', 'back'], parts: LEG },
 ];
-/** Dłoń w widoku 3D (2026-12-21): część `hand` / `fingers` + dokładne miejsce. */
+/** Dłoń i stopa w widoku 3D (2026-12-21, stopa 2026-12-23): część `hand` / `fingers` / `foot` / `toes` + dokładne miejsce. */
 export const HAND_DETAIL: Record<string, string> = {
   palm: 'wnętrze dłoni', handBack: 'grzbiet dłoni', thumb: 'kciuk', index: 'palec wskazujący', middle: 'palec środkowy', ring: 'palec serdeczny', pinky: 'mały palec',
+  instep: 'grzbiet stopy', sole: 'podeszwa', arch: 'łuk stopy', ball: 'przodostopie', bigToe: 'paluch',
+  toe2: 'drugi palec stopy', toe3: 'trzeci palec stopy', toe4: 'czwarty palec stopy', toe5: 'mały palec stopy',
 };
 /** Zęby w numeracji FDI: ćwiartka (1 prawa góra, 2 lewa góra, 3 lewa dół, 4 prawa dół) + ząb od jedynki (1) do ósemki (8). */
 export const TOOTH_NAMES: Record<number, string> = { 1: 'jedynka', 2: 'dwójka', 3: 'kieł', 4: 'czwórka', 5: 'piątka', 6: 'szóstka', 7: 'siódemka', 8: 'ósemka' };

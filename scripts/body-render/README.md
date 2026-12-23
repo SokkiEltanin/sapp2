@@ -5,7 +5,9 @@ Formularz Ciało (`src/components/wellbeing/PainSheet.tsx`, widok `Body3D.tsx`) 
 mapę stukania z tego samego renderu (`src/data/bodyHit.json`), więc trafia dokładnie w to, co widać.
 
 Widoki (`assets/body/*.webp`): `body-f`/`body-m` (całe ciało), `head` (głowa i szyja), `torso-f`/`torso-m`,
-`armL`/`armR`, `legL`/`legR`, `handL`/`handR` (16 klatek), `teethU`/`teethL` (1 klatka: łuki z góry/z dołu, numery FDI).
+`organs-f`/`organs-m`, `muscles*`, kończyny osobno dla K/M: `armL-f`…, `legL-f`…, `handL-f`…, `footL-f`/`footR-m`… (16 klatek;
+stopa na pochylonej orbicie — z przodu z góry, z tyłu z dołu, żeby widać podeszwę; palce stóp z łańcuchów stawów MakeHuman),
+`teethU`/`teethL` (1 klatka: łuki z góry/z dołu, numery FDI).
 Części spoza widoku (np. tułów przy widoku ręki) są przyciemnione; granice części wpieczone w obraz (×0,6).
 
 Model ciała (2026-12-21, user: „lepszy model całego ciała … bez sutków i miejsc intymnych”): **MakeHuman** (CC0, bez

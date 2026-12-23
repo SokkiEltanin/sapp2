@@ -4,7 +4,7 @@
 import HIT from '@/data/bodyHit.json';
 import { AREA_BY_ID, type AreaId, type Pain, type Side } from '@/types/wellbeing';
 
-export type ViewKey = 'body' | 'organsBody' | 'muscles' | 'head' | 'torso' | 'organs' | 'musclesTorso' | 'armL' | 'armR' | 'legL' | 'legR' | 'handL' | 'handR' | 'teeth';
+export type ViewKey = 'body' | 'muscles' | 'head' | 'torso' | 'organs' | 'musclesTorso' | 'armL' | 'armR' | 'legL' | 'legR' | 'handL' | 'handR' | 'footL' | 'footR' | 'teeth';
 /** `per` = klatek w jednym pliku (2026-12-22: 16 klatek w 2 plikach `key` i `key.2`, ostrzejsze obrazy); brak = wszystkie w jednym. */
 export interface Sheet { w: number; h: number; cell: number; cols: number; per?: number; parts: string[]; frames: string[] }
 export type Place = Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth'>;
@@ -13,11 +13,12 @@ export interface Level { view: ViewKey; from?: AreaId }
 const SHEETS = HIT as unknown as Record<string, Sheet>;
 const AL = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-/** Arkusz(e) widoku: ciało i tułów osobno dla kobiety i mężczyzny, zęby = góra + dół. */
+/** Arkusz(e) widoku: osobno dla kobiety i mężczyzny (kończyny też — 2026-12-23: u faceta w widoku ręki była kobieca
+ *  pierś), głowa wspólna (skan), zęby = góra + dół. */
 export function sheetKeys(view: ViewKey, sex: 'f' | 'm'): string[] {
   if (view === 'teeth') return ['teethU', 'teethL'];
-  if (view === 'body' || view === 'torso' || LAYER_OF[view] !== undefined) return [`${view}-${sex}`];
-  return [view];
+  if (view === 'head') return ['head'];
+  return [`${view}-${sex}`];
 }
 export const sheetOf = (key: string): Sheet | null => SHEETS[key] ?? null;
 
@@ -159,14 +160,17 @@ const MUSCLE_SKIN: Record<string, string> = {
 };
 /** Warstwy przełącznika (skóra / narządy / mięśnie) na poziomie całego ciała i tułowia — ta sama kamera i klatki,
  *  więc obrót zostaje. Głębiej (głowa, ręka…) przełącznika nie ma. */
-export const LAYERS: Record<'body' | 'torso', [ViewKey, ViewKey, ViewKey]> = { body: ['body', 'organsBody', 'muscles'], torso: ['torso', 'organs', 'musclesTorso'] };
-const LAYER_OF: Partial<Record<ViewKey, 'body' | 'torso'>> = { organsBody: 'body', muscles: 'body', organs: 'torso', musclesTorso: 'torso' };
+/** „Narządy” na całym ciele (2026-12-23, user: „jak klikam narządy, musi od razu przybliżyć na okolice brzucha”) =
+ *  przejście do widoku tułowia z narządami (`organs`, od brzucha) — Wstecz wraca do całego ciała (PainSheet.switchView). */
+export const LAYERS: Record<'body' | 'torso', [ViewKey, ViewKey, ViewKey]> = { body: ['body', 'organs', 'muscles'], torso: ['torso', 'organs', 'musclesTorso'] };
+const LAYER_OF: Partial<Record<ViewKey, 'body' | 'torso'>> = { muscles: 'body', organs: 'torso', musclesTorso: 'torso' };
 export const layersOf = (v: ViewKey): [ViewKey, ViewKey, ViewKey] | null => (v === 'body' || v === 'torso' ? LAYERS[v] : LAYER_OF[v] ? LAYERS[LAYER_OF[v]!] : null);
 export const isTorsoView = (v: ViewKey) => v === 'torso' || LAYER_OF[v] === 'torso';
 const isMuscles = (v: ViewKey) => v === 'muscles' || v === 'musclesTorso';
 const NECK = new Set(['throat', 'nape', 'neckSide']);
 const TORSO_FROM = new Set<AreaId>(['chest', 'belly', 'pelvis', 'upperBack', 'lowerBack', 'glutes']);
 const FINGERS = new Set(['thumb', 'index', 'middle', 'ring', 'pinky']);
+const TOES = new Set(['bigToe', 'toe2', 'toe3', 'toe4', 'toe5']);
 const limbOf = (view: ViewKey) => (view.endsWith('L') ? 'L' : 'R');
 
 /** Stuknięcie w część: głębszy widok albo gotowe miejsce bólu. */
@@ -183,7 +187,7 @@ export function tapResult(level: Level, id: string): { drill: Level } | { place:
     const { base, side } = S(id);
     return { place: { area: NECK.has(base) ? 'neck' : 'head', part: HEAD_PART[base] ?? base, ...(side ? { side } : {}) } };
   }
-  if (view === 'organs' || view === 'organsBody') return { place: { ...(ORGAN_PLACE[id] ?? { area: level.from ?? 'chest', part: null }) } };
+  if (view === 'organs') return { place: { ...(ORGAN_PLACE[id] ?? { area: level.from ?? 'chest', part: null }) } };
   if (isMuscles(view)) return { place: musclePlace(id) };
   if (view === 'torso') {
     const { base, side } = S(id);
@@ -193,7 +197,16 @@ export function tapResult(level: Level, id: string): { drill: Level } | { place:
     if (id === 'hand') return { drill: { view: view === 'armL' ? 'handL' : 'handR' } };
     return { place: { area: view, part: id } };
   }
-  if (view === 'legL' || view === 'legR') return { place: { area: view, part: id } };
+  if (view === 'legL' || view === 'legR') {
+    if (id === 'foot' || id === 'heel' || id === 'toes') return { drill: { view: view === 'legL' ? 'footL' : 'footR' } };
+    return { place: { area: view, part: id } };
+  }
+  if (view === 'footL' || view === 'footR') {
+    // stopa (2026-12-23, user: „to co z ręką zrób ze stopami”): kostka i pięta to części nogi, reszta = stopa / palce + dokładne miejsce
+    const area: AreaId = limbOf(view) === 'L' ? 'legL' : 'legR';
+    if (id === 'ankle' || id === 'heel') return { place: { area, part: id } };
+    return { place: { area, part: TOES.has(id) ? 'toes' : 'foot', detail: id } };
+  }
   if (view === 'handL' || view === 'handR') {
     const area: AreaId = limbOf(view) === 'L' ? 'armL' : 'armR';
     if (id === 'wrist') return { place: { area, part: 'wrist' } };
@@ -205,24 +218,28 @@ export function tapResult(level: Level, id: string): { drill: Level } | { place:
 /** „Cały obszar” na danym poziomie (albo null na całym ciele). */
 export function wholePlace(level: Level): Place | null {
   switch (level.view) {
-    case 'body': case 'organsBody': case 'muscles': return null;
+    case 'body': case 'muscles': return null;
     case 'head': return { area: level.from === 'neck' ? 'neck' : 'head', part: null };
     case 'torso': case 'organs': case 'musclesTorso': return { area: level.from ?? 'chest', part: null };
     case 'teeth': return { area: 'head', part: 'teeth' };
     case 'handL': return { area: 'armL', part: 'hand' };
     case 'handR': return { area: 'armR', part: 'hand' };
+    case 'footL': return { area: 'legL', part: 'foot' };
+    case 'footR': return { area: 'legR', part: 'foot' };
     default: return { area: level.view as AreaId, part: null };
   }
 }
 
 export function levelTitle(level: Level): string {
   switch (level.view) {
-    case 'body': case 'organsBody': case 'muscles': return 'Całe ciało';
+    case 'body': case 'muscles': return 'Całe ciało';
     case 'head': return level.from === 'neck' ? 'Szyja' : 'Głowa';
     case 'torso': case 'organs': case 'musclesTorso': return AREA_BY_ID[level.from ?? 'chest']?.label ?? 'Tułów';
     case 'teeth': return 'Zęby';
     case 'handL': return 'Lewa dłoń';
     case 'handR': return 'Prawa dłoń';
+    case 'footL': return 'Lewa stopa';
+    case 'footR': return 'Prawa stopa';
     default: return AREA_BY_ID[level.view as AreaId]?.label ?? '';
   }
 }
@@ -232,6 +249,7 @@ export function wholeLabel(level: Level): string {
     case 'torso': case 'organs': case 'musclesTorso': return `${AREA_BY_ID[level.from ?? 'chest']?.label ?? 'Tułów'} — cały obszar`;
     case 'teeth': return 'Zęby ogólnie';
     case 'handL': case 'handR': return 'Cała dłoń';
+    case 'footL': case 'footR': return 'Cała stopa';
     case 'armL': case 'armR': return 'Cała ręka';
     case 'legL': case 'legR': return 'Cała noga';
     default: return 'Cały obszar';
@@ -248,6 +266,7 @@ export function painIn(level: Level, id: string, pain: Pain): boolean {
     if (d.view === 'torso') return p.area === d.from;
     if (d.view === 'teeth') return p.area === 'head' && (p.part === 'teeth' || p.part === 'mouth');
     if (d.view === 'handL' || d.view === 'handR') return p.area === level.view && (p.part === 'hand' || p.part === 'fingers');
+    if (d.view === 'footL' || d.view === 'footR') return p.area === level.view && p.part === id;
     return p.area === d.view;
   }
   const q = r.place;

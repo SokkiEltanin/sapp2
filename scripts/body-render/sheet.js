@@ -12,11 +12,12 @@ const JOBS = [
   ['body-f', 'f', 'body', N, 3, 1.6], ['body-m', 'm', 'body', N, 3, 1.6],
   ['torso-f', 'f', 'torso', N, 3, 1.6], ['torso-m', 'm', 'torso', N, 3, 1.6],
   ['organs-f', 'f', 'organs', N, 3, 1.6], ['organs-m', 'm', 'organs', N, 3, 1.6],
-  ['organsBody-f', 'f', 'organsBody', N, 3, 1.6], ['organsBody-m', 'm', 'organsBody', N, 3, 1.6],
   ['muscles-f', 'f', 'muscles', N, 3, 1.6], ['muscles-m', 'm', 'muscles', N, 3, 1.6],
   ['musclesTorso-f', 'f', 'musclesTorso', N, 3, 1.6], ['musclesTorso-m', 'm', 'musclesTorso', N, 3, 1.6],
-  ['head', 'h', 'head', N, 4, 2], ['armL', 'f', 'armL', N, 3, 1.6], ['armR', 'f', 'armR', N, 3, 1.6],
-  ['legL', 'f', 'legL', N, 3, 1.6], ['legR', 'f', 'legR', N, 3, 1.6], ['handL', 'f', 'handL', N, 4, 2], ['handR', 'f', 'handR', N, 4, 2],
+  ['head', 'h', 'head', N, 4, 2],
+  // kończyny osobno dla kobiety i mężczyzny (2026-12-23: przy facecie ręka miała w tle kobiecą pierś)
+  ...['f', 'm'].flatMap((x) => [['armL', 3, 1.6], ['armR', 3, 1.6], ['legL', 3, 1.6], ['legR', 3, 1.6], ['handL', 4, 2], ['handR', 4, 2], ['footL', 4, 2], ['footR', 4, 2]]
+    .map(([v, cell, pr]) => [`${v}-${x}`, x, v, N, cell, pr])),
   ['teethU', 'f', 'teethU', 1, 4, 2], ['teethL', 'f', 'teethL', 1, 4, 2],
 ];
 const PER_FILE = 8;

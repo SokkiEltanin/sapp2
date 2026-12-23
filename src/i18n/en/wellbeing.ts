@@ -75,7 +75,7 @@ export const WELLBEING: Dict = {
   'nocy z oceną': 'rated nights', 'Statystyki samopoczucia': 'Wellbeing stats', 'humor od': 'mood from', 'Sen:': 'Sleep:',
   'Całe ciało': 'Whole body', 'Tułów': 'Torso', 'Zęby': 'Teeth', 'Lewa dłoń': 'Left hand', 'Prawa dłoń': 'Right hand', 'Cała szyja': 'Whole neck', 'Cała głowa': 'Whole head',
   'Zęby ogólnie': 'Teeth in general', 'Cała dłoń': 'Whole hand', 'Cała ręka': 'Whole arm', 'Cała noga': 'Whole leg', 'Cały obszar': 'Whole area',
-  'usta': 'mouth', 'wnętrze dłoni': 'palm', 'grzbiet dłoni': 'back of the hand', 'palec wskazujący': 'index finger', 'palec środkowy': 'middle finger',
+  'usta': 'mouth', 'wnętrze dłoni': 'palm', 'grzbiet stopy': 'top of the foot', 'podeszwa': 'sole', 'łuk stopy': 'arch', 'przodostopie': 'ball of the foot', 'paluch': 'big toe', 'drugi palec stopy': 'second toe', 'trzeci palec stopy': 'third toe', 'czwarty palec stopy': 'fourth toe', 'mały palec stopy': 'little toe', 'Lewa stopa': 'Left foot', 'Prawa stopa': 'Right foot', 'Cała stopa': 'Whole foot', 'grzbiet dłoni': 'back of the hand', 'palec wskazujący': 'index finger', 'palec środkowy': 'middle finger',
   'palec serdeczny': 'ring finger', 'mały palec': 'little finger', 'jedynka': 'central incisor', 'dwójka': 'lateral incisor', 'kieł': 'canine', 'czwórka': 'first premolar',
   'piątka': 'second premolar', 'szóstka': 'first molar', 'siódemka': 'second molar', 'ósemka': 'wisdom tooth', 'górna': 'upper', 'dolna': 'lower',
   '2 tygodnie': '2 weeks', 'miesiąc i dłużej': 'a month or more', 'osłabienie': 'weakness', 'ząb: {0}': 'tooth: {0}', 'zęby: {0}': 'teeth: {0}',
