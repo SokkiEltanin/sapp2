@@ -26,11 +26,12 @@ export type FeatKey =
   | 'lateEve'      // telefon 22:00–24:00 (min)
   | 'social' | 'video' | 'games' | 'chat'  // minuty w kategoriach appek
   // 2026-12-22 (user: „podłączyć ciało pod schematy zależności”): siła wg miejsca (0 = nic, od pierwszego wpisu)
-  | 'headache' | 'backPain' | 'legPain' | 'itch'
+  | 'headache' | 'backPain' | 'legPain' | 'bellyPain' | 'toothache' | 'itch'
+  | 'dairy' | 'ready'  // 2026-12-23: nabiał i dania gotowe z paragonów (zł) — do bólu brzucha
   | 'payday'       // 1 = dzień wypłaty i 2 kolejne
   | 'weekend';     // 1 = sobota/niedziela
 
-const BODY_KEYS = ['headache', 'backPain', 'legPain', 'itch'] as const;
+const BODY_KEYS = ['headache', 'backPain', 'legPain', 'bellyPain', 'toothache', 'itch'] as const;
 type BodyKey = (typeof BODY_KEYS)[number];
 
 export interface DayFeat { date: string; v: Partial<Record<FeatKey, number>> }
@@ -39,7 +40,7 @@ export interface FeatInput {
   days: string[];                                          // zakres dni (RRRR-MM-DD), rosnąco
   mood?: Map<string, { mood: number; energy: number }>;
   health?: Record<string, [number | null, number | null]>; // [kroki, sen min]
-  spend?: { from: string | null; byDay: Map<string, { total: number; sweets: number; fastfood: number; shop: number }> };
+  spend?: { from: string | null; byDay: Map<string, { total: number; sweets: number; fastfood: number; shop: number; dairy?: number; ready?: number }> };
   workMin?: { from: string | null; byDay: Map<string, number> };
   workShift?: Map<string, { start: number; end: number }>;  // godziny zmian (gdy znane z tytułu/eventu)
   screen?: Record<string, { total: number; fun: number; unlocks: number; night: number }>;
@@ -70,6 +71,7 @@ export function buildDays(inp: FeatInput): DayFeat[] {
     if (inp.spend?.from && date >= inp.spend.from) {
       const s = inp.spend.byDay.get(date);
       v.spend = s?.total ?? 0; v.sweets = s?.sweets ?? 0; v.fastfood = s?.fastfood ?? 0; v.shop = s?.shop ?? 0;
+      v.dairy = s?.dairy ?? 0; v.ready = s?.ready ?? 0;
     }
     if (inp.workMin?.from && date >= inp.workMin.from) v.work = (inp.workMin.byDay.get(date) ?? 0) / 60;
     if (v.work != null && v.work >= 3) {
@@ -102,14 +104,14 @@ const UNIT: Record<FeatKey, Unit> = {
   mood: 'pkt', energy: 'pkt', sleep: 'min', steps: 'kroków', spend: 'zł', sweets: 'zł', fastfood: 'zł', shop: 'zł',
   work: 'h', screen: 'min', fun: 'min', unlocks: 'razy', night: 'min', good: 'razy',
   shiftLen: 'h', shiftStart: 'min', shiftEnd: 'min', workSleep: 'min',
-  sleepQ: 'pkt', feel: 'pkt', pain: 'pkt', headache: 'pkt', backPain: 'pkt', legPain: 'pkt', itch: 'pkt', lateEve: 'min', social: 'min', video: 'min', games: 'min', chat: 'min', payday: 'razy', weekend: 'razy',
+  sleepQ: 'pkt', feel: 'pkt', pain: 'pkt', headache: 'pkt', backPain: 'pkt', legPain: 'pkt', bellyPain: 'pkt', toothache: 'pkt', itch: 'pkt', dairy: 'zł', ready: 'zł', lateEve: 'min', social: 'min', video: 'min', games: 'min', chat: 'min', payday: 'razy', weekend: 'razy',
 };
 // Najmniejsza różnica, która coś znaczy (żeby nie pokazywać "0,4 zł więcej").
 const MIN_DIFF: Record<FeatKey, number> = {
   mood: 0.25, energy: 0.25, sleep: 15, steps: 800, spend: 10, sweets: 3, fastfood: 5, shop: 10,
   work: 0.5, screen: 15, fun: 10, unlocks: 6, night: 5, good: 0.1,
   shiftLen: 0.5, shiftStart: 30, shiftEnd: 30, workSleep: 15,
-  sleepQ: 0.3, feel: 0.3, pain: 0.3, headache: 0.3, backPain: 0.3, legPain: 0.3, itch: 0.3, lateEve: 10, social: 10, video: 10, games: 10, chat: 10, payday: 1, weekend: 1,
+  sleepQ: 0.3, feel: 0.3, pain: 0.3, headache: 0.3, backPain: 0.3, legPain: 0.3, bellyPain: 0.3, toothache: 0.3, itch: 0.3, dairy: 3, ready: 3, lateEve: 10, social: 10, video: 10, games: 10, chat: 10, payday: 1, weekend: 1,
 };
 
 export type Group = 'praca' | 'energia' | 'wydatki' | 'telefon' | 'sen' | 'zdrowie';
@@ -139,6 +141,11 @@ const SPLIT: Partial<Record<FeatKey, Split>> = {
   headache: { hi: (x) => (x >= 2 ? true : x === 0 ? false : null), hiLabel: () => 'W dni z bólem głowy', loLabel: () => 'bez niego', short: ['Ból głowy', 'Bez'] },
   backPain: { hi: (x) => (x >= 2 ? true : x === 0 ? false : null), hiLabel: () => 'W dni z bólem pleców', loLabel: () => 'bez niego', short: ['Ból pleców', 'Bez'] },
   legPain: { hi: (x) => (x >= 2 ? true : x === 0 ? false : null), hiLabel: () => 'W dni z bólem nóg', loLabel: () => 'bez niego', short: ['Ból nóg', 'Bez'] },
+  bellyPain: { hi: (x) => (x >= 2 ? true : x === 0 ? false : null), hiLabel: () => 'W dni z bólem brzucha', loLabel: () => 'bez niego', short: ['Ból brzucha', 'Bez'] },
+  toothache: { hi: (x) => (x >= 2 ? true : x === 0 ? false : null), hiLabel: () => 'W dni z bólem zębów', loLabel: () => 'bez niego', short: ['Ból zębów', 'Bez'] },
+  fastfood: { hi: (x) => x > 0, hiLabel: () => 'W dni z jedzeniem na mieście', loLabel: () => 'bez niego', short: ['Na mieście', 'Bez'] },
+  dairy: { hi: (x) => x > 0, hiLabel: () => 'W dni z kupionym nabiałem', loLabel: () => 'bez niego', short: ['Z nabiałem', 'Bez'] },
+  ready: { hi: (x) => x > 0, hiLabel: () => 'W dni z kupionym daniem gotowym', loLabel: () => 'bez niego', short: ['Danie gotowe', 'Bez'] },
   itch: { hi: (x) => (x >= 1 ? true : x === 0 ? false : null), hiLabel: () => 'W dni ze swędzeniem', loLabel: () => 'bez niego', short: ['Swędzi', 'Nie swędzi'] },
   lateEve: { hi: (x) => (x >= 30 ? true : x < 5 ? false : null), hiLabel: () => 'Po wieczorze z telefonem po 22:00 (30 min+)', loLabel: () => 'po wieczorze bez', short: ['Telefon po 22', 'Bez po 22'] },
   social: { hi: (x, m) => x > m, hiLabel: (m) => `W dni z ponad ${fmtMin(m)} w społecznościach`, loLabel: () => 'przy mniejszej', short: ['Więcej społ.', 'Mniej społ.'] },
@@ -155,7 +162,7 @@ const OUTCOME: Record<FeatKey, string> = {
   fastfood: 'jedzenie na mieście', shop: 'zakupy (zmienne)', work: 'praca', screen: 'czas z telefonem', fun: 'rozrywka w telefonie',
   unlocks: 'odblokowania', night: 'telefon w nocy', good: 'dobra rzecz',
   shiftLen: 'długość zmiany', shiftStart: 'początek zmiany', shiftEnd: 'koniec zmiany', workSleep: 'sen przed pracą',
-  sleepQ: 'jakość snu', feel: 'samopoczucie', pain: 'ból', headache: 'ból głowy', backPain: 'ból pleców', legPain: 'ból nóg', itch: 'swędzenie', lateEve: 'telefon po 22:00', social: 'społeczności', video: 'wideo', games: 'gry',
+  sleepQ: 'jakość snu', feel: 'samopoczucie', pain: 'ból', headache: 'ból głowy', backPain: 'ból pleców', legPain: 'ból nóg', bellyPain: 'ból brzucha', toothache: 'ból zębów', itch: 'swędzenie', dairy: 'nabiał', ready: 'dania gotowe', lateEve: 'telefon po 22:00', social: 'społeczności', video: 'wideo', games: 'gry',
   chat: 'komunikatory', payday: 'wypłata', weekend: 'weekend',
 };
 
@@ -265,6 +272,24 @@ export const PAIRS: PairDef[] = [
   { id: 'work-legPain', x: 'work', y: 'legPain', group: 'praca', good: -1 },
   { id: 'shiftLen-legPain', x: 'shiftLen', y: 'legPain', group: 'praca', good: -1 },
   { id: 'legPain-steps', x: 'legPain', y: 'steps', group: 'zdrowie', good: 1 },
+  // Brzuch i zęby (2026-12-23). Jedzenie znamy z zakupów (paragony), więc zdania mówią „kupione”, nie „zjedzone”.
+  { id: 'fastfood-bellyPain', x: 'fastfood', y: 'bellyPain', group: 'zdrowie', good: -1 },
+  { id: 'fastfood-bellyPain-next', x: 'fastfood', y: 'bellyPain', lag: 1, group: 'zdrowie', good: -1, label: { hi: 'Dzień po jedzeniu na mieście', lo: 'po dniu bez', short: ['Po mieście', 'Bez'] } },
+  { id: 'sweets-bellyPain', x: 'sweets', y: 'bellyPain', lag: 1, group: 'zdrowie', good: -1 },
+  { id: 'dairy-bellyPain', x: 'dairy', y: 'bellyPain', group: 'zdrowie', good: -1 },
+  { id: 'dairy-bellyPain-next', x: 'dairy', y: 'bellyPain', lag: 1, group: 'zdrowie', good: -1, label: { hi: 'Dzień po kupieniu nabiału', lo: 'po dniu bez', short: ['Po nabiale', 'Bez'] } },
+  { id: 'ready-bellyPain', x: 'ready', y: 'bellyPain', group: 'zdrowie', good: -1 },
+  { id: 'sleep-bellyPain', x: 'sleep', y: 'bellyPain', group: 'zdrowie', good: -1 },
+  { id: 'work-bellyPain', x: 'work', y: 'bellyPain', group: 'praca', good: -1 },
+  { id: 'shiftLen-bellyPain', x: 'shiftLen', y: 'bellyPain', group: 'praca', good: -1 },
+  { id: 'bellyPain-mood', x: 'bellyPain', y: 'mood', group: 'zdrowie', good: 1 },
+  { id: 'bellyPain-energy', x: 'bellyPain', y: 'energy', group: 'zdrowie', good: 1 },
+  { id: 'bellyPain-sleepQ', x: 'bellyPain', y: 'sleepQ', lag: 1, group: 'sen', good: 1, label: { hi: 'Po dniu z bólem brzucha', lo: 'po dniu bez', short: ['Po bólu brzucha', 'Bez'] } },
+  { id: 'sweets-toothache', x: 'sweets', y: 'toothache', lag: 1, group: 'zdrowie', good: -1 },
+  { id: 'sleep-toothache', x: 'sleep', y: 'toothache', group: 'zdrowie', good: -1 },
+  { id: 'toothache-mood', x: 'toothache', y: 'mood', group: 'zdrowie', good: 1 },
+  { id: 'toothache-energy', x: 'toothache', y: 'energy', group: 'zdrowie', good: 1 },
+  { id: 'toothache-sleepQ', x: 'toothache', y: 'sleepQ', lag: 1, group: 'sen', good: 1, label: { hi: 'Po dniu z bólem zębów', lo: 'po dniu bez', short: ['Po bólu zębów', 'Bez'] } },
   { id: 'sweets-itch', x: 'sweets', y: 'itch', lag: 1, group: 'zdrowie', good: -1 },
   { id: 'sleep-itch', x: 'sleep', y: 'itch', group: 'zdrowie', good: -1 },
   { id: 'itch-sleepQ', x: 'itch', y: 'sleepQ', lag: 1, group: 'zdrowie', good: 1, label: { hi: 'Po dniu ze swędzeniem', lo: 'po dniu bez', short: ['Po swędzeniu', 'Bez'] } },
@@ -347,7 +372,8 @@ const VERB: Record<FeatKey, (v: string) => string> = {
   shiftLen: (v) => `pracujesz średnio ${v}`, shiftStart: (v) => `zaczynasz średnio ${v}`, shiftEnd: (v) => `kończysz średnio ${v}`,
   workSleep: (v) => `przed pracą śpisz średnio ${v}`,
   sleepQ: (v) => `sen oceniasz średnio na ${v}`, feel: (v) => `samopoczucie średnio ${v}`, pain: (v) => `ból średnio ${v}`,
-  headache: (v) => `ból głowy średnio ${v}`, backPain: (v) => `ból pleców średnio ${v}`, legPain: (v) => `ból nóg średnio ${v}`, itch: (v) => `swędzenie średnio ${v}`,
+  headache: (v) => `ból głowy średnio ${v}`, backPain: (v) => `ból pleców średnio ${v}`, legPain: (v) => `ból nóg średnio ${v}`, bellyPain: (v) => `ból brzucha średnio ${v}`, toothache: (v) => `ból zębów średnio ${v}`,
+  itch: (v) => `swędzenie średnio ${v}`, dairy: (v) => `na nabiał idzie średnio ${v}`, ready: (v) => `na dania gotowe idzie średnio ${v}`,
   lateEve: (v) => `po 22:00 telefon średnio ${v}`, social: (v) => `w społecznościach średnio ${v}`, video: (v) => `wideo średnio ${v}`,
   games: (v) => `gry średnio ${v}`, chat: (v) => `komunikatory średnio ${v}`, payday: (v) => v, weekend: (v) => v,
 };
@@ -412,6 +438,7 @@ export function bhPass(ps: number[], q = 0.1): boolean[] {
   return pass;
 }
 
+const MIN_SYMPTOM_DAYS = 5;
 /** Wzorce: min. `minPerGroup` dni w każdej grupie i `minTotal` łącznie, test Welcha + korekta BH. */
 export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPerGroup = 5, minTotal = 14): Insight[] {
   const cand: (Insight & { p: number })[] = [];
@@ -432,6 +459,9 @@ export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPe
       (side ? hi : lo).push(y);
     });
     if (hi.length < minPerGroup || lo.length < minPerGroup || hi.length + lo.length < minTotal) continue;
+    // Dolegliwość musi wystąpić w min. 5 dniach (razem w obu grupach): 1–2 dni to przypadek, a pary bez żadnego
+    // wpisu (np. nigdy nie bolały zęby) tylko zaostrzałyby korektę BH dla pozostałych wzorców (2026-12-23).
+    if ((p.y === 'pain' || (BODY_KEYS as readonly string[]).includes(p.y)) && [...hi, ...lo].filter((y) => y > 0).length < MIN_SYMPTOM_DAYS) continue;
     const mh = mean(hi), ml = mean(lo);
     const sd = Math.sqrt(((hi.length - 1) * variance(hi, mh) + (lo.length - 1) * variance(lo, ml)) / Math.max(1, hi.length + lo.length - 2));
     const pv = welchP(hi, lo);

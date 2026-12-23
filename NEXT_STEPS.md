@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- Wzorce: brzuch i zęby (2026-12-23) pokażą się po min. 5 dniach z bólem i 14 dniach danych. Jedzenie = zakupy z paragonów, nie to, co zjedzone. Ewentualnie dalej: miednica / ból miesiączkowy osobno (tylko za zgodą), kofeina i alkohol (brak takich kategorii jedzenia).
+
 - Praca: wypłata za bieżący miesiąc (stuknij wypłatę → „za grudzień”, cała praca albo jedna). Potrącenia z wypłaty (LuxMed) liczą się za miesiąc wypłaty, więc po przełączeniu przeskakują o miesiąc — sprawdzić na telefonie, czy to oczekiwane.
 
 - Ludzik: na telefonie sprawdzić pamięć i płynność obrotu (2 pliki × ~21 MB po zdekodowaniu na widok).

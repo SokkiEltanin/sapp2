@@ -73,8 +73,10 @@ export function painByDate(pains: Pain[]): Map<string, number> {
 }
 
 /** Miejsca bólu do wzorców (2026-12-22, user: „podłączyć ciało pod schematy zależności na dashboardzie”):
- *  głowa (ból głowy, bez zębów/oczu/uszu…), plecy i kark, nogi, a osobno swędzenie (dowolne miejsce). */
-export type BodyFeat = 'headache' | 'backPain' | 'legPain' | 'itch';
+ *  głowa (ból głowy, bez zębów/oczu/uszu…), plecy i kark, nogi, a osobno swędzenie (dowolne miejsce).
+ *  Brzuch i zęby (2026-12-23): brzuch = cały obszar, okolice i narządy brzucha, bez mięśni (zakwasy) i bez miednicy. */
+export type BodyFeat = 'headache' | 'backPain' | 'legPain' | 'bellyPain' | 'toothache' | 'itch';
+const BELLY_MUSCLES = new Set(['abs', 'oblique']);
 const HEAD_PARTS = new Set([null, 'forehead', 'temple', 'crown', 'occiput']);
 export function bodyFeatOf(p: Pain): BodyFeat | null {
   if (senseOf(p) === 'itch') return 'itch';
@@ -82,11 +84,13 @@ export function bodyFeatOf(p: Pain): BodyFeat | null {
   if (p.area === 'head' && HEAD_PARTS.has(p.part ?? null)) return 'headache';
   if (p.area === 'upperBack' || p.area === 'lowerBack' || (p.area === 'neck' && p.part === 'nape')) return 'backPain';
   if (p.area === 'legL' || p.area === 'legR') return 'legPain';
+  if (p.area === 'belly' && !BELLY_MUSCLES.has(p.part ?? '')) return 'bellyPain';
+  if (p.area === 'head' && p.part === 'teeth') return 'toothache';
   return null;
 }
 /** Siła wg miejsca dzień po dniu (najmocniejszy wpis). */
 export function bodyFeatsByDate(pains: Pain[]): Record<BodyFeat, Map<string, number>> {
-  const out: Record<BodyFeat, Map<string, number>> = { headache: new Map(), backPain: new Map(), legPain: new Map(), itch: new Map() };
+  const out: Record<BodyFeat, Map<string, number>> = { headache: new Map(), backPain: new Map(), legPain: new Map(), bellyPain: new Map(), toothache: new Map(), itch: new Map() };
   for (const p of pains) {
     const k = bodyFeatOf(p);
     if (k) for (const [d, l] of Object.entries(p.days)) out[k].set(d, Math.max(out[k].get(d) ?? 0, l));

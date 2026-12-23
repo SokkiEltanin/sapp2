@@ -313,6 +313,11 @@ export default function WorkScreen() {
   // potrącenie (wygenerowane pary wydatek/przychód znikają przez payrollDiff) — z Cofnij.
   const [dedArmed, setDedArmed] = useState<string | null>(null);
   useEffect(() => { if (!dedArmed) return; const t = setTimeout(() => setDedArmed(null), 3000); return () => clearTimeout(t); }, [dedArmed]);
+  const resumeDeduction = (id: string) => {
+    if (!viewing) return;
+    haptic.success();
+    updateEmployer(viewing.id, { deductions: (viewing.deductions ?? []).map((d) => (d.id === id ? { ...d, until: null } : d)) });
+  };
   const removeDeduction = (id: string) => {
     if (!viewing) return;
     if (dedArmed !== id) { haptic.tap(); setDedArmed(id); return; }
@@ -751,6 +756,12 @@ export default function WorkScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={s.rowMain} numberOfLines={1}>{d.name}</Text>
                     <Text style={s.rowSub}>od wypłaty za {monthName(d.since)} {d.since.slice(0, 4)}{d.until ? ` do ${monthName(d.until)} ${d.until.slice(0, 4)}` : ''}</Text>
+                    {/* Zakończone (dawny × kończył zamiast usuwać) — wznowienie bez dodawania od nowa (2026-12-23) */}
+                    {d.until && (
+                      <TouchableOpacity style={[s.chip, { alignSelf: 'flex-start', marginTop: 6 }]} activeOpacity={0.8} onPress={() => resumeDeduction(d.id)}>
+                        <Text style={s.chipTxt}>Wznów</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                   <Text style={s.rowRight}>{zl(d.amount)} / mies.</Text>
                   <TouchableOpacity style={[s.miniBtn, dedArmed === d.id && { backgroundColor: colors.accent.red }]} hitSlop={6}

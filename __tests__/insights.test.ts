@@ -106,13 +106,31 @@ describe('wzorce: rozbicie dni pracy', () => {
 describe('ciało wg miejsca', () => {
   const { bodyFeatsByDate, bodyFeatOf } = require('../src/utils/wellbeing');
   const P = (o: any) => ({ id: 'x', part: null, kinds: [], createdAt: '', updatedAt: '', ...o });
-  it('głowa, plecy, nogi, swędzenie; zęby i nos to nie ból głowy', () => {
+  it('głowa, plecy, nogi, brzuch, zęby, swędzenie; zęby i nos to nie ból głowy', () => {
     expect(bodyFeatOf(P({ area: 'head', part: 'temple', days: {} }))).toBe('headache');
-    expect(bodyFeatOf(P({ area: 'head', part: 'teeth', days: {} }))).toBe(null);
+    expect(bodyFeatOf(P({ area: 'head', part: 'teeth', days: {} }))).toBe('toothache');
+    expect(bodyFeatOf(P({ area: 'head', part: 'sinus', days: {} }))).toBe(null);
+    expect(bodyFeatOf(P({ area: 'belly', days: {} }))).toBe('bellyPain');
+    expect(bodyFeatOf(P({ area: 'belly', part: 'intestine', days: {} }))).toBe('bellyPain');
+    expect(bodyFeatOf(P({ area: 'belly', part: 'abs', days: {} }))).toBe(null); // zakwasy
+    expect(bodyFeatOf(P({ area: 'pelvis', part: 'period', days: {} }))).toBe(null);
     expect(bodyFeatOf(P({ area: 'lowerBack', days: {} }))).toBe('backPain');
     expect(bodyFeatOf(P({ area: 'legR', part: 'knee', days: {} }))).toBe('legPain');
     expect(bodyFeatOf(P({ area: 'head', part: 'sinus', sense: 'itch', days: {} }))).toBe('itch');
     expect(bodyFeatOf(P({ area: 'legL', sense: 'numb', days: {} }))).toBe(null);
+  });
+  it('jedzenie na mieście → ból brzucha; kilka dni bólu to za mało na wzorzec', () => {
+    const { buildDays, computeInsights } = require('../src/utils/insights');
+    const days = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 9, 1 + i)).toISOString().slice(0, 10));
+    const run = (n: number) => {
+      const byDay = new Map(); const belly: Record<string, number> = {}; let k = 0;
+      days.forEach((d, i) => { if (i % 3 === 0) { byDay.set(d, { total: 40, sweets: 0, fastfood: 40, shop: 0 }); if (k++ < n) belly[d] = 3 + (i % 2); } });
+      const body = bodyFeatsByDate([P({ area: 'belly', part: 'stomach', days: belly })]);
+      return computeInsights(buildDays({ days, spend: { from: days[0], byDay }, well: { from: days[0], byDay: new Map(), pain: new Map(), body } })).filter((x: any) => x.y === 'bellyPain');
+    };
+    const hit = run(12).find((x: any) => x.id === 'fastfood-bellyPain');
+    expect(hit?.tone).toBe('bad'); expect(hit?.text).toContain('W dni z jedzeniem na mieście ból brzucha średnio');
+    expect(run(4)).toEqual([]);
   });
   it('krótki sen → częściej ból głowy', () => {
     const { buildDays, computeInsights } = require('../src/utils/insights');

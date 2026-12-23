@@ -3,7 +3,7 @@ import type { Dict } from '../translate';
 // Praca, notatki, czas z telefonem.
 export const WORK_NOTES: Dict = {
   // Za który miesiąc wypłata (PayMonthSheet)
-  'Stała pensja': 'Fixed salary', ' (jeszcze żadnej)': ' (none yet)',
+  'Wznów': 'Resume', 'Stała pensja': 'Fixed salary', ' (jeszcze żadnej)': ' (none yet)',
   'Umowa o pracę: wypłata co miesiąc ta sama, niezależnie od godzin — przewidywana = typowa z ostatnich wypłat{0}. Stawka zł/h tylko informacyjnie.': 'Employment contract: the same pay every month regardless of hours — forecast = typical of recent pays{0}. The hourly rate is for information only.',
   'Np. LuxMed — już potrącone z wypłaty: nie zmniejsza wypłaty ani salda, widać je tylko w Stałych jako koszt (z tą samą kwotą jako przychód, więc bilans się zgadza).': 'E.g. LuxMed — already deducted from pay: doesn’t lower your pay or balance, only shows in Fixed as a cost (with the same amount as income, so the balance adds up).',
   'Stuknij ponownie, by usunąć {0}': 'Tap again to delete {0}',

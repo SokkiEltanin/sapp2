@@ -21,7 +21,7 @@ const Y_ICON: Partial<Record<FeatKey, typeof Zap>> = {
   mood: Smile, energy: Zap, sleep: Moon, steps: Footprints,
   sweets: Candy, fastfood: Pizza, shop: ShoppingBag, spend: Wallet,
   fun: Smartphone, screen: Smartphone, unlocks: Lock, night: Moon, work: Briefcase, good: Sparkles,
-  sleepQ: Moon, feel: HeartPulse, pain: HeartPulse, headache: HeartPulse, backPain: HeartPulse, legPain: HeartPulse, itch: HeartPulse, lateEve: Moon, social: Smartphone, video: Smartphone, games: Smartphone, chat: Smartphone,
+  sleepQ: Moon, feel: HeartPulse, pain: HeartPulse, headache: HeartPulse, backPain: HeartPulse, legPain: HeartPulse, bellyPain: HeartPulse, toothache: HeartPulse, itch: HeartPulse, lateEve: Moon, social: Smartphone, video: Smartphone, games: Smartphone, chat: Smartphone,
 };
 const GROUP_ICON = { praca: Briefcase, energia: Zap, wydatki: Wallet, telefon: Smartphone, sen: Moon, zdrowie: HeartPulse };
 const TONE = { good: colors.accent.green, bad: colors.accent.orange, neutral: colors.text.secondary };

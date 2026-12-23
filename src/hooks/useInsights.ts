@@ -39,7 +39,7 @@ export function useInsights() {
     const now = new Date(`${today}T12:00:00`);
     const days = dayStarts(now, 91).slice(0, -1).map((s) => ymd(new Date(s)));
 
-    const spendBy = new Map<string, { total: number; sweets: number; fastfood: number; shop: number }>();
+    const spendBy = new Map<string, { total: number; sweets: number; fastfood: number; shop: number; dairy: number; ready: number }>();
     let spendFrom: string | null = null;
     for (const e of expenses) {
       if (e.type !== 'expense' || !e.date) continue;
@@ -48,10 +48,12 @@ export function useInsights() {
       if (fv.food + fv.variable <= 0) continue;
       if (!spendFrom || d < spendFrom) spendFrom = d;
       const f = foodSplitOf(e);
-      const a = spendBy.get(d) ?? { total: 0, sweets: 0, fastfood: 0, shop: 0 };
+      const a = spendBy.get(d) ?? { total: 0, sweets: 0, fastfood: 0, shop: 0, dairy: 0, ready: 0 };
       a.total += fv.food + fv.variable;
       a.sweets += (f.get('słodycze') ?? 0) + (f.get('przekąski') ?? 0);
       a.fastfood += f.get('fast food') ?? 0;
+      a.dairy += f.get('nabiał') ?? 0;
+      a.ready += f.get('dania gotowe') ?? 0;
       a.shop += fv.variable;
       spendBy.set(d, a);
     }
