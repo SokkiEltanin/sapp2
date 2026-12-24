@@ -111,6 +111,7 @@ export const SETTINGS: Dict = {
   '{0} · testy': '{0} · tests',
   'Progi i przypomnienia': 'Thresholds and reminders',
   'Humor wieczorem': 'Evening mood',
+  'Sen rano': 'Morning sleep', 'Stuknij odpowiedź albo otwórz i zaznacz, czy coś boli.': 'Tap an answer, or open to note any pain.', 'pytanie „Jak się spało?”, gdy jeszcze nie oceniono': 'asks “How did you sleep?” if not rated yet', 'Pytanie o sen': 'Sleep question',
   'przypomnienie, gdy dziś nic nie wpisano': 'reminder when nothing was logged today',
   'Zachęta do zadań': 'Task nudge',
   'gdy dziś nic nie odhaczone': 'when nothing was ticked off today',

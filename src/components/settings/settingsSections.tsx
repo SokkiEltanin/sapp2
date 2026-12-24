@@ -140,7 +140,7 @@ export function buildSections(
   pwa: string | null,
   profile: string,
   pen: { fingerScroll: boolean; buttonEraser: boolean; stylusSeen: boolean },
-  moodRem: { enabled: boolean; hour: number; minute: number },
+  moodRem: { enabled: boolean; hour: number; minute: number; sleepOn: boolean; sleepHour: number; sleepMinute: number },
   taskNudge: { enabled: boolean; hour: number; minute: number },
   screenAccess: boolean | null,
   bg: { interval: BgInterval; lastRun: number },
@@ -314,6 +314,8 @@ export function buildSections(
       ...(exactAlarm === false ? [{ kind: 'action' as const, key: 'exact-alarm', label: 'Dokładne przypomnienia', permission: true,
         description: 'wyłączone — przypomnienia mogą przychodzić z opóźnieniem; stuknij i włącz „Alarmy i przypomnienia”', icon: AlertTriangle }] : []),
       { kind: 'action', key: 'thresholds', label: 'Progi i przypomnienia', description: thresholds, icon: Clock },
+      // Poranne pytanie o sen (2026-12-24) — domyślnie wyłączone (user: „nie za dużo powiadomień, jako opcja”).
+      ...(on('mood') ? [{ kind: 'switch' as const, key: 'sleep-reminder', label: 'Sen rano', description: 'pytanie „Jak się spało?”, gdy jeszcze nie oceniono', icon: Bell, value: moodRem.sleepOn, time: moodRem.sleepOn ? hhmm(moodRem.sleepHour, moodRem.sleepMinute) : undefined }] : []),
       // Wieczorne przypomnienie o humorze (2026-11-18) — tylko w dni bez wpisu, z przyciskami
       // Słabo / OK / Dobrze zapisującymi humor bez otwierania appki.
       // Godzina jako pigułka w wierszu przełącznika (2026-12-06), nie osobny wiersz.

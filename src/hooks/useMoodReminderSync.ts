@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useMoodStore } from '@/store/moodStore';
+import { useWellbeingStore } from '@/store/wellbeingStore';
 import { useModule } from '@/store/modulesStore';
 import { useMoodReminderStore } from '@/store/moodReminderStore';
 import { syncMoodReminders } from '@/services/moodReminders';
@@ -12,12 +13,17 @@ export function useMoodReminderSync() {
   const enabled = useMoodReminderStore((st) => st.enabled);
   const hour = useMoodReminderStore((st) => st.hour);
   const minute = useMoodReminderStore((st) => st.minute);
+  const wellDays = useWellbeingStore((st) => st.days);
+  const sleepOn = useMoodReminderStore((st) => st.sleepOn);
+  const sleepHour = useMoodReminderStore((st) => st.sleepHour);
+  const sleepMinute = useMoodReminderStore((st) => st.sleepMinute);
   const moodOn = useModule('mood');
   const a = useHydrated(useMoodStore as unknown as Persisted);
   const b = useHydrated(useMoodReminderStore as unknown as Persisted);
+  const c = useHydrated(useWellbeingStore as unknown as Persisted);
   useEffect(() => {
-    if (!a || !b) return;
+    if (!a || !b || !c) return;
     const t = setTimeout(() => { syncMoodReminders(); }, 1000);
     return () => clearTimeout(t);
-  }, [a, b, entries, enabled, hour, minute, moodOn]);
+  }, [a, b, c, entries, enabled, hour, minute, wellDays, sleepOn, sleepHour, sleepMinute, moodOn]);
 }

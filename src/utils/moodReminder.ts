@@ -43,3 +43,28 @@ export function planMoodReminders(entries: Pick<MoodEntry, 'date'>[], now: Date,
   }
   return out;
 }
+
+// Poranne pytanie o sen (2026-12-24, user: „czy nie będzie za dużo powiadomień, może jako opcja”): domyślnie
+// WYŁĄCZONE, tylko w dni bez oceny snu. Przyciski zapisują jakość snu w tle, dotknięcie otwiera formularz.
+export const SLEEP_REMINDER_PREFIX = 'sleep-rem-';
+export const SLEEP_QUICK_PREFIX = 'sleep-q-';         // akcja: sleep-q-2 / -3 / -4
+export const SLEEP_QUICK: { level: number; label: string }[] = [
+  { level: 2, label: 'Słabo' }, { level: 3, label: 'OK' }, { level: 4, label: 'Dobrze' },
+];
+export function planSleepReminders(days: { date: string; sleepQ?: number }[], now: Date, cfg: { enabled: boolean; hour: number; minute: number }, count = 7): MoodReminderPlan[] {
+  if (!cfg.enabled) return [];
+  const has = new Set(days.filter((d) => d.sleepQ != null).map((d) => d.date));
+  const out: MoodReminderPlan[] = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, cfg.hour, cfg.minute, 0, 0);
+    const date = ymd(d);
+    if (has.has(date) || d.getTime() <= now.getTime()) continue;
+    out.push({ id: SLEEP_REMINDER_PREFIX + date, date, fireAt: d.getTime(), body: 'Stuknij odpowiedź albo otwórz i zaznacz, czy coś boli.' });
+  }
+  return out;
+}
+/** Dzień, którego dotyczy pytanie (z id powiadomienia) — odpowiedź nazajutrz trafia do właściwego dnia. */
+export const sleepReminderDate = (id?: string): string | null => {
+  const d = id?.startsWith(SLEEP_REMINDER_PREFIX) ? id.slice(SLEEP_REMINDER_PREFIX.length) : '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+};

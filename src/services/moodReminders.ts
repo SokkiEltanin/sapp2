@@ -1,6 +1,7 @@
 import { moduleOn } from '@/store/modulesStore';
 import { Platform } from 'react-native';
-import { planMoodReminders, MOOD_REMINDER_PREFIX, MOOD_QUICK, MOOD_QUICK_PREFIX } from '@/utils/moodReminder';
+import { planMoodReminders, MOOD_REMINDER_PREFIX, MOOD_QUICK, MOOD_QUICK_PREFIX, planSleepReminders, sleepReminderDate, SLEEP_REMINDER_PREFIX, SLEEP_QUICK, SLEEP_QUICK_PREFIX } from '@/utils/moodReminder';
+import { useWellbeingStore } from '@/store/wellbeingStore';
 import { useMoodStore } from '@/store/moodStore';
 import { useMoodReminderStore } from '@/store/moodReminderStore';
 import { makeTimestampTrigger } from './alarmTrigger';
@@ -10,6 +11,7 @@ import { makeTimestampTrigger } from './alarmTrigger';
 // (hooks/useMoodReminderSync.ts przelicza po każdej zmianie). Przyciski Słabo/OK/Dobrze
 // zapisują humor w tle, bez otwierania appki (services/notifeeBackground.ts).
 const CHANNEL_ID = 'mood-reminders-v1';
+const SLEEP_CHANNEL_ID = 'sleep-reminders-v1';   // osobny kanał: da się wyciszyć sam poranek
 let chain: Promise<void> = Promise.resolve();
 
 export function syncMoodReminders(): Promise<void> {
@@ -24,16 +26,35 @@ async function doSync(): Promise<void> {
   const notifee = mod.default;
   const { AndroidImportance, AuthorizationStatus } = mod;
   const trig = await makeTimestampTrigger(mod);
+  await hydrateForSync();
   const cfg = useMoodReminderStore.getState();
   // moduł Humor wyłączony (2026-12-12) → żadnych przypomnień (istniejące kasowane niżej)
   const planned = moduleOn('mood') ? planMoodReminders(useMoodStore.getState().entries, new Date(), cfg) : [];
-  const wanted = new Set(planned.map((p) => p.id));
+  const sleepPlan = moduleOn('mood') ? planSleepReminders(useWellbeingStore.getState().days, new Date(), { enabled: cfg.sleepOn, hour: cfg.sleepHour, minute: cfg.sleepMinute }) : [];
+  const wanted = new Set([...planned, ...sleepPlan].map((p) => p.id));
   for (const id of await notifee.getTriggerNotificationIds()) {
-    if (id.startsWith(MOOD_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
+    if ((id.startsWith(MOOD_REMINDER_PREFIX) || id.startsWith(SLEEP_REMINDER_PREFIX)) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
   }
-  if (!planned.length) return;
+  if (!planned.length && !sleepPlan.length) return;
   const st = await notifee.getNotificationSettings();
   if (st.authorizationStatus < AuthorizationStatus.AUTHORIZED) return;
+  if (sleepPlan.length) await notifee.createChannel({ id: SLEEP_CHANNEL_ID, name: 'Sen — poranne pytanie', importance: AndroidImportance.DEFAULT, sound: 'default' });
+  for (const p of sleepPlan) {
+    await notifee.createTriggerNotification(
+      {
+        id: p.id, title: 'Jak się spało?', body: p.body,
+        data: { route: 'daily', moodDate: p.date },
+        android: {
+          channelId: SLEEP_CHANNEL_ID,
+          color: '#A3E635',
+          pressAction: { id: 'default', launchActivity: 'default' },
+          actions: SLEEP_QUICK.map((q) => ({ title: q.label, pressAction: { id: SLEEP_QUICK_PREFIX + q.level } })),
+        },
+      },
+      trig(p.fireAt),
+    );
+  }
+  if (!planned.length) return;
   await notifee.createChannel({ id: CHANNEL_ID, name: 'Humor — wieczorne przypomnienie', importance: AndroidImportance.DEFAULT, sound: 'default' });
   for (const p of planned) {
     await notifee.createTriggerNotification(
@@ -67,6 +88,27 @@ export async function quickMoodFromNotification(actionId: string, notificationId
   } catch { /* brak modułu */ }
   await syncMoodReminders();
   return true;
+}
+
+/** Przycisk „Jak się spało?” → jakość snu dnia z powiadomienia. Działa przy zamkniętej appce. */
+export async function quickSleepFromNotification(actionId: string, notificationId?: string): Promise<boolean> {
+  const level = Number(actionId.slice(SLEEP_QUICK_PREFIX.length));
+  if (!actionId.startsWith(SLEEP_QUICK_PREFIX) || !(level >= 1 && level <= 5)) return false;
+  if (!useWellbeingStore.persist.hasHydrated()) await useWellbeingStore.persist.rehydrate();
+  useWellbeingStore.getState().setDay(sleepReminderDate(notificationId) ?? ymd(new Date()), { sleepQ: level });
+  try {
+    const notifee = (await import('@notifee/react-native')).default;
+    if (notificationId) await notifee.cancelDisplayedNotification(notificationId);
+  } catch { /* brak modułu */ }
+  await syncMoodReminders();
+  return true;
+}
+/** W tle (odświeżanie, przycisk) store'y mogą być niewczytane: plan z domyślnych ustawień skasowałby
+ *  poranne pytania, a bez wpisów pytałby o ocenione już dni. */
+async function hydrateForSync(): Promise<void> {
+  if (!useWellbeingStore.persist.hasHydrated()) await useWellbeingStore.persist.rehydrate();
+  if (!useMoodStore.persist.hasHydrated()) await useMoodStore.persist.rehydrate();
+  if (!useMoodReminderStore.persist.hasHydrated()) await useMoodReminderStore.persist.rehydrate();
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

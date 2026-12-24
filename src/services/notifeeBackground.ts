@@ -18,6 +18,10 @@ export async function handleBackgroundAction(detail: Detail): Promise<boolean> {
     const { quickMoodFromNotification } = await import('./moodReminders');
     return quickMoodFromNotification(id, detail.notification?.id);
   }
+  if (id?.startsWith('sleep-q-')) {
+    const { quickSleepFromNotification } = await import('./moodReminders');
+    return quickSleepFromNotification(id, detail.notification?.id);
+  }
   if (id === TASK_SNOOZE_ACTION && typeof data?.taskId === 'string') {
     const { snoozeTaskReminder } = await import('./taskReminders');
     await snoozeTaskReminder(data.taskId, detail.notification?.id);

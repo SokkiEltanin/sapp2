@@ -260,7 +260,10 @@ export default function SettingsScreen() {
   const mrEnabled = useMoodReminderStore((st) => st.enabled);
   const mrHour = useMoodReminderStore((st) => st.hour);
   const mrMinute = useMoodReminderStore((st) => st.minute);
-  const moodRem = useMemo(() => ({ enabled: mrEnabled, hour: mrHour, minute: mrMinute }), [mrEnabled, mrHour, mrMinute]);
+  const slOn = useMoodReminderStore((st) => st.sleepOn);
+  const slHour = useMoodReminderStore((st) => st.sleepHour);
+  const slMinute = useMoodReminderStore((st) => st.sleepMinute);
+  const moodRem = useMemo(() => ({ enabled: mrEnabled, hour: mrHour, minute: mrMinute, sleepOn: slOn, sleepHour: slHour, sleepMinute: slMinute }), [mrEnabled, mrHour, mrMinute, slOn, slHour, slMinute]);
   const tnEnabled = useTaskNudgeStore((st) => st.enabled);
   const tnHour = useTaskNudgeStore((st) => st.hour);
   const tnMinute = useTaskNudgeStore((st) => st.minute);
@@ -652,6 +655,14 @@ export default function SettingsScreen() {
       openPicker({
         value: new Date(2026, 0, 1, st.hour, st.minute), mode: 'time', title: 'Przypomnienie o humorze',
         onChange: (ev, d) => { if (ev.type === 'set' && d) useMoodReminderStore.getState().set({ hour: d.getHours(), minute: d.getMinutes() }); },
+      });
+    },
+    'sleep-reminder': () => { const v = !useMoodReminderStore.getState().sleepOn; haptic.toggle(v); useMoodReminderStore.getState().set({ sleepOn: v }); },
+    'sleep-reminder-time': () => {
+      const st = useMoodReminderStore.getState();
+      openPicker({
+        value: new Date(2026, 0, 1, st.sleepHour, st.sleepMinute), mode: 'time', title: 'Pytanie o sen',
+        onChange: (ev, d) => { if (ev.type === 'set' && d) useMoodReminderStore.getState().set({ sleepHour: d.getHours(), sleepMinute: d.getMinutes() }); },
       });
     },
     'task-nudge': () => { haptic.toggle(!useTaskNudgeStore.getState().enabled); useTaskNudgeStore.getState().set({ enabled: !useTaskNudgeStore.getState().enabled }); },

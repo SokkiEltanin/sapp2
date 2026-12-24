@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- Ustawienia → Powiadomienia → „Sen rano” (2026-12-24, domyślnie wyłączone): pytanie z przyciskami Słabo/OK/Dobrze; na telefonie niesprawdzone.
+
 - Wzorce: brzuch i zęby (2026-12-23) pokażą się po min. 5 dniach z bólem i 14 dniach danych. Jedzenie = zakupy z paragonów, nie to, co zjedzone. Ewentualnie dalej: miednica / ból miesiączkowy osobno (tylko za zgodą), kofeina i alkohol (brak takich kategorii jedzenia).
 
 - Praca: wypłata za bieżący miesiąc (stuknij wypłatę → „za grudzień”, cała praca albo jedna). Potrącenia z wypłaty (LuxMed) liczą się za miesiąc wypłaty, więc po przełączeniu przeskakują o miesiąc — sprawdzić na telefonie, czy to oczekiwane.
