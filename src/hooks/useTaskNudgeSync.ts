@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useTaskNudgeStore } from '@/store/taskNudgeStore';
-import { syncTaskNudges } from '@/services/taskNudge';
+import { syncMoodReminders } from '@/services/moodReminders';
 import { useHydrated, type Persisted } from './useReplaceReminderSync';
 
 // Wieczorna zachęta do zadań zgodna z listą i ustawieniem (2026-11-29): po hydracji i przy każdej zmianie zadań
@@ -15,7 +15,7 @@ export function useTaskNudgeSync() {
   const b = useHydrated(useTaskNudgeStore as unknown as Persisted);
   useEffect(() => {
     if (!a || !b) return;
-    const t = setTimeout(() => { syncTaskNudges(); }, 1200);
+    const t = setTimeout(() => { syncMoodReminders(); }, 1200);
     return () => clearTimeout(t);
   }, [a, b, tasks, enabled, hour, minute]);
 }

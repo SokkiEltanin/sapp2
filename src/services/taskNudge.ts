@@ -1,7 +1,6 @@
 import { Platform } from 'react-native';
-import { planTaskNudges, TASK_NUDGE_PREFIX } from '@/utils/taskNudge';
+import { TASK_NUDGE_PREFIX } from '@/utils/taskNudge';
 import { useCalendarStore } from '@/store/calendarStore';
-import { useTaskNudgeStore } from '@/store/taskNudgeStore';
 import { makeTimestampTrigger } from './alarmTrigger';
 
 // Wieczorna zachęta do zadań (2026-11-29): "Seria N dni — zrób jedno zadanie" tylko w dni bez odhaczonego zadania.
@@ -22,7 +21,7 @@ async function doSync(): Promise<void> {
   const notifee = mod.default;
   const { AndroidImportance, AuthorizationStatus } = mod;
   const trig = await makeTimestampTrigger(mod);
-  const planned = planTaskNudges(useCalendarStore.getState().tasks, new Date(), useTaskNudgeStore.getState());
+  const planned = (await (await import('./moodReminders')).loadEvening()).tasks;
   const wanted = new Set(planned.map((p) => p.id));
   for (const id of await notifee.getTriggerNotificationIds()) {
     if (id.startsWith(TASK_NUDGE_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
@@ -56,5 +55,5 @@ export async function dropTaskNudgeIfDone(notificationId: string): Promise<void>
     const notifee = (await import('@notifee/react-native')).default;
     await notifee.cancelDisplayedNotification(notificationId);
   } catch { /* brak modułu */ }
-  await syncTaskNudges();
+  await (await import('./moodReminders')).syncMoodReminders();
 }

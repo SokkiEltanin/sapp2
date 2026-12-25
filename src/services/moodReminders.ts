@@ -1,9 +1,13 @@
 import { moduleOn } from '@/store/modulesStore';
 import { Platform } from 'react-native';
-import { planMoodReminders, MOOD_REMINDER_PREFIX, MOOD_QUICK, MOOD_QUICK_PREFIX, planSleepReminders, sleepReminderDate, SLEEP_REMINDER_PREFIX, SLEEP_QUICK, SLEEP_QUICK_PREFIX } from '@/utils/moodReminder';
+import { tr } from '@/i18n';
+import { MOOD_REMINDER_PREFIX, MOOD_QUICK, MOOD_QUICK_PREFIX, planSleepReminders, sleepReminderDate, SLEEP_REMINDER_PREFIX, SLEEP_QUICK, SLEEP_QUICK_PREFIX } from '@/utils/moodReminder';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { useMoodStore } from '@/store/moodStore';
 import { useMoodReminderStore } from '@/store/moodReminderStore';
+import { useCalendarStore } from '@/store/calendarStore';
+import { useTaskNudgeStore } from '@/store/taskNudgeStore';
+import { eveningPlans } from '@/utils/eveningPlan';
 import { makeTimestampTrigger } from './alarmTrigger';
 
 // Wieczorne przypomnienie o humorze (2026-11-18, user: "zachęcić do wpisu, jak nie został
@@ -14,8 +18,9 @@ const CHANNEL_ID = 'mood-reminders-v1';
 const SLEEP_CHANNEL_ID = 'sleep-reminders-v1';   // osobny kanał: da się wyciszyć sam poranek
 let chain: Promise<void> = Promise.resolve();
 
+/** Humor + zadania razem: wpis humoru rozdziela połączone powiadomienie, odhaczone zadanie skraca jego treść. */
 export function syncMoodReminders(): Promise<void> {
-  chain = chain.then(doSync).catch(() => {});
+  chain = chain.then(doSync).catch(() => {}).then(async () => (await import('./taskNudge')).syncTaskNudges());
   return chain;
 }
 
@@ -29,7 +34,7 @@ async function doSync(): Promise<void> {
   await hydrateForSync();
   const cfg = useMoodReminderStore.getState();
   // moduł Humor wyłączony (2026-12-12) → żadnych przypomnień (istniejące kasowane niżej)
-  const planned = moduleOn('mood') ? planMoodReminders(useMoodStore.getState().entries, new Date(), cfg) : [];
+  const planned = (await loadEvening()).mood;
   const sleepPlan = moduleOn('mood') ? planSleepReminders(useWellbeingStore.getState().days, new Date(), { enabled: cfg.sleepOn, hour: cfg.sleepHour, minute: cfg.sleepMinute }) : [];
   const wanted = new Set([...planned, ...sleepPlan].map((p) => p.id));
   for (const id of await notifee.getTriggerNotificationIds()) {
@@ -57,14 +62,16 @@ async function doSync(): Promise<void> {
   if (!planned.length) return;
   await notifee.createChannel({ id: CHANNEL_ID, name: 'Humor — wieczorne przypomnienie', importance: AndroidImportance.DEFAULT, sound: 'default' });
   for (const p of planned) {
+    const text = [p.body, p.extra].filter(Boolean).map((x) => tr(x!)).join('\n');
     await notifee.createTriggerNotification(
       {
-        id: p.id, title: 'Jak minął dzień?', body: p.body,
+        id: p.id, title: 'Jak minął dzień?', body: text,
         data: { route: 'daily', moodDate: p.date },
         android: {
           channelId: CHANNEL_ID,
           color: '#A3E635',
           pressAction: { id: 'default', launchActivity: 'default' },
+          ...(p.extra ? { style: { type: mod.AndroidStyle.BIGTEXT, text } } : {}),
           // bez launchActivity → zapis w tle, appka się nie otwiera
           actions: MOOD_QUICK.map((q) => ({ title: q.label, pressAction: { id: MOOD_QUICK_PREFIX + q.level } })),
         },
@@ -106,9 +113,20 @@ export async function quickSleepFromNotification(actionId: string, notificationI
 /** W tle (odświeżanie, przycisk) store'y mogą być niewczytane: plan z domyślnych ustawień skasowałby
  *  poranne pytania, a bez wpisów pytałby o ocenione już dni. */
 async function hydrateForSync(): Promise<void> {
+  if (!useCalendarStore.persist.hasHydrated()) await useCalendarStore.persist.rehydrate();
+  if (!useTaskNudgeStore.persist.hasHydrated()) await useTaskNudgeStore.persist.rehydrate();
   if (!useWellbeingStore.persist.hasHydrated()) await useWellbeingStore.persist.rehydrate();
   if (!useMoodStore.persist.hasHydrated()) await useMoodStore.persist.rehydrate();
   if (!useMoodReminderStore.persist.hasHydrated()) await useMoodReminderStore.persist.rehydrate();
+}
+
+/** Wieczorne przypomnienia o humorze i zadaniach, połączone albo osobne (Ustawienia → Powiadomienia). */
+export async function loadEvening() {
+  await hydrateForSync();
+  return eveningPlans({
+    entries: useMoodStore.getState().entries, tasks: useCalendarStore.getState().tasks, now: new Date(),
+    mood: useMoodReminderStore.getState(), nudge: useTaskNudgeStore.getState(), moodModule: moduleOn('mood'),
+  });
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

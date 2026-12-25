@@ -110,7 +110,7 @@ export const SETTINGS: Dict = {
   'Powiadomienia': 'Notifications',
   '{0} · testy': '{0} · tests',
   'Progi i przypomnienia': 'Thresholds and reminders',
-  'Humor wieczorem': 'Evening mood',
+  'wieczorem, gdy dziś nic nie wpisano': 'in the evening, when nothing is logged today',
   'Sen rano': 'Morning sleep', 'Stuknij odpowiedź albo otwórz i zaznacz, czy coś boli.': 'Tap an answer, or open to note any pain.', 'pytanie „Jak się spało?”, gdy jeszcze nie oceniono': 'asks “How did you sleep?” if not rated yet', 'Pytanie o sen': 'Sleep question',
   'przypomnienie, gdy dziś nic nie wpisano': 'reminder when nothing was logged today',
   'Zachęta do zadań': 'Task nudge',
@@ -316,4 +316,9 @@ export const SETTINGS: Dict = {
   'bank: brak dostępu do powiadomień — nic się nie łapie': 'bank: no notification access — nothing gets caught',
   'Bank nic nie łapie': 'Bank catches nothing',
   'Brak dostępu do powiadomień — stuknij i włącz Sapp': 'No notification access — tap and turn on Sapp',
+  'Humor i zadania razem': 'Mood and tasks together',
+  'jedno powiadomienie wieczorem zamiast dwóch': 'one evening notification instead of two',
+  'razem z humorem o {0}, gdy dziś nic nie odhaczone': 'together with mood at {0}, when nothing is done today',
+  'Do zrobienia: {0}': 'To do: {0}',
+  'Do tego jedno małe zadanie i dzień zaliczony.': 'Plus one small task and the day counts.',
 };

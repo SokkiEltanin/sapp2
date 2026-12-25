@@ -1,3 +1,4 @@
+import { eveningTogether } from '@/utils/eveningPlan';
 import { plural, nWydatkow } from '@/utils/plural';
 import { folderLabel } from '@/services/localBackup';
 import type { BackupSummary } from '@/utils/backupSnapshot';
@@ -140,7 +141,7 @@ export function buildSections(
   pwa: string | null,
   profile: string,
   pen: { fingerScroll: boolean; buttonEraser: boolean; stylusSeen: boolean },
-  moodRem: { enabled: boolean; hour: number; minute: number; sleepOn: boolean; sleepHour: number; sleepMinute: number },
+  moodRem: { enabled: boolean; hour: number; minute: number; sleepOn: boolean; sleepHour: number; sleepMinute: number; together: boolean },
   taskNudge: { enabled: boolean; hour: number; minute: number },
   screenAccess: boolean | null,
   bg: { interval: BgInterval; lastRun: number },
@@ -319,9 +320,12 @@ export function buildSections(
       // Wieczorne przypomnienie o humorze (2026-11-18) — tylko w dni bez wpisu, z przyciskami
       // Słabo / OK / Dobrze zapisującymi humor bez otwierania appki.
       // Godzina jako pigułka w wierszu przełącznika (2026-12-06), nie osobny wiersz.
-      ...(on('mood') ? [{ kind: 'switch' as const, key: 'mood-reminder', label: 'Humor wieczorem', description: 'przypomnienie, gdy dziś nic nie wpisano', icon: Bell, value: moodRem.enabled, time: moodRem.enabled ? hhmm(moodRem.hour, moodRem.minute) : undefined }] : []),
+      ...(on('mood') ? [{ kind: 'switch' as const, key: 'mood-reminder', label: 'Humor', description: 'wieczorem, gdy dziś nic nie wpisano', icon: Bell, value: moodRem.enabled, time: moodRem.enabled ? hhmm(moodRem.hour, moodRem.minute) : undefined }] : []),
       // Wieczorna zachęta do zadań (2026-11-29): "Seria N dni — zrób jedno zadanie", tylko gdy dziś nic nie odhaczone.
-      { kind: 'switch', key: 'task-nudge', label: 'Zachęta do zadań', description: 'gdy dziś nic nie odhaczone', icon: Bell, value: taskNudge.enabled, time: taskNudge.enabled ? hhmm(taskNudge.hour, taskNudge.minute) : undefined },
+      { kind: 'switch', key: 'task-nudge', label: 'Zachęta do zadań', description: eveningTogether(moodRem, taskNudge, on('mood')) ? `razem z humorem o ${hhmm(moodRem.hour, moodRem.minute)}, gdy dziś nic nie odhaczone` : 'gdy dziś nic nie odhaczone', icon: Bell, value: taskNudge.enabled,
+        time: taskNudge.enabled && !eveningTogether(moodRem, taskNudge, on('mood')) ? hhmm(taskNudge.hour, taskNudge.minute) : undefined },
+      // Humor i zadania w jednym (2026-12-25) — tylko gdy oba włączone; wyłączone = osobno, każde o swojej godzinie.
+      ...(on('mood') && moodRem.enabled && taskNudge.enabled ? [{ kind: 'switch' as const, key: 'evening-together', label: 'Humor i zadania razem', description: 'jedno powiadomienie wieczorem zamiast dwóch', icon: Bell, value: moodRem.together }] : []),
       ...(dev ? [{ kind: 'action' as const, key: 'notify-test', label: 'Testy powiadomień', description: 'zwykłe, TAK/NIE, pełny ekran, wybudzenie + zgody systemowe', icon: Bell }] : []),
     ],
   },

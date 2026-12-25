@@ -30,8 +30,7 @@ export async function runBackgroundRefresh(): Promise<boolean> {
   };
 
   await step('kolejki', async () => (await import('./widgetToggleDrain')).drainWidgetToggleQueue());
-  await step('humor', async () => (await import('./moodReminders')).syncMoodReminders());
-  await step('zadania wieczorem', async () => (await import('./taskNudge')).syncTaskNudges());
+  await step('humor i zadania wieczorem', async () => (await import('./moodReminders')).syncMoodReminders());
   await step('czas z telefonem', async () => (await import('./screenTime')).refreshScreenTime(true));
   await step('bateria', async () => {
     const Battery = await import('expo-battery');

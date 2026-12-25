@@ -30,12 +30,12 @@ export function pickNudgeTask(tasks: Task[], now: Date = new Date()): Task | nul
     || a.createdAt.localeCompare(b.createdAt))[0];
 }
 
-export interface TaskNudgePlan { id: string; date: string; fireAt: number; title: string; body: string; taskId?: string }
+export interface TaskNudgePlan { id: string; date: string; fireAt: number; title: string; body: string; taskId?: string; /** samo zadanie, bez „Na przykład” (utils/eveningPlan.ts) */ what?: string }
 
 const dni = (n: number) => (n === 1 ? 'dzień' : 'dni');
 
 /** Treść na dziś (bez daty): tytuł + body. Pusta, gdy dziś coś zrobione albo nie ma zadań. */
-export function nudgeText(tasks: Task[], now: Date = new Date()): { title: string; body: string; taskId?: string } | null {
+export function nudgeText(tasks: Task[], now: Date = new Date()): { title: string; body: string; taskId?: string; what: string } | null {
   const stats = doneStats(tasks, now);
   if (stats.today > 0) return null;
   const t = pickNudgeTask(tasks, now);
@@ -46,6 +46,7 @@ export function nudgeText(tasks: Task[], now: Date = new Date()): { title: strin
     title: stats.streak > 0 ? `Seria ${stats.streak} ${dni(stats.streak)} — zrób jedno zadanie` : 'Jedno zadanie i dzień zaliczony',
     body: `Na przykład: ${what}`,
     taskId: t.id,
+    what,
   };
 }
 

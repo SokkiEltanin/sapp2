@@ -21,7 +21,7 @@ export function moodStreak(entries: Pick<MoodEntry, 'date'>[], now: Date = new D
   return { days: n, today };
 }
 
-export interface MoodReminderPlan { id: string; date: string; fireAt: number; body: string }
+export interface MoodReminderPlan { id: string; date: string; fireAt: number; body: string; /** druga linijka: zadanie na dziś (utils/eveningPlan.ts) */ extra?: string }
 
 /**
  * Przypomnienia na najbliższe `days` dni o godzinie hh:mm — tylko dni BEZ wpisu i w

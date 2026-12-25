@@ -68,6 +68,10 @@ bieżąco i sam zgłasza, co nie działa (2026-12-06).
     `createJSONStorage(() => safeStorage)` (src/services/safeStorage.ts — duże wartości w kawałkach,
     bo Android nie wczyta wartości > ~2 MB). Kopie/import czytają przez `readLogical`/`writeLogical`,
     nigdy surowe `AsyncStorage.multiGet` kluczy store'ów. Rośnie bez końca? → dodaj limit/przycinanie.
+12. **Każda nowa funkcja, która coś robi sama, ma przełącznik w Ustawieniach** (user, 2026-12-25: „jak coś stworzysz i
+    komuś to nie będzie pasowało, to będzie go denerwować w kółko — nowe funkcje muszą być modyfikowalne”).
+    Powiadomienie = włącz/wyłącz + godzina; automat, podpowiedź, łączenie = włącz/wyłącz. Wiersz w
+    `settingsSections.tsx` + obsługa w `app/settings.tsx` w tym samym commicie co funkcja.
 
 ## Stack (skrót)
 

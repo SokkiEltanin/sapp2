@@ -263,7 +263,8 @@ export default function SettingsScreen() {
   const slOn = useMoodReminderStore((st) => st.sleepOn);
   const slHour = useMoodReminderStore((st) => st.sleepHour);
   const slMinute = useMoodReminderStore((st) => st.sleepMinute);
-  const moodRem = useMemo(() => ({ enabled: mrEnabled, hour: mrHour, minute: mrMinute, sleepOn: slOn, sleepHour: slHour, sleepMinute: slMinute }), [mrEnabled, mrHour, mrMinute, slOn, slHour, slMinute]);
+  const evTogether = useMoodReminderStore((st) => st.together);
+  const moodRem = useMemo(() => ({ together: evTogether, enabled: mrEnabled, hour: mrHour, minute: mrMinute, sleepOn: slOn, sleepHour: slHour, sleepMinute: slMinute }), [evTogether, mrEnabled, mrHour, mrMinute, slOn, slHour, slMinute]);
   const tnEnabled = useTaskNudgeStore((st) => st.enabled);
   const tnHour = useTaskNudgeStore((st) => st.hour);
   const tnMinute = useTaskNudgeStore((st) => st.minute);
@@ -657,6 +658,7 @@ export default function SettingsScreen() {
         onChange: (ev, d) => { if (ev.type === 'set' && d) useMoodReminderStore.getState().set({ hour: d.getHours(), minute: d.getMinutes() }); },
       });
     },
+    'evening-together': () => { const v = !useMoodReminderStore.getState().together; haptic.toggle(v); useMoodReminderStore.getState().set({ together: v }); },
     'sleep-reminder': () => { const v = !useMoodReminderStore.getState().sleepOn; haptic.toggle(v); useMoodReminderStore.getState().set({ sleepOn: v }); },
     'sleep-reminder-time': () => {
       const st = useMoodReminderStore.getState();

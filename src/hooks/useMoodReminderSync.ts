@@ -17,6 +17,7 @@ export function useMoodReminderSync() {
   const sleepOn = useMoodReminderStore((st) => st.sleepOn);
   const sleepHour = useMoodReminderStore((st) => st.sleepHour);
   const sleepMinute = useMoodReminderStore((st) => st.sleepMinute);
+  const together = useMoodReminderStore((st) => st.together);
   const moodOn = useModule('mood');
   const a = useHydrated(useMoodStore as unknown as Persisted);
   const b = useHydrated(useMoodReminderStore as unknown as Persisted);
@@ -25,5 +26,5 @@ export function useMoodReminderSync() {
     if (!a || !b || !c) return;
     const t = setTimeout(() => { syncMoodReminders(); }, 1000);
     return () => clearTimeout(t);
-  }, [a, b, c, entries, enabled, hour, minute, wellDays, sleepOn, sleepHour, sleepMinute, moodOn]);
+  }, [a, b, c, entries, enabled, hour, minute, wellDays, sleepOn, sleepHour, sleepMinute, together, moodOn]);
 }
