@@ -93,16 +93,16 @@ export function regionSpots(key: string, frame: number, ids: string[]): Spot[] {
   const { gw, gh, g } = gridOf(key, frame);
   const c = sh.cell;
   const seen = new Uint8Array(gw * gh);
-  const out: Spot[] = [];
+  const found: (Spot & { n: number; v: number })[] = [];
   for (let k0 = 0; k0 < g.length; k0++) {
     if (seen[k0] || !want.has(g[k0])) continue;
-    // spójna składowa (4-sąsiedztwo) tej samej części
+    // kawałek tej samej części; przerwa do 2 kratek go nie dzieli (cienki pasek łydki z przodu rozpadał się na kropki)
     const v = g[k0], st = [k0]; seen[k0] = 1;
     let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
     while (st.length) {
       const k = st.pop()!, x = k % gw, y = (k - x) / gw;
       n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
-      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+      for (let ny = y - 3; ny <= y + 3; ny++) for (let nx = x - 3; nx <= x + 3; nx++) {
         if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
         const nk = ny * gw + nx;
         if (!seen[nk] && g[nk] === v) { seen[nk] = 1; st.push(nk); }
@@ -116,8 +116,12 @@ export function regionSpots(key: string, frame: number, ids: string[]): Spot[] {
     const ang = Math.atan2(l1 - vxx, vxy || 1e-9);
     // równomierna elipsa: półoś = 2·odchylenie; ×1,3 — plama wychodzi trochę poza część
     const r = (l: number) => Math.max(1.5, 2 * Math.sqrt(l)) * c * 1.3;
-    out.push({ cx: (mx + 0.5) * c, cy: (my + 0.5) * c, rx: r(l1), ry: r(l2), deg: Math.abs(vxy) < 1e-9 ? (vxx >= vyy ? 0 : 90) : (ang * 180) / Math.PI });
+    found.push({ n, v, cx: (mx + 0.5) * c, cy: (my + 0.5) * c, rx: r(l1), ry: r(l2), deg: Math.abs(vxy) < 1e-9 ? (vxx >= vyy ? 0 : 90) : (ang * 180) / Math.PI });
   }
+  // Okruchy tej samej części na brzegu modelu (kilka kratek szumu mapy) dawały rządek kropek (2026-12-25).
+  const big: Record<number, number> = {};
+  for (const f of found) big[f.v] = Math.max(big[f.v] ?? 0, f.n);
+  const out: Spot[] = found.filter((f) => f.n >= big[f.v] * 0.03).map(({ n: _n, v: _v, ...sp }) => sp);
   spotCache.set(ck, out);
   return out;
 }

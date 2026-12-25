@@ -60,13 +60,15 @@ const HIT = path.join(__dirname, '../../src/data/bodyHit.json');
             if (key === 'muscles' && x > 1 && y > 1 && x < W - 2 && y < Hh - 2) nb.push(idAt(x + 2, y), idAt(x, y + 2), idAt(x - 2, y), idAt(x, y - 2));
             if (nb.some((q) => q && q !== a)) seam[y * W + x] = 1;
           }
-          const dark = key === 'muscles' ? 0.55 : 0.36;
+          // na grafitowej skórze granica jest JASNA (ciemna ginęła); mięśnie i zęby zostają przy ciemnej bruździe
+          const light = key !== 'muscles' && key !== 'teeth' && key !== 'organs';
+          const dark = key === 'muscles' ? 0.55 : 0.36, LINE = [188, 192, 204];
           for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < W - 1; x++) {
             let m = 0;
             for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) m += seam[(y + dy) * W + x + dx] * (dx || dy ? (dx && dy ? 0.0625 : 0.125) : 0.25);
             if (!m) continue;
             const k = (y * W + x) * 4, f = 1 - dark * Math.min(1, m * 1.25);
-            for (let c = 0; c < 3; c++) sd.data[k + c] *= f;
+            for (let c = 0; c < 3; c++) sd.data[k + c] = light ? sd.data[k + c] + (LINE[c] - sd.data[k + c]) * 0.42 * Math.min(1, m * 1.25) : sd.data[k + c] * f;
           }
           x1.putImageData(sd, 0, 0);
           sheets[fi].getContext('2d').drawImage(c1, (li % cols) * W, Math.floor(li / cols) * Hh);
@@ -99,6 +101,7 @@ const HIT = path.join(__dirname, '../../src/data/bodyHit.json');
     }
     await p.close();
   }
-  fs.writeFileSync(HIT, JSON.stringify(hit));
+  // procesy równoległe (`node sheet.js a & node sheet.js b`): NOHIT=1, gdy zmienia się tylko wygląd, nie części
+  if (!process.env.NOHIT) fs.writeFileSync(HIT, JSON.stringify(hit));
   await b.close();
 })();

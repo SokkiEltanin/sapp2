@@ -8,7 +8,8 @@ Widoki (`assets/body/*.webp`): `body-f`/`body-m` (całe ciało), `head` (głowa 
 `organs-f`/`organs-m`, `muscles*`, kończyny osobno dla K/M: `armL-f`…, `legL-f`…, `handL-f`…, `footL-f`/`footR-m`… (16 klatek;
 stopa na pochylonej orbicie — z przodu z góry, z tyłu z dołu, żeby widać podeszwę; palce stóp z łańcuchów stawów MakeHuman),
 `teethU`/`teethL` (1 klatka: łuki z góry/z dołu, numery FDI).
-Części spoza widoku (np. tułów przy widoku ręki) są przyciemnione; granice części wpieczone w obraz (×0,6).
+Części spoza widoku (np. tułów przy widoku ręki) są przyciemnione (×0,42); granice części wpieczone w obraz: na skórze jasna linia, na mięśniach i zębach ciemna.
+Manekin grafitowy (2026-12-25, user: „inny kolor, żeby było lepiej widoczne”), wcześniej jasnoszary 0xb4b4b9.
 
 Model ciała (2026-12-21, user: „lepszy model całego ciała … bez sutków i miejsc intymnych”): **MakeHuman** (CC0, bez
 wymogu podpisu) — siatka bazowa hm08 + oficjalne kształty kobiety/mężczyzny (`caucasian-*-young`), spłaszczone
