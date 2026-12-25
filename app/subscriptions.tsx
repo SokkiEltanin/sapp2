@@ -8,21 +8,25 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { openPicker } from '@/services/picker';
-import { Repeat, ChevronLeft, Plus, Trash2, Bell, BellOff, Check, Edit2, CalendarDays, X } from 'lucide-react-native';
-import * as LucideIcons from 'lucide-react-native';
+import { Repeat, ChevronLeft, Plus, Trash2, BellOff, Check, CalendarDays, X } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import type { Expense } from '@/types/finances';
-import { CYCLE_LABEL, CYCLE_SHORT, type BillingCycle, type Subscription } from '@/types/subscriptions';
-import { billTagFor, advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, nextBillingDate, upcomingPayments, paidBy, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
+import { CYCLE_LABEL, type BillingCycle, type Subscription } from '@/types/subscriptions';
+import { advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, nextBillingDate, upcomingPayments, paidBy, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
 import { todayISO, ymd } from '@/utils/date';
 import { parseNumberInput } from '@/utils/numberInput';
+import AmountCol from '@/components/finances/AmountCol';
+import NumPad from '@/components/design/NumPad';
+import PadField from '@/components/design/PadField';
+import { useSheetPad } from '@/components/design/useSheetPad';
+import { padText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { pendingFxOf, formatFx } from '@/utils/fx';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
-import { toDisplayDate, parseDisplayDate, maskDateDigits } from '@/utils/dateInput';
+import { toDisplayDate, parseDisplayDate } from '@/utils/dateInput';
 import { zl, money } from '@/utils/money';
 
 // Ekran "Stałe opłaty" / Subskrypcje (2026-11-09, user: "czy w sapp mozemy
@@ -86,7 +90,7 @@ function subToForm(sub: Subscription): FormState {
   return {
     // Obca waluta bez kwoty PLN → puste pole (placeholder zaprasza do wpisania),
     // nie "0" wyglądające na już wypełnione.
-    name: sub.name, amount: pendingFxOf(sub) ? '' : String(sub.amount), billingCycle: sub.billingCycle,
+    name: sub.name, amount: pendingFxOf(sub) ? '' : padText(sub.amount, 2), billingCycle: sub.billingCycle,
     nextBillingDate: toDisplayDate(sub.nextBillingDate),
     durationMode: sub.endDate ? 'date' : (sub.durationMonths ? 'months' : 'forever'),
     durationMonths: sub.durationMonths ? String(sub.durationMonths) : '',
@@ -145,7 +149,6 @@ export default function SubscriptionsScreen() {
     return m;
   }, [subscriptions, expenses]);
   const nameRef = useRef<TextInput>(null);
-  const amountRef = useRef<TextInput>(null);
 
   // Auto-wyłącz subskrypcje z wygasłym czasem trwania, cicho przesuń zaległe
   // `nextBillingDate` w przyszłość — port 1:1 sapp's efektu w
@@ -168,6 +171,8 @@ export default function SubscriptionsScreen() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const setF = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
 
+  // Kwota pierwsza i od razu z klawiaturą (2026-12-25), potem nazwa. Poprawianie zapisanej opłaty bez klawiatury.
+  const pad = useSheetPad({ visible: formOpen, start: !editing || !!pendingFxOf(editing), setText: (fn) => setForm((f) => ({ ...f, amount: fn(f.amount) })) });
   const [moreOpen, setMoreOpen] = useState(false);
   // Czas trwania, tagi i notatka pod „Więcej opcji” — rozwinięte same, gdy coś w nich jest.
   const showMore = moreOpen || form.durationMode !== 'forever' || !!form.tags.trim() || !!form.note.trim();
@@ -178,7 +183,7 @@ export default function SubscriptionsScreen() {
   const openFromBill = (b: BillCandidate) => {
     haptic.tap();
     setEditing(null);
-    setForm({ ...emptyForm(), name: b.name, amount: String(b.lastAmount), nextBillingDate: toDisplayDate(nextBillingDate(b.dayOfMonth)), tags: b.tag });
+    setForm({ ...emptyForm(), name: b.name, amount: padText(b.lastAmount, 2), nextBillingDate: toDisplayDate(nextBillingDate(b.dayOfMonth)), tags: b.tag });
     setFormOpen(true);
   };
 
@@ -306,7 +311,7 @@ export default function SubscriptionsScreen() {
               </View>
             </View>
             {active.map((sub) => (
-              <SubRow key={sub.id} sub={sub} s={s} paid={paidMap.get(sub.id) ?? null} onEdit={openEdit} onDelete={deleteSubscription} onToggle={(id) => updateSubscription(id, { active: false })} />
+              <SubRow key={sub.id} sub={sub} s={s} paid={paidMap.get(sub.id) ?? null} onEdit={openEdit} />
             ))}
           </View>
         )}
@@ -333,19 +338,21 @@ export default function SubscriptionsScreen() {
         )}
 
         {inactive.length > 0 && (
-          <View style={s.section}>
+          <View style={[s.section, s.sectionSpaced]}>
             <Text style={s.sectionTitle}>NIEAKTYWNE</Text>
             {inactive.map((sub) => (
-              <SubRow key={sub.id} sub={sub} s={s} onEdit={openEdit} onDelete={deleteSubscription} onToggle={(id) => updateSubscription(id, { active: true })} />
+              <SubRow key={sub.id} sub={sub} s={s} onEdit={openEdit} />
             ))}
           </View>
         )}
 
         <View style={{ height: 40 }} />
       </ScrollView>
-      <AppBottomSheet visible={formOpen} onClose={() => setFormOpen(false)} initialFocusRef={editingFx ? amountRef : nameRef}
+      <AppBottomSheet visible={formOpen} onClose={() => setFormOpen(false)}
         header={<Text style={s.sheetTitle}>{editing ? 'Edytuj opłatę' : 'Nowa stała opłata'}</Text>}
         footer={(
+            <View style={{ gap: spacing[2] }}>
+            {pad.on && <NumPad onKey={pad.press} onClear={pad.clear} onEnter={() => nameRef.current?.focus()} />}
             <View style={s.rowBetween}>
               <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); setFormOpen(false); }} activeOpacity={0.8}>
                 <Text style={s.cancelBtnLabel}>Odrzuć</Text>
@@ -355,17 +362,17 @@ export default function SubscriptionsScreen() {
                 <Text style={s.addBtnLabel}>{editing ? 'Zapisz zmiany' : 'Dodaj'}</Text>
               </TouchableOpacity>
             </View>
+            </View>
         )}>
-            <Text style={s.label}>Nazwa</Text>
-            <TextInput ref={nameRef} value={form.name} onChangeText={(v) => setF('name', v)} style={s.input} placeholder="Netflix, Spotify, siłownia..." placeholderTextColor={colors.text.muted} />
-
-            <Text style={[s.label, s.labelSpaced]}>Kwota (zł)</Text>
             {editingFx && (
               <Text style={s.fxBanner}>
                 Płatność w obcej walucie: {formatFx(editingFx)}. Wpisz ile to w PLN (z wyciągu) — kurs się zmienia, więc w razie czego popraw przy kolejnej płatności.
               </Text>
             )}
-            <TextInput ref={amountRef} value={form.amount} onChangeText={(v) => setF('amount', v)} style={s.input} placeholder="49,99" placeholderTextColor={colors.text.muted} keyboardType="decimal-pad" />
+            <PadField label="Kwota" unit="zł" text={form.amount} placeholder="0,00" on={pad.on} selected={pad.fresh} onPress={pad.open}
+              note={formAmount > 0 && form.billingCycle !== 'monthly' ? `${zl(monthlyCost({ amount: formAmount, billingCycle: form.billingCycle }))} miesięcznie` : null} />
+            <Text style={[s.label, s.labelSpaced]}>Nazwa</Text>
+            <TextInput ref={nameRef} value={form.name} onChangeText={(v) => setF('name', v)} style={s.input} placeholder="Netflix, Spotify, siłownia..." placeholderTextColor={colors.text.muted} />
 
             <Text style={[s.label, s.labelSpaced]}>Cykl</Text>
             <View style={s.pillRow}>
@@ -377,15 +384,11 @@ export default function SubscriptionsScreen() {
             </View>
 
             <Text style={[s.label, s.labelSpaced]}>Następna płatność</Text>
-            {/* Natywny kalendarz (2026-11-11) zamiast ręcznego wpisywania
-                "DD.MM.RRRR" — ten sam picker co w wydatkach/zadaniach. */}
-            <View style={s.dateRow}>
-              <TextInput value={form.nextBillingDate} onChangeText={(v) => setF('nextBillingDate', maskDateDigits(v))} style={[s.input, s.dateInput]}
-                placeholder="DD.MM.RRRR" placeholderTextColor={colors.text.muted} keyboardType="number-pad" maxLength={10} />
-              <TouchableOpacity style={s.calBtn} onPress={openDatePicker} activeOpacity={0.7} accessibilityLabel="Wybierz z kalendarza">
-                <CalendarDays size={16} color={colors.text.secondary} />
-              </TouchableOpacity>
-            </View>
+            {/* Sam kalendarz (2026-12-25) — wpisywanie DD.MM.RRRR obok niego tylko zabierało miejsce. */}
+            <TouchableOpacity style={s.dateBtn} onPress={openDatePicker} activeOpacity={0.8} accessibilityLabel={`Następna płatność: ${form.nextBillingDate} — zmień`}>
+              <CalendarDays size={16} color={colors.text.secondary} />
+              <Text style={s.dateBtnTxt}>{form.nextBillingDate}</Text>
+            </TouchableOpacity>
 
             <Text style={[s.label, s.labelSpaced]}>Przypomnienie</Text>
             <View style={s.pillRow}>
@@ -428,14 +431,10 @@ export default function SubscriptionsScreen() {
             )}
             {form.durationMode === 'date' && (
               <>
-                <View style={s.dateRow}>
-                  <TextInput value={form.endDate} onChangeText={(v) => setF('endDate', maskDateDigits(v))} style={[s.input, s.dateInput]}
-                    placeholder="DD.MM.RRRR" placeholderTextColor={colors.text.muted} keyboardType="number-pad" maxLength={10} />
-                  <TouchableOpacity style={s.calBtn} onPress={openEndDatePicker} activeOpacity={0.7} accessibilityLabel="Wybierz koniec z kalendarza">
-                    <CalendarDays size={16} color={colors.text.secondary} />
-                  </TouchableOpacity>
-                </View>
-                {form.endDate.length === 10 && !endIso && <Text style={s.errHint}>Niepoprawna data</Text>}
+                <TouchableOpacity style={s.dateBtn} onPress={openEndDatePicker} activeOpacity={0.8} accessibilityLabel="Wybierz koniec z kalendarza">
+                  <CalendarDays size={16} color={colors.text.secondary} />
+                  <Text style={s.dateBtnTxt}>{form.endDate || 'wybierz dzień'}</Text>
+                </TouchableOpacity>
                 {endIso && <Text style={s.reminderHint}>Płatności po {toDisplayDate(endIso)} nie będą liczone ani przypominane.</Text>}
               </>
             )}
@@ -447,6 +446,19 @@ export default function SubscriptionsScreen() {
             <TextInput value={form.note} onChangeText={(v) => setF('note', v)} style={[s.input, { height: 56, textAlignVertical: 'top' }]} placeholder="np. plan Family" placeholderTextColor={colors.text.muted} multiline />
             </>)}
 
+            {editing && (
+              <View style={s.manageRow}>
+                <TouchableOpacity style={s.manageBtn} onPress={() => { haptic.tap(); updateSubscription(editing.id, { active: !editing.active }); setFormOpen(false); }} activeOpacity={0.8}>
+                  {editing.active ? <BellOff size={15} color={colors.text.secondary} /> : <Check size={15} color={colors.accent.green} />}
+                  <Text style={s.manageTxt}>{editing.active ? 'Wstrzymaj' : 'Włącz znowu'}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={s.manageBtn} onPress={() => { haptic.medium(); deleteSubscription(editing.id); setFormOpen(false); }} activeOpacity={0.8}>
+                  <Trash2 size={15} color={colors.accent.red} />
+                  <Text style={[s.manageTxt, { color: colors.accent.red }]}>Usuń</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
       </AppBottomSheet>
     </SafeAreaView>
   );
@@ -456,17 +468,14 @@ function DetectedRow({ bill, s, onAdd, onDismiss }: {
   bill: BillCandidate; s: ReturnType<typeof makeS>;
   onAdd: (b: BillCandidate) => void; onDismiss: (tag: string) => void;
 }) {
-  const Icon = (LucideIcons as any)[bill.icon] ?? Bell;
   const due = nextBillingDate(bill.dayOfMonth);
   const days = daysUntil(due);
   return (
     <View style={[s.item, s.itemDetected]}>
-      <View style={[s.itemIcon, { backgroundColor: colors.bg.elevated }]}>
-        <Icon size={16} color={colors.text.secondary} />
-      </View>
+      <AmountCol text={money(bill.lastAmount)} />
       <TouchableOpacity style={s.itemBody} onPress={() => { haptic.tap(); onAdd(bill); }} activeOpacity={0.7}>
         <Text style={s.itemName} numberOfLines={1}>{bill.name}</Text>
-        <Text style={s.itemSub} numberOfLines={1}>ostatnio {zl(bill.lastAmount)} · {toDisplayDate(bill.lastDate).slice(0, 5)}{bill.months > 1 ? ` · ${bill.months} mies.` : ''}</Text>
+        <Text style={s.itemSub} numberOfLines={1}>ostatnio {toDisplayDate(bill.lastDate).slice(0, 5)}{bill.months > 1 ? ` · ${bill.months} mies.` : ''}</Text>
         <Text style={s.itemSub} numberOfLines={1}>następna ≈ {toDisplayDate(due).slice(0, 5)} · {nextLabel(days)}</Text>
       </TouchableOpacity>
       <View style={s.detectedActions}>
@@ -482,30 +491,22 @@ function DetectedRow({ bill, s, onAdd, onDismiss }: {
   );
 }
 
-function SubRow({ sub, s, paid, onEdit, onDelete, onToggle }: {
-  sub: Subscription; s: ReturnType<typeof makeS>; paid?: Expense | null;
-  onEdit: (sub: Subscription) => void; onDelete: (id: string) => void; onToggle: (id: string) => void;
-}) {
-  const bill = billTagFor({ note: sub.note, tags: sub.tags, storeName: sub.name });
-  const Icon = bill ? (LucideIcons as any)[bill.icon] : null;
+// Wiersz jak transakcja (2026-12-25): kwota po lewej, nazwa i termin, z prawej ile dni. Wstrzymanie i usuwanie
+// są w edycji (stuknij wiersz); trzy małe ikonki w każdym wierszu stały kosz obok ołówka.
+function SubRow({ sub, s, paid, onEdit }: { sub: Subscription; s: ReturnType<typeof makeS>; paid?: Expense | null; onEdit: (sub: Subscription) => void }) {
   const days = daysUntil(sub.nextBillingDate);
   const color = paid ? colors.accent.green : urgencyColor(days);
   const nextDue = paid ? advanceNextBillingDate(sub.nextBillingDate, sub.billingCycle) : sub.nextBillingDate;
   const fx = pendingFxOf(sub);
   const end = subscriptionEndDate(sub);
-
+  const cycle = sub.billingCycle === 'monthly' ? '' : CYCLE_LABEL[sub.billingCycle].toLowerCase();
   return (
-    <View style={[s.item, !sub.active && s.itemInactive, fx && s.itemFx]}>
-      <View style={[s.itemIcon, { backgroundColor: color + '18' }]}>
-        {Icon ? <Icon size={16} color={sub.active ? color : colors.text.muted} /> : <Bell size={14} color={sub.active ? color : colors.text.muted} />}
-      </View>
-      <TouchableOpacity style={s.itemBody} onPress={() => { haptic.tap(); onEdit(sub); }} activeOpacity={0.7}>
+    <TouchableOpacity style={[s.item, !sub.active && s.itemInactive, fx && s.itemFx]} onPress={() => onEdit(sub)} activeOpacity={0.7} accessibilityLabel={`Edytuj: ${sub.name}`}>
+      <AmountCol text={fx ? formatFx(fx) : money(sub.amount)} flow={fx ? 'fx' : undefined} style={!fx && !sub.active && { color: colors.text.muted }} />
+      <View style={s.itemBody}>
         <Text style={[s.itemName, !sub.active && { color: colors.text.muted }]} numberOfLines={1}>{sub.name}</Text>
         <Text style={s.itemSub} numberOfLines={1}>
-          {fx ? (
-            <Text style={s.fxText}>{formatFx(fx)}{CYCLE_SHORT[sub.billingCycle]} · wpisz PLN</Text>
-          ) : `${zl(sub.amount)}${CYCLE_SHORT[sub.billingCycle]}`} · {paid ? `następna ${toDisplayDate(nextDue)}` : end ? toDisplayDate(sub.nextBillingDate).slice(0, 5) : toDisplayDate(sub.nextBillingDate)}
-          {end ? ` · do ${toDisplayDate(end).slice(0, 5)}.${end.slice(2, 4)}` : ''}
+          {[fx && 'wpisz PLN', `${paid ? 'następna ' : ''}${toDisplayDate(nextDue).slice(0, 5)}`, cycle, end && `do ${toDisplayDate(end).slice(0, 5)}.${end.slice(2, 4)}`].filter(Boolean).join(' · ')}
         </Text>
         {paid && (
           // Stuknięcie = ten wydatek w Finansach do edycji (2026-12-09, user: „złapało jako prąd coś, co nie jest
@@ -513,32 +514,24 @@ function SubRow({ sub, s, paid, onEdit, onDelete, onToggle }: {
           <TouchableOpacity hitSlop={6} activeOpacity={0.6} accessibilityLabel="Otwórz płatność"
             onPress={() => { haptic.tap(); router.navigate({ pathname: '/finances', params: { expense: paid.id } } as any); }}>
             <Text style={[s.itemSub, { color: colors.accent.green, textDecorationLine: 'underline' }]} numberOfLines={1}>
-              ✓ opłacone {toDisplayDate(paid.date.slice(0, 10)).slice(0, 5)} · {paid.storeName || paid.note || 'wydatek'} · {zl(paid.amount)} ›
+              {toDisplayDate(paid.date.slice(0, 10)).slice(0, 5)} · {paid.storeName || paid.note || 'wydatek'} · {zl(paid.amount)} ›
             </Text>
           </TouchableOpacity>
         )}
-      </TouchableOpacity>
-      <View style={s.itemActions}>
-        <View style={[s.daysBadge, { backgroundColor: sub.active ? color + '20' : 'transparent' }]}>
-          <Text style={[s.daysBadgeLabel, { color: sub.active ? color : colors.text.muted }]}>{!sub.active ? 'off' : paid ? '✓ opłacone' : nextLabel(days)}</Text>
-        </View>
-        <View style={s.actionBtns}>
-          <TouchableOpacity onPress={() => { haptic.tap(); onToggle(sub.id); }} style={s.iconBtn} hitSlop={6}>
-            {sub.active ? <BellOff size={14} color={colors.text.muted} /> : <Check size={14} color={colors.accent.green} />}
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => { haptic.tap(); onEdit(sub); }} style={s.iconBtn} hitSlop={6}>
-            <Edit2 size={13} color={colors.text.muted} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => { haptic.medium(); onDelete(sub.id); }} style={s.iconBtn} hitSlop={6}>
-            <Trash2 size={14} color={colors.accent.red} />
-          </TouchableOpacity>
-        </View>
       </View>
-    </View>
+      <View style={[s.daysBadge, { backgroundColor: sub.active ? color + '20' : 'transparent' }]}>
+        <Text style={[s.daysBadgeLabel, { color: sub.active ? color : colors.text.muted }]}>{!sub.active ? 'wstrzymana' : paid ? 'opłacone' : nextLabel(days)}</Text>
+      </View>
+    </TouchableOpacity>
   );
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
+  dateBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2], paddingHorizontal: spacing[3], paddingVertical: 11, borderRadius: radius.md, backgroundColor: c.ui.in },
+  dateBtnTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  manageRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },
+  manageBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: radius.md, backgroundColor: c.ui.in },
+  manageTxt: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   safe: { flex: 1, backgroundColor: c.bg.primary },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
@@ -563,10 +556,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
   dateInput: { flex: 1, marginTop: 0 },
-  calBtn: { width: 42, height: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.elevated },
   unitLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, paddingHorizontal: spacing[2] },
   pillSm: { minWidth: 40, alignItems: 'center', paddingHorizontal: spacing[2], paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
-  errHint: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[1] },
   btnDisabled: { opacity: 0.4 },
   reminderHint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
 
@@ -597,17 +588,13 @@ const makeS = themedStyles((c) => StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[3] },
   itemInactive: { opacity: 0.5 },
   itemFx: { borderColor: c.accent.red },
-  fxText: { color: c.accent.red, fontFamily: 'Inter_700Bold' },
   fxBanner: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2], lineHeight: 16 },
   fxSummary: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: 2 },
-  itemIcon: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   itemBody: { flex: 1, gap: 2 },
   itemName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   itemSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
-  itemActions: { alignItems: 'flex-end', gap: spacing[2] },
   daysBadge: { paddingHorizontal: spacing[2], paddingVertical: 2, borderRadius: radius.sm },
   daysBadgeLabel: { fontSize: 10, fontFamily: 'Inter_900Black' },
-  actionBtns: { flexDirection: 'row', gap: spacing[1] },
   iconBtn: { width: 28, height: 28, borderRadius: radius.sm, backgroundColor: c.bg.elevated, alignItems: 'center', justifyContent: 'center' },
   sortRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2], flexWrap: 'wrap' },
   sortChips: { flexDirection: 'row', gap: 4 },

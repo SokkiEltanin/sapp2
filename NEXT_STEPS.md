@@ -98,7 +98,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
-- Klawiatura w arkuszu (2026-12-25: tankowanie, licznik, waga, saldo, kwota wydatku): na telefonie niesprawdzone. Zostały na systemowej, bo są między polami tekstowymi: stałe opłaty, pozycje paragonu, budżety, terminy auta, formularz pracy.
+- Klawiatura w arkuszu (2026-12-25: tankowanie, licznik, waga, saldo, kwota wydatku, stałe opłaty, budżety): na telefonie niesprawdzone. Zostały na systemowej, bo są między polami tekstowymi: pozycje paragonu, terminy auta, formularz pracy.
 
 - Ustawienia → Powiadomienia → „Sen rano” (2026-12-24, domyślnie wyłączone): pytanie z przyciskami Słabo/OK/Dobrze; na telefonie niesprawdzone.
 

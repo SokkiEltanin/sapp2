@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Trash2, Check, Plus, X } from 'lucide-react-native';
+import { Trash2, Plus, X } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
-import NumberInput from '@/components/design/NumberInput';
+import NumPad from '@/components/design/NumPad';
+import PadField from '@/components/design/PadField';
+import { padPress, padText, padValue } from '@/utils/padEntry';
 import { SheetCard } from '@/components/design/SheetCard';
 import { useBudgetsStore } from '@/store/budgetsStore';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -89,27 +91,46 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
   const [adding, setAdding] = useState(false);
   const [group, setGroup] = useState<string | null>(null);
   const activeGroup = groups.find((g) => g.title === group) ?? groups[0];
-  const [newLimit, setNewLimit] = useState<number | undefined>(undefined);
-  const [edits, setEdits] = useState<Record<string, number | undefined>>({});
+  // Limit z klawiatury w stopce (2026-12-25): „Zmień limit” na karcie albo wybrany zakres nowego budżetu.
+  const [padScope, setPadScope] = useState<BudgetScope | null>(null);
+  const [limitText, setLimitText] = useState('');
+  const [fresh, setFresh] = useState(true);
+  const openPad = (sc: BudgetScope, limit: number | null) => { setPadScope(sc); setLimitText(limit ? padText(limit, limit % 1 ? 2 : 0) : ''); setFresh(true); };
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const suggestion = useMemo(() => (newScope ? suggestLimit(expenses, newScope) : null), [newScope, expenses]);
 
-  useEffect(() => { if (visible) { setNewScope(null); setNewLimit(undefined); setEdits({}); setConfirmDel(null); setAdding(budgets.length === 0); setGroup(null); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (visible) { setNewScope(null); setPadScope(null); setConfirmDel(null); setAdding(budgets.length === 0); setGroup(null); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickScope = (sc: BudgetScope) => {
     haptic.tap();
     setNewScope(sc);
-    setNewLimit(suggestLimit(expenses, sc) ?? undefined);
+    openPad(sc, suggestLimit(expenses, sc));
   };
-  const addNew = () => {
-    if (!newScope || !newLimit || newLimit <= 0) return;
+  const limitV = padValue(limitText) ?? 0;
+  const saveLimit = () => {
+    if (!padScope || !(limitV > 0)) return;
     haptic.success();
-    setBudget(newScope, round2(newLimit));
-    setNewScope(null); setNewLimit(undefined); setAdding(false);
+    setBudget(padScope, round2(limitV));
+    setPadScope(null);
+    if (newScope) { setNewScope(null); setAdding(false); }
   };
+  const padStat = padScope ? statuses.find((x) => x.budget.scope === padScope) : undefined;
+  const padNote = !padScope ? null
+    : padStat ? (!(limitV > 0) ? `wydane ${zl(padStat.spent)}` : limitV >= padStat.spent ? `wydane ${zl(padStat.spent)} · zostanie ${zl(limitV - padStat.spent)}` : `wydane ${zl(padStat.spent)} · już ${zl(padStat.spent - limitV)} ponad`)
+    : suggestion ? `średnio ${zl(suggestion)} w ostatnich miesiącach` : 'brak wydatków z ostatnich 3 miesięcy';
+  const footer = padScope ? (
+    <View style={{ gap: spacing[2] }}>
+      <PadField label={scopeLabel(padScope)} note={padNote} text={limitText} unit="zł" on selected={fresh} onPress={() => setFresh(true)} />
+      <NumPad onKey={(k) => { setLimitText((t) => padPress(t, k, { decimals: 2, maxInt: 6, fresh })); setFresh(false); }} onClear={() => setLimitText('')} onEnter={saveLimit} />
+      <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+        <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); setPadScope(null); setNewScope(null); }} activeOpacity={0.8}><Text style={s.cancelLabel}>Anuluj</Text></TouchableOpacity>
+        <TouchableOpacity style={[s.saveBtn, !(limitV > 0) && { opacity: 0.4 }]} onPress={saveLimit} disabled={!(limitV > 0)} activeOpacity={0.8}><Text style={s.addLabel}>{newScope ? 'Dodaj budżet' : 'Zapisz limit'}</Text></TouchableOpacity>
+      </View>
+    </View>
+  ) : undefined;
 
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.9} header={<Text style={s.title}>Budżety</Text>}>
+    <AppBottomSheet visible={visible} onClose={onClose} footer={footer} maxHeightRatio={0.9} header={<Text style={s.title}>Budżety</Text>}>
       {statuses.length === 0 && <Text style={s.intro}>Miesięczny limit na jedzenie, zmienne, kategorię albo podkategorię jedzenia (np. słodycze) — appka pokaże, ile zostało na dzień, i ostrzeże przy 80% i 100%.</Text>}
 
       {statuses.map((st) => {
@@ -118,8 +139,6 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
         const withinN = hist.filter((h) => h.spent > 0 && h.within).length;
         const knownN = hist.filter((h) => h.spent > 0).length;
         const maxH = Math.max(b.limit, ...hist.map((h) => h.spent), 1);
-        const edit = edits[b.id];
-        const dirty = edit != null && edit > 0 && round2(edit) !== b.limit;
         const dot = scopeColor(b.scope);
         return (
           <SheetCard key={b.id} style={statuses[0] === st ? { marginTop: 0 } : undefined}>
@@ -137,7 +156,10 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
             <BudgetBar s={st} height={10} />
             {st.level === 'over' && (
               <View style={s.scaleRow}>
-                <Text style={[s.scaleTxt, { left: `${(b.limit / st.spent) * 100}%` }]}>↑ limit {zl(b.limit)}</Text>
+                {/* za połową paska podpis stoi po lewej od kreski, inaczej wychodził poza kartę */}
+                {b.limit / st.spent > 0.5
+                  ? <Text style={[s.scaleTxt, { right: `${(1 - b.limit / st.spent) * 100}%`, marginRight: -4 }]} numberOfLines={1}>limit {zl(b.limit)} ↑</Text>
+                  : <Text style={[s.scaleTxt, { left: `${(b.limit / st.spent) * 100}%` }]} numberOfLines={1}>↑ limit {zl(b.limit)}</Text>}
               </View>
             )}
             <Text style={[s.line, st.left < 0 && { color: colors.accent.red }]}>{budgetLine(st)}</Text>
@@ -169,14 +191,9 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
             )}
 
             <View style={s.editRow}>
-              <Text style={s.editLabel}>Limit</Text>
-              <NumberInput value={edit ?? b.limit} onChangeValue={(v) => setEdits((e) => ({ ...e, [b.id]: v }))} style={s.input} selectTextOnFocus />
-              <Text style={s.editLabel}>zł</Text>
-              {dirty && (
-                <TouchableOpacity style={s.okBtn} onPress={() => { haptic.success(); setBudget(b.scope, round2(edit!)); setEdits((e) => ({ ...e, [b.id]: undefined })); }} accessibilityLabel="Zapisz limit">
-                  <Check size={16} color={colors.bg.primary} />
-                </TouchableOpacity>
-              )}
+              <TouchableOpacity style={s.limitBtn} onPress={() => { haptic.tap(); setNewScope(null); openPad(b.scope, b.limit); }} activeOpacity={0.8}>
+                <Text style={s.limitBtnTxt}>Zmień limit</Text>
+              </TouchableOpacity>
               <TouchableOpacity
                 style={[s.delBtn, confirmDel === b.id && s.delBtnOn]}
                 onPress={() => { haptic.tap(); if (confirmDel !== b.id) { setConfirmDel(b.id); return; } remove(b.id); setConfirmDel(null); }}
@@ -200,7 +217,7 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
       )}
       {groups.length > 0 && adding && (
         <SheetCard title="Nowy budżet" right={
-          <TouchableOpacity onPress={() => { haptic.tap(); setAdding(false); setNewScope(null); setNewLimit(undefined); }} hitSlop={8} accessibilityLabel="Zamknij">
+          <TouchableOpacity onPress={() => { haptic.tap(); setAdding(false); setNewScope(null); setPadScope(null); }} hitSlop={8} accessibilityLabel="Zamknij">
             <X size={16} color={colors.text.muted} />
           </TouchableOpacity>
         }>
@@ -226,19 +243,6 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
               );
             })}
           </ScrollView>
-          {newScope && (
-            <>
-              <View style={[s.editRow, { marginTop: spacing[3] }]}>
-                <Text style={s.editLabel}>Limit</Text>
-                <NumberInput value={newLimit} onChangeValue={setNewLimit} style={s.input} placeholder="np. 1200" placeholderTextColor={colors.text.muted} />
-                <Text style={s.editLabel}>zł / mies.</Text>
-                <TouchableOpacity style={[s.addBtn, !(newLimit && newLimit > 0) && { opacity: 0.4 }]} onPress={addNew} disabled={!(newLimit && newLimit > 0)}>
-                  <Text style={s.addLabel}>Dodaj</Text>
-                </TouchableOpacity>
-              </View>
-              <Text style={s.note}>{suggestion ? `Średnio ${zl(suggestion)} w ostatnich miesiącach (zaokrąglone).` : 'Brak wydatków z ostatnich 3 miesięcy w tym zakresie.'}</Text>
-            </>
-          )}
         </SheetCard>
       )}
     </AppBottomSheet>
@@ -273,12 +277,13 @@ const makeS = themedStyles((c) => StyleSheet.create({
   histLabel: { fontSize: 9.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
   note: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   editRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[3] },
-  editLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  input: { flex: 1, borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 7, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  okBtn: { width: 34, height: 34, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.text.bright },
-  delBtn: { width: 34, height: 34, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.accent.red + '55' },
+  delBtn: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.accent.red + '55' },
   delBtnOn: { backgroundColor: c.accent.red, borderColor: c.accent.red },
-  addBtn: { paddingHorizontal: spacing[3], paddingVertical: 9, borderRadius: radius.md, backgroundColor: c.text.bright },
+  limitBtn: { flex: 1, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
+  limitBtnTxt: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  cancelBtn: { paddingHorizontal: spacing[4], paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  cancelLabel: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  saveBtn: { flex: 1, alignItems: 'center', paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.text.bright },
   addLabel: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
   groupLabel: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: spacing[2] },
   newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing[3], paddingVertical: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },

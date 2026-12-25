@@ -135,11 +135,12 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   puszcza mniejszego niż odczyt z wcześniejszego dnia ani większego niż późniejszy (wpis wsteczny).
   Klocki: `PadField.tsx` (jedno pole: nazwa + dopisek, duża liczba, przygaszony początek dopisany przez appkę) i
   `NumPadSheet.tsx` (gotowy arkusz „wpisz jedną liczbę”). Używają: FuelSheet, licznik (`app/vehicles.tsx`), saldo
-  (Finanse), waga (stopka WeightSheet), kwota w nowym wydatku (AddExpenseModal: `padOn`, wejście w pole tekstowe
-  chowa klawiaturę). Przebieg w pigułkach (prace, terminy, części) = `Pills.tsx` `OdoPill`: wystarczy końcówka.
+  (Finanse), waga (stopka WeightSheet), kwota w nowym wydatku i stałej opłacie (hook
+  `useSheetPad`: wejście w pole tekstowe chowa klawiaturę arkusza), limity (BudgetSheet, stopka). Przebieg w pigułkach (prace, terminy, części) = `Pills.tsx` `OdoPill`: wystarczy końcówka.
   Kwoty z tekstu parsuj przez `parseNumberInput` („1 234,50”, „1.234,50”), nigdy gołym `parseFloat`.
 - **Kwota po lewej (2026-12-25)** — `components/finances/AmountCol.tsx` w KAŻDEJ liście transakcji: kwota na grubo w
-  stałej kolumnie, potem tytuł i mniejszy podpis. Sumy grup, dni i kategorii zostają po prawej.
+  stałej kolumnie, potem tytuł i mniejszy podpis. `TxAmount` = wydatek czerwony, przychód zielony (`txFlow`); listy z
+  samymi wydatkami (auto, stałe opłaty, podział kategorii) bez koloru. Sumy grup, dni i kategorii zostają po prawej.
 - **Pola liczbowe (2026-11-11)** — `components/design/NumberInput.tsx`
   (`value: number | undefined`, `onChangeValue`), NIGDY `value={String(liczba)}`
   z parsowaniem co znak (gubi przecinek, nie da się skasować "0"). Nie dodawaj
@@ -1282,7 +1283,8 @@ sprzedawcy) → `store/bankQueueStore.ts` (kolejka do przeglądu) →
 `merchantMemory`). Przegląd ręczny: `app/bank-review.tsx` (nowy route, nie modal —
 jak `settings.tsx`), wejście z Ustawień → Finanse → "Płatności do zatwierdzenia".
 Finanse, rząd Praca + opłata (2026-12-25): Praca 2,5 kolumny z danymi w rogach (wypłata, stawka, godziny, pasek), opłata
-1,5 kolumny (za ile dni, data, „~” = przewidywana z historii, nazwa, kwota).
+1,5 kolumny (za ile dni, data, „~” = przewidywana z historii, nazwa, kwota). Stałe opłaty: stuknięcie wiersza = edycja, tam też
+Wstrzymaj i Usuń.
 
 Od 2026-12-08 kolejka też na Finansach: kafel „Ostatnie transakcje” pokazuje na górze do 3 płatności
 „do zatwierdzenia” (przerywana ramka, ✗ = odrzuć, ✓ = `acceptPendingBankTx` w `bankCommit.ts`, wspólne z

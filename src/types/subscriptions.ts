@@ -29,9 +29,6 @@ export type BillingCycle = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 export const CYCLE_LABEL: Record<BillingCycle, string> = {
   weekly: 'Co tydzień', monthly: 'Co miesiąc', quarterly: 'Co kwartał', yearly: 'Co rok',
 };
-export const CYCLE_SHORT: Record<BillingCycle, string> = {
-  weekly: '/tydz.', monthly: '/mies.', quarterly: '/kw.', yearly: '/rok',
-};
 
 export interface Subscription {
   id: string;
