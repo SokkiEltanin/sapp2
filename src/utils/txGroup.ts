@@ -93,8 +93,10 @@ export function txDetail(e: Expense): string {
   if (!desc && note && note !== name && name) parts.push(note.length > 60 ? `${note.slice(0, 58)}…` : note);
   if (e.foodSubcat && FOOD_SUBCAT_META[e.foodSubcat]) parts.push(FOOD_SUBCAT_META[e.foodSubcat].label);
   else if (e.expenseCategory) parts.push(EXPENSE_CATEGORY_META[e.expenseCategory]?.label ?? e.expenseCategory);
-  const tags = (e.tags ?? []).filter((t) => t && t.toLowerCase() !== name.toLowerCase());
-  if (tags.length) parts.push(tags.slice(0, 3).map((t) => `#${t}`).join(' '));
+  // „[P&W]” i „P&W” to ten sam tag (prefiks pracy z kalendarza) — raz i bez nawiasów (2026-12-25).
+  const tags = [...new Map((e.tags ?? []).map((t) => t.replace(/^\[(.*)\]$/, '$1').trim())
+    .filter((t) => t && t.toLowerCase() !== name.toLowerCase()).map((t) => [t.toLowerCase(), t])).values()];
+  if (tags.length) parts.push(tags.slice(0, 2).map((t) => `#${t}`).join(' '));
   return parts.join(' · ');
 }
 

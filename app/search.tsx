@@ -15,6 +15,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { globalSearch, type HitKind, type SearchHit } from '@/utils/globalSearch';
 import { openNote } from '@/services/notesNav';
+import AmountCol from '@/components/finances/AmountCol';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
 
@@ -70,7 +71,7 @@ export default function SearchScreen() {
         <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.headBtn} hitSlop={8}><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
         <View style={s.field}>
           <Search size={16} color={colors.text.muted} />
-          <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Szukaj: sklep, produkt, notatka, kwota…" placeholderTextColor={colors.text.muted}
+          <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Szukaj we wszystkim" placeholderTextColor={colors.text.muted}
             style={s.input} autoCorrect={false} returnKeyType="search" />
           {q ? <TouchableOpacity onPress={() => { haptic.tap(); setQ(''); }} hitSlop={8} accessibilityLabel="Wyczyść"><X size={16} color={colors.text.muted} /></TouchableOpacity> : null}
         </View>
@@ -90,11 +91,11 @@ export default function SearchScreen() {
             </View>
             {res[kind].map((h) => (
               <TouchableOpacity key={h.id} style={s.row} onPress={() => openHit(h)} activeOpacity={0.7}>
+                {h.amount != null && <AmountCol text={zlSigned(h.amount)} style={h.amount > 0 && { color: colors.accent.green }} />}
                 <View style={s.main}>
                   <Text style={s.title} numberOfLines={1}>{h.title}</Text>
                   {(h.sub || h.date) ? <Text style={s.sub} numberOfLines={1}>{[dateLabel(h.date), h.sub].filter(Boolean).join(' · ')}</Text> : null}
                 </View>
-                {h.amount != null && <Text style={[s.amount, h.amount > 0 && { color: colors.accent.green }]}>{zlSigned(h.amount)}</Text>}
               </TouchableOpacity>
             ))}
           </View>
@@ -126,7 +127,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   main: { flex: 1, minWidth: 0 },
   title: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   sub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
-  amount: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[4], paddingVertical: 12, paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   setTxt: { flex: 1, minWidth: 0, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 }));

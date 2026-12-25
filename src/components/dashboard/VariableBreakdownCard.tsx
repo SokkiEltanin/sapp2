@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ShoppingCart, Pencil, ChevronRight } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import AmountCol from '@/components/finances/AmountCol';
 import { haptic } from '@/utils/haptics';
 import type { FvTransaction } from '@/utils/fixedVariable';
 import { fmtTxAmount } from '@/utils/fixedVariable';
@@ -120,10 +121,10 @@ export default function VariableBreakdownCard({
                 activeOpacity={0.7}
                 onPress={() => { haptic.tap(); onSelectTransaction(tx.id); }}
               >
-                <Text style={s.txDate}>{fmtTxDate(tx.date)}</Text>
+                <AmountCol small text={fmtTxAmount(tx.amount)} />
                 <Text style={s.txLabel} numberOfLines={1}>{tx.label}</Text>
                 {tx.overridden ? <Pencil size={11} color={colors.text.muted} style={s.txPencil} /> : null}
-                <Text style={s.txAmount}>{fmtTxAmount(tx.amount)}</Text>
+                <Text style={s.txDate}>{fmtTxDate(tx.date)}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -160,8 +161,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing[2],
     paddingVertical: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default,
   },
-  txDate: { width: 44, fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  txDate: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   txLabel: { flex: 1, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   txPencil: { marginRight: 2 },
-  txAmount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 }));

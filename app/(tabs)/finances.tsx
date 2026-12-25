@@ -12,7 +12,7 @@ import { useBankListenerAccess, openBankListenerSettings } from '@/services/bank
 import { acceptPendingBankTx, rejectPendingBankTx } from '@/services/bankCommit';
 import PayEmployerSheet from '@/components/work/PayEmployerSheet';
 import { spacing, radius, themedStyles } from '@/theme';
-import { Screen, Row, Tile, Cap, FitList, Item, Price, StackBar } from '@/ui/layout';
+import { Screen, Row, Tile, Cap, FitList, Item, StackBar } from '@/ui/layout';
 import { C, T, S, R } from '@/ui/theme';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
 import { money, round2 } from '@/utils/money';
@@ -41,6 +41,8 @@ import { countsAsIncome, netSpent } from '@/utils/refund';
 import { txDetail, txColor, bucketLabel, grayRamp, otherPayer, FLOW_COLOR } from '@/utils/txGroup';
 import { useBalanceStore } from '@/store/balanceStore';
 import { useWydatkiData } from '@/hooks/useWydatkiData';
+import AmountCol from '@/components/finances/AmountCol';
+import NumPadSheet from '@/components/design/NumPadSheet';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { pendingFxOf, formatFx } from '@/utils/fx';
@@ -101,11 +103,6 @@ function fmtAmount(n: number): string {
 const PAY_MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 const WEEKDAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 // "środa, 09.12" — data płatności na kaflu Stałych opłat.
-function fmtDueDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const wd = WEEKDAYS[new Date(y, m - 1, d).getDay()];
-  return `${wd}, ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`;
-}
 function fmtHours(h: number): string {
   const r = Math.round(h * 2) / 2; // pół godziny dokładności wystarczy na kaflu
   return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',');
@@ -138,8 +135,6 @@ export default function FinancesScreen() {
   const offset = useBalanceStore((st) => st.offset) ?? 0;
   const setOffset = useBalanceStore((st) => st.setOffset);
   const [editingBalance, setEditingBalance] = useState(false);
-  const [balanceInput, setBalanceInput] = useState('');
-  const balanceInputRef = useRef<TextInput>(null);
 
   // Udostępnienie paragonu przez Android Share Sheet (2026-11-09) — `_layout.tsx`'s
   // `useShareReceiptLaunch` drenuje natywnie zapisany tekst i odkłada go tu, bo to ten
@@ -195,8 +190,6 @@ export default function FinancesScreen() {
   const dismissedBills = useSubscriptionsStore((st) => st.dismissedBills);
   const upcoming = useMemo(() => upcomingPayments(expenses, subscriptions, now, dismissedBills), [expenses, subscriptions, now, dismissedBills]);
   const nextDue = upcoming[0] ?? null;
-  // Ile KOLEJNYCH płatności w ciągu 30 dni po najbliższej — "+2 w 30 dni".
-  const moreSoon = useMemo(() => upcoming.slice(1).filter((p) => p.daysUntil <= 30).length, [upcoming]);
 
 
   const balance = useMemo(() => accountBalance(expenses, offset), [expenses, offset]);
@@ -212,15 +205,11 @@ export default function FinancesScreen() {
     [expenses, monthKey],
   );
 
-  const openEditBalance = () => { setBalanceInput(balance.toFixed(2).replace('.', ',')); setEditingBalance(true); };
-  const saveBalance = async () => {
-    const real = parseFloat(balanceInput.replace(',', '.'));
-    if (isFinite(real)) {
-      haptic.success();
-      const netWithoutOffset = balance - offset;
-      const newOffset = real - netWithoutOffset;
-      setOffset(newOffset);
-    }
+  const [minus, setMinus] = useState(false); // klawiatura nie ma minusa, debet to osobny przełącznik
+  const openEditBalance = () => { setMinus(balance < 0); setEditingBalance(true); };
+  const saveBalance = (v: number) => {
+    haptic.success();
+    setOffset((minus ? -v : v) - (balance - offset));
     setEditingBalance(false);
   };
 
@@ -368,57 +357,65 @@ export default function FinancesScreen() {
       </Row>
 
       <Row>
+        {/* Praca z danymi w rogach jak auto w Pojazdach, opłata wąska (2026-12-25, user: „w lewym górnym kwota, trochę
+            mniejsza, później czas pracy, progres na dole… a następna płatność mniejsza, bo to w większości pusty kafelek”). */}
         {workOn && (
-        <Tile span={2} onPress={() => { haptic.tap(); router.push('/work'); }}>
-          <Cap l="Praca" r={work?.rate != null ? `${money(work.rate)} zł/h` : undefined} />
+        <Tile span={2.5} onPress={() => { haptic.tap(); router.push('/work'); }}>
           {!work ? (
-            <Text style={[T.small, s.workEmpty]}>Dodaj pracodawcę</Text>
+            <><Cap l="Praca" /><Text style={[T.small, s.workEmpty]}>Dodaj pracodawcę</Text></>
           ) : (
             <>
-              <FitText style={[T.num, s.workPay, !work.nextPay && { color: C.dim }]} numberOfLines={1} minimumFontScale={0.45}>
-                {work.earned != null ? `≈${money(work.earned)}` : work.nextPay ? `≈${money(work.nextPay.amount)}` : '—'}
-                <Text style={s.workPayCur}> zł</Text>
-              </FitText>
-              <Text style={s.workSub} numberOfLines={1}>
-                {/* Etat (2026-12-06): zarobione w tym miesiącu do teraz + data najbliższej wypłaty. */}
-                {work.earned != null
-                  ? `zarobione${work.nextPay?.date ? ` · wypłata ${work.nextPay.date.slice(8, 10)}.${work.nextPay.date.slice(5, 7)}` : ''}`
-                  : work.nextPay ? `wypłata za ${PAY_MONTHS[Number(work.nextPay.month.slice(5, 7)) - 1]}` : work.rate != null ? 'brak zmian w kalendarzu' : 'brak stawki'}
-              </Text>
+              <View style={s.corners}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <FitText style={[s.cornerNum, !work.nextPay && { color: C.dim }]} minimumFontScale={0.6}>
+                    {work.earned != null ? `≈${money(work.earned)}` : work.nextPay ? `≈${money(work.nextPay.amount)}` : '—'}
+                    <Text style={s.cornerUnit}> zł</Text>
+                  </FitText>
+                  <Text style={s.workSub} numberOfLines={1}>
+                    {/* Etat (2026-12-06): zarobione w tym miesiącu do teraz + data najbliższej wypłaty. */}
+                    {work.earned != null
+                      ? `zarobione${work.nextPay?.date ? ` · wypłata ${work.nextPay.date.slice(8, 10)}.${work.nextPay.date.slice(5, 7)}` : ''}`
+                      : work.nextPay ? `wypłata za ${PAY_MONTHS[Number(work.nextPay.month.slice(5, 7)) - 1]}` : work.rate != null ? 'brak zmian w kalendarzu' : 'brak stawki'}
+                  </Text>
+                </View>
+                {work.rate != null && (
+                  <View style={s.cornerR}>
+                    <Text style={s.cornerNumSm} numberOfLines={1}>{money(work.rate)}</Text>
+                    <Text style={s.workSub} numberOfLines={1}>zł za godzinę</Text>
+                  </View>
+                )}
+              </View>
               {work.hoursPlanned != null && work.hoursDone != null && (
-                <View style={s.workHours}>
+                <View style={s.workBottom}>
+                  <View style={s.cornerLine}>
+                    <Text style={s.workHoursText} numberOfLines={1}>{fmtHours(work.hoursDone)} / {fmtHours(work.hoursPlanned)} h</Text>
+                    <Text style={s.workSub} numberOfLines={1}>{work.hoursPlanned > work.hoursDone ? `zostało ${fmtHours(work.hoursPlanned - work.hoursDone)} h` : 'wszystko'}</Text>
+                  </View>
                   <View style={s.workTrack}>
                     <View style={[s.workFill, { width: `${work.hoursPlanned > 0 ? Math.min(100, (work.hoursDone / work.hoursPlanned) * 100) : 0}%` }]} />
                   </View>
-                  <Text style={s.workHoursText} numberOfLines={1}>
-                    {fmtHours(work.hoursDone)} / {fmtHours(work.hoursPlanned)} h
-                  </Text>
                 </View>
               )}
             </>
           )}
         </Tile>
         )}
-        {/* 2026-11-11 (user: "żeby pisało ile dni, jaka data... taki jak z pracą
-            kafelek, żeby więcej informacji było") — ten sam układ co Praca obok:
-            nazwa w nagłówku (+ "z historii" dla przewidywanych z wydatków),
-            duże dni, data z dniem tygodnia, kwota + ile kolejnych w 30 dni. */}
-        <Tile span={workOn ? 2 : 4} onPress={() => { haptic.tap(); router.push('/subscriptions'); }}>
-          <Cap l={nextDue ? nextDue.name : 'Najbliższa opłata'} r={nextDue?.kind === 'bill' ? 'z historii' : undefined} />
+        <Tile span={workOn ? 1.5 : 4} onPress={() => { haptic.tap(); router.push('/subscriptions'); }}>
           {!nextDue ? (
-            <Text style={[T.small, s.workEmpty]}>Brak stałych opłat</Text>
+            <><Cap l="Najbliższa opłata" /><Text style={[T.small, s.workEmpty]}>Brak stałych opłat</Text></>
           ) : (
             <>
-              <Text style={[T.num, s.workPay]} numberOfLines={1}>
+              <FitText style={s.cornerNum} minimumFontScale={0.6}>
                 {nextDue.daysUntil < 0 ? 'zaległe' : nextDue.daysUntil === 0 ? 'dziś' : nextDue.daysUntil === 1 ? 'jutro' : nextDue.daysUntil}
-                {nextDue.daysUntil > 1 && <Text style={s.workPayCur}> dni</Text>}
-              </Text>
-              <Text style={s.workSub} numberOfLines={1}>{fmtDueDate(nextDue.dueDate)}</Text>
-              <View style={s.dueFoot}>
-                <Text style={[s.workHoursText, nextDue.fx && { color: C.warn }]} numberOfLines={1}>
+                {nextDue.daysUntil > 1 && <Text style={s.cornerUnit}> dni</Text>}
+              </FitText>
+              {/* „~” = przewidywana z historii wydatków, nie wpisana ręcznie */}
+              <Text style={s.workSub} numberOfLines={1}>{nextDue.kind === 'bill' ? '~ ' : ''}{nextDue.dueDate.slice(8, 10)}.{nextDue.dueDate.slice(5, 7)}</Text>
+              <View style={s.workBottom}>
+                <Text style={s.workHoursText} numberOfLines={1}>{nextDue.name}</Text>
+                <Text style={[s.dueAmt, nextDue.fx && { color: C.warn }]} numberOfLines={1}>
                   {nextDue.fx ? formatFx(nextDue.fx) : `${fmtAmount(nextDue.amount)} zł`}
                 </Text>
-                {moreSoon > 0 && <Text style={s.workSub} numberOfLines={1}>+{moreSoon} w 30 dni</Text>}
               </View>
             </>
           )}
@@ -465,6 +462,8 @@ export default function FinancesScreen() {
           )}
           {bankPending.slice(0, PENDING_SHOWN).map((p) => (
             <View key={p.id} style={s.pendRow}>
+              <AmountCol text={`${p.direction === 'in' ? '+' : '−'}${money(p.amount)}${p.currency && p.currency !== 'PLN' ? ` ${p.currency}` : ''}`}
+                style={p.direction === 'in' && { color: C.ok }} />
               <TouchableOpacity style={s.txTextCol} activeOpacity={0.6} onPress={() => { haptic.tap(); router.push('/bank-review' as any); }}>
                 <Text style={T.row} numberOfLines={1}>{p.store || (p.direction === 'in' ? 'Przychód' : 'Płatność')}</Text>
                 <Text style={[T.rowSub, { color: C.warnTxt }]} numberOfLines={1}>
@@ -478,9 +477,6 @@ export default function FinancesScreen() {
                   </Text>
                 </TouchableOpacity>
               )}
-              <Text style={[s.txAmt, p.direction === 'in' && { color: C.ok }]}>
-                {p.direction === 'in' ? '+' : '−'}{money(p.amount)}{p.currency && p.currency !== 'PLN' ? ` ${p.currency}` : ''}
-              </Text>
               <TouchableOpacity style={s.pendNo} hitSlop={4} onPress={() => { haptic.tap(); rejectPendingBankTx(p); }} accessibilityLabel={`Odrzuć ${p.store}`}>
                 <X size={15} color={C.mut} />
               </TouchableOpacity>
@@ -507,6 +503,10 @@ export default function FinancesScreen() {
               // Wiersz jak w liście Transakcji (2026-11-17, user: "coś mi nie gra z Finansami"):
               // bez białej pigułki i surowej daty ISO — pasek kubła, nazwa, co w środku, kwota.
               <Item onPress={() => setEditingExpense(e)} accent={txColor(e)}>
+                {pendingFxOf(e) ? <AmountCol text={formatFx(pendingFxOf(e)!)} style={{ color: C.warnTxt }} /> : (
+                  <AmountCol text={`${e.type === 'income' ? '+' : '−'}${money(e.amount)}`}
+                    style={[e.type === 'income' && { color: C.ok }, isOwnTransfer(e) && { color: C.mut }, otherPayer(e) && { color: FLOW_COLOR.other }]} />
+                )}
                 <View style={s.txTextCol}>
                   <Text style={T.row} numberOfLines={1}>{e.storeName || e.note || (isOwnTransfer(e) ? 'Przelew własny' : e.type === 'income' ? 'Przychód' : 'Wydatek')}</Text>
                   <View style={s.txSubRow}>
@@ -517,11 +517,6 @@ export default function FinancesScreen() {
                     <Text style={[T.rowSub, { flex: 1 }]} numberOfLines={1}>{[bucketLabel(e), txWhen(e.date), txDetail(e)].filter(Boolean).join(' · ')}</Text>
                   </View>
                 </View>
-                {pendingFxOf(e) ? <Price amount={0} fx={pendingFxOf(e)} /> : (
-                  <Text style={[s.txAmt, e.type === 'income' && { color: C.ok }, isOwnTransfer(e) && { color: C.mut }, otherPayer(e) && { color: FLOW_COLOR.other }]}>
-                    {e.type === 'income' ? '+' : '−'}{money(e.amount)}
-                  </Text>
-                )}
               </Item>
             )}
           />
@@ -578,31 +573,15 @@ export default function FinancesScreen() {
         />
       </LazyMount>
 
-      <AppBottomSheet visible={editingBalance} onClose={() => setEditingBalance(false)} scrollable={false} initialFocusRef={balanceInputRef}>
-        <View style={s.editCard}>
-          <Text style={s.editTitle}>Ustaw aktualne saldo</Text>
-          <Text style={s.editHint}>Tyle realnie masz teraz na koncie — appka doliczy od tego wszystkie kolejne wydatki/przychody kartą.</Text>
-          <View style={s.editInputRow}>
-            <TextInput
-              ref={balanceInputRef}
-              value={balanceInput}
-              onChangeText={setBalanceInput}
-              keyboardType="decimal-pad"
-              style={s.editInput}
-              onSubmitEditing={saveBalance}
-            />
-            <Text style={s.editCurrency}>zł</Text>
-          </View>
-          <View style={s.editActions}>
-            <TouchableOpacity onPress={() => { haptic.tap(); setEditingBalance(false); }} style={s.editCancelBtn}>
-              <Text style={s.editCancelLabel}>Anuluj</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={saveBalance} style={s.editSaveBtn}>
-              <Text style={s.editSaveLabel}>Zapisz</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </AppBottomSheet>
+      <NumPadSheet visible={editingBalance} onClose={() => setEditingBalance(false)} title="Ustaw aktualne saldo" hint="Ile naprawdę masz teraz na koncie. Kolejne wydatki i przychody appka doliczy sama."
+        label="Saldo" unit="zł" decimals={2} maxInt={7} initial={Math.abs(balance)}
+        check={(v) => { const d = v == null ? 0 : round2((minus ? -v : v) - balance); return { text: v == null ? null : d === 0 ? 'tak jak w appce' : `${d > 0 ? '+' : '−'}${money(Math.abs(d))} zł względem appki` }; }}
+        onSave={saveBalance}>
+        <TouchableOpacity style={[s.minusChip, minus && s.minusOn]} onPress={() => { haptic.select(); setMinus((m) => !m); }} activeOpacity={0.8}
+          accessibilityRole="switch" accessibilityState={{ checked: minus }}>
+          <Text style={[s.minusTxt, minus && { color: C.bg }]}>Konto na minusie</Text>
+        </TouchableOpacity>
+      </NumPadSheet>
     </Screen>
   );
 }
@@ -626,14 +605,18 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sideBtn: { flex: 1, padding: 4, gap: 2 },
 
   workEmpty: { marginTop: spacing[3] },
-  workPay: { marginTop: spacing[2] },
-  workPayCur: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut, letterSpacing: 0 },
+  corners: { flexDirection: 'row', gap: 10 },
+  cornerR: { alignItems: 'flex-end' },
+  cornerNum: { fontSize: 21, lineHeight: 25, fontFamily: 'Inter_900Black', color: C.hi, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  cornerNumSm: { fontSize: 15, lineHeight: 25, fontFamily: 'Inter_900Black', color: C.txt, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
+  cornerUnit: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut, letterSpacing: 0 },
+  cornerLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, marginBottom: 5 },
+  workBottom: { marginTop: 'auto', paddingTop: spacing[3] },
   workSub: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: C.mut, marginTop: 2 },
-  workHours: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[2] },
-  workTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.in2, overflow: 'hidden' },
+  workTrack: { height: 4, borderRadius: 2, backgroundColor: C.in2, overflow: 'hidden' },
   workFill: { height: 4, borderRadius: 2, backgroundColor: C.hi },
-  dueFoot: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, marginTop: spacing[2] },
-  workHoursText: { fontSize: 10, fontFamily: 'Inter_700Bold', color: C.txt, fontVariant: ['tabular-nums'] },
+  dueAmt: { fontSize: 12, fontFamily: 'Inter_900Black', color: C.hi, marginTop: 2, fontVariant: ['tabular-nums'] },
+  workHoursText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: C.txt, fontVariant: ['tabular-nums'] },
 
   txTextCol: { flex: 1, minWidth: 0 },
   txSubRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -648,27 +631,14 @@ const makeS = themedStyles((c) => StyleSheet.create({
   payChipTxt: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: C.ok },
   pendMore: { alignSelf: 'flex-end', marginBottom: 6 },
   accessRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
-  txAmt: { fontSize: 13, fontFamily: 'Inter_900Black', color: C.hi, fontVariant: ['tabular-nums'] },
 
   txFoot: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   txFootBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 48, paddingHorizontal: 4 },
   txFootTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: C.mut },
 
-  editCard: { gap: spacing[2] },
-  editTitle: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.primary },
-  editHint: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 16 },
-  editInputRow: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing[2],
-    backgroundColor: c.bg.elevated, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default,
-    paddingHorizontal: spacing[3], marginTop: spacing[1],
-  },
-  editInput: { flex: 1, fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright, paddingVertical: spacing[2] },
-  editCurrency: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing[2], marginTop: spacing[1] },
-  editCancelBtn: { paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  editCancelLabel: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  editSaveBtn: { paddingHorizontal: spacing[4], paddingVertical: spacing[2], borderRadius: radius.md, backgroundColor: c.text.bright },
-  editSaveLabel: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  minusChip: { alignSelf: 'flex-start', marginTop: spacing[3], paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in },
+  minusOn: { backgroundColor: c.text.bright },
+  minusTxt: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   wxHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   wxTotal: { fontSize: 13, fontFamily: 'Inter_900Black', color: C.hi, fontVariant: ['tabular-nums'] },
   wxIcon: { padding: 2 },

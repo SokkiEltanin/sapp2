@@ -18,6 +18,7 @@ import { bucketTransactions } from '@/utils/fixedVariable';
 import { variableByCategory } from '@/utils/expenseCategory';
 import { useCategoriesVersion } from '@/store/categoriesStore';
 import { computeWydatkiData, monthKeyOf } from '@/utils/wydatkiData';
+import FitText from '@/ui/FitText';
 import { haptic } from '@/utils/haptics';
 import type { Expense } from '@/types/finances';
 
@@ -159,7 +160,7 @@ export default function WydatkiModal({
                 <View style={[s.bigTabPin, { backgroundColor: TAB_GRAY[i] }]} />
                 <Text style={[s.bigTabLabel, on && s.bigTabLabelOn]}>{t.label}</Text>
               </View>
-              <Text style={[s.bigTabVal, on && s.bigTabValOn]} numberOfLines={1} adjustsFontSizeToFit>{data[t.key].total}</Text>
+              <FitText style={[s.bigTabVal, on && s.bigTabValOn]}>{data[t.key].total}</FitText>
             </TouchableOpacity>
           );
         })}

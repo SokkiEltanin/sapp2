@@ -10,6 +10,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import type { Expense } from '@/types/finances';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import NumberInput from '@/components/design/NumberInput';
+import AmountCol from '@/components/finances/AmountCol';
 import { haptic } from '@/utils/haptics';
 import { pendingFxOf, formatFx } from '@/utils/fx';
 import { filterTransactions, summarize, activeFilterCount, datePreset, EMPTY_FILTER, type TxFilter, type TxKind, type TxBucket, type TxHit } from '@/utils/txFilter';
@@ -17,7 +18,7 @@ import { EXPENSE_CATEGORIES } from '@/utils/expenseCategory';
 import { toDisplayDate } from '@/utils/dateInput';
 import RangeCalendar from '@/components/design/RangeCalendar';
 import { groupTransactions, txDetail, txColor, bucketLabel, otherPayer, FLOW_COLOR, type GroupMode } from '@/utils/txGroup';
-import { zl } from '@/utils/money';
+import { money, zl } from '@/utils/money';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel } from '@/utils/payer';
 
@@ -291,24 +292,21 @@ const TxRow = memo(function TxRow({ hit, mode, onSelect }: { hit: TxHit; mode: G
   const people = usePeopleStore((st) => st.people);
   // kto płacił, gdy nie ja (Olesia / podarowane / inna osoba — 2026-11-29)
   const paid = otherPayer(e) ? payerLabel(e.payer, people) : '';
-  const sub = [bucketLabel(e), when, detail, e.fvOverride === 'transfer' ? 'przelew własny' : '', match ? `„${match}”` : ''].filter(Boolean).join(' · ');
+  const sub = [pendingFxOf(e) ? 'wpisz PLN' : '', bucketLabel(e), when, detail, e.fvOverride === 'transfer' ? 'przelew własny' : '', match ? `„${match}”` : ''].filter(Boolean).join(' · ');
   return (
     // Łuk koloru po lewym rogu jak w Zadaniach i Ostatnich transakcjach (2026-11-25).
     <View style={s.rowOuter}>
     <View style={[s.rowEdge, { backgroundColor: txColor(e) }]} pointerEvents="none" />
     <TouchableOpacity style={s.row} onPress={() => { haptic.tap(); onSelect(e); }} activeOpacity={0.7}>
+      {pendingFxOf(e) ? <AmountCol text={formatFx(pendingFxOf(e)!)} style={{ color: colors.accent.red }} /> : (
+        <AmountCol text={`${e.type === 'income' ? '+' : '−'}${money(Math.abs(e.amount))}`}
+          style={[e.type === 'income' && s.rowAmountIncome, e.fvOverride === 'transfer' && { color: colors.text.muted }, !!paid && { color: FLOW_COLOR.other }]} />
+      )}
       <View style={s.rowInfo}>
         <View style={s.rowTop}>
           <Text style={s.rowNote} numberOfLines={1}>
             {e.storeName || e.note || (e.fvOverride === 'transfer' ? 'Przelew własny' : e.type === 'income' ? 'Przychód' : 'Wydatek')}
           </Text>
-          {pendingFxOf(e) ? (
-            <Text style={s.fxAmount}>{formatFx(pendingFxOf(e)!)} · wpisz PLN</Text>
-          ) : (
-            <Text style={[s.rowAmount, e.type === 'income' && s.rowAmountIncome, e.fvOverride === 'transfer' && { color: colors.text.muted }, !!paid && { color: FLOW_COLOR.other }]}>
-              {e.type === 'income' ? '+' : '−'}{zl(Math.abs(e.amount))}
-            </Text>
-          )}
         </View>
         {sub || paid ? (
           <View style={s.subRow}>
@@ -404,7 +402,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   modeChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   modeTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   modeTxtOn: { color: c.bg.primary },
-  rowAmount: { fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, fontVariant: ['tabular-nums'] },
   rowAmountIncome: { color: c.accent.green },
-  fxAmount: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.accent.red },
 }));

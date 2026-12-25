@@ -6,6 +6,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { linkCandidates } from '@/utils/refund';
 import { toDisplayDate } from '@/utils/dateInput';
 import { zl } from '@/utils/money';
+import AmountCol from '@/components/finances/AmountCol';
 import { haptic } from '@/utils/haptics';
 import type { Expense } from '@/types/finances';
 
@@ -50,9 +51,9 @@ export default function LinkPanel({ self, selected, onToggle }: {
           <TouchableOpacity key={e.id} style={[s.row, i > 0 && s.rowLine]} onPress={() => { haptic.select(); onToggle(e.id); }} activeOpacity={0.7}
             accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
             <View style={[s.box, on && s.boxOn]}>{on ? <Check size={12} color={c.bg.primary} strokeWidth={3} /> : null}</View>
+            <AmountCol small text={zl(e.amount)} style={!on && { color: c.text.secondary }} />
             <Text style={[s.name, on && s.on]} numberOfLines={1}>{e.storeName || e.note || (e.type === 'income' ? 'Przychód' : 'Wydatek')}</Text>
             <Text style={s.date}>{toDisplayDate(e.date.slice(0, 10)).slice(0, 5)}</Text>
-            <Text style={[s.amt, on && s.on]}>{zl(e.amount)}</Text>
           </TouchableOpacity>
         );
       })}
@@ -75,6 +76,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   name: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   on: { color: c.text.bright },
   date: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  amt: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, minWidth: 74, textAlign: 'right' },
   empty: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[2] },
 }));
