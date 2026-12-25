@@ -154,7 +154,7 @@ export default function BankHistory() {
               )}
               <View style={s.top}>
                 <Text style={[s.amount, isIn && s.amountIncome]}>
-                  {isIn ? '+' : '−'}{money(h.amount)} {curLabel(h.currency)}
+                  {money(h.amount)} {curLabel(h.currency)}
                 </Text>
                 <Text style={s.store} numberOfLines={1}>{h.store || (isIn ? 'Przychód' : 'Płatność')}</Text>
               </View>

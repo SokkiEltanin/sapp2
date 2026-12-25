@@ -254,11 +254,11 @@ export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, r
 }
 
 /** Wiersz wewnątrz listy – zawsze flex:1 (wysokość daje FitList) */
-export function Item({ children, onPress, done, accent }: { children: React.ReactNode; onPress?: () => void; done?: boolean; accent?: string }) {
+export function Item({ children, onPress, done, accent, wide }: { children: React.ReactNode; onPress?: () => void; done?: boolean; accent?: string; wide?: boolean /* kwota zaraz przy krawędzi */ }) {
   const row = (
     <Pressable
       onPress={onPress && (() => { haptic.tap(); onPress(); })}
-      style={({ pressed }) => [st.item, accent ? [st.itemAccent, { borderLeftColor: accent }] : null, pressed && { backgroundColor: C.in2 }, done && { opacity: 0.45 }]}
+      style={({ pressed }) => [st.item, accent ? [st.itemAccent, { borderLeftColor: accent }] : null, wide && st.itemWide, pressed && { backgroundColor: C.in2 }, done && { opacity: 0.45 }]}
     >
       {children}
     </Pressable>
@@ -431,6 +431,7 @@ const st = StyleSheet.create({
   item: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.in, borderRadius: R.inner, paddingHorizontal: 10 },
   // kolor tylko pod lewym brzegiem (inaczej prześwituje cienką linią przy prawych rogach)
   itemAccent: { borderLeftWidth: 4, paddingLeft: 6 },
+  itemWide: { paddingLeft: 13 },
   tag: { borderRadius: R.tag, paddingHorizontal: 6, paddingVertical: 3, minWidth: 26, alignItems: 'center' },
   tagT: { fontFamily: F.xb, fontSize: 9, letterSpacing: 0.3, includeFontPadding: false },
   price: { backgroundColor: C.txt, borderRadius: R.tag, paddingHorizontal: 7, paddingVertical: 3, minWidth: 58, alignItems: 'flex-end' },

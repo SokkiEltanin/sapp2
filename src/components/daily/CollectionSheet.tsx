@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
 import LazyMount from '@/components/design/LazyMount';
-import { txDetail, txColor } from '@/utils/txGroup';
+import { FLOW_COLOR, txDetail, txColor, txFlow } from '@/utils/txGroup';
 import type { Expense } from '@/types/finances';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { Check, Pencil, Trophy, X, CalendarDays, Footprints, Moon, ListChecks, Candy, PiggyBank, TrendingDown, ArrowDownLeft, Receipt } from 'lucide-react-native';
@@ -296,7 +296,7 @@ function RecordsView({ data }: { data: Partial<Record<RecordKey, Rec>> }) {
                               <Text style={s.srcTxName} numberOfLines={1}>{e.storeName || e.note || (e.type === 'income' ? 'Przychód' : 'Wydatek')}</Text>
                               <Text style={s.srcTxSub} numberOfLines={1}>{[fmtDate(e.date.slice(0, 10)), txDetail(e)].filter(Boolean).join(' · ')}</Text>
                             </View>
-                            <Text style={[s.srcTxAmt, e.type === 'income' && { color: colors.accent.green }]}>{e.type === 'income' ? '+' : '−'}{money(e.amount)} zł</Text>
+                            <Text style={[s.srcTxAmt, { color: FLOW_COLOR[txFlow(e)] }]}>{money(e.amount)} zł</Text>
                             <Pencil size={12} color={colors.text.muted} />
                           </TouchableOpacity>
                         ))}

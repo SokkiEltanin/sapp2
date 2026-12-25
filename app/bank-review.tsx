@@ -165,7 +165,7 @@ export default function BankReview() {
               )}
               <View style={s.cardTop}>
                 <Text style={[s.amount, isIn && s.amountIncome]}>
-                  {isIn ? '+' : '−'}{money(p.amount)} {curLabel(p.currency)}
+                  {money(p.amount)} {curLabel(p.currency)}
                 </Text>
                 <Text style={s.time}>
                   {d.toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: 'short' })} · {d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}

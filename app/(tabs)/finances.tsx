@@ -462,7 +462,7 @@ export default function FinancesScreen() {
           )}
           {bankPending.slice(0, PENDING_SHOWN).map((p) => (
             <View key={p.id} style={s.pendRow}>
-              <AmountCol text={`${p.direction === 'in' ? '+' : '−'}${money(p.amount)}${p.currency && p.currency !== 'PLN' ? ` ${p.currency}` : ''}`}
+              <AmountCol text={`${money(p.amount)}${p.currency && p.currency !== 'PLN' ? ` ${p.currency}` : ''}`}
                 flow={p.direction === 'in' ? 'in' : 'out'} />
               <TouchableOpacity style={s.txTextCol} activeOpacity={0.6} onPress={() => { haptic.tap(); router.push('/bank-review' as any); }}>
                 <Text style={T.row} numberOfLines={1}>{p.store || (p.direction === 'in' ? 'Przychód' : 'Płatność')}</Text>
@@ -506,7 +506,7 @@ export default function FinancesScreen() {
             renderItem={(e) => (
               // Wiersz jak w liście Transakcji (2026-11-17, user: "coś mi nie gra z Finansami"):
               // bez białej pigułki i surowej daty ISO — pasek kubła, nazwa, co w środku, kwota.
-              <Item onPress={() => setEditingExpense(e)} accent={txColor(e)}>
+              <Item onPress={() => setEditingExpense(e)} accent={txColor(e)} wide>
                 <TxAmount e={e} />
                 <View style={s.txTextCol}>
                   <Text style={T.row} numberOfLines={1}>{e.storeName || e.note || (isOwnTransfer(e) ? 'Przelew własny' : e.type === 'income' ? 'Przychód' : 'Wydatek')}</Text>
@@ -624,7 +624,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   payerPill: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: FLOW_COLOR.other + '26', maxWidth: 110 },
   payerPillText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: FLOW_COLOR.other },
   txPin: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.hi },
-  pendRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
+  pendRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingLeft: 16, paddingRight: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
   pendNo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.in2 },
   pendYes: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.ok },
   payChip: { maxWidth: 90, borderWidth: 1, borderColor: C.ok, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 3 },

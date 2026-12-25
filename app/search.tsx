@@ -30,7 +30,6 @@ const GROUPS: { kind: HitKind; label: string; Icon: typeof Receipt }[] = [
   { kind: 'vehicle', label: 'Pojazdy', Icon: Car },
   { kind: 'good', label: 'Dobre rzeczy', Icon: Sparkles },
 ];
-const zlSigned = (n: number) => `${n > 0 ? '+' : '−'}${zl(Math.abs(n))}`;
 const dateLabel = (d?: string) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` : '');
 
 function openHit(h: SearchHit) {
@@ -91,7 +90,7 @@ export default function SearchScreen() {
             </View>
             {res[kind].map((h) => (
               <TouchableOpacity key={h.id} style={s.row} onPress={() => openHit(h)} activeOpacity={0.7}>
-                {h.amount != null && <AmountCol text={zlSigned(h.amount)} flow={h.amount > 0 ? 'in' : 'out'} />}
+                {h.amount != null && <AmountCol text={zl(Math.abs(h.amount))} flow={h.amount > 0 ? 'in' : 'out'} />}
                 <View style={s.main}>
                   <Text style={s.title} numberOfLines={1}>{h.title}</Text>
                   {(h.sub || h.date) ? <Text style={s.sub} numberOfLines={1}>{[dateLabel(h.date), h.sub].filter(Boolean).join(' · ')}</Text> : null}

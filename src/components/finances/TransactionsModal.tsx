@@ -383,7 +383,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   rowOuter: { borderRadius: radius.md, overflow: 'hidden', marginVertical: 3 },
   rowEdge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 30 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 9, paddingHorizontal: 12, marginLeft: 4, borderRadius: radius.md, backgroundColor: c.ui.in2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 9, paddingLeft: 16, paddingRight: 12, marginLeft: 4, borderRadius: radius.md, backgroundColor: c.ui.in2 },
   rowInfo: { flex: 1, minWidth: 0 },
   rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
   rowNote: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },

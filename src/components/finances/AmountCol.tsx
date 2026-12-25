@@ -24,11 +24,11 @@ export default function AmountCol({ text, style, small, flow }: { text: string; 
   );
 }
 
-/** Kwota transakcji ze znakiem i kolorem kierunku (czeka na przeliczenie = kwota w obcej walucie). */
+/** Kwota transakcji w kolorze kierunku, bez + i − (2026-12-25, user: „to już jest zrozumiałe, plusy i minusy to tylko zaburzają”) (czeka na przeliczenie = kwota w obcej walucie). */
 export function TxAmount({ e }: { e: Expense }) {
   const fx = pendingFxOf(e);
   if (fx) return <AmountCol text={formatFx(fx)} flow="fx" />;
-  return <AmountCol text={`${e.type === 'income' ? '+' : '−'}${money(Math.abs(e.amount))}`} flow={txFlow(e)} />;
+  return <AmountCol text={money(Math.abs(e.amount))} flow={txFlow(e)} />;
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
