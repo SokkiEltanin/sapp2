@@ -8,12 +8,13 @@ import Svg, { Rect } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pix, useLoop, wrap, useActive, type Sprite, type Palette } from '@/components/design/pixelAnim';
 import { spriteRects } from '@/utils/pixelSprite';
+import { coinsFor, METALS, METAL_VALUE, MAX_STACKS, type Metal } from '@/utils/coins';
 
 // Saldo: stosiki monet (2026-11-24, user: "spadające banknoty z monetami wyglądają okropnie,
 // jakościowo i animacyjnie klapa — da się zrobić zajebiście?"). Zamiast deszczu sprite'ów:
 // spokojna, dopracowana scena w prawym dolnym rogu —
 //   • stosiki monet pixel-art: złote / srebrne / brązowe (boki z cieniowaniem + wierzch z wytłoczeniem),
-//   • (2026-12-17) liczba monet STAŁA z salda: nominały 200 / 1 000 / 5 000 zł (coinsFor), 0 zł = 0 monet;
+//   • (2026-12-17) liczba monet STAŁA z salda: nominały i limit 3 stosików w utils/coins.ts, 0 zł = 0 monet;
 //     bez dekoracyjnie spadającej monety — ruch monet znaczy tylko zmianę salda (useMoneyReaction),
 //   • po stosikach przesuwa się błysk światła, obok migoczą 3 iskierki,
 //   • pod spodem ciepła złota poświata.
@@ -41,22 +42,9 @@ const COIN_W = 12;
 const SIDE_H = 3;   // ile pikseli przybywa na monetę
 const TOP_H = 4;
 
-// Nominały (2026-12-17, user: „brązowe 50, srebrne 300, złote 1000, powyżej 5000 diamentowe, kryształkowe —
-// 1350 to 1 złota, 1 srebrna, 1 brązowa”). Saldo rozmienia się zachłannie od największej: kryształowa 5 000 zł,
-// złota 1 000, srebrna 300, brązowa 50 → max 4 złote, 3 srebrne, 5 brązowych; kryształowych max 9. 0 zł = brak.
-export type Metal = 'diamond' | 'gold' | 'silver' | 'bronze';
-export const METALS: Metal[] = ['diamond', 'gold', 'silver', 'bronze'];   // od lewej (z tyłu) do prawej (z przodu)
-export const METAL_VALUE: Record<Metal, number> = { diamond: 5000, gold: 1000, silver: 300, bronze: 50 };
-export function coinsFor(balance: number): Record<Metal, number> {
-  let b = balance > 0 ? Math.floor(balance) : 0;
-  const out = { diamond: 0, gold: 0, silver: 0, bronze: 0 } as Record<Metal, number>;
-  for (const m of METALS) { out[m] = Math.floor(b / METAL_VALUE[m]); b -= out[m] * METAL_VALUE[m]; }
-  out.diamond = Math.min(9, out.diamond);
-  return out;
-}
 // Poświata w kolorze monet (2026-12-17, user: „kolor gradientu musi pasować do monet”): mieszanka RGB metali
 // ważona ich wartością na kaflu; bez monet — brak poświaty.
-const GLOW_RGB: Record<Metal, [number, number, number]> = { diamond: [103, 232, 249], gold: [251, 191, 36], silver: [203, 213, 225], bronze: [205, 127, 69] };
+const GLOW_RGB: Record<Metal, [number, number, number]> = { amethyst: [167, 139, 250], diamond: [103, 232, 249], gold: [251, 191, 36], silver: [203, 213, 225], bronze: [205, 127, 69] };
 export function glowOf(c: Record<Metal, number>): [string, string] {
   let tot = 0; const rgb = [0, 0, 0];
   for (const m of METALS) {
@@ -69,6 +57,7 @@ export function glowOf(c: Record<Metal, number>): [string, string] {
   return [`rgba(${r},${g},${b},0)`, `rgba(${r},${g},${b},0.10)`];
 }
 const PAL: Record<Metal, Palette> = {
+  amethyst: { W: '#FAF5FF', L: '#DDD6FE', Y: '#A78BFA', O: '#7C3AED', D: '#4C1D95' },
   diamond: { W: '#F0FDFF', L: '#B9F6FF', Y: '#67E8F9', O: '#0EA5C6', D: '#155E75' },
   gold: P,
   silver: { W: '#FFFFFF', L: '#E5E7EB', Y: '#C7CDD6', O: '#8B95A3', D: '#4B5563' },
@@ -205,8 +194,11 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
   // Stosiki obok siebie z przerwą 2 pikseli w prawych 36% kafla (obok „+wpływy −wydatki”). Gdy się nie mieszczą,
   // najpierw mniejszy piksel (do 1,5 dp), dopiero potem zachodzą na siebie (lewy z tyłu).
   const room = w * 0.36;
-  const needU = slots.length * COIN_W + Math.max(0, slots.length - 1) * 2;
-  const pxDev = Math.max(Math.round(1.5 * dpr), Math.min(Math.max(2, Math.round(Math.min(w / 90, h / 50) * dpr)), Math.floor((room / Math.max(1, needU)) * dpr)));
+  const cols = Math.min(MAX_STACKS, slots.length);   // w trakcie zmiany salda bywa chwilowo czwarty — wtedy zachodzą
+  const needU = cols * COIN_W + Math.max(0, cols - 1) * 2;
+  // Najwyższy stosik mieści się POD kwotą (2026-12-25, user: „liczby nachodzą na monetki”): 32% wysokości kafla.
+  const tallU = Math.max(1, ...slots.map((m) => Math.max(from[m], to[m]))) * SIDE_H + TOP_H;
+  const pxDev = Math.max(Math.round(1.5 * dpr), Math.min(Math.max(2, Math.round(Math.min(w / 90, h / 50) * dpr)), Math.floor((room / Math.max(1, needU)) * dpr), Math.floor(((h * 0.32) / tallU) * dpr)));
   const px = pxDev / dpr;
   const right = 12, bottom = 12;
   const base = snap(h - bottom);                                  // dół stosików
@@ -341,19 +333,19 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
         </Animated.View>
       ))}
 
-      {/* kryształowe migoczą: błyski na samych monetach */}
-      {slots.includes('diamond') && [[0.25, 0.3, 0.1], [0.7, 0.65, 0.45], [0.45, 0.9, 0.8]].map(([fx, fy, ph], i) => {
-        const n = Math.max(from.diamond, to.diamond);
-        const sh = (n * SIDE_H + TOP_H) * px;
+      {/* kryształowe i fioletowe migoczą: błyski na samych monetach */}
+      {slots.filter((m) => m === 'diamond' || m === 'amethyst').map((m) => [[0.25, 0.3, 0.1], [0.7, 0.65, 0.45], [0.45, 0.9, 0.8]].map(([fx, fy, ph], i) => {
+        const sh = (Math.max(from[m], to[m]) * SIDE_H + TOP_H) * px;
+        const at = m === 'amethyst' ? (ph + 0.2) % 1 : ph;   // nie w tym samym momencie na obu stosikach
         return (
-          <Animated.View key={`d${i}`} style={{
-            position: 'absolute', left: xOf('diamond') + coinW * fx - px, top: base - sh + sh * fy - px,
-            opacity: wrap(blink, ph, 0, 1).interpolate({ inputRange: [0, 0.1, 0.22, 1], outputRange: [0, 1, 0, 0] }),
+          <Animated.View key={`d${m}${i}`} style={{
+            position: 'absolute', left: xOf(m) + coinW * fx - px, top: base - sh + sh * fy - px,
+            opacity: wrap(blink, at, 0, 1).interpolate({ inputRange: [0, 0.1, 0.22, 1], outputRange: [0, 1, 0, 0] }),
           }}>
             <Pix sprite={SPARK} palette={DIA_SPARK} px={Math.max(1, px - 1)} />
           </Animated.View>
         );
-      })}
+      }))}
     </View>
   );
 });

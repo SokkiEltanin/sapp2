@@ -797,7 +797,7 @@ krok), `progressLine`, `doneStats` (dziś / tydzień / seria dni), `cheer`.
 - `StepsEditor` też w `AddTaskCard` (kroki przy tworzeniu/edycji). Długi krok zawija się w całości (2026-12-07), kółko/× przy pierwszej
   linijce, kreska osi rozciąga się do następnego kółka (`line` top 33 / bottom −9). Układ wiersza (2026-11-22): × i edycja
   (✓ ↑ ↓ + pole) po LEWEJ, kółko „zrobione” z osią kroków po PRAWEJ (pod kciukiem).
-- **Kopia robocza wydatku i wydarzenia** (2026-12-15) `store/formDraftStore.ts` (`form-draft-v1`, klucze 'expense'/'event'): tylko nowe, zapis przy zmianie, kasuje zapis i „Wyczyść” (AddExpenseModal, EventEditSheet).
+- **Kopia robocza wydatku i wydarzenia** (2026-12-15) `store/formDraftStore.ts` (`form-draft-v1`, klucze 'expense'/'event'): tylko nowe, zapis przy zmianie, kasuje zapis i „Wyczyść”/„Usuń” (AddExpenseModal, EventEditSheet). Wydatek (2026-12-25): formularz otwiera się pusty, szkic czeka w pasku „Niezapisany: … · Wczytaj · Usuń”.
 - **Kopia robocza** (2026-11-16) `store/taskDraftStore.ts` (`task-draft-v1`, tylko to
   urządzenie): AddTaskCard zapisuje każdą zmianę pod kluczem 'new' / id zadania;
   zamknięcie okna jej nie kasuje (pasek „Przywrócono szkic · Wyczyść”), kasuje zapis
@@ -3121,9 +3121,10 @@ User: „dużo kolorów i słupków, ciężko zrozumieć, dla ADHD-owców to mas
   „spadające banknoty wyglądają okropnie”): 3 stosiki monet pixel-art w prawym dolnym rogu (wysokość z salda, skala
   log `coinsFor`; ujemne = 1 moneta), co ~5 s moneta spada na najwyższy (grawitacja, spłaszczenie, odbicie, znika),
   błysk światła po stosikach, 3 iskierki, złota poświata.
-  Reakcja na saldo (2026-12-17): monety STAŁE z salda w nominałach — kryształowa 5 000 zł, złota 1 000, srebrna 300,
-  brązowa 50 (`coinsFor` zachłannie → diamond≤9, gold≤4, silver≤3, bronze≤5; 0 zł = brak), stosik na metal (od lewej
-  kryształowe → brązowe, `PAL`), przy 3–4 stosikach zachodzą na siebie (lewy z tyłu); kryształowe migoczą. Bez dekoracyjnie
+  Reakcja na saldo (2026-12-17): monety STAŁE z salda w nominałach — fioletowa 25 000 zł, kryształowa 5 000,
+  złota 1 000, srebrna 300, brązowa 50 (`utils/coins.ts` `coinsFor`, testy; zostają 3 największe nominały, stosik ≤ 5
+  monet; 0 zł = brak), stosik na metal (od lewej największy, `PAL`); najwyższy ma ≤ 32% wysokości kafla, więc nie
+  wchodzi pod kwotę (2026-12-25); fioletowe i kryształowe migoczą. Bez dekoracyjnie
   spadającej monety. Ostatnio WIDZIANE saldo w AsyncStorage `money-scene-seen-v1`; gdy kafel widoczny i saldo inne →
   raz: ubywające monety (wydatek → odlatują z obrotem; wpływ → błysk i znikają = zamiana na wyższy nominał), potem
   przybywające (wpływ → spadają na stosik; wydatek → rozmienione drobne wyskakują na miejscu). Wydatek bez zmiany
