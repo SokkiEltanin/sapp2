@@ -127,17 +127,19 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   `Modal`a zostaje na wierzchu nowego ekranu (Android). Wzorce:
   `app/settings.tsx`'s `leave()`/`runPendingNav`, Dashboard's
   `goToTasksAfterClose`.
-- **Liczba przesuwana palcem (2026-12-06)** — `components/design/ScrubNumber.tsx`: start od ostatniej
-  wartości (`base`, przygaszona do pierwszego ruchu), przeciąganie w bok (RNGH `Gesture.Pan`, wolno = krok,
-  szybko = do `maxBoost` kroków/px) z tyknięciami zegara, − / + = jeden krok, stuknięcie nieruszonej =
-  "zgadza się" (przyjmij), ruszonej = wpisz z klawiatury. Dziś tylko WeightSheet (krok 0,1 kg, liczba blisko
-  poprzedniej). NIE do liczb dowolnych i dokładnych (litry, kwota) — z tankowania usunięte 2026-12-25.
 - **Klawiatura w arkuszu (2026-12-25)** — `components/design/NumPad.tsx` + `utils/padEntry.ts` (testy): do formularzy
   z kilkoma dokładnymi liczbami. W `footer` arkusza (stoi w miejscu, treść się przewija), jest od razu, jeden przycisk
   pod nią prowadzi „Dalej: litry” → „Dalej: kwota” → „Zapisz”. Pole wybrane ponownie jest zaznaczone: cyfra = od nowa,
   ⌫ = popraw końcówkę, przytrzymanie ⌫ = wyczyść; na webie działa prawdziwa klawiatura. Użycie: FuelSheet.
   Przebieg: `resolveOdometer` — wystarczą ostatnie cyfry (587 → 278 587, skok do 2000 km), `odometerProblem` nie
   puszcza mniejszego niż odczyt z wcześniejszego dnia ani większego niż późniejszy (wpis wsteczny).
+  Klocki: `PadField.tsx` (jedno pole: nazwa + dopisek, duża liczba, przygaszony początek dopisany przez appkę) i
+  `NumPadSheet.tsx` (gotowy arkusz „wpisz jedną liczbę”). Używają: FuelSheet, licznik (`app/vehicles.tsx`), saldo
+  (Finanse), waga (stopka WeightSheet), kwota w nowym wydatku (AddExpenseModal: `padOn`, wejście w pole tekstowe
+  chowa klawiaturę). Przebieg w pigułkach (prace, terminy, części) = `Pills.tsx` `OdoPill`: wystarczy końcówka.
+  Kwoty z tekstu parsuj przez `parseNumberInput` („1 234,50”, „1.234,50”), nigdy gołym `parseFloat`.
+- **Kwota po lewej (2026-12-25)** — `components/finances/AmountCol.tsx` w KAŻDEJ liście transakcji: kwota na grubo w
+  stałej kolumnie, potem tytuł i mniejszy podpis. Sumy grup, dni i kategorii zostają po prawej.
 - **Pola liczbowe (2026-11-11)** — `components/design/NumberInput.tsx`
   (`value: number | undefined`, `onChangeValue`), NIGDY `value={String(liczba)}`
   z parsowaniem co znak (gubi przecinek, nie da się skasować "0"). Nie dodawaj
@@ -1279,6 +1281,9 @@ sprzedawcy) → `store/bankQueueStore.ts` (kolejka do przeglądu) →
 `services/bankCommit.ts` (zamienia w prawdziwy `Expense`, dedup, uczy
 `merchantMemory`). Przegląd ręczny: `app/bank-review.tsx` (nowy route, nie modal —
 jak `settings.tsx`), wejście z Ustawień → Finanse → "Płatności do zatwierdzenia".
+Finanse, rząd Praca + opłata (2026-12-25): Praca 2,5 kolumny z danymi w rogach (wypłata, stawka, godziny, pasek), opłata
+1,5 kolumny (za ile dni, data, „~” = przewidywana z historii, nazwa, kwota).
+
 Od 2026-12-08 kolejka też na Finansach: kafel „Ostatnie transakcje” pokazuje na górze do 3 płatności
 „do zatwierdzenia” (przerywana ramka, ✗ = odrzuć, ✓ = `acceptPendingBankTx` w `bankCommit.ts`, wspólne z
 przeglądem), stuknięcie / „jeszcze N” → `bank-review`.
@@ -1900,7 +1905,7 @@ z Daily po zamknięciu BodySheet). Pomiary = ręczne (`manualWeights`) + Health 
 weightRange z trendem kg/tydz., healthyRange BMI 18,5–24,9, restingKcal Mifflin–St Jeor; testy
 `__tests__/weightStats.test.ts`). Wykres 30/90/365 dni (przeciąganie = najbliższy pomiar), pas zdrowej wagi, linia
 celu (`profileStore.targetWeightKg`, do zmiany w oknie), BMI ze skalą, wpis + ostatnie z usuwaniem.
-Wpis wagi (2026-12-06) = `ScrubNumber` (start od ostatniego pomiaru, krok 0,1 kg, stuknięcie nieruszonej = ta sama waga). Profil
+Wpis wagi (2026-12-25) = przycisk „Wpisz wagę” w stopce, rozwija `PadField` + `NumPad`; zmiana ponad 10% = pytanie „na pewno?”. Profil
 (`components/profile/ProfileSheet.tsx`): płeć, wzrost, „waga teraz” (= dzisiejszy pomiar), waga docelowa, podgląd
 BMI / zdrowej wagi / kcal. `profileStore`: `cleanProfile` + `PROFILE_DEFAULTS`, sync całego profilu w `prefs`.
 **Kroki — okno** (2026-11-29, user: „ładniej, lepsze wykresy, klikalne”): `components/health/StepsPanel.tsx` na

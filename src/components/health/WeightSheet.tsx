@@ -8,7 +8,9 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { SheetCard, Legend } from '@/components/design/SheetCard';
 import Segmented from '@/components/design/Segmented';
 import NumberInput from '@/components/design/NumberInput';
-import ScrubNumber from '@/components/design/ScrubNumber';
+import NumPad from '@/components/design/NumPad';
+import PadField from '@/components/design/PadField';
+import { padPress, padValue } from '@/utils/padEntry';
 import { useScrub } from './chartKit';
 import { useHealthStore } from '@/store/healthStore';
 import { useProfileStore } from '@/store/profileStore';
@@ -71,21 +73,41 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
     setSel(best);
   });
 
-  // Wpis przez ScrubNumber (2026-12-06, user: "jak w FuelSheet, start od ostatniego pomiaru, krok 0,1 kg").
-  const [kg, setKg] = useState<number | null>(null);
-  const kgVal = kg ?? 0;
+  // Wpis z klawiatury pod wykresem (2026-12-25; wcześniej liczba przesuwana palcem na samym dole okna): przycisk
+  // przypięty na dole rozwija pole i klawiaturę, bez przewijania.
+  const [entry, setEntry] = useState(false);
+  const [kgText, setKgText] = useState('');
+  useEffect(() => { setEntry(false); setKgText(''); }, [visible]);
+  const kgVal = padValue(kgText) ?? 0;
   const canAdd = kgVal > 20 && kgVal < 400;
+  const diff = canAdd && r.last ? Math.round((kgVal - r.last.kg) * 10) / 10 : null;
   const submit = () => {
     if (!canAdd) return;
     haptic.success();
     useHealthStore.getState().addWeight(Math.round(kgVal * 10) / 10, todayISO());
-    setKg(null); setSel(null);
+    setEntry(false); setKgText(''); setSel(null);
   };
+  const footer = (
+    <View style={{ gap: spacing[2] }}>
+      {entry && (
+        <>
+          <PadField label="Dzisiejsza waga" unit="kg" text={kgText} on onPress={() => {}}
+            note={diff != null ? `${diff > 0 ? '+' : ''}${pl(diff)} kg od ostatniego${Math.abs(diff) > r.last!.kg * 0.1 ? ', na pewno?' : ''}` : r.last ? `ostatnio ${pl(r.last.kg)}` : null}
+            bad={diff != null && Math.abs(diff) > r.last!.kg * 0.1} />
+          <NumPad onKey={(k) => setKgText((t) => padPress(t, k, { decimals: 1, maxInt: 3 }))} onClear={() => setKgText('')} onEnter={submit} />
+        </>
+      )}
+      <TouchableOpacity style={[s.addBtn, entry && !canAdd && { opacity: 0.4 }]} onPress={() => { if (entry) submit(); else { haptic.tap(); setEntry(true); } }}
+        disabled={entry && !canAdd} activeOpacity={0.8}>
+        <Text style={s.addLabel}>{entry ? 'Zapisz' : 'Wpisz wagę'}</Text>
+      </TouchableOpacity>
+    </View>
+  );
   const recent = [...manual].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
   const isLast = !sel || sel.date === r.last?.date;
 
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.92}>
+    <AppBottomSheet visible={visible} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
       <View style={s.head}><Scale size={15} color={colors.text.secondary} /><Text style={s.title}>Waga</Text></View>
 
       <View style={s.headRow}>
@@ -114,7 +136,7 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
         ...(target ? [{ color: colors.text.muted, label: 'cel', line: true }] : []),
       ]} />}>
         {r.points.length === 0 ? (
-          <Text style={s.note}>Brak pomiarów w tym okresie. Wpisz wagę niżej albo zważ się wagą połączoną z Health Connect.</Text>
+          <Text style={s.note}>Brak pomiarów w tym okresie. Wpisz wagę przyciskiem na dole albo zważ się wagą połączoną z Health Connect.</Text>
         ) : (
           <View style={{ height: H }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
             {w > 0 && (
@@ -169,18 +191,7 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
         )}
       </SheetCard>
 
-      {/* Wpis */}
-      <View style={{ marginTop: spacing[3] }}>
-        <ScrubNumber label="Dzisiejsza waga" unit="kg" value={kg} base={r.last?.kg ?? 75} onChange={setKg} step={0.1} decimals={1} pxPerStep={6} maxBoost={8} min={20}
-          sub={kg != null && r.last ? `${kg - r.last.kg > 0 ? '+' : ''}${pl(Math.round((kg - r.last.kg) * 10) / 10)} kg od ostatniego` : null}
-          hint={r.last ? 'ostatni pomiar · przeciągnij albo stuknij = zgadza się' : 'przeciągnij albo stuknij, by wpisać'} accessibilityLabel="Dzisiejsza waga" />
-      </View>
-      <View style={s.inputRow}>
-        <View style={{ flex: 1 }} />
-        <TouchableOpacity style={[s.addBtn, { paddingVertical: spacing[2] }, !canAdd && { opacity: 0.4 }]} onPress={submit} disabled={!canAdd} activeOpacity={0.8}>
-          <Text style={s.addLabel}>Zapisz</Text>
-        </TouchableOpacity>
-      </View>
+      <View style={{ height: spacing[3] }} />
       {recent.map((m) => (
         <View key={m.at} style={s.histRow}>
           <Text style={s.histDate}>{dm(m.date)}</Text>
@@ -225,8 +236,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   scaleLbl: { fontSize: 9.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
   line: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: spacing[2] },
   lineB: { fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  inputRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
-  addBtn: { paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: c.text.bright, justifyContent: 'center' },
+  addBtn: { alignItems: 'center', paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.text.bright },
   addLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
   histRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: c.ui.in2 },
   histDate: { width: 48, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },

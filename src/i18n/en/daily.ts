@@ -82,8 +82,7 @@ export const DAILY: Dict = {
   'Uzupełnij w Ustawienia → Profil i konto:': 'Fill in under Settings → Profile and account:', 'wzrost (BMI)': 'height (BMI)', 'płeć': 'sex',
   'datę urodzenia': 'date of birth', ' — wtedy policzę też zapotrzebowanie kcal': ' — then I’ll also count calorie needs',
   'Dzisiejsza waga': 'Today’s weight', '{0}{1} kg od ostatniego': '{0}{1} kg since last',
-  'ostatni pomiar · przeciągnij albo stuknij = zgadza się': 'last measurement · drag or tap = correct',
-  'przeciągnij albo stuknij, by wpisać': 'drag or tap to enter', 'Usunięto wagę {0} kg': 'Deleted weight {0} kg', 'Usuń wagę': 'Delete weight',
+ 'Usunięto wagę {0} kg': 'Deleted weight {0} kg', 'Usuń wagę': 'Delete weight',
   // Sen
   'dzisiejsza noc': 'last night', 'noc na {0} {1}.{2}': 'night to {0} {1}.{2}', ' · jak zwykle': ' · as usual', ' · {0}{1} vs średnia': ' · {0}{1} vs average',
   'Brak danych o śnie': 'No sleep data',
@@ -147,4 +146,8 @@ export const DAILY: Dict = {
   'Urodziny pojawią się w „Najbliższych eventach” na Dashboardzie. Wzrost, waga, płeć i wiek liczą BMI, zdrową wagę i zapotrzebowanie w oknie Waga (Daily → Kroki → Waga). „Waga teraz” zapisuje dzisiejszy pomiar. Dane synchronizują się z komputerem.': 'Your birthday shows in “Upcoming events” on the Dashboard. Height, weight, sex and age give BMI, healthy weight and energy needs in Weight (Daily → Steps → Weight). “Weight now” saves today’s measurement. Data syncs with the computer.',
   // Nawyki
   'Trening': 'Workout', 'Wypiłeś dziś wystarczająco wody?': 'Did you drink enough water today?', 'Obyło się dziś bez słodyczy?': 'No sweets today?', 'Trenowałeś dziś?': 'Did you work out today?',
+  '{0}{1} kg od ostatniego{2}': '{0}{1} kg since last{2}',
+  ', na pewno?': ', are you sure?',
+  'Wpisz wagę': 'Enter weight',
+  'Brak pomiarów w tym okresie. Wpisz wagę przyciskiem na dole albo zważ się wagą połączoną z Health Connect.': 'No measurements in this period. Enter your weight with the button below or use a scale linked to Health Connect.',
 };

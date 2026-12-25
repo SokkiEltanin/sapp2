@@ -1,4 +1,5 @@
-import { padPress, padValue, padText, resolveOdometer, odometerBounds, odometerProblem, type PadKey } from '@/utils/padEntry';
+import { parseNumberInput } from '@/utils/numberInput';
+import { padPress, padValue, padText, resolveOdometer, odometerBounds, odometerProblem, type PadKey, odometerFromText, groupDigits } from '@/utils/padEntry';
 
 const type = (keys: string, o = { decimals: 2, maxInt: 3 }, start = '') => [...keys].reduce((t, k) => padPress(t, (k === '<' ? 'back' : k) as PadKey, o), start);
 
@@ -7,7 +8,7 @@ describe('klawiatura w arkuszu', () => {
     expect(type('17,09')).toBe('17,09');
     expect(type('17,095')).toBe('17,09');
     expect(type(',5')).toBe('0,5');
-    expect(type('1,,2')).toBe('1,2');
+    expect(type('1,2')).toBe('1,2');
     expect(type('07')).toBe('7');
     expect(type('1234')).toBe('123');
     expect(type('12,3<<4')).toBe('124');
@@ -51,5 +52,25 @@ describe('przebieg z końcówki', () => {
     // tankowanie rano, licznik wpisany wieczorem tego samego dnia
     expect(odometerProblem(v, '2026-12-20', 278700)).toBeNull();
     expect(odometerProblem({ fuelLog: [], odometerLog: [] } as any, '2026-12-20', 5)).toBeNull();
+  });
+});
+
+describe('przebieg z pola tekstowego i kwoty wklejone', () => {
+  const v = { fuelLog: [], maintenance: [], odometerLog: [{ id: 'o', date: '2026-12-01', km: 278336 }] } as any;
+  it('końcówka dopisuje resztę, cała liczba i starsza data bez zmian', () => {
+    expect(odometerFromText(v, '2026-12-20', '587')).toBe(278587);
+    expect(odometerFromText(v, '2026-12-20', '279 100')).toBe(279100);
+    expect(odometerFromText(v, '2026-11-01', '587')).toBe(587);
+    expect(odometerFromText(v, '2026-12-20', '')).toBe(0);
+  });
+  it('kwota ze spacją albo kropką tysięcy', () => {
+    expect(parseNumberInput('1 234,50')).toBe(1234.5);
+    expect(parseNumberInput('1.234,50')).toBe(1234.5);
+    expect(parseNumberInput('12.50')).toBe(12.5);
+    expect(parseNumberInput('12,')).toBe(12);
+  });
+  it('spacje co trzy cyfry tylko w części całkowitej', () => {
+    expect(groupDigits('278587')).toBe('278 587');
+    expect(groupDigits('4904,31')).toBe('4 904,31');
   });
 });

@@ -341,4 +341,13 @@ export const FINANCES: Dict = {
   'Zatwierdzono {0}': 'Approved {0}',
   // kafel etatu (Finanse → Praca)
   'zarobione{0}': 'earned{0}', '· wypłata {0}': '· payday {0}',
+  'zł za godzinę': 'zł per hour',
+  'zostało {0} h': '{0} h left',
+  'wszystko': 'all done',
+  'Ile naprawdę masz teraz na koncie. Kolejne wydatki i przychody appka doliczy sama.': 'How much you really have in your account now. The app adds later expenses and income itself.',
+  'tak jak w appce': 'same as in the app',
+  '{0}{1} zł względem appki': '{0}{1} zł vs the app',
+  'Konto na minusie': 'Account overdrawn',
+  'wpisz PLN': 'enter PLN',
+  'Szukaj we wszystkim': 'Search everything',
 };

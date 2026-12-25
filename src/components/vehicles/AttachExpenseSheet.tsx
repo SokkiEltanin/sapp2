@@ -8,6 +8,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { expenseMatchesVehicle, attachPatch } from '@/utils/vehicleMatch';
 import { normText } from '@/utils/categoryRules';
 import { zl } from '@/utils/money';
+import AmountCol from '@/components/finances/AmountCol';
 import { haptic } from '@/utils/haptics';
 import type { Vehicle } from '@/types/vehicles';
 
@@ -45,9 +46,9 @@ export default function AttachExpenseSheet({ vehicle, mainId, onClose }: { vehic
       ) : list.map((e) => (
         <TouchableOpacity key={e.id} style={s.row} activeOpacity={0.7}
           onPress={() => { haptic.success(); updateExpense(e.id, attachPatch(e, vehicle!.id)); }}>
-          <Text style={s.date}>{ddmm(e.date)}</Text>
+          <AmountCol small text={zl(e.amount)} />
           <Text style={s.label} numberOfLines={1}>{e.storeName || e.note || 'Wydatek'}</Text>
-          <Text style={s.amount}>{zl(e.amount)}</Text>
+          <Text style={s.date}>{ddmm(e.date)}</Text>
           <Link2 size={14} color={colors.text.secondary} />
         </TouchableOpacity>
       ))}
@@ -62,7 +63,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2], marginBottom: spacing[1] },
   empty: { fontSize: 12.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[4] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: c.ui.line },
-  date: { width: 40, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  date: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
   label: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  amount: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
 }));

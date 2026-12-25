@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import NumPad from '@/components/design/NumPad';
+import PadField from '@/components/design/PadField';
 import { openPicker } from '@/services/picker';
 import { Fuel, Check, ChevronDown, ChevronRight, CalendarDays, Link2 } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -174,7 +175,6 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
       : pre?.expenseId && aV > 0 ? 'z banku' : null,
   };
   const bad: Record<Field, boolean> = { km: !!problem, liters: false, amount: oddPrice };
-  const kmTxt = (d: string) => d.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
   return (
     <AppBottomSheet visible={!!vehicle} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
@@ -208,28 +208,10 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
       ))}
 
       <View style={s.fields}>
-        {FIELDS.map((f) => {
-          const on = active === f, t = text[f];
-          const full = f === 'km' ? kmTxt(odo.prefix + t) : t;
-          const cutAt = f === 'km' ? kmTxt(odo.prefix + t).length - (odo.prefix ? kmTail(odo.prefix, t) : full.length) : 0;
-          return (
-            <TouchableOpacity key={f} style={[s.field, on && s.fieldOn]} onPress={() => { haptic.select(); focus(f); }} activeOpacity={0.8}
-              accessibilityLabel={`${SPEC[f].label}: ${full || 'puste'}`} accessibilityState={{ selected: on }}>
-              <View style={s.fieldLeft}>
-                <Text style={[s.fieldLabel, on && { color: colors.text.primary }]}>{SPEC[f].label}</Text>
-                {note[f] ? <Text style={[s.fieldNote, bad[f] && { color: colors.accent.red }]} numberOfLines={2}>{note[f]}</Text> : null}
-              </View>
-              <View style={s.fieldRight}>
-                {/* wartość gotowa do zastąpienia (pole wybrane ponownie) = zaznaczona, jak tekst w polu */}
-                <Text style={[s.fieldVal, on && fresh && !!t && s.fieldSel]} numberOfLines={1}>
-                  {cutAt > 0 ? <Text style={{ color: colors.text.muted }}>{full.slice(0, cutAt)}</Text> : null}{full.slice(cutAt)}
-                </Text>
-                {on && !(fresh && t) ? <View style={s.caret} /> : null}
-                <Text style={s.fieldUnit}>{SPEC[f].unit}</Text>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
+        {FIELDS.map((f) => (
+          <PadField key={f} label={SPEC[f].label} note={note[f]} bad={bad[f]} text={text[f]} prefix={f === 'km' ? odo.prefix : ''} unit={SPEC[f].unit}
+            on={active === f} selected={fresh} onPress={() => focus(f)} />
+        ))}
       </View>
 
       {fuelOptions.length > 1 && (
@@ -280,27 +262,11 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   );
 }
 
-/** Ile znaków z końca sformatowanej liczby wpisał user (cyfry + spacje między nimi) — reszta to dopisany początek. */
-function kmTail(prefix: string, typed: string): number {
-  const spaces = Array.from({ length: typed.length }, (_, k) => k).filter((k) => k > 0 && k % 3 === 0).length;
-  return prefix ? typed.length + spaces : typed.length;
-}
-
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   title: { flex: 1, fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   sub: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 4 },
   fields: { gap: 6, marginTop: spacing[3] },
-  field: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 58, paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.md, backgroundColor: c.ui.in, borderWidth: 1.5, borderColor: 'transparent' },
-  fieldOn: { backgroundColor: c.ui.in2, borderColor: c.ui.dim },
-  fieldLeft: { flex: 1, gap: 2 },
-  fieldLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  fieldNote: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  fieldRight: { flexDirection: 'row', alignItems: 'center' },
-  fieldVal: { fontSize: 25, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'], borderRadius: 4 },
-  fieldSel: { backgroundColor: c.ui.dim },
-  fieldUnit: { width: 24, marginLeft: 6, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.muted },
-  caret: { width: 2, height: 24, marginLeft: 2, borderRadius: 1, backgroundColor: c.text.bright },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
   chip: { paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in },
   chipOn: { backgroundColor: c.text.bright },

@@ -8,9 +8,10 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { logMaintenance } from '@/services/vehicleFuelLog';
 import { PART_INTERVAL_DEFAULTS, OIL_EXTRA_PARTS, type Vehicle } from '@/types/vehicles';
 import { partStatuses, partText, odometerOf } from '@/utils/vehicleDeadlines';
+import { odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
-import { DatePill, InputPill, Hints, num, fmtDate } from './Pills';
+import { DatePill, InputPill, OdoPill, Hints, num, fmtDate } from './Pills';
 
 // Przypomnienie dla części (2026-11-29, user: "przypomnienia dla części — filtr kabinowy co rok, klocki co 30 tys.
 // km"). Ustawia `Vehicle.partIntervals[nazwa]` (co ile km / miesięcy — co pierwsze), termin od ostatniej wymiany
@@ -58,7 +59,7 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
     if (!v || !valid) return;
     haptic.success();
     setIntervals({ ...(moV > 0 ? { months: moV } : {}), ...(kmV > 0 ? { km: kmV } : {}) });
-    if (isNew) logReplaced(date, Math.round(num(odo)));
+    if (isNew) logReplaced(date, odometerFromText(v, date, odo));
     onClose();
   };
   const replacedToday = () => {
@@ -90,7 +91,7 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
           <Text style={s.sect}>Ostatnio wymieniona</Text>
           <View style={s.row}>
             <DatePill label="Kiedy" value={date} onChange={setDate} />
-            <InputPill pre="przy" suf="km" value={odo} onChange={setOdo} numeric flex label="Przebieg przy wymianie" />
+            {v && <OdoPill vehicle={v} date={date} value={odo} onChange={setOdo} label="Przebieg przy wymianie" />}
           </View>
         </>
       ) : status ? (

@@ -1,6 +1,6 @@
 import { receiptSavings, applyReceiptDiscount, parseDiscountInput } from '@/utils/receiptDiscount';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Keyboard, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { X, Receipt, Banknote, ArrowLeftRight, ClipboardPaste, Plus, Trash2, CalendarDays, Fuel } from 'lucide-react-native';
 import { openPicker } from '@/services/picker';
@@ -32,6 +32,10 @@ import { offerUndo } from '@/services/undo';
 import { useCategoriesVersion } from '@/store/categoriesStore';
 import { findReceiptTarget, isConfidentReceiptMatch, mergeReceiptInto } from '@/utils/duplicateExpense';
 import { buildProductCatalog } from '@/utils/productCatalog';
+import NumPad from '@/components/design/NumPad';
+import PadField from '@/components/design/PadField';
+import { padPress } from '@/utils/padEntry';
+import { parseNumberInput } from '@/utils/numberInput';
 import { haptic } from '@/utils/haptics';
 import type { Expense, ReceiptItem, PaymentMethod, FvOverride } from '@/types/finances';
 import { useFormDraftStore, draftTime, type FormDraft } from '@/store/formDraftStore';
@@ -109,8 +113,23 @@ export default function AddExpenseModal({
   // Od razu z klawiaturą (2026-12-20, audyt UX; user 2026-11-11: „jak klikam plusik… od razu z klawiaturą”):
   // nowy wpis → fokus na nazwie, „Dalej” na klawiaturze → kwota. Edycja i udostępniony paragon bez fokusu.
   const nameRef = useRef<TextInput>(null);
-  const amountRef = useRef<TextInput>(null);
-  const toAmount = () => { if (amountRef.current) amountRef.current.focus(); else nameRef.current?.blur(); };
+  // Kwota z klawiatury w arkuszu (2026-12-25, user o tankowaniu: „klawiatura zarąbista, bo nie musi się wysuwać”).
+  // Nowy wydatek otwiera się na kwocie; wejście w dowolne pole tekstowe chowa ją na rzecz systemowej.
+  const [padOn, setPadOn] = useState(false);
+  const [padFresh, setPadFresh] = useState(true);
+  const openPad = () => { Keyboard.dismiss(); setPadFresh(true); setPadOn(true); };
+  const toAmount = () => { if (items.length === 0) openPad(); else nameRef.current?.blur(); };
+  useEffect(() => { setPadOn(visible && !editingExpense && !initialPasteText); setPadFresh(true); }, [visible, editingExpense, initialPasteText]);
+  useEffect(() => {
+    if (!visible) return;
+    if (Platform.OS === 'web') {
+      const f = (e: FocusEvent) => { if (/^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName ?? '')) setPadOn(false); };
+      document.addEventListener('focusin', f);
+      return () => document.removeEventListener('focusin', f);
+    }
+    const sub = Keyboard.addListener('keyboardDidShow', () => setPadOn(false));
+    return () => sub.remove();
+  }, [visible]);
   const expenses = useExpensesStore((st) => st.expenses);
   const addExpense = useExpensesStore((st) => st.addExpense);
   const updateExpense = useExpensesStore((st) => st.updateExpense);
@@ -424,11 +443,11 @@ export default function AddExpenseModal({
   // Kwota sprzed pozycji (2026-12-18, user: „klikam dodaj produkt i znika cena z banku”): wpisana/złapana kwota
   // zostaje punktem odniesienia pod listą pozycji („z banku X · wpisano Y · zostało Z”). Dla płatności z banku
   // niepełna lista pozycji NIE zaniża wydatku — pieniądze i tak zeszły z konta (reszta = „bez pozycji”).
-  const refTotal = usedPaste ? 0 : (parseFloat(amountInput.replace(',', '.')) || 0);
+  const refTotal = usedPaste ? 0 : (parseNumberInput(amountInput) ?? 0);
   const bankRef = !!editingExpense?.bankMatched && refTotal > 0;
   const amount = items.length > 0
     ? (bankRef && includedSum < refTotal && !items.some((it) => it.excluded) ? refTotal : includedSum)
-    : (parseFloat(amountInput.replace(',', '.')) || 0);
+    : (parseNumberInput(amountInput) ?? 0);
   // Czy wydatek (bez pozycji paragonu) liczy się jako Jedzenie → pokaż rodzaj jedzenia.
   const mealGuess = guessMealSubcat(`${storeName} ${note} ${tags.join(' ')}`);
   const foodWhole = type === 'expense' && !own && items.length === 0 && (fvChoice === 'food' || (fvChoice === 'auto' &&
@@ -606,6 +625,12 @@ export default function AddExpenseModal({
           </View>
         </View>
       )}
+      {padOn && items.length === 0 && (
+        <View style={{ marginBottom: 8 }}>
+          <NumPad onKey={(k) => { setAmountInput((t) => padPress(t.replace('.', ','), k, { decimals: 2, maxInt: 7, fresh: padFresh })); setPadFresh(false); }}
+            onClear={() => setAmountInput('')} onEnter={() => nameRef.current?.focus()} />
+        </View>
+      )}
       <View style={s.footer}>
         <View>
           <Text style={s.footerLabel}>{own ? (type === 'expense' ? 'Przelew własny · wychodzący' : 'Przelew własny · przychodzący') : type === 'expense' ? 'Wydatek' : 'Przychód'}</Text>
@@ -635,8 +660,7 @@ export default function AddExpenseModal({
   };
   return (
     <>
-    <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer}
-      initialFocusRef={!editingExpense && !initialPasteText ? nameRef : undefined}>
+    <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer}>
       {draftAt && draftOn && (
         <View style={s.draftRow}>
           <Text style={s.draftTxt} numberOfLines={1}>Przywrócono szkic z {draftTime(draftAt)}</Text>
@@ -783,18 +807,7 @@ export default function AddExpenseModal({
 
       {items.length === 0 && (
         <View style={s.section}>
-          <View style={s.amountRow}>
-            <TextInput
-              ref={amountRef}
-              value={amountInput}
-              onChangeText={setAmountInput}
-              placeholder="0,00"
-              placeholderTextColor={colors.text.muted}
-              keyboardType="decimal-pad"
-              style={s.amountInput}
-            />
-            <Text style={s.currencyLg}>zł</Text>
-          </View>
+          <PadField label="Kwota" unit="zł" text={amountInput} placeholder="0,00" on={padOn} selected={padFresh} onPress={openPad} />
         </View>
       )}
 

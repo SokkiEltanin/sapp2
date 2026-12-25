@@ -1,3 +1,4 @@
+import AmountCol from '@/components/finances/AmountCol';
 import { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Gauge, Fuel, Wrench, Trash2, Key } from 'lucide-react-native';
@@ -91,8 +92,8 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
       <Text style={s.h}>Wydatki w tym miesiącu · {zl(summary?.thisMonth ?? 0)}</Text>
       {monthExp.length === 0 ? <Text style={s.p}>Brak.</Text> : monthExp.map((e) => (
         <View key={e.id} style={s.row}>
+          <AmountCol small text={zl(e.amount)} style={isOthersMoney(e) && s.dim} />
           <Text style={[s.rowMain, isOthersMoney(e) && s.dim]} numberOfLines={1}>{e.storeName || e.note || 'Wydatek'}</Text>
-          <Text style={[s.rowAmt, isOthersMoney(e) && s.dim]}>{zl(e.amount)}</Text>
           {isOthersMoney(e) && <Text style={s.rowNote}>{payerLabel(e.payer, people)} — nie liczy się</Text>}
         </View>
       ))}

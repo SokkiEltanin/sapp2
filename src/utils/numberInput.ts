@@ -7,7 +7,10 @@
 
 // "" / niepoprawne → undefined; przecinek jak kropka (polska klawiatura).
 export function parseNumberInput(text: string): number | undefined {
-  const s = text.replace(',', '.').trim();
+  // „1 234,50” i „1.234,50” (wklejone z banku) — bez tego parseFloat robił z tego 1 albo 1,23 (2026-12-25)
+  let s = text.replace(/\s/g, '');
+  if (s.includes(',')) s = s.replace(/\.(?=.*,)/g, '');
+  s = s.replace(',', '.');
   if (!s) return undefined;
   const n = parseFloat(s);
   return Number.isNaN(n) ? undefined : n;

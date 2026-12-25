@@ -68,7 +68,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   ruleChip: { marginTop: spacing[2], alignSelf: 'flex-start', borderStyle: 'dashed' },
   storeRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing[2] },
   descInput: { minHeight: 64, maxHeight: 160, textAlignVertical: 'top', backgroundColor: c.ui.in2, borderWidth: 0 },
-  storeInput: { flex: 1, fontSize: 15, fontFamily: 'Inter_800ExtraBold' },
+  storeInput: { flex: 1, minWidth: 0, fontSize: 15, fontFamily: 'Inter_800ExtraBold' },
   addItemBtnOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   itemList: { borderTopWidth: 1, borderTopColor: c.border.subtle, marginTop: spacing[1] },
   panel: { backgroundColor: c.ui.in, borderRadius: radius.md, padding: spacing[3], gap: spacing[2], marginBottom: spacing[4] },
@@ -100,14 +100,6 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   refMain: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   refSub: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.secondary },
   mismatchText: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.accent.red, marginTop: spacing[1] },
-
-  amountRow: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing[2],
-    backgroundColor: c.bg.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default,
-    paddingHorizontal: spacing[3],
-  },
-  amountInput: { flex: 1, fontSize: 22, fontFamily: 'Inter_900Black', color: c.text.bright, paddingVertical: spacing[2] },
-  currencyLg: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.muted },
 
   tagInputRow: { flexDirection: 'row', gap: spacing[2], marginBottom: spacing[2] },
   tagInputField: {

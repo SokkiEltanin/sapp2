@@ -38,6 +38,9 @@ import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, vehicleUsesFuel, v
 import CarSpin from '@/components/vehicles/CarSpin';
 import { LampGlyph, LAMP_COLOR, WorkDueSheet, LampListSheet } from '@/components/vehicles/LampSheets';
 import CarLookEditor from '@/components/vehicles/CarLookEditor';
+import AmountCol from '@/components/finances/AmountCol';
+import NumPadSheet from '@/components/design/NumPadSheet';
+import { odometerProblem } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { zl, money } from '@/utils/money';
@@ -213,14 +216,11 @@ export default function VehiclesScreen() {
   const openFuel = (prefill?: FuelPrefill) => { if (!viewing) return; haptic.tap(); setFuelFor({ vehicle: viewing, prefill }); };
 
   // ── Licznik ──
-  const odoRef = useRef<TextInput>(null);
-  const [odoKm, setOdoKm] = useState('');
-  const odoVal = parseFloat(odoKm.replace(',', '.'));
-  const submitOdo = () => {
-    if (!viewing || !(odoVal > 0)) return;
+  const submitOdo = (km: number) => {
+    if (!viewing || !(km > 0)) return;
     haptic.success();
-    addOdometerReading(viewing.id, { date: todayISO(), km: odoVal });
-    setOdoKm(''); setOdoOpen(false);
+    addOdometerReading(viewing.id, { date: todayISO(), km });
+    setOdoOpen(false);
   };
 
   // ── Książka serwisowa (2026-11-29) ──
@@ -520,9 +520,10 @@ export default function VehiclesScreen() {
                   : viewing.maintenance.some((m) => m.expenseId === e.id) ? 'serwis' : null;
                 return (
                   <TouchableOpacity key={e.id} style={s.logRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setExpSheet(e); }} accessibilityLabel={`Płatność: ${e.storeName || e.note || 'Wydatek'}`}>
+                    <AmountCol small text={zl(summary.share[e.id] ?? e.amount)} />
                     <View style={{ flex: 1 }}>
-                      <Text style={s.logMain} numberOfLines={1}>{e.storeName || e.note || 'Wydatek'} · {(summary.share[e.id] ?? e.amount) < e.amount - 0.005 ? `${zl(summary.share[e.id])} z ${zl(e.amount)}` : zl(e.amount)}</Text>
-                      <Text style={s.logSub}>{ddmm(e.date)}.{e.date.slice(2, 4)} · {from ?? (why === 'manual' ? 'podpięte ręcznie' : why === 'tag' ? `tag #${viewing.tag}` : why === 'parts' ? 'Części i motoryzacja' : 'paliwo (automatycznie)')}</Text>
+                      <Text style={s.logMain} numberOfLines={1}>{e.storeName || e.note || 'Wydatek'}</Text>
+                      <Text style={s.logSub}>{(summary.share[e.id] ?? e.amount) < e.amount - 0.005 ? `z ${zl(e.amount)} · ` : ''}{ddmm(e.date)}.{e.date.slice(2, 4)} · {from ?? (why === 'manual' ? 'podpięte ręcznie' : why === 'tag' ? `tag #${viewing.tag}` : why === 'parts' ? 'Części i motoryzacja' : 'paliwo (automatycznie)')}</Text>
                     </View>
                     <TouchableOpacity
                       onPress={() => {
@@ -619,20 +620,14 @@ export default function VehiclesScreen() {
       <VehicleInfoSheet vehicle={viewing} stats={stats} summary={summary} open={infoOpen} onClose={() => setInfoOpen(false)} />
       <DeadlineSheet vehicle={deadlineFor ? viewing : null} kind={deadlineFor?.kind ?? null} editEntry={deadlineFor?.entry ?? null} onClose={() => setDeadlineFor(null)} />
 
-      <AppBottomSheet visible={odoOpen && !!viewing} onClose={() => setOdoOpen(false)} initialFocusRef={odoRef} scrollable={false}>
-        <Text style={s.sheetTitle}>Odczyt licznika</Text>
-        <View style={s.rowBetween}>
-          <TextInput ref={odoRef} value={odoKm} onChangeText={setOdoKm} style={[s.input, { flex: 1, marginTop: 0 }]} keyboardType="decimal-pad"
-            placeholder={stats?.odometer != null ? `ostatnio ${pl(stats.odometer)} km` : 'aktualny km'} placeholderTextColor={colors.text.muted}
-            onSubmitEditing={submitOdo} returnKeyType="done" />
-          <TouchableOpacity style={[s.addBtn, !(odoVal > 0) && s.btnDisabled]} onPress={submitOdo} disabled={!(odoVal > 0)} activeOpacity={0.8}>
-            <Text style={s.addBtnLabel}>Zapisz</Text>
-          </TouchableOpacity>
-        </View>
-        {stats?.odometer != null && odoVal > 0 && odoVal < stats.odometer && (
-          <Text style={s.warnHint}>Mniej niż ostatni odczyt ({pl(stats.odometer)} km) — literówka?</Text>
-        )}
-      </AppBottomSheet>
+      <NumPadSheet visible={odoOpen && !!viewing} onClose={() => setOdoOpen(false)} title="Odczyt licznika" label="Przebieg" unit="km" lastKm={stats?.odometer ?? null}
+        check={(km) => {
+          const last = stats?.odometer ?? null;
+          const bad = viewing && km ? odometerProblem(viewing, todayISO(), km) : null;
+          return bad ? { text: `licznik się nie cofa: ${ddmm(bad.than.date)} było ${pl(bad.than.km)}`, block: true }
+            : { text: last == null ? 'cała liczba z licznika' : km && km > last ? `+${pl(km - last)} km od ostatniego` : `ostatnio ${pl(last)} · wystarczy końcówka` };
+        }}
+        onSave={submitOdo} />
 
       <WorkSheet vehicle={viewing} open={maintOpen} editEntry={workEdit} onClose={() => { setMaintOpen(false); setWorkEdit(null); }}
         onDeadline={(k) => setDeadlineFor({ kind: k })} />
@@ -932,7 +927,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   spaced: { marginTop: spacing[3] },
   hint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[1], lineHeight: 15 },
-  warnHint: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[1], lineHeight: 15 },
   btnDisabled: { opacity: 0.4 },
   input: {
     marginTop: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,

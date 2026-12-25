@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { CalendarDays, Link2, Plus } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -6,6 +7,8 @@ import { openPicker } from '@/services/picker';
 import { addMonthsClipped, ymdLocal } from '@/utils/dateMath';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
+import type { Vehicle } from '@/types/vehicles';
+import { odometerFromText, odometerProblem } from '@/utils/padEntry';
 import type { Expense } from '@/types/finances';
 
 // Kapsułki formularzy pojazdu (2026-11-29, user: "zbite jak paragony — w kapsułkach, klikam albo wpisuję"):
@@ -52,6 +55,26 @@ export function InputPill({ pre, suf, value, onChange, placeholder, numeric, fle
         onFocus={onFocus} onBlur={onBlur} accessibilityLabel={label ?? pre} multiline={multiline}
         style={[s.pillInput, flex && { flex: 1 }, multiline && s.pillInputMulti]} selectTextOnFocus={numeric} />
       {suf ? <Text style={s.pillPre}>{suf}</Text> : null}
+    </View>
+  );
+}
+
+/**
+ * Przebieg przy pracy / terminie / części (2026-12-25): wystarczy końcówka, przy wyjściu z pola dopisuje się reszta;
+ * liczba niezgodna z historią licznika dostaje podpis, ale nie blokuje (stary wpis bywa z niepewnych notatek).
+ */
+export function OdoPill({ vehicle, date, value, onChange, pre = 'przy', label, placeholder }: {
+  vehicle: Vehicle; date: string; value: string; onChange: (t: string) => void; pre?: string; label?: string; placeholder?: string;
+}) {
+  const s = makeS();
+  const [typing, setTyping] = useState(false);
+  const km = odometerFromText(vehicle, date, value);
+  const bad = km > 0 && !typing ? odometerProblem(vehicle, date, km) : null;
+  return (
+    <View style={{ flex: 1 }}>
+      <InputPill pre={pre} suf="km" value={value} onChange={onChange} placeholder={placeholder} numeric flex label={label}
+        onFocus={() => setTyping(true)} onBlur={() => { setTyping(false); if (km > 0 && String(km) !== value) onChange(String(km)); }} />
+      {bad ? <Text style={s.odoBad}>{`${fmtDate(bad.than.date).slice(0, 5)} było ${bad.than.km.toLocaleString('pl-PL')} km`}</Text> : null}
     </View>
   );
 }
@@ -122,6 +145,7 @@ export function LinkRow({ expense, linked, onToggle, verb = 'podepnę ją' }: { 
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
+  odoBad: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.accent.red, marginTop: 3, marginLeft: 4 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
   pillMulti: { alignItems: 'flex-start', paddingTop: 11 },
   pillPre: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, flexShrink: 1 },

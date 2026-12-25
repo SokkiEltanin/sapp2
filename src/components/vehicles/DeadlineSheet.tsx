@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { Check, ShieldCheck, ClipboardCheck, Droplet, Trash2 } from 'lucide-react-native';
-import { DatePill, InputPill, Hints, PartsPicker, LinkRow, num, fmtDate, plusMonths, parseYmd as parse } from './Pills';
+import { DatePill, InputPill, OdoPill, Hints, PartsPicker, LinkRow, num, fmtDate, plusMonths, parseYmd as parse } from './Pills';
 import PayerPicker from '@/components/finances/PayerPicker';
 import ReceiptItemsPicker from './ReceiptItemsPicker';
 import { itemsCost, itemKey } from '@/utils/vehicleItems';
@@ -18,6 +18,7 @@ import {
   latestOfKind, renewMaintenance, odometerOf, odometerReadings, kmPerMonthOf, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
 } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds } from '@/utils/vehicleMatch';
+import { odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 
@@ -109,7 +110,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
 
   const latestDue = useMemo(() => (v && latest ? maintenanceDue(latest, { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) }) : null), [v, latest]);
   const latestTone = latestDue ? toneOf(latestDue) : null;
-  const odoV = num(odo);
+  const odoV = v ? odometerFromText(v, date, odo) : 0;
   const everyKm = Math.round(num(kmText)), everyMonths = Math.round(num(monthsText));
   const valid = kind !== 'olej' ? due > date : everyKm > 0 && everyMonths > 0;
   /** zmiana "od"/"zrobiony": "do" idzie za nią tylko, póki nie było ustawione ręcznie */
@@ -224,7 +225,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
         <>
           <View style={s.row}>
             <DatePill label="Wymieniony" value={date} onChange={setDate} />
-            <InputPill pre="przy" suf="km" value={odo} onChange={setOdo} placeholder="przebieg" numeric flex label="Przy przebiegu" />
+            {v && <OdoPill vehicle={v} date={date} value={odo} onChange={setOdo} placeholder="przebieg" label="Przy przebiegu" />}
           </View>
           <View style={s.row}>
             <InputPill pre="co" suf="km" value={kmText} onChange={setKmText} numeric flex label="Co ile km"

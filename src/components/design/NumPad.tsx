@@ -24,11 +24,12 @@ export default function NumPad({ onKey, onClear, onEnter, comma = true }: {
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key === 'Backspace' ? 'back' : e.key === '.' ? ',' : e.key;
-      if (k === 'Enter') { e.preventDefault(); cb.current.onEnter?.(); return; }
-      if ((KEYS as string[]).includes(k)) { e.preventDefault(); cb.current.onKey(k as PadKey); }
+      if (k === 'Enter') { e.preventDefault(); e.stopPropagation(); cb.current.onEnter?.(); return; }
+      if ((KEYS as string[]).includes(k)) { e.preventDefault(); e.stopPropagation(); cb.current.onKey(k as PadKey); }
     };
-    window.addEventListener('keydown', down);
-    return () => window.removeEventListener('keydown', down);
+    // capture: tło arkusza ma fokus i Enter zamykał okno bez zapisu
+    window.addEventListener('keydown', down, true);
+    return () => window.removeEventListener('keydown', down, true);
   }, []);
   return (
     <View style={s.grid}>

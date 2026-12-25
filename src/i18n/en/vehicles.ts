@@ -228,10 +228,8 @@ export const VEHICLES: Dict = {
   '{0} zł/l? sprawdź litry i kwotę': '{0} zł/l? check litres and amount', '{0} zł/l{1}': '{0} zł/l{1}', 'z banku': 'from the bank', 'puste': 'empty',
   'Zmień datę tankowania': 'Change refuel date', 'Skasuj cyfrę': 'Delete digit', 'Przecinek': 'Decimal comma',
   'ostatni odczyt · przeciągnij w prawo': 'last reading · drag right',
-  'przeciągnij albo stuknij': 'drag or tap',
   'Litry': 'Litres', 'ostatnio {0} l': 'last {0} l',
   'z kwoty ÷ {0} zł/l · stuknij = zgadza się': 'from amount ÷ {0} zł/l · tap = correct',
-  'jak ostatnio · przeciągnij albo stuknij': 'same as last time · drag or tap',
   'auto · litry × {0} zł/l': 'auto · litres × {0} zł/l',
   'policzę z litrów': 'calculated from litres',
   'Do pełna': 'Full tank', 'Dolewka': 'Top-up', 'Tankowanie do pełna': 'Full refuel', 'Dolewka, nie do pełna': 'Top-up, not full',
@@ -297,4 +295,5 @@ export const VEHICLES: Dict = {
   'Przegląd techniczny': 'Technical inspection', 'OC': 'Insurance',
   'Filtr powietrza': 'Air filter', 'Filtr kabinowy': 'Cabin filter', 'Filtr paliwa': 'Fuel filter', 'Filtry LPG': 'LPG filters', 'Świece': 'Spark plugs',
   'Kombi': 'Estate', 'Klasyk': 'Classic', 'Sportowy': 'Sports', 'Motorower': 'Moped', 'Hulajnoga': 'Kick scooter',
+  '{0} było {1} km': 'it was {1} km on {0}',
 };

@@ -10,9 +10,10 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { isKickScooter, vehicleHasOdometer, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { maintKindOf, odometerOf, lastPartDate } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds, maintenancePresets } from '@/utils/vehicleMatch';
+import { odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
-import { DatePill, InputPill, Hints, PartsPicker, LinkRow, num, fmtDate } from './Pills';
+import { DatePill, InputPill, OdoPill, Hints, PartsPicker, LinkRow, num, fmtDate } from './Pills';
 import PayerPicker from '@/components/finances/PayerPicker';
 import ReceiptItemsPicker from './ReceiptItemsPicker';
 import { itemsCost } from '@/utils/vehicleItems';
@@ -107,7 +108,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
   const save = () => {
     if (!v || !valid) return;
     haptic.success();
-    const kmV = Math.round(num(odo)), everyKm = Math.round(num(kmText)), everyMo = Math.round(num(moText));
+    const kmV = odometerFromText(v, date, odo), everyKm = Math.round(num(kmText)), everyMo = Math.round(num(moText));
     const entry: Omit<VehicleMaintenance, 'id'> = {
       label: label.trim(), date,
       odometerKm: kmV > 0 ? kmV : undefined,
@@ -147,7 +148,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
 
       <View style={s.row}>
         <DatePill label="Kiedy" value={date} onChange={setDate} />
-        {km && <InputPill pre="przy" suf="km" value={odo} onChange={setOdo} placeholder="przebieg" numeric flex label="Przy przebiegu" />}
+        {km && v && <OdoPill vehicle={v} date={date} value={odo} onChange={setOdo} placeholder="przebieg" label="Przy przebiegu" />}
       </View>
       <View style={s.row}>
         <InputPill pre={items.length ? 'dopłata' : 'koszt'} suf="zł" value={cost} onChange={setCost} placeholder={items.length ? 'np. robocizna' : '0'} numeric flex label={items.length ? 'Dopłata (np. robocizna)' : 'Koszt'} />

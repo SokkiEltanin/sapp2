@@ -18,6 +18,7 @@ import type { Expense } from '@/types/finances';
 import { CYCLE_LABEL, CYCLE_SHORT, type BillingCycle, type Subscription } from '@/types/subscriptions';
 import { billTagFor, advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, nextBillingDate, upcomingPayments, paidBy, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
 import { todayISO, ymd } from '@/utils/date';
+import { parseNumberInput } from '@/utils/numberInput';
 import { haptic } from '@/utils/haptics';
 import { pendingFxOf, formatFx } from '@/utils/fx';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -206,7 +207,7 @@ export default function SubscriptionsScreen() {
 
   const editingFx = editing ? pendingFxOf(editing) : undefined;
   const pendingFxCount = useMemo(() => subscriptions.filter((x) => x.active && pendingFxOf(x)).length, [subscriptions]);
-  const formAmount = parseFloat(form.amount.replace(',', '.'));
+  const formAmount = parseNumberInput(form.amount) ?? 0;
   const durMonths = parseInt(form.durationMonths, 10);
   const endIso = form.durationMode === 'date' ? parseDisplayDate(form.endDate) : null;
   const durationValid = form.durationMode === 'forever'
@@ -364,7 +365,7 @@ export default function SubscriptionsScreen() {
                 Płatność w obcej walucie: {formatFx(editingFx)}. Wpisz ile to w PLN (z wyciągu) — kurs się zmienia, więc w razie czego popraw przy kolejnej płatności.
               </Text>
             )}
-            <TextInput ref={amountRef} value={form.amount} onChangeText={(v) => setF('amount', v)} style={s.input} placeholder="49.99" placeholderTextColor={colors.text.muted} keyboardType="decimal-pad" />
+            <TextInput ref={amountRef} value={form.amount} onChangeText={(v) => setF('amount', v)} style={s.input} placeholder="49,99" placeholderTextColor={colors.text.muted} keyboardType="decimal-pad" />
 
             <Text style={[s.label, s.labelSpaced]}>Cykl</Text>
             <View style={s.pillRow}>

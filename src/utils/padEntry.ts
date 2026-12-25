@@ -38,6 +38,15 @@ export function resolveOdometer(digits: string, last: number | null): { km: numb
   return { km, prefix: String(km).slice(0, -digits.length) };
 }
 
+/** Przebieg z pola tekstowego (prace, terminy, części): końcówka jak wyżej, cała liczba bez zmian. 0 = nie wpisano. */
+export function odometerFromText(v: Parameters<typeof odometerReadings>[0], date: string, text: string): number {
+  const t = text.replace(/\s/g, '');
+  const raw = Math.round(parseFloat(t.replace(',', '.'))) || 0;
+  if (!/^\d+$/.test(t)) return raw;
+  return resolveOdometer(t, odometerBounds(v, date).lo?.km ?? null).km ?? raw;
+}
+export const groupDigits = (t: string): string => t.replace(/^\d+/, (int) => int.replace(/\B(?=(\d{3})+(?!\d))/g, ' '));
+
 /** Odczyty, między którymi musi być przebieg z dnia `date`: ostatni do tego dnia i pierwszy późniejszy. */
 export function odometerBounds(v: Parameters<typeof odometerReadings>[0], date: string): { lo: OdoReading | null; hi: OdoReading | null } {
   const all = odometerReadings(v);
