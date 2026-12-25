@@ -253,33 +253,36 @@ export default function AddExpenseModal({
     setPanel(null); setOpenItem(null);
   }, [visible, editingExpense]);
 
-  // Kopia robocza NOWEGO wydatku (2026-12-15): zamknięcie bez „Zapisz” jej nie kasuje — wraca przy następnym otwarciu.
+  // Kopia robocza NOWEGO wydatku (2026-12-15): zamknięcie bez „Zapisz” jej nie kasuje. Od 2026-12-25 formularz otwiera się
+  // PUSTY, a szkic czeka w pasku „Wczytaj” (user: „plusa nie mogę kliknąć, bo się pokazuje ostatnia transakcja jakaś”).
   // Bez kopii: edycja, wklejony paragon z udostępniania (`initialPasteText`), przelew własny.
   const draftOn = visible && !editingExpense && !initialPasteText?.trim();
-  const [draftAt, setDraftAt] = useState<string | null>(null);
+  const [draft, setDraft] = useState<FormDraft<ExpenseDraft> | null>(null);   // niewczytany szkic
   const draftReady = useRef(false);
   useEffect(() => {
     draftReady.current = false;
-    if (!draftOn) { setDraftAt(null); return; }
-    const d = useFormDraftStore.getState().drafts.expense as FormDraft<ExpenseDraft> | undefined;
-    if (d) {
-      const x = d.data;
-      setType(x.type); setStoreName(x.storeName); setNote(''); setDescription(x.description ?? x.note ?? ''); setAmountInput(x.amountInput); setDate(x.date);
-      setPaymentMethod(x.paymentMethod); setPayer(x.payer); setItems(x.items); setTags(x.tags);
-      setExpenseCategory(x.expenseCategory); setIncomeCategory(x.incomeCategory); setFoodSubcat(x.foodSubcat);
-      setDraftAt(d.savedAt);
-    } else setDraftAt(null);
+    setDraft(draftOn ? (useFormDraftStore.getState().drafts.expense as FormDraft<ExpenseDraft> | undefined) ?? null : null);
+    if (!draftOn) return;
     const t = setTimeout(() => { draftReady.current = true; }, 0);
     return () => clearTimeout(t);
-  }, [draftOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draftOn]);
   useEffect(() => {
     if (!draftOn || !draftReady.current) return;
     const st = useFormDraftStore.getState();
-    if (!storeName.trim() && !description.trim() && !amountInput.trim() && items.length === 0) { st.clear('expense'); return; }
+    if (!storeName.trim() && !description.trim() && !amountInput.trim() && items.length === 0) { if (!draft) st.clear('expense'); return; }
     const data: ExpenseDraft = { type, storeName, note: '', amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat, description };
     st.save('expense', data);
-  }, [draftOn, type, storeName, description, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat]);
-  const discardDraft = () => { haptic.tap(); useFormDraftStore.getState().clear('expense'); setDraftAt(null); reset(); };
+  }, [draftOn, draft, type, storeName, description, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat]);
+  const loadDraft = () => {
+    if (!draft) return;
+    haptic.tap();
+    const x = draft.data;
+    setType(x.type); setStoreName(x.storeName); setNote(''); setDescription(x.description ?? x.note ?? ''); setAmountInput(x.amountInput); setDate(x.date);
+    setPaymentMethod(x.paymentMethod); setPayer(x.payer); setItems(x.items); setTags(x.tags);
+    setExpenseCategory(x.expenseCategory); setIncomeCategory(x.incomeCategory); setFoodSubcat(x.foodSubcat);
+    setDraft(null);
+  };
+  const discardDraft = () => { haptic.tap(); setDraft(null); };   // pusty formularz bez szkicu sam czyści kopię (efekt wyżej)
 
   const handleClose = () => { needsReset.current = true; onClose(); };
   const handleClosed = () => { if (needsReset.current) { needsReset.current = false; reset(); } };
@@ -572,7 +575,11 @@ export default function AddExpenseModal({
     } else if (storeKeyForMemory) {
       saveMerchant(storeKeyForMemory, { tags });
     }
-    if (!editingExpense) useFormDraftStore.getState().clear('expense');
+    if (!editingExpense) {
+      // Zapisany inny wydatek, a szkic dalej niewczytany → zostaje na później.
+      if (draft) useFormDraftStore.setState((st) => ({ drafts: { ...st.drafts, expense: draft } }));
+      else useFormDraftStore.getState().clear('expense');
+    }
     handleClose();
   };
 
@@ -649,10 +656,11 @@ export default function AddExpenseModal({
   return (
     <>
     <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer}>
-      {draftAt && draftOn && (
+      {draft && draftOn && (
         <View style={s.draftRow}>
-          <Text style={s.draftTxt} numberOfLines={1}>Przywrócono szkic z {draftTime(draftAt)}</Text>
-          <TouchableOpacity onPress={discardDraft} hitSlop={8}><Text style={s.draftBtn}>Wyczyść</Text></TouchableOpacity>
+          <Text style={s.draftTxt} numberOfLines={1}>Niezapisany: {[draft.data.storeName, draft.data.amountInput && `${draft.data.amountInput} zł`].filter(Boolean).join(' · ') || draftTime(draft.savedAt)}</Text>
+          <TouchableOpacity onPress={loadDraft} hitSlop={8}><Text style={[s.draftBtn, { color: colors.text.primary }]}>Wczytaj</Text></TouchableOpacity>
+          <TouchableOpacity onPress={discardDraft} hitSlop={8}><Text style={[s.draftBtn, { color: colors.text.muted }]}>Usuń</Text></TouchableOpacity>
         </View>
       )}
       {fuelVehicle && editingExpense && (

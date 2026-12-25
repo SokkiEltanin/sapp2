@@ -529,7 +529,7 @@ export default function FinancesScreen() {
               <Text style={s.txFootTxt} numberOfLines={1}>Szukaj i filtry</Text>
             </TouchableOpacity>
             <View style={{ flex: 1 }} />
-            <GlassAddButton onPress={() => { haptic.tap(); setAddOpen(true); }} accessibilityLabel="Nowy wydatek lub przychód" />
+            <GlassAddButton onPress={() => { haptic.tap(); setEditingExpense(null); setAddOpen(true); }} accessibilityLabel="Nowy wydatek lub przychód" />
           </View>
         </Tile>
       </Row>
@@ -633,7 +633,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pendMore: { alignSelf: 'flex-end', marginBottom: 6 },
   accessRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
 
-  txFoot: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  txFoot: { flexDirection: 'row', alignItems: 'center', marginTop: 6, flexShrink: 0, zIndex: 1 },
   txFootBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 48, paddingHorizontal: 4 },
   txFootTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: C.mut },
 

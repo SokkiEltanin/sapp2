@@ -367,4 +367,5 @@ export const FINANCES: Dict = {
   'Następna płatność: {0} — zmień': 'Next payment: {0} — change',
   'opłacone': 'paid',
   'mies. · kreska = limit, jaśniejsze = ponad.': 'mo. · line = limit, lighter = over.',
+  'Niezapisany:': 'Unsaved:', 'Wczytaj': 'Load',
 };

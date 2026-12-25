@@ -16,7 +16,7 @@ export default function GlassAddButton({ onPress, style, accessibilityLabel, chi
 }) {
   return (
     <TouchableOpacity style={[st.btn, style]} onPress={onPress} activeOpacity={0.8} accessibilityLabel={accessibilityLabel}>
-      {!isLight && <BlurView intensity={40} tint="dark" style={[StyleSheet.absoluteFill, st.clip]}
+      {!isLight && <BlurView intensity={40} tint="dark" style={[StyleSheet.absoluteFill, st.clip]} pointerEvents="none"
         experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined} />}
       {!isLight && <LinearGradient colors={GLOSS}
         locations={[0, 0.55, 1]} style={[StyleSheet.absoluteFill, st.clip]} pointerEvents="none" />}

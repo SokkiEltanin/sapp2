@@ -232,8 +232,10 @@ export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, r
   }
   const items = data.slice(0, n);
   const ghosts = Math.max(0, n - items.length);
+  // `overflow: hidden` (2026-12-25, user: „plus klika transakcję, która jest pod nim”): gdy lista się skurczy, stare wiersze
+  // przez moment wystawałyby pod stopkę kafla i łapały dotyk.
   return (
-    <View style={{ flex: 1, minHeight: 0, gap }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+    <View style={{ flex: 1, minHeight: 0, gap, overflow: 'hidden' }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
       {items.map((it, i) => (
         <View key={i} style={{ height: rowH }}>{renderItem(it, i)}</View>
       ))}
