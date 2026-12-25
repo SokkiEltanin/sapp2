@@ -144,6 +144,8 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
 - **Kwota po lewej (2026-12-25)** — `components/finances/AmountCol.tsx` w KAŻDEJ liście transakcji: kwota na grubo w
   stałej kolumnie, potem tytuł i mniejszy podpis. `TxAmount` = wydatek czerwony, przychód zielony (`txFlow`), BEZ „+” i „−” (kolor już to mówi); listy z
   samymi wydatkami (auto, stałe opłaty, podział kategorii) bez koloru. Sumy grup, dni i kategorii zostają po prawej.
+- **Czerwony oszczędnie (2026-12-25)** — najwyżej jeden czerwony element na kartę (Budżety: tylko „… ponad limit”); resztę
+  pokazuj jasnością szarego. User: „nie podkreśla, tylko wprowadza chaos”.
 - **Pola liczbowe (2026-11-11)** — `components/design/NumberInput.tsx`
   (`value: number | undefined`, `onChangeValue`), NIGDY `value={String(liczba)}`
   z parsowaniem co znak (gubi przecinek, nie da się skasować "0"). Nie dodawaj

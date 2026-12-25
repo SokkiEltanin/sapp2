@@ -39,7 +39,7 @@ export function levelColor(s: BudgetStatus): string {
 
 // Pasek budżetu (2026-11-22, user: "130/50 nie wygląda ani na przekroczony, ani nijak"):
 // w limicie — wypełnienie + kreska "dziś"; PONAD limit — pasek w skali wydanego: część do
-// limitu szara, nadwyżka czerwona, biała kreska = gdzie był limit. Widać od razu "2,6× za dużo".
+// limitu ciemniejsza, nadwyżka jaśniejsza, biała kreska = gdzie był limit. Bez czerwonego (2026-12-25).
 export function BudgetBar({ s, height = 6 }: { s: BudgetStatus; height?: number }) {
   const st = makeS();
   const r = height / 2;
@@ -47,15 +47,15 @@ export function BudgetBar({ s, height = 6 }: { s: BudgetStatus; height?: number 
     const at = (s.budget.limit / s.spent) * 100;
     return (
       <View style={[st.track, { height, borderRadius: r }]}>
-        <View style={[st.fill, { width: `${at}%`, backgroundColor: colors.text.secondary, borderTopLeftRadius: r, borderBottomLeftRadius: r }]} />
-        <View style={[st.fill, { left: `${at}%`, right: 0, width: undefined, backgroundColor: colors.accent.red, borderTopRightRadius: r, borderBottomRightRadius: r }]} />
+        <View style={[st.fill, { width: `${at}%`, backgroundColor: colors.ui.dim, borderTopLeftRadius: r, borderBottomLeftRadius: r }]} />
+        <View style={[st.fill, { left: `${at}%`, right: 0, width: undefined, backgroundColor: colors.text.secondary, borderTopRightRadius: r, borderBottomRightRadius: r }]} />
         <View style={[st.limitMark, { left: `${at}%` }]} />
       </View>
     );
   }
   return (
     <View style={[st.track, { height, borderRadius: r }]}>
-      <View style={[st.fill, { width: `${Math.min(100, s.pct * 100)}%`, backgroundColor: levelColor(s), borderRadius: r }]} />
+      <View style={[st.fill, { width: `${Math.min(100, s.pct * 100)}%`, backgroundColor: colors.text.secondary, borderRadius: r }]} />
       <View style={[st.paceMark, { left: `${Math.min(100, s.pacePct * 100)}%` }]} />
     </View>
   );
@@ -145,12 +145,12 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
             <View style={s.headRow}>
               {dot && <View style={[s.dot, { backgroundColor: dot }]} />}
               <Text style={s.name}>{scopeLabel(b.scope)}</Text>
-              <View style={[s.badge, { backgroundColor: levelColor(st) + (st.level === 'ok' ? '22' : '2E') }]}>
-                <Text style={[s.badgeTxt, { color: st.level === 'ok' ? colors.text.secondary : levelColor(st) }]}>{st.level === 'over' ? 'PRZEKROCZONY · ' : ''}{budgetBadge(st)}</Text>
+              <View style={[s.badge, (st.level === 'warn' || st.level === 'pace') && { backgroundColor: levelColor(st) + '2E' }]}>
+                <Text style={[s.badgeTxt, { color: st.level === 'ok' ? colors.text.secondary : st.level === 'over' ? colors.text.primary : levelColor(st) }]}>{budgetBadge(st)}</Text>
               </View>
             </View>
             <View style={s.amountRow}>
-              <Text style={[s.amount, st.level === 'over' && { color: colors.accent.red }]}>{zl(st.spent)}</Text>
+              <Text style={s.amount}>{zl(st.spent)}</Text>
               <Text style={s.of}>z {zl(b.limit)}</Text>
             </View>
             <BudgetBar s={st} height={10} />
@@ -162,6 +162,8 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
                   : <Text style={[s.scaleTxt, { left: `${(b.limit / st.spent) * 100}%` }]} numberOfLines={1}>↑ limit {zl(b.limit)}</Text>}
               </View>
             )}
+            {/* Jedyny czerwony w karcie (2026-12-25, user: „czerwony zbyt się rzuca, jest go za dużo, nie podkreśla, tylko
+                wprowadza chaos”): ile ponad limit. Paski i miesiące pokazują nadwyżkę jaśniejszym szarym. */}
             <Text style={[s.line, st.left < 0 && { color: colors.accent.red }]}>{budgetLine(st)}</Text>
 
             {knownN > 0 && (
@@ -169,15 +171,15 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
                 <View style={s.hist}>
                   {hist.map((h) => (
                     <View key={h.key} style={s.histCol}>
-                      {/* słupek = do limitu szary + nadwyżka czerwona; kwota nad słupkiem;
+                      {/* słupek = do limitu ciemniejszy + nadwyżka jaśniejsza; kwota nad słupkiem;
                           kreska limitu NA słupkach (wcześniej chowała się pod nimi) */}
-                      <Text style={[s.histVal, !h.within && h.spent > 0 && { color: colors.accent.red }]} numberOfLines={1}>{h.spent > 0 ? Math.round(h.spent) : ''}</Text>
+                      <Text style={[s.histVal, !h.within && h.spent > 0 && { color: colors.text.primary }]} numberOfLines={1}>{h.spent > 0 ? Math.round(h.spent) : '\u00A0'}</Text>
                       <View style={s.histBox}>
                         {h.spent > 0 ? (
                           <View style={[s.histBar, { height: `${(h.spent / maxH) * 100}%` }]}>
                             {/* flex jako ułamek (suma 1) — przy sumie < 1 zł słupek wypełniał się tylko częściowo */}
-                            {!h.within && <View style={{ flex: (h.spent - b.limit) / h.spent, backgroundColor: colors.accent.red }} />}
-                            <View style={{ flex: Math.min(h.spent, b.limit) / h.spent, backgroundColor: colors.text.secondary }} />
+                            {!h.within && <View style={{ flex: (h.spent - b.limit) / h.spent, backgroundColor: colors.text.secondary }} />}
+                            <View style={{ flex: Math.min(h.spent, b.limit) / h.spent, backgroundColor: colors.ui.dim }} />
                           </View>
                         ) : <View style={s.histNone} />}
                         <View style={[s.histLimit, { bottom: `${(b.limit / maxH) * 100}%` }]} />
@@ -186,7 +188,7 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
                     </View>
                   ))}
                 </View>
-                <Text style={s.note}>W limicie {withinN} z {knownN} mies. · kreska = limit {zl(b.limit)}, czerwone = nadwyżka.</Text>
+                <Text style={s.note}>W limicie {withinN} z {knownN} mies. · kreska = limit, jaśniejsze = ponad.</Text>
               </>
             )}
 
@@ -199,7 +201,7 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
                 onPress={() => { haptic.tap(); if (confirmDel !== b.id) { setConfirmDel(b.id); return; } remove(b.id); setConfirmDel(null); }}
                 accessibilityLabel="Usuń budżet"
               >
-                <Trash2 size={14} color={confirmDel === b.id ? colors.bg.primary : colors.accent.red} />
+                <Trash2 size={14} color={confirmDel === b.id ? colors.bg.primary : colors.text.muted} />
               </TouchableOpacity>
             </View>
           </SheetCard>
@@ -253,7 +255,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   intro: { fontSize: 12.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, marginBottom: spacing[2] },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.full, backgroundColor: c.ui.in2 },
   badgeTxt: { fontSize: 10.5, fontFamily: 'Inter_900Black', letterSpacing: 0.3, fontVariant: ['tabular-nums'] },
   amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 6, marginBottom: spacing[2] },
   limitMark: { position: 'absolute', top: -4, bottom: -4, width: 3, marginLeft: -1.5, backgroundColor: c.text.bright, borderRadius: 1.5 },
@@ -277,8 +279,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   histLabel: { fontSize: 9.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
   note: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   editRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[3] },
-  delBtn: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.accent.red + '55' },
-  delBtnOn: { backgroundColor: c.accent.red, borderColor: c.accent.red },
+  delBtn: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
+  delBtnOn: { backgroundColor: c.accent.red },
   limitBtn: { flex: 1, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
   limitBtnTxt: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   cancelBtn: { paddingHorizontal: spacing[4], paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
