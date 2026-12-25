@@ -115,7 +115,7 @@ const withP = (mat, tail) => {
   };
   return mat;
 };
-const shaded = withP(new THREE.MeshStandardMaterial({ color: 0x5e6068, roughness: 0.6, metalness: 0.03, normalMap: nrm, normalScale: new THREE.Vector2(0.35, -0.35) }),
+const shaded = withP(new THREE.MeshStandardMaterial({ color: 0x4f5159, roughness: 0.6, metalness: 0.03, normalMap: nrm, normalScale: new THREE.Vector2(0.35, -0.35) }),
   'if (classify() == 0) gl_FragColor.rgb *= 0.42;');
 const idMat = withP(new THREE.MeshBasicMaterial(), 'int cid = classify(); gl_FragColor = vec4(float(cid) / 255., cid > 0 ? 1. : 0., 0., 1.);');
 const PAL = HEAD.map((_, i) => new THREE.Color().setHSL((i * 0.618) % 1, 0.55, 0.55));

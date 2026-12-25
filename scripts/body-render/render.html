@@ -503,7 +503,7 @@ for (const [k, sv] of [['footL', 1], ['footR', 2]]) {
 }
 
 // Grafit (2026-12-25, user: „inny kolor manekina, żeby było lepiej widoczne”): czerwień i błękit plam świecą na ciemnym.
-const shaded = new THREE.MeshStandardMaterial({ color: 0x5e6068, roughness: 0.55, metalness: 0.04 });
+const shaded = new THREE.MeshStandardMaterial({ color: 0x4f5159, roughness: 0.55, metalness: 0.04 });
 // części spoza widoku (np. tułów przy widoku ręki) przyciemnione — uwaga zostaje na tym, co da się stuknąć
 shaded.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, idUniforms);
