@@ -475,8 +475,8 @@ function DetectedRow({ bill, s, onAdd, onDismiss }: {
       <AmountCol text={money(bill.lastAmount)} />
       <TouchableOpacity style={s.itemBody} onPress={() => { haptic.tap(); onAdd(bill); }} activeOpacity={0.7}>
         <Text style={s.itemName} numberOfLines={1}>{bill.name}</Text>
-        <Text style={s.itemSub} numberOfLines={1}>ostatnio {toDisplayDate(bill.lastDate).slice(0, 5)}{bill.months > 1 ? ` · ${bill.months} mies.` : ''}</Text>
-        <Text style={s.itemSub} numberOfLines={1}>następna ≈ {toDisplayDate(due).slice(0, 5)} · {nextLabel(days)}</Text>
+        <Text style={s.itemSub} numberOfLines={2}>ostatnio {toDisplayDate(bill.lastDate).slice(0, 5)}{bill.months > 1 ? ` · ${bill.months} mies.` : ''}</Text>
+        <Text style={s.itemSub} numberOfLines={2}>następna ≈ {toDisplayDate(due).slice(0, 5)} · {nextLabel(days)}</Text>
       </TouchableOpacity>
       <View style={s.detectedActions}>
         <TouchableOpacity onPress={() => { haptic.tap(); onAdd(bill); }} style={s.detectedAdd} activeOpacity={0.8}>

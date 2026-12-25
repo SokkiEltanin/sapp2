@@ -343,7 +343,7 @@ export default function DailyScreen() {
           {/* Mini przycisk → zakładka humoru (2026-11-18): średnia, rok w pikselach, zależności.
               Reszta kafla dalej = zapisz humor. */}
           <View style={st.moodCap}>
-            <FitText style={[T.cap, { flexShrink: 1 }]} minimumFontScale={0.75}>Samopoczucie</FitText>
+            <FitText style={[T.cap, { flexShrink: 1 }]} minimumFontScale={0.6}>Samopoczucie</FitText>
             <Pressable style={st.moodStatsBtn} hitSlop={10} onPress={() => { haptic.tap(); setMoodStatsOpen(true); }} accessibilityLabel="Statystyki samopoczucia">
               <BarChart3 size={13} color={C.txt} />
             </Pressable>

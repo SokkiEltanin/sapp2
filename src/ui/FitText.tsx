@@ -35,8 +35,10 @@ function WebFit({ style, children, minimumFontScale, numberOfLines, ...rest }: T
         if (flat.lineHeight) el.style.lineHeight = `${flat.lineHeight * s}px`;
         if (s <= minimumFontScale) break;
       }
-      el.style.fontSize = '';
-      el.style.lineHeight = '';
+      // Zostaje wyliczony rozmiar, nie '' (2026-12-25): przy tej samej skali React nic nie dopisywał i tekst wracał
+      // do domyślnych 14 px.
+      el.style.fontSize = `${base * s}px`;
+      el.style.lineHeight = flat.lineHeight ? `${flat.lineHeight * s}px` : '';
       setScale((prev) => (Math.abs(prev - s) > 0.01 ? s : prev));
     };
     fit();

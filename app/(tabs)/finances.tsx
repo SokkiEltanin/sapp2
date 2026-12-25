@@ -120,6 +120,7 @@ export default function FinancesScreen() {
   const s = makeS();
   const expenses = useExpensesStore((st) => st.expenses);
   const [addOpen, setAddOpen] = useState(false);
+  const [sumRight, setSumRight] = useState(0);   // koniec „+wpływy −wydatki” — stosiki monet zaczynają się dalej
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   // Wynik wyszukiwania (app/search.tsx) → otwórz ten wydatek do podglądu/edycji.
   const { expense: expenseParam } = useLocalSearchParams<{ expense?: string }>();
@@ -291,14 +292,15 @@ export default function FinancesScreen() {
           przyciski"). Wcześniej dwa malutkie linki pod nagłówkiem kafla Jedzenia —
           ani nie pasowały tematycznie (Pojazdy ≠ jedzenie), ani nie dało się w
           nie wygodnie trafić. Kolumna bez własnej szerokości: dwa `Tile span={1}`
-          ją wyznaczają, `alignItems:'stretch'` Row'a daje jej wysokość Salda. */}
+          ją wyznaczają, `alignItems:'stretch'` Row'a daje jej wysokość Salda.
+          2026-12-25 (user: „mniejsze, bo to tylko buttony”): kolumna ma stałe 48, resztę szerokości bierze Saldo. */}
       <Row>
-        <Tile span={3} onPress={openEditBalance}>
+        <Tile style={s.balanceTile} onPress={openEditBalance}>
           {/* Stosiki monet (2026-11-24) — za kwotą, w prawym dolnym rogu kafla. */}
-          <MoneyScene react={moneyReact} />
+          <MoneyScene react={moneyReact} textRight={sumRight} />
           <Cap l="Saldo" r="stuknij, by ustawić" />
           <BalanceNumber react={moneyReact} balance={balance} curStyle={s.balanceCur} />
-          <View style={s.balanceSumRow}>
+          <View style={s.balanceSumRow} onLayout={(e) => { const { x, width } = e.nativeEvent.layout; setSumRight(Math.round(x + width)); }}>
             {/* Zero bez koloru (2026-12-20): kolor tylko, gdy coś znaczy — „−0,00” na czerwono przy pustym miesiącu mylił. */}
             <Text style={[s.balanceIn, !monthIncome && s.balanceZero]}>+{fmtAmount(monthIncome)}</Text>
             <Text style={[s.balanceOut, !monthExpense && s.balanceZero]}>−{fmtAmount(monthExpense)}</Text>
@@ -306,17 +308,17 @@ export default function FinancesScreen() {
         </Tile>
         <View style={s.sideCol}>
           <Tile span={1} center style={s.sideBtn} onPress={() => setProductsOpen(true)} accessibilityLabel="Produkty">
-            <Package size={19} color={C.txt} />
+            <Package size={17} color={C.txt} />
           </Tile>
           {carOn && (
             <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/vehicles')} accessibilityLabel="Pojazdy">
-              <Car size={19} color={C.txt} />
+              <Car size={17} color={C.txt} />
             </Tile>
           )}
           {/* Wymiany domowe (2026-11-13): filtry, końcówki szczoteczki… — zakupy z
               paragonów podpowiadają wymianę, stąd przy Finansach (jak Pojazdy). */}
           <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/replacements' as any)} accessibilityLabel="Wymiany">
-            <RefreshCw size={19} color={C.txt} />
+            <RefreshCw size={17} color={C.txt} />
           </Tile>
         </View>
       </Row>
@@ -371,12 +373,12 @@ export default function FinancesScreen() {
                     {work.earned != null ? `≈${money(work.earned)}` : work.nextPay ? `≈${money(work.nextPay.amount)}` : '—'}
                     <Text style={s.cornerUnit}> zł</Text>
                   </FitText>
-                  <Text style={s.workSub} numberOfLines={1}>
+                  <FitText style={s.workSub} minimumFontScale={0.75}>
                     {/* Etat (2026-12-06): zarobione w tym miesiącu do teraz + data najbliższej wypłaty. */}
                     {work.earned != null
                       ? `zarobione${work.nextPay?.date ? ` · wypłata ${work.nextPay.date.slice(8, 10)}.${work.nextPay.date.slice(5, 7)}` : ''}`
                       : work.nextPay ? `wypłata za ${PAY_MONTHS[Number(work.nextPay.month.slice(5, 7)) - 1]}` : work.rate != null ? 'brak zmian w kalendarzu' : 'brak stawki'}
-                  </Text>
+                  </FitText>
                 </View>
                 {work.rate != null && (
                   <View style={s.cornerR}>
@@ -596,14 +598,15 @@ const makeS = themedStyles((c) => StyleSheet.create({
   fxBadgeText: { fontSize: 10, fontFamily: 'Inter_700Bold', color: C.warn },
 
   balanceCur: { fontSize: 13, fontFamily: 'Inter_700Bold', color: C.mut },
-  balanceSumRow: { flexDirection: 'row', gap: spacing[4], marginTop: spacing[2] },
+  balanceSumRow: { flexDirection: 'row', alignSelf: 'flex-start', gap: spacing[4], marginTop: spacing[2] },
   balanceIn: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.ok },
   balanceOut: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.warn },
   balanceZero: { color: C.mut },
 
   sideCol: { gap: S.gap },
   budgetOf: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
-  sideBtn: { flex: 1, padding: 4, gap: 2 },
+  sideBtn: { flex: 1, width: 48, padding: 4, gap: 2 },
+  balanceTile: { flex: 1, width: undefined, minWidth: 0 },
 
   workEmpty: { marginTop: spacing[3] },
   corners: { flexDirection: 'row', gap: 10 },

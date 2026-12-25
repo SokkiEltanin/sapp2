@@ -164,7 +164,7 @@ export function useCountUp(r: MoneyReaction, balance: number): number {
   return v ?? r.hold ?? balance;
 }
 
-export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
+export default memo(function MoneyScene({ react, textRight = 0 }: { react: MoneyReaction; textRight?: number /* gdzie kończą się „+wpływy −wydatki” */ }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const run = useActive() && !!size;
   const { ev, evT, shown } = react;
@@ -177,15 +177,17 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
   if (!size) return <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none" />;
 
   const { w, h } = size;
-  // Mały telefon (2026-12-13, zrzut 320 px): stosiki wchodziły na „−wydatki” — przy wąskim kaflu tylko poświata.
-  if (w < 240) return (
+  const dpr = PixelRatio.get();
+  // Miejsce na stosiki = prawe 36% kafla, ale nigdy dalej niż koniec „−wydatki” (2026-12-25: mały telefon, duża czcionka).
+  // Gdy nie zmieszczą się nawet trzy zachodzące na siebie — sama poświata.
+  const room = Math.min(w * 0.36, w - 12 - textRight - 8);
+  if (room < (COIN_W + 2 * 8) * (Math.round(1.5 * dpr) / dpr)) return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
       <LinearGradient colors={glowOf(coinsFor(shown))} start={{ x: 0.35, y: 0.2 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
     </View>
   );
   // Piksel monety = CAŁA liczba pikseli ekranu (2026-12-20, zrzut z Xiaomi: przy gęstości 2,75 piksel 3 dp
   // to 8,25 px ekranu → rzędy nierównej grubości, rozmyte brzegi). Pozycje też wyrównane do pikseli ekranu.
-  const dpr = PixelRatio.get();
   const snap = (v: number) => Math.round(v * dpr) / dpr;
   const cur = coinsFor(shown);
   const from = ev ? coinsFor(ev.from) : cur, to = ev ? coinsFor(ev.from + ev.delta) : cur;
@@ -193,7 +195,6 @@ export default memo(function MoneyScene({ react }: { react: MoneyReaction }) {
   const slots = METALS.filter((m) => (ev ? Math.max(from[m], to[m]) : cur[m]) > 0);
   // Stosiki obok siebie z przerwą 2 pikseli w prawych 36% kafla (obok „+wpływy −wydatki”). Gdy się nie mieszczą,
   // najpierw mniejszy piksel (do 1,5 dp), dopiero potem zachodzą na siebie (lewy z tyłu).
-  const room = w * 0.36;
   const cols = Math.min(MAX_STACKS, slots.length);   // w trakcie zmiany salda bywa chwilowo czwarty — wtedy zachodzą
   const needU = cols * COIN_W + Math.max(0, cols - 1) * 2;
   // Najwyższy stosik mieści się POD kwotą (2026-12-25, user: „liczby nachodzą na monetki”): 32% wysokości kafla.
