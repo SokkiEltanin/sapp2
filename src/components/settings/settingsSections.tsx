@@ -19,7 +19,7 @@ import {
   Database,
   CalendarDays,
   AlertTriangle,
-  Rocket,
+  Rocket, Calculator,
   Landmark,
   Zap,
   Vibrate,
@@ -39,6 +39,7 @@ import { WATCH_BRANDS, watchBrand, watchHowTo } from '@/utils/watchBrands';
 import { MODULES, type ModuleKey } from '@/store/modulesStore';
 import type { BgInterval } from '@/store/backgroundStore';
 import type { AnimMode } from '@/store/animStore';
+import type { NumPadMode } from '@/store/numPadStore';
 import { screenTimeAvailable } from '@/services/screenTime';
 import { colors } from '@/theme/colors';
 import { THEME_PREF } from '@/theme/mode';
@@ -146,6 +147,7 @@ export function buildSections(
   screenAccess: boolean | null,
   bg: { interval: BgInterval; lastRun: number },
   anim: AnimMode,
+  numPad: NumPadMode,
   mods: Record<ModuleKey, boolean>,
   dev: boolean,
   reports: boolean,
@@ -173,11 +175,15 @@ export function buildSections(
   },
   {
     id: 'wyglad', title: 'Wygląd i język', icon: SunMoon, group: 'wyglad',
-    summary: 'motyw, język, animacje kafli',
+    summary: 'motyw, język, animacje, klawiatura',
     items: [
       { kind: 'choice' as const, key: 'anim-mode', label: 'Animacje kafli', icon: Rocket, value: anim,
         options: (['on', 'system', 'off'] as const).map((k) => ({ key: k, label: ANIM_SHORT[k] })),
         description: 'pogoda i pieniądze w Saldzie' },
+      // Klawiatura do kwot, przebiegu, wagi (2026-12-25) — components/design/NumPad.tsx; web ma zawsze naszą.
+      ...(Platform.OS !== 'web' ? [{ kind: 'choice' as const, key: 'numpad-mode', label: 'Klawiatura do liczb', icon: Calculator, value: numPad,
+        options: [{ key: 'sapp', label: 'w oknie' }, { key: 'system', label: 'z telefonu' }],
+        description: 'kwoty, przebieg, waga, limity' }] : []),
       // Jasny motyw (2026-12-13, pkt 14) — kolory liczone przy starcie, więc zmiana = restart appki (theme/mode.ts).
       { kind: 'choice' as const, key: 'theme', label: 'Motyw', icon: SunMoon, value: THEME_PREF,
         options: [{ key: 'dark', label: 'ciemny' }, { key: 'light', label: 'jasny' }, { key: 'system', label: 'jak system' }],

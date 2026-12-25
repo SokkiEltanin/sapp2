@@ -321,4 +321,6 @@ export const SETTINGS: Dict = {
   'razem z humorem o {0}, gdy dziś nic nie odhaczone': 'together with mood at {0}, when nothing is done today',
   'Do zrobienia: {0}': 'To do: {0}',
   'Do tego jedno małe zadanie i dzień zaliczony.': 'Plus one small task and the day counts.',
+  'motyw, język, animacje, klawiatura': 'theme, language, animations, keypad',
+  'Klawiatura do liczb': 'Number keypad', 'w oknie': 'in the sheet', 'z telefonu': 'phone keyboard', 'kwoty, przebieg, waga, limity': 'amounts, mileage, weight, limits',
 };

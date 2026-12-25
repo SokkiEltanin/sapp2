@@ -3,6 +3,7 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import { groupDigits } from '@/utils/padEntry';
+import { focusPad } from '@/components/design/systemPad';
 
 /**
  * Pole liczbowe do `NumPad` (2026-12-25, wyjęte z FuelSheet): nazwa + dopisek po lewej, duża liczba po prawej.
@@ -19,7 +20,7 @@ export default function PadField({ label, note, bad, text, prefix = '', unit, on
   let cut = full.length;
   for (let left = text.length; left > 0; cut--) if (full[cut - 1] !== ' ') left--;
   return (
-    <TouchableOpacity style={[s.field, on && s.fieldOn]} onPress={() => { haptic.select(); onPress(); }} activeOpacity={0.8}
+    <TouchableOpacity style={[s.field, on && s.fieldOn]} onPress={() => { haptic.select(); onPress(); focusPad(); }} activeOpacity={0.8}
       accessibilityLabel={`${label}: ${full || 'puste'}`} accessibilityState={{ selected: on }}>
       <View style={s.left}>
         <Text style={[s.label, on && { color: colors.text.primary }]}>{label}</Text>

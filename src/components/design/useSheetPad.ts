@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { Keyboard, Platform, TextInput } from 'react-native';
 import { padPress, type PadKey } from '@/utils/padEntry';
+import { focusPad, onPadBlur, padInputFocused, systemPadOn } from '@/components/design/systemPad';
+
+/** Z pola tekstowego na liczbę: nasza klawiatura → schowaj systemową; systemowa → tylko przenieś fokus. */
+export function leaveText() { if (systemPadOn()) focusPad(); else Keyboard.dismiss(); }
 
 /** Wejście w pole tekstowe (telefon: systemowa klawiatura, web: fokus) — klawiatura arkusza ma się wtedy schować. */
 export function useTextFocus(visible: boolean, onText: () => void) {
@@ -9,12 +13,17 @@ export function useTextFocus(visible: boolean, onText: () => void) {
   useEffect(() => {
     if (!visible) return;
     if (Platform.OS === 'web') {
-      const f = (e: FocusEvent) => { if (/^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName ?? '')) cb.current(); };
+      const f = (e: FocusEvent) => { if (!padInputFocused() && /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName ?? '')) cb.current(); };
       document.addEventListener('focusin', f);
       return () => document.removeEventListener('focusin', f);
     }
-    const sub = Keyboard.addListener('keyboardDidShow', () => cb.current());
-    return () => sub.remove();
+    const show = Keyboard.addListener('keyboardDidShow', () => { if (!padInputFocused()) cb.current(); });
+    if (!systemPadOn()) return () => show.remove();
+    // Zwykła klawiatura: liczba jest „otwarta”, póki klawiatura pisze do niej — przejście do innego pola albo schowanie
+    // klawiatury ją zamyka (kolejne stuknięcie liczby otwiera ponownie).
+    const hide = Keyboard.addListener('keyboardDidHide', () => { setTimeout(() => { if (!Keyboard.isVisible()) cb.current(); }, 400); });
+    const off = onPadBlur(() => { setTimeout(() => { if (!padInputFocused() && TextInput.State.currentlyFocusedInput()) cb.current(); }, 60); });
+    return () => { show.remove(); hide.remove(); off(); };
   }, [visible]);
 }
 
@@ -31,7 +40,7 @@ export function useSheetPad({ visible, start, setText, decimals = 2, maxInt = 7 
   useTextFocus(visible, () => setOn(false));
   return {
     on, fresh,
-    open: () => { Keyboard.dismiss(); setFresh(true); setOn(true); },
+    open: () => { leaveText(); setFresh(true); setOn(true); },
     press: (k: PadKey) => { setText((t) => padPress(t.replace('.', ','), k, { decimals, maxInt, fresh })); setFresh(false); },
     clear: () => setText(() => ''),
   };

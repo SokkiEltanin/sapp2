@@ -1,21 +1,45 @@
 import { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Platform, TextInput } from 'react-native';
 import { Delete } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import type { PadKey } from '@/utils/padEntry';
+import { useNumPadStore } from '@/store/numPadStore';
+import { focusPad, padBlurred, padKeyOf, setPadInput } from '@/components/design/systemPad';
 
 // Klawiatura liczbowa w arkuszu (2026-12-25, user o tankowaniu: „żeby szybciej po prostu wpisał na klawiaturze”).
 // Jest od razu, nie zasłania pól i nie przesuwa arkusza, w odróżnieniu od systemowej. Logika: utils/padEntry.ts.
 const KEYS: PadKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
 
-export default function NumPad({ onKey, onClear, onEnter, comma = true }: {
+interface Props {
   onKey: (k: PadKey) => void;
   onClear: () => void;      // przytrzymanie ⌫
   onEnter?: () => void;     // Enter z prawdziwej klawiatury (wersja webowa)
   comma?: boolean;
-}) {
+}
+
+export default function NumPad(p: Props) {
+  const system = useNumPadStore((st) => st.mode === 'system') && Platform.OS !== 'web';
+  return system ? <SystemPad {...p} /> : <OwnPad {...p} />;
+}
+
+/** Zwykła klawiatura telefonu: niewidoczne pole, z którego bierzemy same klawisze (components/design/systemPad.ts). */
+function SystemPad({ onKey, onEnter, comma = true }: Props) {
+  const len = useRef(16);
+  const el = useRef<TextInput | null>(null);
+  useEffect(() => { focusPad(); const t = setTimeout(focusPad, 600); return () => { clearTimeout(t); setPadInput(null); }; }, []);
+  return (
+    // zapas zer: ⌫ ma co kasować, więc każda klawiatura zgłasza klawisz także przy pustej liczbie
+    <TextInput ref={(r) => { el.current = r; if (r) setPadInput(r); }} onChangeText={(t) => { len.current = t.length; }}
+      onFocus={() => el.current?.setSelection?.(len.current, len.current)} defaultValue="0000000000000000" keyboardType="decimal-pad" caretHidden
+      autoCorrect={false} returnKeyType="done" submitBehavior="submit" onSubmitEditing={() => onEnter?.()} onBlur={padBlurred}
+      onKeyPress={(e) => { const k = padKeyOf(e.nativeEvent.key); if (k && (k !== ',' || comma)) onKey(k); }}
+      importantForAccessibility="no" style={{ position: 'absolute', width: 1, height: 1, padding: 0, opacity: 0 }} />
+  );
+}
+
+function OwnPad({ onKey, onClear, onEnter, comma = true }: Props) {
   const s = makeS();
   const cb = useRef({ onKey, onEnter });
   cb.current = { onKey, onEnter };

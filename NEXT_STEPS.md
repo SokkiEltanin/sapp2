@@ -101,7 +101,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - „+” w Finansach otwierał ostatnią transakcję (zgłoszenie z telefonu 2026-12-25): w wersji webowej nie do odtworzenia. Zabezpieczone: lista nie wystaje pod stopkę, szkło w przycisku nie łapie dotyku, szkic wydatku nie wczytuje się sam. Jeśli wróci — sprawdzić tytuł okna („Edytuj” = dotyk trafił w wiersz, „Nowy” = szkic).
 
 - Łączone powiadomienie wieczorne (2026-12-25, humor + zadanie, przełącznik w Ustawienia → Powiadomienia): na telefonie niesprawdzone. Gdy humor wpisano z zegarka przy zamkniętej appce, połączone powiadomienie znika razem z zadaniem.
-- Klawiatura w arkuszu nie ma przełącznika w Ustawieniach (zasada 12 w CLAUDE.md) — do decyzji usera.
+- Klawiatura do liczb „z telefonu” (2026-12-25, Ustawienia → Wygląd): działa tylko na telefonie, więc niesprawdzona. Sprawdzić: kasowanie, przecinek, przejście kwota → sklep → kwota, tankowanie „Dalej”.
 
 - Klawiatura w arkuszu (2026-12-25: tankowanie, licznik, waga, saldo, kwota wydatku, stałe opłaty, budżety, prace przy aucie, olej, OC, przegląd, części, ustawienia pracy): na telefonie niesprawdzone. Na systemowej zostały, bo są między polami tekstowymi: pozycje paragonu.
 

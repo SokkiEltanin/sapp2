@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import NumPad from '@/components/design/NumPad';
+import { focusPad } from '@/components/design/systemPad';
 import PadField from '@/components/design/PadField';
 import { openPicker } from '@/services/picker';
 import { Fuel, Check, ChevronDown, ChevronRight, CalendarDays, Link2 } from 'lucide-react-native';
@@ -65,7 +66,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   const [text, setText] = useState<Record<Field, string>>({ km: '', liters: '', amount: '' });
   const [active, setActive] = useState<Field>('km');
   const [fresh, setFresh] = useState(true);
-  const focus = (f: Field) => { setActive(f); setFresh(true); };
+  const focus = (f: Field) => { setActive(f); setFresh(true); focusPad(); };
   const [date, setDate] = useState(todayISO());
   const [fuelType, setFuelType] = useState<FuelType | null>(null);
   const [full, setFull] = useState(true); // do pełna (domyślnie) albo dolewka

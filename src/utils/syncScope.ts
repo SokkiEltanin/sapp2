@@ -2,6 +2,7 @@
 // Każdy store z `persist` musi być w synchronizacji (services/cloudSync.ts) albo tu, z powodem —
 // pilnuje __tests__/syncCoverage.test.ts. Nowy store → zdecyduj i dopisz.
 export const LOCAL_ONLY_STORES: Record<string, string> = {
+  useNumPadStore: 'klawiatura do liczb: wybór dla tego telefonu',
   useAnimStore: 'animacje zależą od urządzenia (oszczędzanie baterii na telefonie)',
   useAppIconsStore: 'ikony aplikacji z telefonu — duże obrazki, odtwarzalne',
   useBackgroundStore: 'odświeżanie w tle tylko na telefonie',

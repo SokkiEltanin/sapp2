@@ -1,12 +1,12 @@
 import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { Keyboard, Text, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import NumPad from '@/components/design/NumPad';
 import PadField from '@/components/design/PadField';
-import { useTextFocus } from '@/components/design/useSheetPad';
+import { useTextFocus, leaveText } from '@/components/design/useSheetPad';
 import { padPress, resolveOdometer } from '@/utils/padEntry';
 
 /**
@@ -31,7 +31,7 @@ export function usePadForm<K extends string>(visible: boolean, fields: Record<K,
   const f = key ? fields[key] : null;
   const close = () => setKey(null);
   const bar: ReactNode = f ? <PadBar f={f} fresh={fresh} setFresh={setFresh} onDone={close} /> : null;
-  return { active: key, bar, close, open: (k: K) => { Keyboard.dismiss(); setFresh(true); setKey(k); } };
+  return { active: key, bar, close, open: (k: K) => { leaveText(); setFresh(true); setKey(k); } };
 }
 
 function PadBar({ f, fresh, setFresh, onDone }: { f: PadFormField; fresh: boolean; setFresh: (v: boolean) => void; onDone: () => void }) {

@@ -1,4 +1,5 @@
 import { useAnimStore } from './animStore';
+import { useNumPadStore } from './numPadStore';
 import { useAppCategoryStore } from './appCategoryStore';
 import { useBackgroundStore } from './backgroundStore';
 import { useBalanceStore } from './balanceStore';
@@ -51,6 +52,7 @@ import { useWorkStore } from './workStore';
 // __tests__/backupCoverage.test.ts) i w utils/backupSnapshot.ts (BACKUP_PARTS albo BACKUP_SETTINGS_KEYS).
 export const ALL_PERSISTED_STORES = [
   useAnimStore,
+  useNumPadStore,
   useAppCategoryStore,
   useBackgroundStore,
   useBalanceStore,
