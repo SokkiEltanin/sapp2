@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { CalendarDays, Link2, Plus } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -8,7 +7,8 @@ import { addMonthsClipped, ymdLocal } from '@/utils/dateMath';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
 import type { Vehicle } from '@/types/vehicles';
-import { odometerFromText, odometerProblem } from '@/utils/padEntry';
+import { groupDigits, odometerBounds, odometerFromText, odometerProblem } from '@/utils/padEntry';
+import type { PadFormField } from '@/components/design/usePadForm';
 import type { Expense } from '@/types/finances';
 
 // Kapsułki formularzy pojazdu (2026-11-29, user: "zbite jak paragony — w kapsułkach, klikam albo wpisuję"):
@@ -59,25 +59,48 @@ export function InputPill({ pre, suf, value, onChange, placeholder, numeric, fle
   );
 }
 
-/**
- * Przebieg przy pracy / terminie / części (2026-12-25): wystarczy końcówka, przy wyjściu z pola dopisuje się reszta;
- * liczba niezgodna z historią licznika dostaje podpis, ale nie blokuje (stary wpis bywa z niepewnych notatek).
- */
-export function OdoPill({ vehicle, date, value, onChange, pre = 'przy', label, placeholder }: {
-  vehicle: Vehicle; date: string; value: string; onChange: (t: string) => void; pre?: string; label?: string; placeholder?: string;
+/** Kapsułka z liczbą: stuknięcie otwiera klawiaturę w stopce arkusza (components/design/usePadForm.tsx). */
+export function PadPill({ pre, suf, text, placeholder = '—', on, onPress, flex, label, bad }: {
+  pre: string; suf?: string; text: string; placeholder?: string; on: boolean; onPress: () => void; flex?: boolean; label: string; bad?: string | null;
 }) {
   const s = makeS();
-  const [typing, setTyping] = useState(false);
-  const km = odometerFromText(vehicle, date, value);
-  const bad = km > 0 && !typing ? odometerProblem(vehicle, date, km) : null;
   return (
-    <View style={{ flex: 1 }}>
-      <InputPill pre={pre} suf="km" value={value} onChange={onChange} placeholder={placeholder} numeric flex label={label}
-        onFocus={() => setTyping(true)} onBlur={() => { setTyping(false); if (km > 0 && String(km) !== value) onChange(String(km)); }} />
-      {bad ? <Text style={s.odoBad}>{`${fmtDate(bad.than.date).slice(0, 5)} było ${bad.than.km.toLocaleString('pl-PL')} km`}</Text> : null}
+    <View style={flex && { flex: 1 }}>
+      <TouchableOpacity style={[s.pill, on && s.pillOn]} activeOpacity={0.7} onPress={() => { haptic.select(); onPress(); }} accessibilityLabel={`${label}: ${text || 'puste'}`}>
+        <Text style={s.pillPre} numberOfLines={1}>{pre}</Text>
+        <Text style={[s.pillVal, { flex: 1 }, !text && { color: colors.text.muted }]} numberOfLines={1}>{text ? groupDigits(text) : placeholder}</Text>
+        {suf ? <Text style={s.pillPre}>{suf}</Text> : null}
+      </TouchableOpacity>
+      {bad ? <Text style={s.odoBad}>{bad}</Text> : null}
     </View>
   );
 }
+
+const ddmm = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}`;
+/**
+ * Przebieg przy pracy / terminie / części (2026-12-25): wystarczy końcówka; liczba niezgodna z historią licznika
+ * dostaje podpis, ale nie blokuje (stary wpis bywa z niepewnych notatek).
+ */
+export function odoField(v: Vehicle | null, date: string, text: string, set: PadFormField['set'], label = 'Przebieg'): PadFormField {
+  const lo = v ? odometerBounds(v, date).lo : null;
+  const km = v ? odometerFromText(v, date, text) : 0;
+  const bad = v && km > 0 ? odometerProblem(v, date, km) : null;
+  return {
+    label, unit: 'km', text, set, maxInt: 7, lastKm: lo?.km ?? null, bad: !!bad,
+    note: bad ? `${ddmm(bad.than.date)} było ${bad.than.km.toLocaleString('pl-PL')} km` : lo ? `${ddmm(lo.date)} było ${lo.km.toLocaleString('pl-PL')} km` : null,
+  };
+}
+/** Kapsułka do `odoField`: pokazuje cały przebieg, także gdy wpisano samą końcówkę. */
+export function OdoPill({ field, vehicle, date, pre = 'przy', on, onPress, placeholder = 'przebieg' }: {
+  field: PadFormField; vehicle: Vehicle; date: string; pre?: string; on: boolean; onPress: () => void; placeholder?: string;
+}) {
+  const km = odometerFromText(vehicle, date, field.text);
+  return <PadPill flex pre={pre} suf="km" text={km > 0 ? String(km) : ''} placeholder={placeholder} label={field.label} on={on} onPress={onPress} bad={field.bad && !on ? field.note : null} />;
+}
+
+/** „co ile km / miesięcy” — wspólne dla oleju, prac i części. */
+export const KM_HINTS = [10000, 15000, 20000, 30000].map((v) => ({ v, l: `${v / 1000} tys.` }));
+export const MONTH_HINTS = [6, 12, 24, 36].map((v) => ({ v, l: `${v} mies.` }));
 
 /** Małe podpowiedzi / przełączniki (stuknięcie = wybierz). */
 export function Hints<T extends string | number>({ options, value, onPick }: { options: { v: T; l: string }[]; value: T | null; onPick: (v: T) => void }) {
@@ -121,7 +144,7 @@ export function PartsPicker({ options, value, onChange, dateOf, newPart, setNewP
       })}
       <View style={[s.hint1, s.addPill]}>
         <Plus size={12} color={colors.text.muted} />
-        <TextInput value={newPart} onChangeText={setNewPart} onSubmitEditing={add} onBlur={add} placeholder="inne" placeholderTextColor={colors.text.muted}
+        <TextInput value={newPart} onChangeText={setNewPart} onSubmitEditing={add} onBlur={add} placeholder={all.length ? 'inne' : 'dodaj część'} placeholderTextColor={colors.text.muted}
           style={s.addInput} returnKeyType="done" accessibilityLabel="Dodaj część" />
       </View>
     </View>
@@ -146,22 +169,23 @@ export function LinkRow({ expense, linked, onToggle, verb = 'podepnę ją' }: { 
 
 const makeS = themedStyles((c) => StyleSheet.create({
   odoBad: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.accent.red, marginTop: 3, marginLeft: 4 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
-  pillMulti: { alignItems: 'flex-start', paddingTop: 11 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 44, borderRadius: radius.md, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: c.ui.in },
+  pillOn: { backgroundColor: c.ui.in2, borderColor: c.ui.dim },
+  pillMulti: { alignItems: 'flex-start', paddingTop: 13 },
   pillPre: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, flexShrink: 1 },
   pillVal: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'], flexShrink: 0 },
   pillInput: { minWidth: 30, paddingVertical: 8, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   pillInputMulti: { paddingTop: 0, paddingBottom: 10, minHeight: 40, textAlignVertical: 'top', fontFamily: 'Inter_600SemiBold' },
   hints: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
-  hint1: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
+  hint1: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in },
   hintTxt: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   hintDate: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  on: { backgroundColor: c.text.bright, borderColor: c.text.bright },
+  on: { backgroundColor: c.text.bright },
   onTxt: { color: c.bg.primary },
   addPill: { paddingVertical: 0, minWidth: 70, maxWidth: 150 },
   addInput: { minWidth: 44, paddingVertical: 5, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[2] },
   linkTxt: { flex: 1, fontSize: 11.5, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.accent.green },
-  linkBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border.default },
+  linkBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, backgroundColor: c.ui.in },
   linkBtnTxt: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 }));

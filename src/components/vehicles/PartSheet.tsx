@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Check, Package, RotateCcw, BellOff } from 'lucide-react-native';
+import { Package, RotateCcw, BellOff } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -11,7 +11,8 @@ import { partStatuses, partText, odometerOf } from '@/utils/vehicleDeadlines';
 import { odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
-import { DatePill, InputPill, OdoPill, Hints, num, fmtDate } from './Pills';
+import { usePadForm, PadFooter } from '@/components/design/usePadForm';
+import { DatePill, InputPill, PadPill, OdoPill, odoField, KM_HINTS, MONTH_HINTS, Hints, num, fmtDate } from './Pills';
 
 // Przypomnienie dla części (2026-11-29, user: "przypomnienia dla części — filtr kabinowy co rok, klocki co 30 tys.
 // km"). Ustawia `Vehicle.partIntervals[nazwa]` (co ile km / miesięcy — co pierwsze), termin od ostatniej wymiany
@@ -70,15 +71,22 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
   };
   const noReminder = () => { haptic.tap(); setIntervals(null); onClose(); };
 
-  const footer = (
-    <TouchableOpacity style={[s.saveBtn, !valid && { opacity: 0.4 }]} onPress={save} disabled={!valid} activeOpacity={0.8}>
-      <Check size={16} color={colors.bg.primary} />
-      <Text style={s.saveLabel}>{isNew ? 'Zapisz część' : 'Zapisz przypomnienie'}</Text>
-    </TouchableOpacity>
-  );
+  const pad = usePadForm(open && !!v, {
+    odo: odoField(v, date, odo, setOdo),
+    km: { label: 'Wymiana co', unit: 'km', text: kmText, set: setKmText, hints: KM_HINTS },
+    mo: { label: 'Wymiana co', unit: 'mies.', text: moText, set: setMoText, maxInt: 3, hints: MONTH_HINTS },
+  });
+  const footer = <PadFooter pad={pad} valid={valid} onSave={save} label={isNew ? 'Zapisz część' : 'Zapisz przypomnienie'} />;
+  // Gotowa nazwa od razu z typowym interwałem (2026-12-25): „Zapisz” było szare bez wyjaśnienia, a „typowo” dodatkowym stukiem.
+  const pickName = (p: string) => {
+    setName(p);
+    const d = PART_INTERVAL_DEFAULTS[p], was = PART_INTERVAL_DEFAULTS[nm];
+    const own = (kmText && kmText !== String(was?.km ?? '')) || (moText && moText !== String(was?.months ?? ''));
+    if (!own) { setKmText(d?.km ? String(d.km) : ''); setMoText(d?.months ? String(d.months) : ''); }
+  };
 
   return (
-    <AppBottomSheet visible={open && !!v} onClose={onClose} footer={footer}>
+    <AppBottomSheet visible={open && !!v} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
       <View style={s.head}>
         <Package size={16} color={colors.text.secondary} />
         <Text style={s.title} numberOfLines={1}>{isNew ? 'Nowa część' : part} · {v?.name}</Text>
@@ -87,11 +95,11 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
       {isNew ? (
         <>
           <View style={s.row}><InputPill pre="część" value={name} onChange={setName} placeholder="np. filtr kabinowy" flex label="Nazwa części" /></View>
-          <Hints options={OIL_EXTRA_PARTS.filter((p) => p !== 'Filtr oleju').concat(['Klocki hamulcowe', 'Wycieraczki']).map((p) => ({ v: p, l: p }))} value={name || null} onPick={setName} />
+          <Hints options={OIL_EXTRA_PARTS.filter((p) => p !== 'Filtr oleju').concat(['Klocki hamulcowe', 'Wycieraczki']).map((p) => ({ v: p, l: p }))} value={name || null} onPick={pickName} />
           <Text style={s.sect}>Ostatnio wymieniona</Text>
           <View style={s.row}>
             <DatePill label="Kiedy" value={date} onChange={setDate} />
-            {v && <OdoPill vehicle={v} date={date} value={odo} onChange={setOdo} label="Przebieg przy wymianie" />}
+            {v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
           </View>
         </>
       ) : status ? (
@@ -100,14 +108,14 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
 
       <Text style={s.sect}>Przypomnij</Text>
       <View style={s.row}>
-        <InputPill pre="co" suf="km" value={kmText} onChange={setKmText} numeric flex placeholder="—" label="Co ile km" />
-        <InputPill pre="lub co" suf="mies." value={moText} onChange={setMoText} numeric flex placeholder="—" label="Co ile miesięcy" />
+        <PadPill flex pre="co" suf="km" text={kmText} label="Co ile km" on={pad.active === 'km'} onPress={() => pad.open('km')} />
+        <PadPill flex pre="lub co" suf="mies." text={moText} label="Co ile miesięcy" on={pad.active === 'mo'} onPress={() => pad.open('mo')} />
       </View>
-      {def && (
+      {def && !kmText && !moText && (
         <Hints options={[{ v: 'def', l: `typowo: ${[def.km ? `${def.km / 1000} tys. km` : null, def.months ? `${def.months} mies.` : null].filter(Boolean).join(' / ')}` }]} value={null}
           onPick={() => { setKmText(def.km ? String(def.km) : ''); setMoText(def.months ? String(def.months) : ''); }} />
       )}
-      <Text style={s.note}>Co pierwsze — km albo miesiące. Przypomnę tydzień przed (lista Wymiany).</Text>
+      <Text style={s.note}>{valid || !nm ? 'Co wypadnie pierwsze. Przypomnę tydzień przed.' : 'Podaj, co ile km albo co ile miesięcy.'}</Text>
 
       {!isNew && (
         <View style={s.acts}>
@@ -135,8 +143,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   info: { fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_600SemiBold', color: c.text.primary, marginTop: spacing[2] },
   note: { fontSize: 10.5, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
-  act: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
+  act: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 9, borderRadius: radius.full, backgroundColor: c.ui.in },
   actTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
-  saveLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

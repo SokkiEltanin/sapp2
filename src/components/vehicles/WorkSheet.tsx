@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Check, Wrench, Trash2 } from 'lucide-react-native';
+import { Wrench, Trash2 } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -13,7 +13,8 @@ import { findLinkableExpense, linkedVehicleExpenseIds, maintenancePresets } from
 import { odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
-import { DatePill, InputPill, OdoPill, Hints, PartsPicker, LinkRow, num, fmtDate } from './Pills';
+import { usePadForm, PadFooter } from '@/components/design/usePadForm';
+import { DatePill, InputPill, PadPill, OdoPill, odoField, KM_HINTS, MONTH_HINTS, Hints, PartsPicker, LinkRow, num, fmtDate } from './Pills';
 import PayerPicker from '@/components/finances/PayerPicker';
 import ReceiptItemsPicker from './ReceiptItemsPicker';
 import { itemsCost } from '@/utils/vehicleItems';
@@ -123,16 +124,17 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
     onClose();
   };
 
-  const footer = (
-    <TouchableOpacity style={[s.saveBtn, !valid && { opacity: 0.4 }]} onPress={save} disabled={!valid} activeOpacity={0.8}>
-      <Check size={16} color={colors.bg.primary} />
-      <Text style={s.saveLabel}>{editEntry ? 'Zapisz poprawkę' : 'Zapisz pracę'}</Text>
-    </TouchableOpacity>
-  );
+  const pad = usePadForm(visible, {
+    odo: odoField(v, date, odo, setOdo),
+    cost: { label: items.length ? 'Dopłata (np. robocizna)' : 'Koszt', unit: 'zł', text: cost, set: setCost, decimals: 2 },
+    km: { label: 'Przypomnij co', unit: 'km', text: kmText, set: setKmText, hints: KM_HINTS },
+    mo: { label: 'Przypomnij co', unit: 'mies.', text: moText, set: setMoText, maxInt: 3, hints: MONTH_HINTS },
+  });
+  const footer = <PadFooter pad={pad} valid={valid} onSave={save} label={editEntry ? 'Zapisz poprawkę' : 'Zapisz pracę'} />;
 
   const showNames = labelFocus || !label;
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} footer={footer}>
+    <AppBottomSheet visible={visible} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
       <View style={s.head}>
         <Wrench size={16} color={colors.text.secondary} />
         <Text style={s.title} numberOfLines={1}>{editEntry ? 'Praca przy aucie' : 'Nowa praca'} · {v?.name}</Text>
@@ -148,10 +150,10 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
 
       <View style={s.row}>
         <DatePill label="Kiedy" value={date} onChange={setDate} />
-        {km && v && <OdoPill vehicle={v} date={date} value={odo} onChange={setOdo} placeholder="przebieg" label="Przy przebiegu" />}
+        {km && v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
       </View>
       <View style={s.row}>
-        <InputPill pre={items.length ? 'dopłata' : 'koszt'} suf="zł" value={cost} onChange={setCost} placeholder={items.length ? 'np. robocizna' : '0'} numeric flex label={items.length ? 'Dopłata (np. robocizna)' : 'Koszt'} />
+        <PadPill flex pre={items.length ? 'dopłata' : 'koszt'} suf="zł" text={cost} placeholder={items.length ? 'robocizna' : '0'} label="Koszt" on={pad.active === 'cost'} onPress={() => pad.open('cost')} />
         <InputPill pre="gdzie" value={shop} onChange={setShop} placeholder="warsztat" flex label="Warsztat" />
       </View>
       <ReceiptItemsPicker value={items} onChange={setItems} entryId={editEntry?.id} />
@@ -166,16 +168,16 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
         <InputPill pre="opis" value={note} onChange={setNote} placeholder="np. przód, Ferodo" flex multiline label="Opis" />
       </View>
 
-      <Text style={s.sect}>Części</Text>
+      <Text style={s.sect}>Wymienione części</Text>
       <PartsPicker options={partOpts} value={parts} onChange={setParts} newPart={newPart} setNewPart={setNewPart}
         dateOf={(p) => (v ? lastPartDate(v, p, editEntry?.id) : null)} />
 
       <Text style={s.sect}>Przypomnij (opcjonalnie)</Text>
       <View style={s.row}>
-        {km && <InputPill pre="co" suf="km" value={kmText} onChange={setKmText} placeholder="—" numeric flex label="Przypomnij co km" />}
-        <InputPill pre={km ? 'lub co' : 'co'} suf="mies." value={moText} onChange={setMoText} placeholder="—" numeric flex label="Przypomnij co miesięcy" />
+        {km && <PadPill flex pre="co" suf="km" text={kmText} label="Przypomnij co km" on={pad.active === 'km'} onPress={() => pad.open('km')} />}
+        <PadPill flex pre={km ? 'lub co' : 'co'} suf="mies." text={moText} label="Przypomnij co miesięcy" on={pad.active === 'mo'} onPress={() => pad.open('mo')} />
       </View>
-      <Text style={s.note}>Puste = bez przypomnienia. Z interwałem przypomnę tydzień przed (lista Wymiany).</Text>
+      <Text style={s.note}>{num(kmText) > 0 || num(moText) > 0 ? 'Przypomnę tydzień przed.' : 'Puste = bez przypomnienia.'}</Text>
 
       {editEntry && v && (
         <TouchableOpacity style={s.delBtn} onPress={() => { haptic.medium(); deleteMaintenanceEntry(v.id, editEntry.id); onClose(); }} hitSlop={6} accessibilityLabel="Usuń ten wpis">
@@ -195,6 +197,4 @@ const makeS = themedStyles((c) => StyleSheet.create({
   note: { fontSize: 10.5, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: spacing[3], paddingVertical: 4 },
   delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
-  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
-  saveLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

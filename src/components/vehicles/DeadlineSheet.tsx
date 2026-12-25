@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
-import { Check, ShieldCheck, ClipboardCheck, Droplet, Trash2 } from 'lucide-react-native';
-import { DatePill, InputPill, OdoPill, Hints, PartsPicker, LinkRow, num, fmtDate, plusMonths, parseYmd as parse } from './Pills';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { ShieldCheck, ClipboardCheck, Droplet, Trash2 } from 'lucide-react-native';
+import { usePadForm, PadFooter } from '@/components/design/usePadForm';
+import { DatePill, InputPill, PadPill, OdoPill, odoField, KM_HINTS, MONTH_HINTS, Hints, PartsPicker, LinkRow, num, fmtDate, plusMonths, parseYmd as parse } from './Pills';
 import PayerPicker from '@/components/finances/PayerPicker';
 import ReceiptItemsPicker from './ReceiptItemsPicker';
 import { itemsCost, itemKey } from '@/utils/vehicleItems';
@@ -15,7 +16,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { MAINT_KIND_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import {
-  latestOfKind, renewMaintenance, odometerOf, odometerReadings, kmPerMonthOf, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
+  latestOfKind, renewMaintenance, odometerOf, kmPerMonthOf, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
 } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds } from '@/utils/vehicleMatch';
 import { odometerFromText } from '@/utils/padEntry';
@@ -29,13 +30,11 @@ import { todayISO } from '@/utils/date';
 //   olej: kiedy + przy jakim przebiegu + co ile km / miesięcy (co pierwsze; gotowe albo własne), jaki olej
 //   i filtr, co jeszcze wymieniono przy okazji (filtry: oleju, powietrza, kabinowy… + własne, z datą ostatniej).
 // Układ (2026-11-29, user: "nie rozstrzelaj, zbite jak paragony — w kapsułkach, klikam albo wpisuję"):
-// wszystko w kapsułkach jak data w formularzu wydatku; podpowiedzi (10/15/20 tys.) tylko pod aktywną kapsułką.
+// wszystko w kapsułkach jak data w formularzu wydatku; podpowiedzi (10/15/20 tys.) nad klawiaturą arkusza (usePadForm).
 // Koszt opcjonalny → wydatek z tagiem auta (albo podpięcie płatności, która już przyszła z banku —
 // services/vehicleFuelLog.ts logMaintenance). Domyślnie NOWY wpis (odnowienie — historia zostaje);
 // "Popraw obecny" zmienia ostatni wpis (literówka w dacie).
 
-const KM_PRESETS = [10000, 15000, 20000, 30000];
-const MONTH_PRESETS = [6, 12, 24];
 const ICON: Record<MaintKind, typeof ShieldCheck> = { przeglad: ClipboardCheck, oc: ShieldCheck, olej: Droplet };
 const fmt = fmtDate;
 
@@ -57,7 +56,6 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
   const [odo, setOdo] = useState('');
   const [kmText, setKmText] = useState(String(OIL_DEFAULT_KM));     // co ile km (wpisane albo z podpowiedzi)
   const [monthsText, setMonthsText] = useState(String(OIL_DEFAULT_MONTHS));
-  const [focus, setFocus] = useState<'km' | 'mo' | null>(null);    // która kapsułka pokazuje podpowiedzi
   const [dueTouched, setDueTouched] = useState(false);             // "do" zmienione ręcznie W TYM oknie — zmiana "od" go nie rusza
   const [oil, setOil] = useState('');
   const [filter, setFilter] = useState('');
@@ -85,7 +83,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
     setOdo(base.odometerKm != null ? String(base.odometerKm) : kind === 'olej' && odometer != null ? String(odometer) : '');
     setKmText(String(base.intervalKm ?? OIL_DEFAULT_KM));
     setMonthsText(String(base.intervalMonths ?? OIL_DEFAULT_MONTHS));
-    setFocus(null); setDueTouched(false);
+    setDueTouched(false);
     setOil(base.oil ?? ''); setFilter(base.filter ?? '');
     setParts(base.parts ?? (kind === 'olej' ? ['Filtr oleju'] : [])); setNewPart('');
     // przy częściach z paragonu pole kosztu = dopłata ponad nie (robocizna)
@@ -158,15 +156,16 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
   };
 
   const Icon = kind ? ICON[kind] : ShieldCheck;
-  const footer = (
-    <TouchableOpacity style={[s.saveBtn, !valid && { opacity: 0.4 }]} onPress={save} disabled={!valid} activeOpacity={0.8}>
-      <Check size={16} color={colors.bg.primary} />
-      <Text style={s.saveLabel}>{target ? 'Zapisz poprawkę' : kind === 'oc' ? 'Zapisz polisę' : kind === 'olej' ? 'Zapisz wymianę' : 'Zapisz przegląd'}</Text>
-    </TouchableOpacity>
-  );
+  const pad = usePadForm(open, {
+    odo: odoField(v, date, odo, setOdo, kind === 'przeglad' ? 'Licznik z zaświadczenia' : 'Przebieg'),
+    cost: { label: items.length ? 'Dopłata (np. robocizna)' : 'Koszt', unit: 'zł', text: cost, set: setCost, decimals: 2 },
+    km: { label: 'Wymiana co', unit: 'km', text: kmText, set: setKmText, hints: KM_HINTS },
+    mo: { label: 'Wymiana co', unit: 'mies.', text: monthsText, set: setMonthsText, maxInt: 3, hints: MONTH_HINTS },
+  });
+  const footer = <PadFooter pad={pad} valid={valid} onSave={save} label={target ? 'Zapisz poprawkę' : kind === 'oc' ? 'Zapisz polisę' : kind === 'olej' ? 'Zapisz wymianę' : 'Zapisz przegląd'} />;
 
   return (
-    <AppBottomSheet visible={open} onClose={onClose} footer={footer}>
+    <AppBottomSheet visible={open} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
       <View style={s.head}>
         <Icon size={16} color={colors.text.secondary} />
         <Text style={s.title} numberOfLines={1}>{kind ? MAINT_KIND_LABEL[kind] : ''} · {v?.name}</Text>
@@ -210,31 +209,21 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
           {/* Stan licznika z przeglądu (2026-11-29, user: "licznik — kiedy był zczytywany i ile na nim było") —
               liczy się też do przebiegu i km/miesiąc (utils/vehicleDeadlines.ts odometerReadings). */}
           <View style={s.row}>
-            <InputPill pre="licznik" suf="km" value={odo} onChange={setOdo} numeric flex label="Licznik przy przeglądzie"
-              placeholder={v && odometerOf(v) != null ? `np. ${odometerOf(v)}` : 'z zaświadczenia'} />
+            {v && <OdoPill field={odoField(v, date, odo, setOdo, 'Licznik')} vehicle={v} date={date} pre="licznik" placeholder="z zaświadczenia" on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
           </View>
-          {odoV > 0 && v && (() => {
-            const later = odometerReadings(v).filter((r) => r.date > date && r.km < odoV);
-            const earlier = odometerReadings(v).filter((r) => r.date < date && r.km > odoV);
-            return later.length || earlier.length ? <Text style={s.warn}>Nie pasuje do innych odczytów licznika ({later.length ? `później ${later[0].km}` : `wcześniej ${earlier[earlier.length - 1].km}`} km) — literówka?</Text> : null;
-          })()}
         </>
       )}
 
       {kind === 'olej' && (
         <>
           <View style={s.row}>
-            <DatePill label="Wymieniony" value={date} onChange={setDate} />
-            {v && <OdoPill vehicle={v} date={date} value={odo} onChange={setOdo} placeholder="przebieg" label="Przy przebiegu" />}
+            <DatePill label="Wymieniony" pre="kiedy" value={date} onChange={setDate} />
+            {v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
           </View>
           <View style={s.row}>
-            <InputPill pre="co" suf="km" value={kmText} onChange={setKmText} numeric flex label="Co ile km"
-              onFocus={() => setFocus('km')} onBlur={() => setTimeout(() => setFocus((f) => (f === 'km' ? null : f)), 250)} />
-            <InputPill pre="lub co" suf="mies." value={monthsText} onChange={setMonthsText} numeric flex label="Co ile miesięcy"
-              onFocus={() => setFocus('mo')} onBlur={() => setTimeout(() => setFocus((f) => (f === 'mo' ? null : f)), 250)} />
+            <PadPill flex pre="co" suf="km" text={kmText} label="Co ile km" on={pad.active === 'km'} onPress={() => pad.open('km')} />
+            <PadPill flex pre="lub co" suf="mies." text={monthsText} label="Co ile miesięcy" on={pad.active === 'mo'} onPress={() => pad.open('mo')} />
           </View>
-          {focus === 'km' && <Hints options={KM_PRESETS.map((k) => ({ v: k, l: `${k / 1000} tys.` }))} value={everyKm} onPick={(k) => setKmText(String(k))} />}
-          {focus === 'mo' && <Hints options={MONTH_PRESETS.map((m) => ({ v: m, l: `${m} mies.` }))} value={everyMonths} onPick={(m) => setMonthsText(String(m))} />}
           <View style={s.row}>
             <InputPill pre="olej" value={oil} onChange={setOil} placeholder="np. 5W-30" flex label="Olej" />
             <InputPill pre="filtr" value={filter} onChange={setFilter} placeholder="model" flex label="Filtr oleju" caps />
@@ -246,9 +235,10 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
       )}
 
       <View style={s.row}>
-        <InputPill pre={items.length ? 'dopłata' : 'koszt'} suf="zł" value={cost} onChange={setCost} placeholder={items.length ? 'np. robocizna' : 'opcjonalnie'} numeric flex label={items.length ? 'Dopłata (np. robocizna)' : 'Koszt'} />
+        <PadPill flex pre={items.length ? 'dopłata' : 'koszt'} suf="zł" text={cost} placeholder={items.length ? 'robocizna' : 'opcjonalnie'} label="Koszt" on={pad.active === 'cost'} onPress={() => pad.open('cost')} />
       </View>
-      <ReceiptItemsPicker value={items} onChange={pickItems} entryId={target?.id} />
+      {/* polisa i przegląd to nie rzecz z paragonu — wybór tylko, gdy coś już podpięte */}
+      {(kind === 'olej' || items.length > 0) && <ReceiptItemsPicker value={items} onChange={pickItems} entryId={target?.id} />}
       {linkable && <LinkRow expense={linkable} linked={!!link} onToggle={() => setLinkOff((o) => !o)} />}
       {costV > 0 && (
         <>
@@ -256,7 +246,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
           <View style={{ marginTop: 6 }}><PayerPicker value={payer} onChange={setPayer} small /></View>
         </>
       )}
-      <Text style={s.note}>{kind === 'olej' ? 'Termin z przebiegu i tego, ile jeździsz; przypomnę tydzień przed.' : kind === 'przeglad' ? 'Przypomnę 14 i 2 dni przed terminem. Stan licznika liczy się do przebiegu auta.' : 'Przypomnę 14 i 2 dni przed terminem.'}{kind === 'olej' ? ' Przy częściach: data ostatniej wymiany.' : ''}</Text>
+      <Text style={s.note}>{kind === 'olej' ? 'Co wypadnie pierwsze. Przypomnę tydzień przed.' : 'Przypomnę 14 i 2 dni przed terminem.'}</Text>
       {/* Błędny wpis (np. przypadkiem zapisana "nowa" z dzisiejszą datą) — usunięcie z "Cofnij";
           wtedy obecny staje się poprzedni wpis. */}
       {target && v && (
@@ -265,7 +255,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
           <Text style={s.delTxt}>Usuń ten wpis ({fmt(target.date.slice(0, 10))})</Text>
         </TouchableOpacity>
       )}
-      {!valid && <Text style={s.warn}>Data końca musi być po dacie początku.</Text>}
+      {!valid && <Text style={s.warn}>{kind === 'olej' ? 'Podaj, co ile km i co ile miesięcy.' : 'Data końca musi być po dacie początku.'}</Text>}
     </AppBottomSheet>
   );
 }
@@ -273,9 +263,9 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   title: { flex: 1, fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
-  seg: { flexDirection: 'row', marginTop: spacing[3], padding: 3, borderRadius: radius.md, backgroundColor: c.bg.primary, gap: 3 },
+  seg: { flexDirection: 'row', marginTop: spacing[3], padding: 3, borderRadius: radius.md, backgroundColor: c.ui.in, gap: 3 },
   segBtn: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: radius.sm },
-  segOn: { backgroundColor: c.bg.elevated },
+  segOn: { backgroundColor: c.ui.in2 },
   segTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   segTxtOn: { color: c.text.primary },
   row: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
@@ -286,6 +276,4 @@ const makeS = themedStyles((c) => StyleSheet.create({
   status: { fontSize: 11.5, lineHeight: 15, fontFamily: 'Inter_700Bold', marginTop: spacing[2] },
   note: { fontSize: 10.5, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   warn: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2] },
-  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
-  saveLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));
