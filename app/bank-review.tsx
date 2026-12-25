@@ -165,7 +165,7 @@ export default function BankReview() {
               )}
               <View style={s.cardTop}>
                 <Text style={[s.amount, isIn && s.amountIncome]}>
-                  {isIn ? '+' : ''}{money(p.amount)} {curLabel(p.currency)}
+                  {isIn ? '+' : '−'}{money(p.amount)} {curLabel(p.currency)}
                 </Text>
                 <Text style={s.time}>
                   {d.toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: 'short' })} · {d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}
@@ -359,7 +359,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   fxHint: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
 
   cardTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  amount: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5 },
+  amount: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.accent.red, letterSpacing: -0.5 },
   amountIncome: { color: c.accent.green },
   time: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
 

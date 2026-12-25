@@ -110,11 +110,12 @@ export const BUCKET_COLOR = { fixed: '#60A5FA', food: '#FBBF24', variable: '#C08
 export const FLOW_COLOR = { out: '#EF4444', in: '#22C55E', own: '#6E6E6E', other: '#A78BFA' } as const;
 
 /** Pasek/kropka przy wierszu: wydatek czerwony, przychód zielony, przelew własny szary. */
-export function txColor(e: Expense): string {
-  if (isOwnTransfer(e)) return FLOW_COLOR.own;
-  if (e.type === 'income') return FLOW_COLOR.in;
-  return otherPayer(e) ? FLOW_COLOR.other : FLOW_COLOR.out;
+export function txFlow(e: Expense): keyof typeof FLOW_COLOR {
+  if (isOwnTransfer(e)) return 'own';
+  if (e.type === 'income') return 'in';
+  return otherPayer(e) ? 'other' : 'out';
 }
+export const txColor = (e: Expense): string => FLOW_COLOR[txFlow(e)];
 
 /** Wydatek zapłacony przez kogoś innego niż ja (Olesia, podarowane, inna osoba). */
 export function otherPayer(e: Expense): boolean {

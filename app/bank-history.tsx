@@ -153,10 +153,10 @@ export default function BankHistory() {
                 </View>
               )}
               <View style={s.top}>
-                <Text style={s.store} numberOfLines={1}>{h.store || (isIn ? 'Przychód' : 'Płatność')}</Text>
                 <Text style={[s.amount, isIn && s.amountIncome]}>
-                  {isIn ? '+' : ''}{money(h.amount)} {curLabel(h.currency)}
+                  {isIn ? '+' : '−'}{money(h.amount)} {curLabel(h.currency)}
                 </Text>
+                <Text style={s.store} numberOfLines={1}>{h.store || (isIn ? 'Przychód' : 'Płatność')}</Text>
               </View>
               <Text style={s.time}>
                 {d.toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: 'short' })} · {d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}
@@ -227,9 +227,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   flagRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FBBF2414', borderRadius: radius.md, paddingHorizontal: 8, paddingVertical: 5, marginBottom: spacing[2] },
   flagText: { flex: 1, fontSize: 11, fontFamily: 'Inter_700Bold', color: '#FBBF24' },
 
-  top: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing[2] },
-  store: { flex: 1, fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
-  amount: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.primary },
+  top: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
+  store: { flex: 1, fontSize: 14.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  amount: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.accent.red },
   amountIncome: { color: c.accent.green },
   time: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 2 },
 

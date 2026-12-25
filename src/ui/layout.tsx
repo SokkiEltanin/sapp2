@@ -193,7 +193,7 @@ export function Cap({ l, r, onR }: { l: string; r?: string | number; onR?: () =>
  * równo. Puste sloty = "ghost" wiersze, więc kafelek z 1 transakcją
  * nie wygląda jak dziura.
  * ------------------------------------------------------------------ */
-export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, renderItem, emptyText, onEmptyPress, scroll = false }: {
+export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, renderItem, emptyText, onEmptyPress, scroll = false, dropTight }: {
   data: I[];
   minRowH?: number;
   maxRowH?: number;
@@ -206,11 +206,13 @@ export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, r
   // albo scroll kafelka"): gdy elementów jest więcej niż się mieści, lista przewija się palcem
   // (te same wysokości wierszy), a pod nią linijka "przewiń · jeszcze N".
   scroll?: boolean;
+  /** Brak miejsca choć na jeden wiersz = nic, zamiast wiersza zgniecionego (Finanse pod płatnościami z banku). */
+  dropTight?: boolean;
 }) {
   const [h, setH] = useState(0);
   const [shown, setShown] = useState(0); // ile wierszy przewinięto (do licznika "jeszcze N")
   const HINT = 16;
-  const fits = (hh: number) => (hh > 0 ? Math.max(1, Math.floor((hh + gap) / (minRowH + gap))) : 0);
+  const fits = (hh: number) => (hh > 0 && !(dropTight && hh < minRowH * 0.8) ? Math.max(1, Math.floor((hh + gap) / (minRowH + gap))) : 0);
   const overflow = scroll && h > 0 && data.length > fits(h);
   const n = fits(overflow ? h - HINT : h);
   const rowH = n > 0 ? Math.min(maxRowH, ((overflow ? h - HINT : h) - gap * (n - 1)) / n) : minRowH;

@@ -10,7 +10,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import type { Expense } from '@/types/finances';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import NumberInput from '@/components/design/NumberInput';
-import AmountCol from '@/components/finances/AmountCol';
+import { TxAmount } from '@/components/finances/AmountCol';
 import { haptic } from '@/utils/haptics';
 import { pendingFxOf, formatFx } from '@/utils/fx';
 import { filterTransactions, summarize, activeFilterCount, datePreset, EMPTY_FILTER, type TxFilter, type TxKind, type TxBucket, type TxHit } from '@/utils/txFilter';
@@ -298,10 +298,7 @@ const TxRow = memo(function TxRow({ hit, mode, onSelect }: { hit: TxHit; mode: G
     <View style={s.rowOuter}>
     <View style={[s.rowEdge, { backgroundColor: txColor(e) }]} pointerEvents="none" />
     <TouchableOpacity style={s.row} onPress={() => { haptic.tap(); onSelect(e); }} activeOpacity={0.7}>
-      {pendingFxOf(e) ? <AmountCol text={formatFx(pendingFxOf(e)!)} style={{ color: colors.accent.red }} /> : (
-        <AmountCol text={`${e.type === 'income' ? '+' : '−'}${money(Math.abs(e.amount))}`}
-          style={[e.type === 'income' && s.rowAmountIncome, e.fvOverride === 'transfer' && { color: colors.text.muted }, !!paid && { color: FLOW_COLOR.other }]} />
-      )}
+      <TxAmount e={e} />
       <View style={s.rowInfo}>
         <View style={s.rowTop}>
           <Text style={s.rowNote} numberOfLines={1}>
@@ -402,5 +399,4 @@ const makeS = themedStyles((c) => StyleSheet.create({
   modeChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   modeTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   modeTxtOn: { color: c.bg.primary },
-  rowAmountIncome: { color: c.accent.green },
 }));

@@ -41,7 +41,7 @@ import { countsAsIncome, netSpent } from '@/utils/refund';
 import { txDetail, txColor, bucketLabel, grayRamp, otherPayer, FLOW_COLOR } from '@/utils/txGroup';
 import { useBalanceStore } from '@/store/balanceStore';
 import { useWydatkiData } from '@/hooks/useWydatkiData';
-import AmountCol from '@/components/finances/AmountCol';
+import AmountCol, { TxAmount } from '@/components/finances/AmountCol';
 import NumPadSheet from '@/components/design/NumPadSheet';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
@@ -463,20 +463,23 @@ export default function FinancesScreen() {
           {bankPending.slice(0, PENDING_SHOWN).map((p) => (
             <View key={p.id} style={s.pendRow}>
               <AmountCol text={`${p.direction === 'in' ? '+' : '−'}${money(p.amount)}${p.currency && p.currency !== 'PLN' ? ` ${p.currency}` : ''}`}
-                style={p.direction === 'in' && { color: C.ok }} />
+                flow={p.direction === 'in' ? 'in' : 'out'} />
               <TouchableOpacity style={s.txTextCol} activeOpacity={0.6} onPress={() => { haptic.tap(); router.push('/bank-review' as any); }}>
                 <Text style={T.row} numberOfLines={1}>{p.store || (p.direction === 'in' ? 'Przychód' : 'Płatność')}</Text>
-                <Text style={[T.rowSub, { color: C.warnTxt }]} numberOfLines={1}>
-                  {['do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.isPaycheck ? 'wypłata' : p.tags.join(', ')].filter(Boolean).join(' · ')}
-                </Text>
-              </TouchableOpacity>
-              {p.direction === 'in' && (
-                <TouchableOpacity style={[s.payChip, p.isPaycheck && s.payChipOn]} hitSlop={4} onPress={() => { haptic.tap(); setPayFor(p); }}>
-                  <Text style={[s.payChipTxt, p.isPaycheck && { color: C.bg }]} numberOfLines={1}>
-                    {p.isPaycheck ? (workEmployers.find((e) => e.id === p.paycheckEmployerId)?.name ?? 'wypłata') : 'wypłata?'}
+                {/* Wpływ: „wypłata?” w podpisie (2026-12-25) — obok ✕ ✓ zabierała miejsce nazwie. */}
+                <View style={s.txSubRow}>
+                  {p.direction === 'in' && (
+                    <TouchableOpacity style={[s.payChip, p.isPaycheck && s.payChipOn]} hitSlop={4} onPress={() => { haptic.tap(); setPayFor(p); }}>
+                      <Text style={[s.payChipTxt, p.isPaycheck && { color: C.bg }]} numberOfLines={1}>
+                        {p.isPaycheck ? (workEmployers.find((e) => e.id === p.paycheckEmployerId)?.name ?? 'wypłata') : 'wypłata?'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  <Text style={[T.rowSub, { color: C.warnTxt, flexShrink: 1 }]} numberOfLines={1}>
+                    {(p.direction === 'in' ? [p.dateISO ? txWhen(p.dateISO) : ''] : ['do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.tags.join(', ')]).filter(Boolean).join(' · ')}
                   </Text>
-                </TouchableOpacity>
-              )}
+                </View>
+              </TouchableOpacity>
               <TouchableOpacity style={s.pendNo} hitSlop={4} onPress={() => { haptic.tap(); rejectPendingBankTx(p); }} accessibilityLabel={`Odrzuć ${p.store}`}>
                 <X size={15} color={C.mut} />
               </TouchableOpacity>
@@ -494,6 +497,7 @@ export default function FinancesScreen() {
               mniej wierszy, ale nazwa i podpis mają oddech. */}
           <FitList
             data={recent}
+            dropTight
             minRowH={50}
             maxRowH={56}
             gap={6}
@@ -503,10 +507,7 @@ export default function FinancesScreen() {
               // Wiersz jak w liście Transakcji (2026-11-17, user: "coś mi nie gra z Finansami"):
               // bez białej pigułki i surowej daty ISO — pasek kubła, nazwa, co w środku, kwota.
               <Item onPress={() => setEditingExpense(e)} accent={txColor(e)}>
-                {pendingFxOf(e) ? <AmountCol text={formatFx(pendingFxOf(e)!)} style={{ color: C.warnTxt }} /> : (
-                  <AmountCol text={`${e.type === 'income' ? '+' : '−'}${money(e.amount)}`}
-                    style={[e.type === 'income' && { color: C.ok }, isOwnTransfer(e) && { color: C.mut }, otherPayer(e) && { color: FLOW_COLOR.other }]} />
-                )}
+                <TxAmount e={e} />
                 <View style={s.txTextCol}>
                   <Text style={T.row} numberOfLines={1}>{e.storeName || e.note || (isOwnTransfer(e) ? 'Przelew własny' : e.type === 'income' ? 'Przychód' : 'Wydatek')}</Text>
                   <View style={s.txSubRow}>
@@ -615,7 +616,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   workSub: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: C.mut, marginTop: 2 },
   workTrack: { height: 4, borderRadius: 2, backgroundColor: C.in2, overflow: 'hidden' },
   workFill: { height: 4, borderRadius: 2, backgroundColor: C.hi },
-  dueAmt: { fontSize: 12, fontFamily: 'Inter_900Black', color: C.hi, marginTop: 2, fontVariant: ['tabular-nums'] },
+  dueAmt: { fontSize: 12, fontFamily: 'Inter_900Black', color: FLOW_COLOR.out, marginTop: 2, fontVariant: ['tabular-nums'] },
   workHoursText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: C.txt, fontVariant: ['tabular-nums'] },
 
   txTextCol: { flex: 1, minWidth: 0 },

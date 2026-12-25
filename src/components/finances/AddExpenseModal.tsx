@@ -1,6 +1,6 @@
 import { receiptSavings, applyReceiptDiscount, parseDiscountInput } from '@/utils/receiptDiscount';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, Keyboard, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { X, Receipt, Banknote, ArrowLeftRight, ClipboardPaste, Plus, Trash2, CalendarDays, Fuel } from 'lucide-react-native';
 import { openPicker } from '@/services/picker';
@@ -34,7 +34,8 @@ import { findReceiptTarget, isConfidentReceiptMatch, mergeReceiptInto } from '@/
 import { buildProductCatalog } from '@/utils/productCatalog';
 import NumPad from '@/components/design/NumPad';
 import PadField from '@/components/design/PadField';
-import { padPress } from '@/utils/padEntry';
+import { pendingFxOf } from '@/utils/fx';
+import { useSheetPad } from '@/components/design/useSheetPad';
 import { parseNumberInput } from '@/utils/numberInput';
 import { haptic } from '@/utils/haptics';
 import type { Expense, ReceiptItem, PaymentMethod, FvOverride } from '@/types/finances';
@@ -115,21 +116,9 @@ export default function AddExpenseModal({
   const nameRef = useRef<TextInput>(null);
   // Kwota z klawiatury w arkuszu (2026-12-25, user o tankowaniu: „klawiatura zarąbista, bo nie musi się wysuwać”).
   // Nowy wydatek otwiera się na kwocie; wejście w dowolne pole tekstowe chowa ją na rzecz systemowej.
-  const [padOn, setPadOn] = useState(false);
-  const [padFresh, setPadFresh] = useState(true);
-  const openPad = () => { Keyboard.dismiss(); setPadFresh(true); setPadOn(true); };
-  const toAmount = () => { if (items.length === 0) openPad(); else nameRef.current?.blur(); };
-  useEffect(() => { setPadOn(visible && !editingExpense && !initialPasteText); setPadFresh(true); }, [visible, editingExpense, initialPasteText]);
-  useEffect(() => {
-    if (!visible) return;
-    if (Platform.OS === 'web') {
-      const f = (e: FocusEvent) => { if (/^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName ?? '')) setPadOn(false); };
-      document.addEventListener('focusin', f);
-      return () => document.removeEventListener('focusin', f);
-    }
-    const sub = Keyboard.addListener('keyboardDidShow', () => setPadOn(false));
-    return () => sub.remove();
-  }, [visible]);
+  // Płatność w obcej walucie też otwiera się na kwocie: brakuje w niej właśnie złotówek.
+  const pad = useSheetPad({ visible, start: !initialPasteText && (!editingExpense || !!pendingFxOf(editingExpense)), setText: (fn) => setAmountInput(fn) });
+  const toAmount = () => { if (items.length === 0) pad.open(); else nameRef.current?.blur(); };
   const expenses = useExpensesStore((st) => st.expenses);
   const addExpense = useExpensesStore((st) => st.addExpense);
   const updateExpense = useExpensesStore((st) => st.updateExpense);
@@ -625,10 +614,9 @@ export default function AddExpenseModal({
           </View>
         </View>
       )}
-      {padOn && items.length === 0 && (
+      {pad.on && items.length === 0 && (
         <View style={{ marginBottom: 8 }}>
-          <NumPad onKey={(k) => { setAmountInput((t) => padPress(t.replace('.', ','), k, { decimals: 2, maxInt: 7, fresh: padFresh })); setPadFresh(false); }}
-            onClear={() => setAmountInput('')} onEnter={() => nameRef.current?.focus()} />
+          <NumPad onKey={pad.press} onClear={pad.clear} onEnter={() => nameRef.current?.focus()} />
         </View>
       )}
       <View style={s.footer}>
@@ -807,7 +795,7 @@ export default function AddExpenseModal({
 
       {items.length === 0 && (
         <View style={s.section}>
-          <PadField label="Kwota" unit="zł" text={amountInput} placeholder="0,00" on={padOn} selected={padFresh} onPress={openPad} />
+          <PadField label="Kwota" unit="zł" text={amountInput} placeholder="0,00" on={pad.on} selected={pad.fresh} onPress={pad.open} />
         </View>
       )}
 
