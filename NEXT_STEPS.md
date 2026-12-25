@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- Tankowanie z klawiaturą w arkuszu (2026-12-25): na telefonie niesprawdzone (wielkość klawiszy, wibracja). Waga dalej ma suwak `ScrubNumber` z „pierwsze stuknięcie = zgadza się” — ewentualnie też na `NumPad`.
+
 - Ustawienia → Powiadomienia → „Sen rano” (2026-12-24, domyślnie wyłączone): pytanie z przyciskami Słabo/OK/Dobrze; na telefonie niesprawdzone.
 
 - Wzorce: brzuch i zęby (2026-12-23) pokażą się po min. 5 dniach z bólem i 14 dniach danych. Jedzenie = zakupy z paragonów, nie to, co zjedzone. Ewentualnie dalej: miednica / ból miesiączkowy osobno (tylko za zgodą), kofeina i alkohol (brak takich kategorii jedzenia).

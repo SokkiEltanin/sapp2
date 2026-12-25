@@ -130,9 +130,14 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
 - **Liczba przesuwana palcem (2026-12-06)** — `components/design/ScrubNumber.tsx`: start od ostatniej
   wartości (`base`, przygaszona do pierwszego ruchu), przeciąganie w bok (RNGH `Gesture.Pan`, wolno = krok,
   szybko = do `maxBoost` kroków/px) z tyknięciami zegara, − / + = jeden krok, stuknięcie nieruszonej =
-  "zgadza się" (przyjmij), ruszonej = wpisz z klawiatury. Pierwsze użycie: FuelSheet (przebieg od
-  ostatniego odczytu, litry od ostatniego tankowania albo kwota z banku ÷ cena litra, kwota auto =
-  litry × ostatnia cena, dopóki nieruszona). Pasuje wszędzie, gdzie liczba jest blisko poprzedniej.
+  "zgadza się" (przyjmij), ruszonej = wpisz z klawiatury. Dziś tylko WeightSheet (krok 0,1 kg, liczba blisko
+  poprzedniej). NIE do liczb dowolnych i dokładnych (litry, kwota) — z tankowania usunięte 2026-12-25.
+- **Klawiatura w arkuszu (2026-12-25)** — `components/design/NumPad.tsx` + `utils/padEntry.ts` (testy): do formularzy
+  z kilkoma dokładnymi liczbami. W `footer` arkusza (stoi w miejscu, treść się przewija), jest od razu, jeden przycisk
+  pod nią prowadzi „Dalej: litry” → „Dalej: kwota” → „Zapisz”. Pole wybrane ponownie jest zaznaczone: cyfra = od nowa,
+  ⌫ = popraw końcówkę, przytrzymanie ⌫ = wyczyść; na webie działa prawdziwa klawiatura. Użycie: FuelSheet.
+  Przebieg: `resolveOdometer` — wystarczą ostatnie cyfry (587 → 278 587, skok do 2000 km), `odometerProblem` nie
+  puszcza mniejszego niż odczyt z wcześniejszego dnia ani większego niż późniejszy (wpis wsteczny).
 - **Pola liczbowe (2026-11-11)** — `components/design/NumberInput.tsx`
   (`value: number | undefined`, `onChangeValue`), NIGDY `value={String(liczba)}`
   z parsowaniem co znak (gubi przecinek, nie da się skasować "0"). Nie dodawaj
