@@ -1,4 +1,4 @@
-import { sheetKeys, sheetOf, partAt, regionSpots, tapResult, wholePlace, marksFor, painIn, extraParts, layersOf } from '@/utils/body3d';
+import { sheetKeys, sheetOf, partAt, regionSpots, outlinePath, tapResult, wholePlace, marksFor, painIn, extraParts, layersOf } from '@/utils/body3d';
 import HIT from '@/data/bodyHit.json';
 import type { Pain } from '@/types/wellbeing';
 
@@ -44,6 +44,24 @@ describe('ludzik 3D: mapy stukania', () => {
     expect(hs.rx).toBeGreaterThan(10);
     // ręka w pozie A leży skośnie — plama obrócona wzdłuż niej
     const [arm] = regionSpots('body-f', 0, ['armL']); expect(Math.abs(Math.abs(arm.deg) - 90)).toBeGreaterThan(5); expect(Math.abs(arm.deg) % 180).toBeGreaterThan(5);
+  });
+  it('obrys modelu: domknięta ścieżka w granicach klatki, blisko brzegu mapy; narządy biorą obrys tułowia', () => {
+    for (const key of ['head', 'body-m', 'teethU', 'handL-f']) for (const f of [0, 5]) {
+      const sh = sheetOf(key)!;
+      if (!sh.frames[f]) continue;
+      const d = outlinePath(key, f);
+      expect(d).toMatch(/^M.*Z$/);
+      const xs = d.split(/[MLZ]/).filter(Boolean).map((p) => p.split(' ').map(Number));
+      expect(Math.min(...xs.flat())).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...xs.map((p) => p[0]))).toBeLessThanOrEqual(sh.w);
+      expect(Math.max(...xs.map((p) => p[1]))).toBeLessThanOrEqual(sh.h);
+      // skrajna prawa kratka mapy = skrajny punkt obrysu
+      let right = 0;
+      sh.frames[f].split('|').forEach((r) => { let x = 0; for (const m of r.matchAll(/([a-zA-Z.])(\d*)/g)) { x += m[2] ? Number(m[2]) : 1; if (m[1] !== '.') right = Math.max(right, x); } });
+      expect(Math.abs(Math.max(...xs.map((p) => p[0])) - right * sh.cell)).toBeLessThanOrEqual(sh.cell * 1.5);
+    }
+    expect(outlinePath('organs-f', 3)).toBe(outlinePath('torso-f', 3));
+    for (const [a, b] of [['organs-f', 'torso-f'], ['musclesTorso-m', 'torso-m'], ['muscles-f', 'body-f']]) expect([sheetOf(a)!.w, sheetOf(a)!.h]).toEqual([sheetOf(b)!.w, sheetOf(b)!.h]);
   });
   it('lewa strona ciała jest po prawej stronie obrazu z przodu, a z tyłu po lewej', () => {
     const sh = sheetOf('body-f')!;

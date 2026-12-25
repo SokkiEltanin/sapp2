@@ -1,8 +1,8 @@
 import { memo, useMemo, useRef, useState } from 'react';
 import { View, Image, PanResponder, StyleSheet, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
-import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { ClipPath, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { C } from '@/ui/theme';
-import { sheetKeys, sheetOf, partAt, regionSpots, type Level, type Spot } from '@/utils/body3d';
+import { sheetKeys, sheetOf, partAt, regionSpots, outlinePath, type Level, type Spot } from '@/utils/body3d';
 
 // Ludzik 3D (2026-12-21): klatki co 22,5° wyrenderowane z modelu (scripts/body-render), jak auto w CarSpin — bez silnika
 // 3D w appce. Przeciągnięcie w poziomie obraca, stuknięcie = część spod palca (mapa stukania z tego samego renderu).
@@ -159,6 +159,8 @@ function Frame({ sheetKey, frame, scale, marks, softMarks, selected }: {
   const byLevel = [1, 2, 3, 4, 5].map((l) => regionSpots(sheetKey, frame, markIds.filter((id) => marks[id] === l)));
   const soft = regionSpots(sheetKey, frame, Object.keys(softMarks ?? {}).filter((id) => !marks[id]));
   const sel = regionSpots(sheetKey, frame, selected);
+  const any = soft.length + sel.length + byLevel.reduce((a, l) => a + l.length, 0) > 0;
+  const clipId = `body-${sheetKey}-${frame}`;   // w wersji web id są wspólne dla strony
   return (
     <View style={{ width: w, height: h, overflow: 'hidden' }}>
       {/* wszystkie pliki arkusza zamontowane (zdekodowane), widać tylko ten z bieżącą klatką — obrót bez mrugania */}
@@ -166,8 +168,9 @@ function Frame({ sheetKey, frame, scale, marks, softMarks, selected }: {
         <Image key={k} source={IMG[k ? `${sheetKey}.${k + 1}` : sheetKey]} fadeDuration={0}
           style={{ position: 'absolute', width: sh.w * sh.cols * scale, height: sh.h * rowsN * scale, left: -col * w, top: -row * h, opacity: k === file ? 1 : 0 }} />
       ))}
-      <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${sh.w} ${sh.h}`}>
+      {any && <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${sh.w} ${sh.h}`}>
         <Defs>
+          <ClipPath id={clipId}><Path d={outlinePath(sheetKey, frame)} /></ClipPath>
           <RadialGradient id="painSpot" cx="50%" cy="50%" rx="50%" ry="50%">
             <Stop offset="0" stopColor={C.warn} stopOpacity={1} />
             <Stop offset="0.5" stopColor={C.warn} stopOpacity={0.75} />
@@ -180,10 +183,12 @@ function Frame({ sheetKey, frame, scale, marks, softMarks, selected }: {
             <Stop offset="1" stopColor={SOFT} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        {soft.map((p, k) => <SpotE key={`o${k}`} p={p} opacity={0.75} fill="url(#softSpot)" />)}
-        {byLevel.map((sp, i) => sp.map((p, k) => <SpotE key={`${i}-${k}`} p={p} opacity={0.3 + i * 0.1} />))}
-        {sel.map((p, k) => <SpotE key={`s${k}`} p={p} opacity={0.9} />)}
-      </Svg>
+        <G clipPath={`url(#${clipId})`}>
+          {soft.map((p, k) => <SpotE key={`o${k}`} p={p} opacity={0.75} fill="url(#softSpot)" />)}
+          {byLevel.map((sp, i) => sp.map((p, k) => <SpotE key={`${i}-${k}`} p={p} opacity={0.3 + i * 0.1} />))}
+          {sel.map((p, k) => <SpotE key={`s${k}`} p={p} opacity={0.9} />)}
+        </G>
+      </Svg>}
     </View>
   );
 }
@@ -200,7 +205,7 @@ export function BodyStill({ sex, height, marks, softMarks }: { sex: 'f' | 'm'; h
   return <Frame sheetKey={key} frame={frame} scale={height / sh.h} marks={marks} softMarks={softMarks} selected={[]} />;
 }
 
-/** Plama bólu: miękki gradient od środka części, lekko poza jej krawędzie (bez obrysu). */
+/** Plama bólu: miękki gradient od środka części, lekko poza jej krawędzie (bez obrysu), ale nigdy poza sylwetkę (`outlinePath`). */
 function SpotE({ p, opacity, fill = 'url(#painSpot)' }: { p: Spot; opacity: number; fill?: string }) {
   return <Ellipse cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} fill={fill} opacity={opacity} transform={`rotate(${p.deg.toFixed(1)} ${p.cx.toFixed(1)} ${p.cy.toFixed(1)})`} />;
 }

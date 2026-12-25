@@ -122,6 +122,57 @@ export function regionSpots(key: string, frame: number, ids: string[]): Spot[] {
   return out;
 }
 
+/** Narządy i mięśnie nie wypełniają całej sylwetki — ich plamy przycina obrys skóry z tej samej kamery. */
+const OUTLINE_OF: Record<string, string> = { organs: 'torso', musclesTorso: 'torso', muscles: 'body' };
+const outlineCache = new Map<string, string>();
+/** Obrys modelu w klatce (ścieżka SVG w px obrazu) — plamy przycięte do niego nie świecą na tle (2026-12-25, user:
+ *  „wylatuje za obrys modelu”). Brzeg kratek mapy stukania, wygładzony; dziury mają odwrotny kierunek (nonzero). */
+export function outlinePath(key: string, frame: number): string {
+  const [view, sex] = key.split('-');
+  const k = OUTLINE_OF[view] ? `${OUTLINE_OF[view]}-${sex}` : key;
+  const sh = SHEETS[k];
+  if (!sh) return '';
+  const ck = `${k}:${frame}`;
+  const hit = outlineCache.get(ck);
+  if (hit != null) return hit;
+  const { gw, gh, g } = gridOf(k, frame);
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < gw && y < gh && g[y * gw + x] > 0;
+  // krawędzie kratek na styku z tłem, zawsze z modelem po prawej; klucz = wierzchołek początkowy
+  const next = new Map<number, number[]>();
+  const W = gw + 1;
+  const edge = (x0: number, y0: number, x1: number, y1: number) => {
+    const a = y0 * W + x0, l = next.get(a);
+    if (l) l.push(y1 * W + x1); else next.set(a, [y1 * W + x1]);
+  };
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    if (!on(x, y)) continue;
+    if (!on(x, y - 1)) edge(x, y, x + 1, y);
+    if (!on(x + 1, y)) edge(x + 1, y, x + 1, y + 1);
+    if (!on(x, y + 1)) edge(x + 1, y + 1, x, y + 1);
+    if (!on(x - 1, y)) edge(x, y + 1, x, y);
+  }
+  let d = '';
+  for (const start of next.keys()) {
+    while (next.get(start)?.length) {
+      const pts: [number, number][] = [];   // środki krawędzi — już ścinają narożniki kratek
+      let v = start;
+      for (let l = next.get(v); l?.length; l = next.get(v)) {
+        const to = l.pop()!;
+        pts.push([((v % W) + (to % W)) / 2, (Math.floor(v / W) + Math.floor(to / W)) / 2]);
+        v = to;
+        if (v === start) break;
+      }
+      const n = pts.length;
+      if (n < 10) continue;   // pojedyncze kratki = szum mapy
+      const at = (i: number) => pts[(i + n) % n];
+      const sm = pts.map((_, i) => [0, 1].map((c) => ((at(i - 2)[c] + 2 * at(i - 1)[c] + 3 * at(i)[c] + 2 * at(i + 1)[c] + at(i + 2)[c]) / 9) * sh.cell));
+      d += `M${sm.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
+    }
+  }
+  outlineCache.set(ck, d);
+  return d;
+}
+
 const S = (id: string): { base: string; side?: Side } => (/[a-z][LR]$/.test(id) ? { base: id.slice(0, -1), side: id.endsWith('L') ? 'L' : 'P' } : { base: id });
 const TORSO_AREA: Record<string, AreaId> = {
   sternum: 'chest', breast: 'chest', ribs: 'chest', stomach: 'belly', leftUpper: 'belly', rightUpper: 'belly', navel: 'belly', lowerBelly: 'belly', bellySide: 'belly',
