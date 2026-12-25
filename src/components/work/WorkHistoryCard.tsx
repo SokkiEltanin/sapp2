@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, ListChecks } from 'lucide-react-native';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import FitText from '@/ui/FitText';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
@@ -28,7 +29,9 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
   const s = makeS();
   const hasPay = rows.some((r) => r.pay != null);
   const [metric, setMetric] = useState<Metric>('hours');
-  const m: Metric = hasPay ? metric : 'hours';
+  // Praca bez godzin (ręcznie, bez wymiaru): same wypłaty, bez pustego wykresu i „0 h” (2026-12-25).
+  const hasHours = rows.some((r) => r.hours > 0);
+  const m: Metric = hasPay ? (hasHours ? metric : 'pay') : 'hours';
   const [sel, setSel] = useState<string | null>(null);
   const val = (r: WorkHistoryRow) => (m === 'hours' ? r.hours : r.pay ?? 0);
   const max = Math.max(1, ...rows.map(val));
@@ -46,13 +49,13 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
     return { avgH, avgPay, best, totH, totPay, n: rows.length };
   }, [rows]);
 
-  if (rows.length < 2) return null;
+  if (rows.length < 2 || (!hasPay && !hasHours)) return null;
 
   return (
     <View style={s.card}>
       <View style={s.head}>
         <Text style={s.label}>Porównanie miesięcy</Text>
-        {hasPay && (
+        {hasPay && hasHours && (
           <View style={s.seg}>
             {(['hours', 'pay'] as const).map((k) => (
               <TouchableOpacity key={k} style={[s.segBtn, m === k && s.segOn]} onPress={() => { haptic.select(); setMetric(k); }} activeOpacity={0.7}>
@@ -83,21 +86,21 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
         <View style={s.detail}>
           <Text style={s.dTitle}>{MONTHS[Number(selected.month.slice(5, 7)) - 1]}{' '}{selected.month.slice(0, 4)}{selected.current ? ' · do dziś' : ''}</Text>
           <View style={s.dRow}>
+            {hasHours && <View style={s.dCell}>
+                <Text style={s.dVal}>{hrs(selected.hours)} h</Text>
+                <Text style={s.dSub}>{showShifts && selected.shifts ? `${selected.shifts} ${shiftWord(selected.shifts)}` : 'przepracowane'}</Text>
+                {prev && <Text style={[s.dDelta, selected.hours - prev.hours > 0 ? s.up : selected.hours - prev.hours < 0 ? s.down : null]}>{signed(Math.round((selected.hours - prev.hours) * 2) / 2, hrs)} h</Text>}
+              </View>}
             <View style={s.dCell}>
-              <Text style={s.dVal}>{hrs(selected.hours)} h</Text>
-              <Text style={s.dSub}>{showShifts && selected.shifts ? `${selected.shifts} ${shiftWord(selected.shifts)}` : 'przepracowane'}</Text>
-              {prev && <Text style={[s.dDelta, selected.hours - prev.hours > 0 ? s.up : selected.hours - prev.hours < 0 ? s.down : null]}>{signed(Math.round((selected.hours - prev.hours) * 2) / 2, hrs)} h</Text>}
-            </View>
-            <View style={s.dCell}>
-              <Text style={s.dVal}>{selected.pay != null ? zl(selected.pay) : '—'}</Text>
+              <FitText style={s.dVal} minimumFontScale={0.7}>{selected.pay != null ? zl(selected.pay) : '—'}</FitText>
               <Text style={s.dSub}>{selected.pay != null ? 'wypłata' : selected.current ? 'wypłata jeszcze nie' : 'brak wypłaty'}</Text>
               {prev && selected.pay != null && prev.pay != null && <Text style={[s.dDelta, selected.pay - prev.pay > 0 ? s.up : selected.pay - prev.pay < 0 ? s.down : null]}>{signed(Math.round(selected.pay - prev.pay), (n) => zl(n))}</Text>}
             </View>
-            <View style={s.dCell}>
-              <Text style={s.dVal}>{selected.rate != null ? zl(selected.rate) : '—'}</Text>
-              <Text style={s.dSub}>za godzinę</Text>
-              {prev && selected.rate != null && prev.rate != null && <Text style={[s.dDelta, selected.rate - prev.rate > 0.005 ? s.up : selected.rate - prev.rate < -0.005 ? s.down : null]}>{signed(Math.round((selected.rate - prev.rate) * 100) / 100, (n) => zl(n))}</Text>}
-            </View>
+            {hasHours && <View style={s.dCell}>
+                <Text style={s.dVal}>{selected.rate != null ? zl(selected.rate) : '—'}</Text>
+                <Text style={s.dSub}>za godzinę</Text>
+                {prev && selected.rate != null && prev.rate != null && <Text style={[s.dDelta, selected.rate - prev.rate > 0.005 ? s.up : selected.rate - prev.rate < -0.005 ? s.down : null]}>{signed(Math.round((selected.rate - prev.rate) * 100) / 100, (n) => zl(n))}</Text>}
+              </View>}
           </View>
           {showShifts && onToggleShifts && (
             <TouchableOpacity style={s.shBtn} onPress={() => onToggleShifts(selected.month)} activeOpacity={0.7}>
@@ -114,13 +117,13 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
       <View style={s.stats}>
         <View style={s.stat}>
           <Text style={s.statLbl}>Średnio</Text>
-          <Text style={s.statVal}>{stats.avgH != null ? `${hrs(stats.avgH)} h` : '—'}</Text>
-          <Text style={s.statSub} numberOfLines={1} adjustsFontSizeToFit>{stats.avgPay != null ? zl(stats.avgPay) : 'na miesiąc'}</Text>
+          <FitText style={s.statVal} minimumFontScale={0.6}>{!hasHours && stats.avgPay != null ? zl(stats.avgPay) : stats.avgH != null ? `${hrs(stats.avgH)} h` : '—'}</FitText>
+          <Text style={s.statSub} numberOfLines={1} adjustsFontSizeToFit>{hasHours && stats.avgPay != null ? zl(stats.avgPay) : 'na miesiąc'}</Text>
         </View>
         <View style={s.stat}>
           <Text style={s.statLbl}>Razem</Text>
-          <Text style={s.statVal}>{hrs(stats.totH)} h</Text>
-          <Text style={s.statSub} numberOfLines={1} adjustsFontSizeToFit>{stats.totPay > 0 ? zl(stats.totPay) : `${stats.n} mies.`}</Text>
+          <FitText style={s.statVal} minimumFontScale={0.6}>{hasHours ? `${hrs(stats.totH)} h` : zl(stats.totPay)}</FitText>
+          <Text style={s.statSub} numberOfLines={1} adjustsFontSizeToFit>{hasHours && stats.totPay > 0 ? zl(stats.totPay) : `${stats.n} mies.`}</Text>
         </View>
         <View style={s.stat}>
           <Text style={s.statLbl}>Najlepszy</Text>

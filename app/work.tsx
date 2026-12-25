@@ -6,11 +6,14 @@ import { DATE_LOCALE, tr } from '@/i18n';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Briefcase, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Plus, CheckCircle2, EyeOff, Eye, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
+import { Briefcase, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Plus, CheckCircle2, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import MoreToggle from '@/components/design/MoreToggle';
-import NumberInput from '@/components/design/NumberInput';
+import { usePadForm, PadFooter } from '@/components/design/usePadForm';
+import AmountCol from '@/components/finances/AmountCol';
+import FitText from '@/ui/FitText';
+import { padText, padValue } from '@/utils/padEntry';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWorkStore } from '@/store/workStore';
 import { useCalendarStore } from '@/store/calendarStore';
@@ -51,6 +54,17 @@ const MONTHS_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu',
 const FRACTIONS: [number, string][] = [[1, 'Pełny etat'], [0.75, '3/4'], [0.5, '1/2']];
 const shiftDay = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${WD[new Date(y, m - 1, d).getDay()]} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`; };
 
+/** Róg karty głównej: liczba + podpis; `big` = główna (lewy górny). */
+function Corner({ num, sub, big, right }: { num: string; sub: string; big?: boolean; right?: boolean }) {
+  const s = makeS();
+  return (
+    <View style={[{ minWidth: 0 }, big ? { flex: 1 } : { flexShrink: 1 }, right && { alignItems: 'flex-end' }]}>
+      <FitText style={big ? s.cornerBig : s.cornerNum} minimumFontScale={0.6}>{num}<Text style={s.cornerCur}> zł</Text></FitText>
+      <Text style={[s.cornerSub, right && { textAlign: 'right' }]} numberOfLines={2}>{sub}</Text>
+    </View>
+  );
+}
+
 export default function WorkScreen() {
   const s = makeS();
   const employers = useWorkStore((st) => st.employers);
@@ -75,7 +89,7 @@ export default function WorkScreen() {
   const [payPick, setPayPick] = useState<PayRef | null>(null); // „za który miesiąc ta wypłata?” (PayMonthSheet)
   const [moreOpen, setMoreOpen] = useState(false);
   const viewing = employers.find((e) => e.id === viewingId) ?? null;
-  const isCalendar = (viewing?.workMode ?? 'calendar') === 'calendar';
+  const isCalendar = !!viewing && !isEtat(viewing) && (viewing.workMode ?? 'calendar') === 'calendar';
 
   // Nowy pracodawca = szkic: jeśli zamkniesz edycję bez prefiksu/koloru (tryb kalendarza),
   // znika sam — żadnych pustych "Nowy pracodawca" w pasku (2026-11-17).
@@ -242,6 +256,8 @@ export default function WorkScreen() {
   // Miesiąc bez złapanych zmian, ale z innymi wydarzeniami z godzinami, też się otwiera (2026-12-20) — inaczej
   // „Licz jako pracę” było nieosiągalne właśnie wtedy, gdy nic nie łapie.
   const aheadOther = useMemo(() => (viewing && isCalendar ? ahead.map((m) => (m.shifts ? 0 : otherTimedEventsInMonth(allEvents, viewing, m.month).length)) : []), [viewing, allEvents, isCalendar, ahead]);
+  // Bieżący miesiąc jest w karcie głównej (stuknięcie godzin = jego zmiany); puste miesiące nie zajmują miejsca.
+  const aheadNext = useMemo(() => ahead.map((m, i) => ({ m, other: aheadOther[i] ?? 0 })).slice(1).filter((x) => x.m.shifts || x.other), [ahead, aheadOther]);
   const payMonths = useMemo(() => (viewing ? computePayMonths(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents]);
   const summary = useMemo(() => payMonthsSummary(payMonths), [payMonths]);
   const history = useMemo(() => (viewing ? workHistory(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents]);
@@ -262,7 +278,15 @@ export default function WorkScreen() {
   const etat = !!viewing && isEtat(viewing);
   const em = useMemo(() => (viewing && etat ? etatMonth(viewing, expenses) : null), [viewing, etat, expenses]);
   const allPays = useMemo(() => (viewing ? employerPaychecks(expenses, viewing) : []), [viewing, expenses]);
-  const etatPays = etat ? allPays : [];
+  const etatPays = useMemo(() => (etat ? allPays : []), [etat, allPays]);
+  // Wypłaty w jednym układzie (2026-12-25): kwota po lewej, reszta (miesiąc, stawka, zmiany) po stuknięciu w PayMonthSheet.
+  const [allPayRows, setAllPayRows] = useState(false);
+  const payRows = useMemo(() => {
+    if (etat) return etatPays.map((p) => ({ id: p.id as string | undefined, month: p.month, date: p.date, amount: p.amount, excluded: false,
+      sub: [`${dmy(p.date).slice(0, 5)} · ${p.sender}`, (viewing?.deductions ?? []).filter((d) => activeIn(d, p.month)).map((d) => `${d.name} ${zl(d.amount)}`).join(', ')].filter(Boolean).join(' · potrącone: ') }));
+    return payMonths.map((r) => ({ id: r.id, month: r.month, date: r.date, amount: r.amount, excluded: r.excluded,
+      sub: [dmy(r.date).slice(0, 5), r.hours > 0 ? `${hrs(r.hours)} h` : '', r.hours > 0 ? `${zl(r.amount / r.hours)}/h` : '', r.excluded ? 'poza stawką' : ''].filter(Boolean).join(' · ') }));
+  }, [etat, etatPays, payMonths, viewing?.deductions]);
   const hoursMode: 'etat' | 'calendar' | 'manual' = etat ? 'etat' : viewing?.workMode === 'manual' ? 'manual' : 'calendar';
   // Edytuj: chipy z tym, co powtarza się w kalendarzu (utils/workPrefixGuess.ts), dopóki prefiks nic nie łapie.
   const prefixChoices = useMemo(
@@ -301,12 +325,28 @@ export default function WorkScreen() {
   // Potrącenia z wypłaty (utils/payroll.ts). × = koniec: z historią zostaje (until = ostatni miesiąc), bez — usuwa.
   const curYm = isoOf(new Date()).slice(0, 7);
   const [dedName, setDedName] = useState('');
-  const [dedAmount, setDedAmount] = useState<number | undefined>(undefined);
+  const [dedText, setDedText] = useState('');
+  // Liczby w ustawieniach (2026-12-25): klawiatura arkusza, zapis na bieżąco jak reszta tego formularza.
+  const [rateText, setRateText] = useState('');
+  const [hoursText, setHoursText] = useState('');
+  useEffect(() => { if (editOpen && viewing) { setRateText(padText(viewing.hourlyRate, 2)); setHoursText(padText(viewing.hoursPerMonth, 0)); setDedText(''); } }, [editOpen, viewing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const live = (cur: string, set: (t: string) => void, save: (n: number) => void) => (a: string | ((t: string) => string)) => { const t = typeof a === 'function' ? a(cur) : a; set(t); save(padValue(t) ?? 0); };
+  const pad = usePadForm(editOpen, {
+    rate: { label: 'Stawka za godzinę', unit: 'zł', text: rateText, set: live(rateText, setRateText, (n) => viewing && updateEmployer(viewing.id, { hourlyRate: n })), decimals: 2, maxInt: 4 },
+    hours: { label: 'Godzin w miesiącu', unit: 'h', text: hoursText, set: live(hoursText, setHoursText, (n) => viewing && updateEmployer(viewing.id, { hoursPerMonth: n })), maxInt: 3 },
+    ded: { label: 'Potrącane co miesiąc', unit: 'zł', text: dedText, set: setDedText, decimals: 2, maxInt: 5 },
+  });
+  const numBox = (k: 'rate' | 'hours' | 'ded', text: string, placeholder: string, unit: string, flex?: boolean) => (
+    <TouchableOpacity style={[s.input, s.numBox, flex && { flex: 1 }, pad.active === k && s.numBoxOn]} activeOpacity={0.8} onPress={() => { haptic.select(); pad.open(k); }} accessibilityLabel={placeholder}>
+      <Text style={[s.numBoxTxt, !text && { color: colors.text.muted }]} numberOfLines={1}>{text ? `${text} ${unit}` : placeholder}</Text>
+    </TouchableOpacity>
+  );
   const addDeduction = () => {
-    if (!viewing || !dedName.trim() || !(dedAmount && dedAmount > 0)) return;
+    const dedAmount = padValue(dedText) ?? 0;
+    if (!viewing || !dedName.trim() || !(dedAmount > 0)) return;
     haptic.success();
     updateEmployer(viewing.id, { deductions: [...(viewing.deductions ?? []), { id: `d${Date.now().toString(36)}`, name: dedName.trim(), amount: Math.round(dedAmount * 100) / 100, since: curYm }] });
-    setDedName(''); setDedAmount(undefined);
+    setDedName(''); setDedText(''); pad.close();
   };
   // × (2026-12-22, user: „x nie działa — jak normalnie: raz czerwony, drugi raz usuwa”): wcześniej × przy potrąceniu
   // z historią tylko je kończyło (until), co wyglądało jak brak reakcji. Teraz 1. stuk = czerwony, 2. = usuwa całe
@@ -341,7 +381,25 @@ export default function WorkScreen() {
     updateEmployer(id, { rateMode: 'fixed', hourlyRate: titleRateGuess });
     offerUndo(`${tr('Stała stawka: {0}').replace('{0}', `${money(titleRateGuess)} zł/h`)}`, () => updateEmployer(id, prev));
   };
-  const pct = progress?.hoursPlanned ? Math.min(100, ((progress.hoursDone ?? 0) / progress.hoursPlanned) * 100) : 0;
+  // Liczby karty głównej, ten sam układ dla etatu i pracy godzinowej.
+  const lastPay = allPays[0];
+  const hero = etat && em
+    ? {
+      main: em.former ? money(allPays.reduce((a, p) => a + p.amount, 0)) : em.salary > 0 ? `≈${money(em.earned)}` : '—',
+      mainSub: em.former ? 'zarobione łącznie' : em.salary > 0 ? `zarobione w ${MONTHS_LOC[Number(em.ym.slice(5, 7)) - 1]} z ${zl(em.salary)}${em.salarySource === 'umowa' ? ' (z umowy)' : ''}` : 'brak pensji — przypisz wypłatę',
+      rate: em.former ? null : em.rate,
+      done: em.hoursDone as number | null, planned: em.former ? 0 : em.hoursTotal, hoursNote: `${em.daysDone} z ${em.daysTotal} dni roboczych`,
+      next: em.nextPay ? `≈${money(em.nextPay.amount)}` : null,
+      nextSub: em.nextPay ? `${em.nextPay.late ? 'spóźnia się' : 'następna wypłata'} ${dmy(em.nextPay.date).slice(0, 5)}` : '',
+    }
+    : {
+      main: progress?.nextPay ? `≈${money(progress.nextPay.amount)}` : lastPay ? money(lastPay.amount) : '—',
+      mainSub: progress?.nextPay ? `wypłata za ${monthName(progress.nextPay.month)}` : lastPay ? `ostatnia wypłata ${dmy(lastPay.date).slice(0, 5)}` : rate != null ? 'brak zmian w kalendarzu' : 'brak stawki',
+      rate,
+      done: progress?.hoursDone ?? null, planned: progress?.hoursPlanned ?? 0,
+      hoursNote: progress?.hoursDone != null ? cap(monthName(curYm)) : 'w miesiącu',
+      next: rate != null && (progress?.hoursDone ?? 0) > 0 ? `≈${money(progress!.hoursDone! * rate)}` : null, nextSub: 'zarobione do dziś',
+    };
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -379,74 +437,23 @@ export default function WorkScreen() {
           action={{ label: 'Dodaj pracodawcę', onPress: handleAddEmployer }} />
       ) : (
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-          {etat && em ? (
-            <View style={s.card}>
-              <View style={s.heroHead}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.heroName} numberOfLines={1}>{viewing.name}</Text>
-                  <Text style={s.heroSub} numberOfLines={1}>
-                    {em.former ? 'była praca' : viewing.id === activeEmployerId ? 'aktualna praca' : 'etat'}
-                    {viewing.startDate ? ` · ${em.former && viewing.endDate ? `${dmy(viewing.startDate)} – ${dmy(viewing.endDate)}` : `od ${dmy(viewing.startDate)}`}` : ''}
-                    {(viewing.etatFraction ?? 1) !== 1 ? ` · ${FRACTIONS.find(([f]) => f === viewing.etatFraction)?.[1] ?? ''} etatu` : ''}
-                  </Text>
-                </View>
-                <TouchableOpacity style={s.iconBtn} onPress={() => { haptic.tap(); setEditOpen(true); }} hitSlop={6} accessibilityLabel="Edytuj pracę">
-                  <Pencil size={15} color={colors.text.secondary} />
-                </TouchableOpacity>
-              </View>
-              {em.former ? (
-                <Text style={[s.paySub, { marginTop: spacing[3] }]}>Zakończona — wypłaty poniżej, liczone osobno od aktualnej pracy.</Text>
-              ) : (
-                <>
-                  <Text style={s.payBig}>{em.salary > 0 ? `≈${money(em.earned)}` : '—'}<Text style={s.payCur}> zł</Text></Text>
-                  <Text style={s.paySub}>
-                    {em.salary > 0 ? `zarobione w ${MONTHS_LOC[Number(em.ym.slice(5, 7)) - 1]} z ${zl(em.salary)}` : 'brak pensji — przypisz wypłatę albo wpisz kwotę w Edytuj'}
-                    {em.salary > 0 && em.salarySource === 'umowa' ? ' (z umowy)' : ''}
-                  </Text>
-                  {em.deducted > 0 && (
-                    <Text style={s.paySub}>
-                      + potrącane z pensji {zl(em.deducted)} ({(viewing.deductions ?? []).filter((d) => activeIn(d, em.ym)).map((d) => d.name).join(', ')}) · razem {zl(em.salary + em.deducted)}
-                    </Text>
-                  )}
-                  <View style={s.hoursBlock}>
-                    <View style={s.track}><View style={[s.fill, { width: `${em.hoursTotal ? Math.min(100, (em.hoursDone / em.hoursTotal) * 100) : 0}%` }]} /></View>
-                    <Text style={s.hoursText}>{hrs(em.hoursDone)} / {hrs(em.hoursTotal)} h · {em.daysDone} z {em.daysTotal} dni roboczych</Text>
-                  </View>
-                </>
-              )}
-              <View style={s.grid}>
-                <View style={s.gridCell}>
-                  <Text style={s.gridNum}>{em.nextPay ? dmy(em.nextPay.date).slice(0, 5) : '—'}</Text>
-                  <Text style={s.gridUnit}>{em.nextPay?.late ? 'wypłata · spóźnia się' : 'następna wypłata'}</Text>
-                  {em.nextPay && <Text style={s.gridSub}>≈{zl(em.nextPay.amount)} za {monthName(em.nextPay.month)}</Text>}
-                </View>
-                <View style={s.gridCell}>
-                  <Text style={s.gridNum}>{money(yearEarned)}</Text>
-                  <Text style={s.gridUnit}>zł w {new Date().getFullYear()}</Text>
-                  {em.rate != null && !em.former && <Text style={s.gridSub}>≈{zl(em.rate)} / h</Text>}
-                </View>
-              </View>
-            </View>
-          ) : null}
-
-          {/* Karta główna (godzinowa) */}
-          {!etat && <View style={s.card}>
+          {/* Karta główna (2026-12-25, układ jak kafel w Finansach i auto w Pojazdach: kwota w lewym górnym rogu, stawka
+              w prawym, godziny z paskiem, na dole pozostałe dwie kwoty). Wcześniej trzy wąskie kafelki ucinały kwoty,
+              a etat i godziny miały dwa różne układy. */}
+          <View style={s.card}>
             <View style={s.heroHead}>
               <View style={{ flex: 1 }}>
                 <Text style={s.heroName} numberOfLines={1}>{viewing.name}</Text>
                 <Text style={s.heroSub} numberOfLines={1}>
-                  {viewing.id === activeEmployerId ? 'aktywny' : 'nieaktywny'}
-                  {isCalendar ? ` · z kalendarza${viewing.workPrefix ? ` ${viewing.workPrefix}` : ''}` : ' · ręcznie'}
-                  {viewing.hidden ? ' · ukryty' : ''}
+                  {etat && em ? `${em.former ? 'była praca' : viewing.id === activeEmployerId ? 'aktualna praca' : 'etat'}${viewing.startDate ? ` · ${em.former && viewing.endDate ? `${dmy(viewing.startDate)} – ${dmy(viewing.endDate)}` : `od ${dmy(viewing.startDate)}`}` : ''}${(viewing.etatFraction ?? 1) !== 1 ? ` · ${FRACTIONS.find(([f]) => f === viewing.etatFraction)?.[1] ?? ''} etatu` : ''}`
+                    : `${viewing.id === activeEmployerId ? 'aktywny' : 'nieaktywny'}${isCalendar ? ` · z kalendarza${viewing.workPrefix ? ` ${viewing.workPrefix}` : ''}` : ' · ręcznie'}${viewing.hidden ? ' · ukryty' : ''}`}
                 </Text>
               </View>
-              <TouchableOpacity style={s.iconBtn} onPress={() => { haptic.tap(); setEditOpen(true); }} hitSlop={6} accessibilityLabel="Edytuj pracodawcę">
+              <TouchableOpacity style={s.iconBtn} onPress={() => { haptic.tap(); setEditOpen(true); }} hitSlop={6} accessibilityLabel="Edytuj pracę">
                 <Pencil size={15} color={colors.text.secondary} />
               </TouchableOpacity>
             </View>
 
-            {/* Układ karty (2026-12-17, user: „zakładka chaotyczna, mało czytelna”): trwająca zmiana jako osobny
-                zielony panel, potem miesiąc (duże godziny + pasek), na dole trzy kafelki: wypłata, stawka, rok. */}
             {progress?.live ? (
               <View style={s.liveBox}>
                 <View style={s.liveTop}>
@@ -457,38 +464,42 @@ export default function WorkScreen() {
                 <View style={s.liveTrack}><View style={[s.liveFill, { width: `${Math.min(100, (progress.live.doneH / progress.live.hours) * 100)}%` }]} /></View>
                 <Text style={s.liveFoot}>
                   zostało {hm(Math.max(0, progress.live.hours - progress.live.doneH))}
-                  {rate != null ? ` · +${money(progress.live.doneH * rate)} zł na tej zmianie` : ''}
+                  {rate != null ? ` · ${money(progress.live.doneH * rate)} zł na tej zmianie` : ''}
                 </Text>
               </View>
             ) : null}
 
-            {progress?.hoursPlanned != null && (
-              <View style={s.monthBlock}>
-                <Text style={s.label}>{cap(monthName(curYm))}</Text>
-                <Text style={s.monthBig}>{hrs(progress.hoursDone ?? 0)} h<Text style={s.monthOf}>  z {hrs(progress.hoursPlanned)} h</Text></Text>
-                <View style={s.track}><View style={[s.fill, { width: `${pct}%` }]} /></View>
+            <View style={s.corners}>
+              <Corner big num={hero.main} sub={hero.mainSub} />
+              {hero.rate != null && <Corner right num={money(hero.rate)} sub={fixedRate != null ? 'za godzinę · stała' : 'za godzinę'} />}
+            </View>
+            {em && !em.former && em.deducted > 0 && (
+              <Text style={s.paySub}>
+                + potrącane z pensji {zl(em.deducted)} ({(viewing.deductions ?? []).filter((d) => activeIn(d, em.ym)).map((d) => d.name).join(', ')}) · razem {zl(em.salary + em.deducted)}
+              </Text>
+            )}
+
+            {hero.planned > 0 && (
+              <TouchableOpacity style={s.hoursBlock} activeOpacity={0.7} disabled={!isCalendar} onPress={() => toggleMonth(curYm, 'hero')} accessibilityLabel="Zmiany w tym miesiącu">
+                <View style={s.hoursLine}>
+                  <Text style={s.hoursNum}>{hero.done != null ? `${hrs(hero.done)} / ${hrs(hero.planned)} h` : `${hrs(hero.planned)} h`}</Text>
+                  <Text style={s.hoursText} numberOfLines={1}>{hero.hoursNote}</Text>
+                  {isCalendar ? (isOpen(curYm, 'hero') ? <ChevronUp size={15} color={colors.text.muted} /> : <ChevronDown size={15} color={colors.text.muted} />) : null}
+                </View>
+                {hero.done != null && <View style={s.track}><View style={[s.fill, { width: `${Math.min(100, (hero.done / hero.planned) * 100)}%` }]} /></View>}
+              </TouchableOpacity>
+            )}
+            {!etat && shiftListFor(curYm, 'hero')}
+            {!etat && prefixHint && prefixHintBox(prefixHint)}
+
+            {(hero.next || yearEarned > 0) && (
+              <View style={s.corners}>
+                {hero.next ? <Corner num={hero.next} sub={hero.nextSub} /> : null}
+                {yearEarned > 0 && <Corner right={!!hero.next} num={money(yearEarned)} sub={`w ${new Date().getFullYear()} roku`} />}
               </View>
             )}
-            {prefixHint && prefixHintBox(prefixHint)}
 
-            <View style={s.stats}>
-              <View style={s.stat}>
-                <Text style={s.statLbl}>Wypłata</Text>
-                <Text style={s.statVal} numberOfLines={1} adjustsFontSizeToFit>{progress?.nextPay ? `≈${zl(progress.nextPay.amount)}` : '—'}</Text>
-                <Text style={s.statSub} numberOfLines={1}>{progress?.nextPay ? `za ${monthName(progress.nextPay.month)}` : rate != null ? 'brak zmian w kalendarzu' : 'brak stawki'}</Text>
-              </View>
-              <View style={s.stat}>
-                <Text style={s.statLbl}>Stawka</Text>
-                <Text style={s.statVal} numberOfLines={1} adjustsFontSizeToFit>{rate != null ? `${money(rate)} zł` : '—'}</Text>
-                <Text style={s.statSub} numberOfLines={1}>{fixedRate != null ? 'stała' : summary.avgRate != null ? `śr. ${money(summary.avgRate)}` : 'za godzinę'}</Text>
-              </View>
-              <View style={s.stat}>
-                <Text style={s.statLbl}>{new Date().getFullYear()}</Text>
-                <Text style={s.statVal} numberOfLines={1} adjustsFontSizeToFit>{zl(yearEarned)}</Text>
-                <Text style={s.statSub} numberOfLines={1}>{summary.includedCount > 0 ? `${summary.includedCount} wypł.` : 'wypłacone'}</Text>
-              </View>
-            </View>
-            {rate == null && titleRateGuess != null && !prefixHint && (
+            {!etat && rate == null && titleRateGuess != null && !prefixHint && (
               <View style={s.guess}>
                 <Text style={s.guessTxt}>{`W tytułach zmian jest stawka ${money(titleRateGuess)} zł/h. Liczyć zarobek według niej?`}</Text>
                 <View style={s.guessBtns}>
@@ -498,13 +509,13 @@ export default function WorkScreen() {
                 </View>
               </View>
             )}
-            {rate == null && titleRateGuess == null && (
+            {!etat && rate == null && titleRateGuess == null && (
               <TouchableOpacity style={s.hint} activeOpacity={0.7} onPress={() => { haptic.tap(); setEditOpen(true); }}>
-                <Text style={s.hintTxt}>Brak stawki — wskaż wypłatę albo wpisz stałą stawkę w Edytuj, a policzę zarobek na żywo</Text>
+                <Text style={s.hintTxt}>Brak stawki — wskaż wypłatę albo wpisz stawkę, a policzę zarobek na żywo</Text>
                 <ChevronRight size={14} color={colors.text.muted} />
               </TouchableOpacity>
             )}
-          </View>}
+          </View>
 
           {/* Najbliższe zmiany */}
           {shifts.length > 0 && (
@@ -526,21 +537,21 @@ export default function WorkScreen() {
           )}
 
           {/* Kolejne miesiące (2026-12-15): godziny i prognoza z kalendarza — o ile zmiany już są wpisane. */}
-          {ahead.length > 0 && (
+          {aheadNext.length > 0 && (
             <View style={s.card}>
               <Text style={s.label}>Kolejne miesiące</Text>
-              {ahead.map((m, i) => (
+              {aheadNext.map(({ m, other }) => (
                 <Fragment key={m.month}>
                   <TouchableOpacity
                     style={s.row}
                     activeOpacity={0.7}
-                    disabled={!m.shifts && !aheadOther[i] && !isOpen(m.month)}
+                    disabled={!m.shifts && !other && !isOpen(m.month)}
                     onPress={() => toggleMonth(m.month)}
                   >
-                    <Text style={s.rowMain}>{i === 0 ? 'Ten miesiąc' : cap(monthName(m.month))}</Text>
-                    <Text style={s.rowMid}>{m.shifts ? `${hrs(m.hours)} h · ${m.shifts} ${shiftWord(m.shifts)}` : aheadOther[i] ? `nic nie pasuje · inne z godzinami: ${aheadOther[i]}` : 'jeszcze nic w kalendarzu'}</Text>
+                    <Text style={s.rowMain}>{cap(monthName(m.month))}</Text>
+                    <Text style={s.rowMid}>{m.shifts ? `${hrs(m.hours)} h · ${m.shifts} ${shiftWord(m.shifts)}` : `nic nie pasuje · inne z godzinami: ${other}`}</Text>
                     {m.pay != null && <Text style={s.rowRight}>≈{zl(m.pay)}</Text>}
-                    {m.shifts || aheadOther[i] ? (isOpen(m.month) ? <ChevronUp size={15} color={colors.text.muted} /> : <ChevronDown size={15} color={colors.text.muted} />) : null}
+                    {m.shifts || other ? (isOpen(m.month) ? <ChevronUp size={15} color={colors.text.muted} /> : <ChevronDown size={15} color={colors.text.muted} />) : null}
                   </TouchableOpacity>
                   {shiftListFor(m.month)}
                 </Fragment>
@@ -553,52 +564,27 @@ export default function WorkScreen() {
           {/* Historia wypłat */}
           <View style={s.card}>
             <Text style={s.label}>Wypłaty</Text>
-            {etat ? (etatPays.length === 0 ? (
-              <Text style={s.note}>Brak wypłat tej pracy. Wybierz nadawcę w Edytuj albo przypisz z wykrytych.</Text>
-            ) : etatPays.map((p) => (
-              <TouchableOpacity key={p.id} style={s.row} activeOpacity={0.7} onPress={() => { haptic.tap(); setPayPick(p); }} accessibilityLabel="Za który miesiąc ta wypłata">
-                <View style={{ flex: 1 }}>
-                  <Text style={s.rowMain}>za {monthName(p.month)} {p.month.slice(0, 4)}</Text>
-                  <Text style={s.rowSub} numberOfLines={1}>wpłynęło {dmy(p.date)} · {p.sender}</Text>
-                  {(viewing.deductions ?? []).some((d) => activeIn(d, p.month)) && (
-                    <Text style={s.rowSub} numberOfLines={1}>potrącone: {(viewing.deductions ?? []).filter((d) => activeIn(d, p.month)).map((d) => `${d.name} ${zl(d.amount)}`).join(', ')}</Text>
-                  )}
-                </View>
-                <Text style={s.payAmount}>{zl(p.amount)}</Text>
-              </TouchableOpacity>
-            ))) : payMonths.length === 0 ? (
-              <Text style={s.note}>
-                Brak wypłat — ustaw szablon albo prefiks w Edytuj.
-              </Text>
-            ) : payMonths.map((row) => {
-              const monthRate = row.hours > 0 ? row.amount / row.hours : null;
-              return (
-                <Fragment key={row.month}>
-                <View style={[s.row, row.excluded && { opacity: 0.45 }]}>
-                  {/* stuk = za który miesiąc ta wypłata (PayMonthSheet); strzałka = zmiany z kalendarza */}
-                  <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }} disabled={!row.id} activeOpacity={0.7} accessibilityLabel="Za który miesiąc ta wypłata"
-                    onPress={() => { if (!row.id) return; haptic.tap(); setPayPick({ id: row.id, date: row.date, amount: row.amount, month: row.month }); }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.rowMain}>{monthName(row.month)} {row.month.slice(0, 4)}</Text>
-                      <Text style={s.rowSub}>{hrs(row.hours)} h{monthRate != null ? ` · ${zl(monthRate)}/h` : ''}{` · wpłynęło ${dmy(row.date).slice(0, 5)}`}{row.excluded ? ' · poza średnią' : ''}</Text>
-                    </View>
-                    <Text style={s.payAmount}>{zl(row.amount)}</Text>
-                  </TouchableOpacity>
-                  {isCalendar && (
-                    <TouchableOpacity style={s.miniBtn} onPress={() => toggleMonth(row.month, 'pay')} hitSlop={6} accessibilityLabel="Zmiany z kalendarza">
-                      {isOpen(row.month, 'pay') ? <ChevronUp size={13} color={colors.text.secondary} /> : <ChevronDown size={13} color={colors.text.secondary} />}
-                    </TouchableOpacity>
-                  )}
-                  <TouchableOpacity style={s.miniBtn} onPress={() => toggleExcludeMonth(row.month)} hitSlop={6} accessibilityLabel="Wyklucz ze średniej">
-                    {row.excluded ? <EyeOff size={13} color={colors.text.muted} /> : <Eye size={13} color={colors.text.secondary} />}
-                  </TouchableOpacity>
-                </View>
+            {payRows.length === 0 ? (
+              <Text style={s.note}>{etat ? 'Brak wypłat tej pracy — wskaż nadawcę przelewu w Edytuj.' : 'Brak wypłat — ustaw szablon albo prefiks w Edytuj.'}</Text>
+            ) : (allPayRows ? payRows : payRows.slice(0, 6)).map((row) => (
+              <Fragment key={row.id ?? row.month}>
+                <TouchableOpacity style={[s.row, row.excluded && { opacity: 0.45 }]} disabled={!row.id} activeOpacity={0.7} accessibilityLabel={`Wypłata za ${monthName(row.month)}`}
+                  onPress={() => { haptic.tap(); setPayPick({ id: row.id!, date: row.date, amount: row.amount, month: row.month }); }}>
+                  <AmountCol text={money(row.amount)} flow="in" />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.rowMain} numberOfLines={1}>{cap(monthName(row.month))} {row.month.slice(0, 4)}</Text>
+                    <Text style={s.rowSub} numberOfLines={2}>{row.sub}</Text>
+                  </View>
+                  <ChevronRight size={15} color={colors.text.muted} />
+                </TouchableOpacity>
                 {isCalendar && shiftListFor(row.month, 'pay')}
-                </Fragment>
-              );
-            })}
-            {!etat && payMonths.length > 0 && <Text style={s.note}>Stuknij wypłatę, by zmienić, za który miesiąc jest. Oko = miesiąc liczony do stawki (wyłącz nietypowy, np. z premią)</Text>}
-            {etat && etatPays.length > 0 && <Text style={s.note}>Stuknij wypłatę, by zmienić, za który miesiąc jest.</Text>}
+              </Fragment>
+            ))}
+            {payRows.length > 6 && (
+              <TouchableOpacity onPress={() => { haptic.tap(); setAllPayRows((v) => !v); }} activeOpacity={0.7} style={s.moreBtn}>
+                <Text style={s.moreTxt}>{allPayRows ? 'Pokaż mniej' : `Pokaż więcej (${payRows.length - 6})`}</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <View style={{ height: 40 }} />
@@ -609,8 +595,11 @@ export default function WorkScreen() {
           z wpływu z Finansów, godziny z kalendarza albo ręcznie, brutto/netto wywalamy"). Cztery kroki z jedną
           linijką wyjaśnienia każdy; bez umowy, nadpisań, koloru i "liczony w sumach". */}
       {/* Nowa praca (2026-12-20, audyt UX): fokus na nazwie z zaznaczonym „Pracodawca” — pisanie od razu zastępuje. */}
-      <PayMonthSheet pay={payPick} employer={viewing ?? null} onClose={() => setPayPick(null)} />
-      <AppBottomSheet visible={editOpen && !!viewing} onClose={closeEdit} initialFocusRef={draftId && viewing?.id === draftId ? nameRef : undefined}>
+      <PayMonthSheet pay={payPick} employer={viewing ?? null} onClose={() => setPayPick(null)}
+        counted={etat || !payPick ? undefined : !(viewing?.excludedPayMonths ?? []).includes(payPick.month)} onCounted={() => payPick && toggleExcludeMonth(payPick.month)}
+        onShifts={isCalendar ? () => { const ym = payPick?.month; setPayPick(null); if (ym && !isOpen(ym, 'pay')) toggleMonth(ym, 'pay'); } : undefined} />
+      <AppBottomSheet visible={editOpen && !!viewing} onClose={closeEdit} initialFocusRef={draftId && viewing?.id === draftId ? nameRef : undefined}
+        footer={pad.bar ? <PadFooter pad={pad} /> : undefined}>
         {viewing && (
           <>
             <Text style={s.sheetTitle}>Ustawienia pracy</Text>
@@ -619,7 +608,7 @@ export default function WorkScreen() {
             {/* 1. Wypłata */}
             <View style={[s.step, s.spaced]}>
               <Text style={s.stepTitle}>1 · Wypłata</Text>
-              <Text style={s.stepHint}>Liczona z wpływów w Finansach: przelew od nadawcy z szablonu albo z prefiksem / tagiem w opisie.</Text>
+              <Text style={s.stepHint}>Przelew od wskazanego nadawcy albo z prefiksem w opisie.</Text>
               <Text style={s.fieldLabel}>Szablon · przelew od</Text>
               <View style={s.chipRow}>
                 {(viewing.paySenders ?? []).map((k) => (
@@ -635,7 +624,7 @@ export default function WorkScreen() {
                 ))}
               </View>
               <View style={[s.twoCol, { alignItems: 'center' }]}>
-                <TextInput value={senderDraft} onChangeText={setSenderDraft} style={[s.input, { flex: 1 }]} placeholder="nadawca jak w powiadomieniu banku" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
+                <TextInput value={senderDraft} onChangeText={setSenderDraft} style={[s.input, { flex: 1 }]} placeholder="nadawca przelewu" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
                 <TouchableOpacity style={[s.addMini, !senderKey({ note: senderDraft }) && { opacity: 0.4 }]} disabled={!senderKey({ note: senderDraft })} accessibilityLabel="Dodaj szablon wypłaty"
                   onPress={() => { setSender(senderKey({ note: senderDraft }), true); setSenderDraft(''); }}>
                   <Plus size={16} color={colors.bg.primary} />
@@ -662,7 +651,7 @@ export default function WorkScreen() {
               </View>
               {hoursMode === 'etat' && (
                 <>
-                  <Text style={s.stepHint}>Dni robocze (pn–pt bez świąt) × 8 h — w tym miesiącu {hrs(em?.hoursTotal ?? 0)} h. Zarobione = pensja × przepracowane ÷ wymiar.</Text>
+                  <Text style={s.stepHint}>Dni robocze bez świąt. W tym miesiącu: {hrs(em?.hoursTotal ?? 0)} h.</Text>
                   <View style={s.chipRow}>
                     {FRACTIONS.map(([f, l]) => (
                       <TouchableOpacity key={f} style={[s.chip, (viewing.etatFraction ?? 1) === f && s.chipOn]} activeOpacity={0.8}
@@ -676,7 +665,7 @@ export default function WorkScreen() {
               {hoursMode === 'calendar' && (
                 <Text style={[s.stepHint, !viewing.workPrefix?.trim() && { color: colors.accent.orange }]}>
                   {viewing.workPrefix?.trim()
-                    ? `Wydarzenia zaczynające się od ${viewing.workPrefix.trim()}, godziny z tytułu, np. „${viewing.workPrefix.trim()} 8:00-16:00”. W tym miesiącu: ${hrs(progress?.hoursPlanned ?? 0)} h.`
+                    ? `Wydarzenia „${viewing.workPrefix.trim()} 8:00-16:00”. W tym miesiącu: ${hrs(progress?.hoursPlanned ?? 0)} h.`
                     : prefixChoices.length ? 'Wpisz prefiks wyżej albo stuknij, co powtarza się w kalendarzu:' : 'Wpisz prefiks wyżej — po nim rozpoznam zmiany w kalendarzu.'}
                 </Text>
               )}
@@ -691,8 +680,7 @@ export default function WorkScreen() {
               )}
               {hoursMode === 'manual' && (
                 <>
-                  <NumberInput value={viewing.hoursPerMonth || undefined} onChangeValue={(n) => updateEmployer(viewing.id, { hoursPerMonth: n ?? 0 })} style={s.input}
-                    placeholder="godzin w miesiącu, np. 120" placeholderTextColor={colors.text.muted} />
+                  {numBox('hours', hoursText, 'godzin w miesiącu, np. 120', 'h')}
                 </>
               )}
               {/* Stawka (2026-12-19, user: „żeby mógł wpisać stawkę na godzinę albo liczona automatycznie z wypłat”) —
@@ -710,14 +698,13 @@ export default function WorkScreen() {
                   </View>
                   {rateMode === 'fixed' ? (
                     <>
-                      <NumberInput value={viewing.hourlyRate || undefined} onChangeValue={(n) => updateEmployer(viewing.id, { hourlyRate: n ?? 0 })} style={s.input}
-                        placeholder="zł za godzinę, np. 31,40" placeholderTextColor={colors.text.muted} />
-                      <Text style={s.stepHint}>{`Zarobek i przewidywana wypłata = godziny × ta stawka.${summary.avgRate != null ? ` Z wypłat wychodzi ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
+                      {numBox('rate', rateText, 'zł za godzinę, np. 31,40', 'zł')}
+                      <Text style={s.stepHint}>{`Zarobek = godziny × ta stawka.${summary.avgRate != null ? ` Z wypłat wychodzi ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
                     </>
                   ) : rateMode === 'salary' ? (
-                    <Text style={s.stepHint}>{`Umowa o pracę: wypłata co miesiąc ta sama, niezależnie od godzin — przewidywana = typowa z ostatnich wypłat${fixedSalary(viewing, expenses) != null ? ` (${zl(fixedSalary(viewing, expenses)!)})` : ' (jeszcze żadnej)'}. Stawka zł/h tylko informacyjnie.`}</Text>
+                    <Text style={s.stepHint}>{`Co miesiąc ta sama wypłata, niezależnie od godzin${fixedSalary(viewing, expenses) != null ? ` (${zl(fixedSalary(viewing, expenses)!)})` : ' (jeszcze żadnej)'}.`}</Text>
                   ) : (
-                    <Text style={s.stepHint}>{`Stawka = wypłaty (złapane z banku albo wpisane jako wpływ) ÷ godziny.${summary.avgRate != null ? ` Teraz ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
+                    <Text style={s.stepHint}>{`Wypłaty ÷ godziny.${summary.avgRate != null ? ` Teraz ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
                   )}
                 </>
               )}
@@ -750,7 +737,7 @@ export default function WorkScreen() {
             {/* 4. Potrącenia (utils/payroll.ts) */}
             <View style={[s.step, s.spaced]}>
               <Text style={s.stepTitle}>4 · Potrącenia z wypłaty</Text>
-              <Text style={s.stepHint}>Np. LuxMed — już potrącone z wypłaty: nie zmniejsza wypłaty ani salda, widać je tylko w Stałych jako koszt (z tą samą kwotą jako przychód, więc bilans się zgadza).</Text>
+              <Text style={s.stepHint}>Np. LuxMed, już odjęty z wypłaty. Nie zmienia salda, widać go w Stałych jako koszt.</Text>
               {(viewing.deductions ?? []).map((d) => (
                 <View key={d.id} style={s.row}>
                   <View style={{ flex: 1 }}>
@@ -772,8 +759,8 @@ export default function WorkScreen() {
               ))}
               <View style={[s.twoCol, { alignItems: 'center' }]}>
                 <TextInput value={dedName} onChangeText={setDedName} style={[s.input, { flex: 1.4 }]} placeholder="nazwa" placeholderTextColor={colors.text.muted} />
-                <NumberInput value={dedAmount} onChangeValue={setDedAmount} style={[s.input, { flex: 1 }]} placeholder="zł / mies." placeholderTextColor={colors.text.muted} />
-                <TouchableOpacity style={[s.addMini, !(dedName.trim() && (dedAmount ?? 0) > 0) && { opacity: 0.4 }]} disabled={!(dedName.trim() && (dedAmount ?? 0) > 0)} onPress={addDeduction} accessibilityLabel="Dodaj potrącenie">
+                {numBox('ded', dedText, 'zł / mies.', 'zł', true)}
+                <TouchableOpacity style={[s.addMini, !(dedName.trim() && (padValue(dedText) ?? 0) > 0) && { opacity: 0.4 }]} disabled={!(dedName.trim() && (padValue(dedText) ?? 0) > 0)} onPress={addDeduction} accessibilityLabel="Dodaj potrącenie">
                   <Plus size={16} color={colors.bg.primary} />
                 </TouchableOpacity>
               </View>
@@ -836,10 +823,18 @@ const makeS = themedStyles((c) => StyleSheet.create({
   heroHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   heroName: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   heroSub: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
-  payBig: { fontSize: 36, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1.2, marginTop: spacing[4], fontVariant: ['tabular-nums'] },
-  payCur: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
   paySub: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
-  hoursBlock: { marginTop: spacing[3], gap: 6 },
+  corners: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing[3], marginTop: spacing[4] },
+  cornerBig: { fontSize: 32, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  cornerNum: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  cornerCur: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
+  cornerSub: { fontSize: 11.5, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
+  hoursBlock: { marginTop: spacing[4], gap: 8 },
+  hoursLine: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  hoursNum: { flex: 1, fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  numBox: { justifyContent: 'center', minHeight: 42 },
+  numBoxOn: { borderColor: c.ui.dim, backgroundColor: c.ui.in2 },
+  numBoxTxt: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   track: { height: 6, borderRadius: 3, backgroundColor: c.bg.elevated, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: c.text.bright },
   hoursText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
@@ -854,14 +849,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   liveTrack: { height: 6, borderRadius: 3, backgroundColor: c.accent.green + '26', overflow: 'hidden' },
   liveFill: { height: 6, borderRadius: 3, backgroundColor: c.accent.green },
   liveFoot: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.secondary },
-  monthBlock: { marginTop: spacing[4], gap: 6 },
-  monthBig: { fontSize: 32, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  monthOf: { fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
-  stats: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },
-  stat: { flex: 1, backgroundColor: c.bg.elevated, borderRadius: radius.md, paddingVertical: spacing[2], paddingHorizontal: spacing[3], gap: 2 },
-  statLbl: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
-  statVal: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  statSub: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
   hint: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[3] },
   guess: { marginTop: spacing[3], padding: spacing[3], borderRadius: radius.lg, backgroundColor: c.ui.in },
   guessTxt: { fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.text.secondary },
@@ -870,11 +857,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   guessBtnTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.bg.primary },
   guessNo: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in2 },
   hintTxt: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 16 },
-  grid: { flexDirection: 'row', marginTop: spacing[4] },
-  gridCell: { flex: 1 },
-  gridNum: { fontSize: 22, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  gridUnit: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 1 },
-  gridSub: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
 
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   note: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
@@ -882,7 +864,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rowMain: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   moreBtn: { paddingTop: spacing[2], alignSelf: 'flex-start' },
   moreTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  rowChev: { fontSize: 11, color: c.text.muted, marginLeft: 2 },
   msList: { marginTop: spacing[2], gap: 2 },
   msRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 7 },
   msDay: { width: 64, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
@@ -899,23 +880,12 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rowMid: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
   rowRight: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   rowSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
-  payAmount: { fontSize: 13.5, fontFamily: 'Inter_900Black', color: c.accent.green },
   miniBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: c.bg.elevated },
-  miniBtnOn: { backgroundColor: c.accent.green },
 
   sheetTitle: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[3] },
   spaced: { marginTop: spacing[3] },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
   twoCol: { flexDirection: 'row', gap: spacing[2] },
   iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  pillBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 8,
-    borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated, flexShrink: 1,
-  },
-  pillBtnOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  pillLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  pillLabelOn: { color: c.bg.primary },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   addMini: { width: 40, height: 40, marginTop: spacing[2], borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
   step: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3] },
   stepTitle: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.bright },
@@ -928,7 +898,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chipOn: { backgroundColor: c.text.bright },
   chipTxt: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipTxtOn: { color: c.bg.primary },
-  srcBox: { borderTopWidth: 1, borderTopColor: c.ui.in2, paddingTop: spacing[2], marginTop: spacing[2] },
   input: {
     marginTop: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
     paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,

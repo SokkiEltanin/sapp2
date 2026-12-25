@@ -136,10 +136,13 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   Klocki: `PadField.tsx` (jedno pole: nazwa + dopisek, duża liczba, przygaszony początek dopisany przez appkę) i
   `NumPadSheet.tsx` (gotowy arkusz „wpisz jedną liczbę”). Używają: FuelSheet, licznik (`app/vehicles.tsx`), saldo
   (Finanse), waga (stopka WeightSheet), kwota w nowym wydatku i stałej opłacie (hook
-  `useSheetPad`: wejście w pole tekstowe chowa klawiaturę arkusza), limity (BudgetSheet, stopka). Przebieg w pigułkach (prace, terminy, części) = `Pills.tsx` `OdoPill`: wystarczy końcówka.
+  `useSheetPad`: wejście w pole tekstowe chowa klawiaturę arkusza), limity (BudgetSheet, stopka). 
+  **Kilka liczb między polami tekstowymi** = `usePadForm.tsx` (`usePadForm(visible, pola)` + `PadFooter`): stuknięta
+  `PadPill` otwiera klawiaturę w stopce, nad klawiszami widać nazwę, liczbę i podpowiedzi (10/15/20 tys.). Używają:
+  WorkSheet, DeadlineSheet, PartSheet, ustawienia pracy (`app/work.tsx`). Przebieg: `odoField` + `OdoPill` z `Pills.tsx`.
   Kwoty z tekstu parsuj przez `parseNumberInput` („1 234,50”, „1.234,50”), nigdy gołym `parseFloat`.
 - **Kwota po lewej (2026-12-25)** — `components/finances/AmountCol.tsx` w KAŻDEJ liście transakcji: kwota na grubo w
-  stałej kolumnie, potem tytuł i mniejszy podpis. `TxAmount` = wydatek czerwony, przychód zielony (`txFlow`); listy z
+  stałej kolumnie, potem tytuł i mniejszy podpis. `TxAmount` = wydatek czerwony, przychód zielony (`txFlow`), BEZ „+” i „−” (kolor już to mówi); listy z
   samymi wydatkami (auto, stałe opłaty, podział kategorii) bez koloru. Sumy grup, dni i kategorii zostają po prawej.
 - **Pola liczbowe (2026-11-11)** — `components/design/NumberInput.tsx`
   (`value: number | undefined`, `onChangeValue`), NIGDY `value={String(liczba)}`
@@ -2831,6 +2834,17 @@ więc nie ma nic do migracji/zachowania.
 - `utils/moodReminder.ts` (moodStreak, planMoodReminders — czyste, testy), `services/moodReminders.ts`
   (triggery notifee `mood-rem-YYYY-MM-DD`, akcje `mood-q-N` w tle, addQuickMood), `store/moodReminderStore.ts`,
   `hooks/useMoodReminderSync.ts` (w _layout). Kafel Humor w Daily: szybkie kropki + seria.
+
+- **Humor i zadania razem (2026-12-25)** — `utils/eveningPlan.ts` `eveningPlans` (czyste, testy): gdy dziś brakuje
+  obu, jedno powiadomienie `mood-rem-*` o godzinie humoru z zadaniem w drugiej linijce; gdy jednego, przychodzi samo to
+  jedno. Przełącznik: Ustawienia → Powiadomienia (`moodReminderStore.together`). `syncMoodReminders()` przelicza OBA —
+  nie wołaj `syncTaskNudges` osobno.
+
+### Praca — karta główna (2026-12-25)
+- `app/work.tsx` `hero` + `Corner`: etat i praca godzinowa w jednym układzie (kwota w lewym górnym, stawka w prawym,
+  godziny z paskiem, na dole zarobione do dziś / następna wypłata i rok). Stuknięcie godzin = zmiany bieżącego
+  miesiąca, więc „Kolejne miesiące” zaczynają się od następnego. Wypłaty: `payRows`, kwota po lewej; „licz do stawki” i
+  „zmiany z tego miesiąca” w `PayMonthSheet` (stuknięcie wiersza).
 
 ### Dashboard — szczegóły wydarzenia (2026-11-30)
 - `components/calendar/EventDetailSheet.tsx` — kafel „Najbliższe” (prawy górny) i kafel „Odliczanie” (gdy wybrane)

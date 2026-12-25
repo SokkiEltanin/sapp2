@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Check, Square, CheckSquare } from 'lucide-react-native';
+import { Check, ChevronRight, Square, CheckSquare } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -25,7 +25,12 @@ const dmy = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice
 
 export type PayRef = { id: string; date: string; amount: number; month: string };
 
-export default function PayMonthSheet({ pay, employer, onClose }: { pay: PayRef | null; employer: Employer | null; onClose: () => void }) {
+export default function PayMonthSheet({ pay, employer, onClose, counted, onCounted, onShifts }: {
+  pay: PayRef | null; employer: Employer | null; onClose: () => void;
+  /** Liczona do stawki godzinowej (undefined = praca na etat, nie dotyczy). Wcześniej oko w każdym wierszu listy. */
+  counted?: boolean; onCounted?: () => void;
+  onShifts?: () => void;
+}) {
   const s = makeS();
   const [all, setAll] = useState(true);
   const updateEmployer = useWorkStore((st) => st.updateEmployer);
@@ -89,6 +94,25 @@ export default function PayMonthSheet({ pay, employer, onClose }: { pay: PayRef 
           <Text style={s.meta}>{all ? 'też wcześniejsze i kolejne' : 'tylko ta jedna wypłata'}</Text>
         </View>
       </TouchableOpacity>
+      {(counted != null || onShifts) && (
+        <View style={s.card}>
+          {counted != null && (
+            <TouchableOpacity style={s.row} activeOpacity={0.8} onPress={onCounted} accessibilityRole="checkbox" accessibilityState={{ checked: counted }}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.name}>Licz do stawki za godzinę</Text>
+                <Text style={s.meta}>wyłącz przy nietypowej, np. z premią</Text>
+              </View>
+              {counted ? <CheckSquare size={18} color={colors.text.primary} /> : <Square size={18} color={colors.text.muted} />}
+            </TouchableOpacity>
+          )}
+          {onShifts && (
+            <TouchableOpacity style={[s.row, counted != null && s.sep]} activeOpacity={0.8} onPress={() => { haptic.tap(); onShifts(); }}>
+              <Text style={[s.name, { flex: 1 }]}>Zmiany z tego miesiąca</Text>
+              <ChevronRight size={17} color={colors.text.muted} />
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
     </AppBottomSheet>
   );
 }

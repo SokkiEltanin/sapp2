@@ -98,7 +98,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
-- Klawiatura w arkuszu (2026-12-25: tankowanie, licznik, waga, saldo, kwota wydatku, stałe opłaty, budżety): na telefonie niesprawdzone. Zostały na systemowej, bo są między polami tekstowymi: pozycje paragonu, terminy auta, formularz pracy.
+- Łączone powiadomienie wieczorne (2026-12-25, humor + zadanie, przełącznik w Ustawienia → Powiadomienia): na telefonie niesprawdzone. Gdy humor wpisano z zegarka przy zamkniętej appce, połączone powiadomienie znika razem z zadaniem.
+- Klawiatura w arkuszu nie ma przełącznika w Ustawieniach (zasada 12 w CLAUDE.md) — do decyzji usera.
+
+- Klawiatura w arkuszu (2026-12-25: tankowanie, licznik, waga, saldo, kwota wydatku, stałe opłaty, budżety, prace przy aucie, olej, OC, przegląd, części, ustawienia pracy): na telefonie niesprawdzone. Na systemowej zostały, bo są między polami tekstowymi: pozycje paragonu.
 
 - Ustawienia → Powiadomienia → „Sen rano” (2026-12-24, domyślnie wyłączone): pytanie z przyciskami Słabo/OK/Dobrze; na telefonie niesprawdzone.
 
