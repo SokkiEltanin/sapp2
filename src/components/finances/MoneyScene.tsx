@@ -313,12 +313,12 @@ export default memo(function MoneyScene({ react, textRight = 0 }: { react: Money
         );
       })}
 
-      {/* kwota zmiany wypływa nad stosikami */}
+      {/* kwota zmiany w rogu kafla (na ten czas znika „stuknij, by ustawić”) — nad stosikami nachodziła na „PLN” */}
       {ev && (
         <Animated.View style={{
-          position: 'absolute', right, top: Math.max(18, base - tallH - px * 9),
+          position: 'absolute', right: 12, top: 10,
           opacity: evT.interpolate({ inputRange: [0, 0.08, 0.75, 1], outputRange: [0, 1, 1, 0] }),
-          transform: [{ translateY: evT.interpolate({ inputRange: [0, 1], outputRange: [px * 2, -px * 2] }) }],
+          transform: [{ translateY: evT.interpolate({ inputRange: [0, 1], outputRange: [4, -2] }) }],
         }}>
           <Text style={[sx.delta, { color: ev.delta > 0 ? FLOW_COLOR.in : FLOW_COLOR.out }]}>{signedZl(ev.delta)}</Text>
         </Animated.View>

@@ -21,6 +21,15 @@ function WebFit({ style, children, minimumFontScale, numberOfLines, ...rest }: T
   useLayoutEffect(() => {
     const el = ref.current as HTMLElement | null;
     if (!el || typeof window === 'undefined') return;
+    // scrollWidth zaokrągla do pełnych pikseli (2026-12-26): tekst szerszy o ułamek dawał „−448 592,3…”.
+    const exact = () => {
+      const box = el.getBoundingClientRect().width;
+      if (!(box > 0)) return 1;
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const w = r.getBoundingClientRect().width;
+      return w > box + 0.05 ? box / w : 1;
+    };
     const fit = () => {
       el.style.fontSize = `${base}px`;
       if (flat.lineHeight) el.style.lineHeight = `${flat.lineHeight}px`;
@@ -28,7 +37,7 @@ function WebFit({ style, children, minimumFontScale, numberOfLines, ...rest }: T
       for (let i = 0; i < 6; i++) {
         const over = (numberOfLines ?? 1) > 1
           ? (el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1 ? Math.sqrt(el.clientHeight / el.scrollHeight) : 1)
-          : (el.clientWidth > 0 && el.scrollWidth > el.clientWidth ? el.clientWidth / el.scrollWidth : 1);
+          : Math.min(el.clientWidth > 0 && el.scrollWidth > el.clientWidth ? el.clientWidth / el.scrollWidth : 1, exact());
         if (over >= 1) break;
         s = Math.max(minimumFontScale, s * over * 0.98);
         el.style.fontSize = `${base * s}px`;

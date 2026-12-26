@@ -302,7 +302,7 @@ export default function FinancesScreen() {
         <Tile style={s.balanceTile} onPress={openEditBalance}>
           {/* Stosiki monet (2026-11-24) — za kwotą, w prawym dolnym rogu kafla. */}
           <MoneyScene react={moneyReact} textRight={sumRight} />
-          <Cap l="Saldo" r="stuknij, by ustawić" />
+          <Cap l="Saldo" r={moneyReact.ev ? undefined : 'stuknij, by ustawić'} />
           <BalanceNumber react={moneyReact} balance={balance} curStyle={s.balanceCur} />
           <View style={s.balanceSumRow} onLayout={(e) => { const { x, width } = e.nativeEvent.layout; setSumRight(Math.round(x + width)); }}>
             {/* Zero bez koloru (2026-12-20): kolor tylko, gdy coś znaczy — „−0,00” na czerwono przy pustym miesiącu mylił. */}
