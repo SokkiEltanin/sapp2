@@ -104,6 +104,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - „+/−” pod Saldem zawiera potrącenie LuxMed z obu stron, choć nie przeszło przez konto.
 - Odznaczenie pozycji w płatności z banku podnosi też saldo, choć pieniądze zeszły z konta.
 - Filtr „Jedzenie” w Transakcjach sumuje całe paragony, nie samo jedzenie.
+- Znana luka: praca płacąca 1. dnia miesiąca, a przelew przyszedł 31. (święto) → liczy się za miesiąc wcześniej;
+  poprawia się ręcznie w Pracy (stuknięcie wypłaty → miesiąc).
 - „Gotowe” na ekranie alarmu tylko wycisza (zadanie zostaje) — zmienić na „Wycisz”?
 
 

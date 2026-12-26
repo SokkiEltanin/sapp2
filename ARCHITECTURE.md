@@ -3558,4 +3558,10 @@ Pełnoekranowe podsumowanie roku, jedna rzecz na stronę (przesunięcie, stukni�
   z katalogu appki i zaplanowane powiadomienia. `allowBackup: false`.
 - **Alarm**: treść ze stukniętego powiadomienia (Bundle „notification”), potem lista po godzinie; zadanie odhaczone
   na widgecie/zegarku nie dzwoni (`alreadyDone` czyta `widget_toggle_queue.json`). Teksty natywne też po angielsku.
+- **Dzień się zmienia przy otwartym ekranie**: `useToday()` (hooks/useMinuteClock.ts) w Daily, Zadaniach, Finansach;
+  Dashboard i Praca mają `useMinuteClock()`. Nowy ekran liczący „dziś” bierze `useToday()`, nie `todayISO()` w renderze.
+  Koniec wydarzenia zawsze przez `eventEnd` z utils/countdown.ts (północ, kilka dni) — też zegarek. Dzień odhaczenia =
+  `completedDay` (lokalny), nie `completedAt.slice`. Rok zarobków = `PayMonthRow.parts` (po dacie wpłaty).
+- **Etat**: święto w sobotę zmniejsza wymiar o dzień (`saturdayHolidays`). Wypłata „za bieżący miesiąc” z 1.–4. dnia
+  liczy się za poprzedni.
 - **Tło**: pierwszy przebieg po północy jest pełny (`lastRun` nie z dzisiaj), reszta nocy tylko bateria.

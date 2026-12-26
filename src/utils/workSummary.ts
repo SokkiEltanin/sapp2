@@ -17,6 +17,7 @@ export interface PayMonthRow {
   excluded: boolean;  // wykluczony przez usera ze średniej
   date: string;       // data wypłaty (YYYY-MM-DD)
   count: number;      // ile wypłat trafia w ten miesiąc (flaga duplikatu)
+  parts: { date: string; amount: number }[]; // pojedyncze wpłaty — rok liczymy po nich (30.12 + 4.01 to dwa lata)
   id?: string;        // id wydatku-wypłaty (najnowszej za ten miesiąc)
 }
 
@@ -39,15 +40,15 @@ export function computePayMonths(expenses: Expense[], events: CalendarEvent[], e
     .filter((e) => isEmployerPaycheck(e, emp))
     .sort((a, b) => b.date.localeCompare(a.date));
   // Dwa przelewy za jeden miesiąc (np. pensja + premia) to suma, nie sam późniejszy (2026-12-26).
-  const countByMonth: Record<string, number> = {}, sumByMonth: Record<string, number> = {};
-  for (const p of paychecks) { const m = paycheckTargetMonth(p, emp); countByMonth[m] = (countByMonth[m] ?? 0) + 1; sumByMonth[m] = Math.round(((sumByMonth[m] ?? 0) + p.amount) * 100) / 100; }
+  const countByMonth: Record<string, number> = {}, sumByMonth: Record<string, number> = {}, parts: Record<string, PayMonthRow['parts']> = {};
+  for (const p of paychecks) { const m = paycheckTargetMonth(p, emp); countByMonth[m] = (countByMonth[m] ?? 0) + 1; sumByMonth[m] = Math.round(((sumByMonth[m] ?? 0) + p.amount) * 100) / 100; (parts[m] ??= []).push({ date: p.date.slice(0, 10), amount: p.amount }); }
   const seen = new Set<string>();
   const rows: PayMonthRow[] = [];
   for (const p of paychecks) {
     const month = paycheckTargetMonth(p, emp);
     if (seen.has(month)) continue;
     seen.add(month);
-    rows.push({ month, amount: sumByMonth[month], hours: hoursIn(month), excluded: excluded.has(month), date: p.date.slice(0, 10), count: countByMonth[month], id: p.id });
+    rows.push({ month, amount: sumByMonth[month], hours: hoursIn(month), excluded: excluded.has(month), date: p.date.slice(0, 10), count: countByMonth[month], parts: parts[month], id: p.id });
   }
   return rows;
 }

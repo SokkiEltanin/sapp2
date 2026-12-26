@@ -1,3 +1,4 @@
+import { todayISO } from './date';
 import type { Expense } from '@/types/finances';
 import type { Note } from '@/types/notes';
 import type { CalendarEvent, Task } from '@/types/calendar';
@@ -80,7 +81,7 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
     .map((t) => ({ kind: 'task', id: t.id, title: t.title, sub: [t.status === 'done' ? 'zrobione' : t.deadline ? `termin ${deadlineLabel(t.deadline).text}` : 'bez terminu', ...(t.subtasks?.length ? [`kroki ${t.subtasks.filter((x) => x.done).length}/${t.subtasks.length}`] : []), ...t.tags.map((x) => `#${x}`)].join(' · ') }));
 
   // Wydarzenia (2026-12-20, audyt UX: „kiedy dentysta?” nic nie dawało) — od dziś w przód, potem minione od najnowszych.
-  const today = d.today ?? new Date().toISOString().slice(0, 10);
+  const today = d.today ?? todayISO();
   const evs = (d.events ?? []).filter((e) => !e.id.startsWith('hol-') && matches(`${e.title} ${e.description ?? ''}`, ws));
   const upcoming = evs.filter((e) => (e.endDate || e.date).slice(0, 10) >= today).sort((a, b) => (a.date + (a.startTime ?? '')).localeCompare(b.date + (b.startTime ?? '')));
   const past = evs.filter((e) => (e.endDate || e.date).slice(0, 10) < today).sort((a, b) => (b.date + (b.startTime ?? '')).localeCompare(a.date + (a.startTime ?? '')));

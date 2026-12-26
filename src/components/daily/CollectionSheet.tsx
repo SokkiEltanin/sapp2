@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
+import { todayISO } from '@/utils/date';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
 import Segmented from '@/components/design/Segmented';
 import LazyMount from '@/components/design/LazyMount';
@@ -375,7 +376,7 @@ function RecordEditor({ def, initial, hasManual, onSave, onCancel }: { def: Reco
   const isSleep = def.key === 'sleep';
   const monthly = def.key === 'cheapMonth' || def.key === 'saveMonth';
   const [val, setVal] = useState(initial ? String(isSleep ? +(initial.value / 60).toFixed(2) : initial.value).replace('.', ',') : '');
-  const [date, setDate] = useState(initial?.date ?? new Date().toISOString().slice(0, monthly ? 7 : 10));
+  const [date, setDate] = useState(initial?.date ?? todayISO().slice(0, monthly ? 7 : 10));
   const [note, setNote] = useState(initial?.note ?? '');
   const num = parseFloat(val.replace(/\s/g, '').replace(',', '.'));
   const pickDate = () => openPicker({

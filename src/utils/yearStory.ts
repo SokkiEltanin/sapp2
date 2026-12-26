@@ -1,3 +1,4 @@
+import { completedDay } from './taskProgress';
 import type { Expense } from '@/types/finances';
 import type { CalendarEvent, Task } from '@/types/calendar';
 import type { Employer } from '@/types/work';
@@ -59,7 +60,7 @@ export function buildYearStory(year: number, d: YearStoryInput, now: Date = new 
   for (const e of d.expenses) if (inY(e.date) && e.date.slice(0, 10) <= ymd(now)) dates.add(e.date.slice(0, 10));
   for (const m of d.moods) if (inY(m.date)) dates.add(m.date);
   for (const [k, [st, sl]] of Object.entries(d.log)) if (inY(k) && (st || sl)) dates.add(k);
-  for (const t of d.tasks) if (t.status === 'done' && inY(t.completedAt)) dates.add(t.completedAt!.slice(0, 10));
+  for (const t of d.tasks) { const k = completedDay(t); if (k && inY(k)) dates.add(k); }
   const sorted = [...dates].sort();
 
   // Miesiące: najdroższy z wszystkich, najtańszy tylko z pełnych (bez trwającego i bez pierwszego zaczętego w połowie).
@@ -96,7 +97,10 @@ export function buildYearStory(year: number, d: YearStoryInput, now: Date = new 
   const p0 = [...prods.values()].sort((a, b) => b.times - a.times || b.spent - a.spent)[0];
 
   // Praca: wypłaty, które przyszły w tym roku (jak „w 2026 roku” w Pracy); godziny tylko, gdy znane prawie dla wszystkich.
-  const pays = computePayMonthsForEmployers(d.expenses, d.events, d.employers).filter((r) => inY(r.date) && !r.employerHidden);
+  // Po pojedynczych wpłatach: pensja 30.12 i premia 4.01 to dwa lata (2026-12-27); godziny miesiąca idą z większą częścią.
+  const pays = computePayMonthsForEmployers(d.expenses, d.events, d.employers).filter((r) => !r.employerHidden)
+    .map((r) => { const amount = round2(r.parts.reduce((a, x) => a + (inY(x.date) ? x.amount : 0), 0)); return { amount, hours: amount * 2 >= r.amount ? r.hours : 0 }; })
+    .filter((r) => r.amount > 0);
   const earned = round2(pays.reduce((a, r) => a + r.amount, 0));
   const withH = pays.filter((r) => r.hours > 0);
   const hSum = withH.reduce((a, r) => a + r.hours, 0);

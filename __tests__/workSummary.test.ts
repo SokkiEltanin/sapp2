@@ -8,7 +8,7 @@ import type { CalendarEvent } from '@/types/calendar';
 // mirrorowanego `WorkSettings` — patrz src/types/work.ts).
 
 const row = (o: Partial<PayMonthRow>): PayMonthRow =>
-  ({ month: '2026-08', amount: 0, hours: 0, excluded: false, date: '2026-08-01', count: 1, ...o });
+  ({ month: '2026-08', amount: 0, hours: 0, excluded: false, date: '2026-08-01', count: 1, parts: [], ...o });
 
 describe('workSummary — payMonthsSummary', () => {
   test('średnia stawka = Σ pensji ÷ Σ godzin (tylko included z godzinami)', () => {

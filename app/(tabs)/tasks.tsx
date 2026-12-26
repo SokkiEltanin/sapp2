@@ -15,7 +15,7 @@ import TaskFilterSheet from '@/components/tasks/TaskFilterSheet';
 import GlassAddButton from '@/ui/GlassAddButton';
 import { filterTasks, taskFilterCount, EMPTY_TASK_FILTER, type TaskFilter } from '@/utils/taskFilter';
 import { useCalendarStore } from '@/store/calendarStore';
-import { todayISO } from '@/utils/date';
+import { useToday } from '@/hooks/useMinuteClock';
 import { eventCoversDay, type Task } from '@/types/calendar';
 import { useGoogleCalendarSync } from '@/hooks/useGoogleCalendarSync';
 import WeekMonthCalendar from '@/components/tasks/WeekMonthCalendar';
@@ -103,7 +103,8 @@ export default function TasksScreen() {
   // (dwa sheety naraz = puste okno, ten sam bug co 2026-11-11).
   const [detailId, setDetailId] = useState<string | null>(null);
   const afterDetail = useRef<{ kind: 'edit' | 'delete'; task: Task } | null>(null);
-  const stats = useMemo(() => doneStats(tasks), [tasks]);
+  const today = useToday();
+  const stats = useMemo(() => doneStats(tasks), [tasks, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const hasDraft = useTaskDraftStore((st) => !!st.drafts.new);
   const [historyOpen, setHistoryOpen] = useState(false);
   // Kosz starszy niż 30 dni → na stałe (raz przy wejściu).
@@ -133,7 +134,7 @@ export default function TasksScreen() {
   // (user) jest naprawione bez dublowania fetcha w dwóch miejscach.
   useGoogleCalendarSync();
 
-  const today = todayISO();
+
   // Święta (2026-12-18, utils/holidays.ts) — tylko w kalendarzu Zadań, tryb w Ustawieniach → Kalendarz.
   const holidays = useHolidayEvents();
   const allEvents = useMemo(() => [...events, ...gcalEvents, ...holidays], [events, gcalEvents, holidays]);

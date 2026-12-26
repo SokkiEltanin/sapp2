@@ -16,7 +16,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { oddConsumption, odometerBounds, odometerJump, odometerProblem, padPress, padText, padValue, resolveOdometer, type PadKey } from '@/utils/padEntry';
 import { zl } from '@/utils/money';
 import { haptic } from '@/utils/haptics';
-import { todayISO, ymd } from '@/utils/date';
+import { todayISO, yesterdayISO, ymd } from '@/utils/date';
 
 // Formularz tankowania jako sheet (2026-11-12, CLAUDE.md zasada 10 — wcześniej
 // rozwijany na stałe w karcie ekranu Pojazdy). Dwa tryby:
@@ -246,7 +246,7 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
         ))}
         <TouchableOpacity style={[s.chip, s.dateChip]} onPress={openDayPicker} activeOpacity={0.8} accessibilityLabel="Zmień datę tankowania">
           <CalendarDays size={13} color={colors.text.secondary} />
-          <Text style={s.chipLabel}>{date === todayISO() ? 'Dziś' : date === ymd(new Date(Date.now() - 86400000)) ? 'Wczoraj' : date.split('-').reverse().join('.')}</Text>
+          <Text style={s.chipLabel}>{date === todayISO() ? 'Dziś' : date === yesterdayISO() ? 'Wczoraj' : date.split('-').reverse().join('.')}</Text>
         </TouchableOpacity>
       </View>
 

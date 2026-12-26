@@ -44,7 +44,7 @@ import WeightSheet from '@/components/health/WeightSheet';
 import { moodColor, moodTextColor, energyGlow, MOOD_LABELS, ENERGY_LABELS, MOOD_COLORS, roundLevel } from '@/types/mood';
 import { moodStreak } from '@/utils/moodReminder';
 import { addQuickMood } from '@/services/moodReminders';
-import { todayISO } from '@/utils/date';
+import { useToday } from '@/hooks/useMinuteClock';
 import { useMoodStore } from '@/store/moodStore';
 import { useModule } from '@/store/modulesStore';
 import { useHealthStore } from '@/store/healthStore';
@@ -135,8 +135,7 @@ export default function DailyScreen() {
     // Widziany dopiero rok zakończony (31.12 / styczeń) — podgląd „na razie” nie zabiera wyskakującego okna.
     if (story != null && story === popupYear) {
       const st = useCollectionStore.getState();
-      st.markYearSeen(story);
-      if (latestCard) st.markSeen(latestCard);
+      st.markYearSeen(story); // karta grudnia wyskoczy osobno, przy następnym wejściu
     }
     setStory(null);
   };
@@ -168,7 +167,7 @@ export default function DailyScreen() {
   const expenses = useExpensesStore((st) => st.expenses);
   const [bodyOpen, setBodyOpen] = useState(false);
   const [weightOpen, setWeightOpen] = useState(false);
-  const today = todayISO();
+  const today = useToday();
   // Okno "1–N" liczone raz na dzień (nie przy każdym renderze).
   const paceNow = useMemo(() => new Date(), [today]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ciekawostka dnia — dopiero po wczytaniu stanu z pamięci (inaczej wylosowałaby od zera).

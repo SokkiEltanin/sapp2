@@ -404,7 +404,7 @@ export function nextUnpaidDue(expenses: Expense[], sub: Subscription, today: Dat
   const used = new Set<string>();
   const day = billingDayOf(sub);
   let due = sub.nextBillingDate, paid: Expense | null = null;
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 60; i++) { // opłata tygodniowa: rok bez wejścia w Stałe opłaty
     const e = paidBy(expenses, due, today, sub, used);
     if (!e) break;
     used.add(e.id); paid = e;

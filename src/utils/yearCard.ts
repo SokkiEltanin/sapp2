@@ -5,6 +5,7 @@ import type { Vehicle } from '@/types/vehicles';
 import { trendSeries } from './trend';
 import { seriesMeta } from './seriesMeta';
 import { round2 } from './money';
+import { completedDay } from './taskProgress';
 import { computeRecords, type RecordKey, type Rec } from './records';
 import { ownReadings } from './vehicleDeadlines';
 import { vehicleShare, mainCarId } from './vehicleMatch';
@@ -90,7 +91,7 @@ export function buildYearCard(year: number, d: YearCardInput, now: Date = new Da
     if (sl != null && sl > 0) { ls += sl; ln++; }
   }
 
-  const yTasks = d.tasks.filter((t) => t.status === 'done' && inY(t.completedAt));
+  const yTasks = d.tasks.filter((t) => !!t.completedAt && inY(completedDay(t) ?? undefined));
 
   // Najlepszy miesiąc humoru — średnia ≥ 3 wpisów, żeby jeden dobry dzień nie wygrał.
   const byMonth = new Map<string, { s: number; n: number }>();

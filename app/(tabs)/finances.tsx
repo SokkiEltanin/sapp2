@@ -44,7 +44,7 @@ import { useWydatkiData } from '@/hooks/useWydatkiData';
 import AmountCol, { TxAmount } from '@/components/finances/AmountCol';
 import NumPadSheet from '@/components/design/NumPadSheet';
 import { haptic } from '@/utils/haptics';
-import { todayISO } from '@/utils/date';
+import { useToday } from '@/hooks/useMinuteClock';
 import { pendingFxOf, formatFx } from '@/utils/fx';
 import type { Expense } from '@/types/finances';
 
@@ -167,12 +167,12 @@ export default function FinancesScreen() {
   // oraz ile godzin przepracowanych z ilu oraz ile średnio na h") — kafel
   // pokazuje teraz najbliższą wypłatę + godziny X/Y + stawkę, wszystko z
   // `utils/workMonth.ts` (stawka nadal z `computeWorkRate`, jedna definicja).
+  const today = useToday();
   const work = useMemo(
     () => (activeEmployer ? workMonthProgress(activeEmployer, [...calendarEvents, ...gcalEvents], expenses) : null),
-    [activeEmployer, calendarEvents, gcalEvents, expenses],
+    [activeEmployer, calendarEvents, gcalEvents, expenses, today], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const today = todayISO();
   const now = useMemo(() => new Date(), [today]);
   const wydatkiData = useWydatkiData(expenses, now);
 

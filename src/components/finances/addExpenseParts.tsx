@@ -1,5 +1,5 @@
 import { Text, TouchableOpacity } from 'react-native';
-import { todayISO, ymd } from '@/utils/date';
+import { todayISO, yesterdayISO, ymd } from '@/utils/date';
 import type { PaymentMethod, FvOverride } from '@/types/finances';
 
 import { makeS } from './addExpenseStyles';
@@ -62,7 +62,7 @@ export function fmtDatePill(d: string): string {
   const day = d.slice(0, 10);
   const hm = d.length >= 16 ? ` · ${d.slice(11, 16)}` : '';
   if (day === todayISO()) return `Dziś${hm}`;
-  if (day === ymd(new Date(Date.now() - 86400000))) return `Wczoraj${hm}`;
+  if (day === yesterdayISO()) return `Wczoraj${hm}`;
   const [y, m, dd] = day.split('-');
   if (!y || !m || !dd) return d;
   return `${dd}.${m}${y === String(new Date().getFullYear()) ? '' : `.${y}`}${hm}`;

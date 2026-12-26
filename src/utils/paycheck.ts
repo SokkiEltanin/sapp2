@@ -32,10 +32,13 @@ export function paycheckTargetMonth(e: { note?: string; date: string; payMonth?:
   const [y, m] = e.date.slice(0, 10).split('-').map(Number);
   const mi = monthIndexFromText(e.note ?? '');
   if (mi >= 0) {
-    const year = mi > (m - 1) ? y - 1 : y;
+    // „za styczeń” z wpływem w grudniu = najbliższy styczeń, nie ten sprzed jedenastu miesięcy (2026-12-27)
+    const year = m === 12 && mi === 0 ? y + 1 : mi > (m - 1) ? y - 1 : y;
     return `${year}-${pad(mi + 1)}`;
   }
-  if (emp?.payTiming === 'same') return e.date.slice(0, 7);
+  // Płatna pod koniec miesiąca, a wpływ 1.–4. (święta, weekend) = jeszcze za poprzedni (2026-12-27).
+  const day = Number(e.date.slice(8, 10));
+  if (emp?.payTiming === 'same' && !(day >= 1 && day <= 4)) return e.date.slice(0, 7);
   const d = new Date(y, m - 2, 1);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 }

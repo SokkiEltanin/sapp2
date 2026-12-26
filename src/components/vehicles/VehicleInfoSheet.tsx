@@ -14,6 +14,7 @@ import { isOthersMoney, payerLabel } from '@/utils/payer';
 import { FUEL_TYPE_LABEL, type FuelType, type Vehicle } from '@/types/vehicles';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
+import { todayISO } from '@/utils/date';
 
 // "Skąd te liczby" (2026-11-29, user: "pokazuje, że zrobiłem ponad 2500 km w miesiącu, a dopiero podjechałem pod
 // blok — jak kliknę, niech będzie informacja, skąd to się wzięło"). Stuknięcie liczby w karcie auta w Pojazdach:
@@ -36,7 +37,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
   const top = readings.length ? readings.reduce((a, b) => (b.km > a.km ? b : a)) : null;
   const first = own[0], last = own[own.length - 1];
   const since = vehicle?.ownedSince?.slice(0, 10);
-  const ym = new Date().toISOString().slice(0, 7);
+  const ym = todayISO().slice(0, 7);
   const monthExp = (summary?.expenses ?? []).filter((e) => (e.date ?? '').slice(0, 7) === ym);
 
   const delOdo = (r: OdoReading) => {

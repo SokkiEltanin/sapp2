@@ -23,6 +23,7 @@ import { computePayMonths, payMonthsSummary, shiftsForEmployerInMonth, otherTime
 import { fixedHourlyRate } from '@/utils/workRate';
 import WorkHistoryCard from '@/components/work/WorkHistoryCard';
 import PayMonthSheet, { type PayRef } from '@/components/work/PayMonthSheet';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { workMonthProgress, upcomingShifts, workMonthsAhead, fixedSalary } from '@/utils/workMonth';
 import { activeIn } from '@/utils/payroll';
 import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, templateTagPatches, payTagsOf, senderKey } from '@/utils/etat';
@@ -131,15 +132,9 @@ export default function WorkScreen() {
     setDraftId(null);
   };
 
-  // Zegar na żywo (2026-12-17): w trakcie zmiany godziny i zarobek rosną co 30 s.
-  const [now, setNow] = useState(() => new Date());
+  // Zegar na żywo (2026-12-17): w trakcie zmiany godziny i zarobek rosną co minutę.
+  const now = useMinuteClock(); // też start zmiany i nowy miesiąc przy otwartym ekranie (2026-12-27)
   const progress = useMemo(() => (viewing ? workMonthProgress(viewing, allEvents, expenses, now) : null), [viewing, allEvents, expenses, now]);
-  const isLive = !!progress?.live;
-  useEffect(() => {
-    if (!isLive) return;
-    const t = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(t);
-  }, [isLive]);
   const [allShifts, setAllShifts] = useState(false);
   // Co łapie z kalendarza (2026-12-17): stuknięcie miesiąca = lista jego zmian; stuknięcie zmiany = poprawka.
   const [openMonth, setOpenMonth] = useState<string | null>(null);
@@ -265,7 +260,7 @@ export default function WorkScreen() {
   const history = useMemo(() => (viewing ? workHistory(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents]);
   const yearEarned = useMemo(() => {
     const y = String(new Date().getFullYear());
-    return payMonths.filter((r) => r.date.startsWith(y)).reduce((sum, r) => sum + r.amount, 0);
+    return payMonths.reduce((sum, r) => sum + r.parts.reduce((a, x) => a + (x.date.startsWith(y) ? x.amount : 0), 0), 0); // po dacie wpłaty
   }, [payMonths]);
 
   const toggleExcludeMonth = (month: string) => {

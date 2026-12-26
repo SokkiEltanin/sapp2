@@ -60,9 +60,15 @@ export function workingDays(ym: string): string[] {
 
 export const dailyHours = (emp: Pick<Employer, 'etatFraction'>) => 8 * (emp.etatFraction && emp.etatFraction > 0 ? emp.etatFraction : 1);
 
+/** Święta w sobotę: za każde należy się dzień wolny (art. 130 KP), więc wymiar spada o dzień (grudzień 2026: 160 h, nie 168). */
+export function saturdayHolidays(ym: string): string[] {
+  return [...plHolidays(Number(ym.slice(0, 4)))].filter((d) => d.startsWith(ym) && new Date(`${d}T12:00:00`).getDay() === 6);
+}
+
 /** Wymiar godzin w miesiącu (w okresie zatrudnienia). */
 export function normHours(emp: Pick<Employer, 'etatFraction' | 'startDate' | 'endDate'>, ym: string): number {
-  return workingDays(ym).filter((d) => (!emp.startDate || d >= emp.startDate) && (!emp.endDate || d <= emp.endDate)).length * dailyHours(emp);
+  const inJob = (d: string) => (!emp.startDate || d >= emp.startDate) && (!emp.endDate || d <= emp.endDate);
+  return Math.max(0, workingDays(ym).filter(inJob).length - saturdayHolidays(ym).filter(inJob).length) * dailyHours(emp);
 }
 
 // ─── Wypłaty pracodawcy ──────────────────────────────────────────────────────
@@ -125,7 +131,8 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
       if (frac >= 1) daysDone++;
     }
   }
-  const hoursTotal = days.length * h;
+  const hoursTotal = normHours(emp, ym);
+  hoursDone = Math.min(hoursDone, hoursTotal); // dzień wolny za święto w sobotę bierze się, kiedy się chce
   const earned = hoursTotal > 0 ? Math.round((sal.amount * hoursDone / hoursTotal) * 100) / 100 : 0;
   const former = !!emp.endDate && emp.endDate < today;
 

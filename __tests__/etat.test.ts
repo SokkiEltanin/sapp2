@@ -11,7 +11,7 @@ describe('etat', () => {
     expect(plHolidays(2026).has('2026-06-04')).toBe(true);   // Boże Ciało
     expect(plHolidays(2026).has('2026-12-24')).toBe(true);   // Wigilia od 2025
     expect(workingDays('2026-12').length).toBe(21);
-    expect(normHours(emp({ startDate: '2026-12-14' }), '2026-12')).toBe(12 * 8);
+    expect(normHours(emp({ startDate: '2026-12-14' }), '2026-12')).toBe(11 * 8);
   });
 
   const pays = [
@@ -45,11 +45,11 @@ describe('etat', () => {
   test('miesiąc: wymiar, przepracowane, zarobione, następna wypłata', () => {
     const cur = emp({ paySenders: ['pratt whitney rzeszow'], startDate: '2026-09-01' });
     const m = etatMonth(cur, pays, new Date(2026, 11, 7, 12)); // pn 7.12, 4 h dnia
-    expect(m.hoursTotal).toBe(168);
+    expect(m.hoursTotal).toBe(160); // 26.12 w sobotę = dzień wolny
     expect(m.daysDone).toBe(4);
     expect(m.hoursDone).toBe(36);
     expect(m.salary).toBe(6150);
-    expect(m.earned).toBeCloseTo(6150 * 36 / 168, 1);
+    expect(m.earned).toBeCloseTo(6150 * 36 / 160, 1);
     expect(m.nextPay).toMatchObject({ date: '2026-12-10', month: '2026-11', late: false });
   });
   test('wypłata za bieżący miesiąc: następna w tym miesiącu za ten miesiąc, po wpływie — za kolejny', () => {

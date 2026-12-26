@@ -75,13 +75,6 @@ function eventStart(e: CalendarEvent): Date | null {
   d.setHours(h, mi, 0, 0);
   return d;
 }
-function eventEnd(e: CalendarEvent, start: Date): Date {
-  if (!e.endTime) return start;
-  const [h, mi] = e.endTime.split(':').map(Number);
-  const d = new Date(start);
-  d.setHours(h, mi, 0, 0);
-  return d;
-}
 
 function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -94,7 +87,7 @@ const dayMonth = (d: Date) => `${d.getDate()}.${String(d.getMonth() + 1).padStar
 // uogólniony na realne daty zamiast mockowych indeksów dni.
 function whenLabel(d: Date, now: Date): string {
   const dayDiff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / 86400000);
-  const dayLabel = dayDiff === 0 ? 'Dziś' : dayDiff === 1 ? 'Jutro' : dayDiff >= 7 ? dayMonth(d) : d.toLocaleDateString(DATE_LOCALE, { weekday: 'short' });
+  const dayLabel = dayDiff < 0 ? 'Zaległe' : dayDiff === 0 ? 'Dziś' : dayDiff === 1 ? 'Jutro' : dayDiff >= 7 ? dayMonth(d) : d.toLocaleDateString(DATE_LOCALE, { weekday: 'short' });
   const time = d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
   return `${dayLabel} ${time}`;
 }
@@ -102,6 +95,7 @@ function whenLabel(d: Date, now: Date): string {
 // godzinę, "Dziś 00:00" wyglądałoby jak błąd.
 function whenLabelDayOnly(d: Date, now: Date): string {
   const dayDiff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / 86400000);
+  if (dayDiff < 0) return 'Zaległe'; // po terminie; sam dzień tygodnia wyglądał jak przyszły (2026-12-27)
   if (dayDiff === 0) return 'Dziś';
   if (dayDiff === 1) return 'Jutro';
   if (dayDiff >= 7) return dayMonth(d);
@@ -166,7 +160,7 @@ export default function Dashboard() {
       .map((e) => {
         const start = eventStart(e);
         if (!start) return null;
-        const end = e.endTime ? eventEnd(e, start) : start;
+        const end = e.endTime ? countdownEventEnd(e, start) : start;
         return { e, start, end };
       })
       .filter((x): x is { e: CalendarEvent; start: Date; end: Date } => !!x && x.end.getTime() > now.getTime())
@@ -354,7 +348,7 @@ export default function Dashboard() {
           { v: int(c.yearCost), u: 'zł', l: 'części w tym roku' }, { v: String(c.count), u: c.count === 1 ? 'wpis' : 'wpisów', l: 'serwis w tym roku' }];
     }
     return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, alt, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker, body: bodyOf(v) ?? undefined, urgent: dl.some((x) => x.tone === 'late') }, hasFuel: vehicleUsesFuel(v), odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
-  }, [vehicles, expenses]);
+  }, [vehicles, expenses, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tankowanie wprost z kafla auta (2026-11-29, user: "przycisk tankowania na kaflu do formularza").
   const [fuelVehicle, setFuelVehicle] = useState<Vehicle | null>(null);
   // Lewy górny kafel = wzorce zachowań (2026-11-22, user: "zamiast WYMIAN na Dashboardzie dać te

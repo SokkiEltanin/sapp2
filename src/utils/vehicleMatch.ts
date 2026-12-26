@@ -1,7 +1,7 @@
 import { THRESHOLDS } from './thresholds';
 import type { Expense } from '@/types/finances';
 import type { Vehicle, VehicleMaintenance, VehicleKind, OdometerReading } from '@/types/vehicles';
-import { addMonthsClipped } from '@/utils/dateMath';
+import { addMonthsClipped, ymdLocal } from '@/utils/dateMath';
 import { odometerReadings, ownReadings } from '@/utils/vehicleDeadlines';
 import { isOthersMoney } from '@/utils/payer';
 import { netSpent } from '@/utils/refund';
@@ -170,11 +170,11 @@ export interface VehicleYearSummary {
 // rok kalendarzowy), porównane z KOLEJNYMI 12 miesiącami przed tym oknem.
 export function vehicleYearSummary(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expenses: Expense[], mainId?: string, now: Date = new Date()): VehicleYearSummary {
   const mine = expenses.filter((e) => expenseTouchesVehicle(e, v, mainId));
-  const nowStr = now.toISOString().slice(0, 10);
+  const nowStr = ymdLocal(now);
   const curStart = new Date(now); curStart.setFullYear(curStart.getFullYear() - 1);
-  const curStartStr = curStart.toISOString().slice(0, 10);
+  const curStartStr = ymdLocal(curStart);
   const prevStart = new Date(now); prevStart.setFullYear(prevStart.getFullYear() - 2);
-  const prevStartStr = prevStart.toISOString().slice(0, 10);
+  const prevStartStr = ymdLocal(prevStart);
 
   let total = 0, fuel = 0, other = 0, count = 0, prevTotal = 0, hasPrevData = false;
   for (const e of mine) {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { bgForWhiteText } from '@/utils/readableColor';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import CalChipText from './CalChipText';
@@ -79,6 +79,8 @@ export default function MonthViewModal({
   const s = makeS();
   const [monthCursor, setMonthCursor] = useState(() => new Date());
   const today = todayISO();
+  // Otwarcie zawsze na bieżącym miesiącu (2026-12-27: 1 stycznia pokazywało grudzień).
+  useEffect(() => { if (visible) setMonthCursor(new Date()); }, [visible]);
 
   // Tylko tygodnie z dniami miesiąca — okno ma stałą wysokość, więc mniej tygodni = wyższe wiersze.
   const monthWeeks = useMemo(() => getMonthGrid(monthCursor).filter((w) => w.some(Boolean)), [monthCursor]);

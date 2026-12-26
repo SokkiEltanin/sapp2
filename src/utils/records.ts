@@ -1,3 +1,4 @@
+import { completedDay } from './taskProgress';
 import type { Expense } from '@/types/finances';
 import type { Task } from '@/types/calendar';
 import { fvSplitOf, isOwnTransfer } from './fixedVariable';
@@ -97,7 +98,7 @@ export function computeRecords(expenses: Expense[], log: HealthLog, tasks: Task[
   }
 
   const doneBy = new Map<string, string[]>();
-  for (const t of tasks) if (t.status === 'done' && t.completedAt) { const d = t.completedAt.slice(0, 10); doneBy.set(d, [...(doneBy.get(d) ?? []), t.title]); }
+  for (const t of tasks) if (t.status === 'done' && t.completedAt) { const d = completedDay(t)!; doneBy.set(d, [...(doneBy.get(d) ?? []), t.title]); }
   for (const [d, titles] of doneBy) better('tasksDay', titles.length, d, undefined, { detail: titles.slice(0, 4).join(', ') + (titles.length > 4 ? ` +${titles.length - 4}` : '') });
   return out;
 }

@@ -1,3 +1,4 @@
+import { eventEnd } from './countdown';
 import type { Task, CalendarEvent } from '@/types/calendar';
 import { eventCoversDay } from '@/types/calendar';
 import { buildWidgetSnapshot } from './widgetTasks';
@@ -40,16 +41,22 @@ export interface WearShift { name: string; color: string; s: number; e: number; 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
+/** Skończone? Liczy też koniec po północy (20:00–03:00) i ostatni dzień wyjazdu. */
+const eventOver = (e: CalendarEvent, now: Date): boolean => {
+  if (!e.startTime) return (e.endTime ?? '') <= hm(now);
+  const start = new Date(`${(e.date || '').slice(0, 10)}T${e.startTime.padStart(5, '0')}:00`);
+  return (e.endTime || (e.endDate && e.endDate.slice(0, 10) > e.date.slice(0, 10)) ? eventEnd(e, start) : start).getTime() <= now.getTime();
+};
+
 export function wearEvents(events: CalendarEvent[], now: Date = new Date(), limit = 10): WearEvent[] {
   const today = ymd(now);
   const tomorrow = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
-  const nowHM = hm(now);
   const out: WearEvent[] = [];
   for (const [day, key] of [['dziś', today], ['jutro', tomorrow]] as const) {
     const list = events
       .filter((e) => eventCoversDay(e, key))
       // Dziś: bez tych, które już się skończyły.
-      .filter((e) => day !== 'dziś' || e.allDay || !(e.endTime ?? e.startTime) || (e.endTime ?? e.startTime)! > nowHM)
+      .filter((e) => day !== 'dziś' || e.allDay || !(e.endTime ?? e.startTime) || !eventOver(e, now))
       .sort((a, b) => Number(!a.allDay) - Number(!b.allDay) || (a.startTime ?? '').localeCompare(b.startTime ?? ''));
     for (const e of list) {
       out.push({
