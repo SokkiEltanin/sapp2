@@ -1,4 +1,6 @@
 import fs from 'fs';
+import { vsPrevText } from '@/utils/wydatkiData';
+import { productGroupLabel } from '@/utils/productMemory';
 import { chipLines, shortChipTitle, eventDayTimes } from '@/utils/calChip';
 import { matchesDue } from '@/utils/taskFilter';
 import { grayRamp } from '@/utils/txGroup';
@@ -46,4 +48,14 @@ test('pasek podziału: największa część odcina się od karty w obu motywach'
   expect(contrast(grayRamp(3, true)[0], '#FFFFFF')).toBeGreaterThan(10);
   expect(contrast(grayRamp(3, false)[0], '#141414')).toBeGreaterThan(10);
   expect(grayRamp(1, false)).toEqual(['#E6E6E6']);
+});
+
+test('procent pod sumą wydatków tylko przy sensownej bazie', () => {
+  expect(vsPrevText(0, '0,00 zł')).toBe('miesiąc temu nic');
+  expect(vsPrevText(2022, '89,00 zł')).toBe('miesiąc temu 89,00 zł');
+  expect(vsPrevText(-12, '500,00 zł')).toBe('-12% vs miesiąc temu (500,00 zł)');
+});
+
+test('nazwa grupy produktów nie kończy się na przyimku', () => {
+  expect(productGroupLabel(['Pierś z kurczaka'])).toBe('Pierś z kurczaka');
 });

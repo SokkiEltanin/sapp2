@@ -127,8 +127,10 @@ export async function commitBankTx(
     // Już podpięty = to samo powiadomienie drugi raz → nic, bez nauki pamięci
     // sprzedawcy (nie liczyć tej samej płatności dwa razy do zaufania).
     if (existing?.bankMatched) return { ok: true, matched: true, expenseId: existing.id };
+    // Grupa / kategoria wybrana na karcie przeglądu (2026-12-26): sam tag „jedzenie” zostawiał wydatek w Zmiennych.
+    const picked = { ...(p.fvOverride ? { fvOverride: p.fvOverride } : {}), ...(p.expenseCategory ? { expenseCategory: p.expenseCategory } : {}) };
     if (existing) {
-      st.updateExpense(existing.id, { bankMatched: true, bankAt: p.dateISO, updatedAt: now });
+      st.updateExpense(existing.id, { bankMatched: true, bankAt: p.dateISO, updatedAt: now, ...picked });
       expenseId = existing.id;
       match = true;
     } else {
@@ -140,7 +142,7 @@ export async function commitBankTx(
         ...(p.store ? { storeName: p.store } : {}),
         paymentMethod: p.method === 'cash' ? 'cash' : (p.method === 'blik' ? 'blik' : (p.method === 'transfer' ? 'transfer' : 'card')),
         bankMatched: true, bankAt: p.dateISO, source, createdAt: now, updatedAt: now,
-        ...fxFields,
+        ...picked, ...fxFields,
       });
     }
     let merchant: MerchantInfo | undefined;
@@ -179,14 +181,27 @@ export async function undoBankHistoryEntry(entry: BankIngestHistoryEntry, opts?:
 }
 
 /** Zatwierdź płatność z kolejki (przegląd banku i kafel Finansów, 2026-12-08) — commit + historia + usunięcie z kolejki. */
-export async function acceptPendingBankTx(p: PendingBankTx): Promise<boolean> {
+export async function acceptPendingBankTx(p: PendingBankTx, opts?: { undo?: boolean }): Promise<boolean> {
   const corrected = JSON.stringify([...p.tags].sort()) !== JSON.stringify([...p.suggestedTags].sort());
   const res = await commitBankTx(p, { corrected });
   if (!res.ok) return false;
   const q = useBankQueue.getState();
   q.updateHistoryEntry(p.id, { tags: p.tags, matched: res.matched, expenseId: res.expenseId, undone: false });
   q.remove(p.id);
+  if (opts?.undo) offerAcceptUndo([p], `Zatwierdzono: ${p.store || zl(p.amount)}`);
   return true;
+}
+
+/** „Cofnij” po zatwierdzeniu: cofa wydatki jak w historii i wraca płatności do przejrzenia. */
+function offerAcceptUndo(done: PendingBankTx[], label: string): void {
+  offerUndo(label, () => {
+    const q = useBankQueue.getState();
+    for (const p of done) {
+      const h = q.history.find((x) => x.id === p.id);
+      if (h && !h.undone) void undoBankHistoryEntry(h, { silent: true });
+    }
+    useBankQueue.setState((st) => ({ pending: [...done.filter((p) => !st.pending.some((x) => x.id === p.id)), ...st.pending] }));
+  });
 }
 
 /** Odrzucenie płatności z kolejki z „Cofnij” (2026-12-20, audyt UX: × leży tuż obok ✓, pomyłka = płatność przepada). */
@@ -201,15 +216,6 @@ export function rejectPendingBankTx(p: PendingBankTx): void {
 export async function acceptAllPendingBankTx(list: PendingBankTx[]): Promise<number> {
   const done: PendingBankTx[] = [];
   for (const p of list) if (await acceptPendingBankTx(p)) done.push(p);
-  if (done.length) {
-    offerUndo(`Zatwierdzono ${done.length}`, () => {
-      const q = useBankQueue.getState();
-      for (const p of done) {
-        const h = q.history.find((x) => x.id === p.id);
-        if (h && !h.undone) void undoBankHistoryEntry(h, { silent: true });
-      }
-      useBankQueue.setState((st) => ({ pending: [...done.filter((p) => !st.pending.some((x) => x.id === p.id)), ...st.pending] }));
-    });
-  }
+  if (done.length) offerAcceptUndo(done, `Zatwierdzono ${done.length}`);
   return done.length;
 }

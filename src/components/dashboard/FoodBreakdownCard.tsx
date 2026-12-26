@@ -1,3 +1,4 @@
+import { vsPrevText } from '@/utils/wydatkiData';
 import FitText from '@/ui/FitText';
 import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
@@ -83,7 +84,7 @@ export default function FoodBreakdownCard({
         <Text style={s.total}>{total}</Text>
       </View>
       <Text style={s.compare}>
-        {changePercent > 0 ? '+' : ''}{changePercent}% vs miesiąc temu ({previousTotal})
+        {vsPrevText(changePercent, previousTotal)}
       </Text>
 
       <View style={s.tabs}>
@@ -165,7 +166,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   tabs: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },
   tab: { flex: 1, alignItems: 'center', paddingVertical: spacing[2], borderRadius: radius.full, borderWidth: 1, borderColor: 'transparent' },
-  tabActive: { borderColor: c.border.default, backgroundColor: c.bg.elevated },
+  tabActive: { borderColor: c.border.default, backgroundColor: c.ui.in2 },
   tabLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   tabLabelActive: { color: c.text.primary },
 
@@ -173,7 +174,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   weekCol: { flex: 1, alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: 4 },
   weekValue: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   weekBarTrack: { width: '70%', flex: 1, justifyContent: 'flex-end' },
-  weekBar: { width: '100%', borderRadius: 6, backgroundColor: c.bg.elevated },
+  weekBar: { width: '100%', borderRadius: 6, backgroundColor: c.ui.dim },
   weekLabel: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
   dayRow: { gap: 2 },
   dayBarTrack: { width: '100%' },
@@ -188,7 +189,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   categoryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   dot: { width: 8, height: 8, borderRadius: 999 },
   categoryLabel: { width: 78, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  categoryBarTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: c.bg.elevated, overflow: 'hidden' },
+  categoryBarTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: c.ui.in2, overflow: 'hidden' },
   categoryBar: { height: '100%', borderRadius: 999 },
   categoryAmount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, minWidth: 42, textAlign: 'right' },
 }));

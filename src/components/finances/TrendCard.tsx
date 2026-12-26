@@ -92,7 +92,7 @@ export default function TrendCard({ bucket }: { bucket: TrendBucket }) {
           </View>
           <View style={s.stat}><Text style={s.statV}>{st.max.v ? zl(st.max.v) : '—'}</Text><Text style={s.statL}>{st.max.v ? `najwięcej · ${monthShort(data.months[st.max.i])}` : 'najwięcej'}</Text></View>
         </View>
-        <Text style={s.note}>Kreska = średnia pełnych miesięcy. Bieżący miesiąc jest niepełny (jaśniejszy).</Text>
+        <Text style={s.note}>Kreska = średnia pełnych miesięcy. Bieżący miesiąc jeszcze trwa.</Text>
     </SheetCard>
   );
 }

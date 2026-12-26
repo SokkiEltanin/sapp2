@@ -3,7 +3,7 @@ import FitText from '@/ui/FitText';
 import MoneyScene, { useMoneyReaction, useCountUp, type MoneyReaction } from '@/components/finances/MoneyScene';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, useWindowDimensions } from 'react-native';
 import GlassAddButton from '@/ui/GlassAddButton';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X, SlidersHorizontal } from 'lucide-react-native';
@@ -235,9 +235,11 @@ export default function FinancesScreen() {
   const acceptPending = async (p: PendingBankTx) => {
     if (acceptingId) return;
     haptic.success(); setAcceptingId(p.id);
-    try { await acceptPendingBankTx(p); } finally { setAcceptingId(null); }
+    try { await acceptPendingBankTx(p, { undo: true }); } finally { setAcceptingId(null); }
   };
-  const PENDING_SHOWN = 3;
+  // Ile kart „do zatwierdzenia” na niskim ekranie (2026-12-26): przy trzech stopka z „+” wypadała poza kafel.
+  const { height: winH } = useWindowDimensions();
+  const PENDING_SHOWN = winH < 760 ? 1 : winH < 860 ? 2 : 3;
   // Przelew przychodzący: „wypłata?” → z której pracy (2026-12-08). Przy ✓ bankCommit uczy nadawcę jako szablon.
   const updatePending = useBankQueue((st) => st.update);
   const [payFor, setPayFor] = useState<PendingBankTx | null>(null);
@@ -282,7 +284,7 @@ export default function FinancesScreen() {
       title="Finanse"
       right={(
         <Text style={T.small} numberOfLines={1}>
-          {isEn ? '' : `${wydatkiData.month.toUpperCase()} · `}{now.toLocaleDateString('en-US', { month: 'long' }).toUpperCase()} {now.getFullYear()}
+          {(isEn ? now.toLocaleDateString('en-US', { month: 'long' }) : wydatkiData.month).toUpperCase()} {now.getFullYear()}
         </Text>
       )}
     >
@@ -478,16 +480,21 @@ export default function FinancesScreen() {
                     </TouchableOpacity>
                   )}
                   <Text style={[T.rowSub, { color: C.warnTxt, flexShrink: 1 }]} numberOfLines={1}>
-                    {(p.direction === 'in' ? [p.dateISO ? txWhen(p.dateISO) : ''] : ['do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.tags.join(', ')]).filter(Boolean).join(' · ')}
+                    {p.flagReason ? p.flagReason : (p.direction === 'in' ? [p.dateISO ? txWhen(p.dateISO) : ''] : ['do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.tags.join(', ')]).filter(Boolean).join(' · ')}
                   </Text>
                 </View>
               </TouchableOpacity>
               <TouchableOpacity style={s.pendNo} hitSlop={4} onPress={() => { haptic.tap(); rejectPendingBankTx(p); }} accessibilityLabel={`Odrzuć ${p.store}`}>
                 <X size={15} color={C.mut} />
               </TouchableOpacity>
-              <TouchableOpacity style={[s.pendYes, acceptingId === p.id && { opacity: 0.5 }]} hitSlop={4} disabled={!!acceptingId} onPress={() => acceptPending(p)} accessibilityLabel={`Zatwierdź ${p.store}`}>
+              {/* Coś nietypowego (kwota, przelew na własne konto) = najpierw przegląd, nie zatwierdzenie z rozpędu. */}
+              {p.flagReason ? (
+                <TouchableOpacity style={s.pendNo} hitSlop={4} onPress={() => { haptic.tap(); router.push('/bank-review' as any); }} accessibilityLabel={`Sprawdź ${p.store}`}>
+                  <ChevronRight size={16} color={C.hi} />
+                </TouchableOpacity>
+              ) : <TouchableOpacity style={[s.pendYes, acceptingId === p.id && { opacity: 0.5 }]} hitSlop={4} disabled={!!acceptingId} onPress={() => acceptPending(p)} accessibilityLabel={`Zatwierdź ${p.store}`}>
                 <Check size={15} color={C.bg} />
-              </TouchableOpacity>
+              </TouchableOpacity>}
             </View>
           ))}
           {bankPending.length > PENDING_SHOWN && (

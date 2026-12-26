@@ -23,6 +23,14 @@ function pctChange(cur: number, prev: number): number {
   return cur > 0 ? 100 : 0;
 }
 
+/** Podpis pod sumą: procent tylko przy sensownej bazie („+2022%” i „0% (0,00 zł)” nic nie mówiły, 2026-12-26). */
+export function vsPrevText(changePercent: number, previousTotal: string): string {
+  const zero = /^0+(,0+)?\s*(zł)?$/.test(previousTotal.trim());
+  if (zero) return 'miesiąc temu nic';
+  if (Math.abs(changePercent) > 200) return `miesiąc temu ${previousTotal}`;
+  return `${changePercent > 0 ? '+' : ''}${changePercent}% vs miesiąc temu (${previousTotal})`;
+}
+
 export interface WydatkiBucketTotals {
   total: string;
   changePercent: number;

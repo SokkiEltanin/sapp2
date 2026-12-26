@@ -1,9 +1,10 @@
+import { plural } from '@/utils/plural';
 import { saveTextFile } from '@/services/localBackup';
 import { transactionsCsv, csvFileName } from '@/utils/csvExport';
 import { logError } from '@/services/errorLog';
 import { useMemo, useState, useRef, useCallback, memo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList, ScrollView, type ViewToken } from 'react-native';
-import { X, Search, Receipt, SearchX, SlidersHorizontal, FileDown } from 'lucide-react-native';
+import { X, Search, Receipt, SearchX, SlidersHorizontal, FileDown, CalendarDays } from 'lucide-react-native';
 import EmptyState from '@/components/design/EmptyState';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -34,7 +35,8 @@ import { payerLabel } from '@/utils/payer';
 // podsumowanie wyników (ile, suma wydatków, suma przychodów).
 // FlatList (`scrollable={false}`) — lista bywa długa i ma własny scroll.
 
-const KINDS: { k: TxKind; label: string }[] = [{ k: 'all', label: 'Wszystkie' }, { k: 'expense', label: 'Wydatki' }, { k: 'income', label: 'Przychody' }, { k: 'own', label: 'Własne' }];
+const txWord = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
+const KINDS: { k: TxKind; label: string }[] = [{ k: 'all', label: 'Razem' }, { k: 'expense', label: 'Wydatki' }, { k: 'income', label: 'Przychody' }, { k: 'own', label: 'Własne' }];
 const PRESETS: { p: 'thisMonth' | 'lastMonth' | 'days30' | 'thisYear'; label: string }[] = [
   { p: 'thisMonth', label: 'Ten miesiąc' }, { p: 'lastMonth', label: 'Poprzedni' }, { p: 'days30', label: '30 dni' }, { p: 'thisYear', label: 'Ten rok' },
 ];
@@ -56,6 +58,7 @@ export default function TransactionsModal({
   const s = makeS();
   const [f, setF] = useState<TxFilter>(EMPTY_FILTER);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [calOpen, setCalOpen] = useState(false);
   const set = (patch: Partial<TxFilter>) => setF((cur) => ({ ...cur, ...patch }));
 
   const hits = useMemo(() => filterTransactions(expenses, f), [expenses, f]);
@@ -151,7 +154,7 @@ export default function TransactionsModal({
         <View style={s.seg}>
           {KINDS.map((k) => (
             <TouchableOpacity key={k.k} style={[s.segItem, f.kind === k.k && s.segOn]} onPress={() => { haptic.select(); set({ kind: k.k }); }} activeOpacity={0.8}>
-              <Text style={[s.segLabel, f.kind === k.k && s.segLabelOn]}>{k.label}</Text>
+              <Text style={[s.segLabel, f.kind === k.k && s.segLabelOn]} numberOfLines={1}>{k.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -184,16 +187,19 @@ export default function TransactionsModal({
           {/* Kalendarz zamiast wpisywania (2026-11-16, user: "wpisałem i nic nie zrobiło"):
               1. stuknięcie = ten dzień, 2. = koniec zakresu; filtruje od razu. */}
           <View style={[s.fRow, { marginTop: spacing[2] }]}>
-            <Text style={s.rangeTxt}>{f.from ? (f.to && f.to !== f.from ? `${toDisplayDate(f.from)} – ${toDisplayDate(f.to)}` : toDisplayDate(f.from)) : 'Cały okres'}</Text>
+            <TouchableOpacity style={s.rangeBtn} onPress={() => { haptic.tap(); setCalOpen((v) => !v); }} accessibilityState={{ expanded: calOpen }}>
+              <CalendarDays size={14} color={colors.text.secondary} />
+              <Text style={s.rangeTxt}>{f.from ? (f.to && f.to !== f.from ? `${toDisplayDate(f.from)} – ${toDisplayDate(f.to)}` : toDisplayDate(f.from)) : 'Wybierz dni'}</Text>
+            </TouchableOpacity>
             {(f.from || f.to) && (
               <TouchableOpacity onPress={() => { haptic.tap(); setDates(); }} hitSlop={8}>
                 <Text style={s.rangeClear}>wyczyść</Text>
               </TouchableOpacity>
             )}
           </View>
-          <View style={s.cal}>
+          {calOpen && <View style={s.cal}>
             <RangeCalendar key={f.to ?? ''} from={f.from} to={f.to} onChange={(from, to) => setDates(from, to)} />
-          </View>
+          </View>}
 
           <Text style={[s.fLabel, s.fGap]}>Rodzaj</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
@@ -206,6 +212,9 @@ export default function TransactionsModal({
               );
             })}
           </ScrollView>
+          <TouchableOpacity style={s.showBtn} activeOpacity={0.8} onPress={() => { haptic.tap(); setFiltersOpen(false); setCalOpen(false); }}>
+            <Text style={s.showTxt}>Pokaż {sum.count} {txWord(sum.count)}</Text>
+          </TouchableOpacity>
         </View>
       )}
 
@@ -220,7 +229,7 @@ export default function TransactionsModal({
       {narrowed && (
         <View style={s.sumRow}>
           <Text style={s.sumText} numberOfLines={1}>
-            {sum.count} {sum.count === 1 ? 'transakcja' : sum.count % 10 >= 2 && sum.count % 10 <= 4 && !(sum.count % 100 >= 12 && sum.count % 100 <= 14) ? 'transakcje' : 'transakcji'}
+            {sum.count} {txWord(sum.count)}
             {sum.out > 0 ? <Text style={s.sumOut}>{`  −${zl(sum.out)}`}</Text> : null}
             {sum.in > 0 ? <Text style={s.sumIn}>{`  +${zl(sum.in)}`}</Text> : null}
           </Text>
@@ -360,7 +369,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   fLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   fGap: { marginTop: spacing[3] },
   fRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
-  rangeTxt: { flex: 1, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  rangeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  showBtn: { marginTop: spacing[3], alignItems: 'center', paddingVertical: 12, borderRadius: radius.md, backgroundColor: c.text.bright },
+  showTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
+  rangeTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   rangeClear: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted },
   cal: { marginTop: spacing[2], padding: spacing[2], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   fInput: { flex: 1, minWidth: 0, borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 7, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
@@ -382,7 +394,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   overlay: { position: 'absolute', top: 0, left: 0, right: 0 },
 
   rowOuter: { borderRadius: radius.md, overflow: 'hidden', marginVertical: 3 },
-  rowEdge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 30 },
+  rowEdge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 16, borderTopLeftRadius: radius.md, borderBottomLeftRadius: radius.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 9, paddingLeft: 16, paddingRight: 12, marginLeft: 4, borderRadius: radius.md, backgroundColor: c.ui.in2 },
   rowInfo: { flex: 1, minWidth: 0 },
   rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },

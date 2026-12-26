@@ -72,6 +72,7 @@ export default function BankHistory() {
     setTemplateTarget({ storeKey: h.storeKey, store: h.store, tags: info?.auto ? info.tags : h.tags, existing: !!info?.auto });
   };
 
+  const bankOn = useBankQueue((st) => st.enabled);
   const clearAll = () => { haptic.tap(); useBankQueue.getState().clearHistory(); };
 
   // Szukanie i filtr (2026-11-14).
@@ -86,8 +87,8 @@ export default function BankHistory() {
           <ChevronLeft size={22} color={colors.text.primary} />
         </TouchableOpacity>
         <Text style={s.title}>Historia</Text>
-        <TouchableOpacity onPress={clearAll} style={s.backBtn} hitSlop={8} disabled={rows.length === 0}>
-          <Trash2 size={18} color={rows.length === 0 ? colors.text.muted : colors.accent.red} />
+        <TouchableOpacity onPress={clearAll} style={s.backBtn} hitSlop={8} disabled={history.length === 0} accessibilityLabel="Wyczyść historię">
+          <Trash2 size={18} color={history.length === 0 ? colors.text.muted : colors.text.secondary} />
         </TouchableOpacity>
       </View>
 
@@ -100,7 +101,7 @@ export default function BankHistory() {
             <Text style={s.tplCount}>{templates.length || 'brak'}</Text>
           </View>
           <Text style={s.tplSub} numberOfLines={1}>
-            {templates.length ? 'Dodawane same, bez pytania, z tagami.' : 'Dodaj „Stwórz szablon” przy pozycji niżej.'}
+            {templates.length ? 'Dodawane same, bez pytania, z tagami.' : 'Dodasz przyciskiem „Szablon” przy pozycji niżej.'}
           </Text>
           {templates.map((t) => (
             <TouchableOpacity
@@ -137,10 +138,12 @@ export default function BankHistory() {
 
         {history.length > 0 && rows.length === 0 && <Text style={s.fCount}>Nic nie pasuje.</Text>}
 
-        {history.length === 0 && (
+        {history.length === 0 && (bankOn ? (
+          <EmptyState compact icon={Landmark} title="Historia jest pusta" text="Kolejne płatności z banku pojawią się tutaj." />
+        ) : (
           <EmptyState compact icon={Landmark} title="Nic jeszcze nie złapano" text="Appka czyta powiadomienia z aplikacji banku. Włącz „Powiadomienia z banku” w Ustawieniach → Finanse, a każda płatność kartą i przelew trafią tutaj."
             secondary={{ label: 'Otwórz ustawienia banku ›', onPress: () => router.push({ pathname: '/settings', params: { section: 'finanse' } } as any) }} />
-        )}
+        ))}
 
         {rows.map((h) => {
           const d = new Date(h.at);
@@ -202,7 +205,7 @@ export default function BankHistory() {
                     <TouchableOpacity style={s.actBtn} onPress={() => openTemplate(h)} activeOpacity={0.8}>
                       <BookmarkPlus size={13} color={isTemplated ? colors.accent.green : colors.text.secondary} />
                       <Text style={[s.actText, isTemplated && { color: colors.accent.green }]}>
-                        {isTemplated ? 'Szablon · edytuj' : 'Stwórz szablon'}
+                        {isTemplated ? 'Szablon · edytuj' : 'Szablon'}
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -240,7 +243,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chip: { backgroundColor: c.bg.elevated, borderRadius: radius.full, paddingHorizontal: spacing[2], paddingVertical: 4, borderWidth: 1, borderColor: c.border.default },
   chipLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 
-  actions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
   actBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: spacing[3],
     borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated,

@@ -1,3 +1,4 @@
+import { plural } from '@/utils/plural';
 import { goBack } from '@/services/nav';
 import EmptyState from '@/components/design/EmptyState';
 import { sortSubscriptions, monthlyCost, SUB_SORTS, type SubSort } from '@/utils/subscriptionSort';
@@ -272,7 +273,7 @@ export default function SubscriptionsScreen() {
   const active = useMemo(() => sortSubscriptions(subscriptions.filter((s) => s.active), sortMode), [subscriptions, sortMode]);
   const inactive = useMemo(() => subscriptions.filter((s) => !s.active), [subscriptions]);
 
-  const monthlyTotal = useMemo(() => active.reduce((sum, sub) => sum + monthlyCost(sub), 0) + detected.reduce((sum, b) => sum + b.lastAmount, 0), [active, detected]);
+  const monthlyTotal = useMemo(() => active.reduce((sum, sub) => sum + monthlyCost(sub), 0) + detected.reduce((sum, b) => sum + b.lastAmount / (b.everyMonths ?? 1), 0), [active, detected]);
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -299,7 +300,7 @@ export default function SubscriptionsScreen() {
             <View style={s.summaryItem}>
               <Text style={s.summaryVal}>{zl(leftThisMonth.sum)}</Text>
               <Text style={s.summaryLabel}>do końca mies.</Text>
-              <Text style={s.summarySub}>{leftThisMonth.count} płatn. · {active.length} aktywnych</Text>
+              <Text style={s.summarySub}>{leftThisMonth.count} płatn. · {active.length ? `${active.length} aktywnych` : `${detected.length} ${plural(detected.length, 'wykryta', 'wykryte', 'wykrytych')}`}</Text>
             </View>
           </View>
         )}
@@ -366,7 +367,7 @@ export default function SubscriptionsScreen() {
             {pad.on && <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => nameRef.current?.focus()} />}
             <View style={s.rowBetween}>
               <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); setFormOpen(false); }} activeOpacity={0.8}>
-                <Text style={s.cancelBtnLabel}>Odrzuć</Text>
+                <Text style={s.cancelBtnLabel}>Anuluj</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[s.addBtn, { flex: 1 }, !canSave && s.btnDisabled]} onPress={() => { haptic.tap(); save(); }} disabled={!canSave} activeOpacity={0.8}>
                 <Check size={16} color={colors.bg.primary} />
@@ -486,8 +487,7 @@ function DetectedRow({ bill, s, onAdd, onDismiss }: {
       <AmountCol text={money(bill.lastAmount)} />
       <TouchableOpacity style={s.itemBody} onPress={() => { haptic.tap(); onAdd(bill); }} activeOpacity={0.7}>
         <Text style={s.itemName} numberOfLines={1}>{bill.name}</Text>
-        <Text style={s.itemSub} numberOfLines={2}>ostatnio {toDisplayDate(bill.lastDate).slice(0, 5)}{bill.months > 1 ? ` · ${bill.months} mies.` : ''}</Text>
-        <Text style={s.itemSub} numberOfLines={2}>następna ≈ {toDisplayDate(due).slice(0, 5)} · {nextLabel(days)}</Text>
+        <Text style={s.itemSub} numberOfLines={1}>ok. {toDisplayDate(due).slice(0, 5)} · {nextLabel(days)}</Text>
       </TouchableOpacity>
       <View style={s.detectedActions}>
         <TouchableOpacity onPress={() => { haptic.tap(); onAdd(bill); }} style={s.detectedAdd} activeOpacity={0.8}>

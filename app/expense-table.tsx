@@ -180,11 +180,13 @@ function DrillSheet({ drill, onClose, expenses }: { drill: { key: string; label:
       </View>
     }>
       {rows.map(({ e, amt }) => (
-        <View key={e.id} style={s.drillRow}>
+        <TouchableOpacity key={e.id} style={s.drillRow} activeOpacity={0.7} accessibilityRole="button"
+          onPress={() => { haptic.tap(); onClose(); router.navigate({ pathname: '/finances', params: { expense: e.id } } as any); }}>
           <Text style={s.drillDate}>{e.date.slice(8, 10)}.{e.date.slice(5, 7)}</Text>
           <Text style={s.drillName} numberOfLines={1}>{labelFor(e)}</Text>
           <Text style={s.drillAmt}>{zl(amt)}</Text>
-        </View>
+          <ChevronRight size={14} color={colors.text.muted} />
+        </TouchableOpacity>
       ))}
       {rows.length === 0 && <Text style={s.note}>Brak wydatków.</Text>}
     </AppBottomSheet>

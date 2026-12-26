@@ -58,12 +58,12 @@ export default function RangeCalendar({ from, to, onChange }: {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing[1] },
-  nav: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.primary },
+  nav: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
   month: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   week: { flexDirection: 'row' },
   wd: { flex: 1, textAlign: 'center', fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, paddingVertical: 4 },
   cell: { flex: 1, height: 36, alignItems: 'center', justifyContent: 'center' },
-  inside: { backgroundColor: c.bg.primary },
+  inside: { backgroundColor: c.ui.in2 },
   dot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   edge: { backgroundColor: c.text.bright },
   today: { borderWidth: 1, borderColor: c.text.muted },

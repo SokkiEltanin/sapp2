@@ -1,3 +1,4 @@
+import { vsPrevText } from '@/utils/wydatkiData';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ShoppingCart, Pencil, ChevronRight } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -67,7 +68,7 @@ export default function VariableBreakdownCard({
         <Text style={s.total}>{total}</Text>
       </View>
       <Text style={s.compare}>
-        {changePercent > 0 ? '+' : ''}{changePercent}% vs miesiąc temu ({previousTotal})
+        {vsPrevText(changePercent, previousTotal)}
       </Text>
 
       {transactions.length === 0 && <Text style={s.empty}>Brak zmiennych wydatków w tym miesiącu.</Text>}
@@ -152,7 +153,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   categoryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   dot: { width: 8, height: 8, borderRadius: 4 },
   itemLabel: { width: 100, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  itemBarTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: c.bg.elevated, overflow: 'hidden' },
+  itemBarTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: c.ui.in2, overflow: 'hidden' },
   itemBar: { height: '100%', borderRadius: 999, backgroundColor: c.text.bright },
   itemAmount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, minWidth: 48, textAlign: 'right' },
 

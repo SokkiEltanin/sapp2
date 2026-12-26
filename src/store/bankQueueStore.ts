@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { ParsedBankTx } from '@/utils/bankNotification';
 import { safeStorage } from '@/services/safeStorage';
+import { offerUndo } from '@/services/undo';
 import { pushMissed, type MissedBankNotif } from '@/utils/bankMissed';
 import { pushCaught, type BankTemplate, type CaughtFormat } from '@/utils/bankTemplates';
 
@@ -22,6 +23,8 @@ export interface PendingBankTx extends ParsedBankTx {
   // "zaznaczyłem w potwierdzeniach że to wypłata ale nie miałem jak prefiksu... i
   // mi nie łapie"). Domyślnie aktywny pracodawca, zmienialne gdy >1 (bank-review.tsx).
   paycheckEmployerId?: string;
+  fvOverride?: 'food' | 'fixed';  // wydatek: grupa wybrana na karcie przeglądu
+  expenseCategory?: string;       // wydatek: kategoria (utils/expenseCategory.ts) wybrana na karcie
   flagReason?: string;            // ustawione → wstrzymane do potwierdzenia (coś wyglądało nietypowo)
   matchedSource?: 'learned' | 'guess'; // skąd wzięły się tagi — patrz bankIngest.ts
   addedAt: number;
@@ -156,7 +159,12 @@ export const useBankQueue = create<BankQueueState>()(
       update: (id, patch) => set((s) => ({ pending: s.pending.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
       remove: (id) => set((s) => ({ pending: s.pending.filter((p) => p.id !== id) })),
       clear: () => set({ pending: [] }),
-      clearHistory: () => set({ history: [] }),
+      clearHistory: () => {
+        const old = get().history;
+        if (!old.length) return;
+        set({ history: [] });
+        offerUndo('Wyczyszczono historię', () => set((s) => ({ history: [...s.history, ...old.filter((h) => !s.history.some((x) => x.id === h.id))] })));
+      },
       updateHistoryEntry: (id, patch) => set((s) => ({
         history: s.history.map((h) => (h.id === id ? { ...h, ...patch } : h)),
       })),

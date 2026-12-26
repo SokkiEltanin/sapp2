@@ -24,6 +24,7 @@ export type ExpenseDetailsProps = {
   togglePanel: (p: Panel) => void;
   fvChoice: FvOverride | 'auto';
   setFvChoice: (v: FvOverride | 'auto') => void;
+  autoGroup: string; // co wybrał automat: Stałe / Jedzenie / Zmienne
   foodWhole: boolean;
   foodSubcat: string | undefined;
   setFoodSubcat: (v: string | undefined) => void;
@@ -58,7 +59,7 @@ export type ExpenseDetailsProps = {
 export default function ExpenseDetails(p: ExpenseDetailsProps) {
   const s = makeS();
   const people = usePeopleStore((st) => st.people);
-  const { type, own, panel, setPanel, togglePanel, fvChoice, setFvChoice, foodWhole, foodSubcat, setFoodSubcat, mealGuess, expenseCategory, setExpenseCategory, tags, removeTag, description, setDescription, linkPill, linkSet, linkSelf, linkIds, toggleLink, storeName, payer, setPayer, paymentMethod, setPaymentMethod, ruleMatch, ruleSaved, setRuleSaved, tagInput, setTagInput, addTag, tagSuggestions, addSuggestedTag } = p;
+  const { autoGroup, type, own, panel, setPanel, togglePanel, fvChoice, setFvChoice, foodWhole, foodSubcat, setFoodSubcat, mealGuess, expenseCategory, setExpenseCategory, tags, removeTag, description, setDescription, linkPill, linkSet, linkSelf, linkIds, toggleLink, storeName, payer, setPayer, paymentMethod, setPaymentMethod, ruleMatch, ruleSaved, setRuleSaved, tagInput, setTagInput, addTag, tagSuggestions, addSuggestedTag } = p;
   return (
     <>
       {/* Szczegóły jako rząd pigułek (2026-11-23, zamiast 5 rozwijanych sekcji jedna pod drugą):
@@ -66,7 +67,7 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
           Wybrane tagi stoją w tym samym rzędzie (× usuwa), "+ tag" otwiera wpisywanie. */}
       <View style={s.pills}>
         {type === 'expense' && !own && (
-          <Pill label="Rozlicz" value={FV_CHOICES.find((o) => o.key === fvChoice)?.label ?? 'Auto'} set={fvChoice !== 'auto'} on={panel === 'fv'} onPress={() => togglePanel('fv')} />
+          <Pill label="Grupa" value={fvChoice === 'auto' ? `${autoGroup} (auto)` : FV_CHOICES.find((o) => o.key === fvChoice)?.label ?? 'Auto'} set={fvChoice !== 'auto'} on={panel === 'fv'} onPress={() => togglePanel('fv')} />
         )}
         {foodWhole && (
           <Pill label="Jedzenie" value={foodSubcat ? FOOD_SUBCAT_META[foodSubcat]?.label ?? foodSubcat : mealGuess ? `auto · ${FOOD_SUBCAT_META[mealGuess]?.label}` : 'inne'} set={!!foodSubcat} on={panel === 'food'} onPress={() => togglePanel('food')} />
@@ -145,11 +146,7 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
 
       {panel === 'paid' && type === 'expense' && !own && (
         <View style={s.panel}>
-          <Text style={s.subLabel}>Kto płacił</Text>
-          {/* + Podarowane i własne osoby (2026-11-29) — nie liczą się do moich wydatków ani salda */}
-          <PayerPicker value={payer} onChange={setPayer} />
-          {isOthersMoney({ payer }) && <Text style={s.payerHint}>Zostaje w historii, ale nie liczy się do Twoich wydatków ani salda.</Text>}
-          <Text style={[s.subLabel, s.subLabelGap]}>Czym</Text>
+          <Text style={s.subLabel}>Czym</Text>
           <View style={s.chips}>
             {PAYMENT_CHOICES.map((opt) => (
               <TouchableOpacity key={opt.key} style={[s.chip, paymentMethod === opt.key && s.chipActive]} onPress={() => { haptic.select(); setPaymentMethod(opt.key); }} activeOpacity={0.7}>
@@ -157,6 +154,10 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
               </TouchableOpacity>
             ))}
           </View>
+          <Text style={[s.subLabel, s.subLabelGap]}>Kto płacił</Text>
+          {/* + Podarowane i własne osoby (2026-11-29) — nie liczą się do moich wydatków ani salda */}
+          <PayerPicker value={payer} onChange={setPayer} />
+          {isOthersMoney({ payer }) && <Text style={s.payerHint}>Zostaje w historii, ale nie liczy się do Twoich wydatków ani salda.</Text>}
         </View>
       )}
 

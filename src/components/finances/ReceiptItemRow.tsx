@@ -198,7 +198,7 @@ export default function ReceiptItemRow({
         {item.kind !== 'deposit' && (
           <TouchableOpacity style={s.tagChip} onPress={() => { haptic.tap(); setTagPickerOpen((v) => !v); }} activeOpacity={0.7}>
             <TagIcon size={10} color={meta?.color ?? colors.text.muted} />
-            <Text style={[s.tagChipLabel, meta && { color: meta.color }]}>{meta?.label ?? 'Nie-jedzenie'}</Text>
+            <Text style={s.tagChipLabel}>{meta?.label ?? 'Nie-jedzenie'}</Text>
           </TouchableOpacity>
         )}
         {discountInput === null ? (
@@ -281,7 +281,7 @@ export default function ReceiptItemRow({
 
 const makeS = themedStyles((c) => StyleSheet.create({
   row: {
-    backgroundColor: c.bg.elevated, borderRadius: radius.md, padding: spacing[2],
+    backgroundColor: c.ui.in, borderRadius: radius.md, padding: spacing[2],
     gap: spacing[1], marginBottom: spacing[2],
   },
   rowDeposit: { opacity: 0.75 },

@@ -1,3 +1,5 @@
+import Segmented from '@/components/design/Segmented';
+import { EXPENSE_CATEGORIES } from '@/utils/expenseCategory';
 import { goBack } from '@/services/nav';
 import { useMemo, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
@@ -37,6 +39,10 @@ const WARN = isLight ? '#B45309' : '#FBBF24'; // żółty na białym nieczytelny
 // w praktyce niemożliwy — ale blokada zostaje jako tania, darmowa ochrona przed
 // podwójnym tapem w tej samej klatce.
 const curLabel = (cur?: string) => (!cur || cur === 'PLN') ? 'zł' : cur;
+
+const CARD_CATS: { label: string; fv?: 'food' | 'fixed'; cat?: string }[] = [
+  { label: 'Jedzenie', fv: 'food' }, { label: 'Stałe', fv: 'fixed' }, ...EXPENSE_CATEGORIES.map((c) => ({ label: c.label, cat: c.tag })),
+];
 
 export default function BankReview() {
   const s = makeS();
@@ -80,7 +86,7 @@ export default function BankReview() {
     haptic.success();
     setSubmittingIds((prev) => new Set(prev).add(p.id));
     try {
-      if (await acceptPendingBankTx(p)) reloadMem();
+      if (await acceptPendingBankTx(p, { undo: true })) reloadMem();
     } finally {
       setSubmittingIds((prev) => { if (!prev.has(p.id)) return prev; const next = new Set(prev); next.delete(p.id); return next; });
     }
@@ -197,16 +203,10 @@ export default function BankReview() {
 
               {isIn ? (
                 <>
-                  <TouchableOpacity
-                    onPress={() => togglePaycheck(p)}
-                    style={[s.jdToggle, p.isPaycheck && s.jdToggleOn]}
-                    activeOpacity={0.85}
-                  >
-                    <Zap size={14} color={p.isPaycheck ? colors.bg.primary : colors.accent.green} />
-                    <Text style={[s.jdText, p.isPaycheck && s.jdTextOn]}>
-                      {p.isPaycheck ? 'Wypłata z pracy ✓' : 'To zwykły przychód (stuknij = wypłata)'}
-                    </Text>
-                  </TouchableOpacity>
+                  <View style={{ marginTop: spacing[2] }}>
+                    <Segmented options={[{ key: 'in', label: 'Przychód' }, { key: 'pay', label: 'Wypłata' }]} activeKey={p.isPaycheck ? 'pay' : 'in'}
+                      onChange={(k) => { if ((k === 'pay') !== !!p.isPaycheck) togglePaycheck(p); }} />
+                  </View>
                   {p.isPaycheck && employers.length === 0 && (
                     <Text style={s.employerHint}>
                       Brak pracodawcy w Pracy — ta wypłata zaksięguje się, ale nie wliczy
@@ -235,6 +235,18 @@ export default function BankReview() {
                 </>
               ) : (
                 <>
+                  {/* Kategoria od razu przy zatwierdzaniu (2026-12-26): wcześniej dopiero w edycji wydatku, a tag nic nie zmieniał. */}
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.catRow} keyboardShouldPersistTaps="handled">
+                    {CARD_CATS.map((c) => {
+                      const on = c.fv ? p.fvOverride === c.fv : p.expenseCategory === c.cat;
+                      return (
+                        <TouchableOpacity key={c.label} style={[s.catChip, on && s.catChipOn]} activeOpacity={0.7} accessibilityRole="button" accessibilityState={{ selected: on }}
+                          onPress={() => { haptic.select(); update(p.id, on ? { fvOverride: undefined, expenseCategory: undefined } : { fvOverride: c.fv, expenseCategory: c.cat }); }}>
+                          <Text style={[s.catTxt, on && s.catTxtOn]}>{c.label}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
                   <View style={s.chips}>
                     {p.tags.map((t) => (
                       <TouchableOpacity key={t} style={s.tagChip} onPress={() => removeTag(p, t)} activeOpacity={0.7}>
@@ -377,13 +389,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   tagChipLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.bg.primary },
 
-  jdToggle: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: spacing[3],
-    paddingVertical: 11, borderRadius: radius.md, borderWidth: 1, borderColor: '#2AC68F55', backgroundColor: '#2AC68F14',
-  },
-  jdToggleOn: { backgroundColor: c.accent.green, borderColor: c.accent.green },
-  jdText: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.accent.green },
-  jdTextOn: { color: c.bg.primary },
+  catRow: { gap: 6, paddingTop: spacing[2] },
+  catChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in2 },
+  catChipOn: { backgroundColor: c.text.bright },
+  catTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  catTxtOn: { color: c.bg.primary },
   employerHint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   employerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   employerChip: { paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },

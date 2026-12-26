@@ -188,7 +188,7 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
                     </View>
                   ))}
                 </View>
-                <Text style={s.note}>W limicie {withinN} z {knownN} mies. · kreska = limit, jaśniejsze = ponad.</Text>
+                <Text style={s.note}>W limicie {withinN} z {knownN} mies. · nad kreską = ponad limit.</Text>
               </>
             )}
 

@@ -107,7 +107,7 @@ export async function ingestBankNotification(title: string, text: string, notifK
       ...tx,
       tags: ['przelew własny'],
       suggestedTags: ['przelew własny'],
-      flagReason: 'przelew na Twoje inne konto — to nie jest wydatek, ustaw "Przelew własny" w Rozlicz jako po dodaniu',
+      flagReason: 'przelew na Twoje inne konto — to nie jest wydatek: po dodaniu otwórz wpis i wybierz „Własny”',
     });
   }
 

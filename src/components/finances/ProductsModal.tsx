@@ -196,8 +196,9 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
                     {entry.timesBought}× · ostatnio {zl(entry.lastPrice)} · razem {zl(entry.totalSpent)}
                   </Text>
                 </View>
-                <View style={[s.subcatChip, meta && { backgroundColor: meta.color + '2A', borderColor: meta.color }]}>
-                  <Text style={[s.subcatChipLabel, meta && { color: meta.color }]}>{meta?.label ?? 'Nie-jedzenie'}</Text>
+                <View style={s.subcatChip}>
+                  {meta && <View style={[s.subcatDot, { backgroundColor: meta.color }]} />}
+                  <Text style={s.subcatChipLabel}>{meta?.label ?? 'Nie-jedzenie'}</Text>
                 </View>
               </TouchableOpacity>
 
@@ -214,7 +215,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
                           <View style={s.statCell}><Text style={s.statVal}>{st.kgPerMonth != null ? fmtKg(st.kgPerMonth, st.liquid) : '—'}</Text><Text style={s.statKey}>na miesiąc</Text></View>
                           <View style={s.statCell}><Text style={s.statVal}>{st.gPerWeek != null ? fmtKg(st.gPerWeek / 1000, st.liquid) : '—'}</Text><Text style={s.statKey}>na tydzień</Text></View>
                           <View style={s.statCell}><Text style={s.statVal}>{st.pricePerKg != null ? zl(st.pricePerKg) : '—'}</Text><Text style={s.statKey}>{st.liquid ? 'za litr' : 'za kg'}</Text></View>
-                          <View style={s.statCell}><Text style={s.statVal}>{zl(st.spentPerMonth)}</Text><Text style={s.statKey}>mies.</Text></View>
+                          <View style={s.statCell}><Text style={s.statVal}>{zl(st.spentPerMonth)}</Text><Text style={s.statKey}>zł / mies.</Text></View>
                         </View>
                         <View style={s.bars}>
                           {st.months.map((m) => (
@@ -255,7 +256,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
                     {FOOD_SUBCATS.map((sc) => (
                       <TouchableOpacity
                         key={sc.tag}
-                        style={[s.pickerChip, entry.foodSubcat === sc.tag && { backgroundColor: sc.color }]}
+                        style={[s.pickerChip, entry.foodSubcat === sc.tag && s.pickerChipActive]}
                         onPress={() => { haptic.tap(); setSubcat(entry, sc.tag); }}
                       >
                         <Text style={[s.pickerChipLabel, entry.foodSubcat === sc.tag && s.pickerChipLabelActive]}>{sc.label}</Text>
@@ -328,7 +329,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dupeQuestion: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   dupeNames: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   dupeActions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[1] },
-  dupeBtnSecondary: { flex: 1, paddingVertical: spacing[2], borderRadius: radius.sm, backgroundColor: c.bg.elevated, alignItems: 'center' },
+  dupeBtnSecondary: { flex: 1, paddingVertical: spacing[2], borderRadius: radius.sm, backgroundColor: c.ui.in2, alignItems: 'center' },
   dupeBtnSecondaryLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   dupeBtnPrimary: { flex: 1, paddingVertical: spacing[2], borderRadius: radius.sm, backgroundColor: c.text.bright, alignItems: 'center' },
   dupeBtnPrimaryLabel: { fontSize: 11.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
@@ -341,24 +342,25 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cardInfo: { flex: 1 },
   cardLabel: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   cardStats: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
+  subcatDot: { width: 7, height: 7, borderRadius: 4 },
   subcatChip: {
-    paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.sm,
-    backgroundColor: c.bg.elevated, borderWidth: 1, borderColor: c.border.default,
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: c.ui.in2,
   },
-  subcatChipLabel: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  subcatChipLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 
   editArea: { padding: spacing[3], borderTopWidth: 1, borderTopColor: c.border.subtle, gap: spacing[2] },
   editLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   editLabelGap: { marginTop: spacing[1] },
   editNameRow: { flexDirection: 'row', gap: spacing[2] },
   editNameInput: {
-    flex: 1, fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary,
-    backgroundColor: c.bg.elevated, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: spacing[1],
+    flex: 1, minWidth: 0, fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary,
+    backgroundColor: c.ui.in2, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: spacing[1],
   },
   editSaveBtn: { paddingHorizontal: spacing[3], paddingVertical: spacing[1], borderRadius: radius.sm, backgroundColor: c.text.bright, justifyContent: 'center' },
   editSaveLabel: { fontSize: 11.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
   pickerChip: {
-    backgroundColor: c.bg.elevated, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 6,
+    backgroundColor: c.ui.in2, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 6,
   },
   pickerChipActive: { backgroundColor: c.text.bright },
   pickerChipLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },

@@ -168,7 +168,8 @@ export default function AddExpenseModal({
   const [payer, setPayer] = useState<string>('me');
   // Jeden otwarty panel naraz (2026-11-23): wklejka albo jedna z pigułek szczegółów.
   const [panel, setPanel] = useState<Panel | null>(null);
-  const togglePanel = (p: Panel) => { haptic.select(); setPanel((cur) => (cur === p ? null : p)); };
+  // Panel pod wbudowaną klawiaturą był niewidoczny (2026-12-26) — otwarcie panelu ją chowa.
+  const togglePanel = (p: Panel) => { haptic.select(); pad.hide(); setPanel((cur) => (cur === p ? null : p)); };
   // Rozwinięta pozycja paragonu (reszta w jednej linii).
   const [openItem, setOpenItem] = useState<number | null>(null);
   // 2026-11-09, user: "ten parser paragonu miejsce wklejania tekstu moze być
@@ -447,8 +448,9 @@ export default function AddExpenseModal({
     : (parseNumberInput(amountInput) ?? 0);
   // Czy wydatek (bez pozycji paragonu) liczy się jako Jedzenie → pokaż rodzaj jedzenia.
   const mealGuess = guessMealSubcat(`${storeName} ${note} ${tags.join(' ')}`);
-  const foodWhole = type === 'expense' && !own && items.length === 0 && (fvChoice === 'food' || (fvChoice === 'auto' &&
-    bucketOfExpense({ id: '', type: 'expense', amount: amount || 1, date: '', note, storeName, tags, expenseCategory, createdAt: '', updatedAt: '' } as any) === 'food'));
+  const autoBucket = bucketOfExpense({ id: '', type: 'expense', amount: amount || 1, date: '', note, storeName, tags, expenseCategory, createdAt: '', updatedAt: '' } as any);
+  const autoGroup = items.length > 0 ? 'z paragonu' : autoBucket === 'food' ? 'Jedzenie' : autoBucket === 'fixed' ? 'Stałe' : 'Zmienne';
+  const foodWhole = type === 'expense' && !own && items.length === 0 && (fvChoice === 'food' || (fvChoice === 'auto' && autoBucket === 'food'));
   const mismatch = usedPaste && parsedTotal > 0 && Math.abs(includedSum - parsedTotal) > 0.01;
   const canSave = amount > 0;
 
@@ -616,7 +618,7 @@ export default function AddExpenseModal({
       {duplicateOf && (
         <View style={s.dupWarning}>
           <Text style={s.dupWarningText}>
-            Ta płatność już jest{duplicateOf.bankMatched ? ' (z powiadomienia banku)' : ''}: {duplicateOf.storeName || duplicateOf.note || 'Wydatek'} · {zl(duplicateOf.amount)} · {duplicateOf.date.slice(0, 10)}{duplicateOf.date.length > 10 ? ` ${duplicateOf.date.slice(11, 16)}` : ''}. Połączyć z nią ten {items.length > 0 ? 'paragon' : 'wpis'}?
+            Ta płatność już jest{duplicateOf.bankMatched ? ' (z powiadomienia banku)' : ''}: {duplicateOf.storeName || duplicateOf.note || 'Wydatek'} · {zl(duplicateOf.amount)} · {duplicateOf.date.slice(8, 10)}.{duplicateOf.date.slice(5, 7)}{duplicateOf.date.length > 10 ? ` ${duplicateOf.date.slice(11, 16)}` : ''}. Połączyć z nią ten {items.length > 0 ? 'paragon' : 'wpis'}?
           </Text>
           <View style={s.dupWarningActions}>
             <TouchableOpacity style={s.dupWarningBtnSecondary} onPress={() => handleSave('separate')} activeOpacity={0.7}>
@@ -639,7 +641,7 @@ export default function AddExpenseModal({
           <Text style={s.footerAmount}>{zl(amount)}</Text>
         </View>
         <TouchableOpacity style={[s.saveBtn, !canSave && s.btnDisabled]} onPress={() => handleSave()} disabled={!canSave} activeOpacity={0.7}>
-          <Text style={s.saveLabel}>{editingExpense ? 'Zaktualizuj' : 'Zapisz'}</Text>
+          <Text style={s.saveLabel}>Zapisz</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -787,7 +789,7 @@ export default function AddExpenseModal({
               returnKeyType="next"
               submitBehavior="submit"
               onSubmitEditing={toAmount}
-              placeholder={own ? 'Konto — np. Revolut, oszczędności…' : 'Od kogo / za co — np. wypłata, zwrot od Ani…'}
+              placeholder={own ? 'Konto — np. Revolut, oszczędności…' : 'Od kogo / za co'}
               placeholderTextColor={colors.text.muted}
               style={[s.textInput, s.storeInput]}
             />
@@ -952,6 +954,7 @@ export default function AddExpenseModal({
       )}
 
       <ExpenseDetails
+        autoGroup={autoGroup}
         type={type}
         own={own}
         panel={panel}

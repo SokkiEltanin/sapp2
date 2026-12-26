@@ -1,3 +1,4 @@
+import { vsPrevText } from '@/utils/wydatkiData';
 import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Repeat, TrendingUp, TrendingDown, Pencil, ChevronRight, ChevronDown } from 'lucide-react-native';
@@ -68,7 +69,7 @@ export default function FixedBreakdownCard({
         <Text style={s.total}>{total}</Text>
       </View>
       <Text style={s.compare}>
-        {changePercent > 0 ? '+' : ''}{changePercent}% vs miesiąc temu ({previousTotal})
+        {vsPrevText(changePercent, previousTotal)}
       </Text>
 
       <Text style={s.hint}>Rachunki tego miesiąca</Text>
@@ -154,7 +155,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   itemLabel: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   itemSub: { fontSize: 10, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
   footHint: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[3] },
-  itemBarTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: c.bg.elevated, overflow: 'hidden' },
+  itemBarTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: c.ui.in2, overflow: 'hidden' },
   itemBar: { height: '100%', borderRadius: 999, backgroundColor: c.text.bright },
   itemAmount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, minWidth: 48, textAlign: 'right' },
 

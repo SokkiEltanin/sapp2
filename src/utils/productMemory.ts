@@ -73,7 +73,11 @@ export function productGroupLabel(names: string[]): string {
   }
   plen = Math.max(1, plen);
   const base = [...names].sort((a, b) => a.length - b.length)[0];
-  const words = base.split(/\s+/).slice(0, plen).join(' ');
+  // tyle słów, żeby zmieścić `plen` znaczących: „Pierś z kurczaka” kończyło się na „Pierś z” (2026-12-26)
+  const all = base.split(/\s+/);
+  let k = 1;
+  while (k < all.length && groupTokens(all.slice(0, k).join(' ')).length < plen) k++;
+  const words = all.slice(0, k).join(' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
