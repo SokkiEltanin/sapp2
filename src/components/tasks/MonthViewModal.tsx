@@ -216,6 +216,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dayNum: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   dayNumTextToday: { color: c.bg.primary },
   chips: { gap: 2 },
-  chip: { borderRadius: 4, paddingHorizontal: 3, paddingVertical: 2, minHeight: CHIP_H, justifyContent: 'center' },
+  chip: { borderRadius: 4, paddingHorizontal: 2, paddingVertical: 2, minHeight: CHIP_H, justifyContent: 'center' },
   moreLabel: { fontSize: 9.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, paddingLeft: 2 },
 }));

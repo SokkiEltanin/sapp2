@@ -208,7 +208,6 @@ export function rainSummary(hours: WeatherHour[]): string {
 // Krótka porada (opcjonalna) — tylko gdy faktycznie coś warto wiedzieć.
 export function weatherTip(w: WeatherData): string | null {
   const today = w.daily[0];
-  if (w.air && w.air.aqi > 60) return 'Złe powietrze — ogranicz wysiłek na zewnątrz';
   if (w.current.gusts >= 60) return `Silny wiatr, porywy do ${Math.round(w.current.gusts)} km/h`;
   if (today && today.uvMax >= 6) return `Wysokie UV (${Math.round(today.uvMax)}) — krem z filtrem`;
   if (w.current.feels <= -5) return `Odczuwalnie ${Math.round(w.current.feels)}° — ubierz się ciepło`;

@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
+import Segmented from '@/components/design/Segmented';
 import LazyMount from '@/components/design/LazyMount';
 import { FLOW_COLOR, txDetail, txColor, txFlow } from '@/utils/txGroup';
 import type { Expense } from '@/types/finances';
@@ -76,12 +77,8 @@ export default function CollectionSheet({ visible, onClose, highlight }: { visib
       header={
         <View style={{ paddingBottom: spacing[2] }}>
           <Text style={s.title}>{yearHi ? `Podsumowanie roku ${highlight}` : highlight ? 'Nowa karta do kolekcji' : 'Kolekcja'}</Text>
-          <View style={s.tabs}>
-            {([['cards', `Karty · ${cards.length + years.length}`], ['records', 'Rekordy']] as const).map(([k, l]) => (
-              <TouchableOpacity key={k} style={[s.tab, tab === k && s.tabOn]} onPress={() => { haptic.select(); setTab(k); }}>
-                <Text style={[s.tabTxt, tab === k && s.tabTxtOn]}>{l}</Text>
-              </TouchableOpacity>
-            ))}
+          <View style={{ marginTop: spacing[2] }}>
+            <Segmented options={[{ key: 'cards', label: `Karty · ${cards.length + years.length}` }, { key: 'records', label: 'Rekordy' }]} activeKey={tab} onChange={(k) => setTab(k as 'cards' | 'records')} />
           </View>
         </View>
       }>
@@ -399,11 +396,6 @@ function RecordEditor({ def, initial, hasManual, onSave, onCancel }: { def: Reco
 
 const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright, marginBottom: spacing[2] },
-  tabs: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.bg.primary },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.sm },
-  tabOn: { backgroundColor: c.text.bright },
-  tabTxt: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  tabTxtOn: { color: c.bg.primary },
   empty: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[5] },
   note: { fontSize: 11, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginBottom: spacing[2], marginTop: spacing[1] },
 

@@ -477,7 +477,7 @@ export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPe
     cand.push({
       id: p.id, group: p.group, x: p.x, y: p.y,
       text: `${hiL} ${VERB[p.y](fmtVal(mh, u))}, ${loL} ${fmtVal(ml, u)} — ${compare(mh, ml, u)}.`,
-      short: `${hiL}: ${OUTCOME[p.y]} ${up ? '↑' : '↓'} ${compare(mh, ml, u)}`,
+      short: `${hiL}: ${OUTCOME[p.y]} ${compare(mh, ml, u)}`,
       hi: { mean: mh, n: hi.length, label: (p.label?.short ?? split.short)[0] }, lo: { mean: ml, n: lo.length, label: (p.label?.short ?? split.short)[1] },
       d, strength: 'słaby', tone, unit: u, p: pv,
     });

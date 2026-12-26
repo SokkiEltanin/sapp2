@@ -4,7 +4,7 @@
 export type DashSection = 'top' | 'factWeather' | 'screen' | 'food' | 'note' | 'upcoming';
 
 export const DASH_SECTIONS: { id: DashSection; label: string; hint: string }[] = [
-  { id: 'top', label: 'Wymiana i następny event', hint: 'najbliższa wymiana w pojeździe + co za chwilę' },
+  { id: 'top', label: 'Wzorce i następny event', hint: 'co wpływa na Twoje dni + co za chwilę' },
   { id: 'factWeather', label: 'Baterie i pogoda', hint: 'bateria telefonu i zegarka + pogoda teraz' },
   // 2026-11-22, user: "zamiast #JedzeniePerMiesiąc statystyki użycia aplikacji, włączenia telefonu".
   { id: 'screen', label: 'Czas z telefonem', hint: 'czas w appkach, odblokowania, tydzień' },

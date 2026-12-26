@@ -87,12 +87,14 @@ function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
+// Od tygodnia w przód data zamiast dnia (2026-12-26: dwa różne poniedziałki wyglądały tak samo).
+const dayMonth = (d: Date) => `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 // "Dziś 14:30" / "Jutro" / "Śr 09:15" — ten sam format co design/app-design.html's
 // `whenTxt`/timeline (sekcja "DASHBOARD: 48h", `DN=['Dziś','Jutro','Wt']`), tylko
 // uogólniony na realne daty zamiast mockowych indeksów dni.
 function whenLabel(d: Date, now: Date): string {
   const dayDiff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / 86400000);
-  const dayLabel = dayDiff === 0 ? 'Dziś' : dayDiff === 1 ? 'Jutro' : d.toLocaleDateString(DATE_LOCALE, { weekday: 'short' });
+  const dayLabel = dayDiff === 0 ? 'Dziś' : dayDiff === 1 ? 'Jutro' : dayDiff >= 7 ? dayMonth(d) : d.toLocaleDateString(DATE_LOCALE, { weekday: 'short' });
   const time = d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
   return `${dayLabel} ${time}`;
 }
@@ -102,6 +104,7 @@ function whenLabelDayOnly(d: Date, now: Date): string {
   const dayDiff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / 86400000);
   if (dayDiff === 0) return 'Dziś';
   if (dayDiff === 1) return 'Jutro';
+  if (dayDiff >= 7) return dayMonth(d);
   return d.toLocaleDateString(DATE_LOCALE, { weekday: 'short' });
 }
 
@@ -201,6 +204,23 @@ export default function Dashboard() {
       .sort((a, b) => a.start.getTime() - b.start.getTime())
       .slice(0, 40);
   }, [allEvents, now]);
+  // Powtarzalne (zmiany w pracy, siłownia) zajmowały całą listę (2026-12-26): z każdego tytułu najbliższe,
+  // reszta po stuknięciu „jeszcze N”.
+  const [cdOpenTitles, setCdOpenTitles] = useState<string[]>([]);
+  const cdRepeats = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const { e } of upcomingCountdownEvents) { const k = (e.title ?? '').trim().toLowerCase(); m.set(k, (m.get(k) ?? 0) + 1); }
+    return m;
+  }, [upcomingCountdownEvents]);
+  const countdownChoices = useMemo(() => {
+    const seenT = new Set<string>();
+    return upcomingCountdownEvents.filter(({ e }) => {
+      const k = (e.title ?? '').trim().toLowerCase();
+      if ((cdRepeats.get(k) ?? 0) < 3 || cdOpenTitles.includes(k) || e.id === selectedCountdownId) return true;
+      if (seenT.has(k)) return false;
+      seenT.add(k); return true;
+    });
+  }, [upcomingCountdownEvents, cdRepeats, cdOpenTitles, selectedCountdownId]);
   const selectedCountdownEvent = useMemo(
     () => allEvents.find((e) => e.id === selectedCountdownId) ?? null,
     [allEvents, selectedCountdownId],
@@ -355,7 +375,7 @@ export default function Dashboard() {
     const top = pick.index >= 0 ? insights[pick.index] : undefined;
     return top
       ? { text: top.short, tone: top.tone, strength: top.strength, count: insights.length, isNew: pick.isNew }
-      : { text: null, tone: 'neutral', strength: null, count: 0, days };
+      : { text: null, tone: 'neutral', strength: null, count: 0, days: Number.isFinite(days) ? days : 0 };
   }, [insights, insCoverage, seen, today]);
 
   // Czas z telefonem (2026-11-22): store odświeża services/screenTime.ts (co 5 min / po powrocie).
@@ -506,7 +526,7 @@ export default function Dashboard() {
         )}
         {upcomingCountdownEvents.length === 0 ? (
           <Text style={T.small}>Brak nadchodzących wydarzeń w kalendarzu.</Text>
-        ) : countdownDays(upcomingCountdownEvents).map((g) => (
+        ) : countdownDays(countdownChoices).map((g) => (
           // Pogrupowane po dniach (2026-11-30, user: "zrób odstęp pomiędzy dniami, żeby było jasne kiedy co"):
           // nagłówek dnia + jedna zwarta karta z godziną po lewej.
           <View key={g.key} style={ns.cdDay}>
@@ -522,6 +542,11 @@ export default function Dashboard() {
                   <Text style={[ns.cdTime, !e.startTime && ns.cdAllDay]}>{e.startTime ?? 'cały\ndzień'}</Text>
                   {splitTag(e.title ?? '').tag ? <Tag label={splitTag(e.title ?? '').tag!} /> : null}
                   <Text style={[T.row, { flex: 1 }]} numberOfLines={2}>{splitTag(e.title ?? '').title || e.title}</Text>
+                  {(cdRepeats.get((e.title ?? '').trim().toLowerCase()) ?? 0) >= 3 && !cdOpenTitles.includes((e.title ?? '').trim().toLowerCase()) ? (
+                    <TouchableOpacity hitSlop={10} onPress={() => { haptic.tap(); setCdOpenTitles((p) => [...p, (e.title ?? '').trim().toLowerCase()]); }} style={ns.cdMore}>
+                      <Text style={ns.cdMoreTxt}>jeszcze {cdRepeats.get((e.title ?? '').trim().toLowerCase())! - 1}</Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </TouchableOpacity>
               ))}
             </View>
@@ -567,6 +592,8 @@ const ns = StyleSheet.create({
   cdRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: S.pad, paddingVertical: 10 },
   cdRowLine: { borderTopWidth: 1, borderTopColor: C.line },
   cdRowOn: { backgroundColor: C.in2 },
+  cdMore: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, backgroundColor: C.in2 },
+  cdMoreTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
   cdTime: { width: 44, fontFamily: F.xb, fontSize: 13, color: C.hi, fontVariant: ['tabular-nums'] },
   cdAllDay: { fontFamily: F.b, fontSize: 10, lineHeight: 12, color: C.mut },
 });

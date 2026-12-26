@@ -158,7 +158,7 @@ export function DashboardScreen(d: DashData) {
                 </>
               ) : (
                 <>
-                  <Text style={[T.small, { marginTop: 6 }]} numberOfLines={3}>Zbieram dane — wzorce po 2–3 tyg.</Text>
+                  <Text style={[T.small, { marginTop: 6 }]} numberOfLines={3}>{(d.insight.days ?? 0) >= 14 ? 'Na razie brak pewnych wzorców' : 'Zbieram dane — wzorce po 2–3 tyg.'}</Text>
                   {d.insight.days ? <Text style={st.insFoot} numberOfLines={1}>{d.insight.days} dni danych</Text> : null}
                 </>
               )}
@@ -251,12 +251,14 @@ export function DashboardScreen(d: DashData) {
                   <View>
                     <View style={st.wxTempRow}>
                       <Text style={T.num} numberOfLines={1}>{d.weather.feels}</Text>
+                    </View>
+                    <View style={st.wxFeels}>
+                      <Text style={[T.unit, { marginTop: 0 }]} numberOfLines={1}>odczuwalna</Text>
                       <View style={st.wxThermo}>
                         <Thermometer size={11} color={C.mut} />
                         <Text style={T.small} numberOfLines={1}>{d.weather.temp}</Text>
                       </View>
                     </View>
-                    <Text style={T.unit} numberOfLines={1}>odczuwalna</Text>
                   </View>
                   <View style={st.wxFoot}>
                     <Text style={[T.small, { flex: 1 }]} numberOfLines={1}>{d.weather.rain}</Text>
@@ -383,7 +385,7 @@ export function DashboardScreen(d: DashData) {
                       {x.minutes != null && x.minutes < 60 ? <Tag label={`${x.minutes} MIN`} kind="warn" /> : null}
                       {x.steps ? <Tag label={x.steps} /> : null}
                       {x.kind === 'deadline' ? <Tag label="TERMIN" kind={urgent ? 'warn' : 'default'} /> : null}
-                      {x.kind === 'bill' && x.amount != null ? <Price amount={-x.amount} fx={x.fx} /> : null}
+                      {x.kind === 'bill' && x.amount != null ? (x.fx ? <Price amount={-x.amount} fx={x.fx} /> : <Text style={st.billAmt}>{x.amount.toFixed(2).replace('.', ',')} zł</Text>) : null}
                     </Item>
                   );
                 }}
@@ -423,7 +425,8 @@ function ProgressBorder({ progress }: { progress: number }) {
   );
 }
 
-const INS_TONE = { good: C.ok, bad: '#FB923C', neutral: C.txt };
+const WARM = isLight ? '#C2540A' : '#FB923C'; // pomarańcz czytelny na białym kaflu
+const INS_TONE = { good: C.ok, bad: WARM, neutral: C.txt };
 const WD_LETTER = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
 function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
   if (sc.state !== 'ok') {
@@ -456,7 +459,7 @@ function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
             <LockOpen size={10} color={C.mut} />
             <Text style={T.small} numberOfLines={1}>{sc.unlocks} odblok.</Text>
             {vs != null && Math.abs(vs) >= 5 ? (
-              <Text style={[T.small, { color: vs > 10 ? '#FB923C' : vs < -10 ? C.ok : C.mut }]} numberOfLines={1}>
+              <Text style={[T.small, { color: vs > 10 ? WARM : vs < -10 ? C.ok : C.mut }]} numberOfLines={1}>
                 {vs > 0 ? '▲' : '▼'} {Math.abs(vs)}%
               </Text>
             ) : null}
@@ -469,9 +472,10 @@ function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
       {sc.top.length > 0 && (
         <View style={st.scApps}>
           {sc.top.map((a) => (
-            <View key={a.p} style={st.scApp}>
+            <View key={a.p} style={st.scApp} accessible accessibilityLabel={`${a.l}, ${fmtDur(a.m)}`}>
               {a.icon ? <Image source={{ uri: a.icon }} style={st.scIcon} /> : <View style={[st.scIcon, { backgroundColor: a.color + '55' }]} />}
-              <Text style={[T.small, { color: C.txt, flexShrink: 1 }]} numberOfLines={1}>{a.l}</Text>
+              {/* ikona mówi, co to — nazwa ucinała się do „Inst…” (2026-12-26) */}
+              {a.icon ? null : <Text style={[T.small, { color: C.txt, flexShrink: 1 }]} numberOfLines={1}>{a.l}</Text>}
               <Text style={[T.small, st.scAppT]} numberOfLines={1}>{fmtDur(a.m).replace(' min', 'm').replace(' h', 'h')}</Text>
             </View>
           ))}
@@ -536,21 +540,25 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
   // Tytuł dostaje tyle linijek, ile zmieści się POD pigułką (2026-11-29, user: "uciął pill PP&W" — nadmiar
   // tytułu był przycinany od góry razem z pigułką).
   const [footH, setFootH] = React.useState(0);
-  const reserved = (c.tag ? 22 : 0) + (after ? 28 : 0);
+  // Niski kafel (telefon 360 px, 2026-12-26): mniejsza liczba i bez pigułki — inaczej nie było widać, do czego odlicza.
+  const [boxH, setBoxH] = React.useState(0);
+  const low = boxH > 0 && boxH < 150;
+  const tag = low && boxH < 130 ? null : c.tag;
+  const reserved = (tag ? 22 : 0) + (after ? 28 : 0);
   const titleLines = footH > 0 ? Math.max(1, Math.min(after ? 2 : 6, Math.floor((footH - reserved) / 14))) : (after ? 2 : 4);
   return (
-    <View style={{ flex: 1 }}>
-      <FitText style={[T.num, st.cdBig, after && st.cdBigPast]} numberOfLines={1} minimumFontScale={0.5}>{big}</FitText>
+    <View style={{ flex: 1 }} onLayout={(e) => setBoxH(Math.round(e.nativeEvent.layout.height))}>
+      <FitText style={[T.num, st.cdBig, low && st.cdBigLow, after && st.cdBigPast]} numberOfLines={1} minimumFontScale={0.5}>{big}</FitText>
       {/* "godz. 16 min" na wąskim kaflu się zmniejsza zamiast "godz. …" (2026-11-29) */}
       {!!unit && (after
         ? <Text style={st.cdUnit} numberOfLines={2}>{unit}</Text>
         : <FitText style={st.cdUnit} numberOfLines={1} minimumFontScale={0.55}>{unit}{rest ? <Text style={st.cdRest}> {rest}</Text> : null}</FitText>)}
-      {!!whenDay && <Text style={st.cdWhen} numberOfLines={2}>{whenDay}{whenTime && !after ? <Text style={st.cdTime}>{'\n'}{whenTime}</Text> : null}</Text>}
+      {!!whenDay && <Text style={st.cdWhen} numberOfLines={low ? 1 : 2}>{whenDay}{whenTime && !after ? <Text style={st.cdTime}>{low ? ' ' : '\n'}{whenTime}</Text> : null}</Text>}
       {/* tytuł wypełnia resztę wysokości (tyle linijek, ile się zmieści) */}
       <View style={st.cdFoot} onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - footH) > 1) setFootH(h); }}>
-        {!!c.tag && (
+        {!!tag && (
           <View style={[st.cdTag, { backgroundColor: accent + '33' }]}>
-            <Text style={[st.cdTagTxt, { color: accent }]} numberOfLines={1}>{c.tag}</Text>
+            <Text style={[st.cdTagTxt, { color: accent }]} numberOfLines={1}>{tag}</Text>
           </View>
         )}
         <Text style={[st.cdTitle, after && st.cdTitlePast]} numberOfLines={titleLines}>{c.eventTitle}</Text>
@@ -563,6 +571,7 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
 
 const st = StyleSheet.create({
   cdBig: { fontSize: 46, lineHeight: 50, letterSpacing: -1.5, color: C.hi },
+  cdBigLow: { fontSize: 34, lineHeight: 37 },
   cdBigPast: { color: C.mut, fontSize: 34, lineHeight: 38 },
   cdTitlePast: { color: C.mut },
   cdHint: { fontSize: 10.5, lineHeight: 13, fontFamily: F.b, color: C.mut },
@@ -571,7 +580,7 @@ const st = StyleSheet.create({
   cdWhen: { fontSize: 10.5, lineHeight: 13, fontFamily: F.b, color: C.mut, marginTop: 6 },
   cdTime: { fontFamily: F.xb, color: C.txt },
   cdFoot: { flex: 1, minHeight: 0, justifyContent: 'flex-end', overflow: 'hidden', gap: 4, marginTop: 6 },
-  cdTag: { alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
+  cdTag: { alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   cdTagTxt: { fontSize: 9.5, fontFamily: F.xb, letterSpacing: 0.3 },
   cdTitle: { fontSize: 11.5, lineHeight: 14, fontFamily: F.b, color: C.txt },
   batTile: { justifyContent: 'center', gap: 6, paddingVertical: 8 },
@@ -584,13 +593,15 @@ const st = StyleSheet.create({
   batFill: { height: '100%', borderRadius: 4 },
   wxFoot: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   wxTempRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  wxThermo: { flexDirection: 'row', alignItems: 'center', gap: 2, marginBottom: 4 },
+  wxThermo: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  wxFeels: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   wxGlassEdge: { borderWidth: 1, borderColor: C.line },
   wxAqi: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   wxDot: { width: 7, height: 7, borderRadius: 4 },
   icoL: { position: 'absolute', top: 10, left: 10 },
   icoR: { position: 'absolute', top: 10, right: 10 },
-  when: { width: 64, fontFamily: F.xb, fontSize: 10, color: C.mut, fontVariant: ['tabular-nums'] },
+  billAmt: { fontFamily: F.xb, fontSize: 12, color: C.mut, fontVariant: ['tabular-nums'] },
+  when: { width: 66, fontFamily: F.xb, fontSize: 10, color: C.mut, fontVariant: ['tabular-nums'] },
   kindIcon: { marginRight: 1 },
   // Układ jak kafel snu (2026-11-11): odliczanie+kiedy na górze, tytuł na
   // dole (`space-between`, jak sen ma pasek), tag w prawym górnym rogu.
@@ -635,7 +646,7 @@ const st = StyleSheet.create({
   scMeta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
   scWeek: { flex: 1.15 },
   scApps: { flexDirection: 'row', gap: 6, marginTop: 8 },
-  scApp: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.in, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 4 },
+  scApp: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: C.in, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 4 },
   scIcon: { width: 14, height: 14, borderRadius: 4 },
   scAppT: { color: C.mut, fontVariant: ['tabular-nums'], flexShrink: 0 },
 });

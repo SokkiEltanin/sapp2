@@ -30,6 +30,7 @@ export default function InsightsSheet({ visible, onClose, onOpenScreen }: { visi
   const s = makeS();
   const { insights, coverage } = useInsights();
   const [g, setG] = useState<Group | 'all'>('all');
+  const [how, setHow] = useState(false); // opis metody zwinięty (2026-12-26: ściana tekstu)
   const list = useMemo(() => (g === 'all' ? insights : insights.filter((x) => x.group === g)), [insights, g]);
   const count = (id: Group | 'all') => (id === 'all' ? insights.length : insights.filter((x) => x.group === id).length);
 
@@ -52,8 +53,8 @@ export default function InsightsSheet({ visible, onClose, onOpenScreen }: { visi
 
       {insights.length === 0 ? (
         <View style={s.empty}>
-          <Text style={s.emptyTitle}>Zbieram dane</Text>
-          <Text style={s.emptyTxt}>Wzorzec pokazuje się dopiero, gdy jest pewny: min. 14 dni danych, po 5 w każdej grupie (np. 5 dni pracy i 5 wolnych), wyraźna różnica i test statystyczny z poprawką na to, że sprawdzamy kilkadziesiąt par naraz — żeby nie było przypadkowych „strzałów”. Zwykle po 2–4 tygodniach.</Text>
+          <Text style={s.emptyTitle}>{Math.max(0, ...Object.values(coverage)) >= 14 ? 'Na razie brak pewnych wzorców' : 'Zbieram dane'}</Text>
+          <Text style={s.emptyTxt}>Wzorzec pokazuje się dopiero, gdy jest pewny: min. 14 dni danych i wyraźna różnica. Zwykle po 2–4 tygodniach.</Text>
           <View style={s.cov}>
             {Object.entries(coverage).map(([k, n]) => (
               <View key={k} style={s.covItem}><Text style={s.covN}>{n}</Text><Text style={s.covL}>{k}</Text></View>
@@ -63,11 +64,14 @@ export default function InsightsSheet({ visible, onClose, onOpenScreen }: { visi
         </View>
       ) : list.map((x) => <InsightCard key={x.id} x={x} />)}
 
-      <Text style={s.note}>
+      <TouchableOpacity onPress={() => { haptic.tap(); setHow((v) => !v); }} style={s.link} accessibilityRole="button" accessibilityState={{ expanded: how }}>
+        <Text style={s.linkTxt}>{how ? 'Zwiń opis' : 'Jak to czytać?'}</Text>
+      </TouchableOpacity>
+      {how && <Text style={s.note}>
         Jak czytać: dni dzielone są na dwie grupy (np. praca vs wolne, więcej vs mniej rozrywki w telefonie — próg to Twoja mediana), a pasek pokazuje średni wynik w każdej. Praca rozbita jest też między samymi dniami pracy: zmiana 10 h+ vs do 8,5 h, od rana (przed 10:00) vs od popołudnia (od 12:00), do późna (21:00+) vs do 19:00, po 7 h+ snu vs poniżej 6,5 h — godziny zmian z tytułu wydarzenia w kalendarzu. Każdy pokazany wzorzec przeszedł test statystyczny (z poprawką na wiele porównań); „silny” = duża i bardzo pewna różnica, „słaby” = pewna, ale mniejsza.
         Bez humoru też działa: telefon (kategorie appek, wieczór po 22:00), praca, sen, kroki, wypłata (dzień wpływu i 2 kolejne) i weekendy porównują się między sobą.
         Rozrywka w telefonie = społeczności, wideo i gry — appki źle złapane zmienisz stukając je w „Czas z telefonem”.
-      </Text>
+      </Text>}
       {onOpenScreen && (
         <TouchableOpacity onPress={() => { haptic.tap(); onOpenScreen(); }} style={s.link}><Text style={s.linkTxt}>Ustaw, które appki to rozrywka ›</Text></TouchableOpacity>
       )}

@@ -31,6 +31,8 @@ const GOAL_PRESETS = [7 * 60, 7.5 * 60, 8 * 60, 8.5 * 60, 9 * 60];
 const PHASES: ('deep' | 'light' | 'rem' | 'awake')[] = ['deep', 'light', 'rem', 'awake'];
 const hShort = (m: number) => `${(m / 60).toFixed(1).replace('.', ',').replace(',0', '')} h`;
 
+const TIME_AXIS_W = 40; // godziny obok słupków, nie na nich
+
 export default function SleepSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const s = makeS();
   const today = useHealthStore((st) => st.today);
@@ -67,10 +69,12 @@ export default function SleepSheet({ visible, onClose }: { visible: boolean; onC
   const vsTxt = vs == null ? '' : Math.abs(vs) < 10 ? ' · jak zwykle' : ` · ${vs > 0 ? '+' : '−'}${Math.abs(vs) >= 60 ? fmtDur(Math.abs(vs)) : `${Math.abs(vs)} min`} vs średnia`;
   const gap = n === 7 ? 6 : 1.5;
 
+  const selIdx = nights.findIndex((x) => x.key === sel.key);
   const axisLabels = (
     <View style={s.axis} pointerEvents="none">
       {nights.map((x, i) => {
-        const show = n === 7 || (nights.length - 1 - i) % 7 === 0 || x.key === sel.key;
+        // co tydzień + wybrana noc; sąsiad wybranej odpada, żeby się nie nakładały
+        const show = n === 7 || x.key === sel.key || ((nights.length - 1 - i) % 7 === 0 && Math.abs(i - selIdx) > 2);
         if (!show) return null;
         return <Text key={x.key} style={[s.axisTxt, { left: `${((i + 0.5) / n) * 100}%` }, x.key === sel.key && s.axisOn]} numberOfLines={1}>{n === 7 ? x.wd : String(x.dayNum)}</Text>;
       })}
@@ -151,7 +155,7 @@ export default function SleepSheet({ visible, onClose }: { visible: boolean; onC
       {/* Pory snu */}
       <SheetCard title="Pory snu" right={<Text style={s.cardHint}>{stats.avgBed && stats.avgWake ? `zwykle ${stats.avgBed} – ${stats.avgWake}` : ''}</Text>}>
         <View style={s.times} {...scrubB}>
-          <View style={s.timeCols} pointerEvents="none">
+          <View style={[s.timeCols, { left: TIME_AXIS_W }]} pointerEvents="none">
             {nights.map((x) => {
               const on = x.key === sel.key;
               return (
@@ -173,7 +177,7 @@ export default function SleepSheet({ visible, onClose }: { visible: boolean; onC
             </View>
           ))}
         </View>
-        {axisLabels}
+        <View style={{ marginLeft: TIME_AXIS_W }}>{axisLabels}</View>
       </SheetCard>
 
       {/* Wybrana noc: przebieg i fazy */}

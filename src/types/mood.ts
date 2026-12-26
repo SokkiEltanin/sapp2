@@ -1,3 +1,5 @@
+import { isLight } from '@/theme/mode';
+import { bgForWhiteText } from '@/utils/readableColor';
 // Port z sapp (src/types/index.ts) 1:1 — model nastroju jest już dobrze zaprojektowany
 // (circumplex: nastrój=walencja, energia=pobudzenie) i kategorio-niezależny, zero redesignu
 // potrzebne. User (2026-10-31): "dodawanie humoru (jeden raz potem drugi raz dziennie...)" —
@@ -42,6 +44,8 @@ export const MOOD_COLORS: Record<MoodLevel, string> = {
 };
 
 const hexToRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** Kolor nastroju jako TEKST: w jasnym motywie przyciemniony (żółty i limonka znikały na białym). */
+export const moodTextColor = (mood: number): string => (isLight ? bgForWhiteText(moodColor(mood), 0.18) : moodColor(mood));
 // Płynny kolor dla CIĄGŁEJ wartości 1..5 (pad jest ciągły) — interpolacja
 // między sąsiednimi stopniami `MOOD_COLORS`.
 export function moodColor(mood: number): string {

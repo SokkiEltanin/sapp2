@@ -259,7 +259,7 @@ function OngoingRow({ p, date, isToday, first, onOpen }: { p: Pain; date: string
         <View style={[s.oDot, { backgroundColor: l != null ? (isRealPain(p) ? painColor(l) : SOFT) : 'transparent', borderColor: isRealPain(p) ? painColor(painLevelNow(p)) : SOFT }]} />
         <View style={{ flex: 1 }}>
           <Text style={s.painName} numberOfLines={1}>{painLabel(p)}</Text>
-          <Text style={s.painMeta} numberOfLines={1}>{meta}</Text>
+          <Text style={s.painMeta} numberOfLines={2}>{meta}</Text>
         </View>
       </TouchableOpacity>
       {l == null && (

@@ -24,7 +24,7 @@ export default function DashboardLayoutSheet({ visible, onClose }: { visible: bo
     <AppBottomSheet visible={visible} onClose={onClose} header={
       <View>
         <Text style={s.title}>Układ Dashboardu</Text>
-        <Text style={s.sub}>Kolejność rzędów od góry. Ukryty rząd oddaje miejsce notatce i eventom.</Text>
+        <Text style={s.sub}>Kolejność rzędów od góry. Ukryty rząd oddaje miejsce autu i eventom.</Text>
       </View>
     }>
       {order.map((id, i) => {

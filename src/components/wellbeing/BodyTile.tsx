@@ -6,7 +6,7 @@ import FitText from '@/ui/FitText';
 import { C, T } from '@/ui/theme';
 import { themedStyles } from '@/theme';
 import { useWellbeingStore } from '@/store/wellbeingStore';
-import { moodColor } from '@/types/mood';
+import { moodColor, moodTextColor } from '@/types/mood';
 import { FEEL_LABELS, SYMPTOMS, SENSE_BY_ID, isRealPain, senseOf, type Pain } from '@/types/wellbeing';
 import { activePains, painLabel, painLevelNow, wellDayId } from '@/utils/wellbeing';
 import { marksFor } from '@/utils/body3d';
@@ -75,11 +75,12 @@ export default function BodyTile({ span, today, onOpen, onHistory, tall }: {
           <History size={12} color={C.txt} />
         </Pressable>
       </View>
-      <FitText style={[T.rowHi, warn && { color: C.warn }, !warn && day?.feel != null && { color: moodColor(day.feel) }]} minimumFontScale={0.7}>{head}</FitText>
+      <FitText style={[T.rowHi, warn && { color: C.warn }, !warn && day?.feel != null && { color: moodTextColor(day.feel) }]} minimumFontScale={0.7}>{head}</FitText>
       <Text style={T.small} numberOfLines={tall ? 2 : 1}>{sub}</Text>
       {tall && (
         <View style={s.fig} onLayout={(e) => setFigH(Math.floor(e.nativeEvent.layout.height))} pointerEvents="none">
-          {figH > 40 && <BodyStill sex={sex} height={figH} marks={marks} softMarks={soft} />}
+          {/* figura poza układem (absolute): inaczej jej wysokość rozpychała cały rząd i zabierała miejsce Ciekawostce */}
+          {figH > 40 && <View style={s.figIn}><BodyStill sex={sex} height={figH} marks={marks} softMarks={soft} /></View>}
         </View>
       )}
       <View style={s.dots}>
@@ -100,7 +101,8 @@ export default function BodyTile({ span, today, onOpen, onHistory, tall }: {
 const makeS = themedStyles(() => StyleSheet.create({
   cap: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 4, marginTop: -6 },
   btn: { width: 22, height: 22, borderRadius: 7, backgroundColor: C.in2, alignItems: 'center', justifyContent: 'center' },
-  fig: { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 4, minHeight: 0 },
+  fig: { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 4, minHeight: 96 },
+  figIn: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', marginTop: 8, height: 14, alignItems: 'center' },
   dotCol: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },

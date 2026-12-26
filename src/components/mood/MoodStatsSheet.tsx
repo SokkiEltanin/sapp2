@@ -14,7 +14,7 @@ import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { goodList, goodStreak } from '@/utils/goodThings';
 import { todayISO } from '@/utils/date';
 import type { Expense } from '@/types/finances';
-import { moodColor, energyGlow, roundLevel, MOOD_LABELS, ENERGY_LABELS, MOOD_COLORS } from '@/types/mood';
+import { moodColor, moodTextColor, energyGlow, roundLevel, MOOD_LABELS, ENERGY_LABELS, MOOD_COLORS } from '@/types/mood';
 import { dailyMood, moodSummary, lastDays, weekdayMood, yearPixels, moodLinks, tagMood } from '@/utils/moodStats';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE } from '@/i18n';
@@ -67,8 +67,8 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, expens
       header={
         <View style={s.headRow}>
           <Text style={s.title}>Samopoczucie</Text>
-          <TouchableOpacity style={s.addBtn} onPress={() => { haptic.tap(); onAdd(); }} activeOpacity={0.8} accessibilityLabel="Zapisz humor">
-            <Plus size={14} color={colors.bg.primary} /><Text style={s.addTxt}>Zapisz</Text>
+          <TouchableOpacity style={s.addBtn} onPress={() => { haptic.tap(); onAdd(); }} activeOpacity={0.8} accessibilityLabel="Dodaj wpis o samopoczuciu">
+            <Plus size={14} color={colors.bg.primary} /><Text style={s.addTxt}>Dodaj</Text>
           </TouchableOpacity>
         </View>
       }>
@@ -78,7 +78,7 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, expens
         <>
           <SheetCard title="Ostatnie 30 dni" right={<Text style={s.capR}>{sum.days} dni z wpisem</Text>}>
             <View style={s.sumRow}>
-              <Text style={[s.big, sum.avg != null && { color: moodColor(sum.avg) }]}>{sum.avg != null ? MOOD_LABELS[roundLevel(sum.avg)] : '—'}</Text>
+              <Text style={[s.big, sum.avg != null && { color: moodTextColor(sum.avg) }]}>{sum.avg != null ? MOOD_LABELS[roundLevel(sum.avg)] : '—'}</Text>
               {sum.avg != null && <Text style={s.bigNum}>{n1(sum.avg)}</Text>}
               {sum.delta != null && (
                 <Text style={[s.delta, { color: Math.abs(sum.delta) < 0.15 ? colors.text.muted : sum.delta > 0 ? colors.accent.green : colors.accent.orange }]}>
@@ -104,7 +104,7 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, expens
           {sleep30.n > 0 && (
             <SheetCard title="Sen" right={<Text style={s.capR}>{sleep30.n} nocy z oceną</Text>}>
               <View style={s.sumRow}>
-                <Text style={[s.big, sleep30.avg != null && { color: moodColor(sleep30.avg) }]}>{sleep30.avg != null ? SLEEP_LABELS[roundLevel(sleep30.avg)] : '—'}</Text>
+                <Text style={[s.big, sleep30.avg != null && { color: moodTextColor(sleep30.avg) }]}>{sleep30.avg != null ? SLEEP_LABELS[roundLevel(sleep30.avg)] : '—'}</Text>
                 {sleep30.avg != null && <Text style={s.bigNum}>{n1(sleep30.avg)}</Text>}
               </View>
               <View style={s.month}>
@@ -214,7 +214,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sumRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2], flexWrap: 'wrap' },
   big: { fontSize: 26, fontFamily: 'Inter_900Black', color: c.text.bright },
   bigNum: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  delta: { fontSize: 12, fontFamily: 'Inter_700Bold', marginLeft: 'auto' },
+  delta: { fontSize: 12, fontFamily: 'Inter_700Bold', width: '100%' },
   sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
   month: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 64, marginTop: spacing[3] },
   monthCol: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' },

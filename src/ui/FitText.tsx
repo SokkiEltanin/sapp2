@@ -28,7 +28,7 @@ function WebFit({ style, children, minimumFontScale, numberOfLines, ...rest }: T
       for (let i = 0; i < 6; i++) {
         const over = (numberOfLines ?? 1) > 1
           ? (el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1 ? Math.sqrt(el.clientHeight / el.scrollHeight) : 1)
-          : (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 ? el.clientWidth / el.scrollWidth : 1);
+          : (el.clientWidth > 0 && el.scrollWidth > el.clientWidth ? el.clientWidth / el.scrollWidth : 1);
         if (over >= 1) break;
         s = Math.max(minimumFontScale, s * over * 0.98);
         el.style.fontSize = `${base * s}px`;

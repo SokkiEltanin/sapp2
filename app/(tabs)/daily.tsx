@@ -38,7 +38,7 @@ import { useConfirmTap } from '@/hooks/useConfirmTap';
 import SleepSheet from '@/components/health/SleepSheet';
 import BodySheet from '@/components/health/BodySheet';
 import WeightSheet from '@/components/health/WeightSheet';
-import { moodColor, energyGlow, MOOD_LABELS, ENERGY_LABELS, MOOD_COLORS, roundLevel } from '@/types/mood';
+import { moodColor, moodTextColor, energyGlow, MOOD_LABELS, ENERGY_LABELS, MOOD_COLORS, roundLevel } from '@/types/mood';
 import { moodStreak } from '@/utils/moodReminder';
 import { addQuickMood } from '@/services/moodReminders';
 import { todayISO } from '@/utils/date';
@@ -78,7 +78,8 @@ export default function DailyScreen() {
   const [moodOpen, setMoodOpen] = useState(false);
   // Ile linijek zajawki zmieści się pod tematem (2026-12-13, mały telefon: tekst wychodził poza kafel).
   const [factBox, setFactBox] = useState({ body: 0, head: 0 });
-  const factLines = factBox.body > 0 ? Math.max(1, Math.min(5, Math.floor((factBox.body - factBox.head - 10) / 22))) : 5;
+  // 0 = nie mieści się ani jedna cała linijka — sam temat (2026-12-26: linijka wychodziła przycięta w pół).
+  const factLines = factBox.body > 0 ? Math.max(0, Math.min(5, Math.floor((factBox.body - factBox.head - 10) / 22))) : 5;
   // Moduły (2026-12-12): kroki = Zegarek i zdrowie, humor = Humor; jeden wyłączony → drugi na cały rząd.
   const watchOn = useModule('watch');
   const moodOn = useModule('mood');
@@ -286,7 +287,7 @@ export default function DailyScreen() {
                 {fact && <FactIcon fact={fact} px={3} />}
                 <FitText style={[st.factTopic, { flex: 1 }]} numberOfLines={2} minimumFontScale={0.7}>{fact ? fact.topic : 'Wszystko przeczytane'}</FitText>
               </View>
-              <Text style={st.factTeaser} numberOfLines={factLines}>{fact ? fact.teaser : 'Dotknij, żeby wybrać inne dziedziny albo zacząć od nowa.'}</Text>
+              {factLines > 0 && <Text style={st.factTeaser} numberOfLines={factLines}>{fact ? fact.teaser : 'Dotknij, żeby wybrać inne dziedziny albo zacząć od nowa.'}</Text>}
             </View>
           )}
           <View style={st.factFoot}>
@@ -348,8 +349,8 @@ export default function DailyScreen() {
           </View>
           {lastToday ? (
             <>
-              <Text style={[T.rowHi, { color: moodColor(Number(lastToday.mood)) }]} numberOfLines={1}>{MOOD_LABELS[roundLevel(Number(lastToday.mood))]}</Text>
-              <Text style={T.small} numberOfLines={1}>{energyText(Number.isFinite(Number(lastToday.energy)) ? Number(lastToday.energy) : 3)}{moodSeries.days >= 2 ? ` · seria ${moodSeries.days} dni` : ''}</Text>
+              <Text style={[T.rowHi, { color: moodTextColor(Number(lastToday.mood)) }]} numberOfLines={1}>{MOOD_LABELS[roundLevel(Number(lastToday.mood))]}</Text>
+              <Text style={T.small} numberOfLines={1}>{moodSeries.days >= 2 ? `seria ${moodSeries.days} dni` : energyText(Number.isFinite(Number(lastToday.energy)) ? Number(lastToday.energy) : 3)}</Text>
               <View style={st.moodDots}>
                 {moodWeek.map((d, i) => (
                   <View key={d.key} style={st.moodDotCol}>
@@ -373,7 +374,7 @@ export default function DailyScreen() {
             </>
           ) : moodLocked ? (
             <>
-              <Text style={[T.rowHi, { color: moodColor(sleepQ!) }]} numberOfLines={1}>Sen: {SLEEP_LABELS[sleepQ!].toLowerCase()}</Text>
+              <Text style={[T.rowHi, { color: moodTextColor(sleepQ!) }]} numberOfLines={1}>Sen: {SLEEP_LABELS[sleepQ!].toLowerCase()}</Text>
               <Text style={T.small} numberOfLines={1}>stuknij, by zapisać humor</Text>
               <View style={st.moodDots}>
                 {moodWeek.map((d) => (
@@ -388,7 +389,7 @@ export default function DailyScreen() {
             // stuknięcie zapisuje humor (energia średnia); szczegóły dalej po stuknięciu kafla.
             <>
               <FitText style={T.rowHi} minimumFontScale={0.7}>Jak minął dzień?</FitText>
-              <Text style={T.small} numberOfLines={1}>{moodSeries.days >= 1 ? `seria ${moodSeries.days} dni — nie przerwij` : 'stuknij kolor'}</Text>
+              <Text style={T.small} numberOfLines={1}>{moodSeries.days >= 2 ? `seria ${moodSeries.days} dni` : 'stuknij kolor'}</Text>
               <View style={st.moodQuick}>
                 {([1, 2, 3, 4, 5] as const).map((l) => (
                   <Pressable key={l} hitSlop={6} onPress={() => { haptic.success(); setTimeout(() => addQuickMood(l), 120); }} accessibilityLabel={`Humor: ${MOOD_LABELS[l]}`}

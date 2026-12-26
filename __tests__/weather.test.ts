@@ -1,4 +1,4 @@
-import { parseWeather, weatherCodeInfo, aqiInfo, rainSummary, cloudSummary, weatherTip, type WeatherHour } from '@/utils/weather';
+import { parseWeather, weatherCodeInfo, aqiInfo, rainSummary, cloudSummary, weatherTip, aqiAdvice, type WeatherHour } from '@/utils/weather';
 import fc from './fixtures/openmeteo-forecast.json';
 import aq from './fixtures/openmeteo-air.json';
 
@@ -64,9 +64,11 @@ describe('cloudSummary', () => {
 });
 
 describe('weatherTip', () => {
-  test('złe powietrze ma pierwszeństwo', () => {
+  // Powietrze ma w panelu własną plakietkę z radą (2026-12-26) — porada pogodowa jej nie powtarza.
+  test('złe powietrze nie dubluje plakietki', () => {
     const w = parseWeather(fc, { current: { european_aqi: 75, pm2_5: 50, pm10: 60 } }, 'X');
-    expect(weatherTip(w)).toMatch(/powietrze/);
+    expect(weatherTip(w) ?? '').not.toMatch(/powietrze/i);
+    expect(aqiAdvice(75)).toBeTruthy();
   });
 });
 

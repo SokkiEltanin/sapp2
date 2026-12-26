@@ -86,10 +86,17 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
     else setGood(useGoodThingsStore.getState().items.find((g) => g.date === todayStr)?.text ?? '');
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleClose = () => { haptic.tap(); resetForm(); onClose(); };
+  // Dobra rzecz zapisuje się też przy zamknięciu bez „Zapisz” (2026-12-26: wpisany tekst przepadał, gdy nie było nastroju).
+  const keepGood = () => {
+    const date = editingEntry?.date ?? todayStr;
+    const old = goodItems.find((g) => g.date === date)?.text ?? '';
+    if (good.trim() && good.trim() !== old) setGoodFor(date, good);
+  };
+  const handleClose = () => { haptic.tap(); keepGood(); resetForm(); onClose(); };
 
   const openForEdit = (entry: MoodEntry) => {
     haptic.tap();
+    keepGood();
     setEditingId(entry.id);
     setMood(entry.mood); setEnergy(entry.energy); setNote(entry.note ?? ''); setTags(entry.tags);
     setGood(goodItems.find((g) => g.date === entry.date)?.text ?? '');
@@ -117,7 +124,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
       addEntry({ id: genId(), date: todayStr, mood: mood!, energy: energy!, note: note.trim() || undefined, tags, createdAt: now, updatedAt: now });
     }
     resetForm();
-    handleClose();
+    onClose();
   };
 
   // Kropki historii (DESIGN.md §Komponenty "MoodPad – ... kropki historii 7 dni")
@@ -184,7 +191,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
   const footer = view === 'checkin' ? (
     <TouchableOpacity style={[s.saveBtn, !canSave && s.btnDisabled]} onPress={handleSave} disabled={!canSave} activeOpacity={0.7}>
       <Check size={16} color={colors.bg.primary} />
-      <Text style={s.saveLabel}>{editingEntry ? 'Zaktualizuj' : 'Zapisz'}</Text>
+      <Text style={s.saveLabel}>{!canSave ? 'Zaznacz nastrój na siatce' : editingEntry ? 'Zapisz zmiany' : 'Zapisz'}</Text>
     </TouchableOpacity>
   ) : undefined;
 

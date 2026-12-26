@@ -4,7 +4,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWellbeingStore } from '@/store/wellbeingStore';
-import { moodColor } from '@/types/mood';
+import { moodColor, moodTextColor } from '@/types/mood';
 import { kindLabel, FEEL_LABELS, SYMPTOMS, SENSE_BY_ID, isRealPain, senseOf } from '@/types/wellbeing';
 import { painLabel, painFirst, painLast, painSpanDays, isPainActive, painByDate, shiftDate } from '@/utils/wellbeing';
 import { useProfileStore } from '@/store/profileStore';
@@ -173,7 +173,7 @@ function Stat({ l, v, labels }: { l: string; v: number | null; labels: Record<nu
   const s = makeS();
   return (
     <View style={s.stat}>
-      <Text style={[s.statV, v != null && { color: moodColor(v) }]} numberOfLines={1}>{v != null ? labels[Math.round(v)] : '—'}</Text>
+      <Text style={[s.statV, v != null && { color: moodTextColor(v) }]} numberOfLines={1}>{v != null ? labels[Math.round(v)] : '—'}</Text>
       <Text style={s.statL}>{l}</Text>
     </View>
   );

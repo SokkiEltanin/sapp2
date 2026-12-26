@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Svg, { Polyline, Circle, Line, Rect } from 'react-native-svg';
@@ -188,7 +189,12 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
           </>
         ) : null}
         {(!heightCm || !sex || age == null) && (
-          <Text style={s.note}>Uzupełnij w Ustawienia → Profil i konto: {[!heightCm && 'wzrost (BMI)', !sex && 'płeć', age == null && 'datę urodzenia'].filter(Boolean).join(', ')}{!sex || age == null ? ' — wtedy policzę też zapotrzebowanie kcal' : ''}.</Text>
+          <View style={{ gap: spacing[2] }}>
+            <Text style={s.note}>Brakuje w profilu: {[!heightCm && 'wzrost (BMI)', !sex && 'płeć', age == null && 'datę urodzenia'].filter(Boolean).join(', ')}{!sex || age == null ? ' — wtedy policzę też zapotrzebowanie kcal' : ''}.</Text>
+            <TouchableOpacity style={s.profBtn} activeOpacity={0.8} onPress={() => { haptic.tap(); onClose(); router.push('/settings?section=konto' as any); }}>
+              <Text style={s.profTxt}>Uzupełnij profil</Text>
+            </TouchableOpacity>
+          </View>
         )}
       </SheetCard>
 
@@ -210,6 +216,8 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
+  profBtn: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.ui.in2 },
+  profTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.bright },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[3] },
