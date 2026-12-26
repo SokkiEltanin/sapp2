@@ -51,6 +51,8 @@ const KEEP = [ // kolejność ma znaczenie: data „17.12.2026” zanim kwota zj
 export function maskNotif(title: string, text: string): string {
   const kept: string[] = [];
   let t = [title.trim(), text.trim()].filter(Boolean).join('\n');
+  // Kod ze spacją albo kreską: „Kod: 482 913”, „Twój kod to 482-913” (2026-12-27: zostawała połowa).
+  t = t.replace(/\b(kod|hasło|haslo|pin|otp|code)\b([^\d\n.]{0,20})\d{2,4}[ \-]\d{2,4}(?![\d.,]|\s*(?:zł|zl|pln|eur))/gi, (_m, a, b) => `${a}${b}••••`);
   t = t.replace(/\b(kod|hasło|haslo|pin|otp|code)(\s*(?:blik|sms)?\s*[:\-–]?\s*)([A-Za-z0-9-]{3,})/gi, (_m, a, b) => `${a}${b}••••`);
   for (const re of KEEP) t = t.replace(re, (m) => { kept.push(m); return `\u0001${kept.length - 1}\u0002`; });
   t = t.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '•••@•••');

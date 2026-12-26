@@ -16,6 +16,7 @@
     "android": {
       "backgroundColor": "#000000",
       "package": "com.sokki.sapp2",
+      "allowBackup": false,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

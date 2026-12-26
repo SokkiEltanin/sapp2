@@ -4,7 +4,7 @@ import { parseBankNotification } from '@/utils/bankNotification';
 // się, tylko miejsce (sapp2). Realne treści pushy z Pekao, na których parser był
 // walidowany ręcznie przez usera.
 const CARD = 'Zapłacono kwotę 10,18 PLN karta *8743 dnia 03-07-2026 godz. 06:37:30 w LIDL HETMANSKA LIDL HETMANSKA Rzeszow POL. Bank Pekao S.A.';
-const INCOMING = 'Wpłynęło 37,00 PLN na konto *6332 od OLESIA NEZHUHA. Bank Pekao S.A.';
+const INCOMING = 'Wpłynęło 37,00 PLN na konto *6332 od ANNA NOWAK. Bank Pekao S.A.';
 const SELF_OUT = 'Wykonano przelew 200,00 PLN z konta *6332 na konto *6284, odbiorca: Revolut. Bank Pekao S.A.';
 const INCOMING_WPLYW_TITLE = { title: 'Wpływ', text: 'Wpłynęło 3752,78 PLN na konto *6332 od MARKETING INVESTMENT GROUP SA. Bank Pekao S.A.' };
 const SELF_OUT_BY_NAME = 'Wykonano przelew 150,00 PLN z konta *6332 na konto *9911, odbiorca: Wiktor Rudziński. Bank Pekao S.A.';
@@ -25,7 +25,7 @@ describe('parseBankNotification (Pekao)', () => {
     expect(tx).not.toBeNull();
     expect(tx!.amount).toBeCloseTo(37);
     expect(tx!.direction).toBe('in');
-    expect(tx!.store.toLowerCase()).toContain('olesia');
+    expect(tx!.store.toLowerCase()).toContain('anna nowak');
   });
 
   test('przelew na WŁASNE konto → out + selfTransfer (nie liczy się jako przychód)', () => {

@@ -42,6 +42,7 @@ import java.io.File
 class ${SERVICE_CLASS} : NotificationListenerService() {
 
   private val bankPackages = setOf(${pkgSet})
+  private val chatApps = Regex("whatsapp|facebook|instagram|telegram|securesms|discord|viber|snapchat|\\\\.gm\$|android\\\\.email|outlook|slack|teams", RegexOption.IGNORE_CASE)
 
   override fun onNotificationPosted(sbn: StatusBarNotification?) {
     handle(sbn)
@@ -96,7 +97,8 @@ class ${SERVICE_CLASS} : NotificationListenerService() {
       // banku. Druga ścieżka to siatka bezpieczeństwa gdy nazwa pakietu apki bankowej
       // nie jest na naszej sztywnej liście (parser JS to i tak ostateczna bramka, śmieci
       // są odrzucane tam).
-      if (!bankPackages.contains(pkg) && !looksLikeBankPayment(title + " " + text)) return
+      // Komunikatorów nie zapisujemy wcale (2026-12-27; ta sama lista co isChatApp w bankNotification.ts).
+      if (!bankPackages.contains(pkg) && (chatApps.containsMatchIn(pkg) || !looksLikeBankPayment(title + " " + text))) return
       append(pkg, title, text, n.postTime)
     } catch (e: Exception) {}
   }

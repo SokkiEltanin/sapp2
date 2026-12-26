@@ -10,6 +10,9 @@ import { variableSplitOf, EXPENSE_CATEGORY_META, UNCATEGORIZED } from './expense
 const PAY: Record<string, string> = { cash: 'gotówka', card: 'karta', blik: 'BLIK', transfer: 'przelew' };
 const num = (n: number) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
 
+/** Tekst zaczynający się od = + - @ Excel czyta jako formułę („- chleb i masło” → błąd), więc dostaje apostrof. */
+const asText = (v: string) => (/^\s*[=+\-@\t]/.test(v) ? `'${v.trim()}` : v);
+
 export function csvCell(v: string): string {
   const s = v.replace(/\r?\n/g, ' ').trim();
   return /[;"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -42,15 +45,15 @@ export function transactionsCsv(expenses: Expense[]): string {
   const rows = [...expenses].sort((a, b) => a.date.localeCompare(b.date)).map((e) => [
     e.date,
     e.type === 'income' ? 'przychód' : 'wydatek',
-    e.storeName || e.note || '',
+    asText(e.storeName || e.note || ''),
     num(e.type === 'income' ? e.amount : -e.amount),
     bucket(e),
     categories(e),
-    [e.description?.trim(), e.storeName && e.note && e.note !== e.storeName ? e.note : ''].filter(Boolean).join(' · '),
+    asText([e.description?.trim(), e.storeName && e.note && e.note !== e.storeName ? e.note : ''].filter(Boolean).join(' · ')),
     refundCell(e, byId),
     e.paymentMethod ? PAY[e.paymentMethod] ?? e.paymentMethod : '',
-    e.tags.join(', '),
-    (e.receiptItems ?? []).filter((i) => !i.excluded).map((i) => `${i.name} ${num(i.price)}${i.discount ? ` (−${num(i.discount)})` : ''}`).join(' | '),
+    asText(e.tags.join(', ')),
+    asText((e.receiptItems ?? []).filter((i) => !i.excluded).map((i) => `${i.name} ${num(i.price)}${i.discount ? ` (−${num(i.discount)})` : ''}`).join(' | ')),
   ].map((c) => csvCell(String(c))).join(';'));
   return `﻿${[head.join(';'), ...rows].join('\r\n')}\r\n`;
 }

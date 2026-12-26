@@ -40,7 +40,7 @@ async function flush(): Promise<void> {
     };
     // Zapisy czekają w kliencie Firestore, gdy sieć wyłączona (appka w tle) — nie blokujemy na nich.
     send.forEach((e) => {
-      addDoc(col, { ...meta, t: e.t, where: e.where, msg: e.msg, stack: (e.stack ?? '').slice(0, 2000), n: e.n ?? 1, _s: serverTimestamp() })
+      addDoc(col, { ...meta, t: e.t, where: String(e.where ?? '').slice(0, 200), msg: String(e.msg ?? '').slice(0, 2000), stack: (e.stack ?? '').slice(0, 2000), n: e.n ?? 1, _s: serverTimestamp() })
         .catch(() => {});
     });
   } finally {
@@ -62,6 +62,12 @@ export function installErrorReports(): void {
 }
 
 export async function setErrorReports(on: boolean): Promise<void> {
-  if (on) await AsyncStorage.removeItem(REPORT_OFF_KEY);
+  if (on) {
+    // Błędów z czasu, gdy raporty były wyłączone, nie wysyłamy (2026-12-27).
+    let st: Partial<ReportState> = {};
+    try { st = JSON.parse((await AsyncStorage.getItem(STATE_KEY)) ?? '{}'); } catch { /* */ }
+    await AsyncStorage.setItem(STATE_KEY, JSON.stringify({ day: '', n: 0, ...st, sentT: Date.now() }));
+    await AsyncStorage.removeItem(REPORT_OFF_KEY);
+  }
   else await AsyncStorage.setItem(REPORT_OFF_KEY, '1');
 }

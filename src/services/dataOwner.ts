@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as Updates from 'expo-updates';
+import * as FileSystem from 'expo-file-system/legacy';
 
 // Czyje dane leżą w telefonie (2026-12-13, NEXT_STEPS pkt 10). Wylogowanie zostawia dane lokalne (to samo konto
 // po ponownym logowaniu ma wszystko od razu, także to, co nie zdążyło do chmury). Ale gdy na tym samym telefonie
@@ -10,6 +11,17 @@ import * as Updates from 'expo-updates';
 const KEY = 'data-owner-uid';
 const KEEP = new Set([KEY, 'theme-pref']); // web: motyw siedzi w tym samym localStorage
 
+/** Pliki appki poza AsyncStorage (2026-12-27): kopia sprzed przywrócenia, złapane powiadomienia banku, dane widgetów
+ *  i zegarka. Bez tego następna osoba na tym telefonie dostawała cudze płatności. Plus zaplanowane powiadomienia. */
+export async function wipeLocalFiles(): Promise<void> {
+  if (Platform.OS === 'web' || !FileSystem.documentDirectory) return;
+  try {
+    const names = await FileSystem.readDirectoryAsync(FileSystem.documentDirectory);
+    await Promise.all(names.filter((n) => n.endsWith('.json')).map((n) => FileSystem.deleteAsync(`${FileSystem.documentDirectory}${n}`, { idempotent: true }).catch(() => {})));
+  } catch { /* brak katalogu */ }
+  try { await (await import('@notifee/react-native')).default.cancelAllNotifications(); } catch { /* bez powiadomień */ }
+}
+
 export type OwnerCheck = 'ok' | 'wiped';
 
 export async function ensureDataOwner(uid: string): Promise<OwnerCheck> {
@@ -18,6 +30,7 @@ export async function ensureDataOwner(uid: string): Promise<OwnerCheck> {
   if (prev == null) { await AsyncStorage.setItem(KEY, uid); return 'ok'; }
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => !KEEP.has(k) && !k.startsWith('firebase:')); // sesja właśnie zalogowanego konta zostaje
   await AsyncStorage.multiRemove(keys);
+  await wipeLocalFiles();
   await AsyncStorage.setItem(KEY, uid);
   return 'wiped';
 }

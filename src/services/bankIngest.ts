@@ -1,4 +1,4 @@
-import { parseBankNotification, isChatApp, isNotDone } from '@/utils/bankNotification';
+import { parseBankNotification, isChatApp, isLoosePkg, isNotDone } from '@/utils/bankNotification';
 import { isMissedCandidate, maskNotif } from '@/utils/bankMissed';
 import { parseWithTemplates, caughtFormatOf } from '@/utils/bankTemplates';
 import { loadMerchantMemory, merchantFor, learnedNameFor } from '@/utils/merchantMemory';
@@ -37,7 +37,9 @@ export async function ingestBankNotification(title: string, text: string, notifK
   // Wzory usera mają pierwszeństwo (utils/bankTemplates.ts) — bank zmienił format = nowy przykład w appce.
   const byTemplate = parseWithTemplates(store.templates ?? [], title, text, pkg, at);
   const parsed = byTemplate ?? parseBankNotification(title, text, at);
-  const tx = parsed ? { ...parsed, notifText: maskNotif(title, text) } : null;
+  // `raw` też zamaskowany (2026-12-27): kolejka idzie do kopii w chmurze, a z niej uczą się wzory.
+  const masked = maskNotif(title, text);
+  const tx = parsed ? { ...parsed, raw: masked.replace(/\s+/g, ' '), notifText: masked } : null;
   if (!tx) {
     if (isMissedCandidate(title, text)) store.addMissed(title, text, pkg, at);
     return false;
@@ -48,6 +50,9 @@ export async function ingestBankNotification(title: string, text: string, notifK
   if (!byTemplate) {
     try { const f = caughtFormatOf(tx.notifText, pkg, tx); if (f) store.noteCaught(f); } catch {}
   }
+
+  const loose = !byTemplate && isLoosePkg(pkg);
+  const LOOSE = 'to nie jest appka banku — sprawdź, czy to prawdziwa płatność';
 
   // Waluta obca (płatność kartą za granicą) — JUŻ NIE blokuje auto-księgowanie
   // (2026-11-09, user: "wywal wgle to nieufanie wszystko z automatu niech
@@ -62,7 +67,7 @@ export async function ingestBankNotification(title: string, text: string, notifK
 
   // Przelew przychodzący → przychód. Pełny autopilot oznacza PEŁNY autopilot: zwykły
   // przelew jest księgowany od razu, tak samo jak płatność kartą — bez tego zwykły
-  // przelew ("Wpłynęło 37,00 PLN … od OLESIA NEZHUHA") po prostu siedział w kolejce.
+  // przelew ("Wpłynęło 37,00 PLN … od ANNA NOWAK") po prostu siedział w kolejce.
   if (tx.direction === 'in') {
     // Nadawca przypisany do pracodawcy w Pracy (etat, 2026-12-06) = wypłata TEJ pracy, od razu.
     const sk = senderKey({ note: tx.store });
@@ -84,7 +89,7 @@ export async function ingestBankNotification(title: string, text: string, notifK
     const paycheckEmployerId = bySender?.id ?? byPrefix?.id;
     // Duży przelew, który nie wygląda jak Twoja wypłata, jest wart jednego spojrzenia —
     // to jedyny przypadek gdzie ciche zaksięgowanie mogłoby zafałszować statystyki.
-    const uncertain = !isPaycheck && tx.amount > 1500;
+    const uncertain = loose || (!isPaycheck && tx.amount > 1500);
     return store.enqueue({
       ...tx,
       tags: [],
@@ -92,7 +97,7 @@ export async function ingestBankNotification(title: string, text: string, notifK
       isPaycheck,
       ...(paycheckEmployerId ? { paycheckEmployerId } : {}),
       auto: store.autoAll && !uncertain,
-      ...(uncertain ? { flagReason: foreign ? `przelew w obcej walucie (${tx.currency}) — sprawdź kwotę w PLN` : 'duży przelew przychodzący — potwierdź, czy to przychód' } : {}),
+      ...(uncertain ? { flagReason: loose ? LOOSE : foreign ? `przelew w obcej walucie (${tx.currency}) — sprawdź kwotę w PLN` : 'duży przelew przychodzący — potwierdź, czy to przychód' } : {}),
     });
   }
 
@@ -116,8 +121,8 @@ export async function ingestBankNotification(title: string, text: string, notifK
   // Nietypowo wysoka kwota (częsty objaw błędnie odczytanej liczby, np. 10,18 jako
   // 1018) jest jedyną rzeczą wartą potwierdzenia — brakująca nazwa sklepu NIE blokuje
   // (po prostu księguje się jako "Płatność").
-  const uncertain = tx.amount > 1500;
-  const flagReason = foreign ? `płatność w obcej walucie (${tx.currency}) — sprawdź kwotę w PLN` : (uncertain ? 'nietypowo wysoka kwota — potwierdź' : undefined);
+  const uncertain = loose || tx.amount > 1500;
+  const flagReason = loose ? LOOSE : foreign ? `płatność w obcej walucie (${tx.currency}) — sprawdź kwotę w PLN` : (uncertain ? 'nietypowo wysoka kwota — potwierdź' : undefined);
   return store.enqueue({
     ...tx,
     store: learnedNameFor(learned, tx.store, tx.method) ?? tx.store,

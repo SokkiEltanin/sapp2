@@ -71,6 +71,11 @@ export const isNotDone = (body: string) =>
 export const isChatApp = (pkg: string | null) =>
   !!pkg && /whatsapp|facebook|instagram|telegram|securesms|discord|viber|snapchat|\.gm$|android\.email|outlook|slack|teams/i.test(pkg);
 
+/** SMS-y, poczta, przeglądarki i sklepy (2026-12-27): treść może udawać płatność („zapłacisz 1299 zł zamiast 1500 zł”),
+ *  więc nigdy automatem — zawsze do zatwierdzenia. Nieznane appki zostają bez zmian (bank spoza listy). */
+export const isLoosePkg = (pkg: string | null) =>
+  !!pkg && !BANK_PACKAGES.includes(pkg) && /messaging|\.mms|\.sms|mail|poczta|chrome|firefox|browser|sbrowser|opera|allegro|aliexpress|temu|amazon|olx|vinted|shein|zalando/i.test(pkg);
+
 export function parseBankNotification(title: string, text: string, at?: number): ParsedBankTx | null {
   const body = `${title ?? ''} ${text ?? ''}`.replace(/\s+/g, ' ').trim();
   if (!body || isNotDone(body)) return null;

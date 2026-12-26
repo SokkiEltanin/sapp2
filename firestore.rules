@@ -13,15 +13,19 @@ service cloud.firestore {
     // istnieje dokument admins/{uid} — zakładany ręcznie w Firebase Console, appka nie może go utworzyć.
     match /errorReports/{id} {
       allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
-        && request.resource.data.size() <= 12;
+        && request.resource.data.keys().hasOnly(['uid', 'platform', 'version', 'build', 'commit', 't', 'where', 'msg', 'stack', 'n', '_s'])
+        && request.resource.data.get('where', '') is string && request.resource.data.get('where', '').size() <= 200
+        && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() <= 2000
+        && request.resource.data.get('stack', '') is string && request.resource.data.get('stack', '').size() <= 2000;
       allow read: if request.auth != null
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
     }
-    match /_test/{id} {
-      allow read, write: if request.auth != null;
+    match /_test/ping {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.resource.data.size() <= 2;
     }
   }
 }
