@@ -30,6 +30,12 @@ export async function runBackgroundRefresh(): Promise<boolean> {
   };
 
   await step('kolejki', async () => (await import('./widgetToggleDrain')).drainWidgetToggleQueue());
+  // Zadanie odhaczone na widgecie/zegarku: zdejmij jego przypomnienie. Widget: „dziś/zaległe” po północy (2026-12-26).
+  await step('zadania', async () => {
+    const tasks = useCalendarStore.getState().tasks;
+    await (await import('./taskReminders')).syncTaskReminders(tasks);
+    await (await import('./widgetSync')).syncTasksWidget(tasks);
+  });
   await step('humor i zadania wieczorem', async () => (await import('./moodReminders')).syncMoodReminders());
   await step('czas z telefonem', async () => (await import('./screenTime')).refreshScreenTime(true));
   await step('bateria', async () => {
@@ -45,6 +51,7 @@ export async function runBackgroundRefresh(): Promise<boolean> {
   const { moduleOn } = await import('@/store/modulesStore');
   await step('zegarek', async () => {
     if (!moduleOn('watch')) return; // moduł wyłączony (2026-12-12)
+    await (await import('./gcalCache')).loadGcalCache();
     const c = useCalendarStore.getState();
     (await import('./wearSync')).syncWear(c.tasks, [...c.events, ...c.gcalEvents], {
       employers: useWorkStore.getState().employers, expenses: useExpensesStore.getState().expenses, mood: useMoodStore.getState().entries,

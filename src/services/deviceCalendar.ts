@@ -4,7 +4,7 @@ import { mapDeviceEvent } from '@/utils/deviceCalendarMap';
 
 // Kalendarze telefonu (2026-12-19, user: „na Xiaomi z listopada nie łapie”): Android CalendarContract przez
 // expo-calendar — kalendarz Xiaomi/lokalny, inne konta, drugie kalendarze Google. Tylko ODCZYT (uprawnienie
-// READ_CALENDAR; WRITE zablokowane w app.json). Wybór kalendarzy: store/deviceCalendarStore.ts, Ustawienia → Kalendarz.
+// READ_CALENDAR; WRITE_CALENDAR musi być w app.json, bo expo-calendar pyta o oba naraz — appka nic nie zapisuje). Wybór kalendarzy: store/deviceCalendarStore.ts, Ustawienia → Kalendarz.
 // Moduł natywny ładowany leniwie: web i stary APK bez modułu → brak funkcji, bez wywrotki.
 
 type CalMod = typeof import('expo-calendar');
@@ -93,7 +93,8 @@ export async function countDeviceEvents(ids: string[], days = 60): Promise<Map<s
 }
 
 /** Wydarzenia z wybranych kalendarzy telefonu: ~13 miesięcy wstecz (stawka i porównanie miesięcy) + rok naprzód. */
-export async function fetchDeviceEvents(ids: string[], daysBack = 400, daysForward = 365): Promise<CalendarEvent[]> {
+// Błąd odczytu = null (zostają poprzednie), nie pusta lista.
+export async function fetchDeviceEvents(ids: string[], daysBack = 400, daysForward = 365): Promise<CalendarEvent[] | null> {
   const c = cal();
   if (!c || !ids.length || !(await deviceCalendarPermission(false))) return [];
   try {
@@ -110,6 +111,6 @@ export async function fetchDeviceEvents(ids: string[], daysBack = 400, daysForwa
     }
     return out;
   } catch {
-    return [];
+    return null;
   }
 }

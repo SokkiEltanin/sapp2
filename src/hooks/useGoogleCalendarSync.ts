@@ -5,6 +5,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { googleCalendarService } from '@/services/googleCalendarService';
 import { fetchDeviceEvents, listDeviceCalendars, deviceCalendarsSupported } from '@/services/deviceCalendar';
 import { useDeviceCalendarStore } from '@/store/deviceCalendarStore';
+import { loadGcalCache, saveGcalCache } from '@/services/gcalCache';
 import { withoutDuplicates, autoPickCalendars } from '@/utils/deviceCalendarMap';
 
 // Wzorzec 1:1 z `useHealthSync.ts` (dedup `inFlight` + throttle) — wydzielone z
@@ -36,12 +37,19 @@ async function syncNow(): Promise<void> {
       const list = await listDeviceCalendars().catch(() => []);
       if (list.length) useDeviceCalendarStore.getState().autoPick(autoPickCalendars(list));
     }
-    const [fetched, device] = await Promise.all([
-      googleCalendarService.fetchEvents(),
+    await loadGcalCache();
+    const [g, d] = await Promise.all([
+      googleCalendarService.fetchEvents().catch(() => null),
       fetchDeviceEvents(useDeviceCalendarStore.getState().ids),
     ]);
-    useCalendarStore.getState().setGcalEvents(device.length ? [...fetched, ...withoutDuplicates(device, fetched)] : fetched);
-    lastSyncedAt = Date.now();
+    // Źródło z błędem zostaje przy poprzednich wydarzeniach (2026-12-26).
+    const prev = useCalendarStore.getState().gcalEvents;
+    const fetched = g ?? prev.filter((e) => e.id.startsWith('gcal-'));
+    const device = d ?? prev.filter((e) => e.id.startsWith('dev-'));
+    const all = device.length ? [...fetched, ...withoutDuplicates(device, fetched)] : fetched;
+    useCalendarStore.getState().setGcalEvents(all);
+    if (g && d) { lastSyncedAt = Date.now(); saveGcalCache(all).catch(() => {}); }
+    else lastSyncedAt = Date.now() - THROTTLE_MS + 20_000; // błąd → ponów po 20 s przy następnej okazji
   })().finally(() => { inFlight = null; });
   return inFlight;
 }

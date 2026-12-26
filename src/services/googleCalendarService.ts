@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { CalendarEvent } from '@/types/calendar';
+import { calendarConnected, configureGoogle } from './googleAuth';
 import { mapEvent, buildEventBody, type GCalEvent, type EventInput } from '@/utils/googleCalendarMap';
 
 // Port z sapp (src/services/googleCalendarService.ts), logika 1:1 — JEDNA świadoma
@@ -42,15 +43,16 @@ export const googleCalendarService = {
     await AsyncStorage.removeItem(TOKEN_KEY);
   },
 
-  async refreshToken(): Promise<string | null> {
+  /** `stale` = token odrzucony (401): Google trzyma go w pamięci podręcznej i oddałby ten sam. */
+  async refreshToken(stale?: string): Promise<string | null> {
     // Komputer: brak logowania Google z Androida — kalendarz przychodzi z telefonu.
     if (Platform.OS === 'web') return null;
     try {
       // Bez połączonego kalendarza (osobna zgoda, services/googleAuth.ts) nie ma po co pytać — API dałoby 403.
-      const { calendarConnected, configureGoogle } = await import('./googleAuth');
       if (!(await calendarConnected())) return null;
       await configureGoogle();
       const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
+      if (stale) { await this.clearToken(); await GoogleSignin.clearCachedAccessToken(stale).catch(() => {}); }
       const tokens = await GoogleSignin.getTokens();
       await AsyncStorage.setItem(TOKEN_KEY, tokens.accessToken);
       return tokens.accessToken;
@@ -100,7 +102,7 @@ export const googleCalendarService = {
     });
 
     if (resp.status === 401) {
-      const fresh = await this.refreshToken();
+      const fresh = await this.refreshToken(token);
       if (!fresh) return null;
       resp = await fetch(BASE, {
         method: 'POST',
@@ -147,7 +149,7 @@ export const googleCalendarService = {
 
     let resp = await apiFetch(token, id, 'PATCH', body);
     if (resp.status === 401) {
-      const fresh = await this.refreshToken();
+      const fresh = await this.refreshToken(token);
       if (!fresh) return false;
       resp = await apiFetch(fresh, id, 'PATCH', body);
     }
@@ -160,13 +162,13 @@ export const googleCalendarService = {
   async saveEvent(input: EventInput, appId?: string): Promise<string | null> {
     let token = await this.getToken();
     if (!token) return null;
-    const body = buildEventBody(input);
+    const body = buildEventBody(input, undefined, !!appId);
     const send = (t: string) => (appId
       ? apiFetch(t, realId(appId), 'PATCH', body)
       : fetch(BASE, { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
     let resp = await send(token);
     if (resp.status === 401) {
-      const fresh = await this.refreshToken();
+      const fresh = await this.refreshToken(token);
       if (!fresh) return null;
       resp = await send(fresh);
     }
@@ -182,7 +184,7 @@ export const googleCalendarService = {
     const id = realId(appId);
     let resp = await apiFetch(token, id, 'DELETE');
     if (resp.status === 401) {
-      const fresh = await this.refreshToken();
+      const fresh = await this.refreshToken(token);
       if (!fresh) return false;
       resp = await apiFetch(fresh, id, 'DELETE');
     }
@@ -193,11 +195,16 @@ export const googleCalendarService = {
   // user tam złapał bug "nie ładują mi się eventy z grudnia" przy węższym oknie:
   // `timeMax` obcinał eventy server-side, Google API ich wtedy wogóle nie wraca —
   // nie bug cache'u/UI, samo okno pobierania było za wąskie).
+  // Błąd (sieć, token) = wyjątek, nie pusta lista (2026-12-26): pusta kasowała kalendarz z ekranów, zegarka i Pracy.
+  // [] tylko, gdy kalendarz Google nie jest połączony.
   async fetchEvents(daysBack = 730, daysForward = 365): Promise<CalendarEvent[]> {
     let token = await this.getStoredToken();
     if (!token) {
       token = await this.refreshToken();
-      if (!token) return [];
+      if (!token) {
+        if (await calendarConnected()) throw new Error('kalendarz Google: brak dostępu');
+        return [];
+      }
     }
 
     const past = new Date(); past.setDate(past.getDate() - daysBack);
@@ -218,12 +225,12 @@ export const googleCalendarService = {
 
       let resp = await doFetch(token, params);
       if (resp.status === 401) {
-        const fresh = await this.refreshToken();
-        if (!fresh) { await this.clearToken(); return out; }
+        const fresh = await this.refreshToken(token);
+        if (!fresh) { await this.clearToken(); throw new Error('kalendarz Google: dostęp wygasł'); }
         token = fresh;
         resp = await doFetch(fresh, params);
       }
-      if (!resp.ok) return out;
+      if (!resp.ok) throw new Error(`kalendarz Google: ${resp.status}`);
 
       const data = await resp.json();
       for (const e of ((data.items ?? []) as GCalEvent[])) {

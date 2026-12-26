@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- Przegląd całej appki (2026-12-26): wszystko z listy poprawione (ARCHITECTURE „PRZEGLĄD CAŁEJ APPKI”). Tylko na telefonie, po nowym APK: kalendarze z telefonu (pierwszy raz mają zgodę — Android zapyta o odczyt i zapis, appka nie zapisuje), alarm zadania na odblokowanym telefonie, dwa alarmy pod rząd, odhaczenie z zegarka poza zasięgiem (nowa wersja też na zegarku).
+
 - „+” w Finansach otwierał ostatnią transakcję (zgłoszenie z telefonu 2026-12-25): w wersji webowej nie do odtworzenia. Zabezpieczone: lista nie wystaje pod stopkę, szkło w przycisku nie łapie dotyku, szkic wydatku nie wczytuje się sam. Jeśli wróci — sprawdzić tytuł okna („Edytuj” = dotyk trafił w wiersz, „Nowy” = szkic).
 
 - Łączone powiadomienie wieczorne (2026-12-25, humor + zadanie, przełącznik w Ustawienia → Powiadomienia): na telefonie niesprawdzone. Gdy humor wpisano z zegarka przy zamkniętej appce, połączone powiadomienie znika razem z zadaniem.

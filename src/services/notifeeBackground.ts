@@ -1,4 +1,4 @@
-import { TASK_SNOOZE_ACTION } from '@/utils/taskReminders';
+import { TASK_SNOOZE_ACTION, TASK_REMINDER_PREFIX } from '@/utils/taskReminders';
 
 // Zdarzenia powiadomień w tle (2026-11-14). Notifee przy zamkniętej appce uruchamia
 // sam JS (bez ekranów) — handler musi być zarejestrowany przy ładowaniu paczki,
@@ -30,6 +30,14 @@ export async function handleBackgroundAction(detail: Detail): Promise<boolean> {
   return false;
 }
 
+/** Powiadomienie właśnie się pokazało, a sprawa jest już załatwiona (np. na zegarku, kolejka jeszcze nieprzeniesiona) → schowaj.
+ *  Wspólne dla appki zamkniętej, w tle i otwartej (2026-12-26: przy żywej appce ta część nie działała). */
+export async function handleDelivered(id?: string): Promise<void> {
+  if (id?.startsWith('mood-rem-')) await (await import('./moodReminders')).dropMoodReminderIfLogged(id);
+  else if (id?.startsWith('task-nudge-')) await (await import('./taskNudge')).dropTaskNudgeIfDone(id);
+  else if (id?.startsWith(TASK_REMINDER_PREFIX)) await (await import('./taskReminders')).dropTaskReminderIfDone(id);
+}
+
 export function registerNotifeeBackground(): void {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -43,17 +51,7 @@ export function registerNotifeeBackground(): void {
         bg.flushBgLog().catch(() => {});
       } catch { /* */ }
       if (type === EventType.ACTION_PRESS) await handleBackgroundAction(detail);
-      // Przypomnienie o humorze właśnie się pokazało, a humor wpisano na zegarku (kolejka jeszcze
-      // nieprzeniesiona do appki) → przenieś i schowaj powiadomienie (2026-11-22).
-      if (type === EventType.DELIVERED && detail.notification?.id?.startsWith('mood-rem-')) {
-        const { dropMoodReminderIfLogged } = await import('./moodReminders');
-        await dropMoodReminderIfLogged(detail.notification.id);
-      }
-      // Zachęta do zadań (2026-11-29): zadanie odhaczone z widgetu / zegarka → schowaj.
-      if (type === EventType.DELIVERED && detail.notification?.id?.startsWith('task-nudge-')) {
-        const { dropTaskNudgeIfDone } = await import('./taskNudge');
-        await dropTaskNudgeIfDone(detail.notification.id);
-      }
+      if (type === EventType.DELIVERED) await handleDelivered(detail.notification?.id);
     });
   } catch {
     // brak modułu natywnego (Expo Go) — nic

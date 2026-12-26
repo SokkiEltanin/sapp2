@@ -2,7 +2,7 @@ import { goBack } from '@/services/nav';
 import { create } from 'zustand';
 import { removeWithUndo } from '@/services/undo';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Platform, type LayoutChangeEvent } from 'react-native';
+import { AppState, View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Platform, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -189,6 +189,28 @@ export default function NoteScreen() {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(flush, 400);
   };
+
+  // Zmiana z drugiego urządzenia przy otwartej notatce (2026-12-26): pola, których tu właśnie nie edytujesz, biorą nową
+  // wersję — wcześniej pierwsza litera zapisywała stary tekst na nowy.
+  useEffect(() => {
+    if (!note) return;
+    const p = pending.current;
+    if (!('title' in p)) setTitle(note.title ?? '');
+    if (!('text' in p)) { setText(note.text ?? ''); setRuns(note.runs); }
+    if (!('items' in p)) setItems(note.items ?? []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [note?.updatedAt]);
+
+  // Schowanie appki / zamknięcie karty przed upływem 400 ms gubiło ostatnie słowa.
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => { if (st !== 'active') flushRef.current(); });
+    const web = Platform.OS === 'web' && typeof window !== 'undefined';
+    const onHide = () => flushRef.current();
+    if (web) window.addEventListener('pagehide', onHide);
+    return () => { sub.remove(); if (web) window.removeEventListener('pagehide', onHide); };
+  }, []);
 
   // Wyjście: dopisz zaległe zmiany; pusta notatka znika.
   useEffect(() => () => {

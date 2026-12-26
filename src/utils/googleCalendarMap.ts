@@ -57,7 +57,7 @@ export function mapEvent(e: GCalEvent): CalendarEvent {
     allDay,
     priority: 'normal',
     color: e.colorId ? GCAL_COLORS[e.colorId] : '#039BE5',
-    createdAt: new Date().toISOString(),
+    createdAt: startIso, // stałe — „teraz” robiło z każdego pobrania inną listę (przerysowania i zapisy do chmury)
   };
 }
 
@@ -75,8 +75,9 @@ export interface EventInput {
 
 const addDay = (d: string, n: number) => { const x = new Date(`${d}T00:00:00`); x.setDate(x.getDate() + n); return ymd(x); };
 
-/** Treść wydarzenia dla Google Calendar API (start/end, kolor). Odwrotność mapEvent. */
-export function buildEventBody(e: EventInput, tz = 'Europe/Warsaw'): Record<string, unknown> {
+/** Treść wydarzenia dla Google Calendar API (start/end, kolor). Odwrotność mapEvent. `patch` = zmiana istniejącego: Google
+ *  dokleja pola, więc przy przejściu godzina ↔ cały dzień stara postać musi iść jako null (inaczej błąd 400). */
+export function buildEventBody(e: EventInput, tz = 'Europe/Warsaw', patch = false): Record<string, unknown> {
   const last = e.endDate && e.endDate > e.date ? e.endDate : e.date;
   const body: Record<string, unknown> = { summary: e.title.trim() || '(bez tytułu)', description: e.description ?? '' };
   if (e.allDay || !e.startTime) {
@@ -87,9 +88,42 @@ export function buildEventBody(e: EventInput, tz = 'Europe/Warsaw'): Record<stri
     body.start = { dateTime: `${e.date}T${e.startTime}:00`, timeZone: tz };
     body.end = { dateTime: `${last}T${endT}:00`, timeZone: tz };
   }
+  if (patch) for (const k of ['start', 'end']) body[k] = { date: null, dateTime: null, timeZone: null, ...(body[k] as object) };
   const colorId = e.color ? Object.keys(GCAL_COLORS).find((k) => GCAL_COLORS[k].toLowerCase() === e.color!.toLowerCase()) : undefined;
   if (colorId) body.colorId = colorId;
   return body;
+}
+
+// Godziny i dni w formularzu (2026-12-26): zmiana 22:00–06:00 i 23:00–00:00 kończą się następnego dnia, a przesunięcie
+// początku przez zmianę czasu (marzec/październik) nie gubi dnia (zaokrąglenie dni, nie dzielenie ms).
+type Span = Pick<EventInput, 'date' | 'endDate' | 'startTime' | 'endTime'>;
+const dayDiff = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86400000);
+const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const hm = (x: number) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+const endOf = (date: string, days: number) => (days > 0 ? addDay(date, days) : undefined);
+
+/** Nowa data początku — koniec przesuwa się o tyle samo dni. */
+export const moveDate = (f: Span, date: string): Partial<EventInput> => ({ date, endDate: endOf(date, f.endDate ? dayDiff(f.date, f.endDate) : 0) });
+/** Nowa godzina początku — długość zostaje. */
+export function moveStart(f: Span, startTime: string): Partial<EventInput> {
+  if (!f.startTime || !f.endTime) return { startTime };
+  const len = (f.endDate ? dayDiff(f.date, f.endDate) : 0) * 1440 + mins(f.endTime) - mins(f.startTime);
+  if (len < 0) return { startTime };
+  const end = mins(startTime) + len;
+  return { startTime, endTime: hm(end % 1440), endDate: endOf(f.date, Math.floor(end / 1440)) };
+}
+/** Nowa godzina końca — nie później niż początek tego samego dnia = następny dzień; a gdy znów późniejsza, ten sam. */
+export function moveEnd(f: Span, endTime: string): Partial<EventInput> {
+  if (!f.startTime) return { endTime };
+  const days = f.endDate ? dayDiff(f.date, f.endDate) : 0;
+  if (days > 1) return { endTime };
+  return { endTime, endDate: endOf(f.date, mins(endTime) <= mins(f.startTime) ? 1 : 0) };
+}
+/** Domyślne godziny nowego wydarzenia: najbliższa pełna godzina, 1 h; wieczorem przechodzi na kolejny dzień. */
+export function nextHourSpan(day: string, now: Date = new Date()): Required<Pick<EventInput, 'date' | 'startTime' | 'endTime'>> & { endDate?: string } {
+  const h = now.getHours() + 1;
+  const date = h >= 24 && day === ymd(now) ? addDay(day, 1) : day;
+  return { date, startTime: hm((h % 24) * 60), endTime: hm(((h + 1) % 24) * 60), endDate: h % 24 === 23 ? addDay(date, 1) : undefined };
 }
 
 /** Czy koniec jest po początku (formularz nie zapisze odwrotnego). */

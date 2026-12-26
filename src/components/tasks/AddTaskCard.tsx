@@ -157,7 +157,11 @@ export default function AddTaskCard({
   useEffect(() => {
     fillFromTask();
     if (!hydrated) { setReady(false); return; }
-    const d = useTaskDraftStore.getState().drafts[draftKey];
+    // Szkic starszy niż ostatnia zmiana zadania (np. z komputera) cofnąłby ją (2026-12-26).
+    const raw = useTaskDraftStore.getState().drafts[draftKey];
+    const stale = !!raw && !!editingTask?.updatedAt && raw.savedAt < editingTask.updatedAt;
+    if (stale) useTaskDraftStore.getState().clear(draftKey);
+    const d = stale ? undefined : raw;
     if (d) {
       setTitle(d.title);
       setTag(d.tag);

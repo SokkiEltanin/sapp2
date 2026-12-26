@@ -10,7 +10,7 @@ import { useEventEditor, closeEventEditor } from '@/services/eventEditor';
 import { useCalendarStore } from '@/store/calendarStore';
 import { googleCalendarService } from '@/services/googleCalendarService';
 import { refreshGoogleCalendarNow } from '@/hooks/useGoogleCalendarSync';
-import { GCAL_COLORS, eventRangeOk, type EventInput } from '@/utils/googleCalendarMap';
+import { GCAL_COLORS, eventRangeOk, moveDate, moveEnd, moveStart, nextHourSpan, type EventInput } from '@/utils/googleCalendarMap';
 import { ymd } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import type { CalendarEvent } from '@/types/calendar';
@@ -27,13 +27,6 @@ const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', '
 const dateLabel = (d: string) => { const x = new Date(`${d}T00:00:00`); return `${DAYS[x.getDay()]} ${x.getDate()} ${MONTHS[x.getMonth()]} ${x.getFullYear()}`; };
 const pad = (n: number) => String(n).padStart(2, '0');
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^\d{2}:\d{2}$/;
-
-function nextHour(): [string, string] {
-  const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1);
-  const e = new Date(d.getTime() + 3600000);
-  return [`${pad(d.getHours())}:00`, `${pad(e.getHours())}:00`];
-}
-const addMinutes = (t: string, m: number) => { const [h, mm] = t.split(':').map(Number); const x = (h * 60 + mm + m + 1440) % 1440; return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`; };
 
 export default function EventEditSheet() {
   const s = makeS();
@@ -63,8 +56,7 @@ export default function EventEditSheet() {
   }, [req]);
   const [draftAt, setDraftAt] = useState<string | null>(null);
   function fillNew(day: string) {
-    const [st, en] = nextHour();
-    setF({ title: '', description: '', date: day, startTime: st, endTime: en, allDay: false, color: GCAL_COLORS['7'] });
+    setF({ title: '', description: '', ...nextHourSpan(day), allDay: false, color: GCAL_COLORS['7'] });
   }
   useEffect(() => {
     if (!req || 'event' in req) return;
@@ -88,12 +80,8 @@ export default function EventEditSheet() {
       onChange: (ev, d) => {
         if (ev.type !== 'set' || !d) return;
         const v = ymd(d);
-        if (which === 'date') {
-          // Przesunięcie początku przesuwa koniec o tyle samo (jak w Samsungu).
-          const span = f.endDate ? (new Date(`${f.endDate}T00:00:00`).getTime() - new Date(`${f.date}T00:00:00`).getTime()) / 86400000 : 0;
-          const end = span > 0 ? ymd(new Date(new Date(`${v}T00:00:00`).getTime() + span * 86400000)) : undefined;
-          set({ date: v, endDate: end });
-        } else set({ endDate: v > f.date ? v : undefined });
+        if (which === 'date') set(moveDate(f, v)); // koniec przesuwa się o tyle samo (jak w Samsungu)
+        else set({ endDate: v > f.date ? v : undefined });
       },
     });
   };
@@ -105,11 +93,7 @@ export default function EventEditSheet() {
       onChange: (ev, d) => {
         if (ev.type !== 'set' || !d) return;
         const v = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-        if (which === 'startTime' && f.startTime && f.endTime) {
-          // Zachowaj długość wydarzenia przy zmianie początku.
-          const [sh, sm] = f.startTime.split(':').map(Number), [eh, em] = f.endTime.split(':').map(Number);
-          set({ startTime: v, endTime: addMinutes(v, (eh * 60 + em) - (sh * 60 + sm)) });
-        } else set({ [which]: v });
+        set(which === 'startTime' ? moveStart(f, v) : moveEnd(f, v));
       },
     });
   };
@@ -214,7 +198,7 @@ export default function EventEditSheet() {
         <View style={s.rowLine}>
           <Clock size={16} color={colors.text.secondary} />
           <Text style={s.rowLabel}>Cały dzień</Text>
-          <Switch value={f.allDay} onValueChange={(v) => { haptic.tap(); set(v ? { allDay: true } : { allDay: false, startTime: f.startTime ?? nextHour()[0], endTime: f.endTime ?? nextHour()[1] }); }}
+          <Switch value={f.allDay} onValueChange={(v) => { haptic.tap(); if (v) { set({ allDay: true }); return; } const nh = nextHourSpan(f.date); set(f.startTime && f.endTime ? { allDay: false } : f.endDate ? { allDay: false, startTime: nh.startTime, endTime: nh.endTime } : { allDay: false, ...nh }); }}
             trackColor={{ true: colors.text.bright, false: colors.ui.in2 }} thumbColor={f.allDay ? colors.bg.primary : colors.text.secondary} />
         </View>
         <View style={s.sep} />

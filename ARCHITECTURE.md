@@ -3330,8 +3330,9 @@ było tylko całym wydatkiem (tag pojazdu, przypięcie, paliwo). Teraz `utils/ve
 User: „u dziewczyny na Xiaomi z listopada w ogóle nie łapie, złapało 5 godzin — limit dni wstecz?”. Limitu nie ma
 (Google: 730 dni wstecz, `googleCalendarService.fetchEvents`), ale appka czytała TYLKO główny Kalendarz Google
 przez API — zmiany w kalendarzu Xiaomi/lokalnym, na innym koncie albo w drugim kalendarzu Google były niewidoczne.
-- `expo-calendar` (moduł natywny → nowy APK; `READ_CALENDAR` w `app.json`, `WRITE_CALENDAR` w `blockedPermissions` —
-  plugin expo-calendar dodaje się sam jako „legacy auto plugin” i dopisałby zapis).
+- `expo-calendar` (moduł natywny → nowy APK; `READ_CALENDAR` **i `WRITE_CALENDAR`** w `app.json`: biblioteka sprawdza oba
+  naraz, więc z zablokowanym zapisem zgoda nigdy nie była „granted” i kalendarze telefonu nie działały — do 2026-12-26.
+  Appka niczego w nich nie zapisuje).
 - `services/deviceCalendar.ts`: leniwy `require` (web / stary APK → `deviceCalendarsSupported()` false),
   `deviceCalendarPermission(ask)` (zablokowana zgoda — `canAskAgain` false → `Linking.openSettings()`; arkusz sprawdza
   ją znów przy powrocie appki, `deviceCalendarPermState` = granted/ask/blocked do tekstu przycisku), `listDeviceCalendars()` (widoczne, konto, kolor, czy Google),
@@ -3438,3 +3439,29 @@ przez API — zmiany w kalendarzu Xiaomi/lokalnym, na innym koncie albo w drugim
   przy edycji, przy nowym/dołączonym tylko dopina). Panel `LinkPanel`: wybrane na górze, najbliższe datą (okno 60
   dni), szukanie po nazwie/opisie/kwocie (`linkCandidates`). Lista: „zwrot za X” / „zwrot 40,00 zł” w drugiej
   linii (kwota zwrotu już nie wyszarzona — to zwykły przychód). Test: `__tests__/refund.test.ts`.
+
+## PRZEGLĄD CAŁEJ APPKI (2026-12-26) — ZASADY
+
+Bank i synchronizacja: przy swoich sekcjach. Testy: `__tests__/*Review2026.test.ts`.
+- **Finanse:** rabat paragonu liczony raz; najbliższa nieopłacona rata `nextUnpaidDue`; dzień miesiąca opłaty `billingDay`
+  (31. → ostatni dzień), rzadsze opłaty `everyMonths`; ręcznie wyczyszczona kategoria zostaje pusta (`catCleared`).
+- **Auto:** wpisy serwisu porównuje `sameMaint` (dwa serwisy jednego dnia zostają); kwotę wydatku zmienioną w Finansach
+  przenosi do auta `syncCarCosts` (start w `app/_layout.tsx`); usunięcie tankowania kasuje tylko wydatek utworzony przez
+  auto (`ownExpense`), nie płatność z banku; termin z km liczony od dnia odczytu licznika.
+- **Praca:** przelewy z jednego miesiąca sumują się; spóźniona wypłata należy do poprzedniego; nocna zmiana z 31. na 1. też.
+- **Zdrowie:** `utils/healthDay.ts` — `dayComplete` (dzień czytany do południa następnego dnia), `mergeHealthDay` (błąd
+  odczytu części ≠ brak danych; `failed`). Sen: `sleepMerge.ts` `sleepOfDay` (przerwa <90 min = jeden sen, dzień pobudki,
+  drzemka w sumie, „od–do” najdłuższego). Waga z zegarka na zawsze w `healthStore.hcWeights` (synchronizowane).
+- **Ból:** edycja starego dnia nie wznawia zakończonego; dzień bez wpisu w trakcie = `painUnsure` (nie 0) we wzorcach.
+  Telefon po północy dnia D = noc przed D → wzorce `night-*` bez `lag`. Zależności humoru: min. 5 dni po stronie, p ≤ 0,1.
+- **Kalendarz Google:** `fetchEvents` przy błędzie RZUCA (pusta lista = tylko brak połączenia), hook zostawia poprzednie
+  wydarzenia. Kopia `cache-gcal` (`services/gcalCache.ts`) — `gcalEvents` nie są w zapisie store'a, a tło i start bez sieci
+  ich potrzebują. `setGcalEvents` z tą samą treścią nie zmienia stanu. Godziny w formularzu: `moveDate/moveStart/moveEnd/
+  nextHourSpan` (`googleCalendarMap.ts`).
+- **Powiadomienia:** „pokazało się, a już załatwione” = `handleDelivered` (`notifeeBackground.ts`) — wspólne dla trzech
+  stanów appki; nowy rodzaj dopisz tam. Kanał alarmu zadań `task-alarm-v2` ma dźwięk (odblokowany telefon pokazuje tylko
+  baner); ekran alarmu bierze wpis najbliższy teraz i przyjmuje kolejny (`onNewIntent`).
+- **Zegarek:** odhaczenie poza zasięgiem = DataItem `/sapp2/act/*` (wymaga nowej wersji na telefonie i zegarku).
+- **Wydajność:** Daily liczy tylko „czy jest nowa karta” (`useNewCards`), rekordy dopiero w arkuszu; Dashboard rysuje 30
+  najbliższych wydarzeń; `AppBottomSheet` ma style raz na motyw i kurczy się nad klawiaturą; web nie remontuje ekranów przy
+  zmianie wymiarów okna.

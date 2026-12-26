@@ -46,7 +46,8 @@ export const useCalendarStore = create<CalendarState>()(
       isLoading: false,
 
       setEvents: (events) => set({ events }),
-      setGcalEvents: (gcalEvents) => set({ gcalEvents }),
+      // Ta sama treść = ten sam stan: pobranie co 2 min nie przerysowuje wszystkich ekranów (2026-12-26).
+      setGcalEvents: (gcalEvents) => set((st) => (st.gcalEvents.length === gcalEvents.length && JSON.stringify(st.gcalEvents) === JSON.stringify(gcalEvents) ? st : { gcalEvents })),
       // `updatedAt` stemplowany tu (2026-11-13, synchronizacja między urządzeniami —
       // services/cloudSync.ts rozstrzyga konflikty "wygrywa nowsza zmiana").
       addEvent: (event) => set((state) => ({ events: [...state.events, { updatedAt: new Date().toISOString(), ...event }] })),

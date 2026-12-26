@@ -6,7 +6,7 @@ import { TASK_DONE_ACTION } from '@/utils/taskReminders';
 import { useCalendarStore } from '@/store/calendarStore';
 import { todayISO } from '@/utils/date';
 import { offerUndo } from '@/services/undo';
-import { handleBackgroundAction } from '@/services/notifeeBackground';
+import { handleBackgroundAction, handleDelivered } from '@/services/notifeeBackground';
 
 // Łapie launch/wznowienie appki przez pełnoekranowy alert notifee
 // (`fullScreenAction`) i przekierowuje na dedykowany ekran alarmu
@@ -100,6 +100,7 @@ export function useNotifeeAlertLaunch() {
           if (type === EventType.PRESS || type === EventType.DELIVERED) {
             route(detail.notification?.data, type === EventType.PRESS);
           }
+          if (type === EventType.DELIVERED) handleDelivered(detail.notification?.id).catch(() => {});
         });
 
         notifee.onBackgroundEvent(async ({ type, detail }) => {
@@ -110,6 +111,7 @@ export function useNotifeeAlertLaunch() {
           if (type === EventType.PRESS) {
             route(detail.notification?.data, true);
           }
+          if (type === EventType.DELIVERED) await handleDelivered(detail.notification?.id).catch(() => {});
         });
       } catch {
         // notifee niedostępny (Expo Go) — po prostu nic nie robimy, dokładnie jak

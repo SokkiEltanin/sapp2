@@ -10,9 +10,10 @@ import { makeTimestampTrigger } from './alarmTrigger';
 // "Zrobione" obsługuje hooks/useNotifeeAlertLaunch.ts.
 const CHANNEL_ID = 'task-reminders-v1';
 // Alarm na pełny ekran (2026-11-25, user: "zaplanować coś na dziś na 15 i żeby był alarm pełnoekranowy
-// albo zwykły"): kanał BEZ dźwięku — dźwięk budzika i wibrację robi natywny AlarmActivity
-// (plugins/withFullScreenAlert.js), tak jak w testach powiadomień (services/notifyTests.ts).
-const ALARM_CHANNEL_ID = 'task-alarm-v1';
+// albo zwykły"): dźwięk budzika i wibrację robi natywny AlarmActivity (plugins/withFullScreenAlert.js). Ale na
+// ODBLOKOWANYM telefonie Android pokazuje tylko baner, bez Activity — kanał bez dźwięku był wtedy zupełnie cichy
+// (2026-12-26), więc v2 ma dźwięk i wibrację. Kanału nie da się zmienić po utworzeniu, stąd nowy id.
+const ALARM_CHANNEL_ID = 'task-alarm-v2';
 const ALARM_COLOR = '#FB923C';
 let chain: Promise<void> = Promise.resolve();
 
@@ -34,19 +35,23 @@ async function doSync(tasks: Task[]): Promise<void> {
   for (const id of await notifee.getTriggerNotificationIds()) {
     if (id.startsWith(TASK_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
   }
+  // Już pokazane przypomnienie zadania odhaczonego gdzie indziej (widget, zegarek, komputer) — schowaj.
+  const closed = new Set(tasks.filter((t) => t.status === 'done' || t.status === 'deleted').map((t) => `${TASK_REMINDER_PREFIX}${t.id}`));
+  for (const d of await notifee.getDisplayedNotifications().catch(() => [])) if (d.id && closed.has(d.id)) await notifee.cancelDisplayedNotification(d.id);
   if (planned.length === 0) return;
   const settings = await notifee.requestPermission();
   if (settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) return;
   await notifee.createChannel({ id: CHANNEL_ID, name: 'Zadania — przypomnienia', importance: AndroidImportance.HIGH, sound: 'default', vibration: true });
   const alarms = planned.filter((p) => p.alarm);
-  const { hasAlarmActivity, setAlarmPayload, ALARM_ACTIVITY } = await import('./lockScreen');
-  const nativeAlarm = alarms.length > 0 && hasAlarmActivity();
+  const { hasAlarmActivity, setAlarmPayload, canUseFullScreenIntent, ALARM_ACTIVITY } = await import('./lockScreen');
+  // Bez zgody na pełny ekran (Android 14+) Activity nie wstanie nigdy → zwykły alarm z dźwiękiem w kółko.
+  const nativeAlarm = alarms.length > 0 && hasAlarmActivity() && (await canUseFullScreenIntent()) !== false;
   if (alarms.length > 0) {
     await notifee.createChannel({
       id: ALARM_CHANNEL_ID, name: 'Zadania — alarm na pełny ekran', importance: AndroidImportance.HIGH,
-      ...(nativeAlarm ? { vibration: false } : { sound: 'default', vibration: true }),
-      visibility: AndroidVisibility.PUBLIC,
+      sound: 'default', vibration: true, visibility: AndroidVisibility.PUBLIC,
     });
+    await notifee.deleteChannel('task-alarm-v1').catch(() => {});
     // Opis dla natywnego ekranu alarmu. Pola główne = najbliższy alarm (tak czyta go APK sprzed 2026-12-15);
     // `list` = WSZYSTKIE zaplanowane z godzinami — nowy AlarmActivity bierze z niej wpis, którego pora właśnie
     // minęła, więc dwa alarmy pod rząd bez otwierania appki pokazują każdy swój tytuł (było: drugi = tytuł pierwszego).
@@ -87,6 +92,16 @@ async function doSync(tasks: Task[]): Promise<void> {
       trig(p.fireAt),
     );
   }
+}
+
+/** Przypomnienie się pokazało: zadanie odhaczone na widgecie/zegarku → przenieś kolejkę i schowaj. */
+export async function dropTaskReminderIfDone(notificationId: string): Promise<void> {
+  const st = useCalendarStore;
+  if (!st.persist.hasHydrated()) await st.persist.rehydrate();
+  try { await (await import('./widgetToggleDrain')).drainWidgetToggleQueue(); } catch { /* kolejka opcjonalna */ }
+  const t = st.getState().tasks.find((x) => x.id === notificationId.slice(TASK_REMINDER_PREFIX.length));
+  if (t && t.status !== 'done' && t.status !== 'deleted') return;
+  try { await (await import('@notifee/react-native')).default.cancelDisplayedNotification(notificationId); } catch { /* brak modułu */ }
 }
 
 /**
