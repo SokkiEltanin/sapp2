@@ -1,8 +1,8 @@
 import { goBack } from '@/services/nav';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, ChevronDown, ChevronUp, Plus, Check, ShoppingBag, X, Car } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -46,6 +46,14 @@ export default function ReplacementsScreen() {
   const [presetsOpen, setPresetsOpen] = useState(false);
 
   const [sheet, setSheet] = useState<{ editing?: ReplaceItem | null; preset?: string | null } | null>(null);
+  // Wynik z „Szukaj” (`?id=`) otwiera od razu tę pozycję, nie samą listę (2026-12-26).
+  const { id: idParam } = useLocalSearchParams<{ id?: string }>();
+  useEffect(() => {
+    if (!idParam) return;
+    const x = useReplacementsStore.getState().items.find((i) => i.id === idParam);
+    if (x) setSheet({ editing: x });
+    router.setParams({ id: undefined } as any);
+  }, [idParam]); // eslint-disable-line react-hooks/exhaustive-deps
   const today = todayISO();
   const now = useMemo(() => new Date(), [today]);
 

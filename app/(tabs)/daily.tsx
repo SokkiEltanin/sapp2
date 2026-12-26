@@ -291,9 +291,9 @@ export default function DailyScreen() {
           )}
           <View style={st.factFoot}>
             {tileMode === 'note' ? (
-              <Text style={[T.small, { flex: 1 }]} onPress={() => { haptic.tap(); router.push('/notes' as any); }} numberOfLines={1}>
-                {notesCount > 0 ? `wszystkie notatki (${notesCount}) ›` : ''}
-              </Text>
+              <Pressable style={st.notesLink} hitSlop={8} onPress={() => { haptic.tap(); router.push('/notes' as any); }} accessibilityLabel="Wszystkie notatki">
+                <Text style={T.small} numberOfLines={1}>{notesCount > 0 ? `wszystkie notatki (${notesCount}) ›` : 'notatki, listy i rysunki ›'}</Text>
+              </Pressable>
             ) : (
               <Text style={[T.small, { flex: 1 }]} numberOfLines={1}>{fact ? `${factSeen}/${FACT_LIST.length} · dotknij, by czytać dalej` : `${factSeen}/${FACT_LIST.length}`}</Text>
             )}
@@ -482,7 +482,8 @@ const st = StyleSheet.create({
   modeSwitch: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: R.chip, backgroundColor: C.in2 },
   modeBtn: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.chip },
   modeBtnOn: { backgroundColor: C.tile },
-  modeTxt: { fontSize: 10, fontFamily: 'Inter_700Bold', color: C.dim },
+  notesLink: { flex: 1, minHeight: 30, justifyContent: 'center' },
+  modeTxt: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: C.mut },
   modeTxtOn: { color: C.hi },
   noteEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   factKnow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: R.chip, borderWidth: 1, borderColor: C.line },

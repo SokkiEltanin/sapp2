@@ -3,6 +3,8 @@ import Svg, { Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Trash2, Check, Clock, AlertCircle, Flag } from 'lucide-react-native';
 import { tagColor } from '@/utils/taskTags';
+import { tagInk } from '@/ui/layout';
+import { isLight } from '@/theme/mode';
 import { taskProgress } from '@/utils/taskProgress';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -86,7 +88,7 @@ export default function TaskRow({
               const c = tagColor(tag, tagColors);
               return (
                 <View key={tag} style={[s.tag, { backgroundColor: c + '26', borderColor: c + '55' }]}>
-                  <Text style={[s.tagTxt, { color: c }]} numberOfLines={1}>{tag.replace(/^#/, '')}</Text>
+                  <Text style={[s.tagTxt, { color: isLight ? tagInk(c) : c }]} numberOfLines={1}>{tag.replace(/^#/, '')}</Text>
                 </View>
               );
             })}

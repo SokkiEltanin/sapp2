@@ -85,12 +85,17 @@ export interface TaskSaveInput {
 // Kolory zadania (2026-12-06): mniejszy zestaw niż w notatkach + "Moja paleta" i kreator z ColorPicker.
 const TASK_COLORS = ['#F87171', '#FB923C', '#FBBF24', '#A3E635', '#4ADE80', '#2DD4BF', '#38BDF8', '#60A5FA', '#A78BFA', '#F472B6'];
 
+export interface TaskFormHandle { save: () => void; cancel: () => void }
+
 export default function AddTaskCard({
   editingTask,
   onSave,
   onClose,
   titleRef,
   knownTags = [],
+  formRef,
+  onCanSave,
+  newDay,
 }: {
   editingTask?: Task | null;
   onSave: (input: TaskSaveInput) => void;
@@ -102,6 +107,12 @@ export default function AddTaskCard({
   // Tagi już użyte w innych zadaniach (2026-11-11) — szybki wybór jednym
   // stuknięciem zamiast przepisywać "UR" za każdym razem.
   knownTags?: string[];
+  // Zapis i anulowanie z przyklejonej stopki arkusza (2026-12-26): przycisk „Dodaj” był na końcu przewijanej
+  // treści i znikał pod klawiaturą albo po rozwinięciu koloru.
+  formRef?: RefObject<TaskFormHandle | null>;
+  onCanSave?: (ok: boolean) => void;
+  // Dzień z kalendarza („Dodaj zadanie” w oknie dnia) — od razu ustawiony termin.
+  newDay?: string | null;
 }) {
   const s = makeS();
   const [title, setTitle] = useState('');
@@ -130,6 +141,12 @@ export default function AddTaskCard({
   const [ready, setReady] = useState(false);
   const [restoredAt, setRestoredAt] = useState<string | null>(null);
 
+  const pickDay = (day: string) => {
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+    if (day === todayISO()) { setDeadlineChoice('today'); return; }
+    if (day === ymd(tomorrow)) { setDeadlineChoice('tomorrow'); return; }
+    setDeadlineChoice('custom'); setCustomDeadline(new Date(`${day}T12:00:00`)); setCustomHasTime(false);
+  };
   const fillFromTask = () => {
     setTitle(editingTask?.title ?? '');
     setTag(editingTask?.tags[0] ?? '');
@@ -140,7 +157,7 @@ export default function AddTaskCard({
     setQuickTime(null);
     setAlarm(editingTask?.alarm ?? 'notify');
     setTextColor(editingTask?.textColor); setEdgeColor(editingTask?.edgeColor); setEdgeGlow(!!editingTask?.edgeGlow); setColorFor(null);
-    if (!dl) { setDeadlineChoice('none'); return; }
+    if (!dl) { if (!editingTask && newDay) pickDay(newDay); else setDeadlineChoice('none'); return; }
     // Dziś/jutro (z godziną albo bez) wraca na swój szybki chip, reszta = "Dokładny termin".
     const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
     const quick = dl.slice(0, 10) === todayISO() ? 'today' : dl.slice(0, 10) === ymd(tomorrow) ? 'tomorrow' : null;
@@ -173,6 +190,7 @@ export default function AddTaskCard({
       setAlarm(d.alarm ?? 'notify');
       setTextColor(d.textColor); setEdgeColor(d.edgeColor); setEdgeGlow(!!d.edgeGlow);
       setRestoredAt(d.savedAt);
+      if (newDay && !editingTask) { setQuickTime(null); pickDay(newDay); }
     } else setRestoredAt(null);
     setReady(true);
   }, [editingTask, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -191,7 +209,6 @@ export default function AddTaskCard({
     return quickTime ? `${day}T${fmtHM(quickTime)}:00` : day;
   };
   const isQuick = deadlineChoice === 'today' || deadlineChoice === 'tomorrow' || deadlineChoice === 'week';
-  const timedDeadline = (() => { const dl = computeDeadline(); return dl && deadlineHasTime(dl) ? parseDeadline(dl) : null; })();
 
   // Każda zmiana → szkic. Edycja bez zmian względem zadania = brak szkicu.
   useEffect(() => {
@@ -220,6 +237,10 @@ export default function AddTaskCard({
   const [ignoreWhen, setIgnoreWhen] = useState(false);
   const when = useMemo(() => (!editingTask && deadlineChoice === 'none' && !ignoreWhen ? parseTaskWhen(title) : null),
     [editingTask, deadlineChoice, ignoreWhen, title]);
+  // Też dla terminu wpisanego w tytule („jutro 15:00”) — wtedy da się wybrać alarm (2026-12-26).
+  const timedDeadline = (() => { const dl = when ? taskWhenDeadline(when) : computeDeadline(); return dl && deadlineHasTime(dl) ? parseDeadline(dl) : null; })();
+  const canSave = title.trim().length > 0;
+  useEffect(() => { onCanSave?.(canSave); }, [canSave]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reset = () => {
     setIgnoreWhen(false);
@@ -293,6 +314,8 @@ export default function AddTaskCard({
     reset();
   };
 
+  if (formRef) formRef.current = { save: handleSave, cancel: reset };
+
   return (
     <View style={s.card}>
       <Text style={s.title}>{editingTask ? 'Edytuj zadanie' : 'Nowe zadanie'}</Text>
@@ -363,11 +386,11 @@ export default function AddTaskCard({
         {DEADLINE_OPTIONS.map((opt) => (
           <TouchableOpacity
             key={opt.key}
-            style={[s.chip, deadlineChoice === opt.key && s.chipActive]}
+            style={[s.chip, !when && deadlineChoice === opt.key && s.chipActive]}
             onPress={() => { haptic.tap(); setDeadlineChoice(opt.key); }}
             activeOpacity={0.7}
           >
-            <Text style={[s.chipLabel, deadlineChoice === opt.key && s.chipLabelActive]}>{opt.label}</Text>
+            <Text style={[s.chipLabel, !when && deadlineChoice === opt.key && s.chipLabelActive]}>{opt.label}</Text>
           </TouchableOpacity>
         ))}
         <TouchableOpacity
@@ -446,19 +469,6 @@ export default function AddTaskCard({
       )}
       <Text style={s.sectionLabel}>Kroki do celu (opcjonalnie)</Text>
       <StepsEditor steps={steps} onChange={setSteps} placeholder="Np. „Zebrać źródła” — Enter dodaje" />
-      <View style={s.actions}>
-        <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); reset(); }} activeOpacity={0.7}>
-          <Text style={s.cancelLabel}>Anuluj</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[s.saveBtn, !title.trim() && s.saveBtnDisabled]}
-          onPress={handleSave}
-          disabled={!title.trim()}
-          activeOpacity={0.7}
-        >
-          <Text style={s.saveLabel}>{editingTask ? 'Zapisz' : 'Dodaj'}</Text>
-        </TouchableOpacity>
-      </View>
     </View>
   );
 }
@@ -473,33 +483,26 @@ const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 20, fontFamily: 'Inter_800ExtraBold', letterSpacing: -0.4, color: c.text.bright, marginBottom: spacing[1] },
   titleInput: {
     fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,
-    backgroundColor: c.bg.elevated, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
+    backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
   },
   tagInput: {
     fontSize: 12.5, fontFamily: 'Inter_500Medium', color: c.text.primary,
-    backgroundColor: c.bg.elevated, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
+    backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  tagChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: c.bg.elevated },
+  tagChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing[2], minHeight: 34, paddingVertical: 4, borderRadius: radius.md, backgroundColor: c.ui.in },
   tagEditChip: { borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default, backgroundColor: 'transparent' },
   tagEditOn: { backgroundColor: c.accent.red, borderColor: c.accent.red, borderStyle: 'solid' },
   colorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing[1], paddingVertical: 2 },
-  colorPeek: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: c.bg.elevated },
+  colorPeek: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: c.ui.in },
   colorPeekLabel: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginLeft: 2 },
   sectionLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
-  chip: { paddingHorizontal: spacing[2], paddingVertical: 5, borderRadius: radius.sm, backgroundColor: c.bg.elevated },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   chipActive: { backgroundColor: c.text.bright },
   colorChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   colorDot: { width: 10, height: 10, borderRadius: 5 },
   colorDotNone: { borderWidth: 1, borderColor: c.text.muted },
-  chipLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelActive: { color: c.bg.primary },
   hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing[2], marginTop: spacing[1] },
-  cancelBtn: { paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  cancelLabel: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  saveBtn: { paddingHorizontal: spacing[4], paddingVertical: spacing[2], borderRadius: radius.md, backgroundColor: c.text.bright },
-  saveBtnDisabled: { opacity: 0.4 },
-  saveLabel: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

@@ -11,8 +11,10 @@ import { pageInk } from '@/utils/notePage';
 // Podgląd notatki (2026-11-14): kafel Dashboardu i karta w liście notatek.
 // Lista — pozycje z kwadracikiem do odhaczenia (onToggle) bez otwierania notatki;
 // rysunek — miniatura z tych samych kresek (bez obrazka); tekst — początek treści.
-export default function NotePreview({ note, maxLines = 6, onToggle, compact }: {
+export default function NotePreview({ note, maxLines = 6, onToggle, compact, titleShown }: {
   note: Note; maxLines?: number; onToggle?: (itemId: string) => void; compact?: boolean;
+  // Tytuł nad podglądem to pierwszy wiersz treści (notatka bez tytułu) — tu od drugiego, żeby nie był dwa razy.
+  titleShown?: boolean;
 }) {
   const [w, setW] = useState(0);
   // Kolor strony (2026-11-22): miniatura rysunku na tle strony, z tym samym tuszem co w edytorze.
@@ -22,7 +24,7 @@ export default function NotePreview({ note, maxLines = 6, onToggle, compact }: {
   const drawing = note.strokes.length > 0 || note.kind === 'drawing' ? (() => {
     let maxY = 0;
     for (const st of note.strokes) for (let i = 1; i < st.p.length; i += 2) if (st.p[i] > maxY) maxY = st.p[i];
-    const ratio = note.kind === 'drawing' && !note.text.trim() ? (note.canvasRatio ?? 1.3) : Math.max(0.2, maxY + 0.04);
+    const ratio = Math.max(0.2, maxY + 0.04);
     return (
       <View style={styles.drawBox} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
         {w > 0 && (
@@ -62,12 +64,26 @@ export default function NotePreview({ note, maxLines = 6, onToggle, compact }: {
     );
   }
   if (!note.text.trim()) return <Text style={styles.text}>Pusta notatka</Text>;
+  const cut = titleShown && !note.title.trim() ? (() => {
+    const start = note.text.length - note.text.trimStart().length;
+    const nl = note.text.indexOf('\n', start);
+    return nl < 0 || nl - start > 60 ? 0 : nl + 1;
+  })() : 0;
+  const body = note.text.slice(cut).trim();
+  if (cut && !body) return drawing;
   // Formatowanie (2026-11-14) — te same odcinki co w edytorze, mniejsze rozmiary.
   const textEl = !hasFormatting(note.runs)
-    ? <Text style={styles.text} numberOfLines={drawing ? Math.max(2, Math.ceil(maxLines / 2)) : maxLines}>{note.text.trim()}</Text>
+    ? <Text style={styles.text} numberOfLines={drawing ? Math.max(2, Math.ceil(maxLines / 2)) : maxLines}>{body}</Text>
     : (
       <Text style={styles.text} numberOfLines={drawing ? Math.max(2, Math.ceil(maxLines / 2)) : maxLines}>
-        {segments(note.text, note.runs).map((g, i) => <Text key={i} style={runTextStyle(g.st, 0.75)}>{g.t}</Text>)}
+        {(() => {
+          let skip = cut;
+          return segments(note.text, note.runs).map((g, i) => {
+            const t = skip >= g.t.length ? '' : g.t.slice(skip);
+            skip = Math.max(0, skip - g.t.length);
+            return t ? <Text key={i} style={runTextStyle(g.st, 0.75)}>{t}</Text> : null;
+          });
+        })()}
       </Text>
     );
   if (!drawing) return textEl;

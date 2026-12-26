@@ -7,10 +7,18 @@ import type { Vehicle } from '@/types/vehicles';
 import { normText } from './categoryRules';
 import { noteTitle } from './notes';
 import type { GoodThing } from './goodThings';
+import { deadlineLabel } from './taskDeadline';
+import { DATE_LOCALE } from '@/i18n';
 
 // Wyszukiwanie w całej appce (2026-11-14, z listy "czego brakuje"): jedno pole —
 // wydatki (sklep, opis, pozycje paragonu, kwota), notatki, zadania, stałe opłaty,
 // wymiany, pojazdy. Czysta funkcja (__tests__/globalSearch.test.ts), ekran app/search.tsx.
+/** „26 gru” (z rokiem, gdy inny niż bieżący) — surowe „2026-12-26” czytało się jak kod (2026-12-26). */
+const shortDate = (iso: string): string => {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
+  return d.toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : null) });
+};
+
 export type HitKind = 'expense' | 'note' | 'task' | 'event' | 'subscription' | 'replacement' | 'vehicle' | 'good';
 export interface SearchHit { kind: HitKind; id: string; title: string; sub: string; date?: string; amount?: number }
 export interface SearchData {
@@ -52,7 +60,7 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
 
   out.task = d.tasks.filter((t) => t.status !== 'deleted' && matches(`${t.title} ${t.description ?? ''} ${t.tags.join(' ')} ${(t.subtasks ?? []).map((x) => x.title).join(' ')}`, ws))
     .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || b.updatedAt.localeCompare(a.updatedAt)).slice(0, perKind)
-    .map((t) => ({ kind: 'task', id: t.id, title: t.title, sub: [t.status === 'done' ? 'zrobione' : t.deadline ? `termin ${t.deadline.slice(0, 10)}` : 'bez terminu', ...(t.subtasks?.length ? [`kroki ${t.subtasks.filter((x) => x.done).length}/${t.subtasks.length}`] : []), ...t.tags.map((x) => `#${x}`)].join(' · ') }));
+    .map((t) => ({ kind: 'task', id: t.id, title: t.title, sub: [t.status === 'done' ? 'zrobione' : t.deadline ? `termin ${deadlineLabel(t.deadline).text}` : 'bez terminu', ...(t.subtasks?.length ? [`kroki ${t.subtasks.filter((x) => x.done).length}/${t.subtasks.length}`] : []), ...t.tags.map((x) => `#${x}`)].join(' · ') }));
 
   // Wydarzenia (2026-12-20, audyt UX: „kiedy dentysta?” nic nie dawało) — od dziś w przód, potem minione od najnowszych.
   const today = d.today ?? new Date().toISOString().slice(0, 10);
@@ -65,10 +73,10 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
   }));
 
   out.subscription = d.subscriptions.filter((s) => matches(`${s.name} ${(s.tags ?? []).join(' ')}`, ws) || (amt != null && Math.abs(s.amount - amt) < 0.005)).slice(0, perKind)
-    .map((s) => ({ kind: 'subscription', id: s.id, title: s.name, sub: `${s.active ? 'następna' : 'wstrzymana'} · ${s.nextBillingDate}`, amount: -s.amount }));
+    .map((s) => ({ kind: 'subscription', id: s.id, title: s.name, sub: `${s.active ? 'następna' : 'wstrzymana'} · ${shortDate(s.nextBillingDate)}`, amount: -s.amount }));
 
   out.replacement = d.replacements.filter((r) => matches(r.name, ws)).slice(0, perKind)
-    .map((r) => ({ kind: 'replacement', id: r.id, title: r.name, sub: `ostatnio ${r.lastDate}` }));
+    .map((r) => ({ kind: 'replacement', id: r.id, title: r.name, sub: `ostatnio ${shortDate(r.lastDate)}` }));
 
   out.vehicle = d.vehicles.filter((v) => matches(`${v.name} ${v.tag}`, ws)).slice(0, perKind)
     .map((v) => ({ kind: 'vehicle', id: v.id, title: v.name, sub: 'pojazd' }));

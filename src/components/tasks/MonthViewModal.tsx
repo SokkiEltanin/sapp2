@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { bgForWhiteText } from '@/utils/readableColor';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
-import { splitTag } from '@/ui/layout';
+import CalChipText from './CalChipText';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { isDayOffHoliday, HOLIDAY_COLOR_OFF } from '@/utils/holidays';
 import { colors } from '@/theme/colors';
@@ -39,15 +39,6 @@ const MONTH_NAMES = [
 const SHEET_RATIO = 0.94;
 const HEADER_H = 150;   // uchwyt + tytuł + dni tygodnia + marginesy
 const CHIP_H = 25;
-
-/** Krótszy tytuł do chipa: godziny bez ":00", "-" → "–". */
-export function shortChipTitle(t: string): string {
-  return t
-    .replace(/(\d{1,2}):00(?!\d)/g, '$1')
-    .replace(/(\d)\s*[-–—]\s*(\d)/g, '$1–$2')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 // Siatka 42 komórek; od 2026-11-23 okno ma STAŁĄ wysokość (fixedHeight), więc puste tygodnie
 // są odfiltrowane w komponencie — historia: ZAWSZE 6 tygodni (2026-11-09, user:
@@ -172,15 +163,11 @@ export default function MonthViewModal({
                     {overflow > 0 && <Text style={s.moreLabel}>+{overflow}</Text>}
                   </View>
                   <View style={s.chips}>
-                    {dayEvents.slice(0, shown).map((ev) => {
-                      const { tag, title } = splitTag(ev.title);
-                      return (
-                        <View key={ev.id} style={[s.chip, { backgroundColor: bgForWhiteText(ev.color ?? colors.accent.blue) }]}>
-                          {tag ? <Text style={s.chipTag} numberOfLines={1}>{tag}</Text> : null}
-                          <Text style={s.chipLabel} numberOfLines={tag ? 1 : 2}>{shortChipTitle(title) || ev.title}</Text>
-                        </View>
-                      );
-                    })}
+                    {dayEvents.slice(0, shown).map((ev) => (
+                      <View key={ev.id} style={[s.chip, { backgroundColor: bgForWhiteText(ev.color ?? colors.chart.muted) }]}>
+                        <CalChipText title={ev.title} roomy={dayEvents.length * 2 <= maxChips} />
+                      </View>
+                    ))}
                   </View>
                 </View>
               </TouchableOpacity>
@@ -230,7 +217,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dayNumTextToday: { color: c.bg.primary },
   chips: { gap: 2 },
   chip: { borderRadius: 4, paddingHorizontal: 3, paddingVertical: 2, minHeight: CHIP_H, justifyContent: 'center' },
-  chipTag: { fontSize: 8.5, fontFamily: 'Inter_900Black', color: '#FFFFFF', lineHeight: 10, opacity: 0.85 },
-  chipLabel: { fontSize: 9, fontFamily: 'Inter_700Bold', color: '#FFFFFF', lineHeight: 10.5 },
   moreLabel: { fontSize: 9.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, paddingLeft: 2 },
 }));

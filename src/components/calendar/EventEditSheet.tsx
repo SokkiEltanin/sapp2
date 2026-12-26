@@ -13,6 +13,7 @@ import { refreshGoogleCalendarNow } from '@/hooks/useGoogleCalendarSync';
 import { GCAL_COLORS, eventRangeOk, moveDate, moveEnd, moveStart, nextHourSpan, type EventInput } from '@/utils/googleCalendarMap';
 import { ymd } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
+import { useConfirmTap } from '@/hooks/useConfirmTap';
 import type { CalendarEvent } from '@/types/calendar';
 
 // Formularz wydarzenia w stylu Samsunga (2026-11-15, user: "edycja eventów kalendarza
@@ -38,18 +39,19 @@ export default function EventEditSheet() {
   const [f, setF] = useState<EventInput>({ title: '', date: ymd(new Date()), allDay: false });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [confirmDel, setConfirmDel] = useState(false);
+  const [confirmDel, tapDel] = useConfirmTap();
 
   useEffect(() => {
     if (!req) return;
-    setErr(null); setConfirmDel(false); setBusy(false);
+    setErr(null); setBusy(false);
     if ('event' in req) {
       const e = req.event;
       setF({ title: e.title, description: e.description ?? '', date: e.date.slice(0, 10), endDate: e.endDate, startTime: e.startTime, endTime: e.endTime, allDay: e.allDay || !e.startTime, color: e.color });
     } else {
       // Kopia robocza nowego wydarzenia (2026-12-15): zamknięcie bez „Dodaj” jej nie kasuje.
       const d = useFormDraftStore.getState().drafts.event as FormDraft<EventInput> | undefined;
-      if (d) { setF(d.data); setDraftAt(d.savedAt); return; }
+      // Dzień zawsze ze stuknięcia (2026-12-26) — szkic z innego dnia otwierał formularz z cudzą datą.
+      if (d) { setF({ ...d.data, ...moveDate(d.data, req.newOn) }); setDraftAt(d.savedAt); return; }
       fillNew(req.newOn);
     }
     setDraftAt(null);
@@ -137,7 +139,6 @@ export default function EventEditSheet() {
 
   const remove = async () => {
     if (!editing || busy) return;
-    if (!confirmDel) { haptic.warn(); setConfirmDel(true); return; }
     setBusy(true); setErr(null);
     const st = useCalendarStore.getState();
     if (isGcal) {
@@ -169,13 +170,13 @@ export default function EventEditSheet() {
   const footer = (
     <View style={s.footer}>
       {editing && (
-        <TouchableOpacity style={[s.delBtn, confirmDel && s.delOn]} onPress={remove} disabled={busy || webGcal} accessibilityLabel="Usuń wydarzenie">
+        <TouchableOpacity style={[s.delBtn, confirmDel && s.delOn]} onPress={() => { if (!confirmDel) haptic.warn(); tapDel(remove); }} disabled={busy || webGcal} accessibilityLabel="Usuń wydarzenie">
           <Trash2 size={16} color={confirmDel ? colors.bg.primary : colors.text.secondary} />
           {confirmDel && <Text style={s.delLabel}>Na pewno?</Text>}
         </TouchableOpacity>
       )}
       <View style={{ flex: 1 }} />
-      <TouchableOpacity style={s.cancel} onPress={() => { haptic.tap(); closeEventEditor(); }}><Text style={s.cancelLabel}>Anuluj</Text></TouchableOpacity>
+      <TouchableOpacity style={s.cancel} onPress={() => { haptic.tap(); if (!editing) useFormDraftStore.getState().clear('event'); closeEventEditor(); }}><Text style={s.cancelLabel}>Anuluj</Text></TouchableOpacity>
       <TouchableOpacity style={[s.saveBtn, (!ok || webGcal) && { opacity: 0.4 }]} onPress={save} disabled={!ok || busy || webGcal}>
         {busy ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Text style={s.saveLabel}>Zapisz</Text>}
       </TouchableOpacity>
@@ -247,13 +248,13 @@ const makeS = themedStyles((c) => StyleSheet.create({
   draftBtn: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   sheetTitle: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   title: { fontSize: 20, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, borderLeftWidth: 4, paddingLeft: spacing[3], paddingVertical: spacing[2], marginBottom: spacing[3] },
-  card: { backgroundColor: c.bg.elevated, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[3], gap: spacing[2] },
+  card: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[3], gap: spacing[2] },
   rowLine: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   rowLabel: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   sep: { height: 1, backgroundColor: c.ui.line },
   rangeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   rangeTag: { width: 56, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  chip: { flex: 1, flexBasis: 0, minWidth: 0, height: 40, borderRadius: radius.md, backgroundColor: c.bg.card, justifyContent: 'center', paddingHorizontal: spacing[3] },
+  chip: { flex: 1, flexBasis: 0, minWidth: 0, height: 42, borderRadius: radius.md, backgroundColor: c.ui.in2, justifyContent: 'center', paddingHorizontal: spacing[3] },
   chipInput: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   timeChip: { flex: 0, flexBasis: 70, width: 70, paddingHorizontal: 0, alignItems: 'center', textAlign: 'center' } as any,
   chipText: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },

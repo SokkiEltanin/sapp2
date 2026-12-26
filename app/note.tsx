@@ -1,12 +1,13 @@
 import { goBack } from '@/services/nav';
 import { create } from 'zustand';
-import { removeWithUndo } from '@/services/undo';
+import { offerUndo, removeWithUndo } from '@/services/undo';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Platform, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, Pin, PinOff, Trash2, Check, X, Plus, Undo2, Share2, Eraser, Pencil, Folder, Brush, PenLine, Type, NotebookText, Eye, EyeOff, Hand, Highlighter, PaintBucket } from 'lucide-react-native';
+import { ChevronLeft, Pin, PinOff, Trash2, Check, X, Plus, Undo2, Share2, Eraser, Pencil, Folder, Brush, PenLine, Type, NotebookText, Eye, EyeOff, Hand, Highlighter, PaintBucket, EllipsisVertical } from 'lucide-react-native';
+import AppBottomSheet from '@/components/design/AppBottomSheet';
 import ColorPicker from '@/components/notes/ColorPicker';
 import ColorCreator from '@/components/notes/ColorCreator';
 import PagePattern from '@/components/notes/PagePattern';
@@ -38,9 +39,9 @@ const PEN_WIDTHS = [2, 4, 6, 9, 14];
 // Narzędzia (2026-11-22, user: "więcej pędzli / ołówków"): rysowanie w DrawingCanvas's strokeEl.
 const PEN_KINDS: [PenKind, string, string, typeof PenLine][] = [
   ['pen', 'Pióro', 'stała grubość', PenLine],
-  ['brush', 'Pędzel', 'S-Pen: mocniej = grubiej', Brush],
+  ['brush', 'Pędzel', 'nacisk = grubość', Brush],
   ['pencil', 'Ołówek', 'cienki, jak grafit', Pencil],
-  ['marker', 'Zakreślacz', 'szeroki, przezroczysty', Highlighter],
+  ['marker', 'Zakreślacz', 'przezroczysty', Highlighter],
 ];
 const kindIcon = (k: PenKind) => (PEN_KINDS.find((x) => x[0] === k) ?? PEN_KINDS[0])[3];
 // Wiersz tekstu strony (RichTextEditor: natywnie 15/22 od 8 px, komputer 16/24 od 12 px) —
@@ -143,7 +144,8 @@ export default function NoteScreen() {
   const cutY = tileCutY(tile, pageW);
   const [showColors, setShowColors] = useState(false);
   const [showPen, setShowPen] = useState(false); // panel: pióro/pędzel + grubość
-  const [confirmDel, setConfirmDel] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const afterMenu = useRef<(() => void) | null>(null); // następne okno dopiero po zamknięciu tego
   // Eksport rysunku jako obraz (2026-11-24): komputer = PNG z <canvas>, telefon = niewidoczny
   // StrokesExport → toDataURL → plik w cache → systemowe "Udostępnij" (expo-sharing, nowe APK).
   const [exportReq, setExportReq] = useState(false);
@@ -287,29 +289,12 @@ export default function NoteScreen() {
           placeholderTextColor={colors.text.muted}
           style={s.titleInput}
         />
-        {/* Wszystkie notatki (2026-11-15, user: "z Dashboardu przenosi tylko do tej notatki
-            i nie mam jak wejść do ekranu notatek"). */}
-        <TouchableOpacity onPress={() => { haptic.tap(); flush(); router.navigate('/notes' as any); }} style={s.headBtn} hitSlop={8} accessibilityLabel="Wszystkie notatki">
-          <NotebookText size={18} color={colors.text.secondary} />
-        </TouchableOpacity>
-        {/* Katalog (2026-11-14) — kolor ikony = kolor katalogu, szara = bez katalogu. */}
-        <TouchableOpacity onPress={() => { haptic.tap(); flush(); setFolderSheet({ kind: 'pick', noteId: note.id, current: note.folderId ?? null }); }} style={s.headBtn} hitSlop={8}
-          accessibilityLabel={`Katalog: ${folders.find((f) => f.id === note.folderId)?.name ?? 'brak'}`}>
-          <Folder size={18} color={folders.find((f) => f.id === note.folderId)?.color ?? colors.text.muted} />
-        </TouchableOpacity>
-        {note.kind !== 'list' && (
-          <TouchableOpacity onPress={() => { haptic.tap(); setShowPage((v) => !v); }} style={[s.headBtn, showPage && s.headBtnOn]} hitSlop={8} accessibilityLabel="Strona: kolor i wzór">
-            <PaintBucket size={17} color={pg?.bg ?? (pg?.pattern ? colors.text.primary : colors.text.muted)} />
-          </TouchableOpacity>
-        )}
         <TouchableOpacity onPress={() => { haptic.tap(); setPinned(note.id, !note.pinned); }} style={s.headBtn} hitSlop={8} accessibilityLabel={note.pinned ? 'Odepnij z Dashboardu' : 'Przypnij na Dashboard'}>
           {note.pinned ? <Pin size={18} color={colors.accent.orange} /> : <PinOff size={18} color={colors.text.muted} />}
         </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => { haptic.tap(); if (!confirmDel) { setConfirmDel(true); return; } removeWithUndo(useNotesStore, 'notes', note, `Usunięto notatkę${note.title ? `: ${note.title}` : ''}`); goBack(); }}
-          style={[s.headBtn, confirmDel && s.delOn]} hitSlop={8} accessibilityLabel="Usuń notatkę"
-        >
-          <Trash2 size={17} color={confirmDel ? colors.bg.primary : colors.text.muted} />
+        {/* Rzadsze rzeczy pod „…” (2026-12-26) — pięć ikon zostawiało na tytuł ~90 px. */}
+        <TouchableOpacity onPress={() => { haptic.tap(); flush(); setMenuOpen(true); }} style={s.headBtn} hitSlop={8} accessibilityLabel="Więcej: katalog, strona, usuń">
+          <EllipsisVertical size={18} color={colors.text.secondary} />
         </TouchableOpacity>
       </View>
 
@@ -522,14 +507,15 @@ export default function NoteScreen() {
                 value={it.text}
                 onChangeText={(t) => setItemsSave(items.map((x) => (x.id === it.id ? { ...x, text: t } : x)))}
                 onSubmitEditing={() => addItem(idx)}
-                blurOnSubmit={false}
+                multiline
+                submitBehavior="submit"
                 autoFocus={focusId === it.id}
                 placeholder="Pozycja"
                 placeholderTextColor={colors.text.muted}
                 style={[s.itemInput, it.done && s.itemDone]}
                 returnKeyType="next"
               />
-              <TouchableOpacity onPress={() => { haptic.tap(); setItemsSave(items.filter((x) => x.id !== it.id)); }} hitSlop={8}>
+              <TouchableOpacity onPress={() => { haptic.tap(); const before = items; setItemsSave(items.filter((x) => x.id !== it.id)); if (it.text.trim()) offerUndo(`Usunięto: ${it.text.trim()}`, () => setItemsSave(before)); }} hitSlop={12} accessibilityLabel={`Usuń pozycję ${it.text}`}>
                 <X size={15} color={colors.text.muted} />
               </TouchableOpacity>
             </View>
@@ -539,13 +525,30 @@ export default function NoteScreen() {
             <Text style={s.addLabel}>Dodaj pozycję</Text>
           </TouchableOpacity>
           {items.some((i) => i.done) && (
-            <TouchableOpacity onPress={() => { haptic.tap(); setItemsSave(items.filter((i) => !i.done)); }} style={s.clearDone}>
+            <TouchableOpacity onPress={() => { haptic.tap(); const before = items; setItemsSave(items.filter((i) => !i.done)); offerUndo('Usunięto odhaczone', () => setItemsSave(before)); }} style={s.clearDone} hitSlop={10}>
               <Text style={s.clearDoneLabel}>Usuń odhaczone ({items.filter((i) => i.done).length})</Text>
             </TouchableOpacity>
           )}
         </ScrollView>
       )}
 
+      <AppBottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)} scrollable={false}
+        onClosed={() => { const a = afterMenu.current; afterMenu.current = null; a?.(); }}>
+        <View style={s.menu}>
+          {([
+            ['Katalog', folders.find((f) => f.id === note.folderId)?.name ?? 'bez katalogu', Folder, folders.find((f) => f.id === note.folderId)?.color, () => setFolderSheet({ kind: 'pick', noteId: note.id, current: note.folderId ?? null })],
+            ...(note.kind !== 'list' ? [['Strona', 'kolor i wzór', PaintBucket, pg?.bg, () => setShowPage((v) => !v)]] : []),
+            ['Wszystkie notatki', '', NotebookText, undefined, () => router.navigate('/notes' as any)],
+            ['Usuń notatkę', '', Trash2, colors.accent.red, () => { removeWithUndo(useNotesStore, 'notes', note, `Usunięto notatkę${note.title ? `: ${note.title}` : ''}`); goBack(); }],
+          ] as [string, string, typeof Folder, string | undefined, () => void][]).map(([label, val, Icon, tint, act]) => (
+            <TouchableOpacity key={label} style={s.menuRow} activeOpacity={0.7} onPress={() => { haptic.tap(); afterMenu.current = act; setMenuOpen(false); }}>
+              <Icon size={18} color={tint ?? colors.text.secondary} />
+              <Text style={s.menuTxt} numberOfLines={1}>{label}</Text>
+              {val ? <Text style={s.menuVal} numberOfLines={1}>{val}</Text> : null}
+            </TouchableOpacity>
+          ))}
+        </View>
+      </AppBottomSheet>
       <FolderSheet mode={folderSheet} onClose={() => setFolderSheet(null)} />
       {/* eksport na telefonie: niewidoczny rysunek poza ekranem → toDataURL */}
       {exportReq && Platform.OS !== 'web' && (() => {
@@ -568,8 +571,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], paddingHorizontal: spacing[2], paddingVertical: spacing[2] },
   headBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
-  delOn: { backgroundColor: c.accent.red },
-  headBtnOn: { backgroundColor: c.ui.in2 },
+  menu: { gap: 6 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], minHeight: 50, paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  menuTxt: { flex: 1, minWidth: 0, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  menuVal: { maxWidth: '45%', fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   pagePanel: { marginHorizontal: spacing[3], marginBottom: spacing[2], padding: spacing[3], gap: 8, borderRadius: radius.lg, backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default },
   pageLabel: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, letterSpacing: 0.3 },
   pageRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
@@ -604,8 +609,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   modeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], height: 32, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   modeLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   pressure: { flex: 1, textAlign: 'right', fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 6 },
-  swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing[3], paddingVertical: 6 },
+  swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: 'transparent' },
   swatchOn: { borderColor: c.text.bright, transform: [{ scale: 1.12 }] },
   sep: { width: 1, height: 22, backgroundColor: c.ui.line, marginHorizontal: 4 },
   toolBtn: { width: 34, height: 34, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border.default },
@@ -617,7 +622,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   penKind: { flexGrow: 1, flexBasis: '46%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   penKindOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   penKindTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  penKindDesc: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  penKindDesc: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   penWidths: { flexDirection: 'row', justifyContent: 'space-between' },
   penWidth: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   penWidthOn: { borderColor: c.text.bright, backgroundColor: c.ui.in2 },

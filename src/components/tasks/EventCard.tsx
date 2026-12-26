@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import type { CalendarEvent } from '@/types/calendar';
+import { eventDayTimes } from '@/utils/calChip';
 import { haptic } from '@/utils/haptics';
 
 // Kafelek wydarzenia — port wyglądu z `sapp` (src/app/(tabs)/calendar.tsx `eventRow`/
@@ -10,17 +11,17 @@ import { haptic } from '@/utils/haptics';
 // Kolorowy pasek z lewej = `event.color` (z Google Calendar albo lokalnego eventu) —
 // ŚWIADOMIE zostaje kolorowy mimo monochromatycznego redesignu Dashboardu: to
 // funkcjonalny akcent per-wydarzenie (jak tag zadania), nie kategoria ekranu.
-export default function EventCard({ event, onPress }: { event: CalendarEvent; onPress?: () => void }) {
+export default function EventCard({ event, day, onPress }: { event: CalendarEvent; day?: string; onPress?: () => void }) {
   const s = makeS();
-  const hasTime = !!(event.startTime || event.endTime);
+  const at = eventDayTimes(event, day);
   return (
     <TouchableOpacity style={s.row} onPress={() => { haptic.tap(); onPress?.(); }} disabled={!onPress} activeOpacity={0.75}>
       <View style={[s.colorBar, { backgroundColor: event.color ?? colors.text.secondary }]} />
       <View style={s.time}>
-        {hasTime ? (
+        {!at.allDay ? (
           <>
-            <Text style={s.timeText} numberOfLines={1}>{event.startTime ?? ''}</Text>
-            {event.endTime && <Text style={s.timeSub} numberOfLines={1}>{event.endTime}</Text>}
+            {at.from ? <Text style={s.timeText} numberOfLines={1}>{at.to ? at.from : `od ${at.from}`}</Text> : null}
+            {at.to ? <Text style={at.from ? s.timeSub : s.timeText} numberOfLines={1}>{at.from ? at.to : `do ${at.to}`}</Text> : null}
           </>
         ) : (
           <Text style={s.timeAllDay}>cały dzień</Text>
@@ -37,15 +38,14 @@ export default function EventCard({ event, onPress }: { event: CalendarEvent; on
 const makeS = themedStyles((c) => StyleSheet.create({
   row: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: c.bg.card, borderRadius: radius.md, overflow: 'hidden',
-    borderWidth: 1, borderColor: c.border.default, minHeight: 52, marginBottom: spacing[2],
+    backgroundColor: c.ui.in, borderRadius: radius.md, overflow: 'hidden', minHeight: 52, marginBottom: spacing[2],
   },
   colorBar: { width: 3, alignSelf: 'stretch' },
-  time: { width: 56, alignItems: 'center', paddingVertical: spacing[3] },
-  timeText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  timeSub: { fontSize: 9.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
-  timeAllDay: { fontSize: 9.5, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center' },
+  time: { width: 72, alignItems: 'center', paddingVertical: spacing[3] },
+  timeText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  timeSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
+  timeAllDay: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center' },
   body: { flex: 1, paddingVertical: spacing[3], paddingRight: spacing[3] },
-  title: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  title: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   desc: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
 }));

@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings, Briefcase } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -39,16 +39,21 @@ function openHit(h: SearchHit) {
     case 'note': openNote(h.id); break;
     case 'task': router.navigate({ pathname: '/tasks', params: { task: h.id } } as any); break;
     case 'event': router.navigate({ pathname: '/tasks', params: { day: h.date } } as any); break; // dzień z wydarzeniami (DayDetailModal)
-    case 'subscription': router.push('/subscriptions' as any); break;
-    case 'replacement': router.push('/replacements' as any); break;
+    case 'subscription': router.push({ pathname: '/subscriptions', params: { id: h.id } } as any); break;
+    case 'replacement': router.push({ pathname: '/replacements', params: { id: h.id } } as any); break;
     case 'vehicle': router.push({ pathname: '/vehicles', params: { id: h.id } } as any); break;
     case 'good': router.navigate({ pathname: '/daily', params: { good: h.id } } as any); break;
   }
 }
 
+// Ostatnie szukania (2026-12-26) — tylko do zamknięcia appki; zapamiętane, gdy wynik okazał się trafiony.
+let recentQ: string[] = [];
+const remember = (q: string) => { const t = q.trim(); if (t.length >= 2) recentQ = [t, ...recentQ.filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 5); };
+
 export default function SearchScreen() {
   const s = makeS();
   const [q, setQ] = useState('');
+  const recent = q ? [] : recentQ;
   const dq = useDeferredValue(q);
   const expenses = useExpensesStore((st) => st.expenses);
   const notes = useNotesStore((st) => st.notes);
@@ -78,7 +83,31 @@ export default function SearchScreen() {
 
       <ScrollView contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
         {dq.trim().length < 2 ? (
-          <Text style={s.empty}>Wpisz co najmniej 2 znaki. Szuka w transakcjach (też w pozycjach paragonów i po kwocie, np. „12,50”), notatkach, zadaniach, kalendarzu, stałych opłatach, wymianach i pojazdach.</Text>
+          <>
+            <Text style={s.empty}>Nazwa, kwota albo produkt z paragonu — od 2 znaków.</Text>
+            {recent.length > 0 && (
+              <View style={s.group}>
+                <View style={s.groupHead}><Text style={s.groupLabel}>Ostatnio szukane</Text></View>
+                <View style={s.chips}>
+                  {recent.map((r) => (
+                    <TouchableOpacity key={r} style={s.chip} onPress={() => { haptic.tap(); setQ(r); }} activeOpacity={0.7}>
+                      <Text style={s.chipTxt} numberOfLines={1}>{r}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
+            <View style={s.group}>
+              <View style={s.groupHead}><Text style={s.groupLabel}>Przejdź do</Text></View>
+              {([['Notatki', StickyNote, '/notes'], ['Stałe opłaty', Repeat, '/subscriptions'], ['Wymiany', RefreshCw, '/replacements'], ['Pojazdy', Car, '/vehicles'], ['Praca', Briefcase, '/work']] as const).map(([label, Icon, to]) => (
+                <TouchableOpacity key={to} style={s.goRow} onPress={() => { haptic.tap(); router.push(to as any); }} activeOpacity={0.7}>
+                  <Icon size={16} color={colors.text.secondary} />
+                  <Text style={s.goTxt}>{label}</Text>
+                  <ChevronRight size={15} color={colors.text.muted} />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
         ) : (<>
         {res.total === 0 ? (
           <Text style={s.empty}>Nic nie znaleziono dla „{dq.trim()}”.</Text>
@@ -89,7 +118,7 @@ export default function SearchScreen() {
               <Text style={s.groupLabel}>{label} · {res[kind].length}{res[kind].length >= 30 ? '+' : ''}</Text>
             </View>
             {res[kind].map((h) => (
-              <TouchableOpacity key={h.id} style={s.row} onPress={() => openHit(h)} activeOpacity={0.7}>
+              <TouchableOpacity key={h.id} style={s.row} onPress={() => { remember(dq); openHit(h); }} activeOpacity={0.7}>
                 {h.amount != null && <AmountCol text={zl(Math.abs(h.amount))} flow={h.amount > 0 ? 'in' : 'out'} />}
                 <View style={s.main}>
                   <Text style={s.title} numberOfLines={1}>{h.title}</Text>
@@ -123,6 +152,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   groupLabel: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.ui.line },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], paddingVertical: spacing[2] },
+  chip: { minHeight: 36, justifyContent: 'center', maxWidth: '100%', paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  chipTxt: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  goRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.ui.line },
+  goTxt: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   main: { flex: 1, minWidth: 0 },
   title: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   sub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },

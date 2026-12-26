@@ -25,7 +25,7 @@ import TaskDetailSheet from '@/components/tasks/TaskDetailSheet';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
 import { doneStats, cheer } from '@/utils/taskProgress';
 import type { Subtask, TaskAlarm } from '@/types/calendar';
-import AddTaskCard, { type TaskSaveInput } from '@/components/tasks/AddTaskCard';
+import AddTaskCard, { type TaskSaveInput, type TaskFormHandle } from '@/components/tasks/AddTaskCard';
 import { useQuickAdd, takeQuickAdd } from '@/services/quickAdd';
 import DayDetailModal from '@/components/tasks/DayDetailModal';
 import { useHolidayEvents } from '@/hooks/useHolidayEvents';
@@ -85,6 +85,9 @@ export default function TasksScreen() {
   const [taskFilter, setTaskFilter] = useState<TaskFilter>(EMPTY_TASK_FILTER);
   const [filterOpen, setFilterOpen] = useState(false);
   const titleRef = useRef<TextInput>(null);
+  const formRef = useRef<TaskFormHandle | null>(null);
+  const [canSave, setCanSave] = useState(false);
+  const [newDay, setNewDay] = useState<string | null>(null); // „Dodaj zadanie” z okna dnia
   // Cofnięcie "ukończ" (2026-11-11) — stuknięcie w kółko od razu chowało
   // zadanie z listy BEZ żadnej drogi powrotu (ukończone nie są nigdzie
   // pokazywane), więc przypadkowe stuknięcie gubiło zadanie. Pasek "Cofnij"
@@ -141,6 +144,12 @@ export default function TasksScreen() {
     [allEvents, detailDate],
   );
 
+  const detailDateTasks = useMemo(
+    () => (detailDate ? tasks.filter((t) => t.status === 'pending' && t.deadline?.slice(0, 10) === detailDate)
+      .sort((a, b) => (a.deadline ?? '').localeCompare(b.deadline ?? '')) : []),
+    [tasks, detailDate],
+  );
+
   // Filtry zamiast zakładek Wszystkie/Teraz/Bez terminu (2026-12-06, user: "wywalamy, zamiast tego przycisk
   // filtry jak w finansach — po tagu, dacie itd."): lista = zadania do zrobienia po `taskFilter`
   // (najbliższy termin pierwszy, potem bez terminu, najnowsze najpierw). "Teraz" = filtr terminu.
@@ -174,7 +183,7 @@ export default function TasksScreen() {
       });
     }
   };
-  const closeComposer = () => { setComposerOpen(false); setEditingTask(null); };
+  const closeComposer = () => { setComposerOpen(false); setEditingTask(null); setNewDay(null); };
 
   const handleToggleDone = (id: string) => {
     const task = tasks.find((t) => t.id === id);
@@ -237,7 +246,10 @@ export default function TasksScreen() {
           />
           {justDone && (
             <View style={s.undoBar}>
-              <Text style={s.undoText} numberOfLines={1}>{cheerText || `Ukończono: ${justDone.title}`}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={s.undoText} numberOfLines={1}>{`Zrobione: ${justDone.title}`}</Text>
+                {!!cheerText && <Text style={s.undoSub} numberOfLines={1}>{cheerText}</Text>}
+              </View>
               <TouchableOpacity onPress={undoDone} hitSlop={8} activeOpacity={0.7}>
                 <Text style={s.undoBtn}>Cofnij</Text>
               </TouchableOpacity>
@@ -280,13 +292,26 @@ export default function TasksScreen() {
           onEdit={(t) => { setSearchOpen(false); setDetailId(t.id); }} />
       </LazyMount>
 
-      <AppBottomSheet visible={composerOpen || !!editingTask} onClose={closeComposer} initialFocusRef={titleRef}>
+      <AppBottomSheet visible={composerOpen || !!editingTask} onClose={closeComposer} initialFocusRef={titleRef} maxHeightRatio={0.9}
+        footer={
+          <View style={s.formFoot}>
+            <TouchableOpacity style={s.formCancel} onPress={() => { haptic.tap(); formRef.current?.cancel(); }} activeOpacity={0.7}>
+              <Text style={s.formCancelTxt}>Anuluj</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[s.formSave, !canSave && { opacity: 0.4 }]} onPress={() => formRef.current?.save()} disabled={!canSave} activeOpacity={0.8}>
+              <Text style={s.formSaveTxt}>{editingTask ? 'Zapisz' : 'Dodaj'}</Text>
+            </TouchableOpacity>
+          </View>
+        }>
         <AddTaskCard
           editingTask={editingTask}
           onSave={handleSaveTask}
           onClose={closeComposer}
           titleRef={titleRef}
           knownTags={knownTags}
+          formRef={formRef}
+          onCanSave={setCanSave}
+          newDay={newDay}
         />
       </AppBottomSheet>
 
@@ -346,6 +371,16 @@ export default function TasksScreen() {
           visible={!!detailDate}
           dateYMD={detailDate ?? today}
           events={detailDateEvents}
+          tasks={detailDateTasks}
+          tagColors={tagColors}
+          onTask={(t) => { setDetailDate(null); setTimeout(() => setDetailId(t.id), 250); }}
+          onTaskDone={(id) => {
+            const t = tasks.find((x) => x.id === id);
+            updateTask(id, { status: 'done', updatedAt: new Date().toISOString() });
+            if (t) offerUndo(`Zrobione: ${t.title}`, () => updateTask(id, { status: 'pending', updatedAt: new Date().toISOString() }));
+          }}
+          onTaskDelete={(t) => { setDetailDate(null); setTimeout(() => setDeletingTask(t), 250); }}
+          onAddTask={(day) => { setDetailDate(null); setNewDay(day); setTimeout(() => setComposerOpen(true), 250); }}
           onClose={() => setDetailDate(null)}
         />
       </LazyMount>
@@ -372,9 +407,15 @@ const makeS = themedStyles((c) => StyleSheet.create({
   filterClear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   undoBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[3],
-    backgroundColor: c.bg.elevated, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
+    backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
   },
-  undoText: { flex: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary },
+  undoText: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  undoSub: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 1 },
+  formFoot: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  formCancel: { height: 46, paddingHorizontal: spacing[4], alignItems: 'center', justifyContent: 'center' },
+  formCancelTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  formSave: { flex: 1, height: 46, borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
+  formSaveTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
   undoBtn: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.text.bright },
   draftDot: { position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent.orange, borderWidth: 1.5, borderColor: C.txt },
   confirmBody: { gap: spacing[2], paddingVertical: spacing[1] },

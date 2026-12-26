@@ -15,7 +15,7 @@ import { haptic } from '@/utils/haptics';
 // Filtry listy zadań (2026-12-06, user: "Wszystkie / Teraz / Bez terminu wywalamy, zamiast tego
 // przycisk filtry jak w finansach — po tagu, dacie itd."). Działa na żywo na liście Zadań
 // (tylko do zrobienia); szukanie z ukończonymi zostaje w TaskSearchSheet.
-const DUE: [TaskDueFilter, string][] = [['any', 'Każdy'], ['now', 'Teraz'], ['overdue', 'Zaległe'], ['today', 'Dziś'], ['week', '7 dni'], ['none', 'Bez terminu']];
+const DUE: [TaskDueFilter, string][] = [['any', 'Każdy'], ['now', 'Dziś i zaległe'], ['overdue', 'Zaległe'], ['today', 'Dziś'], ['week', '7 dni'], ['none', 'Bez terminu']];
 
 export default function TaskFilterSheet({ visible, onClose, value, onChange, knownTags, onSearch }: {
   visible: boolean; onClose: () => void; onSearch?: () => void; value: TaskFilter; onChange: (f: TaskFilter) => void; knownTags: string[];
@@ -35,7 +35,11 @@ export default function TaskFilterSheet({ visible, onClose, value, onChange, kno
   );
 
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.92} header={
+    <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.92} footer={
+      <TouchableOpacity style={s.done} onPress={() => { haptic.tap(); onClose(); }} activeOpacity={0.85}>
+        <Text style={s.doneTxt}>Pokaż {count} {plural(count, 'zadanie', 'zadania', 'zadań')}</Text>
+      </TouchableOpacity>
+    } header={
       <View style={s.head}>
         <Text style={s.title}>Filtry zadań</Text>
         <Text style={s.count}>{count} {plural(count, 'zadanie', 'zadania', 'zadań')}</Text>
@@ -79,15 +83,12 @@ export default function TaskFilterSheet({ visible, onClose, value, onChange, kno
         <RangeCalendar key={value.to ?? ''} from={value.from} to={value.to} onChange={(from, to) => set({ from, to })} />
       </View>
 
-      <TouchableOpacity style={s.done} onPress={() => { haptic.tap(); onClose(); }} activeOpacity={0.85}>
-        <Text style={s.doneTxt}>Pokaż {count} {plural(count, 'zadanie', 'zadania', 'zadań')}</Text>
-      </TouchableOpacity>
     </AppBottomSheet>
   );
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], height: 44, borderRadius: radius.md, paddingHorizontal: spacing[3], backgroundColor: c.bg.elevated, marginBottom: spacing[2] },
+  search: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], height: 44, borderRadius: radius.md, paddingHorizontal: spacing[3], backgroundColor: c.ui.in, marginBottom: spacing[2] },
   searchTxt: { flex: 1, fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2], paddingBottom: spacing[2] },
   title: { flex: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright },
@@ -103,6 +104,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rangeRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2], marginTop: spacing[2] },
   rangeTxt: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   cal: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[2] },
-  done: { marginTop: spacing[3], marginBottom: spacing[2], height: 48, borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
+  done: { height: 48, borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
   doneTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

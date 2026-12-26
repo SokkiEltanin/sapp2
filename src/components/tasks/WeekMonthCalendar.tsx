@@ -8,6 +8,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import { ymd, todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { eventCoversDay, type CalendarEvent } from '@/types/calendar';
+import CalChipText from './CalChipText';
 import MonthViewModal from './MonthViewModal';
 
 // Kalendarz Zadań — dwa tryby: TYDZIEŃ (domyślny, zawsze bieżący tydzień Pon-Nd,
@@ -112,8 +113,8 @@ export default function WeekMonthCalendar({
               </View>
               <View style={s.chips}>
                 {dayEvents.slice(0, MAX_CHIPS_PER_DAY).map((ev) => (
-                  <View key={ev.id} style={[s.chip, { backgroundColor: ev.color ? bgForWhiteText(ev.color) : colors.chart.muted }]}>
-                    <Text style={s.chipLabel} numberOfLines={2}>{ev.title}</Text>
+                  <View key={ev.id} style={[s.chip, { backgroundColor: bgForWhiteText(ev.color ?? colors.chart.muted) }]}>
+                    <CalChipText title={ev.title} roomy={dayEvents.length <= 2} />
                   </View>
                 ))}
                 {overflow > 0 && <Text style={s.moreLabel}>+{overflow}</Text>}
@@ -137,8 +138,8 @@ export default function WeekMonthCalendar({
 
 const makeS = themedStyles((c) => StyleSheet.create({
   card: {
-    backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default,
-    padding: spacing[3], marginBottom: spacing[4],
+    // Bez własnej ramki i tła (2026-12-26) — kafel Zadań już jest kartą, wychodziła karta w karcie.
+    padding: spacing[2],
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginBottom: spacing[2] },
   headerLabel: { flex: 1, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -146,13 +147,12 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // Kolumna na dzień: etykieta, numer (badge), stos chipów wydarzeń.
   weekGrid: { flexDirection: 'row', alignItems: 'flex-start', gap: 3 },
   dayCol: { flex: 1, alignItems: 'center', gap: 3 },
-  dayLabel: { fontSize: 9.5, fontFamily: 'Inter_500Medium', color: c.text.muted, textTransform: 'uppercase' },
+  dayLabel: { fontSize: 10, fontFamily: 'Inter_500Medium', color: c.text.muted, textTransform: 'uppercase' },
   dayNumWrap: { width: 24, height: 24, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   weekDayNum: { fontSize: 11.5 },
   chips: { width: '100%', gap: 2 },
   chip: { borderRadius: 4, paddingHorizontal: 3, paddingVertical: 3, minHeight: 26, justifyContent: 'center' },
-  chipLabel: { fontSize: 8.5, fontFamily: 'Inter_700Bold', color: '#FFFFFF', lineHeight: 10 },
-  moreLabel: { fontSize: 9, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center' },
+  moreLabel: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center' },
 
   cellToday: { backgroundColor: c.text.bright },
   cellSelected: { borderWidth: 1, borderColor: c.text.secondary },

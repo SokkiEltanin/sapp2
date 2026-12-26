@@ -5,6 +5,7 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useCalendarStore } from '@/store/calendarStore';
+import { plural } from '@/utils/plural';
 import { haptic } from '@/utils/haptics';
 import { taskProgress } from '@/utils/taskProgress';
 import type { Task } from '@/types/calendar';
@@ -69,7 +70,7 @@ export default function TaskHistorySheet({ visible, onClose }: { visible: boolea
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.name} numberOfLines={2}>{t.title}</Text>
               <Text style={s.meta} numberOfLines={1}>
-                {whenLabel(at)}{p.total ? ` · kroki ${p.done}/${p.total}` : ''}{t.tags.length ? ` · ${t.tags.join(', ')}` : ''}{left != null ? ` · ${left} dni do usunięcia` : ''}
+                {left != null ? `zostało ${left} ${plural(left, 'dzień', 'dni', 'dni')} · ` : ''}{whenLabel(at)}{p.total ? ` · kroki ${p.done}/${p.total}` : ''}{t.tags.length ? ` · ${t.tags.join(', ')}` : ''}
               </Text>
             </View>
             {tab === 'deleted' && (
@@ -78,7 +79,7 @@ export default function TaskHistorySheet({ visible, onClose }: { visible: boolea
               </TouchableOpacity>
             )}
             <TouchableOpacity onPress={() => restore(t)} style={s.restore} accessibilityLabel={`Przywróć: ${t.title}`}>
-              <RotateCcw size={13} color={colors.bg.primary} />
+              <RotateCcw size={13} color={colors.text.primary} />
               <Text style={s.restoreTxt}>Przywróć</Text>
             </TouchableOpacity>
           </View>
@@ -101,8 +102,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.ui.line },
   name: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   meta: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  iconBtn: { width: 32, height: 32, borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '55', alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 36, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '55', alignItems: 'center', justifyContent: 'center' },
   iconBtnDanger: { backgroundColor: c.accent.red, borderColor: c.accent.red },
-  restore: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 32, borderRadius: radius.md, backgroundColor: c.text.bright },
-  restoreTxt: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  restore: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 36, borderRadius: radius.md, backgroundColor: c.ui.in2 },
+  restoreTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
 }));

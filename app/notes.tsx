@@ -106,7 +106,7 @@ export default function NotesScreen() {
               <Text style={s.cardTitle} numberOfLines={1}>{noteTitle(n)}</Text>
               {n.pinned && <Pin size={13} color={colors.accent.orange} />}
             </View>
-            <NotePreview note={n} maxLines={4} compact onToggle={(itemId) => { haptic.select(); toggleItem(n.id, itemId); }} />
+            <NotePreview note={n} maxLines={4} compact titleShown onToggle={(itemId) => { haptic.select(); toggleItem(n.id, itemId); }} />
           </TouchableOpacity>
         )}
       />

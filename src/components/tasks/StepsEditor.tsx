@@ -3,6 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-nativ
 import { Check, Plus, X, ChevronUp, ChevronDown } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import { offerUndo } from '@/services/undo';
 import { haptic } from '@/utils/haptics';
 import { newStep } from '@/utils/taskProgress';
 import type { Subtask } from '@/types/calendar';
@@ -72,7 +73,12 @@ export default function StepsEditor({ steps, onChange, accent, placeholder = 'Do
     if (nowAll) haptic.success(); else haptic.toggle(!!next.find((x) => x.id === id)?.done);
     onChange(next);
   };
-  const remove = (id: string) => { haptic.tap(); onChange(steps.filter((x) => x.id !== id)); };
+  const remove = (id: string) => {
+    haptic.tap();
+    const before = steps, gone = steps.find((x) => x.id === id);
+    onChange(steps.filter((x) => x.id !== id));
+    offerUndo(`Usunięto krok: ${gone?.title ?? ''}`, () => onChange(before));
+  };
   const firstOpen = steps.find((x) => !x.done)?.id;
 
   return (

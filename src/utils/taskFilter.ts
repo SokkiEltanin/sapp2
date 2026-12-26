@@ -1,5 +1,7 @@
 import type { Task } from '@/types/calendar';
 import { normText } from './categoryRules';
+import { deadlineLabel } from './taskDeadline';
+import { todayISO } from './date';
 
 // Szukanie i filtry zadań (2026-11-14, z listy "czego brakuje" — wzór: Finanse →
 // Transakcje). Też jedyne miejsce, gdzie widać UKOŃCZONE zadania (wcześniej znikały
@@ -23,7 +25,8 @@ export function matchesDue(t: Task, due: TaskDueFilter, today: string): boolean 
     case 'any': return true;
     case 'none': return !d;
     case 'now': return !!d && d <= today;
-    case 'overdue': return !!d && d < today;
+    // Dziś z godziną, która minęła, też jest zaległe — tak samo koloruje je lista (2026-12-26).
+    case 'overdue': return !!d && (d < today || (d === today && today === todayISO() && deadlineLabel(t.deadline!).overdue));
     case 'today': return d === today;
     case 'week': return !!d && d >= today && d <= addDays(today, 6);
   }

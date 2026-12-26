@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import MoreToggle from '@/components/design/MoreToggle';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { openPicker } from '@/services/picker';
 import { Repeat, ChevronLeft, Plus, Trash2, BellOff, Check, CalendarDays, X } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -178,6 +178,14 @@ export default function SubscriptionsScreen() {
   const showMore = moreOpen || form.durationMode !== 'forever' || !!form.tags.trim() || !!form.note.trim();
   const openAdd = () => { haptic.tap(); setEditing(null); setForm(emptyForm()); setMoreOpen(false); setFormOpen(true); };
   const openEdit = (sub: Subscription) => { haptic.tap(); setEditing(sub); setForm(subToForm(sub)); setMoreOpen(false); setFormOpen(true); };
+  // Wynik z „Szukaj” (`?id=`) otwiera od razu tę pozycję, nie samą listę (2026-12-26).
+  const { id: idParam } = useLocalSearchParams<{ id?: string }>();
+  useEffect(() => {
+    if (!idParam) return;
+    const x = useSubscriptionsStore.getState().subscriptions.find((i) => i.id === idParam);
+    if (x) openEdit(x);
+    router.setParams({ id: undefined } as any);
+  }, [idParam]); // eslint-disable-line react-hooks/exhaustive-deps
   // Prefill z wykrytego rachunku — tag BILL_TYPES w tagach sprawia, że po zapisie
   // `detectRecurringBills` uznaje go za pokryty i znika z "Wykrytych".
   const openFromBill = (b: BillCandidate) => {

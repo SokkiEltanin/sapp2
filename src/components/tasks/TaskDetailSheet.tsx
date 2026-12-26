@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Keyboard } from 'react-native';
-import { Check, Pencil, Trash2, Clock, AlertCircle, Flag } from 'lucide-react-native';
+import { Check, Pencil, Trash2, Clock, AlertCircle, Flag, RotateCcw } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -11,6 +11,8 @@ import { taskProgress, progressLine } from '@/utils/taskProgress';
 import { tagColor } from '@/utils/taskTags';
 import { haptic } from '@/utils/haptics';
 import type { Task } from '@/types/calendar';
+import { tagInk } from '@/ui/layout';
+import { isLight } from '@/theme/mode';
 
 // Szczegóły zadania (2026-11-16, user: "po kliknięciu w zadanie... kamienie milowe,
 // że do ukończenia muszę jeszcze zrobić to i to"). Tap na kafelek w Zadaniach,
@@ -49,10 +51,18 @@ export default function TaskDetailSheet({ taskId, onClose, onClosed, onEdit, onD
       <TouchableOpacity style={s.iconBtn} onPress={() => { haptic.tap(); onDelete(task); }} accessibilityLabel="Usuń zadanie">
         <Trash2 size={16} color={colors.accent.red} />
       </TouchableOpacity>
-      <TouchableOpacity style={s.ghostBtn} onPress={() => { haptic.tap(); onEdit(task); }}>
-        <Pencil size={14} color={colors.text.primary} />
-        <Text style={s.ghostTxt}>Edytuj</Text>
-      </TouchableOpacity>
+      {/* Zrobione (też z lupy): edycja nic nie dawała, a drogi powrotu nie było (2026-12-26). */}
+      {done ? (
+        <TouchableOpacity style={s.ghostBtn} onPress={() => { haptic.success(); updateTask(task.id, { status: 'pending', updatedAt: new Date().toISOString() }); }}>
+          <RotateCcw size={14} color={colors.text.primary} />
+          <Text style={s.ghostTxt}>Przywróć</Text>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity style={s.ghostBtn} onPress={() => { haptic.tap(); onEdit(task); }}>
+          <Pencil size={14} color={colors.text.primary} />
+          <Text style={s.ghostTxt}>Edytuj</Text>
+        </TouchableOpacity>
+      )}
       <View style={{ flex: 1 }} />
       <TouchableOpacity style={s.doneBtn} onPress={() => { haptic.tap(); Keyboard.dismiss(); onClose(); }} accessibilityLabel="Gotowe — zamknij (zmiany zapisują się same)">
         <Check size={16} color={colors.bg.primary} />
@@ -76,7 +86,7 @@ export default function TaskDetailSheet({ taskId, onClose, onClosed, onEdit, onD
             const c = tagColor(tag, tagColors);
             return (
               <View key={tag} style={[s.pill, { backgroundColor: c + '26', borderColor: c + '55', borderWidth: 1 }]}>
-                <Text style={[s.pillTxt, { color: c }]}>{tag}</Text>
+                <Text style={[s.pillTxt, { color: isLight ? tagInk(c) : c }]}>{tag}</Text>
               </View>
             );
           })}
