@@ -65,7 +65,11 @@ function fmtValue(def: RecordDef, v: number): string {
   return `${Math.round(v).toLocaleString('pl-PL')} ${def.unit}`;
 }
 
-export default function CollectionSheet({ visible, onClose, highlight }: { visible: boolean; onClose: () => void; highlight?: string | null }) {
+export default function CollectionSheet({ visible, onClose, highlight, running, onYear }: {
+  visible: boolean; onClose: () => void; highlight?: string | null;
+  /** Rok do obejrzenia „na razie” (od 20.12) i otwarcie pełnoekranowego podsumowania (YearStory). */
+  running?: number | null; onYear?: (year: number) => void;
+}) {
   const s = makeS();
   const [tab, setTab] = useState<'cards' | 'records'>('cards');
   useEffect(() => { if (visible && highlight) setTab('cards'); }, [visible, highlight]);
@@ -84,7 +88,16 @@ export default function CollectionSheet({ visible, onClose, highlight }: { visib
       }>
       {tab === 'cards'
         ? (cards.length || years.length ? <>
-            {years.map((y) => <YearCardView key={y.year} card={y} fresh={String(y.year) === highlight} />)}
+            {running != null && !years.some((y) => y.year === running) && onYear && (
+              <TouchableOpacity style={s.story} activeOpacity={0.8} onPress={() => { haptic.tap(); onYear(running); }} accessibilityRole="button">
+                <View style={{ flex: 1 }}>
+                  <Text style={s.cardMonth}>{`Twój rok ${running}`}</Text>
+                  <Text style={s.foot}>na razie; pełne podsumowanie 31 grudnia</Text>
+                </View>
+                <Text style={s.storyGo}>Obejrzyj</Text>
+              </TouchableOpacity>
+            )}
+            {years.map((y) => <YearCardView key={y.year} card={y} fresh={String(y.year) === highlight} onStory={onYear ? () => onYear(y.year) : undefined} />)}
             {cards.map((c) => <MonthCardView key={c.key} card={c} fresh={c.key === highlight} />)}
           </>
           : <Text style={s.empty}>Pierwsza karta pojawi się po zakończeniu pierwszego miesiąca z wydatkami.</Text>)
@@ -154,7 +167,7 @@ export function MonthCardView({ card: c, fresh }: { card: MonthCard; fresh?: boo
 // Karta roku (2026-12-06) — ten sam styl co karta miesiąca: jedna duża liczba (wydatki roku),
 // paski top kategorii, potem kafelki "Ty" (auto, kroki, sen, zadania, humor) i rekordy roku.
 const YEAR_RECS: RecordKey[] = ['steps', 'sleep', 'tasksDay', 'noSweets', 'bigExpense', 'daySpend'];
-export function YearCardView({ card: y, fresh }: { card: YearCard; fresh?: boolean }) {
+export function YearCardView({ card: y, fresh, onStory }: { card: YearCard; fresh?: boolean; onStory?: () => void }) {
   const s = makeS();
   const max = Math.max(...y.top.map((t) => t.v), 1);
   const tiles: { l: string; v: string; sub?: string }[] = [
@@ -169,7 +182,9 @@ export function YearCardView({ card: y, fresh }: { card: YearCard; fresh?: boole
     <View style={[s.card, fresh && s.cardFresh]}>
       <View style={s.cardHead}>
         <Text style={s.cardMonth}>Rok {y.year}</Text>
-        <Text style={s.freshTag}>{fresh ? 'nowa · podsumowanie roku' : 'podsumowanie roku'}</Text>
+        {onStory
+          ? <TouchableOpacity hitSlop={12} onPress={() => { haptic.tap(); onStory(); }} accessibilityRole="button"><Text style={s.storyGo}>Obejrzyj</Text></TouchableOpacity>
+          : <Text style={s.freshTag}>{fresh ? 'nowa · podsumowanie roku' : 'podsumowanie roku'}</Text>}
       </View>
       <FitText style={[s.big, { marginTop: 6 }]} numberOfLines={1}>{money(y.spent)}<Text style={s.bigUnit}> zł</Text></FitText>
       <Text style={s.cap}>wydatki · {y.count} płatności{y.income > 0 ? ` · wpływy ${money(y.income)} zł` : ''}</Text>
@@ -395,6 +410,8 @@ function RecordEditor({ def, initial, hasManual, onSave, onCancel }: { def: Reco
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
+  story: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[4], marginTop: spacing[2], marginBottom: spacing[3] },
+  storyGo: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary, backgroundColor: c.text.primary, paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, overflow: 'hidden' },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright, marginBottom: spacing[2] },
   empty: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[5] },
   note: { fontSize: 11, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginBottom: spacing[2], marginTop: spacing[1] },

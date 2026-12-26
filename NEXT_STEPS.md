@@ -98,6 +98,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- „Twój rok” (2026-12-26): pełnoekranowe podsumowanie, od 20.12 w Daily → Miesiąc → karty → „Obejrzyj”, samo otworzy się 31.12 (ARCHITECTURE „TWÓJ ROK”).
 - Samopoczucie (2026-12-26, OTA): spokojna strona humoru, mapa ciała z okresu i nowa oś, szukanie po ciele i humorze — zrobione (ARCHITECTURE „SAMOPOCZUCIE: MAPA, OŚ, STRONA HUMORU, SZUKANIE”). Prognoza wydatków do wypłaty odrzucona przez usera (każdy miesiąc inny).
 
 - Bateria (2026-12-26): animacje stają pod otwartym oknem i po 30 s bez dotyku, noc bez pracy w tle, rzadsze budzenie zegarka i widgetu pogody (ARCHITECTURE „BATERIA: ANIMACJE, NOC, ZEGAREK, WIDGET”). Zegarek i widget dopiero z nowym APK. Po kilku dniach porównać zużycie w Ustawieniach Samsunga i w „Praca w tle (bateria)”.

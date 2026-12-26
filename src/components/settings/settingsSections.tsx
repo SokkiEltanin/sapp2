@@ -149,6 +149,7 @@ export function buildSections(
   bg: { interval: BgInterval; lastRun: number },
   anim: AnimMode,
   animRest: boolean,
+  autoSummaries: boolean,
   numPad: NumPadMode,
   mods: Record<ModuleKey, boolean>,
   dev: boolean,
@@ -205,6 +206,7 @@ export function buildSections(
     items: [
       ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: MODULE_ICON[m.key], value: on(m.key) })),
       { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
+      { kind: 'switch', key: 'auto-summaries', label: 'Podsumowania otwierają się same', description: 'karta miesiąca 1. dnia, rok 31 grudnia; zawsze są w Daily → Miesiąc → karty', icon: CalendarDays, value: autoSummaries },
     ],
   },
   // Kalendarz (2026-12-18, user: „dodać święta … w ustawieniach kalendarza zrobić im widoczność”): święta

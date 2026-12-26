@@ -24,6 +24,9 @@ import { haptic } from '@/utils/haptics';
 import { Check, BarChart3, StickyNote } from 'lucide-react-native';
 import { C, T, S, R } from '@/ui/theme';
 import MoodModal from '@/components/mood/MoodModal';
+import YearStory from '@/components/daily/YearStory';
+import { usePopupStore } from '@/store/popupStore';
+import { storyYear } from '@/utils/yearStory';
 import MoodStatsSheet from '@/components/mood/MoodStatsSheet';
 import GoodThingSheet from '@/components/mood/GoodThingSheet';
 import BodyTile from '@/components/wellbeing/BodyTile';
@@ -113,18 +116,30 @@ export default function DailyScreen() {
   const [coll, setColl] = useState<{ open: boolean; highlight: string | null }>({ open: false, highlight: null });
   // Podsumowanie roku (2026-12-06): 31.12 (albo pierwsze wejście w styczniu) wyskakuje karta roku —
   // highlight = "YYYY"; zamknięcie oznacza widziany rok i najnowszą kartę miesiąca (są w tym samym oknie).
+  // „Twój rok” (2026-12-26): zamiast karty w Kolekcji otwiera się pełnoekranowe YearStory; wyłącznik `popupStore`.
   const popupYear = yearPopupFor();
+  const [story, setStory] = useState<number | null>(null);
   const { latest: latestCard, count: cardCount, yearReady } = useNewCards(popupYear);
   useEffect(() => {
     if (!latestCard && !yearReady) return;
     const go = () => {
+      if (!usePopupStore.getState().summaries) return;
       const st = useCollectionStore.getState();
-      if (yearReady && popupYear! > (st.yearSeen ?? 0)) setColl({ open: true, highlight: String(popupYear) });
+      if (yearReady && popupYear! > (st.yearSeen ?? 0)) setStory(popupYear);
       else if (latestCard && latestCard > (st.cardsSeen ?? '')) setColl({ open: true, highlight: latestCard });
     };
     if (useCollectionStore.persist.hasHydrated()) go();
     return useCollectionStore.persist.onFinishHydration(go);
   }, [latestCard, yearReady, popupYear]);
+  const closeStory = () => {
+    // Widziany dopiero rok zakończony (31.12 / styczeń) — podgląd „na razie” nie zabiera wyskakującego okna.
+    if (story != null && story === popupYear) {
+      const st = useCollectionStore.getState();
+      st.markYearSeen(story);
+      if (latestCard) st.markSeen(latestCard);
+    }
+    setStory(null);
+  };
   const closeColl = () => {
     const h = coll.highlight;
     if (h) {
@@ -439,7 +454,11 @@ export default function DailyScreen() {
         <GoodThingSheet visible={good.open} date={good.date} onClose={() => setGood({ open: false, date: null })} />
       </LazyMount>
       <LazyMount visible={coll.open}>
-        <CollectionSheet visible={coll.open} onClose={closeColl} highlight={coll.highlight} />
+        <CollectionSheet visible={coll.open} onClose={closeColl} highlight={coll.highlight} running={storyYear()}
+          onYear={(y) => { closeColl(); setTimeout(() => setStory(y), 280); }} />
+      </LazyMount>
+      <LazyMount visible={story != null}>
+        <YearStory visible={story != null} year={story ?? popupYear ?? new Date().getFullYear()} onClose={closeStory} />
       </LazyMount>
       <LazyMount visible={factOpen}>
         <FactSheet visible={factOpen} onClose={() => setFactOpen(false)} />

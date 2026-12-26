@@ -3521,3 +3521,15 @@ nadal 13%. Po zmianie: pod otwartym oknem i po 30 s bez dotyku 0–0,7%. Na tele
   sprawdza, ale wysyła dopiero przy zmianie poziomu/ładowania albo po ~1 h (`BatteryReporter onlyIfChanged`, nowa appka na zegarku).
 - Widget pogody: co 1 h zamiast co 30 min (nowy APK).
 
+## TWÓJ ROK (2026-12-26)
+
+Pełnoekranowe podsumowanie roku, jedna rzecz na stronę (przesunięcie, stuknięcie prawo/lewo, „Dalej”).
+- `utils/yearStory.ts` (`buildYearStory`, testy `yearStory.test.ts`): liczby bazowe z karty roku (`utils/yearCard.ts`) plus miesiące,
+  ulubiony sklep i produkt, praca, piksele humoru, najczęstszy ból, dobre rzeczy. Sekcja bez danych = null → strona znika.
+  Wyłączony moduł (Pojazdy, Praca, Samopoczucie…) też nie ma strony. Nic nie jest zapisywane.
+- `components/daily/YearStory.tsx`: własny `Modal` (nie arkusz), ale zgłoszony w `sheetOpened` + `SheetIdCtx`. Nowa strona = `add(klucz, …)`
+  w `storyPages`. Rysują się tylko strony sąsiednie.
+- Otwarcie: Kolekcja (kafel Miesiąc → karty → „Obejrzyj”), od 20.12 „na razie” (`storyYear`); samo 31.12 / w styczniu (`yearPopupFor`).
+  Podgląd „na razie” nie zapisuje `yearSeen`.
+- `store/popupStore.ts`: Ustawienia → Ekrany i moduły → „Podsumowania otwierają się same” (karta miesiąca i rok).
+
