@@ -43,6 +43,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
   // Wydajność: setki kart naraz = przycinka przy otwieraniu → po 50, reszta na żądanie.
   const PAGE = 50;
   const [shown, setShown] = useState(PAGE);
+  useEffect(() => { setShown(PAGE); }, [search]); // wyszukiwanie też stronami — jedna litera rysowała tysiące wierszy
 
   useEffect(() => {
     if (visible) { loadNameAliases().then(setAliases); loadWeightMemory().then(setWeights); setShown(PAGE); }
@@ -183,7 +184,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
           {catalog.length === 0 ? 'Brak produktów — pojawią się tu po pierwszym paragonie z pozycjami.' : 'Nic nie znaleziono.'}
         </Text>
       ) : (
-        filtered.slice(0, search ? filtered.length : shown).map((entry) => {
+        filtered.slice(0, shown).map((entry) => {
           const meta = entry.foodSubcat ? FOOD_SUBCAT_META[entry.foodSubcat] : undefined;
           const expanded = expandedKey === entry.groupKey;
           return (
@@ -287,7 +288,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
           );
         })
       )}
-      {!search && filtered.length > shown && (
+      {filtered.length > shown && (
         <TouchableOpacity style={s.moreBtn} onPress={() => { haptic.tap(); setShown((n) => n + PAGE); }} activeOpacity={0.7}>
           <Text style={s.moreLabel}>Pokaż więcej ({filtered.length - shown})</Text>
         </TouchableOpacity>

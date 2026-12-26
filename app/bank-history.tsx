@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { ChevronLeft, Undo2, BookmarkPlus, Trash2, Landmark, AlertTriangle, Zap, ChevronRight, Search, MessageSquareText, Copy } from 'lucide-react-native';
 import * as Clipboard from 'expo-clipboard';
 import EmptyState from '@/components/design/EmptyState';
+import { isLight } from '@/theme/mode';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useBankQueue, type BankIngestHistoryEntry } from '@/store/bankQueueStore';
@@ -16,6 +17,8 @@ import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finance
 import { haptic } from '@/utils/haptics';
 import { money } from '@/utils/money';
 import { DATE_LOCALE } from '@/i18n';
+
+const WARN = isLight ? '#B45309' : '#FBBF24'; // żółty na białym nieczytelny
 
 // Ekran "Historia" (2026-11-01, user: "mam nadzieję że zrobiłeś w zatwierdzeniu
 // historię żebym mógł cofnąć albo stworzyć szablon z wyłapanych") — `history` w
@@ -148,7 +151,7 @@ export default function BankHistory() {
             <View key={h.id} style={[s.card, h.undone && s.cardUndone]}>
               {h.flagReason && (
                 <View style={s.flagRow}>
-                  <AlertTriangle size={12} color="#FBBF24" />
+                  <AlertTriangle size={12} color={WARN} />
                   <Text style={s.flagText} numberOfLines={1}>{h.flagReason}</Text>
                 </View>
               )}
@@ -225,7 +228,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
   cardUndone: { opacity: 0.55 },
   flagRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FBBF2414', borderRadius: radius.md, paddingHorizontal: 8, paddingVertical: 5, marginBottom: spacing[2] },
-  flagText: { flex: 1, fontSize: 11, fontFamily: 'Inter_700Bold', color: '#FBBF24' },
+  flagText: { flex: 1, fontSize: 11, fontFamily: 'Inter_700Bold', color: WARN },
 
   top: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
   store: { flex: 1, fontSize: 14.5, fontFamily: 'Inter_700Bold', color: c.text.primary },

@@ -40,6 +40,23 @@ export function useCollectionData() {
   return { cards, records, years };
 }
 
+/** Daily: tylko „czy jest nowa karta” (2026-12-26). Pełne rekordy i karty lat liczy dopiero otwarty arkusz — na Daily
+ *  liczyły się przy każdym starcie i każdej zmianie wydatków. Liczone po pierwszej klatce. */
+export function useNewCards(popupYear: number | null): { latest: string | null; count: number | null; yearReady: boolean } {
+  const [on, setOn] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setOn(true), 600); return () => clearTimeout(t); }, []);
+  const expenses = useExpensesStore((st) => st.expenses);
+  const log = useCollectionStore((st) => st.healthLog);
+  return useMemo(() => {
+    if (!on) return { latest: null, count: null, yearReady: false };
+    const cards = buildMonthCards(expenses, log);
+    const y = popupYear != null && yearCardYears(expenses).includes(popupYear)
+      ? buildYearCard(popupYear, { expenses, log, tasks: useCalendarStore.getState().tasks, moods: useMoodStore.getState().entries, vehicles: useVehiclesStore.getState().vehicles, cards })
+      : null;
+    return { latest: cards[0]?.key ?? null, count: cards.length, yearReady: !!y };
+  }, [on, expenses, log, popupYear]);
+}
+
 const fmtDate = (d: string) => (d.length === 7 ? monthLabel(d) : `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`);
 function fmtValue(def: RecordDef, v: number): string {
   if (def.money) return zl(v);

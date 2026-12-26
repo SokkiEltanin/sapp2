@@ -150,6 +150,8 @@ function useRemountOnDimensionChange(): number {
   const [key, setKey] = useState(0);
   const last = useRef(Dimensions.get('window'));
   useEffect(() => {
+    // Przeglądarka: klawiatura telefonu i zmiana okna też są „zmianą wymiarów” — remont kasował wpisywany formularz (2026-12-26).
+    if (Platform.OS === 'web') return;
     const sub = Dimensions.addEventListener('change', ({ window }) => {
       if (window.width !== last.current.width || window.height !== last.current.height) {
         last.current = window;
@@ -326,7 +328,7 @@ export default function RootLayout() {
       applyWidgetAppearance('note', w.note);
       syncNoteWidget(useNotesStore.getState().notes.find((n) => n.pinned)).catch((e) => logError('widget notatki', e));
     }, 1200);
-    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') drainWidgetToggleQueue(); });
+    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') drainWidgetToggleQueue().finally(flush); }); // flush: po północy „dziś” to już inny dzień
     // Widget "Pogoda": nowy odczyt w appce → snapshot dla pulpitu.
     const pushWeather = () => {
       const { data, location } = useWeatherStore.getState();

@@ -78,6 +78,7 @@ export type DashData = {
   // Lewy górny kafel (2026-11-22, user: "zamiast WYMIAN na Dashboardzie dać zależności"): najsilniejszy
   // wzorzec zachowań (utils/insights.ts). Wymiany: przycisk w Finansach + wyszukiwarka.
   insight: { text: string | null; tone: 'good' | 'bad' | 'neutral'; strength: string | null; count: number; days?: number; isNew?: boolean };
+  upcomingTotal?: number; // ile w ogóle; `upcoming` ma najbliższe 30
   upcoming: { id: string; when: string; title: string; kind: 'event' | 'deadline' | 'bill'; color: string; minutes?: number; amount?: number; fx?: { amount: number; currency: string }; steps?: string; urgent?: boolean }[];
   onOpen: (what: string, id?: string) => void; // otwiera bottom sheet
 };
@@ -364,7 +365,7 @@ export function DashboardScreen(d: DashData) {
     upcoming: <>
           <Row flex={1.3}>
             <Tile span={4}>
-              <Cap l="Najbliższe eventy" r={`${d.upcoming.filter((x) => x.urgent).length} pilne · ${d.upcoming.length} razem`} />
+              <Cap l="Najbliższe eventy" r={`${d.upcoming.filter((x) => x.urgent).length} pilne · ${d.upcomingTotal ?? d.upcoming.length} razem`} />
               <FitList
                 data={d.upcoming}
                 scroll

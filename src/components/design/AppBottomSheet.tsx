@@ -9,9 +9,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { nextSheetId, sheetOpened, sheetClosed } from '@/services/undo';
 import { UndoToast } from '@/components/UndoToast';
-import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
-import { spacing, radius } from '@/theme';
+import { spacing, radius, themedStyles } from '@/theme';
 
 // Popup uniwersalny z design/app-design.html §Komponenty "BottomSheet".
 //
@@ -116,7 +115,7 @@ export default function AppBottomSheet({
   onClosed?: () => void;
   children: React.ReactNode;
 }) {
-  const s = makeS(maxHeightRatio);
+  const s = makeS();
   // Komputer (2026-11-14): na szerokim oknie arkusz = wyśrodkowane okno dialogowe,
   // nie pasek przyklejony do dołu ekranu pod kolumnami.
   // Wysokość z bieżącego okna, nie z chwili ładowania modułu (2026-12-19, user: paragon z „Udostępnij” w Lidlu —
@@ -248,8 +247,8 @@ export default function AppBottomSheet({
     // Web (2026-11-17, user: "na komputerze w wielu miejscach nie działa scroll"): bez
     // flexShrink ten View rósł do pełnej treści, a sheet ją ucinał (overflow:hidden) —
     // wewnętrzna lista (FlatList w Transakcjach itp.) nie miała czego przewijać.
-    // Tylko web — na telefonie układ zostaje jak był.
-    : { style: [s.body, !!footer && s.bodyWithFooter, Platform.OS === 'web' && s.webShrink] };
+    // Od 2026-12-26 też telefon (klawiatura zmniejsza arkusz — stopka ma zostać widoczna).
+    : { style: [s.body, !!footer && s.bodyWithFooter, s.bodyShrink] };
 
   return (
     <Modal visible={modalVisible} transparent animationType="none" onRequestClose={() => { if (!onBack?.()) onClose(); }} onShow={focusInitial} statusBarTranslucent>
@@ -313,7 +312,8 @@ export default function AppBottomSheet({
   );
 }
 
-const makeS = (maxHeightRatio: number) => StyleSheet.create({
+// Raz na motyw, nie przy każdym renderze każdego arkusza (2026-12-26); wysokość z okna idzie w `sheetH`.
+const makeS = themedStyles((colors) => StyleSheet.create({
   root: { flex: 1 },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: isLight ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.6)' },
   sheetOuter: {
@@ -323,7 +323,8 @@ const makeS = (maxHeightRatio: number) => StyleSheet.create({
   sheet: {
     // Wersja na komputer (2026-11-13): sheet nie rozlewa się na cały szeroki ekran.
     width: '100%', maxWidth: 560, alignSelf: 'center',
-    maxHeight: SCREEN_H * maxHeightRatio,
+    // Klawiatura + wysoki arkusz: kurczy się do wolnego miejsca zamiast wyjeżdżać nagłówkiem nad ekran (2026-12-26).
+    flexShrink: 1,
     backgroundColor: colors.bg.card, borderRadius: radius.sheet,
     borderWidth: 1, borderColor: colors.border.subtle, overflow: 'hidden',
   },
@@ -336,11 +337,11 @@ const makeS = (maxHeightRatio: number) => StyleSheet.create({
   // `maxHeight`, więc treść dłuższa niż to miejsce faktycznie scrolluje
   // zamiast rozpychać `sheet` w nieskończoność.
   scroll: { flexShrink: 1 },
-  webShrink: { flexShrink: 1, minHeight: 0 },
+  bodyShrink: { flexShrink: 1, minHeight: 0 },
   body: { paddingHorizontal: spacing[4], paddingTop: spacing[1], paddingBottom: spacing[4] },
   bodyWithFooter: { paddingBottom: spacing[2] },
   footer: {
     paddingHorizontal: spacing[4], paddingTop: spacing[2], paddingBottom: spacing[4],
     backgroundColor: colors.bg.card, borderTopWidth: 1, borderTopColor: colors.border.subtle,
   },
-});
+}));

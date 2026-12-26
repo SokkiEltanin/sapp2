@@ -17,7 +17,7 @@ import NotePreview from '@/components/notes/NotePreview';
 import NotePage from '@/components/notes/NotePage';
 import { noteTitle } from '@/utils/notes';
 import { openNote, openNewNote } from '@/services/notesNav';
-import CollectionSheet, { useCollectionData } from '@/components/daily/CollectionSheet';
+import CollectionSheet, { useNewCards } from '@/components/daily/CollectionSheet';
 import { useCollectionStore } from '@/store/collectionStore';
 import { yearPopupFor } from '@/utils/yearCard';
 import { haptic } from '@/utils/haptics';
@@ -106,10 +106,8 @@ export default function DailyScreen() {
   const [coll, setColl] = useState<{ open: boolean; highlight: string | null }>({ open: false, highlight: null });
   // Podsumowanie roku (2026-12-06): 31.12 (albo pierwsze wejście w styczniu) wyskakuje karta roku —
   // highlight = "YYYY"; zamknięcie oznacza widziany rok i najnowszą kartę miesiąca (są w tym samym oknie).
-  const { cards: monthCards, years: yearCards } = useCollectionData();
-  const latestCard = monthCards[0]?.key ?? null;
   const popupYear = yearPopupFor();
-  const yearReady = popupYear != null && yearCards.some((y) => y.year === popupYear);
+  const { latest: latestCard, count: cardCount, yearReady } = useNewCards(popupYear);
   useEffect(() => {
     if (!latestCard && !yearReady) return;
     const go = () => {
@@ -160,7 +158,7 @@ export default function DailyScreen() {
 
   const dayLabel = new Date().toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
   const sleep = useMemo(() => (health && health.date === today ? sleepSummary(health) : null), [health, today]);
-  const week = useMemo(() => sleepWeek({ ...history, ...(health ? { [health.date]: health } : {}) }), [history, health]);
+  const week = useMemo(() => sleepWeek({ ...history, ...(health ? { [health.date]: health } : {}) }), [history, health, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const cmp = sleep ? vsAverage(sleep.total, week) : null;
 
   const stepsWeek = useMemo(() => {
@@ -171,7 +169,7 @@ export default function DailyScreen() {
       const snap = k === health?.date ? health : history[k];
       return { key: k, label: WD[d.getDay()], steps: snap?.steps ?? null };
     });
-  }, [history, health]);
+  }, [history, health, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const stepsGoalRaw = useProfileStore((st) => st.stepsGoal);
   const stepsGoal = stepsGoalRaw && stepsGoalRaw > 0 ? stepsGoalRaw : DEFAULT_STEPS_GOAL;
   const maxSteps = Math.max(1, stepsGoal, ...stepsWeek.map((x) => x.steps ?? 0));
@@ -204,7 +202,7 @@ export default function DailyScreen() {
       };
       return { key: k, label: WD[d.getDay()], mood: avg((e) => e.mood), energy: avg((e) => e.energy) ?? 3 };
     });
-  }, [okEntries]);
+  }, [okEntries, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Screen title="Daily" right={<Text style={T.small} numberOfLines={1}>{dayLabel}</Text>}>
@@ -318,7 +316,7 @@ export default function DailyScreen() {
         <Row>
           <View style={{ gap: S.gap }}>
         <Tile span={2.5} onPress={() => setPaceOpen(true)}>
-          <Cap l={`Miesiąc · 1–${paceNow.getDate()}`} r={`karty ${monthCards.length} ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
+          <Cap l={`Miesiąc · 1–${paceNow.getDate()}`} r={`karty${cardCount != null ? ` ${cardCount}` : ''} ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
           <MonthPaceRows expenses={expenses} now={paceNow} compact />
         </Tile>
             <Row>
@@ -408,7 +406,7 @@ export default function DailyScreen() {
         <>
       <Row>
         <Tile span={4} onPress={() => setPaceOpen(true)}>
-          <Cap l={`Miesiąc · ${windowLabel(paceNow)}`} r={`karty ${monthCards.length} · rekordy ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
+          <Cap l={`Miesiąc · ${windowLabel(paceNow)}`} r={`karty${cardCount != null ? ` ${cardCount}` : ''} · rekordy ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
           <MonthPaceRows expenses={expenses} now={paceNow} />
         </Tile>
       </Row>

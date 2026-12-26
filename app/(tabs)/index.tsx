@@ -380,6 +380,22 @@ export default function Dashboard() {
     };
   }, [screenDays, screenAccess, screenT, appIcons, appCats, now]);
 
+  // Najbliższe 30 i tylko przy zmianie (2026-12-26): rok wydarzeń rysował się w całości co minutę.
+  const upcomingRows = useMemo<DashData['upcoming']>(() => upcomingTimeline.slice(0, 30).map((x) => ({
+    id: x.key,
+    when: x.kind === 'bill' || x.dayOnly ? whenLabelDayOnly(x.at, now) : whenLabel(x.at, now),
+    title: x.title,
+    kind: x.kind,
+    color: x.color,
+    minutes: x.minutes,
+    amount: x.amount,
+    fx: x.fx,
+    steps: x.steps,
+    // Pilne (2026-12-12): zadanie na dziś / po terminie albo start za <60 min — jedyne czerwone w liście.
+    urgent: (x.kind === 'deadline' && new Date(x.at).getTime() <= new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).getTime())
+      || (x.minutes != null && x.minutes < 60),
+  })), [upcomingTimeline, now]);
+
   const data: DashData = {
     calLink: calNeedsLink,
     next: upcomingEvent ? { title: upcomingEvent.e.title, start: upcomingEvent.start, end: upcomingEvent.end } : null,
@@ -391,20 +407,8 @@ export default function Dashboard() {
     insight: insightTile,
     car,
     countdown,
-    upcoming: upcomingTimeline.map((x) => ({
-      id: x.key,
-      when: x.kind === 'bill' || x.dayOnly ? whenLabelDayOnly(x.at, now) : whenLabel(x.at, now),
-      title: x.title,
-      kind: x.kind,
-      color: x.color,
-      minutes: x.minutes,
-      amount: x.amount,
-      fx: x.fx,
-      steps: x.steps,
-      // Pilne (2026-12-12): zadanie na dziś / po terminie albo start za <60 min — jedyne czerwone w liście.
-      urgent: (x.kind === 'deadline' && new Date(x.at).getTime() <= new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).getTime())
-        || (x.minutes != null && x.minutes < 60),
-    })),
+    upcoming: upcomingRows,
+    upcomingTotal: upcomingTimeline.length,
     onOpen: (what, id) => {
       if (what === 'battery') { batteries.refresh(); setBatteryOpen(true); }
       else if (what === 'screen') setScreenOpen(true);

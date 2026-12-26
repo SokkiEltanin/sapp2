@@ -63,7 +63,7 @@ export default function WeekMonthCalendar({
   const [monthOpen, setMonthOpen] = useState(false);
   const today = todayISO();
 
-  const weekDays = useMemo(() => getWeekDays(new Date()), []);
+  const weekDays = useMemo(() => getWeekDays(new Date()), [today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Grupowanie wydarzeń tygodnia po dniu, JEDEN przebieg (nie 7× filter wewnątrz
   // renderu kolumn) — posortowane: bez godziny/all-day najpierw, potem rosnąco.

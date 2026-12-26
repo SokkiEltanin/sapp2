@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Activi
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { ChevronLeft, Check, X, Landmark, Zap, Sparkles, AlertTriangle, BookmarkPlus, History } from 'lucide-react-native';
+import { isLight } from '@/theme/mode';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
@@ -19,6 +20,8 @@ import BankTeachSheet, { type TeachInput } from '@/components/settings/BankTeach
 import { applyTemplate } from '@/utils/bankTemplates';
 import { useKeyboardScroll } from '@/hooks/useKeyboardScroll';
 import { DATE_LOCALE } from '@/i18n';
+
+const WARN = isLight ? '#B45309' : '#FBBF24'; // żółty na białym nieczytelny
 
 // Port z sapp (app/bank-review.tsx), styl sapp2 (themedStyles, bez PressableScale/
 // haptyki/toastów — żadnego z nich appka jeszcze nie ma). Największa różnica: sapp ma
@@ -162,7 +165,7 @@ export default function BankReview() {
             <View key={p.id} style={[s.card, p.flagReason && s.cardFlagged]}>
               {p.flagReason && (
                 <View style={s.flagRow}>
-                  <AlertTriangle size={13} color="#FBBF24" />
+                  <AlertTriangle size={13} color={WARN} />
                   <Text style={s.flagText}>{p.flagReason}</Text>
                 </View>
               )}
@@ -358,7 +361,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
   cardFlagged: { borderColor: '#FBBF2455' },
   flagRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FBBF2414', borderRadius: radius.md, paddingHorizontal: 8, paddingVertical: 6, marginBottom: spacing[2] },
-  flagText: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: '#FBBF24' },
+  flagText: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: WARN },
   fxHint: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
 
   cardTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
