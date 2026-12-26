@@ -80,7 +80,7 @@ import ExpenseDetails from './ExpenseDetails';
 // pozycje w jednej linii, stuknięcie = edycja) → rząd pigułek szczegółów (Rozlicz, Kategoria/
 // Jedzenie, Ja · Karta, notatka, tagi) z JEDNYM otwartym panelem pod spodem.
 // `parsedName` zostaje w zapisanej pozycji tylko, gdy user zmienił nazwę (do nauki przy kolejnej edycji).
-const stripParsedName = ({ parsedName, ...it }: ReceiptItem): ReceiptItem =>
+const stripParsedName = ({ parsedName, catCleared: _c, ...it }: ReceiptItem): ReceiptItem =>
   parsedName && normalizeProductName(parsedName) !== normalizeProductName(it.name) ? { ...it, parsedName } : it;
 
 export default function AddExpenseModal({
@@ -397,7 +397,12 @@ export default function AddExpenseModal({
   const removeItem = (idx: number) => { setOpenItem(null); setItems((prev) => prev.filter((_, i) => i !== idx)); };
   const savings = useMemo(() => receiptSavings(items), [items]);
   const [receiptDisc, setReceiptDisc] = useState<string | null>(null);
+  // Zatwierdzenie z klawiatury daje też onBlur — rabat wchodził dwa razy.
+  const discDone = useRef(false);
+  useEffect(() => { discDone.current = false; }, [receiptDisc === null]); // eslint-disable-line react-hooks/exhaustive-deps
   const submitReceiptDisc = () => {
+    if (discDone.current) return;
+    discDone.current = true;
     haptic.key();
     const base = items.reduce((a, it) => a + (!it.excluded && it.kind !== 'deposit' ? it.price : 0), 0);
     const n = parseDiscountInput(receiptDisc ?? '', base);
@@ -466,7 +471,7 @@ export default function AddExpenseModal({
   }, [editingExpense, liveEditing, vehicles]);
 
   const handleSave = (mode?: 'merge' | 'separate') => {
-    if (!canSave) return;
+    if (!canSave || needsReset.current) return; // drugi szybki tap: formularz już się zamyka
     // Wykrycie możliwego duplikatu TYLKO dla nowego wydatku (nie edycji —
     // edytowany wydatek NIE jest swoim własnym duplikatem). `dup.id !==
     // duplicateOf?.id` — drugi tap (po zmianie kwoty/daty albo z banera
@@ -482,7 +487,7 @@ export default function AddExpenseModal({
     if (type === 'expense' && !editingExpense && mode !== 'separate') {
       const dup = mode === 'merge' ? duplicateOf : findReceiptTarget({ amount, date, storeName, paid: items.length ? [round2(items.reduce((sum, it) => sum + it.price, 0)), parsedTotal] : undefined }, useExpensesStore.getState().expenses);
       if (dup) {
-        if (mode === 'merge' || isConfidentReceiptMatch(dup, storeName.trim() || note.trim())) {
+        if (mode === 'merge' || (items.length > 0 && isConfidentReceiptMatch(dup, storeName.trim() || note.trim()))) {
           mergeInto = dup;
         } else {
           haptic.warn();
@@ -569,11 +574,13 @@ export default function AddExpenseModal({
     // Nazwa (2026-12-18): uczy się tylko przy poprawie nazwy wydatku z banku — surowa (stara) nazwa → nowa, pod
     // kluczem starej. Wpisanie nazwy przy nowym wpisie/przychodzie nie nadpisuje innych sklepów z tym samym 1. słowem.
     const storeKeyForMemory = shared.storeName?.trim().split(/\s+/)[0]?.toLowerCase();
+    // Bez tagów = nic do nauki; pusta lista kasowała tagi poznane wcześniej. Usunięte świadomie przy edycji → kasuje.
+    const learnTags = tags.length || editingExpense?.tags?.length ? tags : undefined;
     const oldName = editingExpense?.bankMatched && editingExpense.type === 'expense' && editingExpense.paymentMethod !== 'transfer' ? editingExpense.storeName?.trim() : undefined;
     if (oldName && shared.storeName?.trim() && oldName !== shared.storeName.trim()) {
-      saveMerchant(oldName.split(/\s+/)[0].toLowerCase(), { tags, name: shared.storeName.trim(), nameFrom: oldName });
-    } else if (storeKeyForMemory) {
-      saveMerchant(storeKeyForMemory, { tags });
+      saveMerchant(oldName.split(/\s+/)[0].toLowerCase(), { tags: learnTags, name: shared.storeName.trim(), nameFrom: oldName });
+    } else if (storeKeyForMemory && learnTags) {
+      saveMerchant(storeKeyForMemory, { tags: learnTags });
     }
     if (!editingExpense) {
       // Zapisany inny wydatek, a szkic dalej niewczytany → zostaje na później.

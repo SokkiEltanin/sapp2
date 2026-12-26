@@ -1,6 +1,6 @@
 import { THRESHOLDS } from './thresholds';
 import type { Subscription } from '@/types/subscriptions';
-import { advanceNextBillingDate, isDurationExpired, subscriptionEndDate, paidInCycle } from './recurringBills';
+import { advanceNextBillingDate, isDurationExpired, subscriptionEndDate, paidBy, billingDayOf } from './recurringBills';
 import type { Expense } from '@/types/finances';
 import { ymdLocal } from './dateMath';
 import { pendingFxOf, formatFx } from './fx';
@@ -47,15 +47,18 @@ export function planBillReminders(subs: Subscription[], now: Date = new Date(), 
     // niego) — liczymy na następnym realnym terminie, bez zapisywania.
     let due = sub.nextBillingDate;
     let guard = 0;
-    while (due <= today && guard++ < 120) due = advanceNextBillingDate(due, sub.billingCycle);
+    const day = billingDayOf(sub);
+    const used = new Set<string>();
+    const next = () => { due = advanceNextBillingDate(due, sub.billingCycle, day); };
+    while (due <= today && guard++ < 120) { const p = paidBy(expenses, due, now, sub, used); if (p) used.add(p.id); next(); }
     // Już opłacona w tym cyklu (2026-12-09) → bez przypomnienia o tym terminie, od razu następny.
-    if (paidInCycle(expenses, due, now, { name: sub.name, tags: sub.tags, amount: sub.amount })) due = advanceNextBillingDate(due, sub.billingCycle);
+    if (paidBy(expenses, due, now, sub, used)) next();
     // Okno przypomnienia na ten termin już minęło (np. ustawione dzień przed
     // płatnością wieczorem) → planujemy od razu na NASTĘPNY cykl, zamiast
     // odpalać spóźnione powiadomienie przy każdym starcie appki.
     let fire = fireTimeFor(due, sub.reminderDaysBefore);
     if (fire.getTime() <= now.getTime()) {
-      due = advanceNextBillingDate(due, sub.billingCycle);
+      next();
       fire = fireTimeFor(due, sub.reminderDaysBefore);
     }
     // Termin po końcu trwania (endDate / start+N mies.) — tej płatności już nie ma.

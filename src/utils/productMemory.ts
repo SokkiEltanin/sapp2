@@ -178,8 +178,8 @@ const trimMem = <V>(m: Record<string, V>) => {
   return e.length > MAX_ENTRIES ? Object.fromEntries(e.slice(-MAX_ENTRIES)) : m;
 };
 /** Zapis = nauka: kategoria każdej pozycji pod nazwą końcową ORAZ surową z paragonu. */
-export async function saveItemCategoryMemory(items: { name: string; parsedName?: string; foodSubcat?: string; nonFoodCategory?: string }[]): Promise<void> {
-  const valid = items.filter((i) => i.name.trim() && (i.foodSubcat || i.nonFoodCategory));
+export async function saveItemCategoryMemory(items: { name: string; parsedName?: string; foodSubcat?: string; nonFoodCategory?: string; catCleared?: boolean }[]): Promise<void> {
+  const valid = items.filter((i) => i.name.trim() && (i.foodSubcat || i.nonFoodCategory || i.catCleared));
   if (valid.length === 0) return;
   try {
     const [food, nonFood] = await Promise.all([loadFoodSubcatMemory(), loadNonFoodMemory()]);
@@ -187,7 +187,8 @@ export async function saveItemCategoryMemory(items: { name: string; parsedName?:
       const keys = [...new Set([normalize(i.name), i.parsedName ? normalize(i.parsedName) : ''].filter(Boolean))];
       for (const k of keys) {
         if (i.foodSubcat) { delete food[k]; food[k] = i.foodSubcat; delete nonFood[k]; }
-        else { delete nonFood[k]; nonFood[k] = i.nonFoodCategory!; delete food[k]; }
+        else if (i.nonFoodCategory) { delete nonFood[k]; nonFood[k] = i.nonFoodCategory; delete food[k]; }
+        else { delete food[k]; delete nonFood[k]; }
       }
     }
     setMaps({ [FOOD_SUBCAT_KEY]: trimMem(food), [NONFOOD_KEY]: trimMem(nonFood) });

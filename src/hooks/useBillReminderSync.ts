@@ -26,7 +26,7 @@ export function useBillReminderSync() {
   const expenses = useExpensesStore((st) => st.expenses);
   const paidKey = useMemo(() => {
     const now = new Date();
-    return subscriptions.map((s) => (paidInCycle(expenses, s.nextBillingDate, now, { name: s.name, tags: s.tags, amount: s.amount }) ? '1' : '0')).join('');
+    return subscriptions.map((s) => (paidInCycle(expenses, s.nextBillingDate, now, s) ? '1' : '0')).join('');
   }, [subscriptions, expenses]);
   useEffect(() => {
     if (!hydrated) return;

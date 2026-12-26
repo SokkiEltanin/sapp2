@@ -76,6 +76,6 @@ export function foodAmountOf(e: Expense): number {
   const items = e.receiptItems ?? [];
   if (items.length === 0) return 0;
   let sum = 0;
-  for (const it of items) if (isFoodItem(it)) sum += it.price ?? 0;
+  for (const it of items) if (!it.excluded && isFoodItem(it)) sum += it.price ?? 0;
   return sum;
 }

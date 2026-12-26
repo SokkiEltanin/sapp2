@@ -33,12 +33,12 @@ async function writeMemory(mem: MerchantMemory): Promise<void> {
 }
 
 // Zapisz/odśwież tagi + nazwę sprzedawcy BEZ dotykania liczników zaufania.
-export async function saveMerchant(storeKey: string, info: { tags: string[]; name?: string; nameFrom?: string }): Promise<void> {
+export async function saveMerchant(storeKey: string, info: { tags?: string[]; name?: string; nameFrom?: string }): Promise<void> {
   const key = norm(storeKey);
   if (!key) return;
   const mem = await loadMerchantMemory();
-  const prev = mem[key] ?? { tags: info.tags };
-  mem[key] = { ...prev, tags: info.tags, ...(info.name && info.nameFrom ? { name: info.name, nameFrom: info.nameFrom } : {}) };
+  const prev = mem[key] ?? { tags: [] };
+  mem[key] = { ...prev, tags: info.tags ?? prev.tags, ...(info.name && info.nameFrom ? { name: info.name, nameFrom: info.nameFrom } : {}) };
   await writeMemory(mem);
 }
 

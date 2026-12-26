@@ -86,7 +86,9 @@ export function billTagFor(e: { note?: string; storeName?: string; tags?: string
 }
 
 // Port 1:1 sapp's `advanceNextBillingDate` (day-overflow-safe — patrz dateMath.ts).
-export function advanceNextBillingDate(current: string, cycle: BillingCycle): string {
+// `day` = właściwy dzień miesiąca (31.): po lutym opłata wraca na 31., zamiast zostać na 28. (2026-12-26).
+const daysIn = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+export function advanceNextBillingDate(current: string, cycle: BillingCycle, day?: number): string {
   const start = new Date(`${current}T00:00:00`);
   let d = start;
   switch (cycle) {
@@ -95,6 +97,7 @@ export function advanceNextBillingDate(current: string, cycle: BillingCycle): st
     case 'quarterly': d = addMonthsClipped(start, 3); break;
     case 'yearly':    d = addYearsClipped(start, 1); break;
   }
+  if (day && cycle !== 'weekly' && start.getDate() === Math.min(day, daysIn(start))) d.setDate(Math.min(day, daysIn(d)));
   return ymdLocal(d);
 }
 
@@ -104,11 +107,15 @@ export function advanceNextBillingDate(current: string, cycle: BillingCycle): st
 // tutaj — jeśli/kiedy sapp2 dostanie bank-auto-match dla subskrypcji, zerowanie
 // będzie tam, analogicznie do sapp's bankCommit.ts (na razie: czyste dane, bez
 // UI "martwa subskrypcja", patrz types/subscriptions.ts).
+export const billingDayOf = (s: Pick<Subscription, 'nextBillingDate' | 'billingDay'>): number => {
+  const d = new Date(`${s.nextBillingDate}T00:00:00`);
+  return s.billingDay && d.getDate() === Math.min(s.billingDay, daysIn(d)) ? s.billingDay : d.getDate();
+};
 export const OVERDUE_GRACE_DAYS = 10;
 export function rollOverdueSubscription(
-  sub: Pick<Subscription, 'nextBillingDate' | 'billingCycle' | 'missedCycles'>,
+  sub: Pick<Subscription, 'nextBillingDate' | 'billingCycle' | 'missedCycles' | 'billingDay'>,
   todayISO: string,
-): { nextBillingDate: string; missedCycles: number } | null {
+): { nextBillingDate: string; missedCycles: number; billingDay?: number } | null {
   // Termin z ostatnich OVERDUE_GRACE_DAYS (łącznie z dzisiejszym) zostaje — nieopłacony ma wisieć jako
   // „zaległy”, a nie cicho przeskakiwać na kolejny miesiąc (2026-12-10, user: „prąd dziś nieopłacony,
   // a pokazało, że opłacony”). Opłacony przesuwa `upcomingPayments` przez `paidBy`.
@@ -116,8 +123,9 @@ export function rollOverdueSubscription(
   if (sub.nextBillingDate >= ymdLocal(grace)) return null;
   let next = sub.nextBillingDate;
   let missed = 0;
-  do { next = advanceNextBillingDate(next, sub.billingCycle); missed++; } while (next <= todayISO);
-  return { nextBillingDate: next, missedCycles: (sub.missedCycles ?? 0) + missed };
+  const day = billingDayOf(sub);
+  do { next = advanceNextBillingDate(next, sub.billingCycle, day); missed++; } while (next <= todayISO);
+  return { nextBillingDate: next, missedCycles: (sub.missedCycles ?? 0) + missed, ...(day > 28 ? { billingDay: day } : {}) };
 }
 
 // Port 1:1 sapp's `isDurationExpired` — subskrypcja z ograniczonym czasem trwania
@@ -173,6 +181,7 @@ export interface BillCandidate {
   lastAmount: number;
   months: number;     // distinct months it appeared in
   lastDate: string;   // YYYY-MM-DD
+  everyMonths?: number; // co ile miesięcy (brak = co miesiąc) — ubezpieczenie raz w roku, woda co kwartał
   dayOfMonth: number; // day to predict the next occurrence on (from the last one)
   // 'bill' = rachunek z BILL_TYPES (czynsz/prąd...), 'subscription' = serwis z
   // SUB_SERVICES albo ogólnie powtarzalna płatność u tego samego sprzedawcy.
@@ -250,8 +259,13 @@ export function detectRecurringBills(expenses: Expense[], subs: Subscription[], 
     if (!g || g.months.size < 2) continue;
     if (dismissed.includes(t.tag)) continue; // user: "to nie stała opłata"
     if (subs.some((s) => s.active && ((s.tags ?? []).includes(t.tag) || s.name.toLowerCase().includes(t.tag)))) continue;
+    // Rzadsze rachunki (ubezpieczenie raz w roku) przewidywało co miesiąc; dawno nieopłacane — wciąż (2026-12-26).
+    const idx = [...g.months].sort().map((m) => +m.slice(0, 4) * 12 + +m.slice(5, 7));
+    const gaps = idx.slice(1).map((x, i) => x - idx[i]).sort((a, b) => a - b);
+    const every = gaps[Math.floor((gaps.length - 1) / 2)];
+    if (now.getTime() - new Date(`${g.lastDate}T12:00:00`).getTime() > (every + 1) * 31 * DAY_MS) continue;
     out.push({
-      tag: t.tag, name: t.name, icon: t.icon, lastAmount: g.lastAmount, months: g.months.size,
+      tag: t.tag, name: t.name, icon: t.icon, lastAmount: g.lastAmount, months: g.months.size, ...(every > 1 ? { everyMonths: every } : {}),
       lastDate: g.lastDate, dayOfMonth: Math.min(28, Math.max(1, parseInt(g.lastDate.slice(8, 10), 10) || 10)),
       kind: 'bill',
     });
@@ -311,6 +325,10 @@ function detectRecurringSubscriptions(expenses: Expense[], subs: Subscription[],
 // miesiąc, jeśli jeszcze nie minął, inaczej następny). `dayOfMonth` przychodzi
 // zawsze przycięty do 1-28 (patrz `detectRecurringBills` wyżej), więc `setMonth`
 // nigdy nie przewija miesiąca — każdy ma co najmniej 28 dni.
+/** Przewidywany następny termin wykrytej opłaty (też rzadszej niż co miesiąc). */
+export const billNextDue = (b: BillCandidate, now: Date = new Date()): string =>
+  b.everyMonths ? ymdLocal(addMonthsClipped(new Date(`${b.lastDate}T00:00:00`), b.everyMonths)) : nextBillingDate(b.dayOfMonth, now);
+
 export function nextBillingDate(dayOfMonth: number, now: Date = new Date()): string {
   const d = new Date(now.getFullYear(), now.getMonth(), dayOfMonth);
   if (d.getTime() <= now.getTime()) d.setMonth(d.getMonth() + 1);
@@ -340,10 +358,12 @@ export interface UpcomingPayment {
 // z nazwy (≥4 litery) w opisie/sklepie/tagach albo ta sama kwota (±1%). Wtedy termin przeskakuje o cykl dalej.
 // Dotyczy też Subskrypcji dodanych ręcznie (ich `nextBillingDate` sam przesuwa się dopiero po terminie).
 export const PAID_WINDOW_DAYS = 20;
+const PAID_WINDOW_WEEKLY = 3; // przy opłacie co tydzień 20 dni łapało też trzy poprzednie płatności
 export const tokensOf = (name: string) => name.toLowerCase().split(/[^a-z0-9ąćęłńóśźż]+/).filter((w) => w.length >= 4);
+export interface PayMatch { name: string; tags?: string[]; amount: number; billTag?: string; billingCycle?: BillingCycle }
 export function paidInCycle(
   expenses: Expense[], due: string, today: Date,
-  m: { name: string; tags?: string[]; amount: number; billTag?: string },
+  m: PayMatch,
 ): boolean {
   return !!paidBy(expenses, due, today, m);
 }
@@ -351,16 +371,17 @@ export function paidInCycle(
 /** Wydatek, który opłacił termin `due` (do pokazania „opłacone · czym”), albo null. */
 export function paidBy(
   expenses: Expense[], due: string, today: Date,
-  m: { name: string; tags?: string[]; amount: number; billTag?: string },
+  m: PayMatch, used?: Set<string>,
 ): Expense | null {
-  const from = new Date(`${due}T00:00:00`); from.setDate(from.getDate() - PAID_WINDOW_DAYS);
+  const from = new Date(`${due}T00:00:00`); from.setDate(from.getDate() - (m.billingCycle === 'weekly' ? PAID_WINDOW_WEEKLY : PAID_WINDOW_DAYS));
   const fromS = ymdLocal(from), toS = ymdLocal(today);
   const tag = m.billTag ?? billTypeOf(`${m.name} ${(m.tags ?? []).join(' ')}`)?.tag;
   // Tylko słowa z NAZWY opłaty — tagi bywają wspólne (np. „mieszkanie” na prądzie i czynszu, i na zakupach do domu),
   // więc łapały cudze wydatki (2026-12-09, user: „prąd dalej niewidoczny, choć nieopłacony”).
   const words = tokensOf(m.name).filter((w) => !GENERIC_WORDS.has(w));
-  return expenses.find((e) => {
-    if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll) return false;
+  // Najwcześniejsza pasująca: przy kilku płatnościach każda idzie na swój termin (`used` = już policzone).
+  return expenses.filter((e) => {
+    if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll || used?.has(e.id)) return false;
     const d = (e.date ?? '').slice(0, 10);
     if (d < fromS || d > toS) return false;
     // 2026-12-09 (user: „nie opłaciłem prądu, a zniknął”): płatność za INNY rachunek (np. czynsz z „prąd” w opisie)
@@ -375,7 +396,21 @@ export function paidBy(
     if (!tag && m.amount > 0 && Math.abs(e.amount - m.amount) <= m.amount * 0.01) return true;
     const hay = `${e.note ?? ''} ${e.storeName ?? ''} ${(e.tags ?? []).join(' ')}`.toLowerCase();
     return words.some((w) => hay.includes(w));
-  }) ?? null;
+  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[0] ?? null;
+}
+
+/** Najbliższy NIEopłacony termin subskrypcji i ostatnia płatność, która opłaciła poprzedni (2026-12-26). */
+export function nextUnpaidDue(expenses: Expense[], sub: Subscription, today: Date): { due: string; paid: Expense | null } {
+  const used = new Set<string>();
+  const day = billingDayOf(sub);
+  let due = sub.nextBillingDate, paid: Expense | null = null;
+  for (let i = 0; i < 12; i++) {
+    const e = paidBy(expenses, due, today, sub, used);
+    if (!e) break;
+    used.add(e.id); paid = e;
+    due = advanceNextBillingDate(due, sub.billingCycle, day);
+  }
+  return { due, paid };
 }
 const GENERIC_WORDS = new Set(['opłata', 'oplata', 'rachunek', 'abonament', 'mieszkanie', 'media', 'subskrypcja']);
 
@@ -384,11 +419,17 @@ export function upcomingPayments(expenses: Expense[], subs: Subscription[], now:
   const days = (due: string) => Math.round((new Date(`${due}T00:00:00`).getTime() - today.getTime()) / 86400000);
   const out: UpcomingPayment[] = [];
   for (const { sub } of upcomingSubscriptions(subs, now)) {
-    let due = sub.nextBillingDate;
-    if (paidInCycle(expenses, due, today, { name: sub.name, tags: sub.tags, amount: sub.amount })) due = advanceNextBillingDate(due, sub.billingCycle);
+    const { due } = nextUnpaidDue(expenses, sub, today);
+    const end = subscriptionEndDate(sub);
+    if (end && due > end) continue; // ostatnia płatność już poszła
     out.push({ id: sub.id, kind: 'subscription', name: sub.name, amount: sub.amount, daysUntil: days(due), dueDate: due, fx: pendingFxOf(sub) });
   }
   for (const b of detectRecurringBills(expenses, subs, dismissed, now)) {
+    if (b.everyMonths) {
+      const dueDate = ymdLocal(addMonthsClipped(new Date(`${b.lastDate}T00:00:00`), b.everyMonths));
+      if (days(dueDate) >= -OVERDUE_GRACE_DAYS) out.push({ id: `bill_${b.tag}`, kind: 'bill', name: b.name, amount: b.lastAmount, daysUntil: days(dueDate), dueDate, icon: b.icon });
+      continue;
+    }
     const bm = { name: b.name, amount: b.lastAmount, billTag: b.kind === 'bill' ? b.tag : undefined };
     // Termin w tym miesiącu (też dzisiejszy i zaległy do OVERDUE_GRACE_DAYS) zostaje, dopóki nie ma płatności —
     // wcześniej w dniu terminu skakał na następny miesiąc, jakby był opłacony (2026-12-10).

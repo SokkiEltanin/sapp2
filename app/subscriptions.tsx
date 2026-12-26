@@ -15,7 +15,7 @@ import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import type { Expense } from '@/types/finances';
 import { CYCLE_LABEL, type BillingCycle, type Subscription } from '@/types/subscriptions';
-import { advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, nextBillingDate, upcomingPayments, paidBy, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
+import { rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, nextUnpaidDue, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
 import { todayISO, ymd } from '@/utils/date';
 import { parseNumberInput } from '@/utils/numberInput';
 import AmountCol from '@/components/finances/AmountCol';
@@ -140,11 +140,11 @@ export default function SubscriptionsScreen() {
   // dopasowanie co najbliższe płatności (`paidBy`), z wydatkiem, który opłacił, do pokazania w wierszu.
   const paidMap = useMemo(() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const m = new Map<string, Expense>();
+    const m = new Map<string, { e: Expense; due: string }>();
     for (const sub of subscriptions) {
       if (!sub.active) continue;
-      const e = paidBy(expenses, sub.nextBillingDate, today, { name: sub.name, tags: sub.tags, amount: sub.amount });
-      if (e) m.set(sub.id, e);
+      const { paid, due } = nextUnpaidDue(expenses, sub, today);
+      if (paid) m.set(sub.id, { e: paid, due });
     }
     return m;
   }, [subscriptions, expenses]);
@@ -162,7 +162,7 @@ export default function SubscriptionsScreen() {
       if (sub.active && isDurationExpired(sub)) { updateSubscription(sub.id, { active: false }); continue; }
       if (!sub.active) continue;
       const roll = rollOverdueSubscription(sub, today);
-      if (roll) updateSubscription(sub.id, { nextBillingDate: roll.nextBillingDate, missedCycles: roll.missedCycles });
+      if (roll) updateSubscription(sub.id, { nextBillingDate: roll.nextBillingDate, missedCycles: roll.missedCycles, ...(roll.billingDay ? { billingDay: roll.billingDay } : {}) });
     }
   }, [subscriptions]);
 
@@ -183,7 +183,7 @@ export default function SubscriptionsScreen() {
   const openFromBill = (b: BillCandidate) => {
     haptic.tap();
     setEditing(null);
-    setForm({ ...emptyForm(), name: b.name, amount: padText(b.lastAmount, 2), nextBillingDate: toDisplayDate(nextBillingDate(b.dayOfMonth)), tags: b.tag });
+    setForm({ ...emptyForm(), name: b.name, amount: padText(b.lastAmount, 2), nextBillingDate: toDisplayDate(billNextDue(b)), tags: b.tag, ...(b.everyMonths ? { billingCycle: b.everyMonths >= 9 ? 'yearly' as const : 'quarterly' as const } : {}) });
     setFormOpen(true);
   };
 
@@ -224,10 +224,13 @@ export default function SubscriptionsScreen() {
     ? subscriptionEndDate({ durationMonths: durMonths, startDate: editing?.startDate ?? todayISO() })
     : null;
 
+  const saved = useRef(false);
+  useEffect(() => { if (formOpen) saved.current = false; }, [formOpen]);
   const save = () => {
     const amt = formAmount;
     const dateIso = parseDisplayDate(form.nextBillingDate);
-    if (!canSave || !dateIso) return;
+    if (!canSave || !dateIso || saved.current) return; // drugi szybki tap dodawał drugą opłatę
+    saved.current = true;
     const tags = parseTags(form.tags);
     const duration = form.durationMode === 'months'
       ? { durationMonths: durMonths, startDate: editing?.startDate ?? todayISO(), endDate: undefined }
@@ -468,7 +471,7 @@ function DetectedRow({ bill, s, onAdd, onDismiss }: {
   bill: BillCandidate; s: ReturnType<typeof makeS>;
   onAdd: (b: BillCandidate) => void; onDismiss: (tag: string) => void;
 }) {
-  const due = nextBillingDate(bill.dayOfMonth);
+  const due = billNextDue(bill);
   const days = daysUntil(due);
   return (
     <View style={[s.item, s.itemDetected]}>
@@ -493,10 +496,10 @@ function DetectedRow({ bill, s, onAdd, onDismiss }: {
 
 // Wiersz jak transakcja (2026-12-25): kwota po lewej, nazwa i termin, z prawej ile dni. Wstrzymanie i usuwanie
 // są w edycji (stuknij wiersz); trzy małe ikonki w każdym wierszu stały kosz obok ołówka.
-function SubRow({ sub, s, paid, onEdit }: { sub: Subscription; s: ReturnType<typeof makeS>; paid?: Expense | null; onEdit: (sub: Subscription) => void }) {
+function SubRow({ sub, s, paid, onEdit }: { sub: Subscription; s: ReturnType<typeof makeS>; paid?: { e: Expense; due: string } | null; onEdit: (sub: Subscription) => void }) {
+  const nextDue = paid?.due ?? sub.nextBillingDate;
   const days = daysUntil(sub.nextBillingDate);
   const color = paid ? colors.accent.green : urgencyColor(days);
-  const nextDue = paid ? advanceNextBillingDate(sub.nextBillingDate, sub.billingCycle) : sub.nextBillingDate;
   const fx = pendingFxOf(sub);
   const end = subscriptionEndDate(sub);
   const cycle = sub.billingCycle === 'monthly' ? '' : CYCLE_LABEL[sub.billingCycle].toLowerCase();
@@ -512,9 +515,9 @@ function SubRow({ sub, s, paid, onEdit }: { sub: Subscription; s: ReturnType<typ
           // Stuknięcie = ten wydatek w Finansach do edycji (2026-12-09, user: „złapało jako prąd coś, co nie jest
           // prądem — przenieś mnie do tej płatności”).
           <TouchableOpacity hitSlop={6} activeOpacity={0.6} accessibilityLabel="Otwórz płatność"
-            onPress={() => { haptic.tap(); router.navigate({ pathname: '/finances', params: { expense: paid.id } } as any); }}>
+            onPress={() => { haptic.tap(); router.navigate({ pathname: '/finances', params: { expense: paid.e.id } } as any); }}>
             <Text style={[s.itemSub, { color: colors.accent.green, textDecorationLine: 'underline' }]} numberOfLines={1}>
-              {toDisplayDate(paid.date.slice(0, 10)).slice(0, 5)} · {paid.storeName || paid.note || 'wydatek'} · {zl(paid.amount)} ›
+              {toDisplayDate(paid.e.date.slice(0, 10)).slice(0, 5)} · {paid.e.storeName || paid.e.note || 'wydatek'} · {zl(paid.e.amount)} ›
             </Text>
           </TouchableOpacity>
         )}

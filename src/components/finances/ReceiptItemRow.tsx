@@ -95,8 +95,8 @@ export default function ReceiptItemRow({
     const quantity = round(field === 'quantity' ? v : item.quantity, 3);
     const unitPrice = round(field === 'unitPrice' ? v : item.unitPrice, 2);
     // Zniżka zostaje przy zmianie ilości/ceny jednostkowej (cena = ilość × jedn. − zniżka).
-    const disc = Math.min(item.discount ?? 0, quantity * unitPrice);
-    onChange({ quantity, unitPrice, price: round(quantity * unitPrice - disc, 2), ...(item.discount ? { discount: round(disc, 2) } : {}) });
+    // Samej zniżki nie ruszamy: w trakcie pisania „12” jest chwila z „1” i przycięta zniżka już by nie wróciła.
+    onChange({ quantity, unitPrice, price: Math.max(0, round(quantity * unitPrice - (item.discount ?? 0), 2)) });
   };
 
   // Zniżka (2026-11-14): kwota albo procent ("20%") od ceny PRZED rabatem; wpis
@@ -248,7 +248,7 @@ export default function ReceiptItemRow({
             ))}
             <TouchableOpacity
               style={[s.groupItem, !item.foodSubcat && !item.nonFoodCategory && s.groupOn]}
-              onPress={() => { haptic.toggle(false); onChange({ foodSubcat: undefined, nonFoodCategory: undefined }); setTagPickerOpen(false); }}
+              onPress={() => { haptic.toggle(false); onChange({ foodSubcat: undefined, nonFoodCategory: undefined, catCleared: true }); setTagPickerOpen(false); }}
               activeOpacity={0.8}
             >
               <Text style={[s.groupLabel, !item.foodSubcat && !item.nonFoodCategory && s.groupLabelOn]}>Brak</Text>
@@ -263,7 +263,7 @@ export default function ReceiptItemRow({
                   style={[s.pickerChip, on && { backgroundColor: sc.color }]}
                   onPress={() => {
                     haptic.select();
-                    onChange(pickerGroup === 'food' ? { foodSubcat: sc.tag, nonFoodCategory: undefined } : { nonFoodCategory: sc.tag, foodSubcat: undefined });
+                    onChange(pickerGroup === 'food' ? { foodSubcat: sc.tag, nonFoodCategory: undefined, catCleared: undefined } : { nonFoodCategory: sc.tag, foodSubcat: undefined, catCleared: undefined });
                     setTagPickerOpen(false);
                   }}
                 >

@@ -36,6 +36,7 @@ export interface Subscription {
   amount: number;
   billingCycle: BillingCycle;
   nextBillingDate: string; // ISO YYYY-MM-DD
+  billingDay?: number; // właściwy dzień miesiąca (29–31), gdy termin przypadł na krótszy miesiąc
   reminderDaysBefore: number; // 0 = brak; N = powiadomienie N dni przed, o 9:00 (patrz wyżej)
   active: boolean;
   tags?: string[];

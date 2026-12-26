@@ -137,16 +137,17 @@ function exp(patch: Partial<Expense>): Expense {
 // stale kiedy sa" — rachunki logowane jako zwykłe wydatki (bez osobnej
 // Subskrypcji) dostają przewidywany termin z historii.
 describe('detectRecurringBills — rozpoznaje cykliczne rachunki logowane jako zwykłe wydatki', () => {
+  const AT = new Date(2026, 9, 1);
   test('ten sam typ w ≥2 odrębnych miesiącach → kandydat, dayOfMonth I kwota z OSTATNIEGO wystąpienia (nie średnia)', () => {
     const out = detectRecurringBills([
       exp({ id: 'a', storeName: 'PGE', amount: 180, date: '2026-08-05' }),
       exp({ id: 'b', storeName: 'PGE', amount: 200, date: '2026-09-07' }),
-    ], []);
+    ], [], [], AT);
     expect(out).toEqual([{ tag: 'prąd', name: 'Prąd', icon: 'Zap', lastAmount: 200, months: 2, lastDate: '2026-09-07', dayOfMonth: 7, kind: 'bill' }]);
   });
 
   test('tylko 1 miesiąc → za mało historii, pomijane', () => {
-    expect(detectRecurringBills([exp({ storeName: 'PGE', date: '2026-09-07' })], [])).toEqual([]);
+    expect(detectRecurringBills([exp({ storeName: 'PGE', date: '2026-09-07' })], [], [], AT)).toEqual([]);
   });
 
   test('typ już pokryty przez AKTYWNĄ Subskrypcję (tag lub nazwa) → pomijany, bez podwójnego liczenia', () => {
@@ -154,8 +155,8 @@ describe('detectRecurringBills — rozpoznaje cykliczne rachunki logowane jako z
       exp({ id: 'a', storeName: 'PGE', date: '2026-08-05' }),
       exp({ id: 'b', storeName: 'PGE', date: '2026-09-07' }),
     ];
-    expect(detectRecurringBills(expenses, [sub({ tags: ['prąd'] })])).toEqual([]);
-    expect(detectRecurringBills(expenses, [sub({ active: false, tags: ['prąd'] })])).toHaveLength(1); // nieaktywna NIE blokuje
+    expect(detectRecurringBills(expenses, [sub({ tags: ['prąd'] })], [], AT)).toEqual([]);
+    expect(detectRecurringBills(expenses, [sub({ active: false, tags: ['prąd'] })], [], AT)).toHaveLength(1); // nieaktywna NIE blokuje
   });
 
   test('odrzucony przez usera tag ("to nie stała opłata") → pomijany, też w upcomingPayments', () => {
@@ -163,8 +164,8 @@ describe('detectRecurringBills — rozpoznaje cykliczne rachunki logowane jako z
       exp({ id: 'a', note: 'Internet PLAY', date: '2026-08-05' }),
       exp({ id: 'b', note: 'Internet PLAY', date: '2026-09-07' }),
     ];
-    expect(detectRecurringBills(expenses, [])).toHaveLength(1);
-    expect(detectRecurringBills(expenses, [], ['internet'])).toEqual([]);
+    expect(detectRecurringBills(expenses, [], [], AT)).toHaveLength(1);
+    expect(detectRecurringBills(expenses, [], ['internet'], AT)).toEqual([]);
     expect(upcomingPayments(expenses, [], new Date(2026, 9, 1), ['internet'])).toEqual([]);
   });
 
@@ -172,7 +173,7 @@ describe('detectRecurringBills — rozpoznaje cykliczne rachunki logowane jako z
     const out = detectRecurringBills([
       exp({ id: 'a', storeName: 'PGE', date: '2026-08-05' }),
       exp({ id: 'b', storeName: 'PGE', date: '2026-09-30' }),
-    ], []);
+    ], [], [], AT);
     expect(out[0].lastDate).toBe('2026-09-30');
     expect(out[0].dayOfMonth).toBe(28);
   });
@@ -184,7 +185,7 @@ describe('detectRecurringBills — rozpoznaje cykliczne rachunki logowane jako z
       exp({ id: 'c', note: 'internet', date: '2026-08-05' }),
       exp({ id: 'd', note: 'internet', date: '2026-09-05' }),
       exp({ id: 'e', storeName: 'PGE', date: '2026-09-05' }),
-    ], []);
+    ], [], [], AT);
     expect(out.map((b) => b.tag)).toEqual(['prąd', 'internet']); // prąd: 3 mies., internet: 2
   });
 });
@@ -359,5 +360,31 @@ describe('nieopłacony termin nie przeskakuje sam na następny miesiąc (2026-12
   test('subskrypcja: dziś i niedawno zaległa nie jest przesuwana', () => {
     expect(rollOverdueSubscription({ nextBillingDate: '2026-12-10', billingCycle: 'monthly', missedCycles: 0 }, '2026-12-10')).toBeNull();
     expect(rollOverdueSubscription({ nextBillingDate: '2026-12-05', billingCycle: 'monthly', missedCycles: 0 }, '2026-12-10')).toBeNull();
+  });
+});
+
+describe('przegląd 2026-12-26: terminy i płatności', () => {
+  const D = (iso: string) => new Date(`${iso}T09:00:00`);
+  test('31. po lutym wraca na 31.', () => {
+    expect(advanceNextBillingDate('2026-01-31', 'monthly', 31)).toBe('2026-02-28');
+    expect(advanceNextBillingDate('2026-02-28', 'monthly', 31)).toBe('2026-03-31');
+    const r = rollOverdueSubscription({ nextBillingDate: '2026-01-31', billingCycle: 'monthly' }, '2026-02-20')!;
+    expect(r).toMatchObject({ nextBillingDate: '2026-02-28', billingDay: 31 });
+    expect(rollOverdueSubscription({ nextBillingDate: r.nextBillingDate, billingDay: r.billingDay, billingCycle: 'monthly' }, '2026-03-20')!.nextBillingDate).toBe('2026-03-31');
+  });
+  test('opłata co tydzień: zapłacone dwa tygodnie → nie „zaległa”, niezapłacony → ten termin', () => {
+    const w = sub({ name: 'Angielski', amount: 80, billingCycle: 'weekly', nextBillingDate: '2026-12-10', tags: [] });
+    const pay = (id: string, date: string) => exp({ id, storeName: 'Angielski', amount: 80, date });
+    expect(upcomingPayments([pay('a', '2026-12-10'), pay('b', '2026-12-17')], [w], D('2026-12-19'))[0].dueDate).toBe('2026-12-24');
+    expect(upcomingPayments([pay('a', '2026-12-10')], [w], D('2026-12-19'))[0].dueDate).toBe('2026-12-17');
+    expect(upcomingPayments([pay('z', '2026-12-03')], [w], D('2026-12-11'))[0].dueDate).toBe('2026-12-10'); // poprzedni tydzień nie opłaca tego
+  });
+  test('ubezpieczenie raz w roku: termin za rok, nie co miesiąc', () => {
+    const l = [exp({ id: 'a', storeName: 'Ubezpieczenie PZU', amount: 900, date: '2025-11-20' }), exp({ id: 'b', storeName: 'Ubezpieczenie PZU', amount: 950, date: '2026-11-20' })];
+    expect(upcomingPayments(l, [], D('2026-12-19'))).toMatchObject([{ dueDate: '2027-11-20', amount: 950 }]);
+  });
+  test('rachunek sprzed pół roku nie wisi dalej w najbliższych', () => {
+    const l = [exp({ id: 'a', storeName: 'PGE', date: '2026-04-05' }), exp({ id: 'b', storeName: 'PGE', date: '2026-05-05' })];
+    expect(upcomingPayments(l, [], D('2026-12-19'))).toEqual([]);
   });
 });
