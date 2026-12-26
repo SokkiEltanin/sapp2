@@ -1,8 +1,8 @@
 import type { HealthConnectResult } from '@/types/health';
-import type { SleepStageSpan, HealthDaySnapshot } from '@/types/health';
+import type { SleepStageSpan, HealthDaySnapshot, HealthPart } from '@/types/health';
 import { pickSleepSource } from '@/utils/sleepStats';
 import { stepsHourlyOf, STEPS_HOURLY_V } from '@/utils/stepsStats';
-import { unionMinutes, mergeStageSpans, stageMinutes } from '@/utils/sleepMerge';
+import { unionMinutes, mergeStageSpans, stageMinutes, sleepOfDay } from '@/utils/sleepMerge';
 
 // Health Connect — natywny moduł (`react-native-health-connect`, patrz
 // `plugins/withHealthConnectQueries.js`), niedostępny w Expo Go. Ten sam wzorzec
@@ -164,6 +164,8 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
   const filter = dayFilter(date);
   const dayKey = localKey(date);
 
+  // Błąd odczytu ≠ brak danych: zapisane wcześniej liczby zostają (mergeHealthDay), 2026-12-26.
+  const failed: HealthPart[] = [];
   let steps: number | null = null;
   let stepsHourly: number[] | undefined;
   try {
@@ -171,7 +173,7 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
     steps = stepsBySourceMax(recs);
     // [] = czytane, ale źródło nie ma przebiegu godzinowego (tylko sumy) — nie czytaj w kółko.
     stepsHourly = stepsHourlyOf(recs) ?? [];
-  } catch { stepsHourly = []; /* brak danych/uprawnień */ }
+  } catch { failed.push('steps'); }
 
   let sleepMinutes: number | null = null, sleepDeepMin: number | null = null, sleepRemMin: number | null = null;
   let sleepLightMin: number | null = null, sleepAwakeMin: number | null = null;
@@ -179,19 +181,18 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
   let sleepStages: SleepStageSpan[] = [];
   let sleepStartMs: number | null = null, sleepEndMs: number | null = null;
   try {
-    // Sen kończy się RANO — okno sięga 30h wstecz, żeby złapać sesję zaczętą
-    // poprzedniego wieczoru, ale licz go na dzień, w którym się KOŃCZY (budzenie).
-    const sleepWin = { operator: 'between' as const, startTime: new Date(date.getTime() - 30 * 3600_000).toISOString(), endTime: filter.endTime };
-    const raw = new Map<string, { iv: [number, number][]; spans: SleepStageSpan[]; start: number; end: number }>();
+    // Sen kończy się RANO — okno sięga od poprzedniego popołudnia, a liczy się na dzień, w którym się KOŃCZY. Do południa
+    // następnego dnia, żeby sen przerwany tuż przed północą trafił w całości na jutro (utils/sleepMerge.ts).
+    const day0 = new Date(date); day0.setHours(0, 0, 0, 0);
+    const sleepWin = { operator: 'between' as const, startTime: new Date(day0.getTime() - 12 * 3600_000).toISOString(), endTime: new Date(day0.getTime() + 36 * 3600_000).toISOString() };
+    const raw = new Map<string, { iv: [number, number][]; spans: SleepStageSpan[] }>();
     for (const r of await read(lib, 'SleepSession', sleepWin)) {
       const st = new Date(r.startTime).getTime();
       const en = new Date(r.endTime).getTime();
-      if (en <= st || localKey(new Date(en)) !== dayKey) continue;
+      if (en <= st) continue;
       const src = srcOf(r);
-      const e = raw.get(src) ?? { iv: [], spans: [], start: st, end: en };
+      const e = raw.get(src) ?? { iv: [], spans: [] };
       e.iv.push([st, en]);
-      e.start = Math.min(e.start, st);
-      e.end = Math.max(e.end, en);
       for (const stage of (r.stages ?? [])) {
         const ss = new Date(stage.startTime).getTime();
         const se = new Date(stage.endTime).getTime();
@@ -205,10 +206,13 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
     // Nakładające się sesje/fazy (np. Xiaomi zapisuje noc kilka razy) liczone raz — utils/sleepMerge.ts.
     const bySrc = new Map<string, { min: number; deep: number; rem: number; light: number; awake: number; start: number; end: number; spans: SleepStageSpan[] }>();
     for (const [src, e] of raw) {
-      const spans = mergeStageSpans(e.spans);
+      const sl = sleepOfDay(e.iv, (ms) => localKey(new Date(ms)) === dayKey);
+      if (!sl) continue;
+      const inside = (b: { start: number; end: number }) => (x: SleepStageSpan) => x.start >= b.start && x.end <= b.end;
+      const spans = mergeStageSpans(e.spans.filter((x) => sl.blocks.some((b) => inside(b)(x))));
       bySrc.set(src, {
-        min: unionMinutes(e.iv), deep: stageMinutes(spans, 'deep'), rem: stageMinutes(spans, 'rem'),
-        light: stageMinutes(spans, 'light'), awake: stageMinutes(spans, 'awake'), start: e.start, end: e.end, spans,
+        min: unionMinutes(sl.blocks.flatMap((b) => b.iv)), deep: stageMinutes(spans, 'deep'), rem: stageMinutes(spans, 'rem'),
+        light: stageMinutes(spans, 'light'), awake: stageMinutes(spans, 'awake'), start: sl.main.start, end: sl.main.end, spans: spans.filter(inside(sl.main)),
       });
     }
     const best = pickSleepSource([...bySrc.values()]);
@@ -219,7 +223,7 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
       sleepStages = best.spans.sort((a, b) => a.start - b.start);
       sleepStartMs = best.start; sleepEndMs = best.end;
     }
-  } catch { /* brak danych/uprawnień */ }
+  } catch { failed.push('sleep'); }
 
   let weightKg: number | null = null;
   let weightDate: string | null = null;
@@ -231,24 +235,25 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
     weightKg = Number.isFinite(w as number) ? w : null;
     // Data pomiaru (2026-12-02) — wykres wagi bierze jeden punkt na dzień pomiaru, nie na każdy dzień snapshotu.
     if (weightKg != null && typeof lastRec?.time === 'string') { const t = new Date(lastRec.time); weightDate = localKey(t); }
-  } catch { /* brak danych/uprawnień */ }
+  } catch { failed.push('weight'); }
 
   let restingHeartRate: number | null = null;
   try {
     const wide = { operator: 'between' as const, startTime: new Date(date.getTime() - 7 * 86400_000).toISOString(), endTime: filter.endTime };
     const recs = await read(lib, 'RestingHeartRate', wide);
     restingHeartRate = recs.length ? recs[recs.length - 1].beatsPerMinute ?? null : null;
-  } catch { /* brak danych/uprawnień */ }
+  } catch { failed.push('hr'); }
 
   let hydrationMl: number | null = null;
   try {
     const recs = await read(lib, 'Hydration', filter);
     hydrationMl = recs.length ? Math.round(recs.reduce((s, r) => s + volumeToMl(r.volume), 0)) : null;
-  } catch { /* brak danych/uprawnień */ }
+  } catch { failed.push('water'); }
 
   return {
     date: dayKey, steps, sleepMinutes, sleepDeepMin, sleepRemMin, sleepLightMin, sleepAwakeMin, sleepFrom, sleepTo,
     weightKg, weightDate, restingHeartRate, hydrationMl, sleepStages, sleepStartMs, sleepEndMs, stepsHourly, stepsHourlyV: STEPS_HOURLY_V,
+    readAt: new Date().toISOString(), ...(failed.length ? { failed } : {}),
   };
 }
 

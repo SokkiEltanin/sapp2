@@ -24,9 +24,12 @@ export interface HealthDaySnapshot {
   sleepEndMs?: number | null;
   // Kroki na godziny 0–23 (2026-11-29, okno kroków w Daily; utils/stepsStats.ts stepsHourlyOf). Brak w starych.
   stepsHourly?: number[];
+  readAt?: string; // kiedy odczytano (ISO) — dzień odczytany, zanim się skończył, trzeba doczytać
+  failed?: HealthPart[]; // czego nie dało się odczytać (tylko w drodze do store'a, mergeHealthDay)
   stepsHourlyV?: number; // wersja liczenia godzin (utils/stepsStats.ts STEPS_HOURLY_V); inna = czytaj ponownie
 }
 
+export type HealthPart = 'steps' | 'sleep' | 'weight' | 'hr' | 'water';
 export type SleepStageKind = 'deep' | 'light' | 'rem' | 'awake';
 export interface SleepStageSpan { stage: SleepStageKind; start: number; end: number }
 

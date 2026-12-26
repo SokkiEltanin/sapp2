@@ -10,7 +10,7 @@ import { useWellbeingStore } from '@/store/wellbeingStore';
 import { useProfileStore } from '@/store/profileStore';
 import { moodColor } from '@/types/mood';
 import { AREA_BY_ID, PAIN_KINDS, KINDS_AS_SENSE, SENSES, SENSE_BY_ID, customKindId, kindLabel, levelLabels, senseOf, isRealPain, SYMPTOMS, FEEL_LABELS, SINCE_OPTS, type Pain, type Sense, type Side } from '@/types/wellbeing';
-import { activePains, painLabel, painLevelNow, painSpanDays, wellDayId, shiftDate } from '@/utils/wellbeing';
+import { activePains, painLabel, painLast, painLevelNow, painSpanDays, wellDayId, shiftDate } from '@/utils/wellbeing';
 import { tapResult, wholePlace, wholeLabel, levelTitle, marksFor, extraParts, layersOf, type Level, type Place, type ViewKey } from '@/utils/body3d';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
@@ -272,7 +272,7 @@ function OngoingRow({ p, date, isToday, first, onOpen }: { p: Pain; date: string
         <TouchableOpacity style={s.oBtn} onPress={() => { haptic.tap(); st.withUndo(`Usunięto: ${name}`, () => st.clearPainDay(p.id, date)); }} accessibilityRole="button" accessibilityLabel={`Usuń: ${name}`}>
           <Text style={s.oBtnTxt}>Usuń</Text>
         </TouchableOpacity>
-      ) : (l == null || (!p.endedAt && isToday)) && (
+      ) : painLast(p) <= date && (l == null || (!p.endedAt && isToday)) && (
         <TouchableOpacity style={s.oBtn} onPress={() => { haptic.tap(); st.withUndo(`Przeszło: ${name}`, () => st.painGone(p.id, date)); }} accessibilityRole="button">
           <Text style={s.oBtnTxt}>Przeszło</Text>
         </TouchableOpacity>
@@ -365,7 +365,7 @@ function PlaceSheet(props: {
         {edit && (
           <View style={s.row2}>
             {edit.days[date] == null && <Btn label={`Nadal ${SENSE_BY_ID[sense].verb}`} main onPress={() => { haptic.success(); st().withUndo(`Nadal: ${props.title}`, () => st().stillHurts(edit.id, date)); props.onClose(true); }} />}
-            {!edit.endedAt && <Btn label="Przeszło" onPress={() => { haptic.tap(); st().withUndo(`Przeszło: ${props.title}`, () => st().painGone(edit.id, date)); props.onClose(true); }} />}
+            {!edit.endedAt && painLast(edit) <= date && <Btn label="Przeszło" onPress={() => { haptic.tap(); st().withUndo(`Przeszło: ${props.title}`, () => st().painGone(edit.id, date)); props.onClose(true); }} />}
             {edit.days[date] != null && <Btn label="Usuń wpis z tego dnia" onPress={() => { haptic.tap(); st().withUndo(`Usunięto: ${props.title}`, () => st().clearPainDay(edit.id, date)); props.onClose(true); }} />}
           </View>
         )}

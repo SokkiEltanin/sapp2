@@ -63,6 +63,8 @@ import { usePeopleStore } from '@/store/peopleStore';
 import { useBudgetsStore } from '@/store/budgetsStore';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Czeka na warunek (do 5 s) — sztywne czasy zawodziły na obciążonej maszynie.
+const until = async (ok: () => boolean) => { for (let i = 0; i < 250 && !ok(); i++) await wait(20); };
 const srv = (d: any) => { const at = ++mockNow; return { ...d, _u: Date.now(), _s: { toMillis: () => at } }; };
 const remote = (path: string, id: string, d: any) => { const v = srv(d); mockDb.set(`${path}/${id}`, v); for (const cb of mockListeners.get(path) ?? []) cb(mockColSnap(path, [{ id, type: 'modified', data: v }])); };
 const E = 'users/u1/sync_expenses';
@@ -124,7 +126,7 @@ test('przywrócenie starej kopii: nowsze wpisy z chmury zostają, usunięte wrac
   expect(Object.keys(backup)).not.toContain('data-owner-uid');
   await startCloudSync('u1'); await wait(600);
   useExpensesStore.setState({ expenses: [e('e1', 10), e('new', 50, '2026-12-01T10:00:00Z')] as any });
-  await wait(600);
+  await until(() => mockDb.get(`${E}/old`)?._deleted === true);
   expect(mockDb.get(`${E}/old`)._deleted).toBe(true);
   await applyEntries(backup); await wait(900);
   expect(mockDb.get(`${E}/new`)).toMatchObject({ amount: 50 });

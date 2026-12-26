@@ -35,3 +35,23 @@ export function mergeStageSpans(spans: SleepStageSpan[]): SleepStageSpan[] {
 /** Minuty danej fazy ze scalonych odcinków. */
 export const stageMinutes = (spans: SleepStageSpan[], stage: SleepStageSpan['stage']) =>
   Math.round(spans.filter((s) => s.stage === stage).reduce((t, s) => t + (s.end - s.start), 0) / 60000);
+
+// Noc wokół północy i drzemki (2026-12-26): zegarek potrafi zapisać jedną noc w dwóch sesjach (23:00–23:50 i 0:10–6:30)
+// — pierwsza lądowała w poprzednim dniu. Sesje z przerwą krótszą niż 90 min to jeden sen, liczony na dzień pobudki.
+// Drzemka to osobny sen tego dnia: wchodzi do sumy, ale „od–do” pokazuje najdłuższy sen (nie 23:00–16:00).
+export const SLEEP_JOIN_MS = 90 * 60000;
+export interface SleepBlock { start: number; end: number; iv: [number, number][] }
+export function sleepBlocks(iv: [number, number][]): SleepBlock[] {
+  const out: SleepBlock[] = [];
+  for (const [a, b] of iv.filter(([x, y]) => y > x).sort((x, y) => x[0] - y[0])) {
+    const cur = out[out.length - 1];
+    if (cur && a - cur.end < SLEEP_JOIN_MS) { cur.end = Math.max(cur.end, b); cur.iv.push([a, b]); } else out.push({ start: a, end: b, iv: [[a, b]] });
+  }
+  return out;
+}
+/** Sny zakończone danego dnia i najdłuższy z nich. */
+export function sleepOfDay(iv: [number, number][], isDay: (endMs: number) => boolean): { blocks: SleepBlock[]; main: SleepBlock } | null {
+  const blocks = sleepBlocks(iv).filter((b) => isDay(b.end));
+  if (!blocks.length) return null;
+  return { blocks, main: blocks.reduce((a, b) => (unionMinutes(b.iv) > unionMinutes(a.iv) ? b : a)) };
+}

@@ -24,11 +24,12 @@ export default function BodySheet({ visible, onClose, onOpenWeight }: { visible:
   const today = useHealthStore((st) => st.today);
   const history = useHealthStore((st) => st.history);
   const manual = useHealthStore((st) => st.manualWeights);
+  const hcWeights = useHealthStore((st) => st.hcWeights);
   const heightCm = useProfileStore((st) => st.heightCm);
   const target = useProfileStore((st) => st.targetWeightKg);
 
   // Waga: karta → osobne okno WeightSheet (2026-12-02: wykres 30/90/365 dni, BMI, cel).
-  const all = useMemo(() => weightSeries(manual, { ...history, ...(today ? { [today.date]: today } : {}) }), [manual, history, today]);
+  const all = useMemo(() => weightSeries(manual, { ...history, ...(today ? { [today.date]: today } : {}) }, hcWeights), [manual, history, today, hcWeights]);
   const r30 = useMemo(() => weightRange(all, new Date(), 30), [all]);
   const last = r30.last;
   const bmiVal = bmi(last?.kg ?? null, heightCm);

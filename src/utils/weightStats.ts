@@ -10,8 +10,9 @@ export interface WeightPoint { date: string; kg: number; src: 'manual' | 'hc' }
 
 const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export function weightSeries(manual: ManualWeight[], snaps: Record<string, Pick<HealthDaySnapshot, 'weightKg' | 'weightDate'> | undefined>): WeightPoint[] {
+export function weightSeries(manual: ManualWeight[], snaps: Record<string, Pick<HealthDaySnapshot, 'weightKg' | 'weightDate'> | undefined>, log: Record<string, number> = {}): WeightPoint[] {
   const byDay = new Map<string, WeightPoint>();
+  for (const [date, kg] of Object.entries(log)) if (kg > 0) byDay.set(date, { date, kg, src: 'hc' });
   for (const s of Object.values(snaps)) {
     if (s?.weightKg && s.weightDate && !byDay.has(s.weightDate)) byDay.set(s.weightDate, { date: s.weightDate, kg: s.weightKg, src: 'hc' });
   }

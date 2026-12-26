@@ -38,7 +38,9 @@ export function painSpanDays(p: Pain): number {
 
 /** „Nadal boli”: wpis na dziś (siła jak ostatnio albo podana); zdejmuje „przeszło”. */
 export function extendPain(p: Pain, today: string, level?: number, now = new Date().toISOString()): Pain {
-  return { ...p, days: { ...p.days, [today]: level ?? painLevelNow(p) }, endedAt: null, updatedAt: now };
+  // Poprawka starszego dnia w historii nie wznawia bólu, który później przeszedł.
+  const reopened = !p.endedAt || today >= p.endedAt || today > painLast(p);
+  return { ...p, days: { ...p.days, [today]: level ?? painLevelNow(p) }, endedAt: reopened ? null : p.endedAt, updatedAt: now };
 }
 
 /** „Cofnij” zmiany bólów (2026-12-21, user: „jak niechcący coś zaznaczę, mogę to odznaczyć”): wpisy `ids` wracają do
@@ -56,7 +58,7 @@ export function changedPainIds(prev: Pain[], next: Pain[]): string[] {
 
 /** „Przeszło” dziś. */
 export function endPain(p: Pain, today: string, now = new Date().toISOString()): Pain {
-  return { ...p, endedAt: today, updatedAt: now };
+  return { ...p, endedAt: today > painLast(p) ? today : painLast(p), updatedAt: now };
 }
 
 /** Bóle niepotwierdzone przy wpisie z `today` (otwarte, bez wpisu dziś) — zamknięte z datą ostatniego dnia z bólem. */
@@ -69,6 +71,19 @@ export function painByDate(pains: Pain[]): Map<string, number> {
   const out = new Map<string, number>();
   // tylko ból — swędzenie, drętwienie itp. nie robią „dnia z bólem”
   for (const p of pains) if (isRealPain(p)) for (const [d, l] of Object.entries(p.days)) out.set(d, Math.max(out.get(d) ?? 0, l));
+  return out;
+}
+
+/** Dni w trakcie bólu bez wpisu (między pierwszym a ostatnim dniem, i po ostatnim, póki trwa) — nie wiadomo, czy bolało. */
+export function painUnsure(pains: Pain[]): Partial<Record<'pain' | BodyFeat, Set<string>>> {
+  const out: Partial<Record<'pain' | BodyFeat, Set<string>>> = {};
+  for (const p of pains) {
+    const keys = [isRealPain(p) ? 'pain' as const : null, bodyFeatOf(p)].filter((k): k is 'pain' | BodyFeat => !!k);
+    const last = p.endedAt ? painLast(p) : shiftDate(painLast(p), PAIN_STALE_DAYS);
+    for (let d = painFirst(p), i = 0; d <= last && i < 400; d = shiftDate(d, 1), i++) {
+      if (p.days[d] == null) for (const k of keys) (out[k] ??= new Set()).add(d);
+    }
+  }
   return out;
 }
 

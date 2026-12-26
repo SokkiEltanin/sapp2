@@ -23,10 +23,11 @@ export default function ProfileSheet({ visible, onClose }: { visible: boolean; o
   const age = ageOn(p.birthDate);
   // Ostatni pomiar wagi (ręczny albo z zegarka) — "Waga teraz" zapisuje nowy pomiar z dzisiejszą datą.
   const manual = useHealthStore((st) => st.manualWeights);
+  const hcWeights = useHealthStore((st) => st.hcWeights);
   const hToday = useHealthStore((st) => st.today);
   const hHistory = useHealthStore((st) => st.history);
   const lastKg = useMemo(() => {
-    const all = weightSeries(manual, { ...hHistory, ...(hToday ? { [hToday.date]: hToday } : {}) });
+    const all = weightSeries(manual, { ...hHistory, ...(hToday ? { [hToday.date]: hToday } : {}) }, hcWeights);
     return all.length ? all[all.length - 1].kg : null;
   }, [manual, hHistory, hToday]);
   const [weightNow, setWeightNow] = useState<number | undefined>(undefined);

@@ -37,42 +37,42 @@ describe('humor — statystyki', () => {
     expect(p[1][27]).toBe(4);
     expect(p[0][0]).toBeNull();
   });
-  it('zależności: słodycze i dni bez wydatków, tylko z ≥3 dniami po obu stronach', () => {
+  it('zależności: słodycze i dni bez wydatków, tylko z ≥5 dniami po obu stronach', () => {
     const entries: any[] = []; const ex: any[] = [];
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= 10; i++) {
       const d = `2026-11-${String(i).padStart(2, '0')}`;
-      const sweet = i <= 4;
+      const sweet = i <= 5;
       entries.push(E(d, sweet ? 2 : 4));
       if (sweet) ex.push(X(d, 30, { receiptItems: [{ name: 'Czekolada', price: 30, quantity: 1, unitPrice: 30, foodSubcat: 'słodycze' }] }));
     }
     const links = moodLinks(dailyMood(entries), ex, {});
     const sw = links.find((l) => l.key === 'sweets')!;
-    expect(sw).toMatchObject({ a: 2, b: 4, na: 4, nb: 4, diff: -2 });
+    expect(sw).toMatchObject({ a: 2, b: 4, na: 5, nb: 5, diff: -2 });
     expect(links.find((l) => l.key === 'nospend')!.diff).toBe(2);
     expect(links.find((l) => l.key === 'sleep')).toBeUndefined(); // brak danych snu
   });
   it('zależność od czasu z telefonem: próg = mediana (do 30 min)', () => {
     const entries: any[] = []; const screen: Record<string, { total: number }> = {};
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= 10; i++) {
       const d = `2026-11-${String(i).padStart(2, '0')}`;
-      const heavy = i <= 4;
+      const heavy = i <= 5;
       entries.push(E(d, heavy ? 2 : 4));
       screen[d] = { total: heavy ? 300 : 120 };
     }
     const l = moodLinks(dailyMood(entries), [], {}, screen).find((x) => x.key === 'screen')!;
     expect(l.label).toBe('Ponad 3,5 h z telefonem');
-    expect(l).toMatchObject({ a: 2, b: 4, na: 4, nb: 4 });
+    expect(l).toMatchObject({ a: 2, b: 4, na: 5, nb: 5 });
     expect(moodLinks(dailyMood(entries), [], {}).find((x) => x.key === 'screen')).toBeUndefined();
   });
   it('zależność od dobrej rzeczy dnia — tylko dni od pierwszego wpisu', () => {
     const entries: any[] = []; const good = new Set<string>();
-    for (let i = 1; i <= 10; i++) {
+    for (let i = 1; i <= 12; i++) {
       const d = `2026-11-${String(i).padStart(2, '0')}`;
       entries.push(E(d, i <= 2 ? 1 : i % 2 ? 4 : 3));
       if (i >= 3 && i % 2) good.add(d);
     }
     const l = moodLinks(dailyMood(entries), [], {}, {}, good).find((x) => x.key === 'good')!;
-    expect(l).toMatchObject({ a: 4, b: 3, na: 4, nb: 4 }); // dni 1–2 (przed pierwszym wpisem) pominięte
+    expect(l).toMatchObject({ a: 4, b: 3, na: 5, nb: 5 }); // dni 1–2 (przed pierwszym wpisem) pominięte
   });
   it('tagi: min 3 użycia, od najlepszego', () => {
     const t = tagMood([E('a', 5, 3, ['spokojny']), E('b', 5, 3, ['spokojny']), E('c', 4, 3, ['spokojny']), E('d', 1, 3, ['zmęczony'])]);

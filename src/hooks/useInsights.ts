@@ -8,7 +8,7 @@ import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { useAppCategoryStore } from '@/store/appCategoryStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { useWellbeingStore } from '@/store/wellbeingStore';
-import { painByDate, bodyFeatsByDate } from '@/utils/wellbeing';
+import { painByDate, painUnsure, bodyFeatsByDate } from '@/utils/wellbeing';
 import { incomeCategoryOf } from '@/utils/incomeCategory';
 import { dailyMood } from '@/utils/moodStats';
 import { fvSplitOf } from '@/utils/fixedVariable';
@@ -104,7 +104,7 @@ export function useInsights() {
       workShift: shiftBy,
       screen,
       good: { from: goodFrom, dates: goodDates },
-      well: { from: wellFrom, byDay: wellBy, pain, body: bodyFeatsByDate(pains) },
+      well: { from: wellFrom, byDay: wellBy, pain, body: bodyFeatsByDate(pains), unsure: painUnsure(pains) },
       screenCats,
       paydays,
     });

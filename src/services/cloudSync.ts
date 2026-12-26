@@ -169,12 +169,13 @@ const docBindings: DocBinding[] = [
     // Telefon (Health Connect) pisze, komputer czyta — podgląd snu i kroków.
     name: 'health',
     stores: [S(useHealthStore)],
-    get: () => { const h = useHealthStore.getState(); return { today: h.today, history: h.history, manualWeights: h.manualWeights }; },
+    get: () => { const h = useHealthStore.getState(); return { today: h.today, history: h.history, manualWeights: h.manualWeights, hcWeights: h.hcWeights }; },
     // Brak pola = nadawca go nie zna (starsza wersja) → zostaw lokalne, nie zeruj (2026-12-19, audyt kompatybilności).
     set: (v) => useHealthStore.setState({
       ...('today' in v ? { today: v.today ?? null } : {}),
       ...(v.history && typeof v.history === 'object' ? { history: v.history } : {}),
       ...(Array.isArray(v.manualWeights) ? { manualWeights: v.manualWeights } : {}),
+      ...(v.hcWeights && typeof v.hcWeights === 'object' ? { hcWeights: v.hcWeights } : {}),
       lastSyncedAt: typeof v._t === 'number' ? new Date(v._t).toISOString() : null,
     }),
     isEmpty: (v) => !v.today && Object.keys(v.history ?? {}).length === 0 && !(v.manualWeights ?? []).length,
@@ -183,6 +184,7 @@ const docBindings: DocBinding[] = [
     both: {
       manualWeights: (a: { at: string }[], b: { at: string }[]) => [...new Map([...(b ?? []), ...(a ?? [])].map((w) => [w.at, w])).values()].sort((x, y) => (x.at < y.at ? -1 : 1)),
       history: (a, b) => ({ ...b, ...a }),
+      hcWeights: (a, b) => ({ ...b, ...a }),
     },
   },
   {

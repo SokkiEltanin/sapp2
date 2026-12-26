@@ -40,6 +40,7 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
   const today = useHealthStore((st) => st.today);
   const history = useHealthStore((st) => st.history);
   const manual = useHealthStore((st) => st.manualWeights);
+  const hcWeights = useHealthStore((st) => st.hcWeights);
   const heightCm = useProfileStore((st) => st.heightCm);
   const sex = useProfileStore((st) => st.sex);
   const birth = useProfileStore((st) => st.birthDate);
@@ -47,7 +48,7 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
 
   const [range, setRange] = useState('30');
   const n = Number(range);
-  const all = useMemo(() => weightSeries(manual, { ...history, ...(today ? { [today.date]: today } : {}) }), [manual, history, today]);
+  const all = useMemo(() => weightSeries(manual, { ...history, ...(today ? { [today.date]: today } : {}) }, hcWeights), [manual, history, today, hcWeights]);
   const r = useMemo(() => weightRange(all, new Date(), n), [all, n]);
 
   const [sel, setSel] = useState<WeightPoint | null>(null);

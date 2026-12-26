@@ -45,7 +45,7 @@ export interface FeatInput {
   workShift?: Map<string, { start: number; end: number }>;  // godziny zmian (gdy znane z tytułu/eventu)
   screen?: Record<string, { total: number; fun: number; unlocks: number; night: number }>;
   good?: { from: string | null; dates: Set<string> };
-  well?: { from: string | null; byDay: Map<string, { sleepQ?: number; feel?: number }>; pain: Map<string, number>; body?: Partial<Record<BodyKey, Map<string, number>>> };
+  well?: { from: string | null; byDay: Map<string, { sleepQ?: number; feel?: number }>; pain: Map<string, number>; body?: Partial<Record<BodyKey, Map<string, number>>>; unsure?: Partial<Record<'pain' | BodyKey, Set<string>>> };
   screenCats?: Record<string, { lateEve: number; social: number; video: number; games: number; chat: number }>;
   paydays?: string[];                                      // daty wpływów „Wypłata”
 }
@@ -89,8 +89,11 @@ export function buildDays(inp: FeatInput): DayFeat[] {
     if (w?.sleepQ != null) v.sleepQ = w.sleepQ;
     if (w?.feel != null) v.feel = w.feel;
     if (inp.well?.from && date >= inp.well.from) {
-      v.pain = inp.well.pain.get(date) ?? 0;
-      for (const k of BODY_KEYS) if (inp.well.body?.[k]) v[k] = inp.well.body[k]!.get(date) ?? 0;
+      // Dzień bez wpisu w trakcie bólu to „nie wiadomo”, nie „nie bolało” (2026-12-26).
+      const un = inp.well.unsure;
+      const known = (k: FeatKey, x: number | undefined) => { if (x != null) v[k] = x; else if (!un?.[k as 'pain']?.has(date)) v[k] = 0; };
+      known('pain', inp.well.pain.get(date));
+      for (const k of BODY_KEYS) if (inp.well.body?.[k]) known(k, inp.well.body[k]!.get(date));
     }
     const wd = new Date(`${date}T12:00:00`).getDay();
     v.weekend = wd === 0 || wd === 6 ? 1 : 0;
@@ -218,8 +221,9 @@ export const PAIRS: PairDef[] = [
   { id: 'unlocks-mood', x: 'unlocks', y: 'mood', group: 'telefon', good: 1 },
   { id: 'unlocks-energy', x: 'unlocks', y: 'energy', group: 'telefon', good: 1 },
   { id: 'screen-spend', x: 'screen', y: 'spend', group: 'wydatki', good: -1 },
-  { id: 'night-energy', x: 'night', y: 'energy', lag: 1, group: 'sen', good: 1 },
-  { id: 'night-mood', x: 'night', y: 'mood', lag: 1, group: 'sen', good: 1 },
+  // telefon po północy dnia D = noc PRZED dniem D, więc skutek tego samego dnia (bez lag; 2026-12-26)
+  { id: 'night-energy', x: 'night', y: 'energy', group: 'sen', good: 1 },
+  { id: 'night-mood', x: 'night', y: 'mood', group: 'sen', good: 1 },
   { id: 'sweets-energy', x: 'sweets', y: 'energy', lag: 1, group: 'energia', good: 1 },
   { id: 'sweets-mood', x: 'sweets', y: 'mood', lag: 1, group: 'energia', good: 1 },
   { id: 'good-mood', x: 'good', y: 'mood', group: 'energia', good: 1 },
@@ -256,7 +260,7 @@ export const PAIRS: PairDef[] = [
   { id: 'sleepQ-headache', x: 'sleepQ', y: 'headache', group: 'zdrowie', good: -1 },
   { id: 'screen-headache', x: 'screen', y: 'headache', group: 'zdrowie', good: -1 },
   { id: 'lateEve-headache', x: 'lateEve', y: 'headache', lag: 1, group: 'zdrowie', good: -1, label: { hi: 'Dzień po wieczorze z telefonem po 22:00', lo: 'po wieczorze bez', short: ['Po telefonie po 22', 'Bez'] } },
-  { id: 'night-headache', x: 'night', y: 'headache', lag: 1, group: 'zdrowie', good: -1, label: { hi: 'Dzień po nocnym telefonie', lo: 'po nocy bez', short: ['Po nocnym tel.', 'Bez'] } },
+  { id: 'night-headache', x: 'night', y: 'headache', group: 'zdrowie', good: -1, label: { hi: 'Dzień po nocnym telefonie', lo: 'po nocy bez', short: ['Po nocnym tel.', 'Bez'] } },
   { id: 'work-headache', x: 'work', y: 'headache', group: 'praca', good: -1 },
   { id: 'shiftLen-headache', x: 'shiftLen', y: 'headache', group: 'praca', good: -1 },
   { id: 'headache-mood', x: 'headache', y: 'mood', group: 'zdrowie', good: 1 },

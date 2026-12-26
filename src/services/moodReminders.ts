@@ -88,7 +88,9 @@ export async function quickMoodFromNotification(actionId: string, notificationId
   if (!(level >= 1 && level <= 5)) return false;
   const st = useMoodStore;
   if (!st.persist.hasHydrated()) await st.persist.rehydrate();
-  addQuickMood(level);
+  // Wieczorne powiadomienie stuknięte rano dotyczy wczoraj — data z id, nie z zegara (2026-12-26).
+  const day = notificationId?.startsWith(MOOD_REMINDER_PREFIX) ? notificationId.slice(MOOD_REMINDER_PREFIX.length, MOOD_REMINDER_PREFIX.length + 10) : undefined;
+  addQuickMood(level, day && /^\d{4}-\d\d-\d\d$/.test(day) ? day : undefined);
   try {
     const notifee = (await import('@notifee/react-native')).default;
     if (notificationId) await notifee.cancelDisplayedNotification(notificationId);
@@ -131,10 +133,10 @@ export async function loadEvening() {
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** Szybki wpis: humor `level` (1–5), energia średnia, bez tagów — kafel Daily i powiadomienie. */
-export function addQuickMood(level: number): void {
+export function addQuickMood(level: number, date?: string): void {
   const now = new Date();
   const t = now.toISOString();
-  useMoodStore.getState().addEntry({ id: `mood_${now.getTime()}_${Math.random().toString(36).slice(2, 8)}`, date: ymd(now), mood: level, energy: 3, tags: [], createdAt: t, updatedAt: t });
+  useMoodStore.getState().addEntry({ id: `mood_${now.getTime()}_${Math.random().toString(36).slice(2, 8)}`, date: date ?? ymd(now), mood: level, energy: 3, tags: [], createdAt: t, updatedAt: t });
 }
 
 /** Powiadomienie o humorze się pokazało: jeśli humor z dziś już jest (np. z zegarka) — schowaj je. */

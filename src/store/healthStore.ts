@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { HealthDaySnapshot } from '@/types/health';
 import { safeStorage } from '@/services/safeStorage';
+import { mergeHealthDay } from '@/utils/healthDay';
 
 // Cache Health Connect — ten sam wzorzec co `moodStore.ts`
 // (zustand+persist+AsyncStorage). `connected` = user raz pomyślnie przeszedł
@@ -19,6 +20,7 @@ interface HealthState {
   today: HealthDaySnapshot | null;
   history: Record<string, HealthDaySnapshot>;
   manualWeights: ManualWeight[];
+  hcWeights: Record<string, number>; // waga z zegarka/wagi, dzień → kg, na zawsze (`history` trzyma tylko 30 dni)
   lastSyncedAt: string | null; // ISO
   brand: string | null;        // marka zegarka (utils/watchBrands.ts), 2026-12-12
   setBrand: (b: string | null) => void;
@@ -34,6 +36,9 @@ const trim = (h: Record<string, HealthDaySnapshot>) => {
   return Object.fromEntries(keys.map((k) => [k, h[k]]));
 };
 
+const logWeight = (log: Record<string, number>, s: HealthDaySnapshot) =>
+  (s.weightKg && s.weightDate && log[s.weightDate] !== s.weightKg ? { ...log, [s.weightDate]: s.weightKg } : log);
+
 export const useHealthStore = create<HealthState>()(
   persist(
     (set) => ({
@@ -41,13 +46,20 @@ export const useHealthStore = create<HealthState>()(
       today: null,
       history: {},
       manualWeights: [],
+      hcWeights: {},
       lastSyncedAt: null,
       brand: null,
       setBrand: (b) => set({ brand: b }),
       setConnected: (v) => set({ connected: v }),
-      setToday: (snap) => set((st) => ({ today: snap, history: trim({ ...st.history, [snap.date]: snap }), lastSyncedAt: new Date().toISOString() })),
-      setDay: (snap) => set((st) => ({ history: trim({ ...st.history, [snap.date]: snap }) })),
-      addWeight: (kg, date) => set((st) => ({ manualWeights: [...st.manualWeights, { date, kg, at: new Date().toISOString() }].slice(-200) })),
+      setToday: (raw) => set((st) => {
+        const snap = mergeHealthDay(st.history[raw.date], raw);
+        return { today: snap, history: trim({ ...st.history, [snap.date]: snap }), hcWeights: logWeight(st.hcWeights, snap), lastSyncedAt: new Date().toISOString() };
+      }),
+      setDay: (raw) => set((st) => {
+        const snap = mergeHealthDay(st.history[raw.date], raw);
+        return { history: trim({ ...st.history, [snap.date]: snap }), hcWeights: logWeight(st.hcWeights, snap) };
+      }),
+      addWeight: (kg, date) => set((st) => ({ manualWeights: [...st.manualWeights, { date, kg, at: new Date().toISOString() }].slice(-5000) })),
       removeWeight: (at) => set((st) => ({ manualWeights: st.manualWeights.filter((w) => w.at !== at) })),
     }),
     {
@@ -55,7 +67,7 @@ export const useHealthStore = create<HealthState>()(
       storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({
         connected: state.connected, today: state.today, history: state.history,
-        manualWeights: state.manualWeights, lastSyncedAt: state.lastSyncedAt, brand: state.brand,
+        manualWeights: state.manualWeights, hcWeights: state.hcWeights, lastSyncedAt: state.lastSyncedAt, brand: state.brand,
       }),
     },
   ),

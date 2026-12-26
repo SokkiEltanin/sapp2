@@ -4,6 +4,7 @@ import type { HealthLog } from './monthCards';
 import { bucketOf, isOwnTransfer } from './fixedVariable';
 import { foodSplitOf } from './foodStats';
 import { netSpent } from './refund';
+import { welchP } from './insights';
 
 // Statystyki humoru (2026-11-18, user: "przy humorze mini przycisk do zakładki humoru —
 // średnia, pixel year, wykresy, może zależności od zakupów"). Czyste funkcje
@@ -78,9 +79,11 @@ export interface MoodLink {
   diff: number;       // a − b
 }
 
-const MIN_DAYS = 3;
+const MIN_DAYS = 3;   // tagi
+const LINK_DAYS = 5;  // zależności: 3 dni na 3 dni to zwykle przypadek (2026-12-26)
+const LINK_P = 0.1;
 const link = (key: string, label: string, vs: string, yes: number[], no: number[]): MoodLink | null => {
-  if (yes.length < MIN_DAYS || no.length < MIN_DAYS) return null;
+  if (yes.length < LINK_DAYS || no.length < LINK_DAYS || welchP(yes, no) > LINK_P) return null;
   const a = avgOf(yes)!, b = avgOf(no)!;
   return { key, label, vs, a, b, na: yes.length, nb: no.length, diff: a - b };
 };
@@ -107,11 +110,14 @@ const median = (xs: number[]) => {
 
 /**
  * Zależności: średni humor w dni "z" vs "bez" (sen, kroki, wydatki, słodycze, czas z telefonem, weekend,
- * dzień po dużych zakupach). Tylko te z ≥3 dniami po obu stronach, posortowane wg siły.
+ * dzień po dużych zakupach). Tylko te z ≥5 dniami po obu stronach i różnicą większą niż przypadkowa, posortowane wg siły.
  */
 export function moodLinks(days: Map<string, DayMood>, expenses: Expense[], health: HealthLog, screen: Record<string, { total: number }> = {}, goodDates?: Set<string>): MoodLink[] {
   const list = [...days.values()];
   const { spend, sweets } = dailySpend(expenses);
+  // Dni sprzed pierwszego wydatku w appce to nie „dni bez wydatków”.
+  const from = expenses.reduce<string | null>((m, e) => { const d = e.type === 'expense' ? e.date?.slice(0, 10) : null; return d && (!m || d < m) ? d : m; }, null);
+  const since = (d: DayMood, x: boolean) => (from && d.date >= from ? x : null);
   const out: (MoodLink | null)[] = [];
   const split = (pred: (d: DayMood) => boolean | null) => {
     const yes: number[] = [], no: number[] = [];
@@ -127,9 +133,9 @@ export function moodLinks(days: Map<string, DayMood>, expenses: Expense[], healt
   })));
   const nonZero = list.map((d) => spend.get(d.date) ?? 0).filter((v) => v > 0);
   const thr = Math.max(20, Math.round(median(nonZero) / 10) * 10);
-  out.push(link('spend', `Wydatki ponad ${thr} zł`, 'mniej lub nic', ...split((d) => (spend.get(d.date) ?? 0) > thr)));
-  out.push(link('nospend', 'Dzień bez wydatków', 'z wydatkami', ...split((d) => !spend.has(d.date))));
-  out.push(link('sweets', 'Kupione słodycze', 'bez słodyczy', ...split((d) => sweets.has(d.date))));
+  out.push(link('spend', `Wydatki ponad ${thr} zł`, 'mniej lub nic', ...split((d) => since(d, (spend.get(d.date) ?? 0) > thr))));
+  out.push(link('nospend', 'Dzień bez wydatków', 'z wydatkami', ...split((d) => since(d, !spend.has(d.date)))));
+  out.push(link('sweets', 'Kupione słodycze', 'bez słodyczy', ...split((d) => since(d, sweets.has(d.date)))));
   // Czas z telefonem (2026-11-22): próg = mediana dni z danymi, zaokrąglona do 30 min (min. 1 h).
   const scr = list.map((d) => screen[d.date]?.total).filter((v): v is number => v != null && v > 0);
   if (scr.length) {
