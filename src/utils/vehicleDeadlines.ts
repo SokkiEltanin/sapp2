@@ -22,7 +22,8 @@ export function maintKindOf(m: Pick<VehicleMaintenance, 'label' | 'kind'>): Main
   const l = m.label.toLowerCase();
   if (/przegl[aą]d tech|badanie tech/.test(l)) return 'przeglad';
   if (/^oc\b|\boc\b|ubezpieczenie oc/.test(l)) return 'oc';
-  if (/olej/.test(l)) return 'olej';
+  // Tylko olej silnika — skrzynia, wspomaganie, wyciek czy sam filtr to osobne prace (2026-12-26).
+  if (/olej/.test(l) && !/skrzyn|przek[łl]adn|dyferen|\bmost|hamulc|wspomag|wyciek|uszczel|dolew|czujnik|chłodnic|misk|pomp|^filtr/.test(l)) return 'olej';
   return null;
 }
 
@@ -63,6 +64,12 @@ export function odometerOf(v: OdoSource): number | null {
   const r = readings(v);
   return r.length ? Math.max(...r.map((x) => x.km)) : null;
 }
+/** Dzień ostatniego odczytu licznika — od niego liczy się szacunek „kiedy dojdzie do limitu km”. */
+export function odometerDateOf(v: OdoSource): string | null {
+  const r = readings(v);
+  return r.length ? r.reduce((a, b) => (b.km >= a.km ? b : a)).date : null;
+}
+export const dueCtx = (v: OdoSource) => ({ odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v), odometerAt: odometerDateOf(v) });
 /** Średnio km/miesiąc z całej historii licznika (≥14 dni) — jak vehicleStats.kmPerMonth. */
 export function kmPerMonthOf(v: OdoSource): number | null {
   const r = ownReadings(v);
@@ -82,7 +89,7 @@ export interface DueInfo {
 
 export function maintenanceDue(
   m: Pick<VehicleMaintenance, 'date' | 'dueDate' | 'intervalMonths' | 'intervalKm' | 'odometerKm'>,
-  ctx: { odometer: number | null; kmPerMonth: number | null },
+  ctx: { odometer: number | null; kmPerMonth: number | null; odometerAt?: string | null },
   now: Date = new Date(),
 ): DueInfo {
   const today = startOfDay(now);
@@ -96,8 +103,10 @@ export function maintenanceDue(
     let kmDate: string | null = null;
     if (kmLeft <= 0) kmDate = ymdLocal(today);
     else if (ctx.kmPerMonth && ctx.kmPerMonth > 0) {
-      const d = new Date(today); d.setDate(d.getDate() + Math.round((kmLeft / ctx.kmPerMonth) * 30.44));
-      kmDate = ymdLocal(d);
+      // Od dnia ODCZYTU, nie od dziś: bez nowego odczytu termin uciekał codziennie o dzień i nie przychodził nigdy.
+      const from = ctx.odometerAt ? parse(ctx.odometerAt) : today;
+      const d = new Date(from); d.setDate(d.getDate() + Math.round((kmLeft / ctx.kmPerMonth) * 30.44));
+      kmDate = ymdLocal(d < today ? today : d);
     }
     if (kmDate && (!due || kmDate < due)) { due = kmDate; byKm = true; }
   }
@@ -136,7 +145,7 @@ export function latestOfKind(v: Pick<Vehicle, 'maintenance'>, kind: MaintKind): 
 type KindSource = Partial<Pick<Vehicle, 'kind' | 'body' | 'fuelTypes'>>;
 /** Kluczowe terminy pojazdu (przegląd, OC, olej — wg rodzaju, `maintKindsFor`) — także puste ("dodaj"). */
 export function vehicleDeadlines(v: Pick<Vehicle, 'maintenance'> & OdoSource & KindSource, now: Date = new Date()): VehicleDeadline[] {
-  const ctx = { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) };
+  const ctx = dueCtx(v);
   const kinds = maintKindsFor(v);
   return MAINT_KINDS.filter((k) => kinds.includes(k)).map((kind) => {
     const entry = latestOfKind(v, kind);
@@ -246,16 +255,29 @@ export function sameMaintDay(a: Pick<VehicleMaintenance, 'label' | 'kind' | 'dat
   return maintKey(a) === maintKey(b);
 }
 
+/**
+ * Czy to ten sam serwis wpisany dwa razy: ten sam rodzaj i dzień, a koszt / przebieg / opis nie mówią czego innego.
+ * Dwie różne prace jednego dnia (inna cena albo opis) zostają osobno — druga nadpisywała pierwszą (2026-12-26).
+ */
+export function sameMaint(a: Partial<VehicleMaintenance> & Pick<VehicleMaintenance, 'label' | 'date'>, b: Partial<VehicleMaintenance> & Pick<VehicleMaintenance, 'label' | 'date'>): boolean {
+  if (!sameMaintDay(a, b)) return false;
+  const agree = (x: unknown, y: unknown) => x == null || y == null || x === '' || y === '' || x === y;
+  return (!a.cost || !b.cost || Math.abs(a.cost - b.cost) < 0.005) && agree(a.odometerKm, b.odometerKm)
+    && agree(a.note?.trim().toLowerCase(), b.note?.trim().toLowerCase());
+}
+
 export function dedupeMaintenance(list: VehicleMaintenance[]): VehicleMaintenance[] {
-  const groups = new Map<string, VehicleMaintenance[]>();
+  const byKey = new Map<string, VehicleMaintenance[][]>();
+  const groups: VehicleMaintenance[][] = [];
   for (const m of list) {
     const k = maintKey(m);
-    const g = groups.get(k);
-    if (g) g.push(m); else groups.set(k, [m]);
+    const gs = byKey.get(k) ?? [];
+    const g = gs.find((x) => x.every((y) => sameMaint(y, m)));
+    if (g) g.push(m); else { const n = [m]; gs.push(n); groups.push(n); byKey.set(k, gs); }
   }
-  if (groups.size === list.length) return list; // nic do scalenia — ta sama tablica (bez zbędnych zapisów)
+  if (groups.length === list.length) return list; // nic do scalenia — ta sama tablica (bez zbędnych zapisów)
   const out: VehicleMaintenance[] = [];
-  for (const g of groups.values()) {
+  for (const g of groups) {
     if (g.length === 1) { out.push(g[0]); continue; }
     const sorted = [...g].sort((a, b) => richness(b) - richness(a));
     let merged: VehicleMaintenance = sorted[0];
@@ -291,7 +313,7 @@ export function partStatuses(v: Pick<Vehicle, 'maintenance'> & OdoSource & Parti
       if (!cur || m.date.slice(0, 10) > cur.date.slice(0, 10)) last.set(p, m);
     }
   }
-  const ctx = { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) };
+  const ctx = dueCtx(v);
   const out: PartStatus[] = [];
   for (const [name, m] of last) {
     const iv = v.partIntervals?.[name] ?? null;
@@ -345,7 +367,7 @@ export function vehicleLamps(
     if (d.tone === 'late' || d.tone === 'soon') out.push({ key: `dl:${d.kind}`, label: MAINT_KIND_SHORT[d.kind], tone: d.tone, text: deadlineText(d), due: d.due, target: { type: 'deadline', kind: d.kind } });
   }
   // prace z interwałem (bez przeglądu/OC/oleju — te wyżej): najnowszy wpis per nazwa
-  const ctx = { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) };
+  const ctx = dueCtx(v);
   const latest = new Map<string, VehicleMaintenance>();
   for (const m of v.maintenance ?? []) {
     if (maintKindOf(m)) continue;

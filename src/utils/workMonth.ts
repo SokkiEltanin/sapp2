@@ -79,6 +79,16 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     if (elapsed > 0 && elapsed < sh.hours) live = { doneH: elapsed, hours: sh.hours, end: new Date(start.getTime() + sh.hours * 3_600_000) };
   }
 
+  // Nocka z ostatniego dnia miesiąca: po północy 1. trwa dalej, a jest w poprzednim miesiącu (2026-12-26).
+  if (!live && now.getDate() === 1) {
+    const y = ymOf(new Date(now.getFullYear(), now.getMonth(), 0));
+    for (const sh of shiftsForEmployerInMonth(events, emp, y)) {
+      const start = sh.startTime ? at(sh.date, sh.startTime) : null;
+      const el = start ? (now.getTime() - start.getTime()) / 3_600_000 : -1;
+      if (start && el > 0 && el < sh.hours) live = { doneH: el, hours: sh.hours, end: new Date(start.getTime() + sh.hours * 3_600_000) };
+    }
+  }
+
   // Stała pensja: miesiąc wypłaty jak niżej, kwota = pensja (godziny nie zmieniają kwoty); stawka tylko informacyjnie.
   const salary = fixedSalary(emp, expenses);
   const rate = salary != null ? (wr.rate ?? (hoursPlanned > 0 ? salary / hoursPlanned : null)) : wr.rate;
@@ -94,7 +104,8 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
       // wypłata za bieżący miesiąc (utils/paycheck.ts): póki ten miesiąc nie wpłynął — za ten; po wpływie — za
       // następny (godziny z kalendarza następnego miesiąca, bez nich jak w tym). Wcześniej po wpływie null →
       // kafel „brak stawki” mimo stawki (user 2026-12-22).
-      if (!paidMonths.has(ym)) { if (hoursPlanned > 0) nextPay = { month: ym, amount: hoursPlanned * rate }; }
+      if (paychecks.length > 0 && prevHours > 0 && !paidMonths.has(prevYm) && now.getDate() <= 10) nextPay = { month: prevYm, amount: prevHours * rate }; // spóźniona
+      else if (!paidMonths.has(ym)) { if (hoursPlanned > 0) nextPay = { month: ym, amount: hoursPlanned * rate }; }
       else {
         const nYm = ymOf(new Date(now.getFullYear(), now.getMonth() + 1, 1));
         const nH = shiftsForEmployerInMonth(events, emp, nYm).reduce((a, x) => a + x.hours, 0) || hoursPlanned;

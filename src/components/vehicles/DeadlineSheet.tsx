@@ -16,7 +16,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { MAINT_KIND_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import {
-  latestOfKind, renewMaintenance, odometerOf, kmPerMonthOf, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
+  latestOfKind, renewMaintenance, odometerOf, dueCtx, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
 } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds } from '@/utils/vehicleMatch';
 import { odometerFromText } from '@/utils/padEntry';
@@ -106,7 +106,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
     : findLinkableExpense(expenses, { amount: costV, date, linked: linkedVehicleExpenseIds(vehicles) })), [costV, date, expenses, vehicles, target]);
   const link = linkOff ? null : linkable;
 
-  const latestDue = useMemo(() => (v && latest ? maintenanceDue(latest, { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) }) : null), [v, latest]);
+  const latestDue = useMemo(() => (v && latest ? maintenanceDue(latest, dueCtx(v)) : null), [v, latest]);
   const latestTone = latestDue ? toneOf(latestDue) : null;
   const odoV = v ? odometerFromText(v, date, odo) : 0;
   const everyKm = Math.round(num(kmText)), everyMonths = Math.round(num(monthsText));

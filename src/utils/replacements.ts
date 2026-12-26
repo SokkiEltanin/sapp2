@@ -2,7 +2,7 @@ import type { ReplaceItem, ReplaceUnit } from '@/types/replacements';
 import type { Expense } from '@/types/finances';
 import type { MaintKind, Vehicle, VehicleMaintenance } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from './dateMath';
-import { maintKindOf, maintenanceDue, spanMonths, odometerOf, kmPerMonthOf, partStatuses } from './vehicleDeadlines';
+import { maintKindOf, maintenanceDue, spanMonths, dueCtx, partStatuses } from './vehicleDeadlines';
 import { round2 } from './money';
 
 // Logika wymian domowych (2026-11-13) — czyste funkcje, testy w
@@ -51,7 +51,7 @@ export function shortEvery(every: number, unit: ReplaceUnit): string {
   return `${every} ${unit === 'm' ? 'mies.' : unit === 'w' ? 'tyg.' : every === 1 ? 'dzień' : 'dni'}`;
 }
 
-const parse = (ymd: string) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d); };
+const parse = (ymd: string) => { const [y, m, d] = ymd.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const dayDiff = (a: Date, b: Date) => Math.round((new Date(a).setHours(0, 0, 0, 0) - new Date(b).setHours(0, 0, 0, 0)) / 86400000);
 
 export function addInterval(fromYmd: string, every: number, unit: ReplaceUnit): string {
@@ -89,7 +89,8 @@ export function sortByDue(items: ReplaceItem[], now: Date = new Date()): { item:
 }
 
 // Oznaczenie wymiany: nowa data na szczyt, poprzednia do historii (bez duplikatów).
-export function markReplaced(item: ReplaceItem, date: string, nowIso: string = new Date().toISOString()): ReplaceItem {
+export function markReplaced(item: ReplaceItem, when: string, nowIso: string = new Date().toISOString()): ReplaceItem {
+  const date = when.slice(0, 10); // data płatności z banku ma godzinę
   if (date === item.lastDate) return item;
   const all = [...new Set([item.lastDate, ...item.history, date])].sort().reverse();
   const [lastDate, ...history] = all;
@@ -126,9 +127,9 @@ export function findBuys(item: Pick<ReplaceItem, 'keywords'>, expenses: Expense[
   for (const e of expenses) {
     if (e.type !== 'expense') continue;
     const hit = e.receiptItems?.find((ri) => kws.some((k) => fold(ri.name).includes(k)));
-    if (hit) { out.push({ expenseId: e.id, date: e.date, text: hit.name, price: hit.price }); continue; }
+    if (hit) { out.push({ expenseId: e.id, date: e.date.slice(0, 10), text: hit.name, price: hit.price }); continue; }
     if (!e.receiptItems?.length && e.note && kws.some((k) => fold(e.note).includes(k))) {
-      out.push({ expenseId: e.id, date: e.date, text: e.note, price: e.amount });
+      out.push({ expenseId: e.id, date: e.date.slice(0, 10), text: e.note, price: e.amount });
     }
   }
   return out.sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -169,7 +170,7 @@ type CarSource = Pick<Vehicle, 'id' | 'name' | 'color' | 'maintenance'> & Partia
 export function carMaintItems(vehicles: CarSource[], now: Date = new Date()): CarMaint[] {
   const out: CarMaint[] = [];
   for (const v of vehicles) {
-    const ctx = { odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v) };
+    const ctx = dueCtx(v);
     const latest = new Map<string, VehicleMaintenance>();
     for (const m of v.maintenance) {
       const key = maintKindOf(m) ?? m.label;

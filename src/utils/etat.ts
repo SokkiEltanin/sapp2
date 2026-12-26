@@ -16,7 +16,7 @@ import { isPaycheck, paycheckTargetMonth } from './paycheck';
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const ymOf = (d: Date) => ymd(d).slice(0, 7);
-const addDaysISO = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
+export const addDaysISO = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return ymd(d); };
 const median = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y); const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
 
 export const isEtat = (emp: Pick<Employer, 'payKind'>) => emp.payKind === 'etat';
@@ -90,7 +90,10 @@ export function employerPaychecks(expenses: Expense[], emp: PayEmp): EtatPay[] {
 export function etatSalary(emp: Employer, pays: EtatPay[], now: Date = new Date()): { amount: number; source: 'wypłaty' | 'umowa' | 'brak' } {
   // Tylko z wpływów (2026-12-07): bez kwoty z umowy / nadpisania — "wypłata musi się liczyć z wpływu z Finansów".
   void emp; void now;
-  if (pays.length) return { amount: Math.round(median(pays.slice(0, 3).map((p) => p.amount)) * 100) / 100, source: 'wypłaty' };
+  // Miesiącami, nie przelewami: pensja w dwóch przelewach to jedna pensja (2026-12-26).
+  const sums = new Map<string, number>();
+  for (const p of pays) sums.set(p.month, (sums.get(p.month) ?? 0) + p.amount);
+  if (sums.size) return { amount: Math.round(median([...sums].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 3).map(([, x]) => x)) * 100) / 100, source: 'wypłaty' };
   return { amount: 0, source: 'brak' };
 }
 
@@ -137,9 +140,14 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
     if (emp.payTiming === 'same') {
       // wypłata za bieżący miesiąc: w tym miesiącu (jeszcze nie wpłynęła) albo w następnym za następny
       const paidCur = pays.some((p) => p.month === ym);
-      const n = paidCur ? new Date(now.getFullYear(), now.getMonth() + 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
-      const date = `${ymOf(n)}-${pad(Math.min(payDay, dim(n.getFullYear(), n.getMonth())))}`;
-      if (!former || !paidCur) nextPay = { date, month: ymOf(n), amount: sal.amount, late: date < today };
+      // spóźniona za poprzedni miesiąc ma pierwszeństwo — na początku miesiąca znikała z ekranu
+      if (workedPrev && !paidPrev && pays.length && now.getDate() <= 10) {
+        nextPay = { date: `${prevYm}-${pad(Math.min(payDay, dim(now.getFullYear(), now.getMonth() - 1)))}`, month: prevYm, amount: sal.amount, late: true };
+      } else {
+        const n = paidCur ? new Date(now.getFullYear(), now.getMonth() + 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
+        const date = `${ymOf(n)}-${pad(Math.min(payDay, dim(n.getFullYear(), n.getMonth())))}`;
+        if (!former || !paidCur) nextPay = { date, month: ymOf(n), amount: sal.amount, late: date < today };
+      }
     } else if (workedPrev && !paidPrev) {
       const date = `${ym}-${pad(Math.min(payDay, dim(now.getFullYear(), now.getMonth())))}`;
       nextPay = { date, month: prevYm, amount: sal.amount, late: date < today };

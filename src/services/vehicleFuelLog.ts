@@ -3,9 +3,12 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { FUEL_TYPE_LABEL, type FuelType, type MaintItem, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { itemsCost } from '@/utils/vehicleItems';
 import { PARTS_CATEGORY } from '@/utils/vehicleMatch';
-import { maintKindOf, sameMaintDay } from '@/utils/vehicleDeadlines';
+import { maintKindOf, sameMaint } from '@/utils/vehicleDeadlines';
 import { offerUndo } from '@/services/undo';
 import { zl } from '@/utils/money';
+import { todayISO } from '@/utils/date';
+import { addDaysISO } from '@/utils/etat';
+import type { Expense } from '@/types/finances';
 
 function genId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -92,15 +95,47 @@ export function logFuelForExistingExpense(
   useVehiclesStore.getState().addFuelLog(vehicleId, { ...input, expenseId, linkedExisting: true });
 }
 
+// Wydatek utworzony przez wpis auta. Potwierdzony przez bank albo z paragonem = prawdziwa płatność: usunięcie wpisu
+// tylko go odpina (2026-12-26 — kasowało zapłacone pieniądze z Finansów).
+function ownExpense(entry: { expenseId?: string; linkedExisting?: boolean }): Expense | undefined {
+  if (!entry.expenseId || entry.linkedExisting) return undefined;
+  const e = useExpensesStore.getState().expenses.find((x) => x.id === entry.expenseId);
+  return e && !e.bankMatched && !e.receiptItems?.length ? e : undefined;
+}
+
+/** Kwota poprawiona w Finansach (albo przez bank) → ta sama w tankowaniu i serwisie. */
+export function syncCarCosts(): void {
+  const { vehicles } = useVehiclesStore.getState();
+  const want = new Set(vehicles.flatMap((v) => [...v.fuelLog, ...v.maintenance].map((x) => x.expenseId)).filter(Boolean));
+  if (!want.size) return;
+  const amount = new Map(useExpensesStore.getState().expenses.filter((e) => want.has(e.id) && !e.receiptItems?.length && e.amount > 0).map((e) => [e.id, e.amount]));
+  const off = (id: string | undefined, x: number | undefined) => { const a = id ? amount.get(id) : undefined; return a != null && Math.abs(a - (x ?? 0)) > 0.004 ? a : null; };
+  let changed = false;
+  const next = vehicles.map((v) => {
+    let hit = false;
+    const fuelLog = v.fuelLog.map((f) => { const a = off(f.expenseId, f.amount); if (a == null) return f; hit = true; return { ...f, amount: a }; });
+    // serwis podpięty pod cudzą płatność bywa jej częścią, a z paragonu ma własną sumę — tych nie ruszamy
+    const maintenance = v.maintenance.map((m) => { const a = m.linkedExisting || m.items?.length || !m.cost ? null : off(m.expenseId, m.cost); if (a == null) return m; hit = true; return { ...m, cost: a }; });
+    if (!hit) return v;
+    changed = true;
+    return { ...v, fuelLog, maintenance, updatedAt: Date.now() };
+  });
+  if (changed) useVehiclesStore.setState({ vehicles: next });
+}
+export function startCarCostSync(): () => void {
+  let t: ReturnType<typeof setTimeout> | null = null;
+  const run = () => { if (t) clearTimeout(t); t = setTimeout(syncCarCosts, 800); };
+  const un = useExpensesStore.subscribe((s, p) => { if (s.expenses !== p.expenses) run(); });
+  return () => { un(); if (t) clearTimeout(t); };
+}
+
 // Usuwa wpis tankowania I powiązany wydatek razem — inaczej user widziałby "duch"
 // wydatku w Finansach bez możliwości powiązania go z niczym.
 export function deleteFuelLogEntry(vehicleId: string, entryId: string): void {
   const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
   const entry = vehicle?.fuelLog.find((f) => f.id === entryId);
   if (!entry) return;
-  const exp = entry.expenseId && !entry.linkedExisting
-    ? useExpensesStore.getState().expenses.find((e) => e.id === entry.expenseId)
-    : undefined;
+  const exp = ownExpense(entry);
   useVehiclesStore.getState().deleteFuelLog(vehicleId, entryId);
   if (exp) useExpensesStore.getState().deleteExpense(exp.id);
   // "Cofnij" (2026-11-14) — wraca wpis tankowania i jego wydatek (to samo id).
@@ -117,9 +152,7 @@ export function deleteFuelLogEntry(vehicleId: string, entryId: string): void {
 export function deleteMaintenanceEntry(vehicleId: string, entryId: string): void {
   const entry = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId)?.maintenance.find((m) => m.id === entryId);
   if (!entry) return;
-  const exp = entry.expenseId && !entry.linkedExisting
-    ? useExpensesStore.getState().expenses.find((e) => e.id === entry.expenseId)
-    : undefined;
+  const exp = ownExpense(entry);
   useVehiclesStore.getState().deleteMaintenance(vehicleId, entryId);
   if (exp) useExpensesStore.getState().deleteExpense(exp.id);
   offerUndo(`Usunięto: ${entry.label}`, () => {
@@ -170,7 +203,16 @@ function attachCost(vehicle: Vehicle, entry: Pick<VehicleMaintenance, 'label' | 
   const st = useExpensesStore.getState();
   const now = new Date().toISOString();
   const f = maintExpenseFields(vehicle, entry);
-  const existing = linkExpenseId ? st.expenses.find((e) => e.id === linkExpenseId) : undefined;
+  // Polisa opłacona z góry (zwykle przed jej początkiem): ta sama kwota co do grosza w ostatnich 45 dniach = już
+  // zapłacone, nie drugi wydatek (2026-12-26).
+  const day = entry.date.slice(0, 10), today = todayISO();
+  const paidEarlier = () => {
+    if (maintKindOf(entry) !== 'oc') return undefined;
+    const from = addDaysISO(day, -45);
+    const used = new Set(useVehiclesStore.getState().vehicles.flatMap((v) => [...v.fuelLog, ...v.maintenance].map((x) => x.expenseId)));
+    return st.expenses.find((e) => e.type === 'expense' && e.fvOverride !== 'transfer' && !used.has(e.id) && Math.abs(e.amount - cost) < 0.005 && e.date.slice(0, 10) >= from && e.date.slice(0, 10) <= day);
+  };
+  const existing = linkExpenseId ? st.expenses.find((e) => e.id === linkExpenseId) : paidEarlier();
   if (existing) {
     const tags = [...(existing.tags ?? [])];
     for (const t of f.tags) if (!tags.some((x) => x.toLowerCase() === t.toLowerCase())) tags.push(t);
@@ -179,7 +221,7 @@ function attachCost(vehicle: Vehicle, entry: Pick<VehicleMaintenance, 'label' | 
   }
   const expenseId = genId();
   st.addExpense({
-    id: expenseId, type: 'expense', amount: cost, date: entry.date.slice(0, 10), ...f,
+    id: expenseId, type: 'expense', amount: cost, date: day > today ? today : day, ...f, // zapłacone dziś, choć polisa rusza później
     vehicleId: vehicle.id, ...payerField(payer), source: 'manual', createdAt: now, updatedAt: now,
   });
   return { expenseId, cost };
@@ -193,7 +235,7 @@ export function logMaintenance(
   const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
   if (!vehicle) return;
   // Ten sam rodzaj i dzień już jest (np. drugie "Zapisz") → poprawka tamtego, nie drugi wpis.
-  const same = vehicle.maintenance.find((m) => sameMaintDay(m, entry));
+  const same = vehicle.maintenance.find((m) => sameMaint(m, { ...entry, cost: r2c((money?.items?.length ? itemsCost(money.items) : 0) + (money?.cost ?? 0)) || undefined }));
   if (same) { editMaintenance(vehicleId, same.id, entry, money); return; }
   if (money?.items?.length) {
     // części z paragonu (bez nowego wydatku) + ewentualna dopłata (robocizna) jako własny wydatek
@@ -221,26 +263,32 @@ export function editMaintenance(
   const cost = money?.cost && money.cost > 0 ? money.cost : 0;
   const st = useExpensesStore.getState();
   const own = prev.expenseId && !prev.linkedExisting ? st.expenses.find((e) => e.id === prev.expenseId) : undefined;
+  const real = !!own && !ownExpense(prev); // płatność z banku / paragon — odpinamy, nie kasujemy
+  const date = next.date.slice(0, 10) > todayISO() ? todayISO() : next.date.slice(0, 10);
+  // data przelewu z banku zostaje; swoją przesuwamy razem z wpisem, gdy user ją zmienił
+  const dated = real || next.date.slice(0, 10) === prev.date.slice(0, 10) ? {} : { date };
   // z paragonu: własny wydatek wpisu (gdyby był) znika — koszt jest już w paragonie
   if (money?.items?.length) {
     markPartsItems(money.items);
     let extraPart: Partial<VehicleMaintenance> = {};
-    if (cost && own) st.updateExpense(own.id, { amount: cost, date: next.date.slice(0, 10), ...(money.payer ? payerField(money.payer) : {}), updatedAt: new Date().toISOString() });
+    if (cost && own) st.updateExpense(own.id, { amount: cost, ...dated, ...(money.payer ? payerField(money.payer) : {}), updatedAt: new Date().toISOString() });
     else if (cost && !prev.expenseId) extraPart = attachCost(vehicle, next, cost, money.linkExpenseId, money.payer);
-    else if (!cost && own) { st.deleteExpense(own.id); extraPart = { expenseId: undefined }; }
+    else if (!cost && own) { if (!real) st.deleteExpense(own.id); extraPart = { expenseId: undefined }; }
     else if (!cost && prev.linkedExisting) extraPart = { expenseId: undefined, linkedExisting: undefined };
     useVehiclesStore.getState().updateMaintenance(vehicleId, entryId, { ...patch, ...extraPart, items: money.items, cost: r2c(itemsCost(money.items) + cost) });
     return;
   }
   if (prev.items?.length) costPart = { items: undefined, cost: undefined };
   if (cost && own) {
-    st.updateExpense(own.id, { amount: cost, date: next.date.slice(0, 10), ...(money?.payer ? payerField(money.payer) : {}), updatedAt: new Date().toISOString() });
+    st.updateExpense(own.id, { amount: cost, ...dated, ...(money?.payer ? payerField(money.payer) : {}), updatedAt: new Date().toISOString() });
     costPart = { cost };
   } else if (cost && !prev.expenseId) {
     costPart = attachCost(vehicle, next, cost, money?.linkExpenseId, money?.payer);
-  } else if (!cost && own) {
-    st.deleteExpense(own.id);
+  } else if (money && !cost && own) {
+    if (!real) st.deleteExpense(own.id);
     costPart = { cost: undefined, expenseId: undefined };
+  } else if (money && !cost && (prev.cost || prev.linkedExisting)) {
+    costPart = { cost: undefined, expenseId: undefined, linkedExisting: undefined }; // koszt wyczyszczony: podpięta płatność zostaje w Finansach
   } else if (cost) {
     costPart = { cost };
     // podpięta płatność (np. z banku) — zmiana płatnika też na niej

@@ -48,7 +48,9 @@ export function computeWorkRate(emp: Employer, events: CalendarEvent[], expenses
   const monthWorkHours = workEvents.filter((e) => (e.date ?? '').slice(0, 10) >= monthStart).reduce((s, e) => s + (editedShiftHours(e, emp.shiftEdits) ?? 0), 0);
 
   const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp)).sort((a, b) => b.date.localeCompare(a.date));
-  const salaryUsed = paychecks[0]?.amount ?? 0;
+  const sums = new Map<string, number>(); // kilka przelewów za jeden miesiąc = suma
+  for (const p of paychecks) { const m = paycheckTargetMonth(p, emp); sums.set(m, (sums.get(m) ?? 0) + p.amount); }
+  const salaryUsed = paychecks[0] ? sums.get(paycheckTargetMonth(paychecks[0], emp))! : 0;
   const excluded = new Set(emp.excludedPayMonths ?? []);
   const seen = new Set<string>();
   let totS = 0, totH = 0;
@@ -57,7 +59,7 @@ export function computeWorkRate(emp: Employer, events: CalendarEvent[], expenses
     if (seen.has(tm) || excluded.has(tm)) continue;
     seen.add(tm);
     const h = hoursForMonth(tm);
-    if (h > 0) { totS += p.amount; totH += h; }
+    if (h > 0) { totS += sums.get(tm)!; totH += h; }
   }
   // Stała stawka (2026-12-19) wygrywa z wyliczoną; godziny i wypłaty liczone jak zawsze (historia, średnia obok).
   return { rate: fixedHourlyRate(emp) ?? (totH > 0 ? totS / totH : null), monthWorkHours, salaryUsed, isCalendarMode };

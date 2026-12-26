@@ -38,15 +38,16 @@ export function computePayMonths(expenses: Expense[], events: CalendarEvent[], e
   const paychecks = expenses
     .filter((e) => isEmployerPaycheck(e, emp))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const countByMonth: Record<string, number> = {};
-  for (const p of paychecks) { const m = paycheckTargetMonth(p, emp); countByMonth[m] = (countByMonth[m] ?? 0) + 1; }
+  // Dwa przelewy za jeden miesiąc (np. pensja + premia) to suma, nie sam późniejszy (2026-12-26).
+  const countByMonth: Record<string, number> = {}, sumByMonth: Record<string, number> = {};
+  for (const p of paychecks) { const m = paycheckTargetMonth(p, emp); countByMonth[m] = (countByMonth[m] ?? 0) + 1; sumByMonth[m] = Math.round(((sumByMonth[m] ?? 0) + p.amount) * 100) / 100; }
   const seen = new Set<string>();
   const rows: PayMonthRow[] = [];
   for (const p of paychecks) {
     const month = paycheckTargetMonth(p, emp);
     if (seen.has(month)) continue;
     seen.add(month);
-    rows.push({ month, amount: p.amount, hours: hoursIn(month), excluded: excluded.has(month), date: p.date.slice(0, 10), count: countByMonth[month], id: p.id });
+    rows.push({ month, amount: sumByMonth[month], hours: hoursIn(month), excluded: excluded.has(month), date: p.date.slice(0, 10), count: countByMonth[month], id: p.id });
   }
   return rows;
 }
@@ -191,7 +192,8 @@ export function workHistory(expenses: Expense[], events: CalendarEvent[], emp: E
     const cal = byMonth.get(ym);
     const hours = etat ? normHours(emp, ym) : manual ? (emp.hoursPerMonth ?? 0) : cal?.h ?? 0;
     const pay = pays.get(ym) ?? null;
-    rows.push({ month: ym, hours, shifts: cal?.n ?? 0, pay, rate: pay != null && hours > 0 ? pay / hours : null, current: ym === curYm });
+    rows.push({ month: ym, hours, shifts: cal?.n ?? 0, pay, // Wypłata za bieżący miesiąc przyszła przed jego końcem: godziny są dopiero „do dziś”, stawka wyszłaby zawyżona.
+      rate: pay != null && hours > 0 && !(ym === curYm && cal) ? pay / hours : null, current: ym === curYm });
     m += 1; if (m > 12) { m = 1; y += 1; }
   }
   return rows.slice(-limit);

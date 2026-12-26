@@ -92,6 +92,7 @@ import { haptic } from '@/utils/haptics';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { useModulesStore } from '@/store/modulesStore';
 import { useProfileStore } from '@/store/profileStore';
+import { startCarCostSync } from '@/services/vehicleFuelLog';
 
 // ŚWIADOMIE bez importu @react-native-google-signin/google-signin tutaj — to natywny
 // moduł, Expo Go go nie ma, a import na poziomie modułu (nie wołanie funkcji) wywaliłby
@@ -277,6 +278,9 @@ export default function RootLayout() {
   // Faza 2.6 (2026-11-01) — globalny przełącznik wibracji (utils/haptics.ts), wczytany
   // raz przy starcie tak samo jak własne imię wyżej.
   useEffect(() => { loadHapticsEnabled().catch(() => {}); loadHapticStrength().catch(() => {}); dropRetiredKeys(); }, []);
+
+  // Poprawiona kwota w Finansach → ta sama w tankowaniu / serwisie auta (2026-12-26).
+  useEffect(() => startCarCostSync(), []);
 
   // Aktualizacje: OTA (sam JS) + nowy APK z GitHub Releases — src/services/appUpdate.ts.
   useEffect(() => startAppUpdateChecks(), []);
