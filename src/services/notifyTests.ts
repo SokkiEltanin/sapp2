@@ -120,6 +120,11 @@ export async function runNotifyTest(k: NotifyTestKey, delayMs: number): Promise<
     android,
   };
   await n.cancelNotification(id).catch(() => {});
+  // Test nadpisał opis ekranu alarmu — po nim wracają prawdziwe alarmy zadań (tak samo robi odświeżanie w tle).
+  if (full) setTimeout(() => {
+    Promise.all([import('./taskReminders'), import('@/store/calendarStore')])
+      .then(([r, c]) => r.syncTaskReminders(c.useCalendarStore.getState().tasks)).catch(() => {});
+  }, Math.max(0, delayMs) + 15_000);
   if (delayMs <= 0) {
     await n.displayNotification(notification as any);
     return 'Wysłane teraz.';

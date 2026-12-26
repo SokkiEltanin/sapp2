@@ -167,19 +167,21 @@ class AlarmActivity : Activity() {
   private fun dp(v: Float): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
   // Opis alarmu (2026-12-15): "list" ma wszystkie zaplanowane alarmy z porą "at" (ms) — bierzemy ten,
-  // którego pora minęła najpóźniej (z zapasem 2 min na opóźnienie AlarmManagera). Brak listy albo żaden
-  // jeszcze nie minął (test alarmu) → pola główne, jak wcześniej.
+  // którego pora jest najbliżej teraz (2026-12-26; wcześniej „ostatni z zapasem 2 min” dawał przy alarmach 15:00
+  // i 15:01 tytuł drugiego). Nic w promieniu 30 min albo brak listy (test alarmu) → pola główne.
   private fun payload(): JSONObject {
     val p = try {
       JSONObject(getSharedPreferences("sapp2_alarm", Context.MODE_PRIVATE).getString("payload", null) ?: "{}")
     } catch (e: Exception) { JSONObject() }
     val list = p.optJSONArray("list") ?: return p
-    val now = System.currentTimeMillis() + 120000L
+    val now = System.currentTimeMillis()
     var best: JSONObject? = null
+    var bestDiff = 30L * 60000L
     for (i in 0 until list.length()) {
       val e = list.optJSONObject(i) ?: continue
       val at = e.optLong("at", 0L)
-      if (at in 1L..now && (best == null || at > best.optLong("at", 0L))) best = e
+      val diff = Math.abs(at - now)
+      if (at > 0L && diff < bestDiff) { best = e; bestDiff = diff }
     }
     if (best != null) {
       p.put("title", best.optString("title", p.optString("title")))
@@ -199,7 +201,18 @@ class AlarmActivity : Activity() {
       window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
     }
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    showAlarm()
+  }
 
+  // Drugi alarm, gdy ekran pierwszego jeszcze wisi (2026-12-26): Activity jest jedna (singleInstance), więc bez tego
+  // zostawał tytuł pierwszego, a drugi dzwonił jako „nic”.
+  override fun onNewIntent(intent: android.content.Intent?) {
+    super.onNewIntent(intent)
+    stopAll()
+    showAlarm()
+  }
+
+  private fun showAlarm() {
     val p = payload()
     val accent = try { Color.parseColor(p.optString("color", "#EF4444")) } catch (e: Exception) { Color.parseColor("#EF4444") }
     window.statusBarColor = Color.TRANSPARENT

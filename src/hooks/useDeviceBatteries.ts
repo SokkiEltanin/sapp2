@@ -3,6 +3,7 @@ import { AppState, Platform } from 'react-native';
 import * as Battery from 'expo-battery';
 import { readWatchBattery, requestWatchBattery, writeWatchBatteryCfg, readBatteryLogs, samplePhoneBattery } from '@/services/watchBattery';
 import { useThresholdsStore } from '@/store/thresholdsStore';
+import { useModule } from '@/store/modulesStore';
 import type { WatchBattery } from '@/utils/deviceBattery';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
 
@@ -97,5 +98,6 @@ export function useDeviceBatteries() {
 /** Próg powiadomienia → plik dla natywnej usługi (raz przy starcie i przy zmianie). */
 export function useWatchBatteryCfg() {
   const pct = useThresholdsStore((st) => st.t.watchBatteryPct);
-  useEffect(() => { writeWatchBatteryCfg(pct ?? 20).catch(() => {}); }, [pct]);
+  const watchOn = useModule('watch'); // moduł wyłączony = bez „podładuj zegarek”
+  useEffect(() => { writeWatchBatteryCfg(pct ?? 20, watchOn).catch(() => {}); }, [pct, watchOn]);
 }

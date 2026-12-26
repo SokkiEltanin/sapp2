@@ -151,22 +151,28 @@ object BatteryLog {
 
 class WearListenerService : WearableListenerService() {
   override fun onMessageReceived(event: MessageEvent) {
+    enqueue(event.path, String(event.data, Charsets.UTF_8).trim())
+  }
+
+  // Odhaczenie z zegarka: wiadomość (telefon w zasięgu) albo DataItem "/sapp2/act/…" (2026-12-26, poza zasięgiem —
+  // wcześniej odhaczenie ginęło; Data Layer dosyła go po połączeniu).
+  private fun enqueue(path: String, body: String) = synchronized(WearListenerService::class.java) {
     // Krok zadania odhaczony na zegarku (2026-11-16): "taskId|stepId|1/0" → kolejka,
     // appka stosuje ją przy otwarciu (services/widgetToggleDrain.ts).
-    if (event.path == "/sapp2/step") {
-      val msg = String(event.data, Charsets.UTF_8).trim()
-      if (msg.isEmpty()) return
+    if (path == "/sapp2/step") {
+      val msg = body
+      if (msg.isEmpty()) return@synchronized
       try {
         val f = File(filesDir, "wear_step_queue.json")
         val arr = if (f.exists()) try { JSONArray(f.readText()) } catch (e: Exception) { JSONArray() } else JSONArray()
         arr.put(msg)
         f.writeText(arr.toString())
       } catch (e: Exception) {}
-      return
+      return@synchronized
     }
-    if (event.path != "/sapp2/toggle") return
-    val taskId = String(event.data, Charsets.UTF_8).trim()
-    if (taskId.isEmpty()) return
+    if (path != "/sapp2/toggle") return@synchronized
+    val taskId = body
+    if (taskId.isEmpty()) return@synchronized
     try {
       val f = File(filesDir, "widget_toggle_queue.json")
       val arr = if (f.exists()) try { JSONArray(f.readText()) } catch (e: Exception) { JSONArray() } else JSONArray()
@@ -198,6 +204,14 @@ class WearListenerService : WearableListenerService() {
             arr.put(o)
             f.writeText(arr.toString())
           }
+          com.google.android.gms.wearable.Wearable.getDataClient(this).deleteDataItems(e.dataItem.uri)
+        } catch (ex: Exception) {}
+        continue
+      }
+      if (e.type == DataEvent.TYPE_CHANGED && p.startsWith("/sapp2/act/")) {
+        try {
+          val m = DataMapItem.fromDataItem(e.dataItem).dataMap
+          enqueue(m.getString("path") ?: "", (m.getString("msg") ?: "").trim())
           com.google.android.gms.wearable.Wearable.getDataClient(this).deleteDataItems(e.dataItem.uri)
         } catch (ex: Exception) {}
         continue

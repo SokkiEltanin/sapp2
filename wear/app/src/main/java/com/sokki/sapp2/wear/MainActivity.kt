@@ -226,8 +226,22 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
 
     private fun send(path: String, msg: String) {
         Wearable.getNodeClient(this).connectedNodes.addOnSuccessListener { nodes ->
+            if (nodes.isEmpty()) keep(path, msg)
             for (n in nodes) Wearable.getMessageClient(this).sendMessage(n.id, path, msg.toByteArray(Charsets.UTF_8))
-        }
+                .addOnFailureListener { keep(path, msg) }
+        }.addOnFailureListener { keep(path, msg) }
+    }
+
+    // Telefon poza zasięgiem (2026-12-26): wiadomość by zginęła — DataItem czeka i dochodzi po połączeniu.
+    private fun keep(path: String, msg: String) {
+        try {
+            val req = com.google.android.gms.wearable.PutDataMapRequest.create("/sapp2/act/" + System.nanoTime()).apply {
+                dataMap.putString("path", path)
+                dataMap.putString("msg", msg)
+                dataMap.putLong("t", System.currentTimeMillis())
+            }.asPutDataRequest().setUrgent()
+            Wearable.getDataClient(this).putDataItem(req)
+        } catch (e: Exception) {}
     }
 
     private fun render(json: String?) {

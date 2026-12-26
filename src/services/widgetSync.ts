@@ -16,7 +16,7 @@ let lastWritten = '';
 
 export async function syncTasksWidget(tasks: Task[]): Promise<void> {
   if (Platform.OS !== 'android' || !FileSystem.documentDirectory) return;
-  const json = JSON.stringify(buildWidgetSnapshot(tasks));
+  const json = JSON.stringify(buildWidgetSnapshot(tasks, new Date(), 30)); // zapas: po odhaczeniu na widgecie wchodzą następne
   if (json === lastWritten) return;
   lastWritten = json;
   try {

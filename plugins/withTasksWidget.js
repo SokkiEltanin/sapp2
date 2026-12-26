@@ -446,7 +446,7 @@ function widgetInfoXml() {
     android:minResizeHeight="70dp"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
-    android:updatePeriodMillis="1800000"
+    android:updatePeriodMillis="0"
     android:initialLayout="@layout/tasks_widget"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"

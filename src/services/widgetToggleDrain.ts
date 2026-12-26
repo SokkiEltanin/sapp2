@@ -62,10 +62,11 @@ export async function drainWidgetToggleQueue(): Promise<void> {
     try { ids = JSON.parse(raw); } catch { return; }
     if (!Array.isArray(ids) || ids.length === 0) return;
     const st = useCalendarStore.getState();
-    const now = new Date().toISOString();
+    // Kiedy odhaczone = ostatni zapis kolejki, nie otwarcie appki rano (seria i „dziś zrobione”, 2026-12-26).
+    const now = new Date(info.modificationTime ? Math.min(Date.now(), info.modificationTime * 1000) : Date.now()).toISOString();
     for (const id of ids) {
       const t = st.tasks.find((x) => x.id === String(id));
-      if (t && t.status === 'pending') st.updateTask(t.id, { status: 'done', updatedAt: now });
+      if (t && t.status === 'pending') st.updateTask(t.id, { status: 'done', completedAt: now });
     }
     syncTasksWidget(useCalendarStore.getState().tasks).catch(() => {});
   } catch {
