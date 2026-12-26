@@ -62,12 +62,41 @@ export function weekdayMood(days: Map<string, DayMood>): { label: string; avg: n
   return b.map((xs, i) => ({ label: WD_SHORT[i], avg: avgOf(xs), n: xs.length }));
 }
 
+/** Dzień tygodnia, który najbardziej odstaje od pozostałych (≥ 0,3 od ich średniej, min. 2 wpisy) — albo null. */
+export function oddWeekday(week: { avg: number | null; n: number }[]): { i: number; better: boolean } | null {
+  let best: { i: number; d: number } | null = null;
+  week.forEach((w, i) => {
+    const rest = avgOf(week.filter((x, k) => k !== i && x.avg != null && x.n >= 2).map((x) => x.avg!));
+    if (w.avg == null || w.n < 2 || rest == null) return;
+    const d = w.avg - rest;
+    if (Math.abs(d) >= 0.3 && (!best || Math.abs(d) > Math.abs(best.d))) best = { i, d };
+  });
+  const b = best as { i: number; d: number } | null;
+  return b && { i: b.i, better: b.d > 0 };
+}
+
 /** Rok w pikselach: 12 miesięcy × liczba dni, wartość = średni humor albo null. */
 export function yearPixels(days: Map<string, DayMood>, year: number): (number | null)[][] {
   return Array.from({ length: 12 }, (_, m) => {
     const n = new Date(year, m + 1, 0).getDate();
     return Array.from({ length: n }, (_, i) => days.get(`${year}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`)?.mood ?? null);
   });
+}
+
+/** Rok w pikselach dla dowolnej wartości 1..5 na dzień (sen). */
+export function yearValues(by: Map<string, number>, year: number): (number | null)[][] {
+  return Array.from({ length: 12 }, (_, m) => Array.from({ length: new Date(year, m + 1, 0).getDate() },
+    (_, i) => by.get(`${year}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`) ?? null));
+}
+/** Ile dni na każdym z pięciu stopni (legenda roku). */
+export function levelCounts(rows: (number | null)[][]): number[] {
+  const out = [0, 0, 0, 0, 0];
+  for (const r of rows) for (const v of r) if (v != null) out[Math.min(5, Math.max(1, Math.round(v))) - 1]++;
+  return out;
+}
+/** Zależności podzielone na „lepszy, gdy” / „gorszy, gdy”; różnica < 0,15 = bez znaczenia (nie pokazujemy). */
+export function splitLinks(links: MoodLink[]): { up: MoodLink[]; down: MoodLink[]; same: MoodLink[] } {
+  return { up: links.filter((l) => l.diff >= 0.15), down: links.filter((l) => l.diff <= -0.15), same: links.filter((l) => Math.abs(l.diff) < 0.15) };
 }
 
 export interface MoodLink {

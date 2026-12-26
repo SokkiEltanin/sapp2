@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings, Briefcase } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings, Briefcase, PersonStanding, Smile } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -13,6 +13,9 @@ import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useReplacementsStore } from '@/store/replacementsStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
+import { useWellbeingStore } from '@/store/wellbeingStore';
+import { useMoodStore } from '@/store/moodStore';
+import { useModule } from '@/store/modulesStore';
 import { globalSearch, type HitKind, type SearchHit } from '@/utils/globalSearch';
 import { openNote } from '@/services/notesNav';
 import AmountCol from '@/components/finances/AmountCol';
@@ -28,6 +31,8 @@ const GROUPS: { kind: HitKind; label: string; Icon: typeof Receipt }[] = [
   { kind: 'subscription', label: 'Stałe opłaty', Icon: Repeat },
   { kind: 'replacement', label: 'Wymiany', Icon: RefreshCw },
   { kind: 'vehicle', label: 'Pojazdy', Icon: Car },
+  { kind: 'body', label: 'Ciało', Icon: PersonStanding },
+  { kind: 'mood', label: 'Humor', Icon: Smile },
   { kind: 'good', label: 'Dobre rzeczy', Icon: Sparkles },
 ];
 const dateLabel = (d?: string) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` : '');
@@ -42,6 +47,8 @@ function openHit(h: SearchHit) {
     case 'subscription': router.push({ pathname: '/subscriptions', params: { id: h.id } } as any); break;
     case 'replacement': router.push({ pathname: '/replacements', params: { id: h.id } } as any); break;
     case 'vehicle': router.push({ pathname: '/vehicles', params: { id: h.id } } as any); break;
+    case 'body': router.navigate({ pathname: '/daily', params: { body: h.date } } as any); break;   // historia ciała na tym dniu
+    case 'mood': router.navigate({ pathname: '/daily', params: { moodDay: h.date } } as any); break; // statystyki z tym dniem
     case 'good': router.navigate({ pathname: '/daily', params: { good: h.id } } as any); break;
   }
 }
@@ -62,11 +69,15 @@ export default function SearchScreen() {
   const replacements = useReplacementsStore((st) => st.items);
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const good = useGoodThingsStore((st) => st.items);
+  const moodOn = useModule('mood');
+  const pains = useWellbeingStore((st) => st.pains);
+  const wellDays = useWellbeingStore((st) => st.days);
+  const moods = useMoodStore((st) => st.entries);
   const ownEvents = useCalendarStore((st) => st.events);
   const gcalEvents = useCalendarStore((st) => st.gcalEvents);
   const res = useMemo(
-    () => globalSearch({ expenses, notes, tasks, subscriptions, replacements, vehicles, good, events: [...ownEvents, ...gcalEvents] }, dq),
-    [dq, expenses, notes, tasks, subscriptions, replacements, vehicles, good, ownEvents, gcalEvents],
+    () => globalSearch({ expenses, notes, tasks, subscriptions, replacements, vehicles, good, events: [...ownEvents, ...gcalEvents], ...(moodOn ? { pains, wellDays, moods } : null) }, dq),
+    [dq, expenses, notes, tasks, subscriptions, replacements, vehicles, good, ownEvents, gcalEvents, moodOn, pains, wellDays, moods],
   );
 
   return (
@@ -84,7 +95,7 @@ export default function SearchScreen() {
       <ScrollView contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
         {dq.trim().length < 2 ? (
           <>
-            <Text style={s.empty}>Nazwa, kwota albo produkt z paragonu — od 2 znaków.</Text>
+            <Text style={s.empty}>Nazwa, kwota, produkt z paragonu albo „kiedy bolała głowa” — od 2 znaków.</Text>
             {recent.length > 0 && (
               <View style={s.group}>
                 <View style={s.groupHead}><Text style={s.groupLabel}>Ostatnio szukane</Text></View>

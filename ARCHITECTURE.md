@@ -3490,3 +3490,20 @@ Testy: `__tests__/uxReview2026.test.ts` (też kontrast obu motywów).
 - **„+” w Zadaniach:** `Segmented` Zadanie | Wydarzenie (`tasks/newKinds.ts`). `openNewEvent(dzień, task)` przenosi tytuł,
   dzień i godzinę, `task.back` wraca; szkic zadania zostaje do zapisu albo Anuluj.
 - **Tydzień w Zadaniach:** `WeekMonthCalendar` `offset` (palcem i strzałkami, „Dziś” wraca), podpis `utils/weekLabel.ts`.
+
+## SAMOPOCZUCIE: MAPA, OŚ, STRONA HUMORU, SZUKANIE (2026-12-26)
+
+- **Strona humoru** (`MoodStatsSheet`, user: „pixel year spoko, ale za dużo kolorów, nie wiadomo na co patrzymy”): kolor ma
+  TYLKO rok w pikselach (`components/mood/YearPixels.tsx`, paleta `CALM_COLORS` / `calmColor` w `types/mood`: zwykły dzień
+  szary, zielony lepszy, czerwony gorszy). Reszta biało-szara. Kolejność: rok (przełącznik Humor/Sen, stuknięcie
+  dnia = co wtedy było; na górze, żeby podgląd dnia mieścił się bez przewijania) → 30 dni: słowo + słupki humoru i snu → „Lepszy, gdy / Gorszy, gdy” (`splitLinks`, bez wierszy
+  „bez różnicy”) → dni tygodnia (wyróżniony tylko odstający, `oddWeekday` ≥ 0,3) → dobre rzeczy → tagi.
+- **Historia ciała** (`WellbeingHistorySheet`, logika `utils/bodyHistory.ts`): tryby Dzień / 30 dni / Cały czas. W okresie
+  mapa = częstość (`placeStats` + `heat`), pod nią „Najczęściej”, stuknięcie = tamten dzień. Model przybliża się jak w
+  formularzu (`tapResult`), lista filtruje się do miejsca (`inLevel` / `painIn`). `Body3D autoTurn` staje przodem albo tyłem
+  tam, gdzie plamy są większe (to samo w kaflu, `betterSide`). Warstwy wspólne z formularzem: `LayerTabs`.
+- **Oś** (`BodyTimeline`): słupek = siła, linia na dole łączy dni pod rząd, niebieski = swędzenie itp., kropka = zapis
+  samopoczucia; strzałki skaczą do sąsiedniego zapisu (`nearEntry`).
+- **Szukanie** (`globalSearch`): grupy `body` (epizody bólu, objawy, notatki) i `mood` (notatka, tagi, ocena). `bodyWords`
+  zdejmuje „kiedy ostatnio mnie…” i końcówki, więc działa „kiedy bolał mnie brzuch”. Wynik otwiera `/daily?body=DATA`
+  albo `/daily?moodDay=DATA`. Moduł Humor wyłączony = bez tych grup. Testy: `bodyHistory`, `globalSearch`, `moodStats`.

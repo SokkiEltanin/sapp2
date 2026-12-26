@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, useWindowDimensions } from 'react-native';
-import { Check, ChevronLeft, Dumbbell, HeartPulse, PersonStanding, Plus, X } from 'lucide-react-native';
+import { Check, ChevronLeft, Plus, X } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
+import LayerTabs from '@/components/wellbeing/LayerTabs';
 import Body3D, { SOFT } from '@/components/wellbeing/Body3D';
 import PainSlider, { painColor } from '@/components/wellbeing/PainSlider';
 import { offerUndo } from '@/services/undo';
@@ -11,7 +12,7 @@ import { useProfileStore } from '@/store/profileStore';
 import { moodColor } from '@/types/mood';
 import { AREA_BY_ID, PAIN_KINDS, KINDS_AS_SENSE, SENSES, SENSE_BY_ID, customKindId, kindLabel, levelLabels, senseOf, isRealPain, SYMPTOMS, FEEL_LABELS, SINCE_OPTS, type Pain, type Sense, type Side } from '@/types/wellbeing';
 import { activePains, painLabel, painLast, painLevelNow, painSpanDays, wellDayId, shiftDate } from '@/utils/wellbeing';
-import { tapResult, wholePlace, wholeLabel, levelTitle, marksFor, extraParts, layersOf, type Level, type Place, type ViewKey } from '@/utils/body3d';
+import { tapResult, wholePlace, wholeLabel, levelTitle, marksFor, extraParts, type Level, type Place, type ViewKey } from '@/utils/body3d';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE } from '@/i18n';
@@ -27,7 +28,6 @@ import { DATE_LOCALE } from '@/i18n';
 // notatka. Stuknięte miejsce otwiera PlaceSheet (odczucie, rodzaj bólu, siła, od kiedy); wiersz trwającego — ten sam
 // arkusz w trybie edycji.
 const LV = [1, 2, 3, 4, 5] as const;
-const LAYER_UI = [['Skóra', PersonStanding], ['Narządy', HeartPulse], ['Mięśnie', Dumbbell]] as const;
 const ROOT: Level = { view: 'body' };
 
 export default function PainSheet({ visible, onClose, date: dateProp }: { visible: boolean; onClose: () => void; date?: string | null }) {
@@ -131,7 +131,6 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
 
   const unconfirmed = isToday && ongoing.some((p) => p.days[date] == null);
   const whole = wholePlace(level);
-  const layers = layersOf(level.view);
   const extras = extraParts(level, sex);
   const ticketLabel = place ? painLabel({ id: '', kinds: [], days: {}, createdAt: '', updatedAt: '', ...place, side: place.side ?? side }) : '';
   const dateLabel = isToday ? 'dziś' : new Date(`${date}T12:00:00`).toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -172,19 +171,7 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
           </View>
           <View>
             <Body3D level={level} sex={sex} height={figH} marks={marks} softMarks={softMarks} selected={selected} onTap={tap} />
-            {layers && (
-              <View style={[s.fabs, { top: figH / 2 - 92 }]} accessibilityRole="tablist">
-                {LAYER_UI.map(([l, Icon], i) => {
-                  const on = level.view === layers[i];
-                  return (
-                    <TouchableOpacity key={l} style={[s.fab, on && s.fabOn]} onPress={() => switchView(layers[i])} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={l}>
-                      <Icon size={18} color={(on ? s.fabTxtOn.color : s.fabTxt.color) as string} />
-                      <Text style={[s.fabTxt, on && s.fabTxtOn]}>{l}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
+            <LayerTabs view={level.view} figH={figH} onPick={switchView} />
           </View>
           <Text style={[s.hint, { textAlign: 'center' }]}>
             {level.view === 'teeth' ? 'Stuknij zęby, które bolą (góra i dół)' : level.view === 'body' ? 'Obróć palcem, stuknij miejsce — potem dokładniej'
@@ -512,11 +499,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
     fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary, backgroundColor: c.ui.in, borderRadius: radius.md,
     padding: spacing[3], minHeight: 70, textAlignVertical: 'top',
   },
-  fabs: { position: 'absolute', right: 0, gap: 8 },
-  fab: { width: 58, alignItems: 'center', gap: 3, paddingVertical: 9, borderRadius: 14, backgroundColor: c.ui.in },
-  fabOn: { backgroundColor: c.text.primary },
-  fabTxt: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  fabTxtOn: { color: c.bg.primary },
   list: { backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3] },
   oRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 10 },
   oRowLine: { borderTopWidth: 1, borderTopColor: c.ui.in2 },

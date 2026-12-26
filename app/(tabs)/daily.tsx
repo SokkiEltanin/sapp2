@@ -98,6 +98,12 @@ export default function DailyScreen() {
   const [wbHistOpen, setWbHistOpen] = useState(false);
   const { wellbeing: wbParam } = useLocalSearchParams<{ wellbeing?: string }>();
   useEffect(() => { if (wbParam) setWb({ open: true, date: null }); }, [wbParam]);
+  // Wynik z wyszukiwarki (2026-12-26): `body=RRRR-MM-DD` → historia ciała na tym dniu, `moodDay` → statystyki humoru.
+  const [histDay, setHistDay] = useState<string | null>(null);
+  const [moodDay, setMoodDay] = useState<string | null>(null);
+  const { body: bodyParam, moodDay: moodDayParam } = useLocalSearchParams<{ body?: string; moodDay?: string }>();
+  useEffect(() => { if (bodyParam) { setHistDay(bodyParam); setWbHistOpen(true); router.setParams({ body: undefined } as any); } }, [bodyParam]);
+  useEffect(() => { if (moodDayParam) { setMoodDay(moodDayParam); setMoodStatsOpen(true); router.setParams({ moodDay: undefined } as any); } }, [moodDayParam]);
   const [knowArmed, knowTap] = useConfirmTap();
   const [sleepOpen, setSleepOpen] = useState(false);
   const [paceOpen, setPaceOpen] = useState(false);
@@ -454,7 +460,8 @@ export default function DailyScreen() {
         <WeightSheet visible={weightOpen} onClose={() => setWeightOpen(false)} />
       </LazyMount>
       <LazyMount visible={moodStatsOpen}>
-        <MoodStatsSheet visible={moodStatsOpen} onClose={() => setMoodStatsOpen(false)} expenses={expenses}
+        <MoodStatsSheet visible={moodStatsOpen} onClose={() => { setMoodStatsOpen(false); setMoodDay(null); }} expenses={expenses} day={moodDay}
+          onBody={(date) => { setMoodStatsOpen(false); setMoodDay(null); setHistDay(date); setTimeout(() => setWbHistOpen(true), 280); }}
           onAdd={() => { setMoodStatsOpen(false); setTimeout(() => setMoodOpen(true), 280); }}
           onGood={(date) => { setMoodStatsOpen(false); setTimeout(() => setGood({ open: true, date }), 280); }} />
       </LazyMount>
@@ -462,8 +469,8 @@ export default function DailyScreen() {
         <PainSheet visible={wb.open} date={wb.date} onClose={() => setWb({ open: false, date: null })} />
       </LazyMount>
       <LazyMount visible={wbHistOpen}>
-        <WellbeingHistorySheet visible={wbHistOpen} onClose={() => setWbHistOpen(false)}
-          onEdit={(date) => { setWbHistOpen(false); setTimeout(() => setWb({ open: true, date }), 280); }} />
+        <WellbeingHistorySheet visible={wbHistOpen} day={histDay} onClose={() => { setWbHistOpen(false); setHistDay(null); }}
+          onEdit={(date) => { setWbHistOpen(false); setHistDay(null); setTimeout(() => setWb({ open: true, date }), 280); }} />
       </LazyMount>
       <LazyMount visible={moodOpen}>
         <MoodModal visible={moodOpen} onClose={() => setMoodOpen(false)} />

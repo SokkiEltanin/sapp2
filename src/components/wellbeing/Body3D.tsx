@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Image, PanResponder, StyleSheet, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
 import Svg, { ClipPath, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { C } from '@/ui/theme';
@@ -71,15 +71,23 @@ export const SOFT = '#60A5FA';
 
 type Fit = { key: string; x: number; y: number; w: number; h: number; s: number };
 
-export default memo(function Body3D({ level, sex, height, marks, softMarks, selected, onTap }: {
+export default memo(function Body3D({ level, sex, height, marks, softMarks, selected, onTap, autoTurn }: {
   level: Level; sex: 'f' | 'm'; height: number;
   marks: Record<string, number>; softMarks?: Record<string, number>; selected: string[]; onTap: (id: string) => void;
+  /** Historia: obróć przodem albo tyłem — tam, gdzie widać więcej zaznaczeń (ból pleców z przodu był niewidoczny). */
+  autoTurn?: boolean;
 }) {
   const [boxW, setBoxW] = useState(0);
   const [frame, setFrame] = useState(0);
   const frameRef = useRef(0);
   const keys = sheetKeys(level.view, sex);
   const spin = keys.length === 1 && (sheetOf(keys[0])?.frames.length ?? 1) > 1;
+
+  useEffect(() => {
+    if (!autoTurn || !spin) return;
+    const f = betterSide(keys[0], marks, softMarks);
+    if (f != null && f !== frameRef.current) { frameRef.current = f; setFrame(f); }
+  }, [autoTurn, spin, keys[0], marks, softMarks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ułożenie: jeden arkusz na całą wysokość albo dwa (zęby) jeden nad drugim.
   const fits: Fit[] = useMemo(() => {
@@ -193,15 +201,23 @@ function Frame({ sheetKey, frame, scale, marks, softMarks, selected }: {
   );
 }
 
+/** Klatka przodem (0) albo tyłem (8) — ta, na której plamy zajmują więcej (siła × pole; liczba
+ *  plam myliła: brzuch z tyłu to dwa wąskie boki); bez zaznaczeń null. */
+function betterSide(key: string, marks: Record<string, number>, softMarks?: Record<string, number>): number | null {
+  const all = { ...softMarks, ...marks };
+  const ids = Object.keys(all);
+  if (!ids.length) return null;
+  const seen = (f: number) => ids.reduce((a, id) => a + all[id] * regionSpots(key, f, [id]).reduce((x, p) => x + p.rx * p.ry, 0), 0);
+  return seen(8) > seen(0) ? 8 : 0;
+}
+
 /** Nieruchomy ludzik z plamami (kafel Ciało w Daily, 2026-12-21, user: „podgląd, co boli, na szybko”): przód albo
  *  tył — ten, na którym widać więcej zaznaczeń. */
 export function BodyStill({ sex, height, marks, softMarks }: { sex: 'f' | 'm'; height: number; marks: Record<string, number>; softMarks?: Record<string, number> }) {
   const key = `body-${sex}`;
   const sh = sheetOf(key);
   if (!sh) return null;
-  const ids = [...Object.keys(marks), ...Object.keys(softMarks ?? {})];
-  const seen = (f: number) => regionSpots(key, f, ids).length;
-  const frame = ids.length && seen(8) > seen(0) ? 8 : 0;
+  const frame = betterSide(key, marks, softMarks) ?? 0;
   return <Frame sheetKey={key} frame={frame} scale={height / sh.h} marks={marks} softMarks={softMarks} selected={[]} />;
 }
 

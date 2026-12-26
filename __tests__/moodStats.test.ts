@@ -1,4 +1,4 @@
-import { dailyMood, moodSummary, weekdayMood, yearPixels, moodLinks, tagMood, lastDays } from '@/utils/moodStats';
+import { dailyMood, moodSummary, weekdayMood, oddWeekday, splitLinks, levelCounts, yearValues, yearPixels, moodLinks, tagMood, lastDays } from '@/utils/moodStats';
 
 const E = (date: string, mood: number, energy = 3, tags: string[] = []) => ({ id: date + mood, date, mood, energy, tags, createdAt: '', updatedAt: '' });
 const X = (date: string, amount: number, extra: any = {}) => ({ id: date + amount, type: 'expense', amount, date, note: '', tags: [], source: 'manual', createdAt: date, updatedAt: date, ...extra }) as any;
@@ -77,5 +77,20 @@ describe('humor — statystyki', () => {
   it('tagi: min 3 użycia, od najlepszego', () => {
     const t = tagMood([E('a', 5, 3, ['spokojny']), E('b', 5, 3, ['spokojny']), E('c', 4, 3, ['spokojny']), E('d', 1, 3, ['zmęczony'])]);
     expect(t).toEqual([{ tag: 'spokojny', avg: 14 / 3, n: 3 }]);
+  });
+  it('dzień tygodnia: tylko ten, który wyraźnie odstaje', () => {
+    const w = (xs: (number | null)[]) => xs.map((avg) => ({ avg, n: avg == null ? 0 : 5 }));
+    expect(oddWeekday(w([2.6, 3.3, 3.3, 3.3, 3.3, 3.2, 3.3]))).toEqual({ i: 0, better: false });
+    expect(oddWeekday(w([3, 3, 3, 3, 3, 4, 3]))).toEqual({ i: 5, better: true });
+    expect(oddWeekday(w([3.2, 3.2, 3.3, 3.2, 3.2, 3.2, 3.2]))).toBeNull();
+    expect(oddWeekday(w([3, null, null, null, null, null, null]))).toBeNull();
+  });
+  it('rok snu, legenda i podział zależności', () => {
+    const y = yearValues(new Map([['2026-02-28', 5], ['2026-12-01', 2]]), 2026);
+    expect([y[1].length, y[1][27], y[11][0]]).toEqual([28, 5, 2]);
+    expect(levelCounts(y)).toEqual([0, 1, 0, 0, 1]);
+    const L = (diff: number): any => ({ diff });
+    const r = splitLinks([L(0.5), L(0.1), L(-0.4)]);
+    expect([r.up.length, r.down.length, r.same.length]).toEqual([1, 1, 1]);
   });
 });

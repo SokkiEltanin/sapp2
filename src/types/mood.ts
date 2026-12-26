@@ -43,6 +43,14 @@ export const MOOD_COLORS: Record<MoodLevel, string> = {
   1: '#EF4444', 2: '#F97316', 3: '#FBBF24', 4: '#A3E635', 5: '#22C55E',
 };
 
+// Paleta statystyk (2026-12-26, user: „pixel year spoko, ale za dużo tam kolorów, nie wiadomo na co patrzymy”): zwykły
+// dzień jest szary, zielony = lepszy, czerwony = gorszy, więc oko łapie tylko odchylenia. Pięć stałych odcieni zamiast
+// płynnego przejścia. Dodawanie humoru i kafel w Daily zostają przy MOOD_COLORS.
+export const CALM_COLORS: Record<MoodLevel, string> = isLight
+  ? { 1: '#DC2626', 2: '#F0A39A', 3: '#C9C9CF', 4: '#A3D9B8', 5: '#15803D' }
+  : { 1: '#EF4444', 2: '#8F3F3A', 3: '#55555C', 4: '#2B6B45', 5: '#34D27B' };
+export const calmColor = (v: number): string => CALM_COLORS[roundLevel(v)];
+
 const hexToRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 /** Kolor nastroju jako TEKST: w jasnym motywie przyciemniony (żółty i limonka znikały na białym). */
 export const moodTextColor = (mood: number): string => (isLight ? bgForWhiteText(moodColor(mood), 0.18) : moodColor(mood));
