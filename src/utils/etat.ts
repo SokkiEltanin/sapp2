@@ -22,6 +22,8 @@ const median = (xs: number[]) => { const a = [...xs].sort((x, y) => x - y); cons
 export const isEtat = (emp: Pick<Employer, 'payKind'>) => emp.payKind === 'etat';
 
 /** Klucz nadawcy przychodu (nazwa z przelewu). */
+/** „Przelew” zamiast nadawcy = bank nie podał, od kogo. Nie może oznaczać czyjejś wypłaty (2026-12-26). */
+export const isGenericSender = (key: string) => /^(przelew( przychodz\S*)?|przych[óo]d|wp[łl]ata|wp[łl]yw)$/.test(key.trim());
 export const senderKey = (e: Pick<Expense, 'note' | 'storeName'>) => normText(e.storeName || e.note).replace(/[^\p{L}\p{N} &.-]/gu, '').trim();
 
 // ─── Święta (dni wolne od pracy w PL) ────────────────────────────────────────
@@ -68,7 +70,7 @@ type PayEmp = Pick<Employer, 'workPrefix' | 'paySenders' | 'startDate' | 'endDat
 export function isEmployerPaycheck(e: Expense, emp: PayEmp): boolean {
   if (e.type !== 'income' || e.fvOverride === 'transfer' || e.payroll || !(e.amount > 0)) return false;
   const key = senderKey(e);
-  const bySender = !!key && (emp.paySenders ?? []).some((s) => s && (key === s || key.includes(s)));
+  const bySender = !!key && (emp.paySenders ?? []).some((s) => s && !isGenericSender(s) && (key === s || key.includes(s)));
   if (!bySender && !isPaycheck(e, emp.workPrefix)) return false;
   const d = (e.date ?? '').slice(0, 10);
   // Pierwsza pensja przychodzi zwykle w następnym miesiącu — okres liczy się od miesiąca przed startem.

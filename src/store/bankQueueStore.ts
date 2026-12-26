@@ -86,7 +86,7 @@ interface BankQueueState {
   clearHistory: () => void;
   // Niezłapane powiadomienia z kwotą (utils/bankMissed.ts) — do wysłania autorowi, max 20, tylko lokalnie.
   missed: MissedBankNotif[];
-  addMissed: (title: string, text: string, pkg: string | null) => void;
+  addMissed: (title: string, text: string, pkg: string | null, at?: number) => void;
   clearMissed: () => void;
   removeMissed: (at: string) => void;
   // Wzory uczone przez usera (utils/bankTemplates.ts) — synchronizowane (cloudSync 'sync_bank_templates').
@@ -109,7 +109,7 @@ export const useBankQueue = create<BankQueueState>()(
       seenNotifications: [],
       history: [],
       missed: [],
-      addMissed: (title, text, pkg) => set((s) => ({ missed: pushMissed(s.missed ?? [], title, text, pkg) })),
+      addMissed: (title, text, pkg, at) => set((s) => ({ missed: pushMissed(s.missed ?? [], title, text, pkg, at ? new Date(at).toISOString() : undefined) })),
       clearMissed: () => set({ missed: [] }),
       removeMissed: (at) => set((s) => ({ missed: (s.missed ?? []).filter((m) => m.at !== at) })),
       templates: [],

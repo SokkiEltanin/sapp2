@@ -83,6 +83,8 @@ export interface Expense {
   // Ten wydatek już dopasowany do złapanej płatności z banku (Faza 2.5) — żeby
   // powiadomienie o tej samej płatności nie dodało duplikatu.
   bankMatched?: boolean;
+  /** Chwila płatności z powiadomienia (user może zmienić `date`): po niej poznajemy to samo powiadomienie drugi raz. */
+  bankAt?: string;
   // Płatność w obcej walucie z banku, jeszcze nieprzeliczona (2026-11-09, user:
   // "jak obca waluta niech się nie liczy bezpośrednio tylko po kliknięciu trzeba
   // wprowadzić ile to w PLN żeby zapisać i wtedy się liczy") — surowe cyfry

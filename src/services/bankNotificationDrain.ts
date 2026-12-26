@@ -9,6 +9,7 @@ import { useBankQueue } from '@/store/bankQueueStore';
 // wszystko, czyścimy, i przepuszczamy przez normalny pipeline ingest → kolejka →
 // auto-akceptacja.
 const FILE = `${FileSystem.documentDirectory ?? ''}bank_notifications.json`;
+const TAKEN = `${FileSystem.documentDirectory ?? ''}bank_notifications.taken.json`;
 
 let _running = false;
 
@@ -20,14 +21,16 @@ export async function drainBankNotifications(): Promise<number> {
   if (!useBankQueue.getState().enabled) return 0;
   _running = true;
   try {
-    const info = await FileSystem.getInfoAsync(FILE);
-    if (!info.exists) return 0;
-    const raw = await FileSystem.readAsStringAsync(FILE);
-    // Czyścimy od razu, żeby nie przetworzyć drugi raz (ingest i tak dodatkowo dedupuje).
-    await FileSystem.writeAsStringAsync(FILE, '[]').catch(() => {});
+    // Najpierw przenosimy plik, potem czytamy (2026-12-26): powiadomienie dopisane między odczytem a czyszczeniem
+    // ginęło. Zostały TAKEN = poprzedni odczyt przerwano; idzie jeszcze raz, `seenNotifications` pominie znane.
+    if (!(await FileSystem.getInfoAsync(TAKEN)).exists) {
+      if (!(await FileSystem.getInfoAsync(FILE)).exists) return 0;
+      await FileSystem.moveAsync({ from: FILE, to: TAKEN });
+    }
+    const raw = await FileSystem.readAsStringAsync(TAKEN);
     let arr: any[] = [];
-    try { arr = JSON.parse(raw); } catch { return 0; }
-    if (!Array.isArray(arr)) return 0;
+    try { arr = JSON.parse(raw); } catch {}
+    if (!Array.isArray(arr)) arr = [];
     let n = 0;
     for (const it of arr) {
       try {
@@ -36,9 +39,10 @@ export async function drainBankNotifications(): Promise<number> {
         // w przeciwieństwie do naszego własnego czasu ingestu — patrz długi komentarz
         // przy `bankQueueStore.seenNotifications`.
         const notifKey = it?.pkg && it?.time ? `${it.pkg}:${it.time}` : undefined;
-        if (await ingestBankNotification(String(it?.title ?? ''), String(it?.text ?? ''), notifKey)) n++;
+        if (await ingestBankNotification(String(it?.title ?? ''), String(it?.text ?? ''), notifKey, Number(it?.time) || undefined)) n++;
       } catch {}
     }
+    await FileSystem.deleteAsync(TAKEN, { idempotent: true });
     return n;
   } catch {
     return 0;

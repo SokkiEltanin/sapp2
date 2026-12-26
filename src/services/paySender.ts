@@ -1,6 +1,6 @@
 import { useWorkStore } from '@/store/workStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import { senderKey, templateTagPatches, startFromFirstPay } from '@/utils/etat';
+import { senderKey, isGenericSender, templateTagPatches, startFromFirstPay } from '@/utils/etat';
 
 // Przypisanie nadawcy przelewu do pracy jako szablon wypłaty (2026-12-08) — wspólne dla Pracy (Edytuj),
 // Szablonów płatności i kafla „do zatwierdzenia” w Finansach. `employerId = null` = „to nie wypłata”
@@ -8,7 +8,7 @@ import { senderKey, templateTagPatches, startFromFirstPay } from '@/utils/etat';
 // nadawcy (`isEmployerPaycheck`), a tagi pracy dopisują się/zdejmują przez `templateTagPatches`.
 export function assignPaySender(senderName: string, employerId: string | null): void {
   const key = senderKey({ note: senderName });
-  if (!key) return;
+  if (!key || isGenericSender(key)) return;
   const work = useWorkStore.getState();
   const ex = useExpensesStore.getState();
   const now = new Date().toISOString();

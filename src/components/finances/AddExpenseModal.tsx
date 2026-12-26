@@ -480,7 +480,7 @@ export default function AddExpenseModal({
     // `getState()` — świeży stan (CLAUDE.md zasada 3), nie snapshot z renderu.
     let mergeInto: Expense | null = null;
     if (type === 'expense' && !editingExpense && mode !== 'separate') {
-      const dup = mode === 'merge' ? duplicateOf : findReceiptTarget({ amount, date, storeName }, useExpensesStore.getState().expenses);
+      const dup = mode === 'merge' ? duplicateOf : findReceiptTarget({ amount, date, storeName, paid: items.length ? [round2(items.reduce((sum, it) => sum + it.price, 0)), parsedTotal] : undefined }, useExpensesStore.getState().expenses);
       if (dup) {
         if (mode === 'merge' || isConfidentReceiptMatch(dup, storeName.trim() || note.trim())) {
           mergeInto = dup;

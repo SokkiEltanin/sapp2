@@ -1,12 +1,12 @@
 import { useExpensesStore } from '@/store/expensesStore';
 import { useWorkStore } from '@/store/workStore';
-import { findExpenseForBankTx, findMatchingIncome, sameLocalDay, localDayKey, amountMatches } from '@/utils/bankNotification';
+import { findExpenseForBankTx, findMatchingIncome, sameBankMoment, sameLocalDay, localDayKey, amountMatches } from '@/utils/bankNotification';
 import { withLock } from '@/utils/asyncLock';
 import { recordMerchantAccept, MerchantInfo } from '@/utils/merchantMemory';
 import { rememberPaycheckSender, rememberPaycheckSenderEmployer } from '@/utils/paycheckSenders';
 import { PendingBankTx, useBankQueue, type BankIngestHistoryEntry } from '@/store/bankQueueStore';
 import type { Expense } from '@/types/finances';
-import { senderKey } from '@/utils/etat';
+import { senderKey, isGenericSender } from '@/utils/etat';
 import { removeWithUndo, offerUndo } from '@/services/undo';
 import { zl } from '@/utils/money';
 
@@ -70,14 +70,16 @@ export async function commitBankTx(
       const alreadyIncome = st.expenses.find((e) =>
         e.type === 'income'
         && amountMatches(e, p.amount)
-        && !!e.date && sameLocalDay(new Date(e.date).getTime(), pTimeIn));
+        && !!e.date && sameLocalDay(new Date(e.date).getTime(), pTimeIn)
+        // dwa przelewy po 37 zł od różnych osób tego samego dnia = dwa przychody
+        && (!e.bankMatched || (sameBankMoment(p, e) && senderKey(e) === senderKey({ note: p.store }))));
       if (alreadyIncome) {
-        if (!alreadyIncome.bankMatched) st.updateExpense(alreadyIncome.id, { bankMatched: true, updatedAt: now });
+        if (!alreadyIncome.bankMatched) st.updateExpense(alreadyIncome.id, { bankMatched: true, bankAt: p.dateISO, updatedAt: now });
         return { ok: true, matched: true, expenseId: alreadyIncome.id };
       }
       const dup = findMatchingIncome(p, st.expenses);
       if (dup) {
-        st.updateExpense(dup.id, { bankMatched: true, updatedAt: now });
+        st.updateExpense(dup.id, { bankMatched: true, bankAt: p.dateISO, updatedAt: now });
         return { ok: true, matched: true, expenseId: dup.id };
       }
       // Prefiks pracodawcy (2026-11-09, bug — user: "zaznaczyłem w potwierdzeniach
@@ -97,7 +99,7 @@ export async function commitBankTx(
       st.addExpense({
         id: newIncomeId, type: 'income', amount: isForeign ? 0 : p.amount, date: p.dateISO,
         note: p.store || 'Przychód', tags: payTags,
-        paymentMethod: 'card', bankMatched: true, source, createdAt: now, updatedAt: now,
+        paymentMethod: 'card', bankMatched: true, bankAt: p.dateISO, source, createdAt: now, updatedAt: now,
         ...fxFields,
       });
       if (p.isPaycheck) {
@@ -106,7 +108,7 @@ export async function commitBankTx(
           rememberPaycheckSenderEmployer(p.storeKey, payEmployer.id).catch(() => {});
           // Uczy Pracę nadawcy (etat, 2026-12-06): kolejne przelewy od niego = wypłaty tej pracy (utils/etat.ts).
           const sk = senderKey({ note: p.store });
-          if (sk && !(payEmployer.paySenders ?? []).includes(sk)) {
+          if (sk && !isGenericSender(sk) && !(payEmployer.paySenders ?? []).includes(sk)) {
             useWorkStore.getState().updateEmployer(payEmployer.id, { paySenders: [...(payEmployer.paySenders ?? []), sk] });
           }
         }
@@ -126,7 +128,7 @@ export async function commitBankTx(
     // sprzedawcy (nie liczyć tej samej płatności dwa razy do zaufania).
     if (existing?.bankMatched) return { ok: true, matched: true, expenseId: existing.id };
     if (existing) {
-      st.updateExpense(existing.id, { bankMatched: true, updatedAt: now });
+      st.updateExpense(existing.id, { bankMatched: true, bankAt: p.dateISO, updatedAt: now });
       expenseId = existing.id;
       match = true;
     } else {
@@ -137,7 +139,7 @@ export async function commitBankTx(
         tags: p.tags ?? [],
         ...(p.store ? { storeName: p.store } : {}),
         paymentMethod: p.method === 'cash' ? 'cash' : (p.method === 'blik' ? 'blik' : (p.method === 'transfer' ? 'transfer' : 'card')),
-        bankMatched: true, source, createdAt: now, updatedAt: now,
+        bankMatched: true, bankAt: p.dateISO, source, createdAt: now, updatedAt: now,
         ...fxFields,
       });
     }
@@ -158,13 +160,19 @@ export async function commitBankTx(
 // później. Nie "oducza" pamięci sprzedawcy (merchantMemory) — to by wymagało wiedzieć
 // czy user zaakceptował tego sprzedawcy inne płatności w międzyczasie, osobny,
 // nieproszony problem.
-export async function undoBankHistoryEntry(entry: BankIngestHistoryEntry): Promise<boolean> {
+export async function undoBankHistoryEntry(entry: BankIngestHistoryEntry, opts?: { silent?: boolean }): Promise<boolean> {
   if (!entry.expenseId) return false;
   const st = useExpensesStore.getState();
   if (entry.matched) {
     st.updateExpense(entry.expenseId, { bankMatched: false, updatedAt: new Date().toISOString() });
   } else {
-    st.deleteExpense(entry.expenseId);
+    // Cofany wydatek mógł już dostać paragon albo poprawki — zostaje „Cofnij” na pasku (2026-12-26).
+    const gone = st.expenses.find((e) => e.id === entry.expenseId);
+    if (gone && !opts?.silent) {
+      removeWithUndo(useExpensesStore, 'expenses', gone, `Usunięto: ${gone.storeName || gone.note || zl(gone.amount)}`, {
+        after: () => useBankQueue.getState().updateHistoryEntry(entry.id, { undone: false }),
+      });
+    } else st.deleteExpense(entry.expenseId);
   }
   useBankQueue.getState().updateHistoryEntry(entry.id, { undone: true });
   return true;
@@ -198,7 +206,7 @@ export async function acceptAllPendingBankTx(list: PendingBankTx[]): Promise<num
       const q = useBankQueue.getState();
       for (const p of done) {
         const h = q.history.find((x) => x.id === p.id);
-        if (h && !h.undone) void undoBankHistoryEntry(h);
+        if (h && !h.undone) void undoBankHistoryEntry(h, { silent: true });
       }
       useBankQueue.setState((st) => ({ pending: [...done.filter((p) => !st.pending.some((x) => x.id === p.id)), ...st.pending] }));
     });

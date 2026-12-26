@@ -405,9 +405,9 @@ function detectStoreName(text: string, lines: string[]): string | undefined {
 function detectDate(text: string): string | undefined {
   const isoMatch = text.match(/\b(\d{4}-\d{2}-\d{2})\b/);
   if (isoMatch) return isoMatch[1];
-  const dmyMatch = text.match(/\b(\d{2}[./]\d{2}[./]\d{4})\b/);
+  const dmyMatch = text.match(/\b(\d{2}[./-]\d{2}[./-]\d{4})\b/);
   if (dmyMatch) {
-    const p = dmyMatch[1].split(/[./]/);
+    const p = dmyMatch[1].split(/[./-]/);
     return `${p[2]}-${p[1]}-${p[0]}`;
   }
   return undefined;
@@ -767,11 +767,11 @@ function parseGeneric(text: string): ParsedReceipt {
   }
 
   const isoMatch = text.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-  const dmyMatch = text.match(/\b(\d{2}[./]\d{2}[./]\d{4})\b/);
+  const dmyMatch = text.match(/\b(\d{2}[./-]\d{2}[./-]\d{4})\b/);
   if (isoMatch) {
     date = isoMatch[1];
   } else if (dmyMatch) {
-    const parts = dmyMatch[1].split(/[./]/);
+    const parts = dmyMatch[1].split(/[./-]/);
     date = `${parts[2]}-${parts[1]}-${parts[0]}`;
   }
 

@@ -43,17 +43,37 @@ export const num = (s: string) => {
 
 // Przelew własny po imieniu USUNIĘTY (2026-11-14, user: "jak robię sam odznaczę, ale
 // stworzę szablon pod to") — zostaje rozpoznanie po słowach (Revolut, oszczędności…).
-/** Data + czas z treści: "dnia 03-07-2026 godz. 06:37:30" (fallback: teraz, LOKALNIE nie UTC). */
-export function bankDateISO(body: string): string {
+/**
+ * Data + czas z treści: "dnia 03-07-2026 godz. 06:37:30". Bez daty = `at`, czyli kiedy powiadomienie PRZYSZŁO
+ * (2026-12-26: było „teraz”, więc wypłata z 30.11 odczytana 1.12 lądowała w złym miesiącu). Sama data bez godziny
+ * liczy się, gdy jest najwyżej tydzień przed powiadomieniem (dalsza to np. termin płatności). LOKALNIE, nie UTC.
+ */
+export function bankDateISO(body: string, at?: number): string {
   const dtM = body.match(/(\d{2})[-.](\d{2})[-.](\d{4}).*?(\d{2}):(\d{2})(?::(\d{2}))?/);
-  if (!dtM) return localISO();
-  const [, dd, mm, yyyy, hh, mi, ss] = dtM;
-  return `${yyyy}-${mm}-${dd}T${hh}:${mi}:${ss ?? '00'}`;
+  if (dtM) {
+    const [, dd, mm, yyyy, hh, mi, ss] = dtM;
+    return `${yyyy}-${mm}-${dd}T${hh}:${mi}:${ss ?? '00'}`;
+  }
+  const came = at && at > 0 ? new Date(at) : new Date();
+  const fallback = localISO(came);
+  const dM = body.match(/(?<!\d)(\d{2})[-.](\d{2})[-.](\d{4})(?!\d)/);
+  if (!dM) return fallback;
+  const day = `${dM[3]}-${dM[2]}-${dM[1]}`;
+  const ago = (new Date(`${fallback.slice(0, 10)}T12:00:00`).getTime() - new Date(`${day}T12:00:00`).getTime()) / 86400000;
+  return ago > 0 && ago < 7.5 ? `${day}T12:00:00` : fallback;
 }
 
-export function parseBankNotification(title: string, text: string): ParsedBankTx | null {
+/** Tylko prośba o potwierdzenie albo nieudana płatność: pieniądze nie wyszły (2026-12-26). */
+export const isNotDone = (body: string) =>
+  /odrzucon|odmow[aęyi]\b|odm[óo]wion|nieudan|nie\s+powiod|brak\s+(?:wystarczaj\S*\s+)?[śs]rodk[óo]w|declined/i.test(body)
+  || (/\bautoryzuj|\bzatwierd[źz](?![a-ząęółśżźćń])|\bpotwierd[źz](?![a-ząęółśżźćń])/i.test(body) && !/zap[łl]acono|wykonano|obci[ąa][żz]on|wp[łl]yn[ęe]/i.test(body));
+/** Komunikatory i poczta: „zrobiłam ci przelew 50,00 zł na konto” to rozmowa, nie bank. */
+export const isChatApp = (pkg: string | null) =>
+  !!pkg && /whatsapp|facebook|instagram|telegram|securesms|discord|viber|snapchat|\.gm$|android\.email|outlook|slack|teams/i.test(pkg);
+
+export function parseBankNotification(title: string, text: string, at?: number): ParsedBankTx | null {
   const body = `${title ?? ''} ${text ?? ''}`.replace(/\s+/g, ' ').trim();
-  if (!body) return null;
+  if (!body || isNotDone(body)) return null;
 
   // Kwota + waluta: "kwotę 10,18 PLN" / "22,14 EUR" / "25,99 zł" / Revolut "€12.50". Pomija saldo/dostępne środki
   // (mBank/ING dopisują „Dostępne: 1 234,56 PLN” — 2026-12-12, inne banki).
@@ -64,7 +84,8 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
   const kw = body.match(new RegExp(`kwot[ęey]\\s+([\\d\\s]+[.,]\\d{2})\\s*(${CUR})`, 'i'));
   if (kw) amtM = { v: kw[1], cur: kw[2] };
   if (!amtM) {
-    const re = new RegExp(`([€$£])\\s?(\\d[\\d\\s]*[.,]\\d{2})|(\\d{1,3}(?:[\\s,.]\\d{3})+[.,]\\d{2}|\\d[\\d\\s]*[.,]\\d{2})\\s*(${CUR})`, 'gi');
+    // numer przed kwotą („ŻABKA 7 5,99 zł”, „kartą *1234 25,99 zł”) nie może się do niej dokleić
+    const re = new RegExp(`([€$£])\\s?(\\d{1,3}(?:[\\s,.]\\d{3})+[.,]\\d{2}|\\d+[.,]\\d{2})|(?<![\\d*•])(\\d{1,3}(?:[\\s,.]\\d{3})+[.,]\\d{2}|\\d+[.,]\\d{2})\\s*(${CUR})`, 'gi');
     for (let m = re.exec(body); m; m = re.exec(body)) {
       if (isBalance(m.index)) continue;
       amtM = m[1] ? { v: m[2], cur: SYM[m[1]] } : { v: m[3], cur: m[4] };
@@ -81,13 +102,13 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
   // nie zostanie rozpoznane, pomiń push.
   const inTrig = /przelew\s+przychodz|uznanie\s+rachunku|wp[łl]y[wn]|wynagrodzen|zasilenie|otrzyma[łl]e[śs]|otrzymano|zaksi[ęe]gowano\s+wp[łl]at|\bwp[łl]ata\b|na\s+(?:konto|rachunek)|\bzwrot\b|\breceived\b|\brefund/i.test(body);
   // "Wykonano przelew … z konta … na konto …" to pieniądze, które WYSŁAŁEŚ — wychodzące.
-  const paidOut = /zap[łl]acono|wykonano\s+przelew|zlecono\s+przelew|przelew\s+z\s+konta|z\s+konta\s+\*?\d/i.test(body);
-  const outTrig = /zap[łl]acono|transakcj|p[łl]atno[śs][cć]|platnosc|blik|zakup|wykonano\s+przelew|zlecono\s+przelew|autoryzac|obci[ąa][żz]eni|operacj[aię]\s+kart|kart[ąa](?![a-ząęółśżźćń])|przelew\s+z\s+konta|\bpaid\b|\bspent\b|\bpayment\b/i.test(body);
+  const paidOut = /zap[łl]acono|wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz|przelew\s+z\s+konta|z\s+konta\s+\*?\d/i.test(body);
+  const outTrig = /zap[łl]acono|transakcj|p[łl]atno[śs][cć]|platnosc|blik|zakup|wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz|autoryzac|obci[ąa][żz]eni|operacj[aię]\s+kart|kart[ąa](?![a-ząęółśżźćń])|przelew\s+z\s+konta|\bpaid\b|\bspent\b|\bpayment\b/i.test(body);
   if (!inTrig && !outTrig) return null;
   const direction: 'in' | 'out' = (inTrig && !paidOut) ? 'in' : 'out';
 
-  // Data + czas: "dnia 03-07-2026 godz. 06:37:30" (fallback: teraz, LOKALNIE nie UTC).
-  const dateISO = bankDateISO(body);
+  // Data + czas: "dnia 03-07-2026 godz. 06:37:30" (bez niej: kiedy powiadomienie przyszło).
+  const dateISO = bankDateISO(body, at);
 
   // ── Przelew przychodzący → przychód ─────────────────────────────────────────
   if (direction === 'in') {
@@ -102,7 +123,7 @@ export function parseBankNotification(title: string, text: string): ParsedBankTx
   }
 
   // ── Przelew WYCHODZĄCY (nie płatność kartą) → odbiorca + sprawdzenie self-transfer ──
-  const isTransferOut = /wykonano\s+przelew|zlecono\s+przelew|przelew\s+z\s+konta/i.test(body);
+  const isTransferOut = /wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz|przelew\s+z\s+konta/i.test(body);
   if (isTransferOut) {
     const rcpM = body.match(/odbiorca:?\s*(.+?)(?:\s*(?:tytu[łl]|tyt\.?|nr\b|rachun|kwot|dnia|\.\s*Bank|$))/i)
       ?? body.match(new RegExp(`(?:${CUR})\\s+do\\s+(.+?)(?:\\s+(?:UL\\.|ul\\.|tytu[łl])|[,;]|\\.\\s|$)`, 'i'));
@@ -160,7 +181,7 @@ export function findMatchingIncome(tx: ParsedBankTx, expenses: MatchExpense[], w
 }
 
 // ── Dopasowanie sparsowanej transakcji do już istniejącego wydatku ───────────
-export interface MatchExpense { id: string; type?: string; amount: number; originalAmount?: number; date?: string; storeName?: string; note?: string; bankMatched?: boolean; payroll?: unknown; receiptItems?: { price: number }[] }
+export interface MatchExpense { id: string; type?: string; amount: number; originalAmount?: number; date?: string; storeName?: string; note?: string; bankMatched?: boolean; payroll?: unknown; receiptItems?: { price: number }[]; bankAt?: string; paymentMethod?: string }
 
 // Gdy `e.amount` jest skonwertowaną wartością PLN (`plnOverride` przy potwierdzaniu
 // walutowej płatności), oryginalna, walutowa kwota zostaje na `e.originalAmount`.
@@ -193,6 +214,27 @@ export function localDayKey(ms: number): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** Sklep z banku a wpis: ten sam, inny, nie wiadomo (wpis bez nazwy sklepu) albo wpis gotówkowy (bank go nie zna). */
+export function storeFit(tx: Pick<ParsedBankTx, 'storeKey' | 'method'>, e: MatchExpense): 'same' | 'other' | 'unknown' | 'cash' {
+  if (e.paymentMethod === 'cash' && tx.method !== 'cash') return 'cash';
+  const first = (e.storeName ?? '').trim().toLowerCase().split(/\s+/)[0] ?? '';
+  if (!tx.storeKey) return 'unknown';
+  if (`${e.storeName ?? ''} ${e.note ?? ''}`.toLowerCase().includes(tx.storeKey)) return 'same';
+  if (!first) return 'unknown';
+  return tx.storeKey.includes(first) ? 'same' : 'other';
+}
+
+/**
+ * Wpis już podpięty do banku: to TA SAMA płatność tylko, gdy przyszła w tej samej chwili (dwie apki, ponowna
+ * dostawa). Drugi bilet za 4,80 tego samego dnia to osobny wydatek (2026-12-26; dotąd znikał bez śladu).
+ * Stare wpisy bez godziny (`bankAt` dopiero od teraz) — jak dawniej, cały dzień.
+ */
+export function sameBankMoment(tx: Pick<ParsedBankTx, 'dateISO'>, e: MatchExpense): boolean {
+  const at = e.bankAt ?? e.date ?? '';
+  if (!/T\d{2}:\d{2}/.test(at) || /T(00:00|12:00)(:00)?/.test(at)) return true;
+  return Math.abs(new Date(at).getTime() - new Date(tx.dateISO).getTime()) <= 5 * 60000;
+}
+
 export function findMatchingExpense(tx: ParsedBankTx, expenses: MatchExpense[], windowMin = 150): MatchExpense | null {
   const txTime = new Date(tx.dateISO).getTime();
   let best: { e: MatchExpense; score: number } | null = null;
@@ -202,10 +244,12 @@ export function findMatchingExpense(tx: ParsedBankTx, expenses: MatchExpense[], 
     const et = new Date(e.date ?? '').getTime();
     if (!et) continue;
     const diffMin = Math.abs(et - txTime) / 60000;
-    const hay = `${e.storeName ?? ''} ${e.note ?? ''}`.toLowerCase();
-    const storeOk = !tx.storeKey || hay.includes(tx.storeKey) || tx.storeKey.includes((e.storeName ?? '').toLowerCase().split(/\s+/)[0] ?? '');
+    const fit = storeFit(tx, e);
+    if (fit === 'cash') continue;
+    const storeOk = fit !== 'other';
     const sameDay = sameLocalDay(et, txTime);
-    if (diffMin > windowMin && !(storeOk && sameDay)) continue;
+    // inna NAZWA (własna, wpisana ręcznie zaraz po zakupie) łączy się tylko przez godzinę
+    if (diffMin > (storeOk ? windowMin : Math.min(60, windowMin)) && !(storeOk && sameDay)) continue;
     const score = (storeOk ? 100 : 0) + (sameDay ? 50 : 0) - diffMin;
     if (!best || score > best.score) best = { e, score };
   }
@@ -219,14 +263,11 @@ export function findMatchingExpense(tx: ParsedBankTx, expenses: MatchExpense[], 
 // (też już podpięty — redostarczone powiadomienie), potem `findMatchingExpense`.
 export function findExpenseForBankTx(tx: ParsedBankTx, expenses: MatchExpense[]): MatchExpense | null {
   const txTime = new Date(tx.dateISO).getTime();
-  const storeMatches = (e: MatchExpense) => {
-    const hay = `${e.storeName ?? ''} ${e.note ?? ''}`.toLowerCase();
-    return !tx.storeKey || hay.includes(tx.storeKey) || tx.storeKey.includes((e.storeName ?? '').toLowerCase().split(/\s+/)[0] ?? '');
-  };
   const already = expenses.find((e) =>
     e.type === 'expense'
     && amountMatches(e, tx.amount)
     && !!e.date && sameLocalDay(new Date(e.date).getTime(), txTime)
-    && storeMatches(e));
+    && (storeFit(tx, e) === 'same' || storeFit(tx, e) === 'unknown')
+    && (!e.bankMatched || sameBankMoment(tx, e)));
   return already ?? findMatchingExpense(tx, expenses);
 }

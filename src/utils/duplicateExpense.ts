@@ -46,17 +46,20 @@ export function storesLookSame(a?: string, b?: string): boolean {
 // Jak findPossibleDuplicate, ale wśród kilku kandydatów woli ten bez
 // paragonu i z tym samym sklepem (to właśnie "goła" płatność z banku).
 export function findReceiptTarget(
-  candidate: { amount: number; date: string; storeName?: string },
+  candidate: { amount: number; date: string; storeName?: string; paid?: number[] },
   expenses: Expense[],
 ): Expense | null {
   const candTime = new Date(`${candidate.date}T00:00:00`).getTime();
   if (!candTime) return null;
   let best: { e: Expense; score: number } | null = null;
   for (const e of expenses) {
-    if (e.type !== 'expense' || !amountMatches(e, candidate.amount)) continue;
+    if (e.type !== 'expense') continue;
+    // `paid` = pełna suma paragonu: po wykluczeniu pozycji (kaucja, rzeczy współlokatora) kwota jest niższa niż w banku
+    const exact = amountMatches(e, candidate.amount);
+    if (!exact && !candidate.paid?.some((x) => x > 0 && amountMatches(e, x))) continue;
     const et = new Date(e.date ?? '').getTime();
     if (!et || !sameLocalDay(et, candTime)) continue;
-    const score = (e.receiptItems?.length ? 0 : 2) + (storesLookSame(e.storeName || e.note, candidate.storeName) ? 1 : 0);
+    const score = (exact ? 0.5 : 0) + (e.receiptItems?.length ? 0 : 2) + (storesLookSame(e.storeName || e.note, candidate.storeName) ? 1 : 0);
     if (!best || score > best.score) best = { e, score };
   }
   return best ? best.e : null;

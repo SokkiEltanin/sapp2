@@ -69,8 +69,11 @@ export default function BankReview() {
   };
   const removeTag = (p: PendingBankTx, t: string) => { haptic.tap(); update(p.id, { tags: p.tags.filter((x) => x !== t) }); };
 
-  const accept = async (p: PendingBankTx) => {
-    if (submittingIds.has(p.id)) return;
+  const accept = async (p0: PendingBankTx) => {
+    if (submittingIds.has(p0.id)) return;
+    // tag wpisany, ale niezatwierdzony Enterem, też się liczy
+    const draft = (tagDrafts[p0.id] ?? '').trim();
+    const p = draft && !p0.tags.includes(draft) ? { ...p0, tags: [...p0.tags, draft] } : p0;
     haptic.success();
     setSubmittingIds((prev) => new Set(prev).add(p.id));
     try {

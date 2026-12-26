@@ -1,10 +1,10 @@
-import { parseBankNotification } from '@/utils/bankNotification';
+import { parseBankNotification, isChatApp, isNotDone } from '@/utils/bankNotification';
 import { isMissedCandidate, maskNotif } from '@/utils/bankMissed';
 import { parseWithTemplates, caughtFormatOf } from '@/utils/bankTemplates';
 import { loadMerchantMemory, merchantFor, learnedNameFor } from '@/utils/merchantMemory';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
-import { senderKey } from '@/utils/etat';
+import { senderKey, isGenericSender } from '@/utils/etat';
 
 // Port z sapp (src/services/bankIngest.ts), adaptacja do modelu sapp2 bez sztywnej
 // kategorii: sapp miał `guessCategory()` (słownik sklep→kategoria) jako ostateczny
@@ -27,17 +27,19 @@ import { senderKey } from '@/utils/etat';
 // eventu (patrz `bankNotificationDrain.ts`, budowane z `pkg:postTime`). Gdy podane,
 // powiadomienie którego klucz już przetworzyliśmy — KIEDYKOLWIEK, nie tylko ostatnio —
 // jest odrzucane PRZED parsowaniem (patrz długi komentarz w bankQueueStore.ts).
-export async function ingestBankNotification(title: string, text: string, notifKey?: string): Promise<boolean> {
+// `at` = kiedy powiadomienie przyszło (ms); data płatności, gdy bank nie podaje jej w treści.
+export async function ingestBankNotification(title: string, text: string, notifKey?: string, at?: number): Promise<boolean> {
   const store = useBankQueue.getState();
   if (!store.enabled) return false;
   if (notifKey && store.wasNotificationSeen(notifKey)) return false;
   const pkg = notifKey ? notifKey.split(':')[0] : null;
+  if (isChatApp(pkg) || isNotDone(`${title} ${text}`)) return false;
   // Wzory usera mają pierwszeństwo (utils/bankTemplates.ts) — bank zmienił format = nowy przykład w appce.
-  const byTemplate = parseWithTemplates(store.templates ?? [], title, text, pkg);
-  const parsed = byTemplate ?? parseBankNotification(title, text);
+  const byTemplate = parseWithTemplates(store.templates ?? [], title, text, pkg, at);
+  const parsed = byTemplate ?? parseBankNotification(title, text, at);
   const tx = parsed ? { ...parsed, notifText: maskNotif(title, text) } : null;
   if (!tx) {
-    if (isMissedCandidate(title, text)) store.addMissed(title, text, pkg);
+    if (isMissedCandidate(title, text)) store.addMissed(title, text, pkg, at);
     return false;
   }
   if (notifKey) store.markNotificationSeen(notifKey);
@@ -64,7 +66,7 @@ export async function ingestBankNotification(title: string, text: string, notifK
   if (tx.direction === 'in') {
     // Nadawca przypisany do pracodawcy w Pracy (etat, 2026-12-06) = wypłata TEJ pracy, od razu.
     const sk = senderKey({ note: tx.store });
-    const bySender = sk ? useWorkStore.getState().employers.find((e) => (e.paySenders ?? []).some((x) => x && (sk === x || sk.includes(x)))) : undefined;
+    const bySender = sk ? useWorkStore.getState().employers.find((e) => (e.paySenders ?? []).some((x) => x && !isGenericSender(x) && (sk === x || sk.includes(x)))) : undefined;
     // Bez zgadywania (2026-12-07, user: przelewy od mamy łapało jako wypłatę): tylko szablon nadawcy albo
     // prefiks pracodawcy w treści. Słowo „wynagrodzenie” (`tx.isSalary`) i stara globalna lista nadawców już
     // nie oznaczają wypłaty — ręcznie przełącznik w przeglądzie (uczy szablon pracy).
@@ -136,7 +138,7 @@ export async function retryMissedBankNotifications(): Promise<number> {
     const tx = parseWithTemplates(useBankQueue.getState().templates ?? [], m.title, m.text, m.pkg) ?? parseBankNotification(m.title, m.text);
     if (!tx) continue;
     useBankQueue.getState().removeMissed(m.at);
-    if (await ingestBankNotification(m.title, m.text, m.pkg ? `${m.pkg}:${m.at}` : undefined)) n++;
+    if (await ingestBankNotification(m.title, m.text, m.pkg ? `${m.pkg}:${m.at}` : undefined, new Date(m.at).getTime() || undefined)) n++;
   }
   return n;
 }

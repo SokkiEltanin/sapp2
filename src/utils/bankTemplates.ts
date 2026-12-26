@@ -28,7 +28,9 @@ export const bankBody = (title: string, text: string) => `${title ?? ''} ${text 
 export const tokenize = (body: string) => (body ? body.split(' ') : []);
 
 const AMT = /[-−+]?(?:\d{1,3}(?:[\s.,]\d{3})+|\d+)[.,]\d{2}/;
-const AMT_GROUP = '([-−+]?\\d[\\d\\s.,]*?[.,]\\d{2})';
+const AMT_OLD = '([-−+]?\\d[\\d\\s.,]*?[.,]\\d{2})';
+// koniec kwoty: bez tego „1.234,56” na końcu wzoru czytało się jako 1,23 (2026-12-26); stare wzory poprawia applyTemplate
+const AMT_GROUP = `${AMT_OLD}(?!\\d|[.,]\\d)`;
 const CUR_AFTER = /^\s*(PLN|zł|zl|EUR|USD|GBP|CHF|CZK|€|\$|£)/i;
 const CUR_BEFORE = /([€$£]|PLN|EUR|USD|GBP)\s*$/i;
 const SYM: Record<string, string> = { '€': 'EUR', '$': 'USD', '£': 'GBP', 'zł': 'PLN', 'zl': 'PLN' };
@@ -80,10 +82,10 @@ export function buildPattern(tokens: string[], amount: Range | null, store: Rang
 const cleanStore = (s: string) => s.replace(/^[\s\-–—.,;:*]+|[\s\-–—.,;:*]+$/g, '').replace(/\s+/g, ' ').slice(0, 40).trim();
 
 /** Odczyt jednym wzorem; null = nie pasuje. */
-export function applyTemplate(t: Pick<BankTemplate, 'pattern' | 'order' | 'direction' | 'method'>, title: string, text: string): ParsedBankTx | null {
+export function applyTemplate(t: Pick<BankTemplate, 'pattern' | 'order' | 'direction' | 'method'>, title: string, text: string, at0?: number): ParsedBankTx | null {
   const body = bankBody(title, text);
   let m: RegExpExecArray | null;
-  try { m = new RegExp(t.pattern, 'i').exec(body); } catch { return null; }
+  try { m = new RegExp(t.pattern.includes(AMT_GROUP) ? t.pattern : t.pattern.replace(AMT_OLD, () => AMT_GROUP), 'i').exec(body); } catch { return null; }
   if (!m) return null;
   const ai = t.order.indexOf('amount') + 1, si = t.order.indexOf('store') + 1;
   const rawAmt = m[ai] ?? '';
@@ -98,7 +100,7 @@ export function applyTemplate(t: Pick<BankTemplate, 'pattern' | 'order' | 'direc
   const fallback = t.direction === 'in' ? 'Przelew' : '';
   const finalStore = store || fallback;
   const tx: ParsedBankTx = {
-    amount, currency, dateISO: bankDateISO(body), store: finalStore,
+    amount, currency, dateISO: bankDateISO(body, at0), store: finalStore,
     storeKey: (finalStore.split(/\s+/)[0] ?? '').toLowerCase(), method: t.method, direction: t.direction, raw: body,
   };
   if (t.direction === 'in') tx.isSalary = /wynagrodzen|wyp[łl]at|pensj|sal(?:ary|ariu)/i.test(body);
@@ -106,10 +108,10 @@ export function applyTemplate(t: Pick<BankTemplate, 'pattern' | 'order' | 'direc
 }
 
 /** Najpierw wzory tej appki banku, potem ogólne (pkg null). */
-export function parseWithTemplates(templates: BankTemplate[], title: string, text: string, pkg: string | null): ParsedBankTx | null {
+export function parseWithTemplates(templates: BankTemplate[], title: string, text: string, pkg: string | null, at?: number): ParsedBankTx | null {
   const list = [...templates.filter((t) => pkg && t.pkg === pkg), ...templates.filter((t) => !t.pkg || !pkg)];
   for (const t of list) {
-    const tx = applyTemplate(t, title, text);
+    const tx = applyTemplate(t, title, text, at);
     if (tx) return tx;
   }
   return null;
