@@ -4,16 +4,16 @@ import NumPad from '@/components/design/NumPad';
 import { focusPad } from '@/components/design/systemPad';
 import PadField from '@/components/design/PadField';
 import { openPicker } from '@/services/picker';
-import { Fuel, Check, ChevronDown, ChevronRight, CalendarDays, Link2 } from 'lucide-react-native';
+import { Fuel, Check, Trash2, ChevronDown, ChevronRight, CalendarDays, Link2 } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
-import { logFuelFillUp, logFuelForExistingExpense } from '@/services/vehicleFuelLog';
+import { deleteFuelLogEntry, logFuelFillUp, logFuelForExistingExpense, updateFuelLogEntry } from '@/services/vehicleFuelLog';
 import { fuelSegments, findLinkableExpense, linkedVehicleExpenseIds, unlinkedFuelExpenses, mainCarId } from '@/utils/vehicleMatch';
-import { FUEL_TYPE_LABEL, vehicleUsesFuel, type FuelType, type Vehicle } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, vehicleUsesFuel, type FuelLog, type FuelType, type Vehicle } from '@/types/vehicles';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import { odometerBounds, odometerProblem, padPress, padText, padValue, resolveOdometer, type PadKey } from '@/utils/padEntry';
+import { oddConsumption, odometerBounds, odometerJump, odometerProblem, padPress, padText, padValue, resolveOdometer, type PadKey } from '@/utils/padEntry';
 import { zl } from '@/utils/money';
 import { haptic } from '@/utils/haptics';
 import { todayISO, ymd } from '@/utils/date';
@@ -45,9 +45,11 @@ export interface FuelPrefill { expenseId?: string; amount?: number; date?: strin
 
 const pl = (n: number, d = 0) => n.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
+export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }: {
   vehicle: Vehicle | null;
   prefill?: FuelPrefill | null;
+  /** zapisane tankowanie do poprawienia (stuknięte na osi czasu, 2026-12-26) */
+  entry?: FuelLog | null;
   onClose: () => void;
   onSaved?: () => void; // np. AddExpenseModal zamyka się, żeby jego stan nie nadpisał tagów/kwoty
 }) {
@@ -74,30 +76,34 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
 
   useEffect(() => {
     if (!vehicle) return;
-    setText({ km: '', liters: '', amount: padText(prefill?.amount, 2) });
-    setActive('km'); setFresh(true); setPadOpen(true);
-    setDate(prefill?.date?.slice(0, 10) ?? todayISO());
-    setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null); setFull(true);
-  }, [vehicle, prefill]);
+    setText(entry ? { km: padText(entry.odometerKm, 0), liters: padText(entry.liters, 2), amount: padText(entry.amount, 2) } : { km: '', liters: '', amount: padText(prefill?.amount, 2) });
+    setActive('km'); setFresh(true); setPadOpen(!entry);
+    setDate((entry?.date ?? prefill?.date)?.slice(0, 10) ?? todayISO());
+    setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null); setFull(!entry?.partial);
+  }, [vehicle, prefill, entry]);
   // Domyślnie paliwo z OSTATNIEGO tankowania (auto na LPG+benzynie tankuje
   // zwykle LPG) — dopiero bez historii pierwsze z "co pije". Też po zmianie pojazdu.
   const curId = cur?.id;
+  // Poprawiane tankowanie nie jest własnym punktem odniesienia — liczymy bez niego.
+  const base = useMemo(() => (cur && entry ? { ...cur, fuelLog: cur.fuelLog.filter((f) => f.id !== entry.id) } : cur), [cur, entry]);
   useEffect(() => {
     if (!cur) return;
+    if (entry) { setFuelType(entry.fuelType); return; }
     const lastFill = [...cur.fuelLog].sort((a, b) => b.date.localeCompare(a.date) || b.odometerKm - a.odometerKm)[0];
     setFuelType(lastFill?.fuelType ?? cur.fuelTypes?.[0] ?? null);
-  }, [curId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [curId, entry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fuelOptions = cur?.fuelTypes?.length ? cur.fuelTypes : ALL_FUELS;
   const effFuel = fuelType ?? fuelOptions[0];
   // Ostatni odczyt do dnia tankowania (wpis wsteczny ma własny punkt odniesienia).
-  const { lo } = useMemo(() => (cur ? odometerBounds(cur, date) : { lo: null }), [cur, date]);
-  const lastSame = useMemo(() => (cur ? [...cur.fuelLog].filter((f) => f.fuelType === effFuel)
-    .sort((a, b) => b.date.localeCompare(a.date) || b.odometerKm - a.odometerKm)[0] : undefined), [cur, effFuel]);
+  const { lo } = useMemo(() => (base ? odometerBounds(base, date) : { lo: null }), [base, date]);
+  const lastSame = useMemo(() => (base ? [...base.fuelLog].filter((f) => f.fuelType === effFuel)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.odometerKm - a.odometerKm)[0] : undefined), [base, effFuel]);
   const refPrice = lastSame && lastSame.liters > 0 ? lastSame.amount / lastSame.liters : null;
   const odo = resolveOdometer(text.km, lo?.km ?? null);
   const kmV = odo.km ?? 0, lV = padValue(text.liters) ?? 0, aV = padValue(text.amount) ?? 0;
-  const problem = useMemo(() => (cur && kmV > 0 ? odometerProblem(cur, date, kmV) : null), [cur, date, kmV]);
+  const problem = useMemo(() => (base && kmV > 0 ? odometerProblem(base, date, kmV) : null), [base, date, kmV]);
+  const jump = useMemo(() => (base && kmV > 0 ? odometerJump(base, date, kmV) : null), [base, date, kmV]);
   const done: Record<Field, boolean> = { km: kmV > 0 && !problem, liters: lV > 0, amount: aV > 0 };
   const canSave = !!cur && done.km && done.liters && done.amount;
   const oddPrice = lV > 0 && aV > 0 && refPrice != null && (aV / lV > refPrice * 1.6 || aV / lV < refPrice * 0.6);
@@ -111,32 +117,36 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   const next = canSave ? null : [1, 2].map((d) => FIELDS[(i0 + d) % 3]).find((f) => !done[f]) ?? null;
 
   // Płatność, którą już mamy (ta sama kwota, ±1 dzień, z banku/ręczna, jeszcze niepodpięta).
-  const linkable = useMemo(() => (pre?.expenseId || !(aV > 0) ? null
-    : findLinkableExpense(expenses, { amount: aV, date, linked: linkedVehicleExpenseIds(vehicles), fuel: true })), [pre, aV, date, expenses, vehicles]);
+  const linkable = useMemo(() => (entry || pre?.expenseId || !(aV > 0) ? null
+    : findLinkableExpense(expenses, { amount: aV, date, linked: linkedVehicleExpenseIds(vehicles), fuel: true })), [entry, pre, aV, date, expenses, vehicles]);
   const link = linkOff ? null : linkable;
   // Świeże (7 dni) tankowania z banku bez litrów — skrót do uzupełnienia zamiast wpisywania kwoty.
-  const recentBank = useMemo(() => (pre || !cur ? [] : unlinkedFuelExpenses(cur, expenses, mainCarId(vehicles), 7)).slice(0, 2), [pre, cur, expenses, vehicles]);
+  const recentBank = useMemo(() => (entry || pre || !cur ? [] : unlinkedFuelExpenses(cur, expenses, mainCarId(vehicles), 7)).slice(0, 2), [entry, pre, cur, expenses, vehicles]);
 
   // Podgląd na żywo: cena litra + spalanie odcinka "pełny → pełny" (jak fuelSegments: dolewki od
   // ostatniego pełnego doliczone do litrów). Dolewka nie zamyka odcinka → bez spalania.
   const preview = useMemo(() => {
-    if (!cur || problem) return null;
+    if (!base || problem) return null;
     const price = lV > 0 && aV > 0 ? aV / lV : null;
     if (!full || !(kmV > 0) || !(lV > 0)) return { price, dist: null, cons: null, extra: 0, noAnchor: false };
-    const probe = { fuelLog: [...cur.fuelLog, { id: '__new', date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV }] };
+    const probe = { fuelLog: [...base.fuelLog, { id: '__new', date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV }] };
     const seg = fuelSegments(probe, effFuel).get('__new');
-    const anyFull = cur.fuelLog.some((f) => f.fuelType === effFuel && !f.partial && f.odometerKm < kmV);
+    const anyFull = base.fuelLog.some((f) => f.fuelType === effFuel && !f.partial && f.odometerKm < kmV);
     return seg
       ? { price, dist: seg.km, cons: (seg.liters / seg.km) * 100, extra: seg.fills - 1, noAnchor: false }
       : { price, dist: null, cons: null, extra: 0, noAnchor: !anyFull };
-  }, [cur, effFuel, kmV, lV, aV, full, date, problem]);
+  }, [base, effFuel, kmV, lV, aV, full, date, problem]);
+  // Podejrzane liczby (2026-12-26): nie blokują, ale przycisk pyta „Zapisz mimo to”.
+  const oddCons = oddConsumption(preview?.cons, effFuel === 'elektryczny');
+  const warn = canSave && (oddPrice || oddCons || jump != null);
 
   const save = () => {
     if (!cur || !canSave) return;
     haptic.success();
     const input = { date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV, ...(full ? {} : { partial: true }) };
     const existingId = pre?.expenseId ?? link?.id;
-    if (existingId) logFuelForExistingExpense(cur.id, existingId, input);
+    if (entry) updateFuelLogEntry(cur.id, entry.id, input);
+    else if (existingId) logFuelForExistingExpense(cur.id, existingId, input);
     else logFuelFillUp(cur.id, input);
     onClose();
     onSaved?.();
@@ -157,10 +167,10 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   const footer = (
     <View style={{ gap: spacing[2] }}>
       {padOpen && <NumPad onHide={() => setPadOpen(false)} onKey={press} onClear={() => setText((t) => ({ ...t, [active]: '' }))} onEnter={goOn} comma={SPEC[active].decimals > 0} />}
-      <TouchableOpacity style={[s.saveBtn, !canSave && s.nextBtn, !canSave && !next && { opacity: 0.5 }]} onPress={goOn} disabled={!canSave && !next} activeOpacity={0.8}>
-        {canSave && <Check size={16} color={colors.bg.primary} />}
-        <Text style={[s.saveLabel, !canSave && s.nextLabel]}>
-          {canSave ? (pre?.expenseId || link ? 'Uzupełnij tankowanie' : 'Zapisz tankowanie') : next ? SPEC[next].next : problem && active === 'km' ? 'Popraw przebieg' : SPEC[active].miss}
+      <TouchableOpacity style={[s.saveBtn, (!canSave || warn) && s.nextBtn, !canSave && !next && { opacity: 0.5 }]} onPress={goOn} disabled={!canSave && !next} activeOpacity={0.8}>
+        {canSave && <Check size={16} color={warn ? colors.text.primary : colors.bg.primary} />}
+        <Text style={[s.saveLabel, (!canSave || warn) && s.nextLabel]}>
+          {canSave ? (warn ? 'Zapisz mimo to' : entry ? 'Zapisz poprawkę' : pre?.expenseId || link ? 'Uzupełnij tankowanie' : 'Zapisz tankowanie') : next ? SPEC[next].next : problem && active === 'km' ? 'Popraw przebieg' : SPEC[active].miss}
         </Text>
         {!canSave && !!next && <ChevronRight size={16} color={colors.text.primary} />}
       </TouchableOpacity>
@@ -170,21 +180,22 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   // Linijka pod nazwą pola: co wiemy, a gdy coś nie gra — dlaczego.
   const note: Record<Field, string | null> = {
     km: problem ? (problem.kind === 'low' ? `licznik się nie cofa: ${dm(problem.than.date)} było ${pl(problem.than.km)}` : `za dużo: ${dm(problem.than.date)} było ${pl(problem.than.km)}`)
+      : jump != null ? `+${pl(jump)} km od ostatniego? sprawdź`
       : lo && kmV > lo.km ? `+${pl(kmV - lo.km)} km od ostatniego`
       : lo ? `ostatnio ${pl(lo.km)} · wystarczy końcówka` : 'cała liczba z licznika',
-    liters: lastSame ? `ostatnio ${pl(lastSame.liters, 2)}` : null,
+    liters: oddCons && preview?.cons != null ? `wychodzi ${pl(preview.cons, 1)} na 100 km? sprawdź` : lastSame ? `ostatnio ${pl(lastSame.liters, 2)}` : null,
     amount: lV > 0 && aV > 0 ? (oddPrice ? `${pl(aV / lV, 2)} zł/l? sprawdź litry i kwotę` : `${pl(aV / lV, 2)} zł/l${refPrice ? ` · ostatnio ${pl(refPrice, 2)}` : ''}`)
       : pre?.expenseId && aV > 0 ? 'z banku' : null,
   };
-  const bad: Record<Field, boolean> = { km: !!problem, liters: false, amount: oddPrice };
+  const bad: Record<Field, boolean> = { km: !!problem || jump != null, liters: oddCons, amount: oddPrice };
 
   return (
     <AppBottomSheet visible={!!vehicle} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
-      <TouchableOpacity style={s.head} disabled={fuelVehicles.length < 2} onPress={() => { haptic.tap(); setPickOpen((o) => !o); }}
+      <TouchableOpacity style={s.head} disabled={!!entry || fuelVehicles.length < 2} onPress={() => { haptic.tap(); setPickOpen((o) => !o); }}
         activeOpacity={0.7} accessibilityLabel="Zmień pojazd">
         <Fuel size={16} color={colors.text.secondary} />
         <Text style={s.title} numberOfLines={1}>Tankowanie · {cur?.name}</Text>
-        {fuelVehicles.length > 1 && <ChevronDown size={16} color={colors.text.secondary} />}
+        {!entry && fuelVehicles.length > 1 && <ChevronDown size={16} color={colors.text.secondary} />}
       </TouchableOpacity>
       {pickOpen && (
         <View style={s.chips}>
@@ -260,6 +271,12 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
           ].filter(Boolean).join(' · ')}
         </Text>
       )}
+      {entry && cur && (
+        <TouchableOpacity style={s.delBtn} onPress={() => { haptic.medium(); deleteFuelLogEntry(cur.id, entry.id); onClose(); }} hitSlop={6} accessibilityLabel="Usuń tankowanie">
+          <Trash2 size={13} color={colors.accent.red} />
+          <Text style={s.delTxt}>Usuń tankowanie</Text>
+        </TouchableOpacity>
+      )}
     </AppBottomSheet>
   );
 }
@@ -283,6 +300,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   linkTxt: { flex: 1, fontSize: 11.5, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.accent.green },
   linkBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border.default },
   linkBtnTxt: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: spacing[2], marginTop: spacing[2] },
+  delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
   saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   nextBtn: { backgroundColor: c.ui.in2 },
   nextLabel: { color: c.text.primary },

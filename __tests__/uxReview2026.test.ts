@@ -1,4 +1,8 @@
 import fs from 'fs';
+import { odometerJump, oddConsumption, odoForDate } from '@/utils/padEntry';
+import { dueLabel } from '@/utils/replacements';
+import { maintenancePresets } from '@/utils/vehicleMatch';
+import { maintKindOf } from '@/utils/vehicleDeadlines';
 import { vsPrevText } from '@/utils/wydatkiData';
 import { productGroupLabel } from '@/utils/productMemory';
 import { chipLines, shortChipTitle, eventDayTimes } from '@/utils/calChip';
@@ -58,4 +62,30 @@ test('procent pod sumą wydatków tylko przy sensownej bazie', () => {
 
 test('nazwa grupy produktów nie kończy się na przyimku', () => {
   expect(productGroupLabel(['Pierś z kurczaka'])).toBe('Pierś z kurczaka');
+});
+
+describe('auto: podejrzane liczby pytają zamiast przechodzić po cichu', () => {
+  const v = { odometerLog: [{ id: 'o', date: '2026-12-01', km: 150000 }], fuelLog: [], maintenance: [] };
+  test('skok licznika', () => {
+    expect(odometerJump(v, '2026-12-20', 151200)).toBeNull();
+    expect(odometerJump(v, '2026-12-20', 999999)).toBe(849999);
+    expect(odometerJump({ odometerLog: [], fuelLog: [], maintenance: [] }, '2026-12-20', 152000)).toBeNull();
+  });
+  test('spalanie z literówki', () => {
+    expect(oddConsumption(6.4)).toBe(false);
+    expect(oddConsumption(88.1)).toBe(true);
+    expect(oddConsumption(18, true)).toBe(false);
+    expect(oddConsumption(null)).toBe(false);
+  });
+  test('data z przeszłości czyści dzisiejszy przebieg, własny zostaje', () => {
+    expect(odoForDate('152480', 152480, '2026-06-01', '2026-12-26')).toBe('');
+    expect(odoForDate('140000', 152480, '2026-06-01', '2026-12-26')).toBe('140000');
+    expect(odoForDate('', 152480, '2026-12-26', '2026-12-26')).toBe('152480');
+  });
+});
+
+test('termin dawno po czasie w miesiącach, OC w szablonach auta', () => {
+  expect(dueLabel(-595)).toBe('20 mies. po terminie');
+  expect(dueLabel(-30)).toBe('30 dni po terminie');
+  expect(maintenancePresets('car').some((p) => maintKindOf(p) === 'oc')).toBe(true);
 });

@@ -101,7 +101,8 @@ export default function WorkScreen() {
     setViewingId(emp.id);
     setEditOpen(true);
   };
-  const isEmptyEmployer = (e: typeof viewing) => !!e && (isEtat(e)
+  // Wpisana nazwa = już nie szkic (2026-12-26, przegląd UX: „Sklep Lewiatan” znikał bez słowa).
+  const isEmptyEmployer = (e: typeof viewing) => !!e && DEFAULT_EMPLOYER_NAME.test(e.name.trim()) && (isEtat(e)
     ? !(e.paySenders ?? []).length && !e.workPrefix?.trim() && !e.startDate
     : (e.workMode ?? 'calendar') === 'calendar' && !e.workPrefix?.trim() && !e.workColor && !Object.keys(e.confirmedMonths ?? {}).length);
   const closeEdit = () => {
@@ -230,7 +231,7 @@ export default function WorkScreen() {
                                 </TouchableOpacity>
                                 {open && (
                                   <View style={s.msEdit}>
-                                    <Text style={s.msEditInfo}>{`${sh.startTime && sh.endTime ? `${sh.startTime}–${sh.endTime} · ` : ''}${sh.added ? `${tr('doliczona ręcznie')} · ` : ''}`}z kalendarza {hrs(sh.baseHours)} h</Text>
+                                    <Text style={s.msEditInfo}>{sh.added ? `${tr('doliczona ręcznie')} · ` : ''}w kalendarzu {hrs(sh.baseHours)} h</Text>
                                     <View style={s.msBtns}>
                                       {!sh.off && (
                                         <>
@@ -445,8 +446,8 @@ export default function WorkScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={s.heroName} numberOfLines={1}>{viewing.name}</Text>
                 <Text style={s.heroSub} numberOfLines={1}>
-                  {etat && em ? `${em.former ? 'była praca' : viewing.id === activeEmployerId ? 'aktualna praca' : 'etat'}${viewing.startDate ? ` · ${em.former && viewing.endDate ? `${dmy(viewing.startDate)} – ${dmy(viewing.endDate)}` : `od ${dmy(viewing.startDate)}`}` : ''}${(viewing.etatFraction ?? 1) !== 1 ? ` · ${FRACTIONS.find(([f]) => f === viewing.etatFraction)?.[1] ?? ''} etatu` : ''}`
-                    : `${viewing.id === activeEmployerId ? 'aktywny' : 'nieaktywny'}${isCalendar ? ` · z kalendarza${viewing.workPrefix ? ` ${viewing.workPrefix}` : ''}` : ' · ręcznie'}${viewing.hidden ? ' · ukryty' : ''}`}
+                  {etat && em ? `${em.former ? 'była praca' : viewing.id === activeEmployerId ? 'etat · w Finansach' : 'etat'}${viewing.startDate ? ` · ${em.former && viewing.endDate ? `${dmy(viewing.startDate)} – ${dmy(viewing.endDate)}` : `od ${dmy(viewing.startDate)}`}` : ''}${(viewing.etatFraction ?? 1) !== 1 ? ` · ${FRACTIONS.find(([f]) => f === viewing.etatFraction)?.[1] ?? ''} etatu` : ''}`
+                    : `${viewing.id === activeEmployerId ? 'w Finansach' : 'poza Finansami'}${isCalendar ? ` · z kalendarza${viewing.workPrefix ? ` ${viewing.workPrefix}` : ''}` : ' · ręcznie'}${viewing.hidden ? ' · ukryty' : ''}`}
                 </Text>
               </View>
               <TouchableOpacity style={s.iconBtn} onPress={() => { haptic.tap(); setEditOpen(true); }} hitSlop={6} accessibilityLabel="Edytuj pracę">
@@ -565,7 +566,7 @@ export default function WorkScreen() {
           <View style={s.card}>
             <Text style={s.label}>Wypłaty</Text>
             {payRows.length === 0 ? (
-              <Text style={s.note}>{etat ? 'Brak wypłat tej pracy — wskaż nadawcę przelewu w Edytuj.' : 'Brak wypłat — ustaw szablon albo prefiks w Edytuj.'}</Text>
+              <Text style={s.note}>{'Brak wypłat tej pracy — wskaż w Edytuj, kto przelewa wypłatę.'}</Text>
             ) : (allPayRows ? payRows : payRows.slice(0, 6)).map((row) => (
               <Fragment key={row.id ?? row.month}>
                 <TouchableOpacity style={[s.row, row.excluded && { opacity: 0.45 }]} disabled={!row.id} activeOpacity={0.7} accessibilityLabel={`Wypłata za ${monthName(row.month)}`}
@@ -597,19 +598,19 @@ export default function WorkScreen() {
       {/* Nowa praca (2026-12-20, audyt UX): fokus na nazwie z zaznaczonym „Pracodawca” — pisanie od razu zastępuje. */}
       <PayMonthSheet pay={payPick} employer={viewing ?? null} onClose={() => setPayPick(null)}
         counted={etat || !payPick ? undefined : !(viewing?.excludedPayMonths ?? []).includes(payPick.month)} onCounted={() => payPick && toggleExcludeMonth(payPick.month)}
-        onShifts={isCalendar ? () => { const ym = payPick?.month; setPayPick(null); if (ym && !isOpen(ym, 'pay')) toggleMonth(ym, 'pay'); } : undefined} />
+        onShifts={isCalendar ? () => { const ym = payPick?.month; setPayPick(null); if (ym) toggleMonth(ym, 'pay'); } : undefined} shiftsOpen={!!payPick && isOpen(payPick.month, 'pay')} />
       <AppBottomSheet visible={editOpen && !!viewing} onClose={closeEdit} initialFocusRef={draftId && viewing?.id === draftId ? nameRef : undefined}
         footer={pad.bar ? <PadFooter pad={pad} /> : undefined}>
         {viewing && (
           <>
             <Text style={s.sheetTitle}>Ustawienia pracy</Text>
-            <TextInput ref={nameRef} selectTextOnFocus={/^Pracodawca( \d+)?$/.test(viewing.name)} value={viewing.name} onChangeText={(t) => updateEmployer(viewing.id, { name: t })} style={[s.input, { marginTop: 0 }]} placeholder="Nazwa pracy, np. Sklep, Biuro, Magazyn" placeholderTextColor={colors.text.muted} />
+            <TextInput ref={nameRef} selectTextOnFocus={DEFAULT_EMPLOYER_NAME.test(viewing.name)} value={viewing.name} onChangeText={(t) => updateEmployer(viewing.id, { name: t })} style={[s.input, { marginTop: 0 }]} placeholder="Nazwa pracy, np. Sklep, Biuro, Magazyn" placeholderTextColor={colors.text.muted} />
 
             {/* 1. Wypłata */}
             <View style={[s.step, s.spaced]}>
               <Text style={s.stepTitle}>1 · Wypłata</Text>
-              <Text style={s.stepHint}>Przelew od wskazanego nadawcy albo z prefiksem w opisie.</Text>
-              <Text style={s.fieldLabel}>Szablon · przelew od</Text>
+              <Text style={s.stepHint}>Appka znajdzie wypłatę po nadawcy przelewu albo po znaku w jego tytule.</Text>
+              <Text style={s.fieldLabel}>Kto przelewa wypłatę</Text>
               <View style={s.chipRow}>
                 {(viewing.paySenders ?? []).map((k) => (
                   <TouchableOpacity key={k} style={[s.chip, s.chipOn]} activeOpacity={0.8} onPress={() => setSender(k, false)} accessibilityLabel={`Usuń szablon ${k}`}>
@@ -630,12 +631,12 @@ export default function WorkScreen() {
                   <Plus size={16} color={colors.bg.primary} />
                 </TouchableOpacity>
               </View>
-              <Text style={s.fieldLabel}>Prefiks / tag</Text>
+              <Text style={s.fieldLabel}>Znak w kalendarzu i tytule przelewu</Text>
               <TextInput value={viewing.workPrefix ?? ''} onChangeText={(t) => updateEmployer(viewing.id, { workPrefix: t })} style={s.input} placeholder="np. [PRACA]" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
               <Text style={[s.status, !allPays.length && { color: colors.accent.orange }]}>
                 {allPays.length
                   ? `Znalezione: ${allPays.length} ${allPays.length === 1 ? 'wypłata' : allPays.length < 5 ? 'wypłaty' : 'wypłat'} · ostatnia ${zl(allPays[0].amount)} (${dmy(allPays[0].date).slice(0, 5)})`
-                  : 'Jeszcze żadnej wypłaty — dodaj szablon albo prefiks.'}
+                  : 'Jeszcze żadnej wypłaty — wskaż nadawcę albo znak.'}
               </Text>
             </View>
 
@@ -787,12 +788,23 @@ export default function WorkScreen() {
                 <Text style={s.deleteTxt}>Usuń pracę</Text>
               </TouchableOpacity>
             )}
+            {allPays.length > 0 && !viewing.endDate && (
+              <View style={[s.spaced, { gap: spacing[2], alignItems: 'flex-start' }]}>
+                <Text style={[s.stepHint, { marginTop: 0 }]}>Praca z wypłatami zostaje w historii. Gdy już tu nie pracujesz, wpisz datę końca.</Text>
+                <TouchableOpacity style={[s.chip, s.chipSheet]} onPress={() => pickDate('endDate')} activeOpacity={0.8}>
+                  <CalendarDays size={13} color={colors.text.secondary} />
+                  <Text style={s.chipTxt}>Zakończ pracę</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </>
         )}
       </AppBottomSheet>
     </SafeAreaView>
   );
 }
+
+const DEFAULT_EMPLOYER_NAME = /^Pracodawca( \d+)?$/;
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
@@ -804,7 +816,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // Stała wysokość + tekst bez dopełnienia fontu (Android) = równe pigułki (2026-11-14).
   empChip: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 32, paddingHorizontal: 14, maxWidth: 200,
-    borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated,
+    borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.ui.in,
   },
   empChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   empChipHidden: { opacity: 0.5 },
@@ -835,7 +847,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   numBox: { justifyContent: 'center', minHeight: 42 },
   numBoxOn: { borderColor: c.ui.dim, backgroundColor: c.ui.in2 },
   numBoxTxt: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  track: { height: 6, borderRadius: 3, backgroundColor: c.bg.elevated, overflow: 'hidden' },
+  track: { height: 6, borderRadius: 3, backgroundColor: c.ui.in, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: c.text.bright },
   hoursText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent.green },
@@ -875,12 +887,12 @@ const makeS = themedStyles((c) => StyleSheet.create({
   msEditInfo: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
   msOtherHead: { marginTop: spacing[2] },
   msBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  msBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.md, backgroundColor: c.bg.elevated },
+  msBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.md, backgroundColor: c.ui.in },
   msBtnTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   rowMid: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
   rowRight: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   rowSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
-  miniBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: c.bg.elevated },
+  miniBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: c.ui.in },
 
   sheetTitle: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[3] },
   spaced: { marginTop: spacing[3] },
@@ -898,7 +910,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chipOn: { backgroundColor: c.text.bright },
   chipTxt: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipTxtOn: { color: c.bg.primary },
-  input: {
+  input: {minWidth: 0, 
     marginTop: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
     paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,
   },

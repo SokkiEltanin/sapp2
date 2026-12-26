@@ -10,7 +10,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { isKickScooter, vehicleHasOdometer, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { maintKindOf, odometerOf, lastPartDate } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds, maintenancePresets } from '@/utils/vehicleMatch';
-import { odometerFromText } from '@/utils/padEntry';
+import { odoForDate, odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { usePadForm, PadFooter } from '@/components/design/usePadForm';
@@ -130,14 +130,14 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
     km: { label: 'Przypomnij co', unit: 'km', text: kmText, set: setKmText, hints: KM_HINTS },
     mo: { label: 'Przypomnij co', unit: 'mies.', text: moText, set: setMoText, maxInt: 3, hints: MONTH_HINTS },
   });
-  const footer = <PadFooter pad={pad} valid={valid} onSave={save} label={editEntry ? 'Zapisz poprawkę' : 'Zapisz pracę'} />;
+  const footer = <PadFooter pad={pad} valid={valid} onSave={save} label={!valid ? 'Wpisz, co zrobione' : editEntry ? 'Zapisz poprawkę' : 'Zapisz serwis'} />;
 
   const showNames = labelFocus || !label;
   return (
     <AppBottomSheet visible={visible} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
       <View style={s.head}>
         <Wrench size={16} color={colors.text.secondary} />
-        <Text style={s.title} numberOfLines={1}>{editEntry ? 'Praca przy aucie' : 'Nowa praca'} · {v?.name}</Text>
+        <Text style={s.title} numberOfLines={1}>{editEntry ? 'Serwis' : 'Nowy serwis'} · {v?.name}</Text>
       </View>
 
       <View style={s.row}>
@@ -149,7 +149,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
       )}
 
       <View style={s.row}>
-        <DatePill label="Kiedy" value={date} onChange={setDate} />
+        <DatePill label="Kiedy" value={date} onChange={(d) => { setDate(d); if (!editEntry && v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
         {km && v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
       </View>
       <View style={s.row}>

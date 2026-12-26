@@ -676,7 +676,7 @@ export default function AddExpenseModal({
         <TouchableOpacity style={s.fuelLink} onPress={() => { haptic.tap(); setFuelSheetFor(fuelVehicle); }} activeOpacity={0.8}>
           <Fuel size={14} color={colors.accent.orange} />
           <Text style={s.fuelLinkText} numberOfLines={1}>Tankowanie {fuelVehicle.name} — uzupełnij litry i przebieg</Text>
-          <TouchableOpacity onPress={() => { haptic.tap(); updateExpense(editingExpense.id, { notFuel: true }); }} hitSlop={8} style={s.notFuelBtn} accessibilityLabel="To nie paliwo">
+          <TouchableOpacity onPress={() => { haptic.tap(); const id = editingExpense.id; updateExpense(id, { notFuel: true }); offerUndo('Oznaczone: nie paliwo', () => updateExpense(id, { notFuel: false })); }} hitSlop={8} style={s.notFuelBtn} accessibilityLabel="To nie paliwo">
             <Text style={s.notFuelLabel}>nie paliwo</Text>
           </TouchableOpacity>
         </TouchableOpacity>

@@ -3,7 +3,7 @@ import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
 import { isWorkEvent, hasShiftTimes, uniqueShifts, shiftHours, shiftClockRange, editedShiftHours, shiftSpan } from './workEvents';
 import { isPaycheck } from './paycheck';
-import { isEmployerPaycheck, normHours } from './etat';
+import { etatMonth, isEmployerPaycheck, normHours } from './etat';
 import { paycheckTargetMonth } from './paycheck';
 
 // Port z sapp (src/utils/workSummary.ts) — zaadaptowany na `Employer` zamiast
@@ -190,10 +190,10 @@ export function workHistory(expenses: Expense[], events: CalendarEvent[], emp: E
     const ym = `${y}-${pad(m)}`;
     if (ym > curYm) break;
     const cal = byMonth.get(ym);
-    const hours = etat ? normHours(emp, ym) : manual ? (emp.hoursPerMonth ?? 0) : cal?.h ?? 0;
+    const hours = etat ? (ym === curYm ? Math.round(etatMonth(emp, expenses, now).hoursDone * 10) / 10 : normHours(emp, ym)) : manual ? (emp.hoursPerMonth ?? 0) : cal?.h ?? 0;
     const pay = pays.get(ym) ?? null;
     rows.push({ month: ym, hours, shifts: cal?.n ?? 0, pay, // Wypłata za bieżący miesiąc przyszła przed jego końcem: godziny są dopiero „do dziś”, stawka wyszłaby zawyżona.
-      rate: pay != null && hours > 0 && !(ym === curYm && cal) ? pay / hours : null, current: ym === curYm });
+      rate: pay != null && hours > 0 && !(ym === curYm && (cal || etat)) ? pay / hours : null, current: ym === curYm });
     m += 1; if (m > 12) { m = 1; y += 1; }
   }
   return rows.slice(-limit);

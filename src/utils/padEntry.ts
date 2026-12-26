@@ -64,3 +64,22 @@ export function odometerProblem(v: Parameters<typeof odometerReadings>[0], date:
   const { hi } = odometerBounds(v, date);
   return hi && km > hi.km ? { kind: 'high', than: hi } : null;
 }
+
+/**
+ * Podejrzany skok licznika (2026-12-26, przegląd UX: 999 999 przechodziło po cichu i blokowało każdy następny odczyt).
+ * Nie blokuje — formularz pyta „Zapisz mimo to”. Zwraca różnicę km albo null.
+ */
+export function odometerJump(v: Parameters<typeof odometerReadings>[0], date: string, km: number): number | null {
+  const { lo } = odometerBounds(v, date);
+  if (!lo || !(km > lo.km)) return null;
+  const days = Math.max(0, Math.round((Date.parse(date.slice(0, 10)) - Date.parse(lo.date)) / 86400000));
+  return km - lo.km > 3000 + days * 100 ? km - lo.km : null;
+}
+
+/** Spalanie, które raczej jest literówką (l/100; prąd ma inne jednostki). */
+export const oddConsumption = (cons: number | null | undefined, electric = false): boolean =>
+  cons != null && (electric ? cons < 5 || cons > 60 : cons < 1.5 || cons > 25);
+
+/** Przebieg w formularzu po zmianie daty: dzisiejszy stan licznika nie pasuje do wpisu z przeszłości. */
+export const odoForDate = (text: string, current: number | null, date: string, today: string): string =>
+  date >= today ? (text || (current != null ? String(current) : '')) : text === String(current ?? '') ? '' : text;

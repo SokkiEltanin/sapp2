@@ -19,7 +19,7 @@ import {
   latestOfKind, renewMaintenance, odometerOf, dueCtx, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
 } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds } from '@/utils/vehicleMatch';
-import { odometerFromText } from '@/utils/padEntry';
+import { odoForDate, odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 
@@ -38,11 +38,13 @@ import { todayISO } from '@/utils/date';
 const ICON: Record<MaintKind, typeof ShieldCheck> = { przeglad: ClipboardCheck, oc: ShieldCheck, olej: Droplet };
 const fmt = fmtDate;
 
-export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
+export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onClose }: {
   vehicle: Vehicle | null;
   kind: MaintKind | null;
   /** wpis do poprawienia (np. stuknięty w historii); bez = nowe odnowienie */
   editEntry?: VehicleMaintenance | null;
+  /** od razu „Nowa …” (wejście z Serwisu albo ✓ w Wymianach), nie poprawka ostatniego wpisu */
+  startNew?: boolean;
   onClose: () => void;
 }) {
   const s = makeS();
@@ -66,7 +68,9 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
   const [items, setItems] = useState<MaintItem[]>([]); // części z paragonu (koszt bez nowego wydatku)
   const [payer, setPayer] = useState('me'); // kto zapłacił
 
-  const target = editEntry ?? (editing ? latest : null); // wpis poprawiany (null = nowy)
+  // „Popraw / Nowa” także przy wpisie z osi czasu, gdy to najnowszy (2026-12-26: OC nie dało się odnowić wcześniej).
+  const canSwitch = !!latest && (!editEntry || editEntry.id === latest.id);
+  const target = canSwitch ? (editing ? latest : null) : editEntry ?? null; // wpis poprawiany (null = nowy)
   const open = !!v && !!kind;
 
   // Wartości startowe: poprawiany wpis 1:1, nowy = odnowienie ostatniego, pierwszy = sensowne domyślne.
@@ -98,8 +102,8 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
   // datą). Nowy wpis = świadomie stuknięte "Nowa …"; po terminie podpowiada to linijka nad polami.
   useEffect(() => {
     if (!open || !v || !kind) { setEditing(false); return; }
-    setEditing(!!latestOfKind(v, kind));
-  }, [open, v?.id, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+    setEditing(!startNew && !!latestOfKind(v, kind));
+  }, [open, v?.id, kind, startNew]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const costV = num(cost);
   const linkable = useMemo(() => (!(costV > 0) || target?.expenseId ? null
@@ -170,7 +174,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
         <Icon size={16} color={colors.text.secondary} />
         <Text style={s.title} numberOfLines={1}>{kind ? MAINT_KIND_LABEL[kind] : ''} · {v?.name}</Text>
       </View>
-      {latest && !editEntry && (
+      {canSwitch && (
         <View style={s.seg}>
           {(['fix', 'new'] as const).map((m) => {
             const on = (m === 'fix') === editing;
@@ -184,7 +188,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
         </View>
       )}
 
-      {latestTone && editing && !editEntry && (latestTone === 'late' || latestTone === 'soon') && (
+      {latestTone && editing && canSwitch && (latestTone === 'late' || latestTone === 'soon') && (
         <Text style={[s.status, { color: latestTone === 'late' ? colors.accent.red : colors.accent.orange }]}>
           {latestTone === 'late' ? 'Termin minął' : 'Termin się zbliża'}{latestDue?.dueDate ? ` (${fmt(latestDue.dueDate)})` : ''}.
           {' '}Jeśli już {kind === 'oc' ? 'masz nową polisę' : 'zrobione'}, stuknij „{kind === 'oc' ? 'Nowa polisa' : kind === 'olej' ? 'Nowa wymiana' : 'Nowy przegląd'}”.
@@ -217,7 +221,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
       {kind === 'olej' && (
         <>
           <View style={s.row}>
-            <DatePill label="Wymieniony" pre="kiedy" value={date} onChange={setDate} />
+            <DatePill label="Wymieniony" pre="kiedy" value={date} onChange={(d) => { setDate(d); if (!target && v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
             {v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
           </View>
           <View style={s.row}>
@@ -226,6 +230,8 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, onClose }: {
           </View>
           <View style={s.row}>
             <InputPill pre="olej" value={oil} onChange={setOil} placeholder="np. 5W-30" flex label="Olej" />
+          </View>
+          <View style={s.row}>
             <InputPill pre="filtr" value={filter} onChange={setFilter} placeholder="model" flex label="Filtr oleju" caps />
           </View>
           <Text style={s.sect}>Przy okazji</Text>

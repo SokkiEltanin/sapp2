@@ -156,6 +156,7 @@ export function vehicleDeadlines(v: Pick<Vehicle, 'maintenance'> & OdoSource & K
 
 /** "za 12 dni" / "jutro" / "dziś" / "3 dni po terminie" / "za ~4 mies." */
 export function daysText(n: number): string {
+  if (n < -60) return `${Math.round(-n / 30.44)} mies. po terminie`;
   if (n < 0) return `${-n} ${-n === 1 ? 'dzień' : 'dni'} po terminie`;
   if (n === 0) return 'dziś';
   if (n === 1) return 'jutro';

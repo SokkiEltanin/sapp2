@@ -56,18 +56,29 @@ export function logFuelFillUp(
   });
 }
 
-// Przełącz "do pełna" / "dolewka" na zapisanym tankowaniu (2026-12-03) — stuknięcie w
-// liście tankowań. Spalanie przelicza się samo (fuelSegments).
-export function setFuelPartial(vehicleId: string, entryId: string, partial: boolean): void {
+/**
+ * Poprawka zapisanego tankowania (2026-12-26, przegląd UX: dało się je tylko usunąć). Kwota idzie też do wydatku;
+ * data i nazwa paliwa tylko wtedy, gdy ten wydatek utworzył sam formularz (płatność z banku ma własną datę).
+ */
+export function updateFuelLogEntry(
+  vehicleId: string, entryId: string,
+  input: { date: string; odometerKm: number; fuelType: FuelType; liters: number; amount: number; partial?: boolean },
+): void {
   const st = useVehiclesStore.getState();
   const v = st.vehicles.find((x) => x.id === vehicleId);
-  if (!v) return;
-  st.updateVehicle(vehicleId, {
-    fuelLog: v.fuelLog.map((f) => {
-      if (f.id !== entryId) return f;
-      const { partial: _p, ...rest } = f;
-      return partial ? { ...rest, partial: true } : rest;
-    }),
+  const old = v?.fuelLog.find((f) => f.id === entryId);
+  if (!v || !old) return;
+  const { partial: _p, ...rest } = old;
+  const { partial, ...vals } = input;
+  st.updateVehicle(vehicleId, { fuelLog: v.fuelLog.map((f) => (f.id === entryId ? { ...rest, ...vals, ...(partial ? { partial: true } : {}) } : f)) });
+  const exp = old.expenseId ? useExpensesStore.getState().expenses.find((e) => e.id === old.expenseId) : undefined;
+  if (!exp) return;
+  const own = !!ownExpense(old);
+  useExpensesStore.getState().updateExpense(exp.id, {
+    ...(!exp.receiptItems?.length && Math.abs(exp.amount - input.amount) > 0.001 ? { amount: input.amount } : {}),
+    ...(own ? { date: input.date } : {}),
+    ...(own && exp.note?.startsWith('Tankowanie · ') ? { note: `Tankowanie · ${FUEL_TYPE_LABEL[input.fuelType]} · ${v.name}` } : {}),
+    updatedAt: new Date().toISOString(),
   });
 }
 

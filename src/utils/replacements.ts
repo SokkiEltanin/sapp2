@@ -69,7 +69,7 @@ export interface ReplaceDue {
 }
 
 export function dueLabel(daysLeft: number): string {
-  if (daysLeft < 0) { const n = -daysLeft; return `${n} ${n === 1 ? 'dzień' : 'dni'} po terminie`; }
+  if (daysLeft < 0) { const n = -daysLeft; if (n > 60) return `${Math.round(n / 30.44)} mies. po terminie`; return `${n} ${n === 1 ? 'dzień' : 'dni'} po terminie`; }
   if (daysLeft === 0) return 'dziś';
   if (daysLeft === 1) return 'jutro';
   if (daysLeft < 45) return `za ${daysLeft} dni`;

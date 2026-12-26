@@ -97,7 +97,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
           {isOthersMoney(e) && <Text style={s.rowNote}>{payerLabel(e.payer, people)} — nie liczy się</Text>}
         </View>
       ))}
-      <Text style={s.hint}>Wszystko, co jest podpięte do auta (tag, tankowanie, praca przy aucie) — lista „Wydatki pojazdu” niżej.</Text>
+      <Text style={s.hint}>Wszystko, co jest podpięte do auta (tag, tankowanie, serwis) — lista „Wydatki pojazdu” niżej.</Text>
 
       <Text style={s.h}>Odczyty licznika · {readings.length}</Text>
       {[...readings].reverse().map((r) => {
@@ -116,7 +116,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
           </View>
         );
       })}
-      <Text style={s.hint}>Odczyty z tankowań i prac poprawiasz w ich wpisach (książka serwisowa / tankowania).</Text>
+      <Text style={s.hint}>Odczyty z tankowań i serwisu poprawiasz, stukając wpis na osi czasu.</Text>
     </AppBottomSheet>
   );
 }

@@ -225,6 +225,7 @@ export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[], kick
   if (kind === 'car') return [
     ...(electric ? [] : [{ label: 'Wymiana oleju', intervalMonths: 12 }]),
     { label: 'Przegląd techniczny', intervalMonths: 12 },
+    { label: 'OC', intervalMonths: 12 },
     { label: 'Klocki hamulcowe', intervalMonths: 24 },
     { label: 'Tarcze hamulcowe' },
     { label: 'Wymiana opon', intervalMonths: 6 },
@@ -242,6 +243,7 @@ export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[], kick
   if (kind === 'motorcycle' || (kind === 'scooter' && !kickScooter)) return [
     ...(electric ? [] : [{ label: 'Wymiana oleju', intervalMonths: 12 }]),
     { label: 'Przegląd techniczny', intervalMonths: 12 },
+    { label: 'OC', intervalMonths: 12 },
     ...(kind === 'motorcycle' ? [{ label: 'Smarowanie łańcucha', intervalMonths: 1, intervalKm: 800 }, { label: 'Zestaw napędowy', intervalKm: 20000 }] : [{ label: 'Pasek napędowy (wariator)', intervalKm: 15000 }]),
     { label: 'Klocki hamulcowe', intervalMonths: 24 },
     { label: 'Wymiana opon' },

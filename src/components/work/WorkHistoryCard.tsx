@@ -46,7 +46,7 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
     const best = [...paid].sort((a, b) => (b.pay ?? 0) - (a.pay ?? 0))[0] ?? [...full].sort((a, b) => b.hours - a.hours)[0];
     const totH = rows.reduce((a, r) => a + r.hours, 0);
     const totPay = paid.reduce((a, r) => a + (r.pay ?? 0), 0);
-    return { avgH, avgPay, best, totH, totPay, n: rows.length };
+    return { avgH, avgPay, best, totH, totPay, n: hasHours ? rows.length : paid.length };
   }, [rows]);
 
   if (rows.length < 2 || (!hasPay && !hasHours)) return null;
@@ -89,11 +89,11 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
             {hasHours && <View style={s.dCell}>
                 <Text style={s.dVal}>{hrs(selected.hours)} h</Text>
                 <Text style={s.dSub}>{showShifts && selected.shifts ? `${selected.shifts} ${shiftWord(selected.shifts)}` : 'przepracowane'}</Text>
-                {prev && <Text style={[s.dDelta, selected.hours - prev.hours > 0 ? s.up : selected.hours - prev.hours < 0 ? s.down : null]}>{signed(Math.round((selected.hours - prev.hours) * 2) / 2, hrs)} h</Text>}
+                {prev && !(selected.current && !showShifts) && <Text style={[s.dDelta, !showShifts ? null : selected.hours - prev.hours > 0 ? s.up : selected.hours - prev.hours < 0 ? s.down : null]}>{signed(Math.round((selected.hours - prev.hours) * 2) / 2, hrs)} h</Text>}
               </View>}
             <View style={s.dCell}>
               <FitText style={s.dVal} minimumFontScale={0.7}>{selected.pay != null ? zl(selected.pay) : '—'}</FitText>
-              <Text style={s.dSub}>{selected.pay != null ? 'wypłata' : selected.current ? 'wypłata jeszcze nie' : 'brak wypłaty'}</Text>
+              <Text style={s.dSub}>{selected.pay != null ? 'wypłata' : selected.current ? 'jeszcze nie wpłynęła' : 'brak wypłaty'}</Text>
               {prev && selected.pay != null && prev.pay != null && <Text style={[s.dDelta, selected.pay - prev.pay > 0 ? s.up : selected.pay - prev.pay < 0 ? s.down : null]}>{signed(Math.round(selected.pay - prev.pay), (n) => zl(n))}</Text>}
             </View>
             {hasHours && <View style={s.dCell}>
@@ -139,14 +139,14 @@ const makeS = themedStyles((c) => StyleSheet.create({
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
-  seg: { flexDirection: 'row', backgroundColor: c.bg.elevated, borderRadius: 999, padding: 2 },
+  seg: { flexDirection: 'row', backgroundColor: c.ui.in, borderRadius: 999, padding: 2 },
   segBtn: { paddingHorizontal: spacing[3], paddingVertical: 4, borderRadius: 999 },
-  segOn: { backgroundColor: c.bg.card },
+  segOn: { backgroundColor: c.ui.in2 },
   segTxt: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   segTxtOn: { color: c.text.primary },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 132, marginTop: spacing[3] },
   col: { flex: 1, alignItems: 'center', height: '100%' },
-  colVal: { fontSize: 9, fontFamily: 'Inter_600SemiBold', color: c.text.muted, fontVariant: ['tabular-nums'], height: 13 },
+  colVal: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted, fontVariant: ['tabular-nums'], height: 13 },
   colValOn: { color: c.text.primary, fontFamily: 'Inter_800ExtraBold' },
   track: { flex: 1, width: '100%', justifyContent: 'flex-end', marginVertical: 3 },
   bar: { width: '100%', borderRadius: 4, backgroundColor: c.text.muted, opacity: 0.45 },
@@ -154,7 +154,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   barCur: { borderWidth: 1, borderStyle: 'dashed', borderColor: c.text.secondary, backgroundColor: 'transparent', opacity: 1 },
   colLbl: { fontSize: 9.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   colLblOn: { color: c.text.primary, fontFamily: 'Inter_800ExtraBold' },
-  detail: { marginTop: spacing[3], backgroundColor: c.bg.elevated, borderRadius: radius.md, padding: spacing[3] },
+  detail: { marginTop: spacing[3], backgroundColor: c.ui.in, borderRadius: radius.md, padding: spacing[3] },
   dTitle: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, marginBottom: spacing[2] },
   dRow: { flexDirection: 'row', gap: spacing[2] },
   dCell: { flex: 1, gap: 1 },
@@ -167,7 +167,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   shTxt: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   dNote: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   stats: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
-  stat: { flex: 1, backgroundColor: c.bg.elevated, borderRadius: radius.md, paddingVertical: spacing[2], paddingHorizontal: spacing[3], gap: 2 },
+  stat: { flex: 1, backgroundColor: c.ui.in, borderRadius: radius.md, paddingVertical: spacing[2], paddingHorizontal: spacing[3], gap: 2 },
   statLbl: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   statVal: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
   statSub: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted },

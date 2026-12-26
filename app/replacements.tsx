@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, ChevronDown, ChevronUp, Plus, Check, ShoppingBag, X, Car } from 'lucide-react-native';
+import { ChevronLeft, ChevronDown, ChevronUp, Plus, Check, ShoppingBag, X, Car, RefreshCw } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import ReplaceSheet, { ReplaceIcon } from '@/components/replacements/ReplaceSheet';
@@ -14,8 +14,12 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import type { ReplaceItem } from '@/types/replacements';
 import { REPLACE_PRESETS, presetByKey, allReplaceRows, shortEvery, pendingBuy, yearlyCost } from '@/utils/replacements';
 import { toDisplayDate } from '@/utils/dateInput';
-import { renewMaintenance, odometerOf } from '@/utils/vehicleDeadlines';
+import { DEADLINE_SOON_DAYS, renewMaintenance, odometerOf } from '@/utils/vehicleDeadlines';
 import { todayISO } from '@/utils/date';
+import { offerUndo } from '@/services/undo';
+import EmptyState from '@/components/design/EmptyState';
+import DeadlineSheet from '@/components/vehicles/DeadlineSheet';
+import type { MaintKind, Vehicle } from '@/types/vehicles';
 import { haptic } from '@/utils/haptics';
 import { zl, money } from '@/utils/money';
 
@@ -43,7 +47,8 @@ export default function ReplacementsScreen() {
   const expenses = useExpensesStore((st) => st.expenses);
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const addMaintenance = useVehiclesStore((st) => st.addMaintenance);
-  const [presetsOpen, setPresetsOpen] = useState(false);
+  const [presetsOpen, setPresetsOpen] = useState<boolean | null>(null); // null = zwinięte, a przy pustej liście rozwinięte
+  const [deadline, setDeadline] = useState<{ vehicle: Vehicle; kind: MaintKind } | null>(null);
 
   const [sheet, setSheet] = useState<{ editing?: ReplaceItem | null; preset?: string | null } | null>(null);
   // Wynik z „Szukaj” (`?id=`) otwiera od razu tę pozycję, nie samą listę (2026-12-26).
@@ -61,13 +66,24 @@ export default function ReplacementsScreen() {
   const buys = useMemo(() => items.map((it) => ({ it, buy: pendingBuy(it, expenses) })).filter((x) => x.buy), [items, expenses]);
   const costs = useMemo(() => new Map(items.map((it) => [it.id, yearlyCost(it, expenses)])), [items, expenses]);
   const overdue = rows.filter((r) => r.due.daysLeft < 0).length;
-  const soon = rows.filter((r) => r.due.daysLeft >= 0 && r.due.daysLeft <= 7).length;
+  // „Niedługo” (2026-12-26): auto ma próg 30 dni jak kontrolki w Pojazdach, rzeczy domowe tydzień.
+  const isSoon = (r: (typeof rows)[number]) => r.due.daysLeft >= 0 && r.due.daysLeft <= (r.kind === 'car' ? DEADLINE_SOON_DAYS : 7);
+  const soon = rows.filter((r) => r.due.daysLeft >= 0 && r.due.daysLeft <= DEADLINE_SOON_DAYS).length;
   const knownCosts = [...costs.values()].filter((v): v is number => v != null);
   const yearTotal = knownCosts.reduce((a, b) => a + b, 0);
+  const presetsShown = presetsOpen ?? rows.length === 0;
   const missingPresets = REPLACE_PRESETS.filter((p) => !items.some((it) => it.preset === p.key));
 
   const open = (v: { editing?: ReplaceItem | null; preset?: string | null }) => { haptic.tap(); setSheet(v); };
-  const done = (it: ReplaceItem, date: string) => { haptic.success(); replaced(it.id, date); };
+  // Jedno stuknięcie zapisuje, więc zawsze „Cofnij” (2026-12-26, przegląd UX).
+  const done = (it: ReplaceItem, date: string) => {
+    if (date.slice(0, 10) === it.lastDate) return;
+    haptic.success(); replaced(it.id, date);
+    offerUndo(`Wymienione: ${it.name}`, () => {
+      const st = useReplacementsStore.getState();
+      if (st.items.some((x) => x.id === it.id)) useReplacementsStore.setState({ items: st.items.map((x) => (x.id === it.id ? { ...it, updatedAt: new Date().toISOString() } : x)) });
+    });
+  };
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -83,7 +99,8 @@ export default function ReplacementsScreen() {
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {rows.length === 0 ? (
-          <Text style={s.emptyText}>Filtry, końcówki szczoteczki, olej w aucie — dodaj, co wymieniasz, a appka przypomni i pokaże koszt na rok.</Text>
+          <EmptyState compact icon={RefreshCw} title="Nic do wymiany" text="Filtry, końcówki szczoteczki, olej w aucie — dodaj, co wymieniasz, a appka przypomni i pokaże koszt na rok."
+            action={{ label: 'Dodaj wymianę', onPress: () => open({}) }} />
         ) : (
           <View style={s.stats}>
             <View style={s.stat}>
@@ -91,8 +108,8 @@ export default function ReplacementsScreen() {
               <Text style={s.statKey}>po terminie</Text>
             </View>
             <View style={s.stat}>
-              <Text style={[s.statNum, soon > 0 && { color: colors.accent.orange }]}>{soon}</Text>
-              <Text style={s.statKey}>w 7 dni</Text>
+              <Text style={[s.statNum, rows.some(isSoon) && { color: colors.accent.orange }]}>{soon}</Text>
+              <Text style={s.statKey}>w 30 dni</Text>
             </View>
             <View style={s.stat}>
               <Text style={s.statNum}>{knownCosts.length ? money(yearTotal) : '—'}<Text style={s.statUnit}>{knownCosts.length ? ' zł' : ''}</Text></Text>
@@ -119,7 +136,7 @@ export default function ReplacementsScreen() {
 
         {rows.map((r) => {
           const { due } = r;
-          const color = due.daysLeft < 0 ? colors.accent.red : due.daysLeft <= 7 ? colors.accent.orange : colors.text.secondary;
+          const color = due.daysLeft < 0 ? colors.accent.red : isSoon(r) ? colors.accent.orange : colors.text.secondary;
           const isCar = r.kind === 'car';
           const lastDate = isCar ? r.car.lastDate : r.item.lastDate;
           const doneToday = lastDate === today;
@@ -133,17 +150,21 @@ export default function ReplacementsScreen() {
           };
           const onDone = () => {
             if (doneToday) return;
+            if (r.kind === 'home') { done(r.item, today); return; }
+            const carV = vehicles.find((x) => x.id === r.car.vehicleId);
+            // OC i przegląd potrzebują daty i kosztu — otwieramy „Nowa polisa / Nowy przegląd” zamiast zapisu w ciemno
+            if (carV && !r.car.part && (r.car.kind === 'oc' || r.car.kind === 'przeglad')) { haptic.tap(); setDeadline({ vehicle: carV, kind: r.car.kind }); return; }
             haptic.success();
-            if (r.kind === 'car') {
+            {
               // Odnowienie jak w Pojazdach (2026-11-29): OC = nowa polisa od dnia po końcu starej, przegląd na
               // ten sam okres, olej z przebiegiem z licznika (utils/vehicleDeadlines.ts renewMaintenance).
               const v = useVehiclesStore.getState().vehicles.find((x) => x.id === r.car.vehicleId);
               const prev = v?.maintenance.find((m) => m.id === r.car.entryId);
               // część (filtr kabinowy itd.): nowy wpis z tą częścią, nie odnowienie całego wpisu oleju
-              if (v && r.car.part) addMaintenance(v.id, { label: `Wymiana: ${r.car.part}`, date: today, parts: [r.car.part], ...(odometerOf(v) != null ? { odometerKm: odometerOf(v) as number } : {}) });
-              else if (v && prev) addMaintenance(v.id, renewMaintenance(prev, today, odometerOf(v)));
+              const added = v && r.car.part ? addMaintenance(v.id, { label: `Wymiana: ${r.car.part}`, date: today, parts: [r.car.part], ...(odometerOf(v) != null ? { odometerKm: odometerOf(v) as number } : {}) })
+                : v && prev ? addMaintenance(v.id, renewMaintenance(prev, today, odometerOf(v))) : null;
+              if (v && added) offerUndo(`Wymienione: ${r.car.label}`, () => useVehiclesStore.getState().deleteMaintenance(v.id, added.id));
             }
-            else replaced(r.item.id, today);
           };
           return (
             <TouchableOpacity key={r.key} style={s.row} onPress={() => { haptic.tap(); onPress?.(); }} activeOpacity={0.8}>
@@ -159,7 +180,7 @@ export default function ReplacementsScreen() {
                   </Text>
                   <Text style={s.sub} numberOfLines={1}>
                     <Text style={[s.due, { color }]}>{doneToday ? 'wymienione dziś' : due.label}</Text>
-                    {` · co ${every} · ost. ${shortDate(lastDate, today)}${cost ? ` · ~${zl(cost)}/rok` : ''}`}
+                    {` · ost. ${shortDate(lastDate, today)} · co ${every}${cost ? ` · ~${zl(cost)}/rok` : ''}`}
                   </Text>
                 </View>
                 <TouchableOpacity
@@ -180,16 +201,16 @@ export default function ReplacementsScreen() {
 
         {missingPresets.length > 0 && (
           <>
-            <TouchableOpacity style={s.presetsHead} onPress={() => { haptic.tap(); setPresetsOpen((v) => !v); }} activeOpacity={0.7}>
+            <TouchableOpacity style={s.presetsHead} onPress={() => { haptic.tap(); setPresetsOpen(!presetsShown); }} activeOpacity={0.7}>
               <Text style={s.section}>Szablony ({missingPresets.length})</Text>
-              {presetsOpen ? <ChevronUp size={14} color={colors.text.muted} /> : <ChevronDown size={14} color={colors.text.muted} />}
+              {presetsShown ? <ChevronUp size={14} color={colors.text.muted} /> : <ChevronDown size={14} color={colors.text.muted} />}
             </TouchableOpacity>
-            {presetsOpen && <View style={s.quick}>
+            {presetsShown && <View style={s.quick}>
               {missingPresets.map((p) => (
                 <TouchableOpacity key={p.key} style={s.quickItem} onPress={() => open({ preset: p.key })} activeOpacity={0.8}>
                   <ReplaceIcon name={p.icon} size={13} color={colors.text.secondary} />
-                  <Text style={s.quickLabel} numberOfLines={1}>{p.name}</Text>
-                  <Text style={s.quickEvery}>{shortEvery(p.every, p.unit)}</Text>
+                  <Text style={s.quickLabel} numberOfLines={2}>{p.name}</Text>
+                  <Text style={s.quickEvery} numberOfLines={1}>{shortEvery(p.every, p.unit)}</Text>
                 </TouchableOpacity>
               ))}
             </View>}
@@ -197,6 +218,7 @@ export default function ReplacementsScreen() {
         )}
         <View style={{ height: 40 }} />
       </ScrollView>
+      <DeadlineSheet vehicle={deadline?.vehicle ?? null} kind={deadline?.kind ?? null} startNew onClose={() => setDeadline(null)} />
 
       <LazyMount visible={!!sheet}>
         <ReplaceSheet visible={!!sheet} onClose={() => setSheet(null)} editing={sheet?.editing} presetKey={sheet?.preset} />
@@ -211,7 +233,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   headBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   scroll: { padding: spacing[4], paddingTop: spacing[2], gap: spacing[2] },
-  emptyText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 19, marginBottom: spacing[2] },
 
   stats: { flexDirection: 'row', gap: spacing[2] },
   stat: { flex: 1, backgroundColor: c.bg.card, borderRadius: radius.lg, paddingVertical: spacing[3], paddingHorizontal: spacing[3] },
@@ -242,5 +263,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   quick: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   quickItem: { flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
   quickLabel: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  quickEvery: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  quickEvery: { flexShrink: 0, fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 }));

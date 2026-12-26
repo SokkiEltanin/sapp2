@@ -25,11 +25,13 @@ const dmy = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice
 
 export type PayRef = { id: string; date: string; amount: number; month: string };
 
-export default function PayMonthSheet({ pay, employer, onClose, counted, onCounted, onShifts }: {
+export default function PayMonthSheet({ pay, employer, onClose, counted, onCounted, onShifts, shiftsOpen }: {
   pay: PayRef | null; employer: Employer | null; onClose: () => void;
   /** Liczona do stawki godzinowej (undefined = praca na etat, nie dotyczy). Wcześniej oko w każdym wierszu listy. */
   counted?: boolean; onCounted?: () => void;
   onShifts?: () => void;
+  /** lista zmian tego miesiąca jest już rozwinięta pod wypłatą — przycisk ją chowa */
+  shiftsOpen?: boolean;
 }) {
   const s = makeS();
   const [all, setAll] = useState(true);
@@ -107,7 +109,7 @@ export default function PayMonthSheet({ pay, employer, onClose, counted, onCount
           )}
           {onShifts && (
             <TouchableOpacity style={[s.row, counted != null && s.sep]} activeOpacity={0.8} onPress={() => { haptic.tap(); onShifts(); }}>
-              <Text style={[s.name, { flex: 1 }]}>Zmiany z tego miesiąca</Text>
+              <Text style={[s.name, { flex: 1 }]}>{shiftsOpen ? 'Ukryj zmiany z tego miesiąca' : 'Zmiany z tego miesiąca'}</Text>
               <ChevronRight size={17} color={colors.text.muted} />
             </TouchableOpacity>
           )}
