@@ -4,6 +4,8 @@ import { View, Text, Pressable, Animated, Easing, useWindowDimensions, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/utils/haptics';
 import { C, R, S, T, F } from './theme';
+import { isLight } from '@/theme/mode';
+import { TextScaleCtx, TILE_TEXT_SCALE } from '@/i18n/rn';
 import { money } from '@/utils/money';
 
 /* ------------------------------------------------------------------
@@ -52,6 +54,7 @@ export function Screen({ title, right, children }: { title?: string; right?: Rea
   );
   return (
     <ColCtx.Provider value={col}>
+    <TextScaleCtx.Provider value={TILE_TEXT_SCALE}>
       {/* `insets.top` (2026-11-02, user zrzutem z realnego telefonu: Dashboard
           renderował się POD ikonkami statusu/zegarkiem/baterią) — mockup's
           `.phone` ma WŁASNY, symulowany pasek statusu nad `.screen` (stąd
@@ -69,6 +72,7 @@ export function Screen({ title, right, children }: { title?: string; right?: Rea
           </ScrollView>
         ) : body}
       </View>
+    </TextScaleCtx.Provider>
     </ColCtx.Provider>
   );
 }
@@ -270,10 +274,12 @@ export function Item({ children, onPress, done, accent, wide }: { children: Reac
   return row;
 }
 
-/** Rozjaśnienie koloru w stronę bieli (ciemne kolory kalendarza czytelne na ciemnym tle). */
-function lighten(hex: string, t: number): string {
+/** Kolor tekstu tagu: w stronę bieli na ciemnym, w stronę czerni na jasnym (2026-12-26 — jasny motyw też rozjaśniał
+ *  i tag znikał). */
+export function tagInk(hex: string): string {
+  const to = isLight ? 0 : 255, t = isLight ? 0.45 : 0.35;
   const n = parseInt(hex.slice(1), 16);
-  const ch = (v: number) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0');
+  const ch = (v: number) => Math.round(v + (to - v) * t).toString(16).padStart(2, '0');
   return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
 }
 
@@ -282,7 +288,7 @@ export function Tag({ label, kind, color }: { label: string; kind?: 'ur' | 'fr' 
   const k = kind ?? 'default';
   const hex = color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
   const bg = hex ? hex + '2E' : { ur: C.ur, fr: C.txt, jd: C.dim, warn: C.warnBg, default: C.in2 }[k];
-  const fg = hex ? lighten(hex, 0.35) : { ur: C.urTxt, fr: C.inv, jd: C.txt, warn: C.warnTxt, default: C.txt }[k];
+  const fg = hex ? tagInk(hex) : { ur: C.urTxt, fr: C.inv, jd: C.txt, warn: C.warnTxt, default: C.txt }[k];
   return (
     <View style={[st.tag, { backgroundColor: bg }]}>
       <Text style={[st.tagT, { color: fg }]} numberOfLines={1}>{label}</Text>

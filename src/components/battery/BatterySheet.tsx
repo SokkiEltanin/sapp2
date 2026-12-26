@@ -5,7 +5,7 @@ import { Smartphone, Watch, Laptop, Zap, Thermometer } from 'lucide-react-native
 import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
 
-const CHARGE = isLight ? '#16A34A' : '#4ADE80';
+const CHARGE = isLight ? '#15803D' : '#4ADE80';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';

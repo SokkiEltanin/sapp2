@@ -252,7 +252,7 @@ export default function Dashboard() {
     for (const e of allEvents) {
       const start = eventStart(e);
       if (!start || start < now) continue;
-      out.push({ key: `e_${e.id}`, at: start, title: e.title, color: e.color || colors.ui.in2, kind: 'event', minutes: Math.round((start.getTime() - now.getTime()) / 60000) });
+      out.push({ key: `e_${e.id}`, at: start, title: e.title, color: e.color || '', kind: 'event', minutes: Math.round((start.getTime() - now.getTime()) / 60000) });
     }
     for (const t of calendarTasks) {
       if (t.status !== 'pending' || !t.deadline) continue;

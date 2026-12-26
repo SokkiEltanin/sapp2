@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { nextSheetId, sheetOpened, sheetClosed } from '@/services/undo';
 import { UndoToast } from '@/components/UndoToast';
+import { TextScaleCtx, SHEET_TEXT_SCALE } from '@/i18n/rn';
 import { isLight } from '@/theme/mode';
 import { spacing, radius, themedStyles } from '@/theme';
 
@@ -301,9 +302,12 @@ export default function AppBottomSheet({
         <Animated.View style={[s.sheetOuter, dialog && { justifyContent: 'center' }, { paddingBottom: Animated.add(spacing[2], keyboardOffset) }]} pointerEvents="box-none">
           <Animated.View style={[s.sheet, { maxHeight: sheetH }, fixedHeight && { height: sheetH }, { transform: [{ translateY: sheetY }] }]}>
             {dialog ? <View style={{ height: spacing[3] }} /> : <View style={s.handleWrap}><View style={s.handle} /></View>}
-            {header && <View style={s.header}>{header}</View>}
-            <Body {...bodyProps}>{children}</Body>
-            {footer && <View style={s.footer}>{footer}</View>}
+            {/* Arkusz otwarty z ekranu z kaflami nie dziedziczy jego ciaśniejszej granicy czcionki. */}
+            <TextScaleCtx.Provider value={SHEET_TEXT_SCALE}>
+              {header && <View style={s.header}>{header}</View>}
+              <Body {...bodyProps}>{children}</Body>
+              {footer && <View style={s.footer}>{footer}</View>}
+            </TextScaleCtx.Provider>
           </Animated.View>
         </Animated.View>
         <UndoToast sheet={sheetId.current} />

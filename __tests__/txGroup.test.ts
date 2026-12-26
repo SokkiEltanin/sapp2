@@ -1,3 +1,4 @@
+import { colors } from '@/theme/colors';
 import { groupTransactions, groupLabel, txDetail, txColor } from '@/utils/txGroup';
 
 const NOW = new Date(2026, 10, 17, 12);
@@ -28,6 +29,6 @@ describe('grupowanie transakcji', () => {
     ] });
     expect(txDetail(r)).toBe('3 poz. · słodycze, chemia, pieczywo');
     expect(txDetail(E('n', '2026-11-17', 9, { storeName: 'Revolut', note: 'na oszczędności', tags: ['revolut', 'oszczędności'] }))).toBe('na oszczędności · #oszczędności');
-    expect(txColor(E('t', '2026-11-17', 9, { fvOverride: 'transfer' }))).toBe('#6E6E6E');
+    expect(txColor(E('t', '2026-11-17', 9, { fvOverride: 'transfer' }))).toBe(colors.text.muted);
   });
 });

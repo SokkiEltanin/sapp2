@@ -204,7 +204,7 @@ export function DashboardScreen(d: DashData) {
                 </>
               ) : (
                 <>
-                  <Text style={[T.unit, { color: C.dim }]}>{d.calLink ? 'stuknij, by połączyć' : 'nic w planie'}</Text>
+                  <Text style={[T.unit, { color: C.mut }]}>{d.calLink ? 'stuknij, by połączyć' : 'nic w planie'}</Text>
                   <Text style={T.lab} numberOfLines={1}>{d.calLink ? 'Kalendarz Google' : 'Kalendarz'}</Text>
                 </>
               )}
@@ -481,7 +481,7 @@ function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
   );
 }
 
-const BAT_TONE = { charge: isLight ? '#16A34A' : '#4ADE80', low: isLight ? '#DC2626' : '#F87171', mid: isLight ? '#EA6A0C' : '#FB923C', ok: C.txt };
+const BAT_TONE = { charge: isLight ? '#15803D' : '#4ADE80', low: isLight ? '#DC2626' : '#F87171', mid: isLight ? '#EA6A0C' : '#FB923C', ok: C.txt };
 const BAT_RED_PCT = 25; // czerwień na kaflu najpóźniej od 25% (próg powiadomienia może być niższy)
 const WATCH_STALE_MS = 7 * 24 * 3600000;
 
@@ -565,7 +565,7 @@ const st = StyleSheet.create({
   cdBig: { fontSize: 46, lineHeight: 50, letterSpacing: -1.5, color: C.hi },
   cdBigPast: { color: C.mut, fontSize: 34, lineHeight: 38 },
   cdTitlePast: { color: C.mut },
-  cdHint: { fontSize: 10, lineHeight: 12, fontFamily: F.b, color: C.dim },
+  cdHint: { fontSize: 10.5, lineHeight: 13, fontFamily: F.b, color: C.mut },
   cdUnit: { fontSize: 13, fontFamily: F.xb, color: C.txt, marginTop: -2 },
   cdRest: { fontFamily: F.b, color: C.mut }, // bez własnego rozmiaru — skaluje się z jednostką (FitText)
   cdWhen: { fontSize: 10.5, lineHeight: 13, fontFamily: F.b, color: C.mut, marginTop: 6 },
@@ -579,7 +579,7 @@ const st = StyleSheet.create({
   batRowLow: { backgroundColor: 'rgba(239,68,68,0.16)' },
   batRight: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 3, minWidth: 44 },
   batPct: { fontFamily: F.xb, fontSize: 13, fontVariant: ['tabular-nums'] },
-  batAge: { fontFamily: F.b, fontSize: 9, color: C.dim },
+  batAge: { fontFamily: F.b, fontSize: 10, color: C.mut },
   batTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: C.in2, overflow: 'hidden' },
   batFill: { height: '100%', borderRadius: 4 },
   wxFoot: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },

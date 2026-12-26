@@ -45,7 +45,14 @@ function WebFit({ style, children, minimumFontScale, numberOfLines, ...rest }: T
     const RO = (window as any).ResizeObserver;
     const ro = RO ? new RO(() => fit()) : null;
     ro?.observe(el.parentElement ?? el);
-    return () => ro?.disconnect();
+    // Czcionka dochodzi po pierwszym pomiarze (2026-12-26): tekst się poszerzał, kafel nie, więc nikt nie mierzył
+    // ponownie i zostawało „6…” zamiast kroków.
+    const fonts = (document as any).fonts;
+    let live = true;
+    const refit = () => { if (live) fit(); };
+    fonts?.ready?.then?.(refit);
+    fonts?.addEventListener?.('loadingdone', refit);
+    return () => { live = false; ro?.disconnect(); fonts?.removeEventListener?.('loadingdone', refit); };
   }, [children, base, numberOfLines, minimumFontScale]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sized = scale < 1 ? { fontSize: base * scale, ...(flat.lineHeight ? { lineHeight: flat.lineHeight * scale } : null) } : null;

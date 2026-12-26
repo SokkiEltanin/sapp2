@@ -1,5 +1,7 @@
 import type { Expense } from '@/types/finances';
 import type { TxHit } from './txFilter';
+import { colors } from '@/theme/colors';
+import { isLight } from '@/theme/mode';
 import { bucketOf, isOwnTransfer } from './fixedVariable';
 import { FOOD_SUBCAT_META } from './food';
 import { EXPENSE_CATEGORY_META } from './expenseCategory';
@@ -102,12 +104,13 @@ export function txDetail(e: Expense): string {
 
 /** Kolory kubłów — dziś TYLKO w środku (okno Wydatki, karty miesięcy). Na liście i kaflu
  *  Finansów kolor = kierunek pieniędzy, kubeł = biała kropka z podpisem (2026-11-23). */
-export const BUCKET_COLOR = { fixed: '#60A5FA', food: '#FBBF24', variable: '#C084FC', income: '#22C55E', own: '#6E6E6E' } as const;
+export const BUCKET_COLOR = { fixed: '#60A5FA', food: '#FBBF24', variable: '#C084FC', income: colors.accent.green, own: colors.text.muted };
 
 // Kierunek pieniędzy (2026-11-23, user: "kolory na finansach: czerwony i zielony — wychodzi
 // i przychodzi, minimalistycznie; rodzaj kategorii to biały pin z podpisem, kolory dopiero w środku").
 // `other` (2026-12-11, user: „jak ktoś inny płacił, niech się lekko wyróżnia”) — wydatek z innym płatnikiem.
-export const FLOW_COLOR = { out: '#EF4444', in: '#22C55E', own: '#6E6E6E', other: '#A78BFA' } as const;
+// Kolory z motywu (2026-12-26) — zieleń z ciemnego miała na białym 2,3:1.
+export const FLOW_COLOR = { out: colors.accent.red, in: colors.accent.green, own: colors.text.muted, other: colors.accent.purple };
 
 /** Pasek/kropka przy wierszu: wydatek czerwony, przychód zielony, przelew własny szary. */
 export function txFlow(e: Expense): keyof typeof FLOW_COLOR {
@@ -129,11 +132,12 @@ export function bucketLabel(e: Expense): string | null {
   return b === 'food' ? 'Jedzenie' : b === 'fixed' ? 'Stałe' : 'Zmienne';
 }
 
-/** Odcienie szarości od jasnego do ciemnego — paski podziału bez kolorów kategorii. */
-export function grayRamp(n: number): string[] {
-  if (n <= 1) return ['#E6E6E6'];
-  return Array.from({ length: n }, (_, i) => {
-    const v = Math.round(0xE6 - (0xE6 - 0x4A) * (i / (n - 1)));
+/** Odcienie szarości od najmocniejszego do najsłabszego — paski podziału bez kolorów kategorii. W jasnym motywie
+ *  od ciemnego (2026-12-26): największa część była prawie biała na białym. */
+export function grayRamp(n: number, light: boolean = isLight): string[] {
+  const [a, b] = light ? [0x26, 0xB5] : [0xE6, 0x4A];
+  return Array.from({ length: Math.max(1, n) }, (_, i) => {
+    const v = Math.round(a + (b - a) * (n > 1 ? i / (n - 1) : 0));
     const h = v.toString(16).padStart(2, '0').toUpperCase();
     return `#${h}${h}${h}`;
   });

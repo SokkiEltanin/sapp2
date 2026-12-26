@@ -922,6 +922,9 @@ export default function SettingsScreen() {
       <AppHealthSheet visible={healthOpen} onClose={() => setHealthOpen(false)} rows={healthRows} />
       <LazyMount visible={hlTagsOpen}>
         <HighlightTagsSheet visible={hlTagsOpen} onClose={() => setHlTagsOpen(false)} />
+      </LazyMount>
+      {/* Własny LazyMount (2026-12-26) — siedział w cudzym i okno nigdy się nie otwierało. */}
+      <LazyMount visible={devCalOpen}>
         <DeviceCalendarsSheet visible={devCalOpen} onClose={() => setDevCalOpen(false)} />
       </LazyMount>
       <LazyMount visible={peopleOpen}>

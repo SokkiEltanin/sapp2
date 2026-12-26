@@ -7,6 +7,7 @@ module.exports = {
   testEnvironment: 'node',
   transform: { '^.+\\.[jt]sx?$': 'babel-jest' },
   moduleNameMapper: {
+    '(^|/)theme/mode$|^\\./mode$': '<rootDir>/__mocks__/themeMode.js',
     '^@/(.*)$': '<rootDir>/src/$1',
     '\\.(png|jpg|jpeg|gif|webp)$': '<rootDir>/__mocks__/fileMock.js',
   },

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, Platform, Linking, Modal, Pressable } from 'react-native';
 import { ChevronLeft, ChevronRight, Smartphone, Timer, Hourglass, X } from 'lucide-react-native';
+import FitText from '@/ui/FitText';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -309,7 +310,7 @@ function Stat({ l, v, sub }: { l: string; v: string; sub?: string }) {
   return (
     <View style={s.stat}>
       <Text style={s.statL} numberOfLines={1}>{l}</Text>
-      <Text style={s.statV} numberOfLines={1} adjustsFontSizeToFit>{v}</Text>
+      <FitText style={s.statV}>{v}</FitText>
       {sub ? <Text style={s.statSub} numberOfLines={1}>{sub}</Text> : null}
     </View>
   );

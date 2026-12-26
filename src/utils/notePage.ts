@@ -2,6 +2,7 @@
 // pisania ręcznego, kratki do rysowania"). Czysta logika — edytor (app/note.tsx), kafel
 // Dashboardu (NotePage) i lista (NotePreview) liczą to samo.
 import type { NotePageStyle, NotePattern } from '@/types/notes';
+import { isLight } from '@/theme/mode';
 
 export const PAGE_PRESETS: { bg: string; label: string }[] = [
   { bg: '#000000', label: 'Czarna' },
@@ -39,10 +40,11 @@ export const isLightPage = (bg?: string) => !!bg && luminance(bg) > 0.45;
 /** Kolory dla strony. Brak `bg` = strona w kolorze motywu (text/muted/pattern undefined →
  *  komponent bierze kolory motywu). */
 export function pageInk(page?: NotePageStyle): { light: boolean; text?: string; muted?: string; pattern?: string } {
-  if (!page?.bg) return { light: false };
+  // Strona bez koloru = tło motywu: w jasnym domyślne białe pióro było niewidoczne (2026-12-26).
+  if (!page?.bg) return { light: isLight };
   return isLightPage(page.bg)
-    ? { light: true, text: '#1F1F1F', muted: '#8A8A8A', pattern: 'rgba(30,64,175,0.18)' }
-    : { light: false, text: '#D6D6D6', muted: '#6E6E6E', pattern: 'rgba(255,255,255,0.11)' };
+    ? { light: true, text: '#1F1F1F', muted: '#68686F', pattern: 'rgba(30,64,175,0.18)' }
+    : { light: false, text: '#D6D6D6', muted: '#8A8A8A', pattern: 'rgba(255,255,255,0.11)' };
 }
 
 /** Tusz na stronie: prawie-biały na jasnej stronie → prawie-czarny (i odwrotnie), żeby

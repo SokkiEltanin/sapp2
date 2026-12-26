@@ -1,21 +1,38 @@
-import { createElement, type ReactNode } from 'react';
+import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { Text as RNText, TextInput as RNTextInput, Alert as RNAlert, type AlertButton } from 'react-native';
 import { isEn } from './lang';
 import { tr } from './index';
 
 // `Text`, `TextInput`, `Alert` z tłumaczeniem (2026-12-16). Importy z 'react-native' w app/ i src/ są tu
-// przekierowane wtyczką babel (babel-i18n-rn.js) — kod ekranów się nie zmienia. Po polsku = oryginały.
+// przekierowane wtyczką babel (babel-i18n-rn.js) — kod ekranów się nie zmienia. Po polsku = sama granica powiększania.
 const trNode = (c: ReactNode): ReactNode => (typeof c === 'string' ? tr(c) : c);
 
+// Granica powiększania czcionki z ustawień telefonu (2026-12-26). Bez niej kafle o stałej wysokości ucinały tekst w
+// połowie. Ekrany z kaflami (`Screen` w ui/layout.tsx) schodzą do 1,1, arkusze i listy 1,3. Jawny
+// `maxFontSizeMultiplier` w miejscu użycia wygrywa.
+export const SHEET_TEXT_SCALE = 1.3;
+export const TILE_TEXT_SCALE = 1.1;
+export const TextScaleCtx = createContext(SHEET_TEXT_SCALE);
+
+function TextPl(props: any) {
+  return createElement(RNText, { maxFontSizeMultiplier: useContext(TextScaleCtx), ...props });
+}
+
+function TextInputPl(props: any) {
+  return createElement(RNTextInput, { maxFontSizeMultiplier: SHEET_TEXT_SCALE, ...props });
+}
+
 function TextEn(props: any) {
-  const { children, ...rest } = props;
+  const scale = useContext(TextScaleCtx);
+  const { children, ...given } = props;
+  const rest = { maxFontSizeMultiplier: scale, ...given };
   return Array.isArray(children)
     ? createElement(RNText, rest, ...children.map(trNode))
     : createElement(RNText, rest, trNode(children));
 }
 
 function TextInputEn(props: any) {
-  return createElement(RNTextInput, props.placeholder ? { ...props, placeholder: tr(props.placeholder) } : props);
+  return createElement(RNTextInput, { maxFontSizeMultiplier: SHEET_TEXT_SCALE, ...props, ...(props.placeholder ? { placeholder: tr(props.placeholder) } : null) });
 }
 
 const AlertEn = {
@@ -24,6 +41,6 @@ const AlertEn = {
     RNAlert.alert(tr(title), message ? tr(message) : message, buttons?.map((b) => (b.text ? { ...b, text: tr(b.text) } : b)), options),
 } as typeof RNAlert;
 
-export const Text = (isEn ? TextEn : RNText) as typeof RNText;
-export const TextInput = (isEn ? TextInputEn : RNTextInput) as typeof RNTextInput;
+export const Text = (isEn ? TextEn : TextPl) as unknown as typeof RNText;
+export const TextInput = (isEn ? TextInputEn : TextInputPl) as unknown as typeof RNTextInput;
 export const Alert = isEn ? AlertEn : RNAlert;

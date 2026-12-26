@@ -6,6 +6,7 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { Tag, splitTag } from '@/ui/layout';
+import FitText from '@/ui/FitText';
 import type { CalendarEvent } from '@/types/calendar';
 import { eventEnd, countdownPhase, agoParts } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
@@ -125,11 +126,11 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
               {info.phase === 'before' ? 'do startu' : info.phase === 'during' ? 'trwa · do końca' : 'skończyło się'}
             </Text>
             {ago ? (
-              <Text style={s.clock} numberOfLines={1} adjustsFontSizeToFit>{ago.big} {ago.unit}</Text>
+              <FitText style={s.clock}>{ago.big} {ago.unit}</FitText>
             ) : (
-              <Text style={s.clock} numberOfLines={1} adjustsFontSizeToFit>
+              <FitText style={s.clock}>
                 {clock.days ? <Text style={s.clockDays}>{clock.days} </Text> : null}{clock.time}
-              </Text>
+              </FitText>
             )}
             {info.phase !== 'before' && (
               <>
