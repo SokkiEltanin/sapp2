@@ -110,7 +110,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <View style={{ flex: 1, backgroundColor: colors.bg.primary, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14 }}>
       <Text style={{ color: colors.text.primary, fontSize: 18, fontFamily: 'Inter_900Black' }}>Coś się wywaliło</Text>
       <Text style={{ color: colors.text.muted, fontSize: 13, textAlign: 'center' }} numberOfLines={4}>{error.message}</Text>
-      <Text style={{ color: colors.text.muted, fontSize: 11, textAlign: 'center' }}>Zapisane w Ustawienia → Diagnostyka → Dziennik błędów. Dane są bezpieczne.</Text>
+      <Text style={{ color: colors.text.muted, fontSize: 12, textAlign: 'center' }}>Zapisane w Ustawienia → Diagnostyka → Dziennik błędów. Dane są bezpieczne.</Text>
       <TouchableOpacity onPress={() => { haptic.tap(); retry(); }} style={{ backgroundColor: colors.text.primary, borderRadius: 16, paddingHorizontal: 22, paddingVertical: 12 }}>
         <Text style={{ color: colors.bg.primary, fontFamily: 'Inter_800ExtraBold' }}>Spróbuj ponownie</Text>
       </TouchableOpacity>

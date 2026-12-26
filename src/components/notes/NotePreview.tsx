@@ -92,7 +92,7 @@ export default function NotePreview({ note, maxLines = 6, onToggle, compact, tit
 
 const styles = StyleSheet.create({
   text: { fontFamily: F.sb, fontSize: 13, lineHeight: 17, color: C.txt },
-  muted: { fontFamily: F.b, fontSize: 11, color: C.mut },
+  muted: { fontFamily: F.b, fontSize: 12, color: C.mut },
   item: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   box: { width: 14, height: 14, borderRadius: 4, borderWidth: 1.5, borderColor: C.mut, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: C.ok, borderColor: C.ok },

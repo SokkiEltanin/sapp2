@@ -80,7 +80,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   pillTxtSet: { color: c.text.bright },
   pillTxtOn: { color: c.bg.primary },
   pillLab: { fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  payerHint: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 6 },
+  payerHint: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 6 },
   datePill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 38, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
   datePillLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
 
@@ -91,16 +91,16 @@ export const makeS = themedStyles((c) => StyleSheet.create({
     backgroundColor: c.bg.card, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 5,
     borderWidth: 1, borderColor: c.border.default,
   },
-  addItemLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.bright },
+  addItemLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.bright },
   savingsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2], marginTop: spacing[1], flexWrap: 'wrap' },
   savingsText: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.accent.green },
-  savingsNone: { flexShrink: 1, fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  savingsNone: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   savingsBtn: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, textDecorationLine: 'underline' },
   savingsInput: { minWidth: 90, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary, backgroundColor: c.bg.card, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 4 },
   refRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6, marginTop: spacing[1] },
   refMain: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   refSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary },
-  mismatchText: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.accent.red, marginTop: spacing[1] },
+  mismatchText: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.accent.red, marginTop: spacing[1] },
 
   tagInputRow: { flexDirection: 'row', gap: spacing[2], marginBottom: spacing[2] },
   tagInputField: {
@@ -136,12 +136,12 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   footer: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
   },
-  footerLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  footerLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   footerAmount: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright },
   saveBtn: { paddingHorizontal: spacing[6], paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.text.bright },
   saveLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
-  subLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  subLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   subLabelGap: { marginTop: spacing[1] },
 
   // Baner auto-wykrytego paragonu w schowku (2026-11-09) — `c.accent.blue` zamiast
@@ -161,5 +161,5 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   },
   clipboardAcceptLabel: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.bg.primary },
   notFuelBtn: { marginLeft: 'auto', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.sm, borderWidth: 1, borderColor: c.accent.orange + '55' },
-  notFuelLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.orange },
+  notFuelLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.orange },
 }));

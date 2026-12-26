@@ -45,5 +45,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   btnOn: { backgroundColor: c.text.primary },
   label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   labelOn: { color: c.bg.primary },
-  count: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', opacity: 0.55 },
+  count: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', opacity: 0.55 },
 }));

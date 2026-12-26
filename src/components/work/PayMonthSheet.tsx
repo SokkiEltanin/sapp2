@@ -126,7 +126,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing[3], paddingVertical: 12 },
   sep: { borderTopWidth: 1, borderTopColor: c.ui.in2 },
   name: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  meta: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
+  meta: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
   note: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2] },
   check: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing[1], paddingVertical: spacing[3], marginTop: spacing[2] },
 }));

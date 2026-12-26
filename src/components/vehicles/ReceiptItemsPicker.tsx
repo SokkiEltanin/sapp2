@@ -94,7 +94,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   wrap: { gap: 6, marginTop: spacing[2] },
   card: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 9 },
   name: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  meta: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  meta: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   price: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   step: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.ui.in2, borderRadius: radius.full, paddingHorizontal: 8, paddingVertical: 4 },
   qty: { minWidth: 14, textAlign: 'center', fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
@@ -103,7 +103,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   field: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3] },
   input: { flex: 1, minWidth: 0, paddingVertical: 9, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2], marginBottom: spacing[1] },
+  hint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2], marginBottom: spacing[1] },
   empty: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[4] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: c.ui.in2 },
 }));

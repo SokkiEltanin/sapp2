@@ -209,9 +209,13 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
     >
       {view === 'checkin' ? (
         <View style={s.checkinBody}>
-          {/* Sen w tym samym miejscu co humor (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu”). */}
-          <Scale label="Jak się spało?" hint={sleepMin ? `zegarek: ${fmtMin(sleepMin)}` : undefined} value={sleepQ ?? undefined} labels={SLEEP_LABELS}
-            onPick={(v) => useWellbeingStore.getState().setDay(sleepDate, { sleepQ: sleepQ === v ? undefined : v })} />
+          {/* Siatka pierwsza (2026-12-27, wybór usera): jedyne wymagane pole było ostatnie i pod krawędzią ekranu. */}
+          <View style={s.padSection}>
+            <Text style={s.sectionLabel}>Nastrój i energia</Text>
+            <Text style={s.hint}>przeciągnij lub tapnij — w prawo lepszy nastrój, w górę więcej energii</Text>
+            <MoodPad mood={mood} energy={energy} onChange={(m, e) => { setMood(m); setEnergy(e); }} big history={padHistory} />
+          </View>
+
           <View style={s.section}>
             <Text style={s.sectionLabel}>Co czujesz?</Text>
             <View style={s.tagsRow}>
@@ -242,6 +246,10 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
             </View>
           </View>
 
+          {/* Sen w tym samym miejscu co humor (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu”). */}
+          <Scale label="Jak się spało?" hint={sleepMin ? `zegarek: ${fmtMin(sleepMin)}` : undefined} value={sleepQ ?? undefined} labels={SLEEP_LABELS}
+            onPick={(v) => useWellbeingStore.getState().setDay(sleepDate, { sleepQ: sleepQ === v ? undefined : v })} />
+
           {/* Jedna dobra rzecz dnia W MIEJSCU notatki (2026-11-22, user: "opcjonalna, w miejscu
               notatki"). Stare notatki wpisów zostają w pamiętniku. W gorszy dzień (humor < Tak sobie)
               pod polem "Pamiętasz?" ze starą dobrą rzeczą. */}
@@ -258,12 +266,6 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
               textAlignVertical="top"
             />
             {memory && <Text style={s.memory}>Pamiętasz? {new Date(`${memory.date}T12:00:00`).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' })}: {memory.text}</Text>}
-          </View>
-
-          <View style={s.padSection}>
-            <Text style={s.sectionLabel}>Nastrój i energia</Text>
-            <Text style={s.hint}>przeciągnij lub tapnij — w prawo lepszy nastrój, w górę więcej energii</Text>
-            <MoodPad mood={mood} energy={energy} onChange={(m, e) => { setMood(m); setEnergy(e); }} big history={padHistory} />
           </View>
         </View>
       ) : (
@@ -329,10 +331,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   section: { gap: spacing[2] },
   padSection: { gap: spacing[1] },
   sectionLabel: {
-    fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary,
+    fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary,
     textTransform: 'uppercase', letterSpacing: 0.5,
   },
-  hint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginBottom: spacing[2] },
+  hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginBottom: spacing[2] },
 
   tagsRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   customTagInput: {
@@ -382,8 +384,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   entryMoodRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   entryDot: { width: 8, height: 8, borderRadius: 4 },
   entryMood: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  entryTime: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  entryTime: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
   entryTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  entryTag: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  entryTag: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   entryNote: { fontSize: 13, fontFamily: 'Inter_400Regular', color: c.text.secondary, marginTop: 2, lineHeight: 18 },
 }));

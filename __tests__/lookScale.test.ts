@@ -4,8 +4,10 @@ import { join } from 'path';
 import { weekLabel } from '@/utils/weekLabel';
 
 // Skala pisma (2026-12-26): wcześniej 33 rozmiary, różnice po pół punktu. Nowy tekst = najbliższy z listy.
-const SCALE = new Set([10, 11, 12, 13, 14, 15, 18, 20, 24, 30, 34, 38, 40, 46]);
+// Od 2026-12-27 najmniejszy tekst to 11 (user: „popraw drobny tekst”); 10 tylko w ciasnych kratkach kalendarza i widżetach.
+const SCALE = new Set([11, 12, 13, 14, 15, 18, 20, 24, 30, 34, 38, 40, 46]);
 const SKIP = /i18n\/|health-debug|src\/widgets?\//;
+const TEN_OK = /CalChipText|MonthViewModal|WeekStrip|WidgetAppearance|notify-test|alert-test/;
 const root = join(__dirname, '..');
 
 test('rozmiary pisma tylko ze skali', () => {
@@ -14,7 +16,7 @@ test('rozmiary pisma tylko ze skali', () => {
   for (const f of files) {
     let src = '';
     try { src = readFileSync(join(root, f), 'utf8'); } catch { continue; }
-    for (const m of src.matchAll(/\bfontSize: ?(\d+(?:\.\d+)?)(?=\s*[,}\n])/g)) if (!SCALE.has(Number(m[1]))) bad.push(`${f}: ${m[1]}`);
+    for (const m of src.matchAll(/\bfontSize: ?(\d+(?:\.\d+)?)(?=\s*[,}\n])/g)) if (!SCALE.has(Number(m[1])) && !(m[1] === '10' && TEN_OK.test(f))) bad.push(`${f}: ${m[1]}`);
   }
   expect(bad).toEqual([]);
 });

@@ -101,15 +101,15 @@ export default memo(function HourlyChart({ hours, isDayAt }: { hours: WeatherHou
 const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row' },
   col: { width: COL, alignItems: 'center', gap: 5 },
-  time: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  time: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   now: { color: c.text.bright, fontFamily: 'Inter_900Black' },
   midnight: { color: c.text.secondary, fontFamily: 'Inter_900Black' },
   temp: { position: 'absolute', width: COL, textAlign: 'center', fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   tempNow: { color: c.text.bright, fontFamily: 'Inter_900Black' },
   rainBar: { width: 12, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: c.accent.blue },
-  pop: { fontSize: 10, fontFamily: 'Inter_800ExtraBold', color: c.accent.blue, marginTop: 3 },
+  pop: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.accent.blue, marginTop: 3 },
   popLow: { color: c.text.muted, fontFamily: 'Inter_600SemiBold' },
-  mm: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: -3 },
+  mm: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: -3 },
   cloudCell: { width: COL, paddingHorizontal: 1 },
   cloud: { height: 6, borderRadius: 2, backgroundColor: c.text.secondary },
 }));

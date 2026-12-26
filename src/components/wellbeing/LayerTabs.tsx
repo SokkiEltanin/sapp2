@@ -29,6 +29,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   fabs: { position: 'absolute', right: 0, gap: 8 },
   fab: { width: 58, alignItems: 'center', gap: 3, paddingVertical: 9, borderRadius: 14, backgroundColor: c.ui.in },
   fabOn: { backgroundColor: c.text.primary },
-  fabTxt: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  fabTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   fabTxtOn: { color: c.bg.primary },
 }));

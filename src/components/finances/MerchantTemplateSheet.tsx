@@ -146,7 +146,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   title: { flex: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   explain: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 17, marginTop: spacing[2] },
-  label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[4] },
+  label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[4] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.full, paddingHorizontal: spacing[3], paddingVertical: 6, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
   chipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },

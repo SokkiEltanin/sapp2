@@ -98,10 +98,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
-- Symulacje UX (2026-12-26, wersja webowa 360×740, przykładowe dane): wydatek 3 stuknięcia + kwota, zakupy ze sklepem 4, zadanie na jutro 4, odhaczenie 2, tankowanie z banku 3 + cyfry, wyszukanie wydatku 1 + słowo. 5500 wydatków: ekrany otwierają się tak samo szybko, start +0,3 s. Poprawione przy okazji: kwota zmiany nad „PLN”, ucięte długie saldo (`FitText` mierzy ułamki pikseli), nagłówek „Samopoczucie” 8 px. Do decyzji usera:
-  - formularz humoru: jedyne wymagane pole (siatka nastrój/energia) jest ostatnie i pod krawędzią ekranu — przenieść na górę;
-  - drobny tekst: 72% napisów na Dashboardzie i 67% na Daily ma mniej niż 12 px;
-  - kosz przy każdym zadaniu zabiera miejsce tytułowi (tytuły ucięte) — usuwanie jest też w szczegółach.
+- Symulacje UX (2026-12-26, wersja webowa 360×740, przykładowe dane): wydatek 3 stuknięcia + kwota, zakupy ze sklepem 4, zadanie na jutro 4, odhaczenie 2, tankowanie z banku 3 + cyfry, wyszukanie wydatku 1 + słowo. 5500 wydatków: ekrany otwierają się tak samo szybko, start +0,3 s. Poprawione przy okazji: kwota zmiany nad „PLN”, ucięte długie saldo (`FitText` mierzy ułamki pikseli), nagłówek „Samopoczucie” 8 px. Zrobione po symulacji (2026-12-27): siatka nastroju na górze formularza, zadanie bez kosza w wierszu (przytrzymaj albo szczegóły), najmniejszy tekst 11 zamiast 10, podpisy kafli 12.
 
 - „Twój rok” (2026-12-26): pełnoekranowe podsumowanie, od 20.12 w Daily → Miesiąc → karty → „Obejrzyj”, samo otworzy się 31.12 (ARCHITECTURE „TWÓJ ROK”).
 - Samopoczucie (2026-12-26, OTA): spokojna strona humoru, mapa ciała z okresu i nowa oś, szukanie po ciele i humorze — zrobione (ARCHITECTURE „SAMOPOCZUCIE: MAPA, OŚ, STRONA HUMORU, SZUKANIE”). Prognoza wydatków do wypłaty odrzucona przez usera (każdy miesiąc inny).

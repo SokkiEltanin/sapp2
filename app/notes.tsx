@@ -124,7 +124,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   fAdd: { borderStyle: 'dashed' },
   fLabel: { flexShrink: 1, fontSize: 12, lineHeight: 15, fontFamily: 'Inter_700Bold', color: c.text.secondary, includeFontPadding: false },
   fLabelOn: { color: c.bg.primary },
-  fCount: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_700Bold', color: c.text.muted, includeFontPadding: false },
+  fCount: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_700Bold', color: c.text.muted, includeFontPadding: false },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginHorizontal: spacing[4], marginBottom: spacing[2], paddingHorizontal: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   searchInput: { flex: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.primary, paddingVertical: spacing[2] },
   list: { paddingHorizontal: spacing[4], paddingBottom: 40, gap: spacing[2] },

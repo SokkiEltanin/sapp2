@@ -270,7 +270,7 @@ function Detail({ Icon: I, l, v, sub, warn }: { Icon: any; l: string; v: string;
     <View style={s.dCell}>
       <View style={s.dHead}><I size={12} color={colors.text.muted} /><Text style={s.dL} numberOfLines={1}>{l}</Text></View>
       <Text style={[s.dV, warn && { color: colors.accent.orange }]} numberOfLines={1}>{v}</Text>
-      {sub ? <Text style={s.dSub} numberOfLines={1}>{sub}</Text> : null}
+      {sub ? <Text style={s.dSub} numberOfLines={2}>{sub}</Text> : null}
     </View>
   );
 }
@@ -280,9 +280,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing[3] },
   dCell: { width: '33.33%', paddingRight: spacing[2] },
   dHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  dL: { flex: 1, fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  dL: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   dV: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, marginTop: 3, fontVariant: ['tabular-nums'] },
-  dSub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
+  dSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingBottom: spacing[2] },
   place: { flexShrink: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   headBtn: { marginLeft: 'auto', width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
@@ -296,12 +296,12 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cloudLine: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: 2 },
   radar: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], marginTop: spacing[2] },
   radarTitle: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  radarSub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
+  radarSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   rain: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary, marginTop: spacing[2] },
   tip: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginTop: spacing[1] },
 
 
-  section: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4], marginBottom: spacing[2] },
+  section: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4], marginBottom: spacing[2] },
 
   nowCard: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], overflow: 'hidden' },
   // Kafelki dni jak mini-kafelki wyżej (2026-11-17, user: "czarne kafelki — za duży kontrast,
@@ -311,20 +311,20 @@ const makeS = themedStyles((c) => StyleSheet.create({
   airTop: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing[2], paddingTop: spacing[2], borderTopWidth: 1, borderTopColor: c.ui.line },
   airBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1 },
   airBadgeTxt: { fontSize: 12, fontFamily: 'Inter_900Black' },
-  airAdvice: { flex: 1, fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
-  airNone: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2] },
+  airAdvice: { flex: 1, fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  airNone: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2] },
   aqiScale: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'visible', gap: 2 },
   aqiMark: { position: 'absolute', top: -4, width: 4, height: 16, marginLeft: -2, borderRadius: 2, backgroundColor: c.text.bright, borderWidth: 1, borderColor: c.bg.card },
   aqiLabels: { flexDirection: 'row', gap: 2, marginTop: 4 },
-  aqiLab: { flex: 1, textAlign: 'center', fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  aqiLab: { flex: 1, textAlign: 'center', fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   polRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   polName: { width: 46, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   polTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: c.ui.in2, overflow: 'hidden' },
   polFill: { height: '100%', borderRadius: 3 },
   polVal: { width: 64, textAlign: 'right', fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  polNorm: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  polNorm: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   airLabel: { fontSize: 13, fontFamily: 'Inter_900Black' },
-  note: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
+  note: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
 
   locRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing[2] },
   locNow: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
@@ -335,5 +335,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   searchInput: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary, paddingVertical: spacing[2] },
   hit: { paddingVertical: spacing[2], borderBottomWidth: 1, borderBottomColor: c.border.default },
   hitName: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  hitSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
+  hitSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
 }));

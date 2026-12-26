@@ -446,7 +446,7 @@ export default function FinancesScreen() {
                 accessibilityLabel="Uzupełnij kwotę w PLN"
               >
                 <Text style={s.fxBadgeText}>
-                  {pendingFx.length === 1 ? `${formatFx(pendingFxOf(pendingFx[0])!)} → wpisz PLN` : `${pendingFx.length} w obcej walucie → wpisz PLN`}
+                  {pendingFx.length === 1 ? `${formatFx(pendingFxOf(pendingFx[0])!)} → PLN?` : `${pendingFx.length} bez kwoty PLN`}
                 </Text>
               </TouchableOpacity>
             )}
@@ -604,7 +604,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   capRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   seeAllRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   fxBadge: { flexShrink: 1, marginHorizontal: 8, borderWidth: 1, borderColor: C.warn, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  fxBadgeText: { fontSize: 10, fontFamily: 'Inter_700Bold', color: C.warn },
+  fxBadgeText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.warn },
 
   balanceCur: { fontSize: 13, fontFamily: 'Inter_700Bold', color: C.mut },
   balanceSumRow: { flexDirection: 'row', alignSelf: 'flex-start', gap: spacing[4], marginTop: spacing[2] },
@@ -613,7 +613,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   balanceZero: { color: C.mut },
 
   sideCol: { gap: S.gap },
-  budgetOf: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
+  budgetOf: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
   sideBtn: { flex: 1, width: 48, padding: 4, gap: 2 },
   balanceTile: { flex: 1, width: undefined, minWidth: 0 },
 
@@ -625,7 +625,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cornerUnit: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut, letterSpacing: 0 },
   cornerLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, marginBottom: 5 },
   workBottom: { marginTop: 'auto', paddingTop: spacing[3] },
-  workSub: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: C.mut, marginTop: 2 },
+  workSub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: C.mut, marginTop: 2 },
   workTrack: { height: 4, borderRadius: 2, backgroundColor: C.in2, overflow: 'hidden' },
   workFill: { height: 4, borderRadius: 2, backgroundColor: C.hi },
   dueAmt: { fontSize: 12, fontFamily: 'Inter_900Black', color: FLOW_COLOR.out, marginTop: 2, fontVariant: ['tabular-nums'] },
@@ -634,14 +634,14 @@ const makeS = themedStyles((c) => StyleSheet.create({
   txTextCol: { flex: 1, minWidth: 0 },
   txSubRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   payerPill: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: FLOW_COLOR.other + '26', maxWidth: 110 },
-  payerPillText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: FLOW_COLOR.other },
+  payerPillText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: FLOW_COLOR.other },
   txPin: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.hi },
   pendRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingLeft: 16, paddingRight: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
   pendNo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.in2 },
   pendYes: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.ok },
   payChip: { maxWidth: 90, borderWidth: 1, borderColor: C.ok, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 3 },
   payChipOn: { backgroundColor: C.ok },
-  payChipTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.ok },
+  payChipTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.ok },
   pendMore: { alignSelf: 'flex-end', marginBottom: 6 },
   accessRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
 
@@ -659,8 +659,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   grp: { flex: 1, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 10, backgroundColor: C.in },
   grpTop: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   grpDot: { width: 7, height: 7, borderRadius: 4 },
-  grpName: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
+  grpName: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
   grpVal: { fontSize: 14, fontFamily: 'Inter_900Black', color: C.txt, marginTop: 2, fontVariant: ['tabular-nums'] },
-  grpPct: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut, marginTop: 1, fontVariant: ['tabular-nums'] },
+  grpPct: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut, marginTop: 1, fontVariant: ['tabular-nums'] },
   budDot: { position: 'absolute', top: 0, right: 0, width: 6, height: 6, borderRadius: 3, backgroundColor: C.warn },
 }));

@@ -318,7 +318,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chBar: { width: '100%', borderRadius: 4, backgroundColor: c.ui.dim },
   chHi: { backgroundColor: c.text.bright },
   chNone: { opacity: 0.35 },
-  chLab: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  chLab: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   hi: { color: c.text.bright },
   track: { height: 6, borderRadius: 3, backgroundColor: c.ui.in, marginTop: 6, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3, backgroundColor: c.ui.dim },

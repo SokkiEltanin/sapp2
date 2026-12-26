@@ -136,9 +136,9 @@ export default memo(function CarLookEditor({ v: committed, onChange: commit }: {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   preview: { height: 150, borderRadius: radius.md, backgroundColor: c.bg.primary, overflow: 'hidden', marginTop: spacing[2] },
-  label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[4], marginBottom: spacing[2] },
+  label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[4], marginBottom: spacing[2] },
   val: { color: c.text.secondary },
-  credit: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 6 },
+  credit: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 6 },
   segRow: { flexDirection: 'row' },
   rimRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   rimBtn: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.bg.primary, borderWidth: 1.5, borderColor: 'transparent' },

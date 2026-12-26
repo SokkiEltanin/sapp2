@@ -161,7 +161,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   empty: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, paddingVertical: spacing[4] },
   group: { marginTop: spacing[3] },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
-  groupLabel: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  groupLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.ui.line },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], paddingVertical: spacing[2] },
   chip: { minHeight: 36, justifyContent: 'center', maxWidth: '100%', paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
@@ -170,7 +170,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   goTxt: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   main: { flex: 1, minWidth: 0 },
   title: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  sub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
+  sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[4], paddingVertical: 12, paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   setTxt: { flex: 1, minWidth: 0, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 }));

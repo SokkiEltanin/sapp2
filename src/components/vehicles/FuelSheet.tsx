@@ -299,7 +299,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[3] },
   linkTxt: { flex: 1, fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.accent.green },
   linkBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border.default },
-  linkBtnTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  linkBtnTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: spacing[2], marginTop: spacing[2] },
   delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
   saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },

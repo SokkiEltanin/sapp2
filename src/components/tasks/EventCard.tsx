@@ -43,9 +43,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   colorBar: { width: 3, alignSelf: 'stretch' },
   time: { width: 72, alignItems: 'center', paddingVertical: spacing[3] },
   timeText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  timeSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
-  timeAllDay: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center' },
+  timeSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
+  timeAllDay: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center' },
   body: { flex: 1, paddingVertical: spacing[3], paddingRight: spacing[3] },
   title: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  desc: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
+  desc: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
 }));

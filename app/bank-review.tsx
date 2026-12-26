@@ -376,7 +376,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   amountIncome: { color: c.accent.green },
   time: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
 
-  fieldLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: spacing[3], marginBottom: spacing[1] },
+  fieldLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: spacing[3], marginBottom: spacing[1] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
   tagChip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
@@ -389,7 +389,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   catChipOn: { backgroundColor: c.text.bright },
   catTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   catTxtOn: { color: c.bg.primary },
-  employerHint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
+  employerHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   employerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   employerChip: { paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
   employerChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },

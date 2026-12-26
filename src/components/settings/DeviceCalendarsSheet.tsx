@@ -102,7 +102,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6 },
   mid: { flex: 1 },
   name: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  acc: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
+  acc: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: c.text.muted, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: c.text.primary, borderColor: c.text.primary },
 }));

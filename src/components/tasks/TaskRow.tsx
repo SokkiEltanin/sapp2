@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Trash2, Check, Clock, AlertCircle, Flag } from 'lucide-react-native';
+import { Check, Clock, AlertCircle, Flag } from 'lucide-react-native';
 import { tagColor } from '@/utils/taskTags';
 import { tagInk } from '@/ui/layout';
 import { isLight } from '@/theme/mode';
@@ -29,7 +29,9 @@ import type { Task } from '@/types/calendar';
 // wyróżniające się"): każde zadanie to osobny kafelek — pasek z lewej w kolorze
 // tagu (kolor z kalendarza, utils/taskTags.ts), tytuł, pod nim termin z ikoną
 // (zaległy czerwony, dziś pomarańczowy) i tagi jako kolorowe pigułki; zaległe
-// zadanie dostaje czerwoną obwódkę. Kosz z lewej, odhaczenie z prawej — bez zmian.
+// zadanie dostaje czerwoną obwódkę.
+// 2026-12-27 (user: „popraw kosz”): bez kosza w wierszu — zabierał miejsce tytułowi. Usuwanie: przytrzymaj wiersz
+// albo szczegóły zadania; w obu miejscach z potwierdzeniem.
 export default function TaskRow({
   task,
   onToggleDone,
@@ -57,18 +59,17 @@ export default function TaskRow({
   // tagu to grubsza lewa ramka karty (od 2026-12-15; wcześniej tło pod przesuniętą kartą wystawało w rogach).
   // Postęp kroków = pierścień wokół kółka odhaczania (droga do ukończenia).
   const hasAccent = !!task.edgeColor || task.tags.length > 0 || !!due?.overdue;
+  const hasMeta = !!due || task.tags.length > 0 || p.total > 0; // bez chipów pod spodem tytuł ma dwie linie
   return (
     <View style={[s.outer, done && { opacity: 0.5 }]}>
     <View style={[s.card, due?.overdue && s.cardOverdue, hasAccent && [s.cardAccent, { borderLeftColor: accent }]]}>
       {task.edgeColor && task.edgeGlow && (
         <LinearGradient colors={[task.edgeColor + '38', task.edgeColor + '00']} start={{ x: 0, y: 0.5 }} end={{ x: 0.75, y: 0.5 }} style={s.glow} pointerEvents="none" />
       )}
-      <TouchableOpacity onPress={() => { haptic.tap(); onRequestDelete(task); }} hitSlop={8} accessibilityLabel="Usuń zadanie">
-        <Trash2 size={15} color={colors.text.muted} />
-      </TouchableOpacity>
-      <TouchableOpacity style={s.content} onPress={() => { haptic.tap(); onEdit(task); }} activeOpacity={0.7}>
-        <Text style={[s.title, !!task.textColor && { color: task.textColor }, done && s.titleDone]} numberOfLines={1}>{task.title}</Text>
-        {(due || task.tags.length > 0 || p.total > 0) && (
+      <TouchableOpacity style={s.content} onPress={() => { haptic.tap(); onEdit(task); }} activeOpacity={0.7}
+        onLongPress={() => { haptic.tap(); onRequestDelete(task); }} accessibilityHint="Przytrzymaj, aby usunąć">
+        <Text style={[s.title, !!task.textColor && { color: task.textColor }, done && s.titleDone]} numberOfLines={hasMeta ? 1 : 2}>{task.title}</Text>
+        {hasMeta && (
           <View style={s.meta}>
             {due && (
               <View style={[s.due, due.overdue ? s.dueOver : today ? s.dueToday : null]}>
@@ -137,11 +138,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   due: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.full, backgroundColor: c.bg.primary },
   dueOver: { backgroundColor: c.accent.red + '22' },
   dueToday: { backgroundColor: c.accent.orange + '22' },
-  dueTxt: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  dueTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   tag: { paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: radius.full, borderWidth: 1 },
-  tagTxt: { fontSize: 11, fontFamily: 'Inter_900Black', letterSpacing: 0.3 },
+  tagTxt: { fontSize: 12, fontFamily: 'Inter_900Black', letterSpacing: 0.3 },
   steps: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.full, backgroundColor: c.bg.primary },
-  stepsTxt: { fontSize: 11, fontFamily: 'Inter_900Black', color: c.text.secondary, fontVariant: ['tabular-nums'] },
+  stepsTxt: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.text.secondary, fontVariant: ['tabular-nums'] },
   next: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   checkWrap: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
   checkInRing: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5 },

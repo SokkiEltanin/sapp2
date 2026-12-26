@@ -77,14 +77,14 @@ export default function FactViz({ viz, accent }: { viz: Viz; accent: string | nu
 
 const makeS = themedStyles((c) => StyleSheet.create({
   box: { marginTop: spacing[4], padding: spacing[4], borderRadius: radius.md, backgroundColor: c.bg.primary },
-  title: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: spacing[3] },
+  title: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: spacing[3] },
   barHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2], marginBottom: 4 },
   barL: { flex: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
   barLOn: { color: c.text.bright },
   barV: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: 2, backgroundColor: c.chart.barBg, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 2 },
-  note: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  note: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   wafRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[4] },
   waf: { width: 128, flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   cell: { width: 11, height: 11, borderRadius: 1.5 },

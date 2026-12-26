@@ -64,7 +64,7 @@ export default function LinkPanel({ self, selected, onToggle }: {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   wrap: { gap: 2 },
-  hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginBottom: spacing[1] },
+  hint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginBottom: spacing[1] },
   search: {
     fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary, backgroundColor: c.ui.in2,
     borderRadius: radius.sm, paddingHorizontal: spacing[3], paddingVertical: spacing[2], marginBottom: spacing[1],

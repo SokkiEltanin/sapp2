@@ -511,7 +511,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   colorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing[1], paddingVertical: 2 },
   colorPeek: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: c.ui.in },
   colorPeekLabel: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginLeft: 2 },
-  sectionLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
+  sectionLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
   chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   chipActive: { backgroundColor: c.text.bright },
   colorChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -519,5 +519,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   colorDotNone: { borderWidth: 1, borderColor: c.text.muted },
   chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelActive: { color: c.bg.primary },
-  hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  hint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 }));

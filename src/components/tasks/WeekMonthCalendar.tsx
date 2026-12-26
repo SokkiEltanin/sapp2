@@ -168,12 +168,12 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // Kolumna na dzień: etykieta, numer (badge), stos chipów wydarzeń.
   weekGrid: { flexDirection: 'row', alignItems: 'flex-start', gap: 3 },
   dayCol: { flex: 1, alignItems: 'center', gap: 3 },
-  dayLabel: { fontSize: 10, fontFamily: 'Inter_500Medium', color: c.text.muted, textTransform: 'uppercase' },
+  dayLabel: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, textTransform: 'uppercase' },
   dayNumWrap: { width: 24, height: 24, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   weekDayNum: { fontSize: 12 },
   chips: { width: '100%', gap: 2 },
   chip: { borderRadius: 4, paddingHorizontal: 3, paddingVertical: 3, minHeight: 26, justifyContent: 'center' },
-  moreLabel: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center' },
+  moreLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center' },
 
   cellToday: { backgroundColor: c.text.bright },
   cellSelected: { borderWidth: 1, borderColor: c.text.secondary },

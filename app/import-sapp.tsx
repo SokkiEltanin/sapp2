@@ -203,14 +203,14 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 18, marginBottom: spacing[2] },
 
-  label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   pasteActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3], marginTop: spacing[2] },
   pasteBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
     borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
     paddingHorizontal: spacing[3], paddingVertical: 7,
   },
-  pasteBtnLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  pasteBtnLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   textarea: {
     marginTop: spacing[2], minHeight: 140, borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
     padding: spacing[3], fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.primary, textAlignVertical: 'top',
@@ -222,7 +222,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     paddingHorizontal: spacing[3], paddingVertical: spacing[3],
   },
   fileName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  fileSize: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
+  fileSize: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
   fileClearBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
 
   importBtn: {

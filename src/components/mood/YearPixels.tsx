@@ -54,7 +54,7 @@ export default memo(function YearPixels({ rows, year, sel, onSelect }: {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: GAP },
-  label: { width: LABEL - GAP, fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  label: { width: LABEL - GAP, fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   none: { width: 3, height: 3, borderRadius: 1.5, backgroundColor: c.ui.dim, opacity: 0.6 },
   sel: { position: 'absolute', borderRadius: 4, borderWidth: 2, borderColor: c.text.bright },
 }));

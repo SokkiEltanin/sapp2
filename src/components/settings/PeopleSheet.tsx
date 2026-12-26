@@ -86,7 +86,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   name: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, paddingVertical: 2 },
   meta: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   sharedCol: { alignItems: 'center', gap: 3 },
-  sharedLbl: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
+  sharedLbl: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
   del: { padding: 4 },
   addRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
   addInput: { flex: 1, height: 44, borderRadius: radius.md, backgroundColor: c.bg.elevated, paddingHorizontal: spacing[3], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },

@@ -3533,3 +3533,10 @@ Pełnoekranowe podsumowanie roku, jedna rzecz na stronę (przesunięcie, stukni�
   Podgląd „na razie” nie zapisuje `yearSeen`.
 - `store/popupStore.ts`: Ustawienia → Ekrany i moduły → „Okno z podsumowaniem” (karta miesiąca i rok).
 
+## DROBNY TEKST, SIATKA HUMORU, KOSZ (2026-12-27)
+
+- Skala pisma zaczyna się od 11 (dawne 10 → 11, 11 → 12; podpis kafla `T.cap` 12). 10 zostaje tylko w kratkach kalendarza i widżetach;
+  pilnuje `__tests__/lookScale.test.ts`.
+- Humor (`MoodModal`): kolejność siatka → „Co czujesz?” → sen → dobra rzecz. Wymagane pole zawsze pierwsze.
+- `TaskRow` bez kosza: usuwanie = przytrzymanie wiersza albo szczegóły zadania (oba z potwierdzeniem). Tytuł bez chipów ma 2 linie.
+

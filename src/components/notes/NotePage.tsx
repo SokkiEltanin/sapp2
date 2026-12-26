@@ -58,5 +58,5 @@ export default function NotePage({ note }: { note: Note }) {
 
 const styles = StyleSheet.create({
   box: { flex: 1, overflow: 'hidden' },
-  muted: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
+  muted: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
 });

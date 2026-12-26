@@ -160,15 +160,15 @@ export default function FactSheet({ visible, onClose }: { visible: boolean; onCl
 
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingBottom: spacing[2] },
-  kicker: { flex: 1, fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
-  kickerR: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
+  kicker: { flex: 1, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
+  kickerR: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
   hero: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   iconBox: { width: 64, height: 64, borderRadius: radius.md, backgroundColor: c.bg.primary, alignItems: 'center', justifyContent: 'center' },
   topic: { flex: 1, fontSize: 24, lineHeight: 31, fontFamily: 'Inter_900Black', color: c.text.bright, letterSpacing: -0.5 },
   p: { fontSize: 15, lineHeight: 23, fontFamily: 'Inter_500Medium', color: c.text.primary, marginTop: spacing[3] },
   pFirst: { marginTop: spacing[4] },
   hi: { fontFamily: 'Inter_700Bold', color: c.text.bright },
-  src: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[3] },
+  src: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[3] },
   actions: { flexDirection: 'row', gap: spacing[2] },
   ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   ghostArmed: { borderColor: c.text.bright },
@@ -189,5 +189,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, paddingLeft: spacing[2], borderTopWidth: 1, borderTopColor: c.ui.line },
   rowOn: { backgroundColor: c.bg.primary },
   rowT: { flex: 1, fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
-  rowM: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  rowM: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 }));

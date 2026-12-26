@@ -44,6 +44,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rowOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   rowNone: { borderStyle: 'dashed' },
   name: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  meta: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
+  meta: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
   on: { color: c.bg.primary },
 }));

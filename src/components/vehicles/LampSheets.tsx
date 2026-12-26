@@ -109,7 +109,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dotOff: { borderWidth: 1, borderColor: c.border.default },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   status: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', marginTop: 2 },
-  sect: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[4] },
+  sect: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[4] },
   info: { fontSize: 13, lineHeight: 19, fontFamily: 'Inter_600SemiBold', color: c.text.primary, marginTop: spacing[1] },
   act: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, marginTop: spacing[4], marginBottom: spacing[2] },
   actTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },

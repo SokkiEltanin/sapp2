@@ -484,7 +484,7 @@ function DetectedRow({ bill, s, onAdd, onDismiss }: {
       <AmountCol text={money(bill.lastAmount)} />
       <TouchableOpacity style={s.itemBody} onPress={() => { haptic.tap(); onAdd(bill); }} activeOpacity={0.7}>
         <Text style={s.itemName} numberOfLines={1}>{bill.name}</Text>
-        <Text style={s.itemSub} numberOfLines={1}>ok. {toDisplayDate(due).slice(0, 5)} · {nextLabel(days)}</Text>
+        <Text style={s.itemSub} numberOfLines={1}>{nextLabel(days)} · {toDisplayDate(due).slice(0, 5)}</Text>
       </TouchableOpacity>
       <View style={s.detectedActions}>
         <TouchableOpacity onPress={() => { haptic.tap(); onAdd(bill); }} style={s.detectedAdd} activeOpacity={0.8}>
@@ -548,11 +548,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   summaryItem: { flex: 1, alignItems: 'center', gap: 4 },
   summaryDivider: { width: 1, backgroundColor: c.border.default },
   summaryVal: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  summarySub: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
-  summaryLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
+  summarySub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
+  summaryLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
 
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
-  label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   labelSpaced: { marginTop: spacing[3] },
   input: {
     marginTop: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
@@ -564,7 +564,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   unitLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, paddingHorizontal: spacing[2] },
   pillSm: { minWidth: 40, alignItems: 'center', paddingHorizontal: spacing[2], paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
   btnDisabled: { opacity: 0.4 },
-  reminderHint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
+  reminderHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
 
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
   pill: { paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
@@ -581,30 +581,30 @@ const makeS = themedStyles((c) => StyleSheet.create({
   section: { gap: spacing[2], marginTop: spacing[1] },
   sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[2] },
   sectionSpaced: { marginTop: spacing[4] },
-  sectionHint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 15, marginBottom: spacing[1] },
+  sectionHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 15, marginBottom: spacing[1] },
   itemDetected: { borderStyle: 'dashed' },
   detectedActions: { flexDirection: 'row', alignItems: 'center', gap: spacing[1] },
   detectedAdd: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.text.bright, borderRadius: radius.sm, paddingHorizontal: spacing[2], height: 28 },
-  detectedAddLabel: { fontSize: 11, fontFamily: 'Inter_900Black', color: c.bg.primary },
-  dismissedLine: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[3] },
+  detectedAddLabel: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  dismissedLine: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[3] },
   dismissedLink: { fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  sectionTitle: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: spacing[1] },
+  sectionTitle: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: spacing[1] },
 
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[3] },
   itemInactive: { opacity: 0.5 },
   itemFx: { borderColor: c.accent.red },
   fxBanner: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2], lineHeight: 16 },
-  fxSummary: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: 2 },
+  fxSummary: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: 2 },
   itemBody: { flex: 1, gap: 2 },
   itemName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  itemSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  itemSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
   daysBadge: { paddingHorizontal: spacing[2], paddingVertical: 2, borderRadius: radius.sm },
-  daysBadgeLabel: { fontSize: 10, fontFamily: 'Inter_900Black' },
+  daysBadgeLabel: { fontSize: 11, fontFamily: 'Inter_900Black' },
   iconBtn: { width: 28, height: 28, borderRadius: radius.sm, backgroundColor: c.bg.elevated, alignItems: 'center', justifyContent: 'center' },
   sortRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2], flexWrap: 'wrap' },
   sortChips: { flexDirection: 'row', gap: 4 },
   sortChip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
   sortChipOn: { backgroundColor: c.text.bright },
-  sortLabel: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted },
+  sortLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted },
   sortLabelOn: { color: c.bg.primary },
 }));

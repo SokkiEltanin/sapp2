@@ -54,7 +54,7 @@ export default function Hypnogram({ spans, start, end }: { spans: SleepStageSpan
 
 const makeS = themedStyles((c) => StyleSheet.create({
   labels: { position: 'absolute', left: 0, top: 0, width: 72 },
-  lane: { fontSize: 11, fontFamily: 'Inter_700Bold', lineHeight: LANE_H },
+  lane: { fontSize: 12, fontFamily: 'Inter_700Bold', lineHeight: LANE_H },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
-  axisT: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  axisT: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 }));

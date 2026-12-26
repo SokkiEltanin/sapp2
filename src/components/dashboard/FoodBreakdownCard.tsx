@@ -172,16 +172,16 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   weekRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing[2], marginTop: spacing[4], height: 90 },
   weekCol: { flex: 1, alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: 4 },
-  weekValue: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  weekValue: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   weekBarTrack: { width: '70%', flex: 1, justifyContent: 'flex-end' },
   weekBar: { width: '100%', borderRadius: 6, backgroundColor: c.ui.dim },
-  weekLabel: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  weekLabel: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
   dayRow: { gap: 2 },
   dayBarTrack: { width: '100%' },
   dayBar: { borderRadius: 2, backgroundColor: c.text.muted },
   dayAxis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   barCurrent: { backgroundColor: c.text.secondary },
-  periodNote: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
+  periodNote: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
 
   hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[4], marginBottom: spacing[2] },
 

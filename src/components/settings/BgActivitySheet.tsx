@@ -102,7 +102,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing[3], paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.ui.line },
   k: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   v: { flexShrink: 1, textAlign: 'right', fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
-  label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[4], marginBottom: spacing[1] },
+  label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[4], marginBottom: spacing[1] },
   actions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
   btn: { flex: 1, height: 42, borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
   btnTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },

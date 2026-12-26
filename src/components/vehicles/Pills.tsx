@@ -168,7 +168,7 @@ export function LinkRow({ expense, linked, onToggle, verb = 'podepnę ją' }: { 
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  odoBad: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.accent.red, marginTop: 3, marginLeft: 4 },
+  odoBad: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.accent.red, marginTop: 3, marginLeft: 4 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 44, borderRadius: radius.md, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: c.ui.in },
   pillOn: { backgroundColor: c.ui.in2, borderColor: c.ui.dim },
   pillMulti: { alignItems: 'flex-start', paddingTop: 13 },
@@ -179,7 +179,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hints: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
   hint1: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in },
   hintTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  hintDate: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  hintDate: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   on: { backgroundColor: c.text.bright },
   onTxt: { color: c.bg.primary },
   addPill: { paddingVertical: 0, minWidth: 70, maxWidth: 150 },
@@ -187,5 +187,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[2] },
   linkTxt: { flex: 1, fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.accent.green },
   linkBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, backgroundColor: c.ui.in },
-  linkBtnTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  linkBtnTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 }));

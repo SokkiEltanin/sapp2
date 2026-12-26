@@ -333,7 +333,7 @@ const plTx = (n: number) => (n === 1 ? 'transakcja' : n % 10 >= 2 && n % 10 <= 4
 const makeS = themedStyles((c) => StyleSheet.create({
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   payerPill: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: FLOW_COLOR.other + '26', maxWidth: 110 },
-  payerPillText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: FLOW_COLOR.other },
+  payerPillText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: FLOW_COLOR.other },
   pin: { width: 5, height: 5, borderRadius: 3, backgroundColor: c.text.bright },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -363,10 +363,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   segLabelOn: { color: c.bg.primary },
   filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   filterBtnOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  filterCount: { fontSize: 11, fontFamily: 'Inter_900Black', color: c.text.primary },
+  filterCount: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.text.primary },
 
   filters: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[2] },
-  fLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  fLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   fGap: { marginTop: spacing[3] },
   fRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
   rangeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },

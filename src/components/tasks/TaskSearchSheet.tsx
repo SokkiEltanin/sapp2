@@ -97,7 +97,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelOn: { color: c.bg.primary },
   summary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing[1], marginBottom: spacing[1] },
-  count: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  count: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   reset: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textDecorationLine: 'underline' },
   empty: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[3], textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.ui.line },
@@ -105,7 +105,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rowMain: { flex: 1, minWidth: 0 },
   rowTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   rowDone: { color: c.text.muted, textDecorationLine: 'line-through' },
-  rowMeta: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
+  rowMeta: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   overdue: { color: c.accent.red },
   restore: { padding: 4 },
 }));

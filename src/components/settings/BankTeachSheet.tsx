@@ -162,7 +162,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chipOn: { backgroundColor: c.text.primary },
   chipTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   chipTxtOn: { color: c.bg.primary },
-  cap: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4] },
+  cap: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4] },
   prev: { marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   prevAmt: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary },
   prevStore: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, marginTop: 2 },

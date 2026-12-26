@@ -99,7 +99,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   headerTitle: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
   taskRow: { height: 64 },
   addRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
-  section: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[2], marginBottom: spacing[2] },
+  section: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[2], marginBottom: spacing[2] },
   addBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 46, borderRadius: radius.md, backgroundColor: c.ui.in },
   addLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   empty: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[4] },

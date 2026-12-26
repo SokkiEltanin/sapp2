@@ -43,7 +43,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   fieldOn: { backgroundColor: c.ui.in2, borderColor: c.ui.dim },
   left: { flex: 1, gap: 2 },
   label: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  note: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  note: { fontSize: 12, lineHeight: 14, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   right: { flexDirection: 'row', alignItems: 'center' },
   val: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'], borderRadius: 4 },
   sel: { backgroundColor: c.ui.dim },

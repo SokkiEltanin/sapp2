@@ -153,8 +153,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   itemLabelCol: { width: 96 },
   itemLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  itemSub: { fontSize: 10, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
-  footHint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[3] },
+  itemSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
+  footHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[3] },
   itemBarTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: c.ui.in2, overflow: 'hidden' },
   itemBar: { height: '100%', borderRadius: 999, backgroundColor: c.text.bright },
   itemAmount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, minWidth: 48, textAlign: 'right' },
@@ -165,7 +165,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   deviationUp: { backgroundColor: `${colors.accent.red}1A` },
   deviationDown: { backgroundColor: `${colors.accent.green}1A` },
-  deviationLabel: { fontSize: 10, fontFamily: 'Inter_700Bold' },
+  deviationLabel: { fontSize: 11, fontFamily: 'Inter_700Bold' },
   deviationLabelUp: { color: colors.accent.red },
   deviationLabelDown: { color: colors.accent.green },
 
@@ -174,7 +174,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing[2],
     paddingVertical: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default,
   },
-  txDate: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  txDate: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   txLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   txPencil: { marginRight: 2 },
 }));

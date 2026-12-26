@@ -287,9 +287,9 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
-  label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   gap: { marginTop: spacing[4] },
-  hint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[1], lineHeight: 15 },
+  hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[1], lineHeight: 15 },
   input: {
     marginTop: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
     paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,
@@ -318,9 +318,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: spacing[1] },
   histChip: { paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.sm, backgroundColor: c.ui.in },
   histChipFirst: { backgroundColor: c.ui.in2 },
-  histLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
+  histLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  undoLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  undoLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 
   footer: { flexDirection: 'row', gap: spacing[2] },
   saveBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.text.bright },

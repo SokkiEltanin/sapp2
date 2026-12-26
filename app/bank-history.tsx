@@ -225,7 +225,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
   cardUndone: { opacity: 0.55 },
   flagRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FBBF2414', borderRadius: radius.md, paddingHorizontal: 8, paddingVertical: 5, marginBottom: spacing[2] },
-  flagText: { flex: 1, fontSize: 11, fontFamily: 'Inter_700Bold', color: WARN },
+  flagText: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: WARN },
 
   top: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
   store: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
@@ -235,7 +235,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
   chip: { backgroundColor: c.bg.elevated, borderRadius: radius.full, paddingHorizontal: spacing[2], paddingVertical: 4, borderWidth: 1, borderColor: c.border.default },
-  chipLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
   actBtn: {
@@ -244,17 +244,17 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   tplCard: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[4], gap: spacing[2] },
   tplHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  tplCount: { marginLeft: 'auto', fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  tplCount: { marginLeft: 'auto', fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   tplTitle: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary },
   tplSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 16 },
   tplRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default },
   tplName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  tplTags: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
+  tplTags: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
   actText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   notif: { marginTop: spacing[2], backgroundColor: c.bg.elevated, borderRadius: radius.md, padding: spacing[3], gap: spacing[2] },
   notifTxt: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 17 },
   notifCopy: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
-  notifCopyTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  notifCopyTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   filterBox: { gap: spacing[2], marginBottom: spacing[3] },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3] },
   searchInput: { flex: 1, minWidth: 0, paddingVertical: 9, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
@@ -263,5 +263,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   fChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   fChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   fChipLabelOn: { color: c.bg.primary },
-  fCount: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  fCount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
 }));

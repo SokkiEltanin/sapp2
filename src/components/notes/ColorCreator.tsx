@@ -185,7 +185,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hexInput: { flex: 1, borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 9, fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   spectrum: { height: 180, borderRadius: radius.lg, overflow: 'hidden', position: 'relative' },
   marker: { position: 'absolute', width: 24, height: 24, marginLeft: -12, marginTop: -12, borderRadius: 12, borderWidth: 3, borderColor: '#FFFFFF' },
-  label: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[3], marginBottom: spacing[2] },
+  label: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[3], marginBottom: spacing[2] },
   sat: { height: 26, borderRadius: 13, position: 'relative' },
   satKnob: { position: 'absolute', top: -2, width: 30, height: 30, marginLeft: -15, borderRadius: 15, borderWidth: 3, borderColor: '#FFFFFF' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[4] },
@@ -199,5 +199,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   lib: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   libSw: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: 'transparent' },
   libOn: { borderColor: c.text.bright, transform: [{ scale: 1.12 }] },
-  hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2] },
+  hint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2] },
 }));

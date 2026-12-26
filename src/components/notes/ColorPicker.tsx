@@ -47,7 +47,7 @@ export default function ColorPicker({ base, value, onPick, size = 28 }: {
 const makeS = themedStyles((c) => StyleSheet.create({
   wrap: { gap: spacing[2] },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  label: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginRight: 2 },
+  label: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginRight: 2 },
   swatch: { borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   on: { borderColor: c.text.bright, transform: [{ scale: 1.1 }] },
   creatorBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], borderRadius: 999, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },

@@ -93,19 +93,19 @@ export default function GoodThingSheet({ visible, onClose, date: initial }: { vi
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingBottom: spacing[2] },
   title: { flex: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright },
-  streak: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.accent.orange },
+  streak: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.accent.orange },
   hint: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginBottom: spacing[2] },
   input: {
     fontSize: 15, lineHeight: 21, fontFamily: 'Inter_600SemiBold', color: c.text.primary, minHeight: 90,
     backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3],
   },
   listCard: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], marginTop: spacing[3], gap: 2 },
-  listTitle: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: spacing[1] },
+  listTitle: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: spacing[1] },
   row: { flexDirection: 'row', gap: spacing[3], paddingVertical: 7, paddingHorizontal: 6, borderRadius: radius.md },
   rowOn: { backgroundColor: c.ui.in2 },
-  rowDate: { width: 74, fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, paddingTop: 1 },
+  rowDate: { width: 74, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, paddingTop: 1 },
   rowTxt: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
-  more: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[1] },
+  more: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[1] },
   saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.lg, paddingVertical: 13 },
   saveTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

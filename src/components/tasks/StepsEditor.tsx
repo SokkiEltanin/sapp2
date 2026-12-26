@@ -134,7 +134,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3], paddingVertical: 7, position: 'relative' },
   line: { position: 'absolute', right: 12, top: 33, bottom: -9, width: 2, backgroundColor: c.border.default, borderRadius: 1 },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
-  num: { fontSize: 11, fontFamily: 'Inter_900Black', color: c.text.muted },
+  num: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.text.muted },
   title: { flex: 1, fontSize: 14, lineHeight: 20, marginTop: 3, fontFamily: 'Inter_700Bold', color: c.text.primary },
   titleDone: { color: c.text.muted, textDecorationLine: 'line-through' },
   titleNext: { color: c.text.bright, fontFamily: 'Inter_800ExtraBold' },

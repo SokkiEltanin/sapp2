@@ -68,7 +68,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   idx: { width: 16, fontSize: 12, fontFamily: 'Inter_900Black', color: c.text.muted, textAlign: 'center' },
   main: { flex: 1, minWidth: 0 },
   label: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
+  hint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   btn: { width: 34, height: 34, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   btnOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   reset: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', marginTop: spacing[3], padding: spacing[2] },

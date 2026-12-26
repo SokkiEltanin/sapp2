@@ -214,7 +214,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3] },
   rowTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  rowWhy: { fontSize: 11, fontFamily: 'Inter_400Regular', color: c.text.muted, lineHeight: 15, marginTop: 2 },
+  rowWhy: { fontSize: 12, fontFamily: 'Inter_400Regular', color: c.text.muted, lineHeight: 15, marginTop: 2 },
   pill: { borderRadius: radius.full, paddingHorizontal: spacing[3], paddingVertical: 6, backgroundColor: c.text.primary, minWidth: 64, alignItems: 'center' },
   pillOk: { backgroundColor: `${colors.accent.green}22` },
   pillTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.bg.primary },

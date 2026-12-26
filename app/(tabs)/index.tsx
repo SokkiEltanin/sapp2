@@ -594,7 +594,7 @@ const ns = StyleSheet.create({
   cdRowLine: { borderTopWidth: 1, borderTopColor: C.line },
   cdRowOn: { backgroundColor: C.in2 },
   cdMore: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, backgroundColor: C.in2 },
-  cdMoreTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
+  cdMoreTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
   cdTime: { width: 44, fontFamily: F.xb, fontSize: 13, color: C.hi, fontVariant: ['tabular-nums'] },
-  cdAllDay: { fontFamily: F.b, fontSize: 10, lineHeight: 12, color: C.mut },
+  cdAllDay: { fontFamily: F.b, fontSize: 11, lineHeight: 13, color: C.mut },
 });

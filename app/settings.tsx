@@ -1016,7 +1016,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // `categorySubtitle` "kafel-kategoria, tap wchodzi w pełną listę" (USUNIĘTE).
   sectionBlock: { gap: spacing[2] },
   sectionCap: {
-    fontSize: 10, fontFamily: 'Inter_700Bold', letterSpacing: 0.4, color: c.text.primary,
+    fontSize: 11, fontFamily: 'Inter_700Bold', letterSpacing: 0.4, color: c.text.primary,
     marginLeft: spacing[1],
   },
   sectionCard: {
@@ -1034,7 +1034,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   itemIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in },
   itemTextCol: { flex: 1, gap: 1 },
   itemLabel: { flexShrink: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  itemDescription: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  itemDescription: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
 
   statusBox: { backgroundColor: c.ui.in, borderRadius: radius.tile, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
   statusTxt: { fontSize: 13, lineHeight: 18, color: c.text.secondary, fontFamily: 'Inter_600SemiBold' },

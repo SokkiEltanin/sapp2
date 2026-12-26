@@ -162,7 +162,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing[2],
     paddingVertical: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default,
   },
-  txDate: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  txDate: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   txLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   txPencil: { marginRight: 2 },
 }));

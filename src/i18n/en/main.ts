@@ -372,4 +372,6 @@ export const MAIN: Dict = {
   'Okno z podsumowaniem': 'Summary pop-up',
   'otwiera się samo: karta miesiąca 1. dnia, rok 31 grudnia; zawsze w Daily → Miesiąc → karty': 'opens on its own: month card on the 1st, the year on 31 December; always available in Daily → Month → cards',
   ', {0} {1}': ', {0} {1}',
+  '{0} → PLN?': '{0} → PLN?',
+  '{0} bez kwoty PLN': '{0} without a PLN amount',
 };

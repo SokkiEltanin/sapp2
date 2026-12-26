@@ -111,7 +111,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: c.border.default },
   customDot: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.primary, borderStyle: 'dashed', borderColor: c.border.default },
   panel: { marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.bg.primary, gap: 6 },
-  lab: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2 },
+  lab: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2 },
   bar: { height: 28, borderRadius: 14, justifyContent: 'center' },
   barFill: { borderRadius: 14 },
   knob: { position: 'absolute', width: 22, height: 22, marginLeft: -11, borderRadius: 11, borderWidth: 3, borderColor: '#fff', backgroundColor: 'rgba(0,0,0,0.25)' },
@@ -126,7 +126,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   glossChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   glossTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   glossTxtOn: { color: c.bg.primary },
-  hint: { flex: 1, fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  hint: { flex: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
 }));
 
 // Połysk (2026-11-29, user: "przy wyborze koloru poziom matowienia / metaliku"): 3 gotowe + suwak.

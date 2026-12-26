@@ -232,11 +232,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   stat: { flex: 1, backgroundColor: c.bg.card, borderRadius: radius.lg, paddingVertical: spacing[3], paddingHorizontal: spacing[3] },
   statNum: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   statUnit: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  statKey: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 },
+  statKey: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 },
 
   buy: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.accent.blue + '44', padding: spacing[3] },
   buyTitle: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  buySub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
+  buySub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   buyYes: { paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.md, backgroundColor: c.text.bright },
   buyYesLabel: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
@@ -251,11 +251,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   track: { height: 4, borderRadius: 2, backgroundColor: c.ui.in, overflow: 'hidden' },
   fill: { height: 4, borderRadius: 2 },
 
-  section: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  section: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   presetsHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[3], paddingVertical: spacing[1] },
-  owner: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  owner: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   quick: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   quickItem: { flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
   quickLabel: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  quickEvery: { flexShrink: 0, fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  quickEvery: { flexShrink: 0, fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 }));

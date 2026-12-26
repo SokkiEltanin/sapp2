@@ -78,13 +78,13 @@ function Spark({ points }: { points: number[] }) {
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  section: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[5], marginBottom: spacing[2] },
+  section: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[5], marginBottom: spacing[2] },
   wCard: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[4], padding: spacing[3], borderRadius: radius.lg, backgroundColor: c.ui.in },
-  wLbl: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  wLbl: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   wVal: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary, marginTop: 2, fontVariant: ['tabular-nums'] },
   wSub: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: 1 },
   grid: { flexDirection: 'row' },
   cell: { flex: 1 },
   val: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  key: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 },
+  key: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 },
 }));
