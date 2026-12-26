@@ -3531,5 +3531,5 @@ Pełnoekranowe podsumowanie roku, jedna rzecz na stronę (przesunięcie, stukni�
   w `storyPages`. Rysują się tylko strony sąsiednie.
 - Otwarcie: Kolekcja (kafel Miesiąc → karty → „Obejrzyj”), od 20.12 „na razie” (`storyYear`); samo 31.12 / w styczniu (`yearPopupFor`).
   Podgląd „na razie” nie zapisuje `yearSeen`.
-- `store/popupStore.ts`: Ustawienia → Ekrany i moduły → „Podsumowania otwierają się same” (karta miesiąca i rok).
+- `store/popupStore.ts`: Ustawienia → Ekrany i moduły → „Okno z podsumowaniem” (karta miesiąca i rok).
 

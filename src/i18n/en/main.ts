@@ -369,7 +369,7 @@ export const MAIN: Dict = {
   'Twój rok {0}': 'Your year {0}',
   'na razie; pełne podsumowanie 31 grudnia': 'so far; the full summary on 31 December',
   'Obejrzyj': 'View',
-  'Podsumowania otwierają się same': 'Summaries open on their own',
-  'karta miesiąca 1. dnia, rok 31 grudnia; zawsze są w Daily → Miesiąc → karty': 'month card on the 1st, the year on 31 December; always available in Daily → Month → cards',
+  'Okno z podsumowaniem': 'Summary pop-up',
+  'otwiera się samo: karta miesiąca 1. dnia, rok 31 grudnia; zawsze w Daily → Miesiąc → karty': 'opens on its own: month card on the 1st, the year on 31 December; always available in Daily → Month → cards',
   ', {0} {1}': ', {0} {1}',
 };
