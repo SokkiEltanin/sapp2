@@ -20,6 +20,7 @@ interface CollectionData {
   cardsSeen: string | null;
   yearSeen: number | null;
   t: number;
+  tm: number; // kiedy zmieniono ręczne/potwierdzone rekordy — `t` rusza też dziennik kroków, więc telefon zawsze „wygrywał”
 }
 interface CollectionState extends CollectionData {
   absorbHealth: (history: Record<string, HealthDaySnapshot>) => void;
@@ -30,12 +31,12 @@ interface CollectionState extends CollectionData {
   merge: (remote: Record<string, any>) => void;
 }
 
-const data = (s: CollectionData): CollectionData => ({ healthLog: s.healthLog, manual: s.manual, confirmed: s.confirmed, cardsSeen: s.cardsSeen, yearSeen: s.yearSeen ?? null, t: s.t });
+const data = (s: CollectionData): CollectionData => ({ healthLog: s.healthLog, manual: s.manual, confirmed: s.confirmed, cardsSeen: s.cardsSeen, yearSeen: s.yearSeen ?? null, t: s.t, tm: s.tm ?? 0 });
 
 export const useCollectionStore = create<CollectionState>()(
   persist(
     (set, get) => ({
-      healthLog: {}, manual: {}, confirmed: {}, cardsSeen: null, yearSeen: null, t: 0,
+      healthLog: {}, manual: {}, confirmed: {}, cardsSeen: null, yearSeen: null, t: 0, tm: 0,
       absorbHealth: (history) => {
         const log = get().healthLog;
         let changed = false;
@@ -51,12 +52,12 @@ export const useCollectionStore = create<CollectionState>()(
       setManual: (key, rec) => {
         const manual = { ...get().manual };
         if (rec) manual[key] = rec; else delete manual[key];
-        set({ manual, t: Date.now() });
+        set({ manual, t: Date.now(), tm: Date.now() });
       },
       confirm: (key, sig) => {
         const confirmed = { ...get().confirmed };
         if (sig) confirmed[key] = sig; else delete confirmed[key];
-        set({ confirmed, t: Date.now() });
+        set({ confirmed, t: Date.now(), tm: Date.now() });
       },
       markSeen: (key) => { if ((get().cardsSeen ?? '') < key) set({ cardsSeen: key, t: Date.now() }); },
       markYearSeen: (year) => { if ((get().yearSeen ?? 0) < year) set({ yearSeen: year, t: Date.now() }); },
@@ -65,19 +66,21 @@ export const useCollectionStore = create<CollectionState>()(
         const remoteT = typeof r?._t === 'number' ? r._t : typeof r?.t === 'number' ? r.t : 0;
         const newer = remoteT > cur.t;
         const log: HealthLog = { ...(r?.healthLog ?? {}), ...cur.healthLog };
-        // Dzień z obu stron: większa liczba kroków / dłuższy sen (telefon mógł dosyncować).
+        const remoteTm = typeof r?.tm === 'number' ? r.tm : 0;
+        const newerRec = remoteTm || cur.tm ? remoteTm > (cur.tm ?? 0) : newer;
+        // Dzień z obu stron: nowszy odczyt (Health Connect poprawia też w dół), brak = z drugiej strony.
         for (const [d, v] of Object.entries((r?.healthLog ?? {}) as HealthLog)) {
           const c = cur.healthLog[d];
-          if (c && Array.isArray(v)) log[d] = [Math.max(c[0] ?? 0, v[0] ?? 0) || null, Math.max(c[1] ?? 0, v[1] ?? 0) || null];
+          if (c && Array.isArray(v)) log[d] = newer ? [v[0] ?? c[0], v[1] ?? c[1]] : [c[0] ?? v[0], c[1] ?? v[1]];
         }
         const seen = [cur.cardsSeen, r?.cardsSeen].filter((x): x is string => typeof x === 'string').sort().pop() ?? null;
         set({
           healthLog: log,
-          manual: newer && r?.manual && typeof r.manual === 'object' ? r.manual : cur.manual,
-          confirmed: newer && r?.confirmed && typeof r.confirmed === 'object' ? r.confirmed : cur.confirmed,
+          manual: newerRec && r?.manual && typeof r.manual === 'object' ? r.manual : cur.manual,
+          confirmed: newerRec && r?.confirmed && typeof r.confirmed === 'object' ? r.confirmed : cur.confirmed,
           cardsSeen: seen,
           yearSeen: Math.max(cur.yearSeen ?? 0, typeof r?.yearSeen === 'number' ? r.yearSeen : 0) || null,
-          t: Math.max(cur.t, remoteT),
+          t: Math.max(cur.t, remoteT), tm: Math.max(cur.tm ?? 0, remoteTm),
         });
       },
     }),

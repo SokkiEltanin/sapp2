@@ -3,7 +3,8 @@ import { logError } from '@/services/errorLog';
 import { readLogical, writeLogical } from '@/services/safeStorage';
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDoc, setDoc, deleteDoc } from 'firebase/firestore';
-import { withTimeout } from '@/firebase';
+import { withTimeout, auth } from '@/firebase';
+import { resetSyncState, startCloudSync, stopCloudSync } from '@/services/cloudSync';
 import { userDoc } from '@/utils/userData';
 import { ALL_PERSISTED_STORES } from '@/store/allStores';
 import { resetPaycheckSendersCache } from '@/utils/paycheckSenders';
@@ -173,9 +174,14 @@ export async function applyEntries(entries: Record<string, string>): Promise<voi
   if (FileSystem.documentDirectory) {
     await FileSystem.writeAsStringAsync(PRE_RESTORE_FILE, JSON.stringify({ version: 1, entries: current })).catch(() => {});
   }
+  stopCloudSync(); // nasłuch w trakcie podmiany wysłałby połowę kopii jako zmiany
   const pairs = Object.entries(entries).filter(([k]) => shouldBackupKey(k));
   await writeLogical(pairs);
+  await resetSyncState();
   // WSZYSTKIE store'y (2026-11-29; wcześniej 22 z 38 — reszta mogła nadpisać przywrócone dane starym stanem).
   await Promise.all(ALL_PERSISTED_STORES.map((store) => (store as { persist: { rehydrate: () => Promise<void> | void } }).persist.rehydrate()));
   resetPaycheckSendersCache();
+  // Od razu pełne scalenie z chmurą (bez restartu appki).
+  const uid = auth.currentUser?.uid;
+  if (uid) startCloudSync(uid).catch(() => {});
 }

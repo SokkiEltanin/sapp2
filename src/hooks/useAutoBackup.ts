@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { autoBackupIfDue } from '@/services/cloudBackup';
 import { autoLocalBackupIfDue } from '@/services/localBackup';
 import { logError } from '@/services/errorLog';
@@ -11,7 +11,8 @@ import { runGuardian } from '@/services/guardian';
 // `autoBackupIfDue` pilnuje progu 6h i włącznika z Ustawień.
 export function useAutoBackup(loggedIn: boolean) {
   useEffect(() => {
-    if (!loggedIn) return;
+    // Kopię robi telefon: komputer ma tylko część danych (bez zdrowia, baterii…) i nadpisywał nią pełną (2026-12-26).
+    if (!loggedIn || Platform.OS === 'web') return;
     const t = setTimeout(() => { autoBackupIfDue(); }, 20000);
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background') autoBackupIfDue();

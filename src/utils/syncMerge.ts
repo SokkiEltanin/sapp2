@@ -46,6 +46,8 @@ export function planInitialMerge<T extends SyncItem>(
   local: T[],
   remote: RemoteDoc[],
   localDeletes: Record<string, number>,
+  // po przywróceniu kopii: element z kopii wraca, choć gdzieś go usunięto (po to się przywraca)
+  restored = false,
 ): MergePlan<T> {
   const byId = new Map(local.map((x) => [x.id, x]));
   const out = new Map(byId);
@@ -61,7 +63,7 @@ export function planInitialMerge<T extends SyncItem>(
     const delAt = localDeletes[r.id];
     if (r.data._deleted) {
       if (delAt != null) continue; // obie strony usunęły
-      if (loc && localTime(loc) > rU) { push.push(loc); continue; } // edytowane lokalnie po usunięciu gdzie indziej
+      if (loc && (restored || localTime(loc) > rU)) { push.push(loc); continue; } // edytowane lokalnie po usunięciu gdzie indziej
       if (loc) { out.delete(r.id); changedLocal = true; }
       continue;
     }
@@ -73,7 +75,8 @@ export function planInitialMerge<T extends SyncItem>(
     const remoteItem = stripMeta<T>(r.data, r.id);
     if (!loc) { out.set(r.id, remoteItem); changedLocal = true; continue; }
     if (stableStringify(loc) === stableStringify(remoteItem)) continue;
-    if (localTime(loc) > rU) push.push(loc);
+    // czas EDYCJI obu stron; `_u` (czas wysłania) tylko, gdy element nie ma własnego
+    if (localTime(loc) > (localTime(remoteItem) || rU)) push.push(loc);
     else { out.set(r.id, remoteItem); changedLocal = true; }
   }
   for (const loc of local) if (!seen.has(loc.id)) push.push(loc); // nigdy niewysłane
@@ -104,7 +107,8 @@ export function applyRemote<T extends SyncItem>(
   local: T[],
   changes: RemoteDoc[],
   pendingLocal: Set<string>,
-): { items: T[]; applied: { id: string; item: T | null }[] } {
+): { items: T[]; applied: { id: string; item: T | null }[]; stale: string[] } {
+  const stale: string[] = [];
   const map = new Map(local.map((x) => [x.id, x]));
   const applied: { id: string; item: T | null }[] = [];
   for (const c of changes) {
@@ -121,11 +125,61 @@ export function applyRemote<T extends SyncItem>(
     // przychodzi, gdy lokalnie jest już kreska B, której synchronizacja jeszcze nie
     // wzięła do kolejki — bez tego B znikała. Lokalna nowsza wersja i tak pójdzie do
     // chmury przy najbliższym porównaniu.
-    if (cur && localTime(cur) > localTime(item)) continue;
+    if (cur && localTime(cur) > localTime(item)) { stale.push(c.id); continue; }   // chmura ma starszą → wyślij swoją jeszcze raz
     map.set(c.id, item);
     applied.push({ id: c.id, item });
   }
-  return { items: [...map.values()], applied };
+  return { items: [...map.values()], applied, stale };
+}
+
+// ── Dwie zmiany tego samego elementu (2026-12-26) ─────────────────────────────
+// Pojazd i praca to po JEDNYM dokumencie z listami w środku. Tankowanie z telefonu bez zasięgu i serwis wpisany na
+// komputerze to dwie zmiany tego samego dokumentu: ostatnia wysłana kasowała drugą. Listy łączymy wpis po wpisie,
+// `base` = skróty wpisów z ostatniej zgodnej wersji (czego tam nie ma, jest nowe; czego brakuje, usunięto; inny
+// skrót = edytowano).
+export type SubBase = Record<string, Record<string, string>>;
+type Row = Record<string, any>;
+const rowsOf = (v: unknown): Map<string, unknown> =>
+  Array.isArray(v) ? new Map(v.filter((x) => x && x.id != null).map((x) => [String(x.id), x]))
+    : v && typeof v === 'object' ? new Map(Object.entries(v)) : new Map();
+export const subBaseOf = (item: unknown, fields: string[]): SubBase =>
+  Object.fromEntries(fields.map((f) => [f, Object.fromEntries([...rowsOf((item as Row)?.[f])].map(([k, v]) => [k, itemHash(v)]))]));
+
+export function mergeItem<T extends SyncItem>(local: T, remote: T, base: SubBase | undefined, fields: string[]): T {
+  const localNewer = localTime(local) >= localTime(remote);
+  const top = (localNewer ? local : remote) as Row, other = (localNewer ? remote : local) as Row;
+  const out: Row = { ...top };
+  for (const f of fields) {
+    const a = rowsOf(top[f]), b = rowsOf(other[f]);
+    if (!a.size && !b.size) continue;
+    const old = base?.[f] ?? {};
+    const rows = new Map<string, unknown>();
+    for (const [k, v] of a) {
+      if (!b.has(k)) { if (!(k in old)) rows.set(k, v); continue; }
+      rows.set(k, k in old && itemHash(v) === old[k] ? b.get(k) : v); // tu bez zmian → bierzemy wersję z drugiej strony
+    }
+    for (const [k, v] of b) if (!a.has(k) && !(k in old)) rows.set(k, v);
+    out[f] = Array.isArray(top[f] ?? other[f]) ? [...rows.values()] : Object.fromEntries(rows);
+  }
+  return out as T;
+}
+
+// Dokumenty ustawień (saldo, kategorie, waga…): zmienione po obu stronach łączymy pole po polu.
+export const fieldHashes = (doc: Row): Record<string, string> =>
+  Object.fromEntries(Object.entries(doc).filter(([, v]) => v !== undefined).map(([k, v]) => [k, itemHash(v)]));
+// `both` = pola, które da się zsumować (np. waga po godzinie wpisu): (wygrywająca, druga strona).
+export type FieldMerge = Record<string, (win: any, lose: any) => unknown>;
+export function mergeFields(local: Row, remote: Row, base: Record<string, string>, prefer: 'local' | 'remote' = 'local', both: FieldMerge = {}): Row {
+  const out: Row = {};
+  for (const k of new Set([...Object.keys(local), ...Object.keys(remote)])) {
+    const l = local[k], r = remote[k];
+    if (!(k in remote) || r === undefined) { out[k] = l; continue; }
+    if (!(k in local) || l === undefined) { out[k] = r; continue; }
+    const lh = itemHash(l), rh = itemHash(r);
+    const [win, lose] = prefer === 'local' ? [l, r] : [r, l];
+    out[k] = lh === rh || rh === base[k] ? l : lh === base[k] ? r : both[k] ? both[k](win, lose) : win;
+  }
+  return out;
 }
 
 // ── Synchronizacja przyrostowa (2026-11-13, wydatki itd.) ──────────────────────

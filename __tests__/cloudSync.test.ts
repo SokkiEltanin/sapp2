@@ -8,7 +8,7 @@ const mockWrites: string[] = [];
 let mockNow = 1000;
 const isDocPath = (p: string) => p.includes('/sync_docs/');
 const mockColSnap = (col: string, changes: { id: string; type: string; data: any }[]) => ({
-  docs: [...mockDb.entries()].filter(([k]) => k.startsWith(`${col}/`)).map(([k, v]) => ({ id: k.slice(col.length + 1), data: () => v })),
+  docs: [...mockDb.entries()].filter(([k]) => k.startsWith(`${col}/`)).map(([k, v]) => ({ id: k.slice(col.length + 1), data: () => v, metadata: {} })),
   docChanges: () => changes.map((c) => ({ type: c.type, doc: { id: c.id, data: () => c.data, metadata: { hasPendingWrites: false } } })),
 });
 const mockDocSnap = (path: string) => ({ exists: () => mockDb.has(path), data: () => mockDb.get(path), metadata: { hasPendingWrites: false } });
@@ -27,7 +27,7 @@ jest.mock('firebase/firestore', () => ({
   where: () => null,
   Timestamp: { fromMillis: (ms: number) => ({ ms }) },
   serverTimestamp: () => ({ sentinel: true }),
-  onSnapshot: (path: string, cb: (s: any) => void) => {
+  onSnapshot: (path: string, _o: unknown, cb: (s: any) => void) => {
     mockListeners.set(path, [...(mockListeners.get(path) ?? []), cb]);
     setTimeout(() => {
       if (isDocPath(path)) cb(mockDocSnap(path));

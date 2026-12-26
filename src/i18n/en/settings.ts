@@ -299,7 +299,7 @@ export const SETTINGS: Dict = {
   'Wczytać kopię z pliku?': 'Load backup from file?',
   'Przywrócić kopię?': 'Restore backup?',
   'Kopia z {0}: {1}.': 'Backup from {0}: {1}.',
-  'Zastąpi dane na tym telefonie. Obecne dane zostaną zapisane w pliku sapp2-przed-przywroceniem.json, na wszelki wypadek.': 'This replaces the data on this phone. Current data will be saved to sapp2-przed-przywroceniem.json, just in case.',
+  'Wróci to, co jest w kopii. Nowsze wpisy z chmury zostaną. Obecne dane zostaną zapisane w pliku sapp2-przed-przywroceniem.json, na wszelki wypadek.': 'Everything in the backup comes back. Newer entries from the cloud stay. Current data will be saved to sapp2-przed-przywroceniem.json, just in case.',
   'Nie udało się:': 'Failed:',
   'Anuluj': 'Cancel',
   'Przywracam…': 'Restoring…',

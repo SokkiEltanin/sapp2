@@ -16,6 +16,7 @@ export interface SyncInput {
   pullAt: number | null;
   pending: Record<string, number>;
   busy: boolean;
+  skipped?: Record<string, string>; // za duże dla chmury: id → nazwa
 }
 export interface SyncInfo {
   summary: string; state: string; stateDesc: string; pending: string; pendingDesc: string; push: string; pull: string; now: string;
@@ -46,13 +47,14 @@ export function syncInfo(i: SyncInput, now: number, web: boolean): SyncInfo {
     : i.state === 'off' && !web ? 'appka w tle albo wylogowana — wznowi się sama'
     : 'telefon i komputer (web) — te same dane na koncie Google';
   const last = Math.max(i.pushAt ?? 0, i.pullAt ?? 0) || null;
+  const big = Object.values(i.skipped ?? {});
   const summary = i.state === 'error' ? 'błąd — stuknij, by zobaczyć'
     : total > 0 ? `czeka ${nZmian}`
     : last ? `zgrane · ${agoLabel(last, now)}` : i.state === 'ok' ? 'działa' : 'jeszcze nie zgrano';
   return {
     summary, state, stateDesc,
-    pending: total === 0 ? 'nic' : nZmian,
-    pendingDesc: total === 0 ? 'wszystko z tego urządzenia jest w chmurze' : waiting.map(([k]) => SYNC_NAMES[k] ?? k).join(', '),
+    pending: big.length ? `${big.length} za duże` : total === 0 ? 'nic' : nZmian,
+    pendingDesc: big.length ? `za duże dla chmury, tylko na tym urządzeniu: ${big.join(', ')}` : total === 0 ? 'wszystko z tego urządzenia jest w chmurze' : waiting.map(([k]) => SYNC_NAMES[k] ?? k).join(', '),
     push: agoLabel(i.pushAt, now),
     pull: agoLabel(i.pullAt, now),
     now: i.busy ? 'trwa…' : 'wyślij od razu, co czeka, i pobierz zmiany z innych urządzeń',

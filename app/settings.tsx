@@ -180,13 +180,14 @@ export default function SettingsScreen() {
   const syncPullAt = useSyncStatus((st) => st.pullAt);
   const syncPending = useSyncStatus((st) => st.pending);
   const syncBusy = useSyncStatus((st) => st.busy);
+  const syncSkipped = useSyncStatus((st) => st.skipped);
   // „5 min temu” ma się zmieniać przy otwartych Ustawieniach — odśwież co 30 s.
   const [syncTick, setSyncTick] = useState(0);
   useEffect(() => { const t = setInterval(() => setSyncTick((x) => x + 1), 30000); return () => clearInterval(t); }, []);
   const syncLabel = useMemo(
-    () => syncInfo({ state: syncState, error: syncError, pushAt: syncPushAt, pullAt: syncPullAt, pending: syncPending, busy: syncBusy }, Date.now(), Platform.OS === 'web'),
+    () => syncInfo({ state: syncState, error: syncError, pushAt: syncPushAt, pullAt: syncPullAt, pending: syncPending, busy: syncBusy, skipped: syncSkipped }, Date.now(), Platform.OS === 'web'),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [syncState, syncError, syncPushAt, syncPullAt, syncPending, syncBusy, syncTick],
+    [syncState, syncError, syncPushAt, syncPullAt, syncPending, syncBusy, syncSkipped, syncTick],
   );
   const widgetTasks = useWidgetSettingsStore((st) => st.tasks);
   const widgetWeather = useWidgetSettingsStore((st) => st.weather);
@@ -900,7 +901,7 @@ export default function SettingsScreen() {
             <Text style={s.restoreText}>{filePick
               ? `${filePick.name}${filePick.createdAt ? ` (${fmtBackupDate(filePick.createdAt)})` : ''}: ${describeSummary(filePick)}.`
               : `Kopia z ${fmtBackupDate(restoreMeta!.createdAt)}: ${describeSummary(restoreMeta!)}.`}</Text>
-            <Text style={s.restoreText}>Zastąpi dane na tym telefonie. Obecne dane zostaną zapisane w pliku sapp2-przed-przywroceniem.json, na wszelki wypadek.</Text>
+            <Text style={s.restoreText}>Wróci to, co jest w kopii. Nowsze wpisy z chmury zostaną. Obecne dane zostaną zapisane w pliku sapp2-przed-przywroceniem.json, na wszelki wypadek.</Text>
             {restoreError && <Text style={s.restoreError}>Nie udało się: {restoreError}</Text>}
             <View style={s.restoreActions}>
               <TouchableOpacity style={s.restoreCancel} onPress={() => { haptic.tap(); setRestoreMeta(null); setFilePick(null); }} disabled={restoring} activeOpacity={0.7}>

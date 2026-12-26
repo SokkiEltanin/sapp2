@@ -1,0 +1,220 @@
+// 2026-12-26 — przegląd synchronizacji: każda z tych sytuacji gubiła albo cofała dane (na udawanym Firestore).
+/* eslint-disable import/first */
+const mockDb = new Map<string, any>();
+const mockListeners = new Map<string, ((snap: any) => void)[]>();
+const mockWrites: string[] = [];
+let mockNow = 1000;
+const mockOffline = { on: false };
+const isDocPath = (p: string) => p.includes('/sync_docs/');
+const mockColSnap = (col: string, changes: any[]) => ({
+  docs: [...mockDb.entries()].filter(([k]) => k.startsWith(`${col}/`)).map(([k, v]) => ({ id: k.slice(col.length + 1), data: () => v, metadata: {} })),
+  docChanges: () => changes.map((c) => ({ type: c.type, doc: { id: c.id, data: () => c.data, metadata: { hasPendingWrites: false } } })),
+});
+const mockDocSnap = (path: string) => mockOffline.on
+  ? ({ exists: () => false, data: () => undefined, metadata: { hasPendingWrites: false, fromCache: true } })
+  : ({ exists: () => mockDb.has(path), data: () => mockDb.get(path), metadata: { hasPendingWrites: false, fromCache: false } });
+const mockStore = (ref: string, d: any) => {
+  const v = JSON.parse(JSON.stringify(d));
+  if (d._s) { const at = ++mockNow; v._s = { toMillis: () => at }; }
+  mockWrites.push(ref); mockDb.set(ref, v);
+};
+jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
+jest.mock('@/firebase', () => ({ db: {}, auth: { currentUser: { uid: 'u1' } }, withTimeout: (p: any) => p }));
+jest.mock('expo-file-system/legacy', () => ({}));
+jest.mock('firebase/firestore', () => ({
+  collection: (_db: unknown, ...p: string[]) => p.join('/'),
+  doc: (_db: unknown, ...p: string[]) => p.join('/'),
+  query: (c: string, w: any) => ({ c, w }),
+  where: (_f: any, _o: any, v: any) => v,
+  Timestamp: { fromMillis: (ms: number) => ({ ms }) },
+  serverTimestamp: () => ({ sentinel: true }),
+  enableNetwork: async () => {}, disableNetwork: async () => {},
+  getDocs: async (q: any) => ({ metadata: { fromCache: mockOffline.on }, docs: [...mockDb.entries()].filter(([k, v]) => k.startsWith(`${q.c}/`) && (v._s?.toMillis?.() ?? 0) > q.w.ms).map(([k, v]) => ({ id: k.slice(q.c.length + 1), data: () => v, metadata: {} })) }),
+  onSnapshot: (q: any, _o: any, cb: (s: any) => void) => {
+    const path = typeof q === 'string' ? q : q.c; const hw = typeof q === 'string' ? 0 : q.w.ms;
+    mockListeners.set(path, [...(mockListeners.get(path) ?? []), cb]);
+    setTimeout(() => {
+      if (isDocPath(path)) cb(mockDocSnap(path));
+      else {
+        const all = [...mockDb.entries()].filter(([k, v]) => k.startsWith(`${path}/`) && (!hw || (v._s?.toMillis?.() ?? 0) > hw)).map(([k, v]) => ({ id: k.slice(path.length + 1), type: 'added', data: v }));
+        cb({ ...mockColSnap(path, all), docs: all.map((d) => ({ id: d.id, data: () => d.data, metadata: {} })), metadata: { fromCache: mockOffline.on } });
+      }
+    }, 0);
+    return () => mockListeners.set(path, (mockListeners.get(path) ?? []).filter((x) => x !== cb));
+  },
+  setDoc: async (ref: string, data: any) => mockStore(ref, data),
+  writeBatch: () => {
+    const ops: [string, any][] = [];
+    return { set: (ref: string, data: any) => { ops.push([ref, data]); },
+      commit: async () => { if (ops.some(([, d]) => d.tooBig)) throw Object.assign(new Error('exceeds the maximum allowed size'), { code: 'invalid-argument' }); for (const [r, d] of ops) mockStore(r, d);
+        setTimeout(() => { for (const [r] of ops) { const i = r.lastIndexOf('/'); const path = r.slice(0, i); const id = r.slice(i + 1);
+          for (const cb of mockListeners.get(path) ?? []) cb(mockColSnap(path, [{ id, type: 'modified', data: mockDb.get(r) }])); } }, 0); } };
+  },
+}));
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { startCloudSync, stopCloudSync, pushPendingNow, reloadSyncedStores, useSyncStatus } from '@/services/cloudSync';
+import { useCalendarStore } from '@/store/calendarStore';
+import { useExpensesStore } from '@/store/expensesStore';
+import { useHealthStore } from '@/store/healthStore';
+import { useVehiclesStore } from '@/store/vehiclesStore';
+import { useBalanceStore } from '@/store/balanceStore';
+import { useCollectionStore } from '@/store/collectionStore';
+import { usePeopleStore } from '@/store/peopleStore';
+import { useBudgetsStore } from '@/store/budgetsStore';
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const srv = (d: any) => { const at = ++mockNow; return { ...d, _u: Date.now(), _s: { toMillis: () => at } }; };
+const remote = (path: string, id: string, d: any) => { const v = srv(d); mockDb.set(`${path}/${id}`, v); for (const cb of mockListeners.get(path) ?? []) cb(mockColSnap(path, [{ id, type: 'modified', data: v }])); };
+const E = 'users/u1/sync_expenses';
+const e = (id: string, amount: number, at = '2026-11-13T10:00:00Z') => ({ id, type: 'expense', amount, date: '2026-11-13', note: id, tags: [], source: 'manual', createdAt: at, updatedAt: at });
+jest.setTimeout(30000);
+beforeEach(async () => {
+  stopCloudSync(); mockOffline.on = false;
+  mockDb.clear(); mockListeners.clear(); mockWrites.length = 0; await AsyncStorage.clear();
+  useCalendarStore.setState({ tasks: [], events: [] }); useExpensesStore.setState({ expenses: [] });
+  useVehiclesStore.setState({ vehicles: [] }); useBalanceStore.setState({ offset: 0 }); useBudgetsStore.setState({ budgets: [] });
+  useHealthStore.setState({ today: null, history: {}, manualWeights: [], lastSyncedAt: null });
+  useCollectionStore.setState({ healthLog: {}, manual: {}, confirmed: {}, cardsSeen: null, yearSeen: null, t: 0 });
+});
+afterEach(() => stopCloudSync());
+
+test('dwie karty w przeglądarce: karta wczytuje dane drugiej, nic nie znika z chmury', async () => {
+  useExpensesStore.setState({ expenses: [e('e1', 10)] as any });
+  await startCloudSync('u1'); await wait(500); stopCloudSync(); await wait(30);
+  const stale = useExpensesStore.getState().expenses;
+  mockDb.set(`${E}/e2`, srv({ ...e('e2', 99), id: undefined }));
+  await startCloudSync('u1'); await wait(500); stopCloudSync(); await wait(30);
+  const disk = await AsyncStorage.getItem('expenses-store-v1');
+  useExpensesStore.setState({ expenses: stale });              // pamięć starej karty
+  await wait(20); await AsyncStorage.setItem('expenses-store-v1', disk!);
+  await reloadSyncedStores();
+  await startCloudSync('u1'); await wait(600);
+  expect(mockDb.get(`${E}/e2`)._deleted).toBeUndefined();
+  expect(useExpensesStore.getState().expenses.map((x) => x.id).sort()).toEqual(['e1', 'e2']);
+});
+
+test('pełna pamięć: nieudany zapis danych nie wygląda potem jak usunięcie', async () => {
+  useExpensesStore.setState({ expenses: [e('e1', 10)] as any });
+  await startCloudSync('u1'); await wait(600);
+  const orig = AsyncStorage.setItem;
+  (AsyncStorage as any).setItem = jest.fn(async (k: string, v: string) => { if (k === 'expenses-store-v1') throw new Error('QuotaExceeded'); return (orig as any)(k, v); });
+  process.once('unhandledRejection', () => {});
+  remote(E, 'e2', { ...e('e2', 99), id: undefined });
+  await wait(500); stopCloudSync(); await wait(30);
+  (AsyncStorage as any).setItem = orig;
+  await useExpensesStore.persist.rehydrate(); // odświeżona strona
+  expect(useExpensesStore.getState().expenses.map((x) => x.id)).toEqual(['e1']);
+  await startCloudSync('u1'); await wait(600);
+  expect(mockDb.get(`${E}/e2`)._deleted).toBeUndefined();
+  expect(useExpensesStore.getState().expenses).toHaveLength(2);
+});
+
+test('zniknęła ponad połowa listy → pobierz z chmury, nie usuwaj', async () => {
+  useExpensesStore.setState({ expenses: Array.from({ length: 30 }, (_, i) => e(`x${i}`, i)) as any });
+  await startCloudSync('u1'); await wait(500); stopCloudSync(); await wait(30);
+  useExpensesStore.setState({ expenses: [] });
+  await startCloudSync('u1'); await wait(400);
+  expect(useExpensesStore.getState().expenses).toHaveLength(30);
+});
+
+test('przywrócenie starej kopii: nowsze wpisy z chmury zostają, usunięte wracają', async () => {
+  const { applyEntries, collectEntries } = require('@/services/cloudBackup');
+  useExpensesStore.setState({ expenses: [e('e1', 10), e('old', 5)] as any }); await wait(20);
+  const backup = await collectEntries();
+  expect(Object.keys(backup)).not.toContain('data-owner-uid');
+  await startCloudSync('u1'); await wait(600);
+  useExpensesStore.setState({ expenses: [e('e1', 10), e('new', 50, '2026-12-01T10:00:00Z')] as any });
+  await wait(600);
+  expect(mockDb.get(`${E}/old`)._deleted).toBe(true);
+  await applyEntries(backup); await wait(900);
+  expect(mockDb.get(`${E}/new`)).toMatchObject({ amount: 50 });
+  expect(useExpensesStore.getState().expenses.map((x) => x.id).sort()).toEqual(['e1', 'new', 'old']);
+  expect(mockDb.get(`${E}/old`)._deleted).toBeUndefined();
+  expect(await AsyncStorage.getItem('sync-restored')).toBeNull();
+});
+
+const V = 'users/u1/sync_vehicles';
+const car = { id: 'v1', name: 'Auto', kind: 'car', maintenance: [], fuelLog: [], odometerLog: [], createdAt: 1, updatedAt: 1000 };
+const serviceOnPc = () => mockDb.set(`${V}/v1`, srv({ ...car, id: undefined, maintenance: [{ id: 'mPC', label: 'Olej', date: '2026-12-01' }], updatedAt: Date.now() }));
+test.each(['start', 'schowanie appki'])('auto: serwis z komputera i tankowanie z telefonu — oba zostają (%s)', async (how) => {
+  useVehiclesStore.setState({ vehicles: [car] as any });
+  await startCloudSync('u1'); await wait(500); stopCloudSync(); await wait(30);
+  serviceOnPc();
+  useVehiclesStore.getState().addFuelLog('v1', { date: '2026-12-02', liters: 40, km: 1 } as any);
+  if (how === 'start') { await startCloudSync('u1'); await wait(900); } else await pushPendingNow('u1');
+  const c = mockDb.get(`${V}/v1`);
+  expect(c.maintenance).toHaveLength(1);
+  expect(c.fuelLog).toHaveLength(1);
+  expect(useVehiclesStore.getState().vehicles[0].maintenance).toHaveLength(1);
+});
+
+test('spóźniona starsza edycja nie wygrywa — chmura wraca do nowszej', async () => {
+  useExpensesStore.setState({ expenses: [e('e1', 10)] as any });
+  await startCloudSync('u1'); await wait(600);
+  useExpensesStore.setState({ expenses: [e('e1', 11, '2026-11-13T11:00:00Z')] as any }); await wait(900);
+  remote(E, 'e1', { ...e('e1', 999, '2026-11-13T10:30:00Z'), id: undefined }); await wait(900);
+  expect(mockDb.get(`${E}/e1`).amount).toBe(11);
+  expect(useExpensesStore.getState().expenses[0].amount).toBe(11);
+});
+
+test('zmiana offline starsza niż ta z drugiego urządzenia: zostaje nowsza', async () => {
+  useExpensesStore.setState({ expenses: [e('e1', 10)] as any });
+  await startCloudSync('u1'); await wait(500); stopCloudSync(); await wait(30);
+  mockDb.set(`${E}/e1`, srv({ ...e('e1', 20, '2026-11-13T12:00:00Z'), id: undefined }));
+  useExpensesStore.setState({ expenses: [e('e1', 15, '2026-11-13T11:00:00Z')] as any });
+  await startCloudSync('u1'); await wait(600);
+  expect(useExpensesStore.getState().expenses[0].amount).toBe(20);
+  expect(mockDb.get(`${E}/e1`).amount).toBe(20);
+});
+
+const P = 'users/u1/sync_docs/prefs';
+test('start bez sieci nie nadpisuje ustawień w chmurze', async () => {
+  useBalanceStore.setState({ offset: 100 });
+  await startCloudSync('u1'); await wait(300); stopCloudSync();
+  mockDb.set(P, { ...mockDb.get(P), balanceOffset: 777 });
+  mockOffline.on = true;
+  await startCloudSync('u1'); await wait(300);
+  expect(mockDb.get(P).balanceOffset).toBe(777);
+});
+
+test('ustawienia zmienione po obu stronach: każde pole z tej strony, która je zmieniła', async () => {
+  useBalanceStore.setState({ offset: 100 });
+  await startCloudSync('u1'); await wait(300); stopCloudSync();
+  mockDb.set(P, { ...mockDb.get(P), balanceOffset: 777 });
+  usePeopleStore.setState({ people: [{ id: 'p1', name: 'Test' }] as any });
+  await startCloudSync('u1'); await wait(300);
+  expect(mockDb.get(P)).toMatchObject({ balanceOffset: 777, people: [{ id: 'p1' }] });
+  expect(useBalanceStore.getState().offset).toBe(777);
+});
+
+test('waga wpisana na komputerze zostaje, gdy telefon doda kroki', async () => {
+  const H = 'users/u1/sync_docs/health';
+  useHealthStore.setState({ today: { date: '2026-11-13', steps: 100 } as any, history: {}, manualWeights: [], lastSyncedAt: '2026-11-13T08:00:00Z' });
+  await startCloudSync('u1'); await wait(300); stopCloudSync();
+  mockDb.set(H, { ...mockDb.get(H), manualWeights: [{ date: '2026-11-13', kg: 80, at: 'x' }] });
+  useHealthStore.getState().setToday({ date: '2026-11-13', steps: 200 } as any);
+  await startCloudSync('u1'); await wait(300);
+  expect(mockDb.get(H)).toMatchObject({ manualWeights: [{ kg: 80 }], today: { steps: 200 } });
+  expect(useHealthStore.getState().manualWeights).toHaveLength(1);
+});
+
+test('rekord wpisany na komputerze zostaje, choć telefon dopisuje kroki później', async () => {
+  const C = 'users/u1/sync_docs/collection';
+  useCollectionStore.getState().absorbHealth({ '2026-11-12': { steps: 5 } } as any);
+  await startCloudSync('u1'); await wait(300); stopCloudSync();
+  mockDb.set(C, { ...mockDb.get(C), manual: { steps: { value: 43000 } }, tm: Date.now(), _t: Date.now() });
+  await wait(20);
+  useCollectionStore.getState().absorbHealth({ '2026-11-13': { steps: 6 } } as any);
+  await startCloudSync('u1'); await wait(300);
+  expect(mockDb.get(C).manual).toEqual({ steps: { value: 43000 } });
+  expect(Object.keys(mockDb.get(C).healthLog)).toHaveLength(2);
+});
+
+test('jeden za duży element nie blokuje reszty', async () => {
+  useExpensesStore.setState({ expenses: [e('e1', 1), { ...e('big', 2), tooBig: true }, e('e3', 3)] as any });
+  await startCloudSync('u1'); await wait(600);
+  expect(mockDb.get(`${E}/e1`)).toBeTruthy();
+  expect(mockDb.get(`${E}/e3`)).toBeTruthy();
+  expect(useSyncStatus.getState().skipped).toEqual({ big: 'big' });
+  expect(useSyncStatus.getState().pending.sync_expenses).toBe(0);
+});

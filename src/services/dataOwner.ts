@@ -16,7 +16,7 @@ export async function ensureDataOwner(uid: string): Promise<OwnerCheck> {
   const prev = await AsyncStorage.getItem(KEY);
   if (prev === uid) return 'ok';
   if (prev == null) { await AsyncStorage.setItem(KEY, uid); return 'ok'; }
-  const keys = (await AsyncStorage.getAllKeys()).filter((k) => !KEEP.has(k));
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => !KEEP.has(k) && !k.startsWith('firebase:')); // sesja właśnie zalogowanego konta zostaje
   await AsyncStorage.multiRemove(keys);
   await AsyncStorage.setItem(KEY, uid);
   return 'wiped';

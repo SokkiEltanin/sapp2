@@ -1873,6 +1873,10 @@ zasada "ta sama kwota + ten sam dzień (+ sklep) = ten sam zakup".
   — JEDNA funkcja dla `commitBankTx` i podglądu w bank-review ("Już jest w
   wydatkach… — Połącz"). `amountMatches` liczy też pełną sumę pozycji paragonu
   (z wykluczonymi), bo to realnie zapłacona kwota.
+- Zasady po przeglądzie 2026-12-26 (`__tests__/bankReview2026.test.ts`): data bez daty w treści = chwila przyjścia
+  powiadomienia (`bankAt`), nie otwarcia appki; dwa powiadomienia o tym samym = ta sama kwota w ≤5 min, inaczej to
+  drugi zakup; wpis gotówkowy nie pochłania płatności kartą; odrzucone płatności i czaty (`isNotDone`, `isChatApp`)
+  pomijane; plik z nasłuchu kasowany dopiero po odczycie (`bank_notifications.taken.json`).
 
 **Pojazdy — przebudowa "dane, nie konfiguracja"** (2026-11-12, CLAUDE.md zasada
 10): `app/vehicles.tsx` = karta z liczbami (`vehicleMatch.ts`'s `vehicleStats`:
@@ -1964,6 +1968,13 @@ ekrany czytają tylko lokalne store'y. `services/cloudSync.ts`:
   Pierwszy raz na urządzeniu (brak stanu) → pełne `planInitialMerge` (LWW:
   lokalnie `updatedAt`, w chmurze `_u`). Skrót zapisywany jako potwierdzony
   dopiero po commit — zamknięcie appki przed wysłaniem nie gubi zmian.
+- **Zasady po przeglądzie 2026-12-26** (testy: `__tests__/syncReview2026.test.ts`): pierwsza odpowiedź z pamięci
+  podręcznej (`fromCache`) nic nie rozstrzyga; przed wysyłką bez nasłuchu (`pullThenFlush`) najpierw pobranie zmian;
+  konflikt = nowsza EDYCJA (`updatedAt`), nie ostatnia wysyłka. Element z listami w środku (pojazd, praca) →
+  `listBinding(..., sub: [pola])` i `mergeItem` łączy wpis po wpisie; dokumenty → `mergeFields` pole po polu (`both` =
+  pola do zsumowania). Skróty zapisywane tylko, gdy zapis danych się udał (`storeWritten`); zniknęło >połowa listy
+  (min. 20) → pobranie z chmury zamiast usuwania. Przywrócenie kopii → `resetSyncState()` + pełne scalenie. Web: karty
+  czytają nawzajem swoje zapisy (`reloadSyncedStores`). Element odrzucony przez chmurę (>1 MB) → `skipped`, reszta idzie.
 - **Dokumenty pojedyncze** (`users/{uid}/sync_docs/<nazwa>`): `health` (today,
   history, wagi — telefon pisze, komputer czyta) i `prefs` (korekta salda
   `store/balanceStore.ts`, odrzucone rachunki, tagi planu dnia, aktywny pracodawca).

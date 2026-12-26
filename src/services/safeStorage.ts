@@ -15,6 +15,12 @@ async function dropChunks(key: string, from: number, to: number) {
   await AsyncStorage.multiRemove(Array.from({ length: to - from }, (_, i) => chunkKey(key, from + i)));
 }
 
+// Czy ostatni zapis klucza się udał (2026-12-26): pełna pamięć przeglądarki / dysk — zapis store'a przepada po cichu,
+// a synchronizacja nie może wtedy zapisać, że te dane „ma”.
+const full = new Set<string>(); // błąd zapisu do dziennika raz na klucz
+const writes = new Map<string, Promise<boolean>>();
+export const storeWritten = (key?: string): Promise<boolean> => (key ? writes.get(key) : undefined) ?? Promise.resolve(true);
+
 export const safeStorage = {
   async getItem(key: string): Promise<string | null> {
     const v = await AsyncStorage.getItem(key);
@@ -25,7 +31,12 @@ export const safeStorage = {
     known.set(key, n);
     return parts.map(([, x]) => x).join('');
   },
-  async setItem(key: string, value: string): Promise<void> {
+  setItem(key: string, value: string): Promise<void> {
+    const w = safeStorage.write(key, value);
+    writes.set(key, w.then(() => true, (e) => { if (!full.has(key)) { full.add(key); import('@/services/errorLog').then((m) => m.logError(`zapis danych ${key}`, e)).catch(() => {}); } return false; }));
+    return w;
+  },
+  async write(key: string, value: string): Promise<void> {
     const prev = known.get(key) ?? 0;
     if (value.length <= CHUNK_CHARS) {
       await AsyncStorage.setItem(key, value);

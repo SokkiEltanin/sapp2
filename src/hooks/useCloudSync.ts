@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { AppState, InteractionManager } from 'react-native';
-import { startCloudSync, stopCloudSync, pauseCloudSync, pushPendingNow } from '@/services/cloudSync';
+import { AppState, InteractionManager, Platform } from 'react-native';
+import { startCloudSync, stopCloudSync, pauseCloudSync, pushPendingNow, reloadSyncedStores } from '@/services/cloudSync';
 import { bgLog } from '@/services/bgActivity';
 import { ensureDataOwner, restartApp } from '@/services/dataOwner';
 
@@ -18,6 +18,21 @@ const START_DELAY_MS = 2500;
 const MAX_WAIT_MS = 3000;
 
 export function useCloudSync(uid: string | null | undefined): void {
+  // Web, dwie karty: każda miała w pamięci swoją wersję danych, a pamięć przeglądarki jest wspólna — karta otwarta
+  // wcześniej uznawała nowe wpisy z drugiej za usunięte i kasowała je w chmurze (2026-12-26).
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const waiting = new Map<string, ReturnType<typeof setTimeout>>();
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key) return;
+      const key = e.key.replace(/__c\d+$/, '');
+      clearTimeout(waiting.get(key));
+      waiting.set(key, setTimeout(() => { waiting.delete(key); reloadSyncedStores(key).catch(() => {}); }, 300));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => { window.removeEventListener('storage', onStorage); waiting.forEach((t) => clearTimeout(t)); };
+  }, []);
+
   useEffect(() => {
     if (!uid || uid === 'web-preview') { stopCloudSync(); return; } // atrapa podglądu web
     let cancelled = false;
@@ -55,7 +70,7 @@ export function useCloudSync(uid: string | null | undefined): void {
     };
     start(START_DELAY_MS);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') start(300);
+      if (s === 'active') { if (Platform.OS === 'web') reloadSyncedStores().catch(() => {}); start(300); }
       else if (s === 'background') {
         const pendingStart = !!startT || !!task;
         if (startT) { clearTimeout(startT); startT = null; }

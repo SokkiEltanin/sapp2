@@ -25,9 +25,10 @@ export function shouldBackupKey(key: string): boolean {
   // `sync-*` (2026-11-13): stan synchronizacji jest per urządzenie — po przywróceniu
   // kopii (np. na nowym telefonie) synchronizacja ma zacząć od pełnego scalenia.
   // `cache-*` (2026-11-22): dane do odtworzenia w każdej chwili (np. ikony appek) — bez sensu w kopii.
+  // `data-owner-uid` (2026-12-26): czyje dane są w TYM telefonie — z cudzej kopii skasowałoby wszystko przy starcie.
   // `gcal_access_token` (2026-11-29): token Google wygasa po godzinie — w kopii bez sensu, a to dostęp do konta.
   return !key.startsWith('firebase:') && !key.startsWith(BACKUP_KEY_PREFIX) && !key.startsWith('sync-') && !key.startsWith('cache-')
-    && key !== 'gcal_access_token' && !RETIRED_KEYS.includes(key);
+    && key !== 'gcal_access_token' && key !== 'data-owner-uid' && !RETIRED_KEYS.includes(key);
 }
 
 export function chunkString(s: string, size: number = BACKUP_CHUNK_CHARS): string[] {
