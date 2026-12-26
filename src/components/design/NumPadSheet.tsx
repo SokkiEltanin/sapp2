@@ -52,8 +52,8 @@ export default function NumPadSheet({ visible, onClose, title, hint, label, unit
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
-  hint: { fontSize: 11.5, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 4 },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
+  hint: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 4 },
   save: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   saveWarn: { backgroundColor: c.ui.in2 },
   saveTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },

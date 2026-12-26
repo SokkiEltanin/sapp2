@@ -200,7 +200,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // `text.secondary` zamiast `text.muted` (2026-11-01, user: "popraw kolory pod
   // nasz motyw bo sa chyba zbyt szarawiaste") — odrobinę więcej kontrastu na tle
   // czystej czerni, ten sam zabieg co `cellToday`/akcentowe chipy niżej.
-  weekLabel: { flex: 1, textAlign: 'center', fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.secondary, textTransform: 'uppercase' },
+  weekLabel: { flex: 1, textAlign: 'center', fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary, textTransform: 'uppercase' },
 
   weekRow: { flexDirection: 'row' },
   cellSlot: { flex: 1, padding: 1.5 },
@@ -213,9 +213,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dayHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dayNumWrap: { width: 22, height: 22, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   dayNumToday: { backgroundColor: c.text.bright },
-  dayNum: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  dayNum: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   dayNumTextToday: { color: c.bg.primary },
   chips: { gap: 2 },
   chip: { borderRadius: 4, paddingHorizontal: 2, paddingVertical: 2, minHeight: CHIP_H, justifyContent: 'center' },
-  moreLabel: { fontSize: 9.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, paddingLeft: 2 },
+  moreLabel: { fontSize: 10, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, paddingLeft: 2 },
 }));

@@ -42,7 +42,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   full: { flex: 1, justifyContent: 'center', paddingBottom: spacing[8] },
   compact: { paddingVertical: spacing[6] },
   icon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.elevated, borderWidth: 1, borderColor: c.border.default, marginBottom: spacing[3] },
-  title: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.primary, textAlign: 'center' },
+  title: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, textAlign: 'center' },
   text: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', lineHeight: 19, marginTop: 6, maxWidth: 300 },
   btn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3], marginTop: spacing[4] },
   btnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },

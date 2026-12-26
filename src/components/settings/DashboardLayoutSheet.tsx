@@ -61,13 +61,13 @@ export default function DashboardLayoutSheet({ visible, onClose }: { visible: bo
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2, paddingBottom: spacing[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.ui.line },
   rowOff: { opacity: 0.55 },
   idx: { width: 16, fontSize: 12, fontFamily: 'Inter_900Black', color: c.text.muted, textAlign: 'center' },
   main: { flex: 1, minWidth: 0 },
-  label: { fontSize: 13.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  label: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   btn: { width: 34, height: 34, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   btnOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },

@@ -4,10 +4,11 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 
 import { filterBankHistory, BANK_HIST_STATUSES, type BankHistStatus } from '@/utils/bankHistoryFilter';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, Undo2, BookmarkPlus, Trash2, Landmark, AlertTriangle, Zap, ChevronRight, Search, MessageSquareText, Copy } from 'lucide-react-native';
+import { Undo2, BookmarkPlus, Trash2, Landmark, AlertTriangle, Zap, ChevronRight, Search, MessageSquareText, Copy } from 'lucide-react-native';
 import * as Clipboard from 'expo-clipboard';
 import EmptyState from '@/components/design/EmptyState';
 import { isLight } from '@/theme/mode';
+import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useBankQueue, type BankIngestHistoryEntry } from '@/store/bankQueueStore';
@@ -82,15 +83,11 @@ export default function BankHistory() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.backBtn} hitSlop={8}>
-          <ChevronLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={s.title}>Historia</Text>
-        <TouchableOpacity onPress={clearAll} style={s.backBtn} hitSlop={8} disabled={history.length === 0} accessibilityLabel="Wyczyść historię">
+      <ScreenHeader title="Historia" onBack={goBack}>
+        <HeaderButton onPress={clearAll} label="Wyczyść historię" disabled={history.length === 0}>
           <Trash2 size={18} color={history.length === 0 ? colors.text.muted : colors.text.secondary} />
-        </TouchableOpacity>
-      </View>
+        </HeaderButton>
+      </ScreenHeader>
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <View style={s.tplCard}>
@@ -223,9 +220,6 @@ export default function BankHistory() {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
 
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
@@ -234,14 +228,14 @@ const makeS = themedStyles((c) => StyleSheet.create({
   flagText: { flex: 1, fontSize: 11, fontFamily: 'Inter_700Bold', color: WARN },
 
   top: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
-  store: { flex: 1, fontSize: 14.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  amount: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.accent.red },
+  store: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  amount: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.accent.red },
   amountIncome: { color: c.accent.green },
-  time: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 2 },
+  time: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 2 },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
   chip: { backgroundColor: c.bg.elevated, borderRadius: radius.full, paddingHorizontal: spacing[2], paddingVertical: 4, borderWidth: 1, borderColor: c.border.default },
-  chipLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  chipLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
   actBtn: {
@@ -252,22 +246,22 @@ const makeS = themedStyles((c) => StyleSheet.create({
   tplHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   tplCount: { marginLeft: 'auto', fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   tplTitle: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary },
-  tplSub: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 16 },
+  tplSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 16 },
   tplRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default },
   tplName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   tplTags: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
-  actText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  actText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   notif: { marginTop: spacing[2], backgroundColor: c.bg.elevated, borderRadius: radius.md, padding: spacing[3], gap: spacing[2] },
   notifTxt: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 17 },
   notifCopy: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
   notifCopyTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   filterBox: { gap: spacing[2], marginBottom: spacing[3] },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3] },
-  searchInput: { flex: 1, minWidth: 0, paddingVertical: 9, fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  searchInput: { flex: 1, minWidth: 0, paddingVertical: 9, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   fChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   fChip: { paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
   fChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  fChipLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  fChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   fChipLabelOn: { color: c.bg.primary },
   fCount: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
 }));

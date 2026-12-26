@@ -5,8 +5,10 @@ import { useMemo, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
-import { ChevronLeft, Check, X, Landmark, Zap, Sparkles, AlertTriangle, BookmarkPlus, History } from 'lucide-react-native';
+import { Check, X, Landmark, Zap, Sparkles, AlertTriangle, BookmarkPlus, History } from 'lucide-react-native';
 import { isLight } from '@/theme/mode';
+import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
+import { plural } from '@/utils/plural';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import EmptyState from '@/components/design/EmptyState';
@@ -138,15 +140,11 @@ export default function BankReview() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.backBtn} hitSlop={8}>
-          <ChevronLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={s.title}>Płatności z banku</Text>
-        <TouchableOpacity onPress={() => { haptic.tap(); router.push('/bank-history' as any); }} style={s.backBtn} hitSlop={8} accessibilityLabel="Historia">
+      <ScreenHeader title="Płatności z banku" onBack={goBack}>
+        <HeaderButton onPress={() => { haptic.tap(); router.push('/bank-history' as any); }} label="Historia">
           <History size={20} color={colors.text.primary} />
-        </TouchableOpacity>
-      </View>
+        </HeaderButton>
+      </ScreenHeader>
 
       <ScrollView ref={ks.ref} onScroll={ks.onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.scroll, ks.kb > 0 && { paddingBottom: spacing[4] + ks.kb }]} showsVerticalScrollIndicator={false}>
         {pending.length === 0 && (
@@ -275,7 +273,8 @@ export default function BankReview() {
                     ) : (
                       <>
                         <Sparkles size={12} color={colors.text.muted} />
-                        <Text style={s.trustText}>Zaufanie {accepts}/{AUTO_THRESHOLD}</Text>
+                        {/* „Zaufanie 0/5” nic nie mówiło (2026-12-26) — ile zatwierdzeń i po co. */}
+                        <Text style={s.trustText} numberOfLines={1}>{`automat za ${AUTO_THRESHOLD - accepts} ${plural(AUTO_THRESHOLD - accepts, 'zatwierdzenie', 'zatwierdzenia', 'zatwierdzeń')}`}</Text>
                         <View style={s.trustBar}>
                           <View style={[s.trustFill, { width: `${Math.min(100, (accepts / AUTO_THRESHOLD) * 100)}%` }]} />
                         </View>
@@ -364,16 +363,13 @@ const makeS = themedStyles((c) => StyleSheet.create({
   bulkBar: { paddingHorizontal: spacing[4], paddingTop: spacing[2], gap: spacing[2] },
   bulkBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14, borderRadius: radius.lg, backgroundColor: c.text.bright },
   bulkHint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, textAlign: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
 
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
   cardFlagged: { borderColor: '#FBBF2455' },
   flagRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FBBF2414', borderRadius: radius.md, paddingHorizontal: 8, paddingVertical: 6, marginBottom: spacing[2] },
   flagText: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: WARN },
-  fxHint: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
+  fxHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
 
   cardTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   amount: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.accent.red, letterSpacing: -0.5 },
@@ -386,7 +382,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: c.text.bright, borderRadius: radius.full, paddingHorizontal: spacing[3], paddingVertical: 6,
   },
-  tagChipLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.bg.primary },
+  tagChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.bg.primary },
 
   catRow: { gap: 6, paddingTop: spacing[2] },
   catChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in2 },
@@ -397,22 +393,22 @@ const makeS = themedStyles((c) => StyleSheet.create({
   employerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   employerChip: { paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
   employerChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  employerChipLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  employerChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   employerChipLabelOn: { color: c.bg.primary },
 
   linkedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: spacing[3], backgroundColor: c.accent.green + '14', borderRadius: radius.md, padding: spacing[2] },
-  linkedText: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.accent.green, lineHeight: 16 },
+  linkedText: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.green, lineHeight: 16 },
   storeInline: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, paddingVertical: 2, marginTop: spacing[1] },
-  tagInline: { minWidth: 70, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.primary, paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
+  tagInline: { minWidth: 70, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary, paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
   fixLink: { marginTop: spacing[2] },
   fixLinkTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.blue },
   templateLink: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: spacing[1] },
   trustRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[3] },
-  trustText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  trustAuto: { fontSize: 11.5, fontFamily: 'Inter_900Black', color: c.accent.green },
+  trustText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  trustAuto: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.accent.green },
   trustBar: { flex: 1, height: 5, borderRadius: 3, backgroundColor: c.border.default, overflow: 'hidden', marginLeft: 4 },
   trustFill: { height: '100%', borderRadius: 3, backgroundColor: c.accent.green },
-  templateBtnText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  templateBtnText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 
   trusted: { marginTop: spacing[4], backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4] },
   trustedHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },

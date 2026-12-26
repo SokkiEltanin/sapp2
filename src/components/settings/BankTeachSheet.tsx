@@ -143,7 +143,7 @@ export default function BankTeachSheet({ input, onClose, onSaved }: { input: Tea
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   p: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: spacing[2], lineHeight: 18 },
   modes: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
   mode: { flex: 1, paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.ui.in, alignItems: 'center', borderWidth: 1.5, borderColor: 'transparent' },
@@ -160,15 +160,15 @@ const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[3] },
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: c.ui.in },
   chipOn: { backgroundColor: c.text.primary },
-  chipTxt: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  chipTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   chipTxtOn: { color: c.bg.primary },
   cap: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4] },
   prev: { marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  prevAmt: { fontSize: 22, fontFamily: 'Inter_900Black', color: c.text.primary },
+  prevAmt: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary },
   prevStore: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, marginTop: 2 },
   prevMeta: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
   err: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginTop: spacing[2] },
-  other: { fontSize: 12.5, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 4 },
+  other: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 4 },
   done: { fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.primary, marginTop: spacing[3], lineHeight: 21 },
   btn: { marginTop: spacing[4], marginBottom: spacing[3], paddingVertical: 14, borderRadius: radius.btn, backgroundColor: c.text.primary, alignItems: 'center' },
   btnTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },

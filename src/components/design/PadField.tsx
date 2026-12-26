@@ -45,7 +45,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   label: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   note: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   right: { flexDirection: 'row', alignItems: 'center' },
-  val: { fontSize: 25, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'], borderRadius: 4 },
+  val: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'], borderRadius: 4 },
   sel: { backgroundColor: c.ui.dim },
   unit: { width: 24, marginLeft: 6, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.muted },
   caret: { width: 2, height: 24, marginLeft: 2, borderRadius: 1, backgroundColor: c.text.bright },

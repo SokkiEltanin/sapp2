@@ -317,8 +317,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'flex-start', gap: spacing[2],
     paddingBottom: spacing[3], borderBottomWidth: 1, borderBottomColor: c.border.default,
   },
-  title: { fontSize: 19, fontFamily: 'Inter_900Black', color: c.text.primary },
-  subtitle: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
+  subtitle: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
   iconBtn: {
     width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
     backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default,
@@ -336,7 +336,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   tagsRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   customTagInput: {
-    fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.primary,
+    fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.primary,
     backgroundColor: c.bg.card, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default,
     paddingHorizontal: spacing[3], paddingVertical: 6, minWidth: 70,
   },
@@ -345,11 +345,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
     paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full,
     backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default,
   },
-  tagChipLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  tagChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   tagChipLabelActive: { color: c.bg.primary },
 
   memory: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_700Bold', color: c.accent.orange },
-  diaryGood: { fontSize: 12.5, lineHeight: 17, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginBottom: spacing[1] },
+  diaryGood: { fontSize: 13, lineHeight: 17, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginBottom: spacing[1] },
   goodInput: {
     fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.primary,
     backgroundColor: c.bg.card, borderRadius: radius.md, borderWidth: 1, borderColor: 'rgba(251,146,60,0.35)',
@@ -368,10 +368,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   btnDisabled: { opacity: 0.35 },
   saveLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
-  empty: { fontSize: 12.5, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[6] },
+  empty: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[6] },
   daySection: { marginBottom: spacing[5] },
   dayHeader: {
-    fontSize: 11.5, fontFamily: 'Inter_900Black', color: c.text.muted,
+    fontSize: 12, fontFamily: 'Inter_900Black', color: c.text.muted,
     textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: spacing[2],
   },
   entryCard: {
@@ -381,9 +381,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   entryTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   entryMoodRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   entryDot: { width: 8, height: 8, borderRadius: 4 },
-  entryMood: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  entryMood: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   entryTime: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
   entryTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  entryTag: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  entryNote: { fontSize: 12.5, fontFamily: 'Inter_400Regular', color: c.text.secondary, marginTop: 2, lineHeight: 18 },
+  entryTag: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  entryNote: { fontSize: 13, fontFamily: 'Inter_400Regular', color: c.text.secondary, marginTop: 2, lineHeight: 18 },
 }));

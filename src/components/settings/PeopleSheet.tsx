@@ -78,13 +78,13 @@ export default function PeopleSheet({ visible, onClose }: { visible: boolean; on
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2, paddingBottom: spacing[2], lineHeight: 16 },
   empty: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[3] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: spacing[2], borderBottomWidth: 1, borderBottomColor: c.ui.line },
   main: { flex: 1, minWidth: 0 },
   name: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, paddingVertical: 2 },
-  meta: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  meta: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   sharedCol: { alignItems: 'center', gap: 3 },
   sharedLbl: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
   del: { padding: 4 },

@@ -49,14 +49,14 @@ export default function DeleteAccountSheet({ visible, onClose, onExport }: { vis
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   p: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: spacing[3], lineHeight: 18 },
   li: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.primary, marginTop: 4, lineHeight: 18 },
   ghost: { marginTop: spacing[4], paddingVertical: 12, borderRadius: radius.btn, backgroundColor: c.ui.in, alignItems: 'center' },
-  ghostTxt: { fontSize: 13.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  ghostTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   btn: { marginTop: spacing[3], marginBottom: spacing[3], paddingVertical: 14, borderRadius: radius.btn, borderWidth: 1, borderColor: c.accent.red, alignItems: 'center' },
   btnArmed: { backgroundColor: c.accent.red },
   btnTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: '#fff' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  err: { marginTop: spacing[3], fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  err: { marginTop: spacing[3], fontSize: 13, fontFamily: 'Inter_700Bold', color: c.accent.red },
 }));

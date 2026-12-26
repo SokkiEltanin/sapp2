@@ -151,7 +151,7 @@ export const DASH_TASKS: Dict = {
   'Domyślny tekst': 'Default text',
   'Kolor z tagu': 'Colour from tag',
   'Kroki do celu (opcjonalnie)': 'Steps to the goal (optional)',
-  'Np. „Zebrać źródła” — Enter dodaje': 'E.g. “Gather sources” — Enter adds',
+  'Np. „Zebrać źródła”': 'E.g. “Gather sources”',
   'Brak wydarzeń tego dnia.': 'No events this day.',
   'Dodaj wydarzenie': 'Add event',
   'Dodaj krok, np. „Napisać wstęp”': 'Add a step, e.g. “Write the intro”',

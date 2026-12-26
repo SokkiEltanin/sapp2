@@ -4,7 +4,8 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { ChevronLeft, Copy, Play } from 'lucide-react-native';
+import { Copy, Play } from 'lucide-react-native';
+import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { healthDiagnostics, type HealthDiagReport } from '@/services/healthConnectService';
@@ -52,15 +53,11 @@ export default function HealthDebug() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.backBtn} hitSlop={8}>
-          <ChevronLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={s.title}>Test Health Connect</Text>
-        <TouchableOpacity onPress={copy} style={s.backBtn} hitSlop={8} disabled={!report}>
+      <ScreenHeader title="Test Health Connect" onBack={goBack}>
+        <HeaderButton onPress={copy} label="Kopiuj" disabled={!report}>
           <Copy size={18} color={report ? colors.text.primary : colors.text.muted} />
-        </TouchableOpacity>
-      </View>
+        </HeaderButton>
+      </ScreenHeader>
 
       <ScrollView contentContainerStyle={s.scroll}>
         <Text style={s.intro}>Sprawdza wszystkie typy danych z ostatnich 7 dni: co jest, z jakiej aplikacji i kiedy ostatnio. Przy pierwszym uruchomieniu Health Connect zapyta o zgody — zaznacz wszystkie.</Text>
@@ -107,9 +104,6 @@ export default function HealthDebug() {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
   intro: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 17 },
   runBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3], marginTop: spacing[3] },

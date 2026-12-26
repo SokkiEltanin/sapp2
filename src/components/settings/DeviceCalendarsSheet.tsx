@@ -92,7 +92,7 @@ export default function DeviceCalendarsSheet({ visible, onClose }: { visible: bo
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2, paddingBottom: spacing[2], lineHeight: 16 },
   empty: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[3], lineHeight: 18 },
   permBox: { gap: spacing[2], paddingBottom: spacing[3] },

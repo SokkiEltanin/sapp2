@@ -286,7 +286,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   gap: { marginTop: spacing[4] },
   hint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[1], lineHeight: 15 },
@@ -312,7 +312,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
   chip: { paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
   chipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  chipLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelOn: { color: c.bg.primary },
   targetChip: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: 160 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: spacing[1] },

@@ -103,5 +103,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   keyHide: { backgroundColor: 'transparent' },
   keyDown: { backgroundColor: c.ui.dim },
   keyOff: { backgroundColor: 'transparent' },
-  txt: { fontSize: 21, fontFamily: 'Inter_700Bold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  txt: { fontSize: 20, fontFamily: 'Inter_700Bold', color: c.text.primary, fontVariant: ['tabular-nums'] },
 }));

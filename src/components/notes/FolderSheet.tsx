@@ -117,11 +117,11 @@ export default function FolderSheet({ mode, onClose }: { mode: FolderSheetMode |
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   pickList: { marginBottom: spacing[2] },
   pickRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: c.ui.line },
   pickLabel: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  group: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
+  group: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3] },
   input: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: spacing[3] },
@@ -130,7 +130,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 11, borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '66' },
   delOn: { backgroundColor: c.accent.red, borderColor: c.accent.red },
-  delLabel: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.accent.red },
+  delLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.accent.red },
   saveBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: radius.md, backgroundColor: c.text.bright },
   saveLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

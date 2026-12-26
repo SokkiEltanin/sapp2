@@ -620,7 +620,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   workEmpty: { marginTop: spacing[3] },
   corners: { flexDirection: 'row', gap: 10 },
   cornerR: { alignItems: 'flex-end' },
-  cornerNum: { fontSize: 21, lineHeight: 25, fontFamily: 'Inter_900Black', color: C.hi, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  cornerNum: { fontSize: 20, lineHeight: 25, fontFamily: 'Inter_900Black', color: C.hi, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   cornerNumSm: { fontSize: 15, lineHeight: 25, fontFamily: 'Inter_900Black', color: C.txt, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
   cornerUnit: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut, letterSpacing: 0 },
   cornerLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6, marginBottom: 5 },
@@ -629,7 +629,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   workTrack: { height: 4, borderRadius: 2, backgroundColor: C.in2, overflow: 'hidden' },
   workFill: { height: 4, borderRadius: 2, backgroundColor: C.hi },
   dueAmt: { fontSize: 12, fontFamily: 'Inter_900Black', color: FLOW_COLOR.out, marginTop: 2, fontVariant: ['tabular-nums'] },
-  workHoursText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: C.txt, fontVariant: ['tabular-nums'] },
+  workHoursText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.txt, fontVariant: ['tabular-nums'] },
 
   txTextCol: { flex: 1, minWidth: 0 },
   txSubRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -641,7 +641,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pendYes: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.ok },
   payChip: { maxWidth: 90, borderWidth: 1, borderColor: C.ok, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 3 },
   payChipOn: { backgroundColor: C.ok },
-  payChipTxt: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: C.ok },
+  payChipTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.ok },
   pendMore: { alignSelf: 'flex-end', marginBottom: 6 },
   accessRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 12, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: C.warn, borderStyle: 'dashed' },
 
@@ -651,7 +651,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   minusChip: { alignSelf: 'flex-start', marginTop: spacing[3], paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in },
   minusOn: { backgroundColor: c.text.bright },
-  minusTxt: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  minusTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   wxHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   wxTotal: { fontSize: 13, fontFamily: 'Inter_900Black', color: C.hi, fontVariant: ['tabular-nums'] },
   wxIcon: { padding: 2 },
@@ -659,8 +659,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   grp: { flex: 1, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 10, backgroundColor: C.in },
   grpTop: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   grpDot: { width: 7, height: 7, borderRadius: 4 },
-  grpName: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: C.mut },
+  grpName: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
   grpVal: { fontSize: 14, fontFamily: 'Inter_900Black', color: C.txt, marginTop: 2, fontVariant: ['tabular-nums'] },
-  grpPct: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: C.mut, marginTop: 1, fontVariant: ['tabular-nums'] },
+  grpPct: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut, marginTop: 1, fontVariant: ['tabular-nums'] },
   budDot: { position: 'absolute', top: 0, right: 0, width: 6, height: 6, borderRadius: 3, backgroundColor: C.warn },
 }));

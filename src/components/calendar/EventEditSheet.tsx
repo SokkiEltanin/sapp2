@@ -5,6 +5,9 @@ import { CalendarDays, Clock, AlignLeft, Trash2, Palette } from 'lucide-react-na
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
+import Segmented from '@/components/design/Segmented';
+import { NEW_KINDS } from '@/components/tasks/newKinds';
+import { useTaskDraftStore } from '@/store/taskDraftStore';
 import { useFormDraftStore, draftTime, type FormDraft } from '@/store/formDraftStore';
 import { useEventEditor, closeEventEditor } from '@/services/eventEditor';
 import { useCalendarStore } from '@/store/calendarStore';
@@ -25,7 +28,7 @@ import type { CalendarEvent } from '@/types/calendar';
 const COLORS = Object.values(GCAL_COLORS);
 const DAYS = ['niedz.', 'pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.'];
 const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
-const dateLabel = (d: string) => { const x = new Date(`${d}T00:00:00`); return `${DAYS[x.getDay()]} ${x.getDate()} ${MONTHS[x.getMonth()]} ${x.getFullYear()}`; };
+const dateLabel = (d: string) => { const x = new Date(`${d}T00:00:00`); return `${DAYS[x.getDay()]} ${x.getDate()} ${MONTHS[x.getMonth()]}${x.getFullYear() !== new Date().getFullYear() ? ` ${x.getFullYear()}` : ''}`; };
 const pad = (n: number) => String(n).padStart(2, '0');
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^\d{2}:\d{2}$/;
 
@@ -33,6 +36,7 @@ export default function EventEditSheet() {
   const s = makeS();
   const req = useEventEditor((st) => st.req);
   const editing = req && 'event' in req ? req.event : null;
+  const task = req && 'newOn' in req ? req.task : undefined;
   // Fokus na tytule nowego wydarzenia przez `initialFocusRef` (2026-12-20, audyt UX): goły `autoFocus` w `Modal`u na Androidzie nie otwierał klawiatury.
   const titleRef = useRef<TextInput>(null);
   const isGcal = !!editing?.id.startsWith('gcal-');
@@ -50,6 +54,12 @@ export default function EventEditSheet() {
     } else {
       // Kopia robocza nowego wydarzenia (2026-12-15): zamknięcie bez „Dodaj” jej nie kasuje.
       const d = useFormDraftStore.getState().drafts.event as FormDraft<EventInput> | undefined;
+      if (req.task) {
+        const x: EventInput = { title: req.task.title || d?.data.title || '', description: d?.data.description ?? '', ...(req.task.time ? { date: req.newOn, startTime: '09:00', endTime: '10:00' } : nextHourSpan(req.newOn)), allDay: false, color: d?.data.color ?? GCAL_COLORS['7'] };
+        setF(req.task.time ? { ...x, ...moveStart(x, req.task.time) } : x);
+        setDraftAt(null);
+        return;
+      }
       // Dzień zawsze ze stuknięcia (2026-12-26) — szkic z innego dnia otwierał formularz z cudzą datą.
       if (d) { setF({ ...d.data, ...moveDate(d.data, req.newOn) }); setDraftAt(d.savedAt); return; }
       fillNew(req.newOn);
@@ -128,6 +138,7 @@ export default function EventEditSheet() {
       }
       haptic.success();
       if (!editing) useFormDraftStore.getState().clear('event');
+      if (task) useTaskDraftStore.getState().clear('new'); // z zadania zrobiło się wydarzenie
       if (isGcal || (!editing && Platform.OS !== 'web')) refreshGoogleCalendarNow();
       closeEventEditor();
     } catch (e: any) {
@@ -176,16 +187,24 @@ export default function EventEditSheet() {
         </TouchableOpacity>
       )}
       <View style={{ flex: 1 }} />
-      <TouchableOpacity style={s.cancel} onPress={() => { haptic.tap(); if (!editing) useFormDraftStore.getState().clear('event'); closeEventEditor(); }}><Text style={s.cancelLabel}>Anuluj</Text></TouchableOpacity>
+      <TouchableOpacity style={s.cancel} onPress={() => { haptic.tap(); if (!editing) useFormDraftStore.getState().clear('event'); if (task) useTaskDraftStore.getState().clear('new'); closeEventEditor(); }}><Text style={s.cancelLabel}>Anuluj</Text></TouchableOpacity>
       <TouchableOpacity style={[s.saveBtn, (!ok || webGcal) && { opacity: 0.4 }]} onPress={save} disabled={!ok || busy || webGcal}>
         {busy ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Text style={s.saveLabel}>Zapisz</Text>}
       </TouchableOpacity>
     </View>
   );
 
+  const toTask = () => {
+    if (!task || !req || !('newOn' in req)) return;
+    useFormDraftStore.getState().clear('event');
+    closeEventEditor();
+    task.back(f.title.trim(), f.date !== req.newOn ? f.date : undefined);
+  };
+
   return (
     <AppBottomSheet visible={!!req} onClose={closeEventEditor} maxHeightRatio={0.92} footer={footer} initialFocusRef={!editing ? titleRef : undefined}
       header={<Text style={s.sheetTitle}>{editing ? 'Wydarzenie' : 'Nowe wydarzenie'}{isGcal || (!editing && Platform.OS !== 'web') ? ' · Google' : ''}</Text>}>
+      {task && <View style={s.kind}><Segmented options={NEW_KINDS} activeKey="event" onChange={(k) => { if (k === 'task') toTask(); }} /></View>}
       {draftAt && !editing && (
         <View style={s.draftRow}>
           <Text style={s.draftTxt} numberOfLines={1}>Przywrócono szkic z {draftTime(draftAt)}</Text>
@@ -246,29 +265,30 @@ const makeS = themedStyles((c) => StyleSheet.create({
   draftRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.md, backgroundColor: c.ui.in2, marginBottom: spacing[2] },
   draftTxt: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   draftBtn: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
-  sheetTitle: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  kind: { flexDirection: 'row', marginBottom: spacing[3] },
+  sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   title: { fontSize: 20, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, borderLeftWidth: 4, paddingLeft: spacing[3], paddingVertical: spacing[2], marginBottom: spacing[3] },
   card: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[3], gap: spacing[2] },
   rowLine: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   rowLabel: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   sep: { height: 1, backgroundColor: c.ui.line },
   rangeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  rangeTag: { width: 56, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  rangeTag: { width: 56, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   chip: { flex: 1, flexBasis: 0, minWidth: 0, height: 42, borderRadius: radius.md, backgroundColor: c.ui.in2, justifyContent: 'center', paddingHorizontal: spacing[3] },
-  chipInput: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  chipInput: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   timeChip: { flex: 0, flexBasis: 70, width: 70, paddingHorizontal: 0, alignItems: 'center', textAlign: 'center' } as any,
-  chipText: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  chipTextBig: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.primary },
+  chipText: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  chipTextBig: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
   colors: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   color: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: 'transparent' },
   colorOn: { borderColor: c.text.bright, transform: [{ scale: 1.12 }] },
   desc: { flex: 1, minHeight: 60, fontSize: 14, fontFamily: 'Inter_500Medium', color: c.text.primary, textAlignVertical: 'top' },
-  info: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginBottom: spacing[2] },
+  info: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginBottom: spacing[2] },
   err: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
   footer: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   delOn: { backgroundColor: c.accent.red, borderColor: c.accent.red },
-  delLabel: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
+  delLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
   cancel: { height: 42, paddingHorizontal: spacing[3], justifyContent: 'center' },
   cancelLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
   saveBtn: { height: 42, minWidth: 96, paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },

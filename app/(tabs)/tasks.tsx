@@ -25,6 +25,8 @@ import TaskDetailSheet from '@/components/tasks/TaskDetailSheet';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
 import { doneStats, cheer } from '@/utils/taskProgress';
 import type { Subtask, TaskAlarm } from '@/types/calendar';
+import { deadlineHasTime } from '@/utils/taskDeadline';
+import { openNewEvent } from '@/services/eventEditor';
 import AddTaskCard, { type TaskSaveInput, type TaskFormHandle } from '@/components/tasks/AddTaskCard';
 import { useQuickAdd, takeQuickAdd } from '@/services/quickAdd';
 import DayDetailModal from '@/components/tasks/DayDetailModal';
@@ -185,7 +187,19 @@ export default function TasksScreen() {
       });
     }
   };
-  const closeComposer = () => { setComposerOpen(false); setEditingTask(null); setNewDay(null); };
+  const [newTitle, setNewTitle] = useState<string | null>(null);
+  const closeComposer = () => { setComposerOpen(false); setEditingTask(null); setNewDay(null); setNewTitle(null); };
+  // Zadanie ⇄ Wydarzenie w „+” (2026-12-26): tytuł, dzień i godzina przechodzą razem; szkic zadania zostaje, żeby powrót
+  // nie zgubił kroków i tagu. Drugi arkusz dopiero po zamknięciu pierwszego (dwa naraz = puste okno).
+  const toEvent = (title: string, deadline?: string) => {
+    closeComposer();
+    setTimeout(() => openNewEvent(deadline ? deadline.slice(0, 10) : today, {
+      title,
+      time: deadline && deadlineHasTime(deadline) ? deadline.slice(11, 16) : undefined,
+      // '' = tytuł bez zmian: zostaje ten ze szkicu, razem z wpisanym w nim terminem („jutro 15:00”).
+      back: (t, day) => { setNewTitle(t === title ? '' : t); setNewDay(day ?? null); setTimeout(() => setComposerOpen(true), 250); },
+    }), 250);
+  };
 
   const handleToggleDone = (id: string) => {
     const task = tasks.find((t) => t.id === id);
@@ -314,6 +328,8 @@ export default function TasksScreen() {
           formRef={formRef}
           onCanSave={setCanSave}
           newDay={newDay}
+          newTitle={newTitle}
+          onEvent={toEvent}
         />
       </AppBottomSheet>
 
@@ -405,27 +421,27 @@ const makeS = themedStyles((c) => StyleSheet.create({
   filterTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: C.mut },
   filterCount: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: C.mut, opacity: 0.6 },
   filterBadge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: C.hi, alignItems: 'center', justifyContent: 'center' },
-  filterBadgeTxt: { fontSize: 11.5, fontFamily: 'Inter_800ExtraBold', color: C.bg },
+  filterBadgeTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: C.bg },
   filterClear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   undoBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[3],
     backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
   },
-  undoText: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  undoSub: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 1 },
+  undoText: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  undoSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 1 },
   formFoot: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   formCancel: { height: 46, paddingHorizontal: spacing[4], alignItems: 'center', justifyContent: 'center' },
   formCancelTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   formSave: { flex: 1, height: 46, borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
   formSaveTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
-  undoBtn: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.text.bright },
+  undoBtn: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.bright },
   draftDot: { position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent.orange, borderWidth: 1.5, borderColor: C.txt },
   confirmBody: { gap: spacing[2], paddingVertical: spacing[1] },
   confirmTitle: { fontSize: 18, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   confirmText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.secondary },
   confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing[2], marginTop: spacing[2] },
   confirmCancel: { paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  confirmCancelLabel: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  confirmCancelLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
   confirmDelete: { paddingHorizontal: spacing[4], paddingVertical: spacing[2], borderRadius: radius.md, backgroundColor: colors.accent.red },
-  confirmDeleteLabel: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: '#fff' },
+  confirmDeleteLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: '#fff' },
 }));

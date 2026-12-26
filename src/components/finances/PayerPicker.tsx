@@ -78,7 +78,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chipSm: { paddingHorizontal: 10, paddingVertical: 5 },
   on: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   txt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  txtSm: { fontSize: 11.5 },
+  txtSm: { fontSize: 12 },
   onTxt: { color: c.bg.primary },
   x: { marginLeft: -2 },
   addChip: { borderStyle: 'dashed' },

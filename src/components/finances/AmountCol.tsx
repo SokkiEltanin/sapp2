@@ -36,5 +36,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   colSmall: { width: 72 },
   txt: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'], letterSpacing: -0.3 },
   txtSmall: { fontSize: 13 },
-  txtFx: { fontSize: 12.5 }, // „12,00 EUR” dłuższe o walutę
+  txtFx: { fontSize: 13 }, // „12,00 EUR” dłuższe o walutę
 }));

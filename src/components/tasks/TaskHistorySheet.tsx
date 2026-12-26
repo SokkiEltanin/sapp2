@@ -91,16 +91,16 @@ export default function TaskHistorySheet({ visible, onClose }: { visible: boolea
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   tabs: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.bg.primary, marginBottom: spacing[3] },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.sm },
   tabOn: { backgroundColor: c.text.bright },
-  tabTxt: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  tabTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   tabTxtOn: { color: c.bg.primary },
   note: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginBottom: spacing[2] },
   empty: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[5] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.ui.line },
-  name: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  name: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   meta: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   iconBtn: { width: 36, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '55', alignItems: 'center', justifyContent: 'center' },
   iconBtnDanger: { backgroundColor: c.accent.red, borderColor: c.accent.red },

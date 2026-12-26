@@ -94,7 +94,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   title: { flex: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright },
   count: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   reset: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  label: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[2], marginBottom: 6 },
+  label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[2], marginBottom: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full, backgroundColor: c.ui.in },
   chipOn: { backgroundColor: c.text.bright },

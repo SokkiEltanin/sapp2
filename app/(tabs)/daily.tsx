@@ -484,7 +484,7 @@ const st = StyleSheet.create({
   modeBtn: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.chip },
   modeBtnOn: { backgroundColor: C.tile },
   notesLink: { flex: 1, minHeight: 30, justifyContent: 'center' },
-  modeTxt: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: C.mut },
+  modeTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
   modeTxtOn: { color: C.hi },
   noteEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   factKnow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: R.chip, borderWidth: 1, borderColor: C.line },

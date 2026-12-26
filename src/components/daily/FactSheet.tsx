@@ -164,7 +164,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   kickerR: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
   hero: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   iconBox: { width: 64, height: 64, borderRadius: radius.md, backgroundColor: c.bg.primary, alignItems: 'center', justifyContent: 'center' },
-  topic: { flex: 1, fontSize: 26, lineHeight: 31, fontFamily: 'Inter_900Black', color: c.text.bright, letterSpacing: -0.5 },
+  topic: { flex: 1, fontSize: 24, lineHeight: 31, fontFamily: 'Inter_900Black', color: c.text.bright, letterSpacing: -0.5 },
   p: { fontSize: 15, lineHeight: 23, fontFamily: 'Inter_500Medium', color: c.text.primary, marginTop: spacing[3] },
   pFirst: { marginTop: spacing[4] },
   hi: { fontFamily: 'Inter_700Bold', color: c.text.bright },
@@ -188,6 +188,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chipTxtOn: { color: c.text.primary },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, paddingLeft: spacing[2], borderTopWidth: 1, borderTopColor: c.ui.line },
   rowOn: { backgroundColor: c.bg.primary },
-  rowT: { flex: 1, fontSize: 13.5, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
+  rowT: { flex: 1, fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
   rowM: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 }));

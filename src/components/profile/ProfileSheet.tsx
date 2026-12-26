@@ -106,7 +106,7 @@ export default function ProfileSheet({ visible, onClose }: { visible: boolean; o
 
 const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright, paddingBottom: spacing[2] },
-  label: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3], marginBottom: spacing[2] },
+  label: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3], marginBottom: spacing[2] },
   input: { borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 10, fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.primary },
   dateBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 11 },
   dateTxt: { fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.primary },
@@ -117,6 +117,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chipTxtOn: { color: c.bg.primary },
   bmiBox: { marginTop: spacing[3], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   bmiTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  bmiSub: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 2 },
+  bmiSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 2 },
   note: { fontSize: 11, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[4] },
 }));

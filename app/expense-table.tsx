@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, ChevronDown, ChevronRight } from 'lucide-react-native';
+import { ChevronDown, ChevronRight } from 'lucide-react-native';
+import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
 
@@ -26,7 +27,7 @@ import { countsAsIncome } from '@/utils/refund';
 // w bok (start na bieżącym). Kolor komórki = ile w porównaniu z najdroższym miesiącem
 // tego wiersza. Stuknięcie w grupę zwija/rozwija podkategorie, w komórkę — lista
 // wydatków z tej kategorii w tym miesiącu. Logika: utils/expenseTable.ts.
-const COL_W = 86;
+const COL_W = 92;
 const NAME_W = 132;
 const H = { head: 34, group: 38, row: 32, total: 36 };
 const PERIODS = [6, 12, 24] as const;
@@ -82,13 +83,7 @@ export default function ExpenseTableScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={() => { haptic.tap(); router.back(); }} hitSlop={10} accessibilityLabel="Wróć">
-          <ChevronLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={s.title} numberOfLines={1}>Tabela wydatków</Text>
-        <View style={s.headSpacer} />
-      </View>
+      <ScreenHeader title="Tabela wydatków" onBack={() => { haptic.tap(); router.back(); }} />
       {/* Okres pod nagłówkiem (2026-12-15, przegląd UI): nagłówek jak na innych ekranach — jedna linia, tytuł na środku. */}
       <View style={s.periodRow}>
         <View style={s.periods}>
@@ -195,14 +190,11 @@ function DrillSheet({ drill, onClose, expenses }: { drill: { key: string; label:
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
-  headSpacer: { width: 22 },
   periodRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing[4], paddingBottom: spacing[2] },
   periods: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.ui.in },
   period: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm },
   periodOn: { backgroundColor: c.text.bright },
-  periodTxt: { fontSize: 11.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  periodTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   periodTxtOn: { color: c.bg.primary },
   body: { paddingHorizontal: spacing[3], paddingBottom: spacing[6] },
   table: { flexDirection: 'row', borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: c.ui.line, backgroundColor: c.bg.card },
@@ -212,22 +204,22 @@ const makeS = themedStyles((c) => StyleSheet.create({
   nameCell: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRightWidth: 1, borderRightColor: c.ui.line, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.ui.line, backgroundColor: c.bg.card },
   groupName: { backgroundColor: c.ui.in },
   headCell: { backgroundColor: c.ui.in2, borderBottomWidth: 1, borderBottomColor: c.border.default },
-  headTxt: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
-  groupTxt: { flex: 1, fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.text.bright },
+  headTxt: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
+  groupTxt: { flex: 1, fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.bright },
   rowName: { flex: 1, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
   dot: { width: 7, height: 7, borderRadius: 4, marginLeft: 6 },
   cell: { width: COL_W, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 8, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: c.ui.line, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.ui.line },
   cellNow: { borderLeftWidth: 1, borderLeftColor: c.text.muted },
-  cellTxt: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', fontVariant: ['tabular-nums'] },
+  cellTxt: { fontSize: 12, fontFamily: 'Inter_600SemiBold', fontVariant: ['tabular-nums'] },
   cellBold: { fontFamily: 'Inter_800ExtraBold' },
   statCol: { backgroundColor: c.ui.in, width: COL_W + 6 },
   statTxt: { color: c.text.secondary },
   note: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 16, marginTop: spacing[3], paddingHorizontal: 4 },
   drillHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2], paddingBottom: spacing[2] },
-  drillTitle: { flex: 1, fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.primary },
-  drillSum: { fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
+  drillTitle: { flex: 1, fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
+  drillSum: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
   drillRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.ui.line },
   drillDate: { width: 42, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
-  drillName: { flex: 1, fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  drillAmt: { fontSize: 13.5, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
+  drillName: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  drillAmt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
 }));

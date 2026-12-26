@@ -39,13 +39,13 @@ export default function AppHealthSheet({ visible, onClose, rows, onFix }: { visi
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   sub: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 2, paddingBottom: spacing[2] },
   row: { flexDirection: 'row', gap: spacing[3], paddingVertical: spacing[3], borderBottomWidth: 1, borderBottomColor: c.ui.line },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 4 },
   main: { flex: 1, minWidth: 0 },
   head: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing[2] },
-  label: { fontSize: 13.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  detail: { flexShrink: 1, textAlign: 'right', fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  fix: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 3 },
+  label: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  detail: { flexShrink: 1, textAlign: 'right', fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  fix: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 3 },
 }));

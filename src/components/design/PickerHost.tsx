@@ -169,7 +169,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   card: { backgroundColor: c.bg.card, borderRadius: radius.sheet, borderWidth: 1, borderColor: c.border.subtle, padding: spacing[4] },
   kicker: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
   bigDate: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.bright, marginTop: 4, marginBottom: spacing[3] },
-  label: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[3], marginBottom: spacing[2] },
+  label: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[3], marginBottom: spacing[2] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tchip: { width: '15.1%', paddingVertical: 9, borderRadius: radius.md, backgroundColor: c.ui.in, alignItems: 'center' },
   tchipTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },

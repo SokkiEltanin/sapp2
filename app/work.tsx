@@ -6,7 +6,8 @@ import { DATE_LOCALE, tr } from '@/i18n';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Briefcase, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Plus, CheckCircle2, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
+import { Briefcase, ChevronRight, ChevronDown, ChevronUp, Plus, CheckCircle2, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
+import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import MoreToggle from '@/components/design/MoreToggle';
@@ -382,6 +383,8 @@ export default function WorkScreen() {
     updateEmployer(id, { rateMode: 'fixed', hourlyRate: titleRateGuess });
     offerUndo(`${tr('Stała stawka: {0}').replace('{0}', `${money(titleRateGuess)} zł/h`)}`, () => updateEmployer(id, prev));
   };
+  // Praca godzinowa bez liczonej następnej wypłaty ma ostatnią już jako główną liczbę.
+  const lastPayInHero = !(etat && em) && !progress?.nextPay;
   // Liczby karty głównej, ten sam układ dla etatu i pracy godzinowej.
   const lastPay = allPays[0];
   const hero = etat && em
@@ -404,13 +407,7 @@ export default function WorkScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.backBtn} hitSlop={8}>
-          <ChevronLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={s.title}>Praca</Text>
-        <View style={s.backBtn} />
-      </View>
+      <ScreenHeader title="Praca" onBack={goBack} />
 
       {employers.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.empRow} style={{ flexGrow: 0, flexShrink: 0 }}>
@@ -497,6 +494,14 @@ export default function WorkScreen() {
               <View style={s.corners}>
                 {hero.next ? <Corner num={hero.next} sub={hero.nextSub} /> : null}
                 {yearEarned > 0 && <Corner right={!!hero.next} num={money(yearEarned)} sub={`w ${new Date().getFullYear()} roku`} />}
+              </View>
+            )}
+
+            {/* Ostatnia wypłata na karcie głównej (2026-12-26) — wcześniej dopiero niżej, w historii. */}
+            {lastPay && !em?.former && !lastPayInHero && (
+              <View style={s.lastPay}>
+                <Text style={s.lastPayTxt} numberOfLines={1}>{`Ostatnia wypłata ${dmy(lastPay.date).slice(0, 5)}`}</Text>
+                <Text style={s.lastPayNum}>{zl(lastPay.amount)}</Text>
               </View>
             )}
 
@@ -808,9 +813,6 @@ const DEFAULT_EMPLOYER_NAME = /^Pracodawca( \d+)?$/;
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
 
   empRow: { paddingHorizontal: spacing[4], gap: spacing[2], paddingBottom: spacing[2] },
   // Stała wysokość + tekst bez dopełnienia fontu (Android) = równe pigułki (2026-11-14).
@@ -834,14 +836,17 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   heroHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   heroName: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  heroSub: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
-  paySub: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
+  heroSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
+  paySub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
   corners: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing[3], marginTop: spacing[4] },
-  cornerBig: { fontSize: 32, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  cornerBig: { fontSize: 34, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1, fontVariant: ['tabular-nums'] },
   cornerNum: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   cornerCur: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
-  cornerSub: { fontSize: 11.5, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
+  cornerSub: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   hoursBlock: { marginTop: spacing[4], gap: 8 },
+  lastPay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.ui.line, paddingTop: spacing[3] },
+  lastPayTxt: { flex: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  lastPayNum: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   hoursLine: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   hoursNum: { flex: 1, fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
   numBox: { justifyContent: 'center', minHeight: 42 },
@@ -849,37 +854,37 @@ const makeS = themedStyles((c) => StyleSheet.create({
   numBoxTxt: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   track: { height: 6, borderRadius: 3, backgroundColor: c.ui.in, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: c.text.bright },
-  hoursText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  hoursText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent.green },
   liveBox: { marginTop: spacing[4], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.accent.green + '14', borderWidth: 1, borderColor: c.accent.green + '40', gap: 6 },
   liveTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   liveBadgeTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.green, textTransform: 'uppercase', letterSpacing: 0.6 },
   liveEnd: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, fontVariant: ['tabular-nums'] },
-  liveBig: { fontSize: 28, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  liveBig: { fontSize: 30, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
   liveOf: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
   liveTrack: { height: 6, borderRadius: 3, backgroundColor: c.accent.green + '26', overflow: 'hidden' },
   liveFill: { height: 6, borderRadius: 3, backgroundColor: c.accent.green },
-  liveFoot: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.secondary },
+  liveFoot: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary },
   hint: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[3] },
   guess: { marginTop: spacing[3], padding: spacing[3], borderRadius: radius.lg, backgroundColor: c.ui.in },
-  guessTxt: { fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.text.secondary },
+  guessTxt: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.text.secondary },
   guessBtns: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
   guessBtn: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.md, backgroundColor: c.text.primary },
   guessBtnTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.bg.primary },
   guessNo: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in2 },
-  hintTxt: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 16 },
+  hintTxt: { flex: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 16 },
 
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   note: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default, paddingTop: spacing[2], marginTop: spacing[2] },
-  rowMain: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  rowMain: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   moreBtn: { paddingTop: spacing[2], alignSelf: 'flex-start' },
   moreTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   msList: { marginTop: spacing[2], gap: 2 },
   msRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 7 },
   msDay: { width: 64, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  msTitle: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  msTitle: { flex: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
   msHours: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   msOff: { color: c.text.muted, textDecorationLine: 'line-through' },
   msEdited: { color: c.accent.orange },
@@ -889,20 +894,20 @@ const makeS = themedStyles((c) => StyleSheet.create({
   msBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   msBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.md, backgroundColor: c.ui.in },
   msBtnTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  rowMid: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  rowMid: { flex: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
   rowRight: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   rowSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
   miniBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: c.ui.in },
 
-  sheetTitle: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[3] },
+  sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[3] },
   spaced: { marginTop: spacing[3] },
   twoCol: { flexDirection: 'row', gap: spacing[2] },
   iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   addMini: { width: 40, height: 40, marginTop: spacing[2], borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
   step: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3] },
   stepTitle: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.bright },
-  stepHint: { fontSize: 11.5, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 4 },
-  fieldLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
+  stepHint: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 4 },
+  fieldLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
   status: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.green, marginTop: spacing[2] },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', minHeight: 34, paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full, backgroundColor: c.ui.in2 }, // w karcie kroku (c.ui.in)

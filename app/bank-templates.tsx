@@ -2,7 +2,8 @@ import { goBack } from '@/services/nav';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, ChevronRight, Plus, Search, Zap } from 'lucide-react-native';
+import { ChevronRight, Plus, Search, Zap } from 'lucide-react-native';
+import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useBankQueue } from '@/store/bankQueueStore';
@@ -70,13 +71,7 @@ export default function BankTemplates() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.backBtn} hitSlop={8}>
-          <ChevronLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={s.title}>Szablony płatności</Text>
-        <View style={s.backBtn} />
-      </View>
+      <ScreenHeader title="Szablony płatności" onBack={goBack} />
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <Text style={s.lead}>Płatność ze sklepu z szablonem księguje się sama, z jego tagami. Przelew przychodzący z szablonem = wypłata wybranej pracy.</Text>
@@ -170,11 +165,8 @@ export default function BankTemplates() {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   scroll: { padding: spacing[4], paddingTop: spacing[2], gap: spacing[3] },
-  lead: { fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  lead: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.text.muted },
   newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.lg, paddingVertical: 12 },
   newTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], gap: spacing[2] },
@@ -183,9 +175,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   count: { marginLeft: 'auto', fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   muted: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_500Medium', color: c.text.muted },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: spacing[2] + 2, borderTopWidth: 1, borderTopColor: c.border.default },
-  name: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  name: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   sub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
   sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright, marginBottom: 4 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], marginVertical: spacing[3] },
-  searchInput: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  searchInput: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
 }));

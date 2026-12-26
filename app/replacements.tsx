@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, ChevronDown, ChevronUp, Plus, Check, ShoppingBag, X, Car, RefreshCw } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Plus, Check, ShoppingBag, X, Car, RefreshCw } from 'lucide-react-native';
+import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import ReplaceSheet, { ReplaceIcon } from '@/components/replacements/ReplaceSheet';
@@ -87,15 +88,11 @@ export default function ReplacementsScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.headBtn} hitSlop={8}>
-          <ChevronLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={s.title}>Wymiany</Text>
-        <TouchableOpacity onPress={() => open({})} style={s.headBtn} hitSlop={8} accessibilityLabel="Dodaj">
+      <ScreenHeader title="Wymiany" onBack={goBack}>
+        <HeaderButton onPress={() => open({})} label="Dodaj">
           <Plus size={20} color={colors.text.primary} />
-        </TouchableOpacity>
-      </View>
+        </HeaderButton>
+      </ScreenHeader>
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {rows.length === 0 ? (
@@ -229,14 +226,11 @@ export default function ReplacementsScreen() {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  headBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   scroll: { padding: spacing[4], paddingTop: spacing[2], gap: spacing[2] },
 
   stats: { flexDirection: 'row', gap: spacing[2] },
   stat: { flex: 1, backgroundColor: c.bg.card, borderRadius: radius.lg, paddingVertical: spacing[3], paddingHorizontal: spacing[3] },
-  statNum: { fontSize: 22, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  statNum: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   statUnit: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   statKey: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 },
 
@@ -250,7 +244,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   icon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in },
   name: { flexShrink: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  sub: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
+  sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
   due: { fontFamily: 'Inter_800ExtraBold' },
   check: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: c.accent.green, borderColor: c.accent.green },
@@ -262,6 +256,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   owner: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   quick: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   quickItem: { flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
-  quickLabel: { flex: 1, fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  quickLabel: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   quickEvery: { flexShrink: 0, fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 }));

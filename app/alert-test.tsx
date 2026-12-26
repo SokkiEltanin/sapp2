@@ -61,8 +61,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], paddingHorizontal: spacing[6] },
   iconWrap: { width: 112, height: 112, borderRadius: radius.full, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginBottom: spacing[2] },
   kicker: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, letterSpacing: 1.2 },
-  title: { fontSize: 26, fontFamily: 'Inter_900Black', textAlign: 'center' },
+  title: { fontSize: 24, fontFamily: 'Inter_900Black', textAlign: 'center' },
   subtitle: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.secondary, textAlign: 'center', lineHeight: 19, marginBottom: spacing[3] },
   button: { borderRadius: radius.lg, paddingHorizontal: spacing[8], paddingVertical: spacing[4] },
-  buttonLabel: { fontSize: 17, fontFamily: 'Inter_900Black', color: '#000000' },
+  buttonLabel: { fontSize: 18, fontFamily: 'Inter_900Black', color: '#000000' },
 }));

@@ -3483,3 +3483,10 @@ Testy: `__tests__/uxReview2026.test.ts` (też kontrast obu motywów).
 - **Pierwszy start:** z przewodnika wychodzi on sam (`finish(to)`), bramka w `app/_layout.tsx` już nie; `/finances?add=1` i
   `/tasks?add=1` otwierają formularz.
 - **Dostępność:** przycisk z samą ikoną ma `accessibilityLabel`; zakładki `NavBar` i przełączniki mają role i stan.
+- **Pismo:** tylko rozmiary ze skali 10–15, 18, 20, 24, 30, 34, 38, 40, 46 (pilnuje `__tests__/lookScale.test.ts`); tytuł
+  arkusza i ekranu = 18 `Inter_900Black`.
+- **Nagłówek ekranu podrzędnego:** `components/design/ScreenHeader.tsx` (`title`, `onBack`, dzieci = `HeaderButton`), nie
+  własny wiersz. Zakładki: `Screen title` (`src/ui/layout.tsx`).
+- **„+” w Zadaniach:** `Segmented` Zadanie | Wydarzenie (`tasks/newKinds.ts`). `openNewEvent(dzień, task)` przenosi tytuł,
+  dzień i godzinę, `task.back` wraca; szkic zadania zostaje do zapisu albo Anuluj.
+- **Tydzień w Zadaniach:** `WeekMonthCalendar` `offset` (palcem i strzałkami, „Dziś” wraca), podpis `utils/weekLabel.ts`.

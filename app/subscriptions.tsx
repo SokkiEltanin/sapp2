@@ -9,7 +9,8 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { openPicker } from '@/services/picker';
-import { Repeat, ChevronLeft, Plus, Trash2, BellOff, Check, CalendarDays, X } from 'lucide-react-native';
+import { Repeat, Plus, Trash2, BellOff, Check, CalendarDays, X } from 'lucide-react-native';
+import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
@@ -277,15 +278,11 @@ export default function SubscriptionsScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.backBtn} hitSlop={8}>
-          <ChevronLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={s.title}>Stałe opłaty</Text>
-        <TouchableOpacity onPress={openAdd} style={s.backBtn} hitSlop={8} accessibilityLabel="Dodaj">
+      <ScreenHeader title="Stałe opłaty" onBack={goBack}>
+        <HeaderButton onPress={openAdd} label="Dodaj">
           <Plus size={20} color={colors.text.primary} />
-        </TouchableOpacity>
-      </View>
+        </HeaderButton>
+      </ScreenHeader>
 
       <ScrollView ref={scrollRef} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {(subscriptions.length > 0 || detected.length > 0) && (
@@ -542,11 +539,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dateBtnTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   manageRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },
   manageBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: radius.md, backgroundColor: c.ui.in },
-  manageTxt: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  manageTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
 
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
 
@@ -555,7 +549,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   summaryDivider: { width: 1, backgroundColor: c.border.default },
   summaryVal: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   summarySub: { fontSize: 10, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
-  summaryLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
+  summaryLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
 
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -575,7 +569,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
   pill: { paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
   pillOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  pillLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  pillLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   pillLabelOn: { color: c.bg.primary },
 
   cancelBtn: { paddingHorizontal: spacing[4], paddingVertical: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
@@ -585,7 +579,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
 
   section: { gap: spacing[2], marginTop: spacing[1] },
-  sheetTitle: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[2] },
+  sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[2] },
   sectionSpaced: { marginTop: spacing[4] },
   sectionHint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 15, marginBottom: spacing[1] },
   itemDetected: { borderStyle: 'dashed' },
@@ -599,7 +593,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[3] },
   itemInactive: { opacity: 0.5 },
   itemFx: { borderColor: c.accent.red },
-  fxBanner: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2], lineHeight: 16 },
+  fxBanner: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2], lineHeight: 16 },
   fxSummary: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: 2 },
   itemBody: { flex: 1, gap: 2 },
   itemName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },

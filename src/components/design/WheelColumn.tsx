@@ -110,7 +110,7 @@ export default memo(WheelColumn);
 const makeS = themedStyles((c) => StyleSheet.create({
   band: { position: 'absolute', left: 0, right: 0, top: WHEEL_ITEM_H * Math.floor(VISIBLE / 2), height: WHEEL_ITEM_H, borderRadius: 14, backgroundColor: c.ui.in2 },
   item: { height: WHEEL_ITEM_H, lineHeight: WHEEL_ITEM_H, textAlign: 'center', fontFamily: 'Inter_900Black', fontVariant: ['tabular-nums'] },
-  itemOn: { fontSize: 32, color: c.text.bright },
+  itemOn: { fontSize: 34, color: c.text.bright },
   itemNear: { fontSize: 24, color: c.text.secondary, opacity: 0.8 },
   itemFar: { fontSize: 20, color: c.text.muted, opacity: 0.45 },
 }));

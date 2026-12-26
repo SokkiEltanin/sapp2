@@ -273,4 +273,12 @@ export const MAIN: Dict = {
   'miesiąc temu nic': 'nothing a month ago',
   'miesiąc temu {0}': '{0} a month ago',
   '{0}{1}% vs miesiąc temu ({2})': '{0}{1}% vs a month ago ({2})',
+  'automat za {0} {1}': 'automatic after {0} {1}',
+  'zatwierdzenie': 'approval',
+  'zatwierdzenia': 'approvals',
+  'zatwierdzeń': 'approvals',
+  'Następny tydzień': 'Next week',
+  'Poprzedni tydzień': 'Previous week',
+  'Pokaż miesiąc': 'Show month',
+  'Ostatnia wypłata {0}': 'Last paycheck {0}',
 };

@@ -52,14 +52,14 @@ export default function ThresholdsSheet({ visible, onClose }: { visible: boolean
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   row: { paddingVertical: spacing[3], borderBottomWidth: 1, borderBottomColor: c.ui.line },
   rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
   label: { flexShrink: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   btn: { width: 34, height: 32, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   val: { minWidth: 58, textAlign: 'center', fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
-  hint: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 4, lineHeight: 16 },
+  hint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 4, lineHeight: 16 },
   reset: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', marginTop: spacing[3], padding: spacing[2] },
   resetLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
 }));

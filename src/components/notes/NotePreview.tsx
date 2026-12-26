@@ -91,12 +91,12 @@ export default function NotePreview({ note, maxLines = 6, onToggle, compact, tit
 }
 
 const styles = StyleSheet.create({
-  text: { fontFamily: F.sb, fontSize: 12.5, lineHeight: 17, color: C.txt },
+  text: { fontFamily: F.sb, fontSize: 13, lineHeight: 17, color: C.txt },
   muted: { fontFamily: F.b, fontSize: 11, color: C.mut },
   item: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   box: { width: 14, height: 14, borderRadius: 4, borderWidth: 1.5, borderColor: C.mut, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: C.ok, borderColor: C.ok },
-  itemText: { flex: 1, fontFamily: F.sb, fontSize: 12.5, color: C.txt },
+  itemText: { flex: 1, fontFamily: F.sb, fontSize: 13, color: C.txt },
   done: { color: C.mut, textDecorationLine: 'line-through' },
   drawBox: { width: '100%' },
 });

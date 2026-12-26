@@ -75,6 +75,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   boxOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   name: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   on: { color: c.text.bright },
-  date: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  empty: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[2] },
+  date: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  empty: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[2] },
 }));

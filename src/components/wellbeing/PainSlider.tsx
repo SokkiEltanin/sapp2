@@ -110,7 +110,7 @@ export default function PainSlider({ value, onChange, labels = PAIN_LEVELS }: { 
 const makeS = themedStyles((c) => StyleSheet.create({
   wrap: { gap: spacing[2] },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
-  lvl: { fontSize: 16, fontFamily: 'Inter_800ExtraBold' },
+  lvl: { fontSize: 15, fontFamily: 'Inter_800ExtraBold' },
   sub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
   track: { height: 28, justifyContent: 'center' },
   thumb: { position: 'absolute', top: 0, borderWidth: 3, borderColor: c.text.primary },

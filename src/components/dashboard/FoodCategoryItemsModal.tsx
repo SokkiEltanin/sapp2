@@ -95,8 +95,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], flex: 1 },
   dot: { width: 10, height: 10, borderRadius: 999 },
-  title: { fontSize: 19, fontFamily: 'Inter_900Black', color: c.text.primary, flexShrink: 1 },
-  subtitle: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 4, marginBottom: spacing[2] },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, flexShrink: 1 },
+  subtitle: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 4, marginBottom: spacing[2] },
   closeBtn: {
     width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
     backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default,
@@ -110,6 +110,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   rowLeft: { flex: 1, gap: 2 },
   itemName: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  itemMeta: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  itemMeta: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
   itemPrice: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.secondary },
 }));

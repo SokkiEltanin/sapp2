@@ -85,7 +85,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hints: { flexDirection: 'row', gap: 6 },
   hint: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.md, backgroundColor: c.ui.in },
   hintOn: { backgroundColor: c.text.bright },
-  hintTxt: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  hintTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   hintTxtOn: { color: c.bg.primary },
   save: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   saveOne: { alignItems: 'center', backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },

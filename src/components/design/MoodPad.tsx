@@ -223,7 +223,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   crossV: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: c.ui.line },
   crossH: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: c.ui.line },
-  axis: { fontSize: 9, fontFamily: 'Inter_800ExtraBold', letterSpacing: 1, color: c.text.muted, textTransform: 'uppercase' },
+  axis: { fontSize: 10, fontFamily: 'Inter_800ExtraBold', letterSpacing: 1, color: c.text.muted, textTransform: 'uppercase' },
   axisTop: { position: 'absolute', top: 10, left: 0, right: 0, textAlign: 'center' },
   axisBottom: { position: 'absolute', bottom: 10, left: 0, right: 0, textAlign: 'center' },
   // Pionowe etykiety lewej/prawej osi (spec: `writing-mode:vertical-rl`, RN nie ma

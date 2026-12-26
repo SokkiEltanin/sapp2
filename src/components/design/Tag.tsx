@@ -32,7 +32,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6, minWidth: 26,
     alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
-  label: { fontSize: 9, fontFamily: 'Inter_800ExtraBold', letterSpacing: 0.3, color: c.text.primary },
+  label: { fontSize: 10, fontFamily: 'Inter_800ExtraBold', letterSpacing: 0.3, color: c.text.primary },
 }));
 
 const BG = {

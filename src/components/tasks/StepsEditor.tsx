@@ -144,6 +144,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   miniOff: { opacity: 0.3 },
   miniOk: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
-  input: { flex: 1, borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 9, fontSize: 13.5, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
+  input: { flex: 1, borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 9, fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
   addBtn: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.text.bright },
 }));

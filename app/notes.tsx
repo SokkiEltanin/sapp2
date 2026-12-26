@@ -3,9 +3,10 @@ import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { StickyNote, ChevronLeft, Search, Pin, Type, ListChecks, PenTool, FolderPlus, Folder, Pencil } from 'lucide-react-native';
+import { StickyNote, Search, Pin, Type, ListChecks, PenTool, FolderPlus, Folder, Pencil } from 'lucide-react-native';
 import EmptyState from '@/components/design/EmptyState';
 import FolderSheet, { type FolderSheetMode } from '@/components/notes/FolderSheet';
+import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useNotesStore } from '@/store/notesStore';
@@ -40,11 +41,7 @@ export default function NotesScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.headBtn} hitSlop={8}><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
-        <Text style={s.title}>Notatki</Text>
-        <View style={s.headBtn} />
-      </View>
+      <ScreenHeader title="Notatki" onBack={goBack} />
 
       <View style={s.newRow}>
         {KINDS.map(({ k, label, Icon }) => (
@@ -117,12 +114,9 @@ export default function NotesScreen() {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  headBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   newRow: { flexDirection: 'row', gap: spacing[2], paddingHorizontal: spacing[4], marginBottom: spacing[2] },
   newBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.bg.card },
-  newLabel: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  newLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   folderScroll: { flexGrow: 0, flexShrink: 0, marginBottom: spacing[2] },
   folderRow: { paddingHorizontal: spacing[4], gap: 6, alignItems: 'center' },
   fChip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 12, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, maxWidth: 180 },
@@ -134,7 +128,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginHorizontal: spacing[4], marginBottom: spacing[2], paddingHorizontal: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   searchInput: { flex: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.primary, paddingVertical: spacing[2] },
   list: { paddingHorizontal: spacing[4], paddingBottom: 40, gap: spacing[2] },
-  empty: { fontSize: 12.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, paddingVertical: spacing[4] },
+  empty: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, paddingVertical: spacing[4] },
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3], gap: spacing[2] },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   cardTitle: { flex: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },

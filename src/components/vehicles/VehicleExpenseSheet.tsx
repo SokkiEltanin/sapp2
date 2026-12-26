@@ -111,9 +111,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 42, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, paddingHorizontal: spacing[2] },
   btnMain: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   btnTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  label: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4], marginBottom: spacing[2] },
+  label: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4], marginBottom: spacing[2] },
   chips: { flexDirection: 'row', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  chipTxt: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  chipTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
 }));

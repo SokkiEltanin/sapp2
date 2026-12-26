@@ -55,7 +55,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, ChevronRight, Search, X, Copy } from 'lucide-react-native';
+import { ChevronRight, Search, X, Copy } from 'lucide-react-native';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { useBackgroundStore, type BgInterval } from '@/store/backgroundStore';
 import { useAnimStore, type AnimMode } from '@/store/animStore';
@@ -65,6 +65,7 @@ import * as Clipboard from 'expo-clipboard';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { db, withTimeout } from '@/firebase';
 import { searchSettings } from '@/utils/settingsSearch';
+import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useAuthUser } from '@/hooks/useAuthUser';
@@ -824,11 +825,7 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={() => { haptic.tap(); handleBack(); }} style={s.backBtn} accessibilityLabel="Wstecz"><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
-        <Text style={s.title}>{headerTitle}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={headerTitle} onBack={() => { haptic.tap(); handleBack(); }} />
 
       <View style={s.searchBar}>
         <Search size={16} color={colors.text.muted} />
@@ -985,18 +982,15 @@ const makeS = themedStyles((c) => StyleSheet.create({
   restoreError: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
   restoreActions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   restoreCancel: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
-  restoreCancelLabel: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  restoreCancelLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   restoreConfirm: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.text.bright },
-  restoreConfirmLabel: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  restoreConfirmLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   // `fontSize`/`fontFamily`/`color` wyrównane do `.h1` ze spec (2026-11-02, patrz
   // komentarz przy renderze sekcji) — ten sam nagłówkowy styl co Dashboard/Daily/
   // Finanse/Zadania. Zostaje wyśrodkowany + z `ChevronLeft` (nie lewo wyrównany jak
   // na tabach) — Ustawienia są PUSHowanym ekranem z realnym "wstecz", nie tabem,
   // ten konkretny layout-wybór jest nawigacją, nie stylem, i spec go nie definiuje.
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
 
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[2],
@@ -1004,10 +998,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
     backgroundColor: c.bg.card, borderRadius: radius.tile, borderWidth: 1, borderColor: c.border.default,
     paddingHorizontal: spacing[3], height: 42,
   },
-  searchInput: { flex: 1, fontSize: 13.5, fontFamily: 'Inter_500Medium', color: c.text.primary, padding: 0 },
+  searchInput: { flex: 1, fontSize: 14, fontFamily: 'Inter_500Medium', color: c.text.primary, padding: 0 },
 
   scroll: { paddingHorizontal: spacing[4], paddingBottom: spacing[4], gap: spacing[4] },
-  noResults: { fontSize: 12.5, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', marginTop: spacing[4] },
+  noResults: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', marginTop: spacing[4] },
 
   // Blok sekcji = podpis `.cap` ze spec (10px/700/uppercase, ten sam co podpisy
   // kafli na Daily/Zadaniach) + karta z wierszami wprost pod nim — ZASTĘPUJE
@@ -1032,16 +1026,16 @@ const makeS = themedStyles((c) => StyleSheet.create({
   itemDivider: { borderBottomWidth: 1, borderBottomColor: c.border.subtle },
   itemIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in },
   itemTextCol: { flex: 1, gap: 1 },
-  itemLabel: { flexShrink: 1, fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  itemLabel: { flexShrink: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   itemDescription: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
 
   statusBox: { backgroundColor: c.ui.in, borderRadius: radius.tile, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
-  statusTxt: { fontSize: 12.5, lineHeight: 18, color: c.text.secondary, fontFamily: 'Inter_600SemiBold' },
+  statusTxt: { fontSize: 13, lineHeight: 18, color: c.text.secondary, fontFamily: 'Inter_600SemiBold' },
   logBox: { backgroundColor: c.ui.in, borderRadius: radius.tile, padding: spacing[3], gap: 6 },
   logCopyBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end',
     paddingHorizontal: spacing[2], paddingVertical: 4, marginBottom: 2,
   },
-  logCopyLabel: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted },
-  logLine: { fontSize: 11.5, color: c.text.secondary, fontFamily: 'monospace' },
+  logCopyLabel: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  logLine: { fontSize: 12, color: c.text.secondary, fontFamily: 'monospace' },
 }));

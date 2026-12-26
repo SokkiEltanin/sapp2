@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, ClipboardPaste, FileJson, X, CheckCircle2, AlertTriangle } from 'lucide-react-native';
+import { ClipboardPaste, FileJson, X, CheckCircle2, AlertTriangle } from 'lucide-react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { importSappPayload, type ImportResult } from '@/services/dataImportFromSapp';
@@ -111,13 +112,7 @@ export default function ImportSappScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.backBtn} hitSlop={8}>
-          <ChevronLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={s.title}>Importuj z sapp</Text>
-        <View style={s.backBtn} />
-      </View>
+      <ScreenHeader title="Importuj z sapp" onBack={goBack} />
 
       <ScrollView ref={ks.ref} onScroll={ks.onScroll} scrollEventThrottle={16} contentContainerStyle={[s.scroll, ks.kb > 0 && { paddingBottom: spacing[4] + ks.kb }]} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
@@ -202,9 +197,6 @@ export default function ImportSappScreen() {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
 
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
@@ -244,6 +236,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   errorText: { flex: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.accent.red, lineHeight: 17 },
 
   resultCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3] },
-  resultTitle: { fontSize: 13.5, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: 4 },
+  resultTitle: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: 4 },
   resultLine: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 2 },
 }));

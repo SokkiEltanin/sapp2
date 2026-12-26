@@ -57,12 +57,12 @@ export default function AttachExpenseSheet({ vehicle, mainId, onClose }: { vehic
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   field: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3] },
-  input: { flex: 1, minWidth: 0, paddingVertical: 9, fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  input: { flex: 1, minWidth: 0, paddingVertical: 9, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2], marginBottom: spacing[1] },
-  empty: { fontSize: 12.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[4] },
+  empty: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[4] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: c.ui.line },
-  date: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  date: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   label: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
 }));

@@ -78,7 +78,7 @@ export default memo(function BodyTimeline({ from, to, marks, value, onChange }: 
 const makeS = themedStyles((c) => StyleSheet.create({
   wrap: { height: 74, backgroundColor: c.ui.in, borderRadius: radius.lg, overflow: 'hidden' },
   cell: { width: CELL, alignItems: 'center', paddingTop: 6, gap: 3 },
-  month: { height: 12, fontSize: 9.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase' },
+  month: { height: 12, fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase' },
   dotBox: { height: 16, alignItems: 'center', justifyContent: 'center' },
   soft: { borderWidth: 2, borderColor: SOFT },
   plain: { backgroundColor: c.text.muted },

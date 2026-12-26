@@ -158,7 +158,7 @@ export default function WebRichField({ segs, text, onInput, onSelect, onKey, edi
 
   return createElement('div', { style: { position: 'relative' } },
     !text && placeholder ? createElement('div', {
-      style: { position: 'absolute', left: 16, top: 12, color: ink?.muted ?? colors.text.muted, pointerEvents: 'none', fontSize: 16, fontFamily: 'Inter_500Medium, system-ui, sans-serif' },
+      style: { position: 'absolute', left: 16, top: 12, color: ink?.muted ?? colors.text.muted, pointerEvents: 'none', fontSize: 15, fontFamily: 'Inter_500Medium, system-ui, sans-serif' },
     }, placeholder) : null,
     createElement('div', {
       ref,
@@ -169,7 +169,7 @@ export default function WebRichField({ segs, text, onInput, onSelect, onKey, edi
       'aria-multiline': true,
       style: {
         minHeight, outline: 'none', whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-        padding: '12px 16px 40px', color: ink?.text ?? colors.text.primary, fontSize: 16, lineHeight: '24px',
+        padding: '12px 16px 40px', color: ink?.text ?? colors.text.primary, fontSize: 15, lineHeight: '24px',
         fontFamily: 'Inter_500Medium, system-ui, sans-serif', caretColor: ink?.light ? '#1A1A1A' : '#F2F2F2', cursor: editable ? 'text' : 'default',
       },
       onInput: () => {

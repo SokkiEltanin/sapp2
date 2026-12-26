@@ -58,8 +58,8 @@ const base = { includeFontPadding: false } as const;
 
 export const T = StyleSheet.create({
   num: { ...base, fontFamily: F.xb, fontSize: 30, lineHeight: 32, letterSpacing: -1.2, color: C.hi, fontVariant: ['tabular-nums'] },
-  numXl: { ...base, fontFamily: F.xb, fontSize: 36, lineHeight: 38, letterSpacing: -1.4, color: C.hi, fontVariant: ['tabular-nums'] },
-  unit: { ...base, fontFamily: F.sb, fontSize: 9, lineHeight: 11, letterSpacing: 1.2, color: C.mut, textTransform: 'uppercase', marginTop: 4 },
+  numXl: { ...base, fontFamily: F.xb, fontSize: 38, lineHeight: 38, letterSpacing: -1.4, color: C.hi, fontVariant: ['tabular-nums'] },
+  unit: { ...base, fontFamily: F.sb, fontSize: 10, lineHeight: 11, letterSpacing: 1.2, color: C.mut, textTransform: 'uppercase', marginTop: 4 },
   lab: { ...base, fontFamily: F.xb, fontSize: 10, lineHeight: 12, letterSpacing: 0.6, color: C.txt, textTransform: 'uppercase', marginTop: 10 },
   // caption kafelka: zwykła wielkość liter, NIE uppercase
   cap: { ...base, fontFamily: F.b, fontSize: 10, lineHeight: 12, letterSpacing: 0.4, color: C.txt },
@@ -71,5 +71,5 @@ export const T = StyleSheet.create({
   body: { ...base, fontFamily: F.b, fontSize: 12, lineHeight: 17, color: C.txt },
   h1: { ...base, fontFamily: F.xb, fontSize: 24, lineHeight: 28, letterSpacing: -0.6, color: C.hi },
   sheetSt: { ...base, fontFamily: F.xb, fontSize: 10, letterSpacing: 1.4, color: C.mut, textTransform: 'uppercase' },
-  sheetH: { ...base, fontFamily: F.xb, fontSize: 22, lineHeight: 26, letterSpacing: -0.5, color: C.hi, marginTop: 4, marginBottom: 12 },
+  sheetH: { ...base, fontFamily: F.xb, fontSize: 20, lineHeight: 26, letterSpacing: -0.5, color: C.hi, marginTop: 4, marginBottom: 12 },
 });

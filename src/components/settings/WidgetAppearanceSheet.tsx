@@ -168,8 +168,8 @@ export default function WidgetAppearanceSheet({ visible, onClose, widget }: { vi
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
-  hint: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
+  hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
   preview: { marginTop: spacing[3], borderRadius: radius.lg, overflow: 'hidden', padding: spacing[4], minHeight: 170, justifyContent: 'center' },
   widget: { borderRadius: 22, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 14 },
   wHeader: { fontFamily: 'Inter_700Bold', color: '#A3A3A3', letterSpacing: 0.8, paddingBottom: 4 },
@@ -196,11 +196,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   label: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[4] },
   opRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[2] },
   stepBtn: { width: 40, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.elevated },
-  opVal: { minWidth: 110, textAlign: 'center', fontSize: 16, fontFamily: 'Inter_900Black', color: c.text.primary },
+  opVal: { minWidth: 110, textAlign: 'center', fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
   chip: { paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
   chipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  chipLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelOn: { color: c.bg.primary },
   colorChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 12, height: 12, borderRadius: 6, borderWidth: 1, borderColor: c.border.default },

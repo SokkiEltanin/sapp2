@@ -16,7 +16,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingBottom: spacing[3],
   },
-  title: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   headerActions: { flexDirection: 'row', gap: spacing[2] },
   closeBtn: {
     width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
@@ -32,11 +32,11 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   typeChipActive: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   typeChipLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.muted },
   typeChipLabelActive: { color: c.bg.primary },
-  ownHint: { fontSize: 11.5, lineHeight: 16, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2] },
+  ownHint: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2] },
 
   section: { marginBottom: spacing[4] },
   label: {
-    fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary,
+    fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary,
     textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: spacing[2],
   },
   pasteInput: {
@@ -48,11 +48,11 @@ export const makeS = themedStyles((c) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[2],
   },
-  parseBtnLabel: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  parseBtnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
   btnDisabled: { opacity: 0.35 },
 
   textInput: {
-    fontSize: 13.5, fontFamily: 'Inter_500Medium', color: c.text.primary,
+    fontSize: 14, fontFamily: 'Inter_500Medium', color: c.text.primary,
     backgroundColor: c.bg.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default,
     paddingHorizontal: spacing[3], paddingVertical: spacing[2],
   },
@@ -63,7 +63,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
     backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default,
   },
   chipActive: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  chipLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelActive: { color: c.bg.primary },
   ruleChip: { marginTop: spacing[2], alignSelf: 'flex-start', borderStyle: 'dashed' },
   storeRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing[2] },
@@ -82,7 +82,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   pillLab: { fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   payerHint: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 6 },
   datePill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 38, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
-  datePillLabel: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  datePillLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
 
   itemsHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   itemsHeaderGap: { marginBottom: spacing[2] },
@@ -95,11 +95,11 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   savingsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2], marginTop: spacing[1], flexWrap: 'wrap' },
   savingsText: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.accent.green },
   savingsNone: { flexShrink: 1, fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  savingsBtn: { fontSize: 11.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, textDecorationLine: 'underline' },
+  savingsBtn: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, textDecorationLine: 'underline' },
   savingsInput: { minWidth: 90, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary, backgroundColor: c.bg.card, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 4 },
   refRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6, marginTop: spacing[1] },
   refMain: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  refSub: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.secondary },
+  refSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary },
   mismatchText: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.accent.red, marginTop: spacing[1] },
 
   tagInputRow: { flexDirection: 'row', gap: spacing[2], marginBottom: spacing[2] },
@@ -117,7 +117,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
     backgroundColor: c.text.bright, borderRadius: radius.sm, borderWidth: 1, borderColor: c.text.bright,
     paddingHorizontal: spacing[3], paddingVertical: spacing[1] + 2,
   },
-  tagRemoveLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.bg.primary },
+  tagRemoveLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.bg.primary },
 
   // `footerRoot` = wrapper stopki (ostrzeżenie o duplikacie + kwota/Zapisz).
   footerRoot: {},
@@ -130,9 +130,9 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   dupWarningText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   dupWarningActions: { flexDirection: 'row', gap: spacing[2] },
   dupWarningBtnSecondary: { flex: 1, paddingVertical: spacing[2], borderRadius: radius.sm, backgroundColor: c.bg.card, alignItems: 'center' },
-  dupWarningBtnSecondaryLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  dupWarningBtnSecondaryLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   dupWarningBtnPrimary: { flex: 1, paddingVertical: spacing[2], borderRadius: radius.sm, backgroundColor: c.text.bright, alignItems: 'center' },
-  dupWarningBtnPrimaryLabel: { fontSize: 11.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  dupWarningBtnPrimaryLabel: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.bg.primary },
   footer: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
   },
@@ -141,7 +141,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   saveBtn: { paddingHorizontal: spacing[6], paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.text.bright },
   saveLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
-  subLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  subLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   subLabelGap: { marginTop: spacing[1] },
 
   // Baner auto-wykrytego paragonu w schowku (2026-11-09) — `c.accent.blue` zamiast
@@ -159,7 +159,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: c.text.bright, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 6,
   },
-  clipboardAcceptLabel: { fontSize: 11.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  clipboardAcceptLabel: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.bg.primary },
   notFuelBtn: { marginLeft: 'auto', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.sm, borderWidth: 1, borderColor: c.accent.orange + '55' },
-  notFuelLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.accent.orange },
+  notFuelLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.orange },
 }));

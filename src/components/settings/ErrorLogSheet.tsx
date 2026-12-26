@@ -55,14 +55,14 @@ export default function ErrorLogSheet({ visible, onClose, header }: { visible: b
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
-  empty: { fontSize: 12.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[4], textAlign: 'center' },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  empty: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingVertical: spacing[4], textAlign: 'center' },
   row: { backgroundColor: c.ui.in, borderRadius: radius.inner, padding: spacing[3], marginBottom: spacing[2] },
   rowHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
   where: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.accent.red, textTransform: 'uppercase', letterSpacing: 0.5 },
   time: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  msg: { fontSize: 12.5, fontFamily: 'Inter_600SemiBold', color: c.text.primary, lineHeight: 17 },
-  stack: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
+  msg: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.primary, lineHeight: 17 },
+  stack: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   btns: { flexDirection: 'row', gap: spacing[2], paddingTop: spacing[2] },
   btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing[2], paddingVertical: spacing[3], borderRadius: radius.btn, backgroundColor: c.ui.in },
   btnMain: { backgroundColor: c.text.primary },

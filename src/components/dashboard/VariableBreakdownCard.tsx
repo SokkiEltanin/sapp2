@@ -143,16 +143,16 @@ const makeS = themedStyles((c) => StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   headerLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, letterSpacing: 0.5 },
-  total: { fontSize: 22, fontFamily: 'Inter_900Black', color: c.text.bright },
+  total: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright },
   compare: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 4 },
 
-  hint: { fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[4], marginBottom: spacing[2] },
+  hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[4], marginBottom: spacing[2] },
   empty: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, paddingVertical: spacing[3] },
 
   items: { gap: spacing[3] },
   categoryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  itemLabel: { width: 100, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  itemLabel: { width: 100, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   itemBarTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: c.ui.in2, overflow: 'hidden' },
   itemBar: { height: '100%', borderRadius: 999, backgroundColor: c.text.bright },
   itemAmount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, minWidth: 48, textAlign: 'right' },
@@ -163,6 +163,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
     paddingVertical: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default,
   },
   txDate: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  txLabel: { flex: 1, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  txLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   txPencil: { marginRight: 2 },
 }));

@@ -103,12 +103,12 @@ export default function BankMissedSheet({ visible, onClose }: { visible: boolean
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   p: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: spacing[2], lineHeight: 18 },
-  empty: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.muted, marginVertical: spacing[5], textAlign: 'center' },
+  empty: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.muted, marginVertical: spacing[5], textAlign: 'center' },
   item: { marginTop: spacing[3], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   meta: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  itTitle: { fontSize: 13.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, marginTop: 4 },
+  itTitle: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, marginTop: 4 },
   b: { fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   cap: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4] },
   tpl: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
@@ -117,5 +117,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   btn: { marginTop: spacing[4], paddingVertical: 14, borderRadius: radius.btn, backgroundColor: c.text.primary, alignItems: 'center' },
   btnTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
   ghost: { marginTop: spacing[2], marginBottom: spacing[3], paddingVertical: 12, borderRadius: radius.btn, alignItems: 'center' },
-  ghostTxt: { fontSize: 13.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  ghostTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
 }));

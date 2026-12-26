@@ -567,7 +567,7 @@ export default function NoteScreen() {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   exportMsg: { position: 'absolute', left: 16, right: 16, bottom: 90, alignItems: 'center' },
-  exportMsgTxt: { backgroundColor: c.ui.in2, color: c.text.bright, fontSize: 12.5, fontFamily: 'Inter_700Bold', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, overflow: 'hidden' },
+  exportMsgTxt: { backgroundColor: c.ui.in2, color: c.text.bright, fontSize: 13, fontFamily: 'Inter_700Bold', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, overflow: 'hidden' },
   safe: { flex: 1, backgroundColor: c.bg.primary },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], paddingHorizontal: spacing[2], paddingVertical: spacing[2] },
   headBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
@@ -603,7 +603,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   clearDoneLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textDecorationLine: 'underline' },
 
   addPage: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginHorizontal: spacing[3], marginVertical: spacing[3], paddingVertical: 12, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default },
-  addPageTxt: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  addPageTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   canvasBox: { flex: 1, marginHorizontal: spacing[3], borderRadius: radius.lg, backgroundColor: c.bg.card, overflow: 'hidden' },
   modeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingTop: spacing[2] },
   modeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], height: 32, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
@@ -626,10 +626,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   penWidths: { flexDirection: 'row', justifyContent: 'space-between' },
   penWidth: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
   penWidthOn: { borderColor: c.text.bright, backgroundColor: c.ui.in2 },
-  penPressure: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center', marginTop: -4 },
+  penPressure: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center', marginTop: -4 },
   penBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 9, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   guide: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.text.muted, opacity: 0.45 },
-  guideLabel: { position: 'absolute', right: spacing[3], top: -16, fontSize: 9.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  guideLabel: { position: 'absolute', right: spacing[3], top: -16, fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted },
   guideBtn: { width: 40, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   guideBtnOn: { borderColor: c.text.muted },
   modeSwitch: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.ui.line },
@@ -638,7 +638,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   iconBtn: { width: 32, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border.default },
   modeTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   modeTabOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  modeTabLabel: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  modeTabLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   hint: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingHorizontal: spacing[4], paddingBottom: spacing[2] },
 }));
 

@@ -122,17 +122,17 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[1] },
-  h: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[4] },
-  p: { fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_600SemiBold', color: c.text.primary, marginTop: 4 },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[1] },
+  h: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[4] },
+  p: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_600SemiBold', color: c.text.primary, marginTop: 4 },
   hint: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2], paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: c.border.default },
-  rowMain: { flex: 1, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  rowAmt: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  rowNote: { width: '100%', fontSize: 10.5, fontFamily: 'Inter_600SemiBold', color: c.accent.orange },
+  rowMain: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  rowAmt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  rowNote: { width: '100%', fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.accent.orange },
   dim: { color: c.text.muted, textDecorationLine: 'line-through' },
   odo: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: c.border.default },
   odoDate: { width: 78, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, fontVariant: ['tabular-nums'] },
-  odoKm: { width: 92, fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  odoKm: { width: 92, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   odoSrc: { flex: 1, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 }));

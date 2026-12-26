@@ -6,13 +6,14 @@ import { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Car as CarIcon, ChevronLeft, Plus, Fuel, Gauge, Wrench, Trash2, Star, Pencil, AlertCircle, Link2, X, ShieldCheck, ClipboardCheck, Droplet } from 'lucide-react-native';
+import { Car as CarIcon, Plus, Fuel, Gauge, Wrench, Trash2, Star, Pencil, AlertCircle, Link2, X, ShieldCheck, ClipboardCheck, Droplet } from 'lucide-react-native';
 import AttachExpenseSheet from '@/components/vehicles/AttachExpenseSheet';
 import VehicleExpenseSheet from '@/components/vehicles/VehicleExpenseSheet';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
 import LazyMount from '@/components/design/LazyMount';
 import type { Expense } from '@/types/finances';
 import { offerUndo } from '@/services/undo';
+import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -258,20 +259,16 @@ export default function VehiclesScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.backBtn} hitSlop={8}>
-          <ChevronLeft size={22} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={s.title}>Pojazdy</Text>
+      <ScreenHeader title="Pojazdy" onBack={goBack}>
         {viewing && (
-          <TouchableOpacity onPress={() => { haptic.tap(); setEditOpen(true); }} style={s.backBtn} hitSlop={8} accessibilityLabel="Edytuj pojazd">
+          <HeaderButton onPress={() => { haptic.tap(); setEditOpen(true); }} label="Edytuj pojazd">
             <Pencil size={18} color={colors.text.primary} />
-          </TouchableOpacity>
+          </HeaderButton>
         )}
-        <TouchableOpacity onPress={handleAddVehicle} style={s.backBtn} hitSlop={8} accessibilityLabel="Dodaj pojazd">
+        <HeaderButton onPress={handleAddVehicle} label="Dodaj pojazd">
           <Plus size={20} color={colors.text.primary} />
-        </TouchableOpacity>
-      </View>
+        </HeaderButton>
+      </ScreenHeader>
 
       {vehicles.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow} style={s.chipScroll}>
@@ -794,15 +791,15 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hBottom: { zIndex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing[3] },
   hCol: { flexShrink: 1 },
   hRight: { alignItems: 'flex-end' },
-  hBig: { fontSize: 26, lineHeight: 31, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  hBig: { fontSize: 24, lineHeight: 31, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   hUnit: { fontSize: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, letterSpacing: 0 },
   hNone: { color: c.text.muted },
-  hLab: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 3 },
+  hLab: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 3 },
   hLabB: { fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   hStage: { height: 170, marginHorizontal: -spacing[2], marginVertical: spacing[1] },
   hCar: { ...StyleSheet.absoluteFillObject, right: 28 },
   lamps: { position: 'absolute', right: spacing[2], top: 6, gap: 9, zIndex: 1 },
-  lampMore: { fontSize: 10.5, fontFamily: 'Inter_900Black', color: c.text.secondary },
+  lampMore: { fontSize: 11, fontFamily: 'Inter_900Black', color: c.text.secondary },
   lamp: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   odo: { flexDirection: 'row', gap: 3, padding: 4, borderRadius: 10, borderWidth: 1, borderColor: c.text.muted + '66' },
   odoCell: { width: 17, height: 25, borderRadius: 4, backgroundColor: c.ui.in2, alignItems: 'center', justifyContent: 'center' },
@@ -815,18 +812,18 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cTR: { top: 4, right: spacing[2], alignItems: 'flex-end' },
   cBL: { bottom: 2, left: spacing[2] },
   cBR: { bottom: 2, right: spacing[2], alignItems: 'flex-end' },
-  cBig: { fontSize: 19, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+  cBig: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
   cUnit: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
   cLab: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 },
   tRight: { textAlign: 'right' },
   infoLink: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center', marginTop: spacing[1], textDecorationLine: 'underline' },
-  heroLine: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, textAlign: 'center', marginTop: spacing[3] },
+  heroLine: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, textAlign: 'center', marginTop: spacing[3] },
   dlRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   dlCell: { flex: 1, padding: spacing[2], paddingTop: 10, borderRadius: radius.md, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.border.default, gap: 3 },
   dlCellLate: { borderColor: c.accent.red + '88' },
-  dlName: { fontSize: 10.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.4 },
+  dlName: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.4 },
   dlBig: { fontSize: 15, fontFamily: 'Inter_900Black', marginTop: 2 },
-  dlSub: { fontSize: 10.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  dlSub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   dlBar: { height: 3, borderRadius: 2, backgroundColor: c.border.default, overflow: 'hidden', marginTop: 4 },
   dlFill: { height: 3, borderRadius: 2 },
   ownRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
@@ -853,23 +850,20 @@ const makeS = themedStyles((c) => StyleSheet.create({
   tlNodeFuel: { width: 20, height: 20, borderRadius: 10, marginTop: 6, backgroundColor: c.ui.in },
   tlBody: { flex: 1, minWidth: 0, paddingVertical: 6, paddingLeft: spacing[2] },
   tlGap: { flexDirection: 'row', alignItems: 'stretch', minHeight: 24 },
-  tlGapTxt: { alignSelf: 'center', paddingLeft: spacing[2], fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
+  tlGapTxt: { alignSelf: 'center', paddingLeft: spacing[2], fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
   bookItem: { flexDirection: 'row', gap: spacing[3], marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.border.default },
   bookIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.primary },
   bookTop: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  bookCost: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  bookBefore: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 3 },
-  bookPayer: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginTop: 3 },
+  bookCost: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  bookBefore: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 3 },
+  bookPayer: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginTop: 3 },
   bookLines: { fontSize: 11, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 3 },
   expHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
   attachBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], height: 30, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
-  attachLabel: { fontSize: 11.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  attachLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   detachBtn: { marginLeft: spacing[2], width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
   moreLink: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, textDecorationLine: 'underline' },
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
 
   chipScroll: { flexGrow: 0, flexShrink: 0 }, // web: bez flexShrink pasek ściska się przy długiej treści
   chipRow: { paddingHorizontal: spacing[4], gap: spacing[2], paddingBottom: spacing[2] },
@@ -889,23 +883,23 @@ const makeS = themedStyles((c) => StyleSheet.create({
   heroHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   heroDot: { width: 10, height: 10, borderRadius: 5 },
   heroName: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  heroSub: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
+  heroSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing[4], rowGap: spacing[4] },
   gridCell: { width: '50%', paddingRight: spacing[2] },
   gridNum: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   gridUnit: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 1 },
-  gridSub: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
+  gridSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
 
   actions: { flexDirection: 'row', gap: spacing[2] },
   actBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
   actPrimary: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  actLabel: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  actLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
 
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
   iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   iconLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 
-  sheetTitle: { fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[3] },
+  sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[3] },
   swatchRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   sectionSep: { marginTop: spacing[5], paddingTop: spacing[3], borderTopWidth: 1, borderTopColor: c.border.default },
   sectionSepTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.primary },
@@ -924,20 +918,20 @@ const makeS = themedStyles((c) => StyleSheet.create({
   kindRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
   kindChip: { paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.ui.in },
   kindChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  kindChipLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  kindChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   kindChipLabelOn: { color: c.bg.primary },
 
   pillBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.ui.in },
   pillBtnOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  pillLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  pillLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   pillLabelOn: { color: c.bg.primary },
   deleteBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 8 },
-  deleteLabel: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  deleteLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
 
   logRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: c.border.default, paddingTop: spacing[2], marginTop: spacing[2] },
-  logMain: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  logMain: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   logSub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
   fillLink: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.accent.orange },
   notFuelBtn: { marginLeft: spacing[2], paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border.default },
-  notFuelLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  notFuelLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
 }));

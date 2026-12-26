@@ -6,6 +6,8 @@ import { X, Check, Trash2, CalendarClock } from 'lucide-react-native';
 import StepsEditor from './StepsEditor';
 import ColorPicker from '@/components/notes/ColorPicker';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
+import Segmented from '@/components/design/Segmented';
+import { NEW_KINDS } from './newKinds';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { ymd, todayISO } from '@/utils/date';
@@ -96,6 +98,8 @@ export default function AddTaskCard({
   formRef,
   onCanSave,
   newDay,
+  newTitle,
+  onEvent,
 }: {
   editingTask?: Task | null;
   onSave: (input: TaskSaveInput) => void;
@@ -113,6 +117,10 @@ export default function AddTaskCard({
   onCanSave?: (ok: boolean) => void;
   // Dzień z kalendarza („Dodaj zadanie” w oknie dnia) — od razu ustawiony termin.
   newDay?: string | null;
+  // Powrót z formularza wydarzenia: tytuł mógł się tam zmienić.
+  newTitle?: string | null;
+  // Przełącznik Zadanie | Wydarzenie (tylko nowe zadanie).
+  onEvent?: (title: string, deadline?: string) => void;
 }) {
   const s = makeS();
   const [title, setTitle] = useState('');
@@ -192,6 +200,7 @@ export default function AddTaskCard({
       setRestoredAt(d.savedAt);
       if (newDay && !editingTask) { setQuickTime(null); pickDay(newDay); }
     } else setRestoredAt(null);
+    if (newTitle != null && !editingTask) { if (newTitle) setTitle(newTitle); setRestoredAt(null); }
     setReady(true);
   }, [editingTask, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -319,6 +328,11 @@ export default function AddTaskCard({
   return (
     <View style={s.card}>
       <Text style={s.title}>{editingTask ? 'Edytuj zadanie' : 'Nowe zadanie'}</Text>
+      {!editingTask && onEvent && (
+        <View style={s.kind}>
+          <Segmented options={NEW_KINDS} activeKey="task" onChange={(k) => { if (k === 'event') onEvent(when ? when.cleaned : title.trim(), when ? taskWhenDeadline(when) : computeDeadline()); }} />
+        </View>
+      )}
       {restoredAt && (
         <View style={s.draftRow}>
           <Text style={s.draftTxt} numberOfLines={1}>Przywrócono szkic z {new Date(restoredAt).toLocaleString(DATE_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text>
@@ -468,7 +482,7 @@ export default function AddTaskCard({
         </View>
       )}
       <Text style={s.sectionLabel}>Kroki do celu (opcjonalnie)</Text>
-      <StepsEditor steps={steps} onChange={setSteps} placeholder="Np. „Zebrać źródła” — Enter dodaje" />
+      <StepsEditor steps={steps} onChange={setSteps} placeholder="Np. „Zebrać źródła”" />
     </View>
   );
 }
@@ -480,13 +494,14 @@ const makeS = themedStyles((c) => StyleSheet.create({
   draftRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.md, backgroundColor: c.ui.in2 },
   draftTxt: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   draftBtn: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
-  title: { fontSize: 20, fontFamily: 'Inter_800ExtraBold', letterSpacing: -0.4, color: c.text.bright, marginBottom: spacing[1] },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright, marginBottom: spacing[1] },
+  kind: { flexDirection: 'row' },
   titleInput: {
     fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,
     backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
   },
   tagInput: {
-    fontSize: 12.5, fontFamily: 'Inter_500Medium', color: c.text.primary,
+    fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary,
     backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
@@ -496,7 +511,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   colorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing[1], paddingVertical: 2 },
   colorPeek: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: c.ui.in },
   colorPeekLabel: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginLeft: 2 },
-  sectionLabel: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
+  sectionLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
   chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   chipActive: { backgroundColor: c.text.bright },
   colorChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },

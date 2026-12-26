@@ -268,7 +268,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
 
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  title: { flex: 1, fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
+  title: { flex: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   seg: { flexDirection: 'row', marginTop: spacing[3], padding: 3, borderRadius: radius.md, backgroundColor: c.ui.in, gap: 3 },
   segBtn: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: radius.sm },
   segOn: { backgroundColor: c.ui.in2 },
@@ -276,10 +276,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   segTxtOn: { color: c.text.primary },
   row: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   // kapsułki jak data w formularzu wydatku (addExpenseStyles.ts datePill)
-  sect: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
+  sect: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: spacing[3], paddingVertical: 4 },
   delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
-  status: { fontSize: 11.5, lineHeight: 15, fontFamily: 'Inter_700Bold', marginTop: spacing[2] },
-  note: { fontSize: 10.5, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
+  status: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_700Bold', marginTop: spacing[2] },
+  note: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   warn: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2] },
 }));

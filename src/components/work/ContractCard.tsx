@@ -104,7 +104,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.full, backgroundColor: c.ui.in2 },
   chipOn: { backgroundColor: c.text.bright },
-  chipTxt: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  chipTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipTxtOn: { color: c.bg.primary },
   dateChip: { paddingVertical: 7 },
   amount: { flexGrow: 1, minWidth: 130, flexDirection: 'row', alignItems: 'center', borderRadius: radius.full, backgroundColor: c.ui.in2, paddingHorizontal: 14 },
