@@ -98,6 +98,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- **Bateria: dalsza optymalizacja (następne zadanie, prośba usera 2026-12-26).** Ostrożnie, bez psucia czegokolwiek: najpierw pomiar (Ustawienia → Praca w tle, panel baterii), potem po jednej zmianie. Do obejrzenia: odświeżanie w tle, nasłuch Firestore przy zgaszonym ekranie, animacje kafli i modeli 3D poza widokiem, zegarek (częstotliwość wysyłania). Nie ruszać alarmów, łapania płatności z banku ani synchronizacji zegarka bez testu.
+
+- Przegląd wyglądu i UX (2026-12-26, OTA): wszystkie oczywiste błędy z 5 obszarów poprawione (ARCHITECTURE „PRZEGLĄD WYGLĄDU I UX”). Do wyboru przez usera, jeszcze nie zrobione: w „+” przełącznik Zadanie/Wydarzenie i przesuwanie tygodni; w banku „jeszcze 5 zatwierdzeń do automatu” zamiast „Zaufanie 0/5”; w Pracy ostatnia wypłata na karcie głównej i przycisk „Gotowe” w ustawieniach; mniej rozmiarów pisma i wspólny nagłówek ekranów. Drobne: pływająca kwota po zatwierdzeniu płatności chwilę nachodzi na „PLN” na kaflu Saldo.
+
 - Przegląd całej appki (2026-12-26): wszystko z listy poprawione (ARCHITECTURE „PRZEGLĄD CAŁEJ APPKI”). Tylko na telefonie, po nowym APK: kalendarze z telefonu (pierwszy raz mają zgodę — Android zapyta o odczyt i zapis, appka nie zapisuje), alarm zadania na odblokowanym telefonie, dwa alarmy pod rząd, odhaczenie z zegarka poza zasięgiem (nowa wersja też na zegarku).
 
 - „+” w Finansach otwierał ostatnią transakcję (zgłoszenie z telefonu 2026-12-25): w wersji webowej nie do odtworzenia. Zabezpieczone: lista nie wystaje pod stopkę, szkło w przycisku nie łapie dotyku, szkic wydatku nie wczytuje się sam. Jeśli wróci — sprawdzić tytuł okna („Edytuj” = dotyk trafił w wiersz, „Nowy” = szkic).

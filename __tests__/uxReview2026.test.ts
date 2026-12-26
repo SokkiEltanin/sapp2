@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { searchSettings } from '@/utils/settingsSearch';
 import { odometerJump, oddConsumption, odoForDate } from '@/utils/padEntry';
 import { dueLabel } from '@/utils/replacements';
 import { maintenancePresets } from '@/utils/vehicleMatch';
@@ -88,4 +89,16 @@ test('termin dawno po czasie w miesiącach, OC w szablonach auta', () => {
   expect(dueLabel(-595)).toBe('20 mies. po terminie');
   expect(dueLabel(-30)).toBe('30 dni po terminie');
   expect(maintenancePresets('car').some((p) => maintKindOf(p) === 'oc')).toBe(true);
+});
+
+test('szukanie w Ustawieniach: nazwa sekcji, opcje, bez polskich znaków', () => {
+  const secs = [
+    { title: 'Finanse', items: [{ label: 'Kategorie', description: '' }, { label: 'Osoby', description: 'kto płacił' }] },
+    { title: 'Wygląd i język', items: [{ label: 'Motyw', description: '', options: [{ label: 'ciemny' }, { label: 'jasny' }] }] },
+  ];
+  expect(searchSettings(secs, 'finanse')).toHaveLength(2);
+  expect(searchSettings(secs, 'Ciemny').map((i) => i.label)).toEqual(['Motyw']);
+  expect(searchSettings(secs, 'wyglad')).toHaveLength(1);
+  expect(searchSettings(secs, 'placil').map((i) => i.label)).toEqual(['Osoby']);
+  expect(searchSettings(secs, '  ')).toEqual([]);
 });

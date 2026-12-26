@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform, Linking, AppState } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform, Linking, AppState, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Bell, Landmark, Watch, Smartphone, Check, CalendarDays } from 'lucide-react-native';
@@ -63,11 +63,22 @@ export default function OnboardingScreen() {
   }, [refreshReal]);
   const perms = PERMS.filter((p) => (!p.module || mods[p.module] !== false) && (p.key !== 'alarm' || alarmNeeded));
 
-  const finish = () => {
+  // Przewodnik już zrobiony (wejście z adresu) → Dashboard.
+  const done = useOnboardingStore((st) => st.done);
+  const leaving = useRef(false);
+  useEffect(() => { if (done && !leaving.current) router.replace('/'); }, [done]);
+  // `to` = od razu pierwszy wpis (2026-12-26): na Dashboardzie, gdzie lądował „Zaczynamy”, nie ma przycisku „+”.
+  const finish = (to?: '/finances' | '/tasks') => {
     haptic.tap();
+    leaving.current = true;
     useOnboardingStore.getState().finish();
-    router.replace('/');
+    router.replace((to ? { pathname: to, params: { add: '1' } } : '/') as any);
   };
+  const back = useCallback(() => setStep((n) => Math.max(0, n === 3 && !android ? 1 : n - 1)), [android]);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (step === 0) return false; back(); return true; });
+    return () => sub.remove();
+  }, [step, back]);
   const next = () => {
     haptic.tap();
     if (step === 0 && name.trim()) useProfileStore.getState().setProfile({ name: name.trim() });
@@ -159,18 +170,25 @@ export default function OnboardingScreen() {
           <>
             <View style={s.logoWrap}><Check size={32} color={colors.accent.green} /></View>
             <Text style={s.title}>Gotowe{name.trim() ? `, ${name.trim()}` : ''}</Text>
-            <Text style={s.sub}>Zacznij od dodania pierwszego wydatku albo zadania przyciskiem „+".</Text>
+            <Text style={s.sub}>Dodaj pierwszą rzecz albo rozejrzyj się po appce.</Text>
           </>
         )}
       </ScrollView>
       <View style={s.foot}>
         {step < 3 ? (
           <>
-            <TouchableOpacity onPress={finish} hitSlop={10}><Text style={s.skip}>Pomiń</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => finish()} hitSlop={10}><Text style={s.skip}>Pomiń</Text></TouchableOpacity>
+            {step > 0 && <TouchableOpacity onPress={() => { haptic.tap(); back(); }} hitSlop={10} style={{ marginLeft: 'auto' }}><Text style={s.skip}>Wstecz</Text></TouchableOpacity>}
             <TouchableOpacity style={s.btn} onPress={next} activeOpacity={0.8}><Text style={s.btnTxt}>Dalej</Text></TouchableOpacity>
           </>
         ) : (
-          <TouchableOpacity style={[s.btn, { flex: 1 }]} onPress={finish} activeOpacity={0.8}><Text style={s.btnTxt}>Zaczynamy</Text></TouchableOpacity>
+          <View style={{ flex: 1, gap: spacing[2] }}>
+            <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+              <TouchableOpacity style={[s.btn, s.btnHalf]} onPress={() => finish('/finances')} activeOpacity={0.8}><Text style={s.btnTxt}>Dodaj wydatek</Text></TouchableOpacity>
+              <TouchableOpacity style={[s.btn, s.btnHalf]} onPress={() => finish('/tasks')} activeOpacity={0.8}><Text style={s.btnTxt}>Dodaj zadanie</Text></TouchableOpacity>
+            </View>
+            <TouchableOpacity style={s.later} onPress={() => finish()} activeOpacity={0.8}><Text style={s.skip}>Na razie nie</Text></TouchableOpacity>
+          </View>
         )}
       </View>
     </SafeAreaView>
@@ -180,12 +198,12 @@ export default function OnboardingScreen() {
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: spacing[4] },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.ui.in2 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.ui.dim },
   dotOn: { width: 18, backgroundColor: c.text.primary },
   body: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing[6], paddingVertical: spacing[6], gap: spacing[3] },
   logoWrap: {
     width: 84, height: 84, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', alignSelf: 'center',
-    backgroundColor: `${colors.accent.orange}1A`, marginBottom: spacing[2],
+    backgroundColor: c.bg.card, marginBottom: spacing[2],
   },
   title: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary, textAlign: 'center' },
   sub: { fontSize: 13, fontFamily: 'Inter_400Regular', color: c.text.muted, textAlign: 'center', lineHeight: 19, marginBottom: spacing[3] },
@@ -203,5 +221,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[4], paddingHorizontal: spacing[6], paddingBottom: spacing[5], paddingTop: spacing[2] },
   skip: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   btn: { backgroundColor: c.text.primary, borderRadius: radius.lg, paddingHorizontal: spacing[6], paddingVertical: spacing[3], alignItems: 'center', minWidth: 140 },
+  btnHalf: { flex: 1, minWidth: 0, paddingHorizontal: spacing[2] },
+  later: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   btnTxt: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.bg.primary },
 }));

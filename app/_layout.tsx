@@ -200,7 +200,8 @@ function useAuthGate(user: User | null, initializing: boolean) {
       return;
     }
     if (!onbDone && !onOnboarding) router.replace('/onboarding');
-    else if (onbDone && (onLoginScreen || onOnboarding)) router.replace('/');
+    // Wyjście z przewodnika prowadzi sam przewodnik („Dodaj wydatek” → Finanse); tu przekierowanie zabierało na Dashboard.
+    else if (onbDone && onLoginScreen) router.replace('/');
   }, [user, initializing, segments, router, onbDone, onbHydrated]);
 }
 

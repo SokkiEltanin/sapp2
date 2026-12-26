@@ -327,7 +327,7 @@ export default function VehiclesScreen() {
                 <View style={s.hBottom}>
                   <TouchableOpacity style={s.hCol} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Wydatki w tym miesiącu — skąd te liczby">
                     <Text style={s.hBig} numberOfLines={1}>{money(summary.thisMonth)}<Text style={s.hUnit}> zł</Text></Text>
-                    <Text style={s.hLab} numberOfLines={2}>w {MONTH_LOC[new Date().getMonth()]} <Text style={s.hLabB}>{new Date().getFullYear()}</Text>{year && year.total > 0 ? `\n${zl(year.total)} w rok` : ''}</Text>
+                    <Text style={s.hLab} numberOfLines={2}>w {MONTH_LOC[new Date().getMonth()]} <Text style={s.hLabB}>{new Date().getFullYear()}</Text>{year && year.total > 0 ? <>{'\n'}{`${zl(year.total)} w rok`}</> : null}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[s.hCol, s.hRight]} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Cena litra — skąd te liczby">
                     <Text style={[s.hBig, s.tRight, stats.avgPricePerLiter == null && s.hNone]} numberOfLines={1}>{stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—'}<Text style={s.hUnit}> zł</Text></Text>

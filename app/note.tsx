@@ -500,7 +500,7 @@ export default function NoteScreen() {
                 style={[s.check, it.done && s.checkOn]}
                 onPress={() => { haptic.toggle(!it.done); setItemsSave(items.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x))); }}
                 hitSlop={6}
-              >
+               accessibilityLabel="Zapisz">
                 {it.done && <Check size={14} color={colors.bg.primary} />}
               </TouchableOpacity>
               <TextInput

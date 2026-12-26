@@ -150,7 +150,7 @@ export default function ImportSappScreen() {
                 <Text style={s.fileName} numberOfLines={1}>{filePayload.name}</Text>
                 <Text style={s.fileSize}>{(filePayload.content.length / 1024).toFixed(0)} KB wczytane</Text>
               </View>
-              <TouchableOpacity onPress={clearFile} style={s.fileClearBtn} hitSlop={8} disabled={importing}>
+              <TouchableOpacity onPress={clearFile} style={s.fileClearBtn} hitSlop={8} disabled={importing} accessibilityLabel="Zamknij">
                 <X size={14} color={colors.text.muted} />
               </TouchableOpacity>
             </View>

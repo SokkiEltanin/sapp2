@@ -1825,8 +1825,8 @@ licznik, tankowania, wpisy serwisu; od 2026-12-03 okno startuje od pierwszego
 krótkie okno + jedna naprawa dawało "26 tys. zł / 100 km"; róg auta na ekranie
 Pojazdy pokazuje `fuelPer100km` = paliwo, "wszystko" jest w kafelku i w "Skąd te liczby"), `fuelSegments`/`avgFuelConsumption` (2026-12-12: dopiero od `CONS_MIN_KM`=150 km odcinków i w zakresie 2–30 l/100, inaczej null + `consumptionWhy` w „Skąd te liczby”; od 2026-12-03 spalanie "od pełnego do pełnego":
 `FuelLog.partial` = dolewka, jej litry doliczane do najbliższego tankowania do pełna; brak
-pola = do pełna; formularz FuelSheet ma pille Do pełna/Dolewka, lista tankowań — przełącznik
-`setFuelPartial` w services/vehicleFuelLog.ts), `maintenanceDueMonths`/
+pola = do pełna; formularz FuelSheet ma pille Do pełna/Dolewka; poprawka zapisanego = ten sam arkusz z `entry`,
+`updateFuelLogEntry` w services/vehicleFuelLog.ts), `maintenanceDueMonths`/
 `maintenanceDueLabel`/`maintenancePresets` (kind-aware: rower → "Smarowanie
 łańcucha", auto → "Klocki hamulcowe"/"Przegląd techniczny").
 
@@ -1883,8 +1883,8 @@ zasada "ta sama kwota + ten sam dzień (+ sklep) = ten sam zakup".
 przebieg, km w mies., km/mies., spalanie l/100 głównego paliwa, zł/l z 3
 ostatnich, zł/100 km, ten miesiąc + 12 mies.), "Tankowania do uzupełnienia"
 (`unlinkedFuelExpenses` — wydatki na paliwo bez FuelLog, np. Orlen z banku),
-akcje Zatankuj/Licznik/Serwis (sheety), historia tankowań z odcinkowym
-spalaniem. Konfiguracja (nazwa/kolor/rodzaj/paliwo/tag/główny/usuń) → sheet
+akcje Zatankuj/Licznik/Serwis (sheety); tankowania z odcinkowym spalaniem są na osi
+czasu (stuknięcie = poprawka albo usunięcie). Konfiguracja (nazwa/kolor/rodzaj/paliwo/tag/główny/usuń) → sheet
 "Edytuj". Formularz tankowania = `src/components/vehicles/FuelSheet.tsx`, też w
 `AddExpenseModal` (edycja wydatku paliwowego → "uzupełnij litry i przebieg").
 Podpięcie do istniejącego wydatku: `logFuelForExistingExpense` (FuelLog
@@ -3465,3 +3465,21 @@ Bank i synchronizacja: przy swoich sekcjach. Testy: `__tests__/*Review2026.test.
 - **Wydajność:** Daily liczy tylko „czy jest nowa karta” (`useNewCards`), rekordy dopiero w arkuszu; Dashboard rysuje 30
   najbliższych wydarzeń; `AppBottomSheet` ma style raz na motyw i kurczy się nad klawiaturą; web nie remontuje ekranów przy
   zmianie wymiarów okna.
+
+## PRZEGLĄD WYGLĄDU I UX (2026-12-26) — ZASADY
+
+Testy: `__tests__/uxReview2026.test.ts` (też kontrast obu motywów).
+- **Kolory:** `text.muted` ma min. 4,5:1 na każdym tle; w nowym kodzie `ui.in`/`ui.in2`, nie `bg.elevated` (w jasnym motywie
+  = biel, element znika). Kwoty bez plusów i minusów, kolor z motywu.
+- **Czcionka systemowa:** limit skalowania w `src/i18n/rn.tsx`, ciaśniejszy na ekranach kaflowych.
+- **Jedno stuknięcie, które zapisuje albo kasuje → `offerUndo`** (✓ w Wymianach i banku, licznik, „nie paliwo”, kategoria).
+- **Podejrzana liczba nie blokuje, tylko pyta:** `utils/padEntry.ts` `odometerJump`, `oddConsumption`; przycisk drugorzędny
+  „Zapisz mimo to” (`NumPadSheet` `check → warn`, `FuelSheet`). Przebieg po zmianie daty wstecz czyści `odoForDate`.
+- **DeadlineSheet:** `startNew` = od razu „Nowa …” (Serwis, ✓ w Wymianach); przełącznik Popraw/Nowa także z osi czasu, gdy
+  wpis jest najnowszy.
+- **Szkice:** pusty „Nowy pojazd” i „Pracodawca N” znikają przy zamknięciu arkusza; wpisana nazwa zostaje.
+- **Ustawienia:** szukanie `utils/settingsSearch.ts` (sekcje, opcje, bez polskich znaków); arkusz otwarty z sekcji wraca do
+  niej (`backTo`), nowy arkusz dopisz do `subOpen`; wiersz „Stanu appki” prowadzi do naprawy (`HealthRow.section/route`).
+- **Pierwszy start:** z przewodnika wychodzi on sam (`finish(to)`), bramka w `app/_layout.tsx` już nie; `/finances?add=1` i
+  `/tasks?add=1` otwierają formularz.
+- **Dostępność:** przycisk z samą ikoną ma `accessibilityLabel`; zakładki `NavBar` i przełączniki mają role i stan.

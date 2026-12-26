@@ -1,3 +1,4 @@
+import { colors } from '@/theme/colors';
 import Svg, { G, Path } from 'react-native-svg';
 
 // Logo Sapp2 (2026-11-16, user: "logo w SVG białe (nasz biały) i podmień logo appki").
@@ -9,7 +10,7 @@ export const LOGO_PATHS = [
 ];
 
 /** `size` = bok kwadratu; logo wypełnia go (przycięte do samego znaku, bez marginesu ikony). */
-export default function Logo({ size = 64, color = '#D6D6D6' }: { size?: number; color?: string }) {
+export default function Logo({ size = 64, color = colors.text.primary }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="290 270 444 482">
       <G fill={color}>{LOGO_PATHS.map((d) => <Path key={d} d={d} />)}</G>

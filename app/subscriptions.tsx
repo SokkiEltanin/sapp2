@@ -282,7 +282,7 @@ export default function SubscriptionsScreen() {
           <ChevronLeft size={22} color={colors.text.primary} />
         </TouchableOpacity>
         <Text style={s.title}>Stałe opłaty</Text>
-        <TouchableOpacity onPress={openAdd} style={s.backBtn} hitSlop={8}>
+        <TouchableOpacity onPress={openAdd} style={s.backBtn} hitSlop={8} accessibilityLabel="Dodaj">
           <Plus size={20} color={colors.text.primary} />
         </TouchableOpacity>
       </View>
@@ -494,7 +494,7 @@ function DetectedRow({ bill, s, onAdd, onDismiss }: {
           <Plus size={13} color={colors.bg.primary} />
           <Text style={s.detectedAddLabel}>Dodaj</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => { haptic.tap(); onDismiss(bill.tag); }} style={s.iconBtn} hitSlop={6}>
+        <TouchableOpacity onPress={() => { haptic.tap(); onDismiss(bill.tag); }} style={s.iconBtn} hitSlop={6} accessibilityLabel="Zamknij">
           <X size={14} color={colors.text.muted} />
         </TouchableOpacity>
       </View>

@@ -121,9 +121,9 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, expens
           <SheetCard title="Rok w pikselach"
             right={years.length > 1 ? (
               <View style={s.yearNav}>
-                <TouchableOpacity hitSlop={8} disabled={year <= years[0]} onPress={() => { haptic.tap(); setYear((y) => y - 1); }}><ChevronLeft size={16} color={year <= years[0] ? colors.text.muted : colors.text.primary} /></TouchableOpacity>
+                <TouchableOpacity hitSlop={8} disabled={year <= years[0]} onPress={() => { haptic.tap(); setYear((y) => y - 1); }} accessibilityLabel="Poprzedni"><ChevronLeft size={16} color={year <= years[0] ? colors.text.muted : colors.text.primary} /></TouchableOpacity>
                 <Text style={s.capR}>{year}</Text>
-                <TouchableOpacity hitSlop={8} disabled={year >= years[years.length - 1]} onPress={() => { haptic.tap(); setYear((y) => y + 1); }}><ChevronRight size={16} color={year >= years[years.length - 1] ? colors.text.muted : colors.text.primary} /></TouchableOpacity>
+                <TouchableOpacity hitSlop={8} disabled={year >= years[years.length - 1]} onPress={() => { haptic.tap(); setYear((y) => y + 1); }} accessibilityLabel="Następny"><ChevronRight size={16} color={year >= years[years.length - 1] ? colors.text.muted : colors.text.primary} /></TouchableOpacity>
               </View>
             ) : <Text style={s.capR}>{year}</Text>}>
             <View onLayout={(e: LayoutChangeEvent) => setGridW(e.nativeEvent.layout.width)} style={s.grid}>

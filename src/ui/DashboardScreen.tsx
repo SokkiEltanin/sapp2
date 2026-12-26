@@ -372,6 +372,7 @@ export function DashboardScreen(d: DashData) {
                 data={d.upcoming}
                 scroll
                 emptyText="Nic zaplanowanego"
+                onEmptyPress={() => d.onOpen('add-task')}
                 renderItem={(x) => {
                   const { tag, title } = splitTag(x.title);
                   // Czytelnie (2026-12-12, user: „za dużo kresek i kolorów”): biel, kolor tylko w prefiksie (kolor

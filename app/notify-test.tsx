@@ -47,7 +47,7 @@ export default function NotifyTestScreen() {
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
       <View style={s.header}>
-        <TouchableOpacity onPress={goBack} style={s.back} hitSlop={8}><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity onPress={goBack} style={s.back} hitSlop={8} accessibilityLabel="Wstecz"><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
         <Text style={s.title}>Testy powiadomień</Text>
         <View style={{ width: 36 }} />
       </View>

@@ -51,7 +51,7 @@ export default function FoodCategoryItemsModal({
           <View style={[s.dot, { backgroundColor: category.color }]} />
           <Text style={s.title}>{category.label}</Text>
         </View>
-        <TouchableOpacity onPress={() => { haptic.tap(); onClose(); }} hitSlop={8} style={s.closeBtn}>
+        <TouchableOpacity onPress={() => { haptic.tap(); onClose(); }} hitSlop={8} style={s.closeBtn} accessibilityLabel="Zamknij">
           <X size={18} color={colors.text.secondary} />
         </TouchableOpacity>
       </View>

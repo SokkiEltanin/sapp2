@@ -131,7 +131,7 @@ export default function TransactionsModal({
           <FileDown size={15} color={hits.length ? colors.text.secondary : colors.text.muted} />
           <Text style={[s.csvLabel, !hits.length && { color: colors.text.muted }]}>{exporting ? '…' : exported ?? 'CSV'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => { haptic.tap(); onClose(); }} hitSlop={8} style={s.closeBtn}>
+        <TouchableOpacity onPress={() => { haptic.tap(); onClose(); }} hitSlop={8} style={s.closeBtn} accessibilityLabel="Zamknij">
           <X size={18} color={colors.text.secondary} />
         </TouchableOpacity>
       </View>
@@ -146,7 +146,7 @@ export default function TransactionsModal({
           autoCorrect={false}
         />
         {f.query.length > 0 && (
-          <TouchableOpacity onPress={() => { haptic.tap(); set({ query: '' }); }} hitSlop={8}><X size={14} color={colors.text.muted} /></TouchableOpacity>
+          <TouchableOpacity onPress={() => { haptic.tap(); set({ query: '' }); }} hitSlop={8} accessibilityLabel="Wyczyść szukanie"><X size={14} color={colors.text.muted} /></TouchableOpacity>
         )}
       </View>
 

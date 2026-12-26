@@ -44,7 +44,7 @@ import { screenTimeAvailable } from '@/services/screenTime';
 import { colors } from '@/theme/colors';
 import { THEME_PREF } from '@/theme/mode';
 import { LANG_PREF } from '@/i18n/lang';
-import { SunMoon } from 'lucide-react-native';
+import { Briefcase, Car, Smile, SunMoon } from 'lucide-react-native';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { HAPTIC_STRENGTH_LABEL, type HapticStrength } from '@/utils/haptics';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -52,6 +52,7 @@ import { type WidgetLook } from '@/store/widgetSettingsStore';
 import { DATE_LOCALE } from '@/i18n';
 import type { HolidayMode } from '@/utils/holidays';
 
+const MODULE_ICON: Record<ModuleKey, Icon> = { vehicles: Car, work: Briefcase, watch: Watch, screenTime: SmartphoneIcon, mood: Smile };
 const HOLIDAY_SHORT: Record<HolidayMode, string> = { off: 'ukryte', free: 'dni wolne', all: 'wszystkie' };
 
 // Wydzielone z app/settings.tsx (2026-11-25, porządki w kodzie — bez zmian działania): typy
@@ -167,7 +168,7 @@ export function buildSections(
     summary: profile || email || 'niezalogowany',
     items: [
       { kind: 'action', key: 'profile-edit', label: 'Profil', description: profile || 'imię, data urodzenia, wzrost', icon: UserIcon },
-      { kind: 'value', key: 'account-email', label: 'Zalogowano jako', description: 'konto google', icon: UserIcon, value: email ?? '—' },
+      { kind: 'value', key: 'account-email', label: 'Zalogowano jako', description: email ?? 'brak konta', icon: UserIcon, value: '' },
       { kind: 'action', key: 'account-logout', label: 'Wyloguj', description: 'dane zostają w telefonie; inne konto po zalogowaniu zaczyna od czystej appki', icon: LogOut },
       // RODO (2026-12-13, pkt 9): dane z chmury + konto Firebase + telefon (DeleteAccountSheet, services/accountDelete.ts).
       { kind: 'action', key: 'account-delete', label: 'Usuń konto i dane', description: 'wszystko z chmury i z telefonu, na zawsze', icon: Trash2 },
@@ -200,7 +201,7 @@ export function buildSections(
     id: 'ekrany', title: 'Ekrany i moduły', icon: LayoutGrid, group: 'wyglad',
     summary: `${MODULES.filter((m) => on(m.key)).length} z ${MODULES.length} modułów · układ Dashboardu`,
     items: [
-      ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: LayoutGrid, value: on(m.key) })),
+      ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: MODULE_ICON[m.key], value: on(m.key) })),
       { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
     ],
   },
@@ -291,7 +292,7 @@ export function buildSections(
         { kind: 'action' as const, tier: 'sub' as const, permission: true, key: 'bank-notif-access', label: 'Dostęp do powiadomień', description: bank.access === 'granted' ? 'przyznany — nasłuch działa' : bank.access === 'denied' ? 'BRAK — nic z banku się nie złapie. Stuknij i włącz Sapp (przełącznik szary? Aplikacje → Sapp → ⋮ → Zezwól na ustawienia z ograniczeniami)' : 'ekran systemowy — przyznaj Sapp RAZ, inaczej nasłuch nic nie złapie', icon: Bell },
         { kind: 'switch' as const, tier: 'sub' as const, key: 'bank-auto-all', label: 'Dodawaj automatycznie', description: 'każda płatność kartą księguje się bez przeglądu', icon: Zap, value: bank.autoAll },
         ...(dev ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bank-test', label: 'Sprawdź teraz (diagnostyka)', description: 'czy nasłuch w ogóle coś odbiera — log na dole ekranu', icon: Stethoscope }] : []),
-        { kind: 'action' as const, tier: 'sub' as const, key: 'bank-review', label: 'Płatności do zatwierdzenia', description: bank.pending > 0 ? `${bank.pending} czeka — stuknij, żeby przejrzeć` : 'pusto — nic nie czeka na zatwierdzenie', icon: Rocket },
+        { kind: 'action' as const, tier: 'sub' as const, key: 'bank-review', label: 'Płatności do zatwierdzenia', description: bank.pending > 0 ? `${bank.pending} czeka — stuknij, żeby przejrzeć` : 'pusto — nic nie czeka na zatwierdzenie', icon: Landmark },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-templates', label: 'Szablony płatności', description: 'sklepy księgowane same z tagami — nowy ze złapanych powiadomień albo ręcznie', icon: Zap },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-missed', label: 'Wzory powiadomień', description: bank.missed > 0 ? `${bank.missed} niezłapanych — naucz appkę albo wyślij autorowi` : bank.caught && bank.templates ? `${bank.caught} złapanych formatów · ${bank.templates} Twoich wzorów` : bank.caught ? `${bank.caught} złapanych formatów — stuknij, by sprawdzić` : bank.templates > 0 ? `wszystko rozpoznane · ${bank.templates} Twoich wzorów` : 'pusto — nic jeszcze nie przyszło', icon: Bell },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-history', label: 'Historia', description: 'co już złapaliśmy — cofnij błędną pozycję albo zapisz sklep jako szablon', icon: History },
@@ -428,7 +429,7 @@ export function buildSections(
     items: [
       { kind: 'action', key: 'update-check', label: 'Sprawdź aktualizacje', description: update, icon: Download },
       { kind: 'value', key: 'info-version', label: 'Wersja', description: `build ${BUILD_INFO.buildNumber} · ${BUILD_INFO.buildDate}`, icon: Info, value: BUILD_INFO.version, tappable: true },
-      { kind: 'value', key: 'info-ota', label: 'Paczka JS', description: `runtime ${runtimeShort()} — OTA musi mieć ten sam`, icon: Info, value: runningUpdateLabel() },
+      ...(dev ? [{ kind: 'value' as const, key: 'info-ota', label: 'Paczka JS', description: `runtime ${runtimeShort()} — OTA musi mieć ten sam`, icon: Info, value: runningUpdateLabel() }] : []),
       { kind: 'action', key: 'app-health', label: 'Stan appki', description: appStatus, icon: Stethoscope },
       // public/privacy.html → GitHub Pages (2026-12-13, wymagane przez Google do publikacji logowania).
       { kind: 'action', key: 'privacy', label: 'Polityka prywatności', description: 'jakie dane, gdzie i jak je usunąć', icon: Info },

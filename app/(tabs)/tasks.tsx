@@ -69,7 +69,9 @@ export default function TasksScreen() {
   const [searchOpen, setSearchOpen] = useState(false);
   // Wynik wyszukiwania w całej appce → edycja tego zadania.
   // `day` (2026-12-20): wydarzenie z lupy → ten dzień z jego wydarzeniami (DayDetailModal).
-  const { task: taskParam, day: dayParam } = useLocalSearchParams<{ task?: string; day?: string }>();
+  const { task: taskParam, day: dayParam, add: addParam } = useLocalSearchParams<{ task?: string; day?: string; add?: string }>();
+  // `add=1` — „Dodaj zadanie” z pierwszego startu i pustego Dashboardu.
+  useEffect(() => { if (addParam === '1') { setComposerOpen(true); router.setParams({ add: undefined } as any); } }, [addParam]);
   useEffect(() => {
     if (!dayParam || !/^\d{4}-\d{2}-\d{2}$/.test(dayParam)) return;
     setDetailDate(dayParam);

@@ -122,7 +122,7 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
     <>
       <View style={s.header}>
         <Text style={s.title}>Produkty</Text>
-        <TouchableOpacity onPress={() => { haptic.tap(); onClose?.(); }} hitSlop={8} style={s.closeBtn}>
+        <TouchableOpacity onPress={() => { haptic.tap(); onClose?.(); }} hitSlop={8} style={s.closeBtn} accessibilityLabel="Zamknij">
           <X size={18} color={colors.text.secondary} />
         </TouchableOpacity>
       </View>

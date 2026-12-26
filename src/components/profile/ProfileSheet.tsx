@@ -4,7 +4,9 @@ import { CalendarDays } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
-import NumberInput from '@/components/design/NumberInput';
+import { PadPill } from '@/components/vehicles/Pills';
+import { usePadForm, PadFooter } from '@/components/design/usePadForm';
+import { padText, padValue } from '@/utils/padEntry';
 import { useProfileStore } from '@/store/profileStore';
 import { openPicker } from '@/services/picker';
 import { ageOn, bmi, bmiLabel } from '@/utils/profile';
@@ -30,8 +32,18 @@ export default function ProfileSheet({ visible, onClose }: { visible: boolean; o
     const all = weightSeries(manual, { ...hHistory, ...(hToday ? { [hToday.date]: hToday } : {}) }, hcWeights);
     return all.length ? all[all.length - 1].kg : null;
   }, [manual, hHistory, hToday]);
-  const [weightNow, setWeightNow] = useState<number | undefined>(undefined);
-  useEffect(() => { if (visible) setWeightNow(lastKg ?? undefined); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Liczby na klawiaturze arkusza (2026-12-26, jak w oknie Waga); waga zapisuje się przy zamknięciu, wzrost i cel od razu.
+  const [hText, setHText] = useState('');
+  const [wText, setWText] = useState('');
+  const [tText, setTText] = useState('');
+  useEffect(() => { if (visible) { const q = useProfileStore.getState(); setHText(padText(q.heightCm, 0)); setWText(padText(lastKg, 1)); setTText(padText(q.targetWeightKg, 1)); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const weightNow = padValue(wText) ?? undefined;
+  const live = (cur: string, set: (t: string) => void, save: (n: number | null) => void) => (a: string | ((t: string) => string)) => { const t = typeof a === 'function' ? a(cur) : a; set(t); save(padValue(t)); };
+  const pad = usePadForm(visible, {
+    h: { label: 'Wzrost', unit: 'cm', text: hText, set: live(hText, setHText, (n) => p.setProfile({ heightCm: n && n >= 50 && n < 260 ? n : null })), maxInt: 3 },
+    w: { label: 'Waga teraz', unit: 'kg', text: wText, set: setWText, decimals: 1, maxInt: 3 },
+    t: { label: 'Waga docelowa', unit: 'kg', text: tText, set: live(tText, setTText, (n) => p.setProfile({ targetWeightKg: n && n > 20 && n < 400 ? Math.round(n * 10) / 10 : null })), decimals: 1, maxInt: 3 },
+  });
   const saveWeight = () => {
     if (weightNow == null || !(weightNow > 20 && weightNow < 400) || weightNow === lastKg) return;
     haptic.success();
@@ -48,7 +60,7 @@ export default function ProfileSheet({ visible, onClose }: { visible: boolean; o
   });
 
   return (
-    <AppBottomSheet visible={visible} onClose={() => { if (name.trim() !== p.name) p.setProfile({ name: name.trim() }); onClose(); }}
+    <AppBottomSheet visible={visible} onClose={() => { if (name.trim() !== p.name) p.setProfile({ name: name.trim() }); saveWeight(); onClose(); }} footer={pad.bar ? <PadFooter pad={pad} /> : undefined}
       header={<Text style={s.title}>Profil</Text>}>
       <Text style={s.label}>Imię</Text>
       <TextInput value={name} onChangeText={setName} onBlur={() => p.setProfile({ name: name.trim() })} placeholder="Jak masz na imię?" placeholderTextColor={colors.text.muted} style={s.input} />
@@ -71,18 +83,14 @@ export default function ProfileSheet({ visible, onClose }: { visible: boolean; o
         ))}
       </View>
 
+      <Text style={s.label}>Wzrost i waga</Text>
       <View style={s.row}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.label}>Wzrost (cm)</Text>
-          <NumberInput value={p.heightCm ?? undefined} onChangeValue={(n) => p.setProfile({ heightCm: n && n > 0 ? n : null })} placeholder="np. 180" placeholderTextColor={colors.text.muted} style={s.input} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={s.label}>Waga teraz (kg)</Text>
-          <NumberInput value={weightNow ?? undefined} onChangeValue={setWeightNow} onBlur={saveWeight} onSubmitEditing={saveWeight} placeholder="np. 78,4" placeholderTextColor={colors.text.muted} style={s.input} accessibilityLabel="Waga teraz" />
-        </View>
+        <PadPill flex pre="wzrost" suf="cm" text={hText} placeholder="np. 180" label="Wzrost" on={pad.active === 'h'} onPress={() => pad.open('h')} />
+        <PadPill flex pre="teraz" suf="kg" text={wText} placeholder="np. 78,4" label="Waga teraz" on={pad.active === 'w'} onPress={() => pad.open('w')} />
       </View>
-      <Text style={s.label}>Waga docelowa (kg)</Text>
-      <NumberInput value={p.targetWeightKg ?? undefined} onChangeValue={(n) => p.setProfile({ targetWeightKg: n && n > 20 && n < 400 ? Math.round(n * 10) / 10 : null })} placeholder="opcjonalnie" placeholderTextColor={colors.text.muted} style={s.input} />
+      <View style={[s.row, { marginTop: spacing[2] }]}>
+        <PadPill flex pre="waga docelowa" suf="kg" text={tText} placeholder="opcjonalnie" label="Waga docelowa" on={pad.active === 't'} onPress={() => pad.open('t')} />
+      </View>
 
       {bmiVal != null && (
         <View style={s.bmiBox}>

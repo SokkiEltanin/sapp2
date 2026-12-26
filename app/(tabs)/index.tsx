@@ -432,6 +432,7 @@ export default function Dashboard() {
     onOpen: (what, id) => {
       if (what === 'battery') { batteries.refresh(); setBatteryOpen(true); }
       else if (what === 'screen') setScreenOpen(true);
+      else if (what === 'add-task') router.push({ pathname: '/tasks', params: { add: '1' } } as any);
       else if (what === 'insights') setInsOpen(true);
       else if (what === 'foodMonth') { setWydatkiTab('food'); setWydatkiOpen(true); }
       else if (what === 'note' && id) openNote(id);

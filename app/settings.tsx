@@ -64,6 +64,7 @@ import { screenTimeAvailable, openScreenAccess } from '@/services/screenTime';
 import * as Clipboard from 'expo-clipboard';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { db, withTimeout } from '@/firebase';
+import { searchSettings } from '@/utils/settingsSearch';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useAuthUser } from '@/hooks/useAuthUser';
@@ -280,6 +281,8 @@ export default function SettingsScreen() {
   const devMode = useModulesStore((st) => st.dev);
   const devTaps = useRef({ n: 0, at: 0 });
   const [reportsOn, setReportsOn] = useState(true);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutErr, setLogoutErr] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [missedOpen, setMissedOpen] = useState(false);
   const bankMissed = useBankQueue((st) => (st.missed ?? []).length);
@@ -416,12 +419,14 @@ export default function SettingsScreen() {
   };
 
   const handleLogout = async () => {
-    append('Wylogowywanie…');
+    // Pytanie i ewentualny błąd w jednym arkuszu (2026-12-26) — log był wtedy już schowany.
+    setLogoutErr(null);
     try {
       await signOutGoogle();
-      append('Wylogowano — przekieruje na ekran logowania.');
+      backTo.current = null;
+      setLogoutOpen(false);
     } catch (e: any) {
-      append(`Błąd wylogowania: ${String(e?.message ?? e)}`);
+      setLogoutErr(String(e?.message ?? e));
     }
   };
 
@@ -607,9 +612,24 @@ export default function SettingsScreen() {
   // (`AppBottomSheet`'s `onClosed`). Przejście od razu (pierwsza wersja,
   // 2026-11-11) zostawiało puste, ciemne okno na wierzchu nowego ekranu.
   const pendingNav = useRef<(() => void) | null>(null);
+  // Po zamknięciu arkusza otwartego z sekcji wracamy do tej sekcji, nie na główną listę (2026-12-26, przegląd UX).
+  const backTo = useRef<string | null>(null);
+  const subOpen = !!widgetOpen || categoriesOpen || rulesOpen || healthOpen || bgActOpen || peopleOpen || hlTagsOpen || devCalOpen
+    || thresholdsOpen || layoutOpen || errorsOpen || remoteOpen || profileOpen || logoutOpen;
+  const wasSub = useRef(false);
+  useEffect(() => {
+    const closed = wasSub.current && !subOpen;
+    wasSub.current = subOpen;
+    if (!closed || !backTo.current) return;
+    const id = backTo.current;
+    backTo.current = null;
+    const t = setTimeout(() => setOpenSectionId(id), 280);
+    return () => clearTimeout(t);
+  }, [subOpen]);
   const leave = (go: () => void) => () => {
     if (!openSectionId) { go(); return; }
     pendingNav.current = go;
+    backTo.current = openSectionId;
     setOpenSectionId(null);
   };
   const runPendingNav = () => {
@@ -626,7 +646,7 @@ export default function SettingsScreen() {
     },
     'error-reports': () => { const next = !reportsOn; setReportsOn(next); setErrorReports(next).catch(() => {}); },
     'dev-mode': () => useModulesStore.getState().setDev(false),
-    'account-logout': leave(handleLogout),
+    'account-logout': leave(() => { setLogoutErr(null); setLogoutOpen(true); }),
     'account-delete': () => setDeleteOpen(true),
     privacy: () => { Linking.openURL(PRIVACY_URL).catch(() => {}); },
     terms: () => { Linking.openURL(TERMS_URL).catch(() => {}); },
@@ -720,12 +740,7 @@ export default function SettingsScreen() {
   // (ten sam wzorzec co w sapp: `filterSections`), żeby user nie musiał wiedzieć w
   // której kategorii coś jest.
   const searchResults = useMemo(() => {
-    if (!q) return null;
-    return sections.flatMap((section) =>
-      section.items.filter(
-        (item) => item.label.toLowerCase().includes(q) || item.description.toLowerCase().includes(q),
-      ),
-    );
+    return q ? searchSettings(sections, q) : null;
   }, [q, sections]);
 
   const handleBack = () => {
@@ -810,7 +825,7 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => { haptic.tap(); handleBack(); }} style={s.backBtn}><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity onPress={() => { haptic.tap(); handleBack(); }} style={s.backBtn} accessibilityLabel="Wstecz"><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
         <Text style={s.title}>{headerTitle}</Text>
         <View style={{ width: 40 }} />
       </View>
@@ -825,7 +840,7 @@ export default function SettingsScreen() {
           style={s.searchInput}
         />
         {query.length > 0 && (
-          <TouchableOpacity onPress={() => { haptic.tap(); qFromSearch.current = false; setQuery(''); }} hitSlop={8}>
+          <TouchableOpacity onPress={() => { haptic.tap(); qFromSearch.current = false; setQuery(''); }} hitSlop={8} accessibilityLabel="Wyczyść szukanie">
             <X size={15} color={colors.text.muted} />
           </TouchableOpacity>
         )}
@@ -883,7 +898,7 @@ export default function SettingsScreen() {
       <AppBottomSheet visible={!!openSection} onClose={() => setOpenSectionId(null)} onClosed={runPendingNav} header={openSection ? <Text style={s.sheetTitle}>{openSection.title}</Text> : undefined}>
         {openSection && (
           <>
-            <View style={s.sectionCard}>
+            <View style={[s.sectionCard, s.sheetCard]}>
               {openSection.items.map((item, i) => renderItem(item, i === openSection.items.length - 1))}
             </View>
             {renderLog()}
@@ -914,12 +929,32 @@ export default function SettingsScreen() {
           </View>
         )}
       </AppBottomSheet>
+      <AppBottomSheet visible={logoutOpen} onClose={() => setLogoutOpen(false)} scrollable={false}>
+        <View style={s.restoreBody}>
+          <Text style={s.restoreTitle}>Wylogować?</Text>
+          <Text style={s.restoreText}>Dane zostają w telefonie. Do czasu ponownego zalogowania appka nie zapisuje zmian w chmurze.</Text>
+          {logoutErr && <Text style={s.restoreError}>Nie udało się: {logoutErr}</Text>}
+          <View style={s.restoreActions}>
+            <TouchableOpacity style={s.restoreCancel} onPress={() => { haptic.tap(); setLogoutOpen(false); }} activeOpacity={0.7}>
+              <Text style={s.restoreCancelLabel}>Anuluj</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={s.restoreConfirm} onPress={() => { haptic.tap(); handleLogout(); }} activeOpacity={0.7}>
+              <Text style={s.restoreConfirmLabel}>Wyloguj</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </AppBottomSheet>
       <WidgetAppearanceSheet visible={!!widgetOpen} widget={widgetOpen ?? 'tasks'} onClose={() => setWidgetOpen(null)} />
       <CategoriesSheet visible={categoriesOpen} onClose={() => setCategoriesOpen(false)} />
       <CategoryRulesSheet visible={rulesOpen} onClose={() => setRulesOpen(false)} />
       <BankMissedSheet visible={missedOpen} onClose={() => setMissedOpen(false)} />
       <DeleteAccountSheet visible={deleteOpen} onClose={() => setDeleteOpen(false)} onExport={() => fileExport(false)} />
-      <AppHealthSheet visible={healthOpen} onClose={() => setHealthOpen(false)} rows={healthRows} />
+      <AppHealthSheet visible={healthOpen} onClose={() => setHealthOpen(false)} rows={healthRows}
+        onFix={(r) => {
+          backTo.current = null;
+          setHealthOpen(false);
+          setTimeout(() => { if (r.route) router.push(r.route as any); else if (r.section) setOpenSectionId(r.section); }, 280);
+        }} />
       <LazyMount visible={hlTagsOpen}>
         <HighlightTagsSheet visible={hlTagsOpen} onClose={() => setHlTagsOpen(false)} />
       </LazyMount>
@@ -948,10 +983,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   restoreTitle: { fontSize: 18, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   restoreText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 18 },
   restoreError: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
-  restoreActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing[2], marginTop: spacing[2] },
-  restoreCancel: { paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  restoreCancelLabel: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  restoreConfirm: { paddingHorizontal: spacing[4], paddingVertical: spacing[2], borderRadius: radius.md, backgroundColor: c.text.bright },
+  restoreActions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
+  restoreCancel: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
+  restoreCancelLabel: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  restoreConfirm: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.text.bright },
   restoreConfirmLabel: { fontSize: 12.5, fontFamily: 'Inter_900Black', color: c.bg.primary },
   safe: { flex: 1, backgroundColor: c.bg.primary },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
@@ -987,20 +1022,22 @@ const makeS = themedStyles((c) => StyleSheet.create({
     backgroundColor: c.bg.card, borderRadius: radius.tile, borderWidth: 1, borderColor: c.border.default,
     overflow: 'hidden',
   },
+  // Karta w arkuszu sekcji: `ui.in` bez ramki (zasada 3) — w kolorze arkusza zlewała się z nim.
+  sheetCard: { backgroundColor: c.ui.in, borderWidth: 0 },
   item: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[3],
     paddingHorizontal: spacing[3], paddingVertical: spacing[3],
   },
   // "Stopniowany" układ (2026-11-01) — wcięty + gęstszy wiersz pod rodzicem.
   itemDivider: { borderBottomWidth: 1, borderBottomColor: c.border.subtle },
-  itemIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.elevated },
+  itemIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in },
   itemTextCol: { flex: 1, gap: 1 },
   itemLabel: { flexShrink: 1, fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text.primary },
   itemDescription: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted },
 
-  statusBox: { backgroundColor: c.bg.elevated, borderRadius: radius.tile, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
+  statusBox: { backgroundColor: c.ui.in, borderRadius: radius.tile, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
   statusTxt: { fontSize: 12.5, lineHeight: 18, color: c.text.secondary, fontFamily: 'Inter_600SemiBold' },
-  logBox: { backgroundColor: c.bg.elevated, borderRadius: radius.tile, padding: spacing[3], gap: 6 },
+  logBox: { backgroundColor: c.ui.in, borderRadius: radius.tile, padding: spacing[3], gap: 6 },
   logCopyBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end',
     paddingHorizontal: spacing[2], paddingVertical: 4, marginBottom: 2,

@@ -182,7 +182,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
       >
         {view === 'checkin' ? <BookOpen size={17} color={colors.text.secondary} /> : <SquarePen size={17} color={colors.text.secondary} />}
       </TouchableOpacity>
-      <TouchableOpacity onPress={handleClose} style={s.iconBtn} hitSlop={8}>
+      <TouchableOpacity onPress={handleClose} style={s.iconBtn} hitSlop={8} accessibilityLabel="Zamknij">
         <X size={18} color={colors.text.secondary} />
       </TouchableOpacity>
     </View>

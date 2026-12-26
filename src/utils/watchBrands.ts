@@ -20,7 +20,7 @@ export function watchBrand(key: string | null | undefined): WatchBrandInfo | nul
 
 /** Jedno zdanie: co zrobić, żeby dane z tej marki dotarły do appki. */
 export function watchHowTo(b: WatchBrandInfo | null): string {
-  if (!b) return 'wybierz swój zegarek wyżej — powiemy, co włączyć';
+  if (!b) return 'wybierz swój zegarek niżej — powiemy, co włączyć';
   if (!b.hc) return `${b.app} nie wysyła danych do Health Connect — kroki i sen wpiszesz ręcznie`;
   return `w ${b.app} włącz synchronizację z Health Connect${b.wearOs ? '' : ' · bateria zegarka tylko na Wear OS'}`;
 }

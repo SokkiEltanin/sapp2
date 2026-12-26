@@ -30,6 +30,8 @@ const ICONS: Record<string, LucideIcon> = {
 // piąta zakładka w tym Tabs navigatorze, więc `navigation.navigate('settings')` w
 // obrębie tego navigatora nie miałoby dokąd trafić. Reszta kitu (grid, ikony,
 // podświetlenie) zostaje 1:1.
+const TAB_LABEL: Record<string, string> = { index: 'Dashboard', daily: 'Daily', finances: 'Finanse', tasks: 'Zadania' };
+
 export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps & { onSettingsPress: () => void }) {
   const insets = useSafeAreaInsets();
   const active = state.routes[state.index]?.name;
@@ -57,7 +59,8 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
           const Icon = ICONS[r.name] ?? LayoutGrid;
           const on = r.name === active;
           return (
-            <Pressable key={r.key} onPress={() => go(r.name)} style={[st.btn, on && st.on]}>
+            <Pressable key={r.key} onPress={() => go(r.name)} style={[st.btn, on && st.on]}
+              accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={TAB_LABEL[r.name] ?? r.name}>
               <Icon size={20} strokeWidth={2.2} color={on ? C.inv : C.mut} />
             </Pressable>
           );

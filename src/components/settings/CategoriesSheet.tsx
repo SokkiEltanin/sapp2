@@ -8,6 +8,8 @@ import { SheetCard } from '@/components/design/SheetCard';
 import { useCategoriesStore } from '@/store/categoriesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { resolveCategories, categoryUsage, reassignCategory, type CatKind, type ResolvedCat } from '@/utils/categoryRegistry';
+import { offerUndo } from '@/services/undo';
+import { plural } from '@/utils/plural';
 import { haptic } from '@/utils/haptics';
 
 // Kategorie (2026-11-14, user: "w ustawieniach edytować nazwy istniejących
@@ -46,10 +48,21 @@ export default function CategoriesSheet({ visible, onClose }: { visible: boolean
   const finishDelete = (c: ResolvedCat, to: string | undefined | null) => {
     // to === null → tylko ukryj/usuń (brak użyć)
     haptic.success();
+    const before = useExpensesStore.getState().expenses;
+    const prefsBefore = useCategoriesStore.getState().prefs;
     if (to !== null) {
-      const { expenses: next, changed } = reassignCategory(useExpensesStore.getState().expenses, kind, c.tag, to);
+      const { expenses: next, changed } = reassignCategory(before, kind, c.tag, to);
       if (changed) useExpensesStore.setState({ expenses: next });
     }
+    // „Cofnij” (2026-12-26): wraca kategoria i tylko te wydatki, które przepisano (reszta mogła się już zmienić).
+    const after = useExpensesStore.getState().expenses;
+    const same = new Set(before);
+    const moved = new Set(after.filter((e) => !same.has(e)).map((e) => e.id));
+    const old = new Map(before.filter((e) => moved.has(e.id)).map((e) => [e.id, e]));
+    offerUndo(`Usunięto kategorię: ${c.label}`, () => {
+      useCategoriesStore.setState({ prefs: prefsBefore });
+      if (old.size) useExpensesStore.setState({ expenses: useExpensesStore.getState().expenses.map((e) => (old.has(e.id) ? { ...old.get(e.id)!, updatedAt: new Date().toISOString() } : e)) });
+    });
     if (c.custom) removeCustom(kind, c.tag); else setHidden(kind, c.tag, true);
     setDeleting(null); setEditing(null);
   };
@@ -91,7 +104,7 @@ export default function CategoriesSheet({ visible, onClose }: { visible: boolean
                   </View>
                   <View style={s.swatches}>
                     {SWATCHES.map((sw) => (
-                      <TouchableOpacity key={sw} onPress={() => { haptic.tap(); setColor(sw); }} style={[s.swatch, { backgroundColor: sw }, color === sw && s.swatchOn]} />
+                      <TouchableOpacity key={sw} accessibilityLabel={`Kolor ${sw}`} accessibilityState={{ selected: color === sw }} onPress={() => { haptic.tap(); setColor(sw); }} style={[s.swatch, { backgroundColor: sw }, color === sw && s.swatchOn]} />
                     ))}
                   </View>
                   {c.defaultLabel && c.defaultLabel !== c.label && (
@@ -103,7 +116,7 @@ export default function CategoriesSheet({ visible, onClose }: { visible: boolean
               )}
               {isDel && (
                 <View style={s.edit}>
-                  <Text style={s.delQ}>„{c.label}” ma {n} {n === 1 ? 'użycie' : 'użyć'}. Przenieś je do:</Text>
+                  <Text style={s.delQ}>„{c.label}” ma {n} {plural(n, 'użycie', 'użycia', 'użyć')}. Przenieś je do:</Text>
                   <View style={s.swatchesWrap}>
                     {visibleCats.filter((o) => o.tag !== c.tag).map((o) => (
                       <TouchableOpacity key={o.tag} style={s.moveChip} onPress={() => finishDelete(c, o.tag)}>
@@ -170,7 +183,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   delBtn: { width: 34, height: 34, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.accent.red + '55' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatchesWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
+  swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: 'transparent' },
   swatchOn: { borderColor: c.text.bright },
   reset: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   resetLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },

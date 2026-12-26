@@ -123,7 +123,9 @@ export default function FinancesScreen() {
   const [sumRight, setSumRight] = useState(0);   // koniec „+wpływy −wydatki” — stosiki monet zaczynają się dalej
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   // Wynik wyszukiwania (app/search.tsx) → otwórz ten wydatek do podglądu/edycji.
-  const { expense: expenseParam } = useLocalSearchParams<{ expense?: string }>();
+  const { expense: expenseParam, add: addParam } = useLocalSearchParams<{ expense?: string; add?: string }>();
+  // `add=1` — „Dodaj wydatek” z pierwszego startu.
+  useEffect(() => { if (addParam === '1') { setAddOpen(true); router.setParams({ add: undefined } as any); } }, [addParam]);
   useEffect(() => {
     if (!expenseParam) return;
     const e = useExpensesStore.getState().expenses.find((x) => x.id === expenseParam);

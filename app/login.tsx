@@ -74,7 +74,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], paddingHorizontal: spacing[6] },
   logoWrap: {
     width: 84, height: 84, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: `${colors.accent.orange}1A`, marginBottom: spacing[2],
+    backgroundColor: c.bg.card, marginBottom: spacing[2],
   },
   title: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary },
   subtitle: { fontSize: 13, fontFamily: 'Inter_400Regular', color: c.text.muted, textAlign: 'center', lineHeight: 19, marginBottom: spacing[3] },

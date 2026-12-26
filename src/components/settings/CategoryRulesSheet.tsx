@@ -121,7 +121,7 @@ export default function CategoryRulesSheet({ visible, onClose }: { visible: bool
           <Search size={15} color={colors.text.muted} />
           <TextInput value={match} onChangeText={(t) => { setMatch(t); setInfo(null); }} style={s.input} autoCapitalize="none"
             placeholder={field === 'store' ? 'zawiera… np. orlen, pge, rossmann' : 'zawiera… np. kabel, czekolada'} placeholderTextColor={colors.text.muted} />
-          {match ? <TouchableOpacity hitSlop={8} onPress={() => setMatch('')}><X size={15} color={colors.text.muted} /></TouchableOpacity> : null}
+          {match ? <TouchableOpacity hitSlop={8} onPress={() => setMatch('')} accessibilityLabel="Wyczyść"><X size={15} color={colors.text.muted} /></TouchableOpacity> : null}
         </View>
         {preview ? (
           <Text style={s.preview} numberOfLines={2}>

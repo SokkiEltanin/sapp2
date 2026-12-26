@@ -147,7 +147,7 @@ export default function ReceiptItemRow({
           placeholder="Nazwa produktu"
           placeholderTextColor={colors.text.muted}
         />
-        <TouchableOpacity onPress={() => { haptic.medium(); onDelete?.(); }} hitSlop={8}>
+        <TouchableOpacity onPress={() => { haptic.medium(); onDelete?.(); }} hitSlop={8} accessibilityLabel="Usuń">
           <Trash2 size={16} color={colors.text.muted} />
         </TouchableOpacity>
         {onToggle && (

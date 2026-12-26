@@ -603,7 +603,7 @@ export default function AddExpenseModal({
             <Trash2 size={16} color={colors.accent.red} />
           </TouchableOpacity>
         )}
-        <TouchableOpacity onPress={() => { haptic.tap(); handleClose(); }} hitSlop={8} style={s.closeBtn}>
+        <TouchableOpacity onPress={() => { haptic.tap(); handleClose(); }} hitSlop={8} style={s.closeBtn} accessibilityLabel="Zamknij">
           <X size={18} color={colors.text.secondary} />
         </TouchableOpacity>
       </View>
@@ -746,7 +746,7 @@ export default function AddExpenseModal({
         <View style={[s.section, s.clipboardBanner]}>
           <Text style={s.clipboardBannerText}>Wykryto możliwy paragon w schowku</Text>
           <View style={s.clipboardBannerActions}>
-            <TouchableOpacity onPress={dismissClipboardSuggestion} hitSlop={8} style={s.clipboardDismissBtn}>
+            <TouchableOpacity onPress={dismissClipboardSuggestion} hitSlop={8} style={s.clipboardDismissBtn} accessibilityLabel="Zamknij">
               <X size={14} color={colors.text.muted} />
             </TouchableOpacity>
             <TouchableOpacity onPress={acceptClipboardSuggestion} style={s.clipboardAcceptBtn} activeOpacity={0.7}>

@@ -205,9 +205,9 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
 
       <Text style={[s.label, s.gap]}>Co ile</Text>
       <View style={s.row}>
-        <TouchableOpacity style={s.stepBtn} onPress={() => step(-1)} hitSlop={6}><Minus size={16} color={colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity style={s.stepBtn} onPress={() => step(-1)} hitSlop={6} accessibilityLabel="Mniej"><Minus size={16} color={colors.text.primary} /></TouchableOpacity>
         <TextInput value={every} onChangeText={(v) => setEvery(v.replace(/\D/g, '').slice(0, 3))} style={[s.input, s.numInput]} keyboardType="number-pad" />
-        <TouchableOpacity style={s.stepBtn} onPress={() => step(1)} hitSlop={6}><Plus size={16} color={colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity style={s.stepBtn} onPress={() => step(1)} hitSlop={6} accessibilityLabel="Więcej"><Plus size={16} color={colors.text.primary} /></TouchableOpacity>
         <View style={s.seg}>
           {(vehicle ? UNITS.filter((u) => u.key === 'm') : UNITS).map((u) => (
             <TouchableOpacity key={u.key} style={[s.segItem, unit === u.key && s.segOn]} onPress={() => { haptic.select(); setUnit(u.key); }} activeOpacity={0.8}>

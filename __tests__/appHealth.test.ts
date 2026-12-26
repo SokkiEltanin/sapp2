@@ -30,7 +30,7 @@ describe('stan appki', () => {
     }, now);
     const by = Object.fromEntries(r.map((x) => [x.key, x]));
     expect(by.sync.level).toBe('bad');
-    expect(by.cloud).toMatchObject({ level: 'bad', fix: 'Dane → Zrób kopię teraz' });
+    expect(by.cloud).toMatchObject({ level: 'bad', fix: 'zrób kopię', section: 'dane' });
     expect(by.file.level).toBe('warn');
     expect(by.errors).toMatchObject({ level: 'warn', detail: '2' });
     expect(by.update.detail).toBe('nowy APK #210');

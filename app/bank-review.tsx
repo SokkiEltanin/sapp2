@@ -9,6 +9,7 @@ import { ChevronLeft, Check, X, Landmark, Zap, Sparkles, AlertTriangle, Bookmark
 import { isLight } from '@/theme/mode';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import EmptyState from '@/components/design/EmptyState';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -48,6 +49,7 @@ export default function BankReview() {
   const s = makeS();
   const ks = useKeyboardScroll();   // pole nisko na ekranie → przewiń nad klawiaturę
   const { pending, update } = useBankQueue();
+  const bankOn = useBankQueue((st) => st.enabled);
   // Popraw rozpoznawanie (2026-12-13): uczy wzoru z tej treści i od razu przelicza tę pozycję.
   const [teach, setTeach] = useState<TeachInput | null>(null);
   const [teachFor, setTeachFor] = useState<string | null>(null);
@@ -148,13 +150,12 @@ export default function BankReview() {
 
       <ScrollView ref={ks.ref} onScroll={ks.onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.scroll, ks.kb > 0 && { paddingBottom: spacing[4] + ks.kb }]} showsVerticalScrollIndicator={false}>
         {pending.length === 0 && (
-          <View style={s.empty}>
-            <Landmark size={30} color={colors.text.muted} />
-            <Text style={s.emptyText}>
-              Nic do zatwierdzenia. Gdy zapłacisz kartą lub wpłynie przelew,
-              powiadomienie z banku pojawi się tu samo.
-            </Text>
-          </View>
+          bankOn ? (
+            <EmptyState compact icon={Landmark} title="Nic do zatwierdzenia" text="Gdy zapłacisz kartą albo wpłynie przelew, płatność pojawi się tu sama." />
+          ) : (
+            <EmptyState compact icon={Landmark} title="Bank jest wyłączony" text="Appka może czytać powiadomienia z aplikacji banku i sama dopisywać wydatki."
+              secondary={{ label: 'Włącz w Ustawieniach ›', onPress: () => router.push({ pathname: '/settings', params: { section: 'finanse' } } as any) }} />
+          )
         )}
 
         {pending.map((p) => {
@@ -328,7 +329,7 @@ export default function BankReview() {
             {autoMerchants.map((m) => (
               <View key={m.key} style={s.trustedRow}>
                 <Text style={s.trustedName} numberOfLines={1}>{m.name}</Text>
-                <TouchableOpacity onPress={() => revoke(m.key)} style={s.trustedRevoke} activeOpacity={0.8} hitSlop={8}>
+                <TouchableOpacity onPress={() => revoke(m.key)} style={s.trustedRevoke} activeOpacity={0.8} hitSlop={8} accessibilityLabel="Usuń z zaufanych">
                   <X size={15} color={colors.text.muted} />
                 </TouchableOpacity>
               </View>
@@ -367,8 +368,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, textAlign: 'center', fontSize: 17, fontFamily: 'Inter_900Black', color: c.text.primary },
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
-  empty: { alignItems: 'center', gap: spacing[3], paddingVertical: spacing[8] },
-  emptyText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', maxWidth: 280, lineHeight: 19 },
 
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
   cardFlagged: { borderColor: '#FBBF2455' },

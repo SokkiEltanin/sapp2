@@ -132,12 +132,12 @@ export default function WydatkiModal({
     <>
       <View style={s.header}>
         <Text style={s.title}>Wydatki</Text>
-        <TouchableOpacity onPress={() => { haptic.tap(); onClose(); }} hitSlop={8} style={s.closeBtn}>
+        <TouchableOpacity onPress={() => { haptic.tap(); onClose(); }} hitSlop={8} style={s.closeBtn} accessibilityLabel="Zamknij">
           <X size={18} color={colors.text.secondary} />
         </TouchableOpacity>
       </View>
       <View style={s.monthRow}>
-        <TouchableOpacity onPress={() => { haptic.tap(); setMonthOffset((o) => o - 1); }} style={s.monthNavBtn} hitSlop={8}>
+        <TouchableOpacity onPress={() => { haptic.tap(); setMonthOffset((o) => o - 1); }} style={s.monthNavBtn} hitSlop={8} accessibilityLabel="Poprzedni">
           <ChevronLeft size={18} color={colors.text.secondary} />
         </TouchableOpacity>
         <Text style={s.monthLabel}>{data.month} {viewDate.getFullYear()}</Text>
@@ -146,7 +146,7 @@ export default function WydatkiModal({
           style={[s.monthNavBtn, monthOffset >= 0 && s.monthNavBtnDisabled]}
           hitSlop={8}
           disabled={monthOffset >= 0}
-        >
+         accessibilityLabel="Następny">
           <ChevronRight size={18} color={monthOffset >= 0 ? colors.text.muted : colors.text.secondary} />
         </TouchableOpacity>
       </View>

@@ -123,13 +123,13 @@ export default function MonthViewModal({
               <Text style={s.todayBtnLabel}>Dziś</Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity onPress={() => shiftMonth(-1)} hitSlop={8}>
+          <TouchableOpacity onPress={() => shiftMonth(-1)} hitSlop={8} accessibilityLabel="Poprzedni">
             <ChevronLeft size={20} color={colors.text.secondary} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => shiftMonth(1)} hitSlop={8}>
+          <TouchableOpacity onPress={() => shiftMonth(1)} hitSlop={8} accessibilityLabel="Następny">
             <ChevronRight size={20} color={colors.text.secondary} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => { haptic.tap(); onClose(); }} hitSlop={8} style={s.closeBtn}>
+          <TouchableOpacity onPress={() => { haptic.tap(); onClose(); }} hitSlop={8} style={s.closeBtn} accessibilityLabel="Zamknij">
             <X size={18} color={colors.text.secondary} />
           </TouchableOpacity>
         </View>

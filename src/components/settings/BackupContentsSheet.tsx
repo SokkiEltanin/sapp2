@@ -6,6 +6,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { collectEntries, fetchBackupMeta, type BackupMeta } from '@/services/cloudBackup';
 import { BACKUP_PARTS, partCounts, otherKeys } from '@/utils/backupSnapshot';
+import { backupErrorText } from '@/components/settings/settingsSections';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE } from '@/i18n';
 
@@ -31,7 +32,7 @@ export default function BackupContentsSheet({ visible, onClose, onBackupNow, bus
     let alive = true;
     collectEntries().then((e) => { if (alive) { setNow(partCounts(e)); setOther(otherKeys(e)); } }).catch(() => {});
     setCloudErr(null);
-    fetchBackupMeta().then((m) => { if (alive) setMeta(m); }).catch((e) => { if (alive) { setMeta(null); setCloudErr(String(e?.message ?? e)); } });
+    fetchBackupMeta().then((m) => { if (alive) setMeta(m); }).catch((e) => { if (alive) { setMeta(null); setCloudErr(backupErrorText(e)); } });
     return () => { alive = false; };
   }, [visible, lastAt]);
 
