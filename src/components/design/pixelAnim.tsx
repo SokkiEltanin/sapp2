@@ -5,6 +5,8 @@ import { NavigationContext } from '@react-navigation/native';
 import { spriteRects } from '@/utils/pixelSprite';
 import { useAnimStore } from '@/store/animStore';
 import { AppWidthContext } from '@/ui/layout';
+import { useSheetStack } from '@/services/undo';
+import { SheetIdCtx, touched, useRest } from '@/services/rest';
 
 // Wspólny "silnik" scen pixel-art (2026-11-24): pogoda (components/weather/WeatherScene.tsx)
 // i pieniądze w Saldzie (components/finances/MoneyScene.tsx). Sprite = tablica wierszy
@@ -42,8 +44,9 @@ export const Pix = memo(function Pix({ sprite, palette, px }: { sprite: Sprite; 
 const NATIVE = Platform.OS !== 'web';
 export function useLoop(ms: number, run: boolean, pingPong = false) {
   const v = useRef(new Animated.Value(0)).current;
+  const at = useRef(0); // gdzie stanęła — po odpoczynku rusza stąd, bez przeskoku
   useEffect(() => {
-    if (!run) { v.stopAnimation(); return; }
+    if (!run) return;
     const ease = pingPong ? Easing.inOut(Easing.sin) : Easing.linear;
     const anim = pingPong
       ? Animated.loop(Animated.sequence([
@@ -51,9 +54,15 @@ export function useLoop(ms: number, run: boolean, pingPong = false) {
         Animated.timing(v, { toValue: 0, duration: ms, easing: ease, useNativeDriver: NATIVE, isInteraction: false }),
       ]))
       : Animated.loop(Animated.timing(v, { toValue: 1, duration: ms, easing: ease, useNativeDriver: NATIVE, isInteraction: false }));
-    v.setValue(0);
-    anim.start();
-    return () => anim.stop();
+    const from = at.current;
+    at.current = 0;
+    let first: Animated.CompositeAnimation | null = null;
+    if (from > 0.01 && from < 0.99) {
+      v.setValue(from);
+      first = Animated.timing(v, { toValue: pingPong ? 0 : 1, duration: ms * (pingPong ? from : 1 - from), easing: Easing.linear, useNativeDriver: NATIVE, isInteraction: false });
+      first.start(({ finished }) => { if (finished) { first = null; v.setValue(0); anim.start(); } });
+    } else { v.setValue(0); anim.start(); }
+    return () => { first?.stop(); anim.stop(); v.stopAnimation((x) => { at.current = x; }); };
   }, [run, ms, pingPong, v]);
   return v;
 }
@@ -84,7 +93,9 @@ function useFocusedSafe(): boolean {
   return focused;
 }
 
-export function useActive(): boolean {
+/** Czy scena ma się ruszać: ekran z fokusem, appka na wierzchu, nic jej nie zasłania i ktoś używa telefonu
+ *  (services/rest.ts). `rest: false` = bez punktu o dotyku (reakcja salda ma się dokończyć). */
+export function useActive({ rest = true }: { rest?: boolean } = {}): boolean {
   // Komputer (DesktopTabs): zakładki stoją obok siebie jako kolumny, a "fokus" nawigacji ma tylko
   // jedna — wyrenderowana kolumna JEST widoczna (ukryte DesktopTabs w ogóle nie renderuje),
   // więc tam fokus się nie liczy (2026-11-24, user: "pogoda się animuje, a Finanse nie").
@@ -94,11 +105,16 @@ export function useActive(): boolean {
   const [fg, setFg] = useState(AppState.currentState !== 'background');
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => setFg(s === 'active'));
+    const sub = AppState.addEventListener('change', (s) => { setFg(s === 'active'); if (s === 'active') touched(); });
+    touched();
     AccessibilityInfo.isReduceMotionEnabled?.().then(setReduce).catch(() => {});
     return () => sub.remove();
   }, []);
   // "ogranicz ruch" systemu tylko w trybie "według systemu" (Ustawienia → Aplikacja → Animacje kafli)
   const still = mode === 'off' || (mode === 'system' && reduce);
-  return focused && fg && !still;
+  const mySheet = useContext(SheetIdCtx);
+  const covered = useSheetStack((st) => (st.ids.length ? st.ids[st.ids.length - 1] !== mySheet : false));
+  const restOn = useAnimStore((st) => st.rest);
+  const idle = useRest((st) => st.idle) && rest && restOn;
+  return focused && fg && !still && !covered && !idle;
 }

@@ -10,6 +10,7 @@ import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
 // Baterie na Dashboardzie (2026-11-16): telefon (expo-battery; na komputerze bateria
 // laptopa, jeśli przeglądarka ją podaje) + zegarek (plik od WearListenerService).
 // Odświeżanie: co minutę, przy powrocie do appki (z prośbą do zegarka) i na żądanie.
+const ASK_AFTER_MS = 10 * 60_000;
 type Bat = { level: number; charging: boolean } | null;
 
 // Bateria tego urządzenia. Android: expo-battery (odczyt + nasłuch). Komputer:
@@ -52,7 +53,14 @@ export function useDeviceBatteries() {
     readWatchBattery().then(setWatch).catch(() => {});
     readBatteryLogs().then((l) => useDeviceBatteryStore.getState().setLogs(l.phone, l.watch)).catch(() => {});
   }, []);
-  const refresh = useCallback(() => {
+  // Bez `force` (start i każdy powrót do appki) budzimy zegarek tylko, gdy ostatni odczyt ma ponad ASK_AFTER_MS — appka
+  // otwierana kilkadziesiąt razy dziennie prosiła go za każdym razem (2026-12-26, bateria).
+  const refresh = useCallback(async (force = true) => {
+    if (!force) {
+      const w = await readWatchBattery().catch(() => null);
+      if (w) setWatch(w);
+      if (w && Date.now() - w.t < ASK_AFTER_MS) return;
+    }
     requestWatchBattery();
     timers.current.forEach(clearTimeout);
     timers.current = [setTimeout(read, 2500), setTimeout(read, 7000)];
@@ -61,9 +69,9 @@ export function useDeviceBatteries() {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     read();
-    refresh();
+    refresh(false);
     const iv = setInterval(() => { if (AppState.currentState === 'active') read(); }, 60_000);
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); });
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(false); });
     return () => { clearInterval(iv); sub.remove(); timers.current.forEach(clearTimeout); };
   }, [read, refresh]);
 

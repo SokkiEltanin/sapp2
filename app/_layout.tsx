@@ -36,6 +36,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { seeTouch } from '@/services/rest';
 import type { User } from 'firebase/auth';
 import {
   useFonts,
@@ -396,7 +397,7 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }} onStartShouldSetResponderCapture={seeTouch}>
       <SafeAreaProvider>
         <StatusBar style={isLight ? 'dark' : 'light'} />
         {/* Wersja na komputer (PWA, 2026-11-13): appka projektowana pod telefon —

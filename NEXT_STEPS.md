@@ -100,7 +100,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 - Samopoczucie (2026-12-26, OTA): spokojna strona humoru, mapa ciała z okresu i nowa oś, szukanie po ciele i humorze — zrobione (ARCHITECTURE „SAMOPOCZUCIE: MAPA, OŚ, STRONA HUMORU, SZUKANIE”). Prognoza wydatków do wypłaty odrzucona przez usera (każdy miesiąc inny).
 
-- **Bateria: dalsza optymalizacja (następne zadanie, prośba usera 2026-12-26).** Ostrożnie, bez psucia czegokolwiek: najpierw pomiar (Ustawienia → Praca w tle, panel baterii), potem po jednej zmianie. Do obejrzenia: odświeżanie w tle, nasłuch Firestore przy zgaszonym ekranie, animacje kafli i modeli 3D poza widokiem, zegarek (częstotliwość wysyłania). Nie ruszać alarmów, łapania płatności z banku ani synchronizacji zegarka bez testu.
+- Bateria (2026-12-26): animacje stają pod otwartym oknem i po 30 s bez dotyku, noc bez pracy w tle, rzadsze budzenie zegarka i widgetu pogody (ARCHITECTURE „BATERIA: ANIMACJE, NOC, ZEGAREK, WIDGET”). Zegarek i widget dopiero z nowym APK. Po kilku dniach porównać zużycie w Ustawieniach Samsunga i w „Praca w tle (bateria)”.
 
 - Przegląd wyglądu i UX (2026-12-26, OTA): wszystkie oczywiste błędy z 5 obszarów poprawione (ARCHITECTURE „PRZEGLĄD WYGLĄDU I UX”). Cztery zmiany wyglądu wybrane przez usera zrobione: Zadanie/Wydarzenie w „+” i przesuwanie tygodni, „automat za N zatwierdzeń”, ostatnia wypłata na karcie Pracy, skala pisma + wspólny nagłówek. Drobne: pływająca kwota po zatwierdzeniu płatności chwilę nachodzi na „PLN” na kaflu Saldo.
 

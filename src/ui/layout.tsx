@@ -7,6 +7,7 @@ import { C, R, S, T, F } from './theme';
 import { isLight } from '@/theme/mode';
 import { TextScaleCtx, TILE_TEXT_SCALE } from '@/i18n/rn';
 import { money } from '@/utils/money';
+import { useActive, useLoop } from '@/components/design/pixelAnim';
 
 /* ------------------------------------------------------------------
  * SIATKA 4 KOLUMN
@@ -132,14 +133,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 /** Kropka hot-kafli — pierścień rozchodzący się w pętli + stała kropka na środku
  * (RN nie ma animowanego `box-shadow` jak spec, ten sam efekt inną techniką). */
 export function PulseDot() {
-  const anim = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.timing(anim, { toValue: 1, duration: 1600, easing: Easing.out(Easing.ease), useNativeDriver: true, isInteraction: false }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [anim]);
+  const anim = useLoop(1600, useActive()); // stoi na niewidocznym ekranie i przy wyłączonych animacjach (2026-12-26)
   const ringScale = anim.interpolate({ inputRange: [0, 1], outputRange: [1, 3.2] });
   const ringOpacity = anim.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] });
   return (

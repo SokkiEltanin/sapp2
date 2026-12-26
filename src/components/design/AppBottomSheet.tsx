@@ -8,6 +8,7 @@ import { DESKTOP_MIN_W } from '@/utils/desktopColumns';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BlurView } from 'expo-blur';
 import { nextSheetId, sheetOpened, sheetClosed } from '@/services/undo';
+import { SheetIdCtx, seeTouch } from '@/services/rest';
 import { UndoToast } from '@/components/UndoToast';
 import { TextScaleCtx, SHEET_TEXT_SCALE } from '@/i18n/rn';
 import { isLight } from '@/theme/mode';
@@ -265,7 +266,8 @@ export default function AppBottomSheet({
           "rozwiązany" przejściem z `Modal` na gorhom (portal WEWNĄTRZ
           głównego roota) — Faza 3.15's powrót do `Modal` przywrócił ten
           problem, ten `GestureHandlerRootView` go naprawia ponownie. */}
-      <GestureHandlerRootView style={s.root}>
+      <SheetIdCtx.Provider value={sheetId.current}>
+      <GestureHandlerRootView style={s.root} onStartShouldSetResponderCapture={seeTouch}>
         <TouchableWithoutFeedback onPress={onClose}>
           <Animated.View style={[s.backdrop, { opacity: backdropOpacity }]}>
             {/* `experimentalBlurMethod="dimezisBlurView"` (2026-11-04, user:
@@ -312,6 +314,7 @@ export default function AppBottomSheet({
         </Animated.View>
         <UndoToast sheet={sheetId.current} />
       </GestureHandlerRootView>
+      </SheetIdCtx.Provider>
     </Modal>
   );
 }

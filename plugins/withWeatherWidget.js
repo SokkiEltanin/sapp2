@@ -177,7 +177,7 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
     const val FILE = "widget_weather.json"
     // Wygląd wspólny z widgetem Zadań (te same SharedPreferences i klucze).
     private const val PREFS_NAME = "TasksWidgetPrefs"
-    private const val STALE_MS = 25L * 60 * 1000
+    private const val STALE_MS = 55L * 60 * 1000
     private const val SLOTS = ${SLOTS}
     private val COL_IDS = intArrayOf(${ids('hcol')})
     private val T_IDS = intArrayOf(${ids('ht')})
@@ -713,7 +713,7 @@ function widgetInfoXml() {
     android:minResizeHeight="60dp"
     android:targetCellWidth="4"
     android:targetCellHeight="2"
-    android:updatePeriodMillis="1800000"
+    android:updatePeriodMillis="3600000"
     android:initialLayout="@layout/weather_widget"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"

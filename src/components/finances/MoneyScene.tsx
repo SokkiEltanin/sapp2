@@ -107,7 +107,7 @@ const REACT_MS = 2200;
 
 /** Stan reakcji na zmianę salda — w ekranie Finansów, bo dzielą go stosiki (MoneyScene) i liczba (useCountUp). */
 export function useMoneyReaction(balance: number): MoneyReaction {
-  const run = useActive();
+  const run = useActive({ rest: false });
   const [seen, setSeen] = useState<number | null>(seenCache);
   const [shown, setShown] = useState(seenCache ?? balance);
   const [hold, setHold] = useState<number | null>(null);

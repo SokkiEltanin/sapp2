@@ -320,4 +320,8 @@ export const MAIN: Dict = {
   '{0}, a gdy {1}: {2} · {3} dni': '{0}, and when {1}: {2} · {3} days',
   'Średni humor (1–5) w takie dni i w pozostałe. To zbieżność, nie dowód, że jedno powoduje drugie.': 'Average mood (1–5) on such days and on the rest. It is a link, not proof that one causes the other.',
   'średni humor': 'average mood',
+  // Bateria (2026-12-26)
+  'Animacje odpoczywają': 'Animations rest',
+  'stają po 30 s bez dotyku, dotyk je wznawia; oszczędza baterię': 'they stop after 30 s without a touch and resume on touch; saves battery',
+  'w tle, noc (tylko bateria)': 'background, night (battery only)',
 };

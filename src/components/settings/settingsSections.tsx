@@ -148,6 +148,7 @@ export function buildSections(
   screenAccess: boolean | null,
   bg: { interval: BgInterval; lastRun: number },
   anim: AnimMode,
+  animRest: boolean,
   numPad: NumPadMode,
   mods: Record<ModuleKey, boolean>,
   dev: boolean,
@@ -181,6 +182,7 @@ export function buildSections(
       { kind: 'choice' as const, key: 'anim-mode', label: 'Animacje kafli', icon: Rocket, value: anim,
         options: (['on', 'system', 'off'] as const).map((k) => ({ key: k, label: ANIM_SHORT[k] })),
         description: 'pogoda i pieniądze w Saldzie' },
+      ...(anim !== 'off' && Platform.OS !== 'web' ? [{ kind: 'switch' as const, tier: 'sub' as const, key: 'anim-rest', label: 'Animacje odpoczywają', description: 'stają po 30 s bez dotyku, dotyk je wznawia; oszczędza baterię', icon: Rocket, value: animRest }] : []),
       // Klawiatura do kwot, przebiegu, wagi (2026-12-25) — components/design/NumPad.tsx; web ma zawsze naszą.
       ...(Platform.OS !== 'web' ? [{ kind: 'choice' as const, key: 'numpad-mode', label: 'Klawiatura do liczb', icon: Calculator, value: numPad,
         options: [{ key: 'sapp', label: 'w oknie' }, { key: 'system', label: 'z telefonu' }],

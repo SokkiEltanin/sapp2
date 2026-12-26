@@ -21,8 +21,11 @@ import java.util.concurrent.TimeUnit
 // (WearListenerService z plugins/withWearSync.js) zapisuje go i powiadamia przy niskim
 // poziomie. Wysyłane: co 15 min (WorkManager, przeżywa restart), przy otwarciu appki,
 // przy każdym snapshotcie z telefonu i na prośbę telefonu ("/sapp2/battery-req").
+// Cykliczny raport (2026-12-26, oszczędzanie baterii) pomija wysyłkę, gdy poziom i ładowanie się nie zmieniły, a ostatnia
+// była mniej niż godzinę temu — każda wysyłka budziła radio zegarka i telefon.
 object BatteryReporter {
     private const val WORK = "sapp2-battery"
+    private const val MAX_QUIET_MS = 55L * 60 * 1000
 
     // (poziom %, ładowanie, temperatura °C albo null) — temperatura od 2026-11-17 (panel baterii na telefonie)
     fun read(ctx: Context): Triple<Int, Boolean, Float?>? {
@@ -38,8 +41,12 @@ object BatteryReporter {
     }
 
     /** Wysyła stan baterii; `wait` = poczekaj na zapis (z wątku w tle). */
-    fun report(ctx: Context, wait: Boolean = false) {
+    fun report(ctx: Context, wait: Boolean = false, onlyIfChanged: Boolean = false) {
         val (pct, charging, temp) = read(ctx) ?: return
+        val prefs = ctx.getSharedPreferences("battery_reporter", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val age = now - prefs.getLong("t", 0L)
+        if (onlyIfChanged && age in 0L until MAX_QUIET_MS && prefs.getInt("level", -1) == pct && prefs.getBoolean("charging", false) == charging) return
         try {
             val req = PutDataMapRequest.create("/sapp2/battery").apply {
                 dataMap.putInt("level", pct)
@@ -50,6 +57,7 @@ object BatteryReporter {
             }.asPutDataRequest().setUrgent()
             val task = Wearable.getDataClient(ctx).putDataItem(req)
             if (wait) Tasks.await(task, 20, TimeUnit.SECONDS)
+            prefs.edit().putInt("level", pct).putBoolean("charging", charging).putLong("t", now).apply()
         } catch (e: Exception) {}
     }
 
@@ -63,7 +71,7 @@ object BatteryReporter {
 
 class BatteryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
-        BatteryReporter.report(applicationContext, wait = true)
+        BatteryReporter.report(applicationContext, wait = true, onlyIfChanged = true)
         return Result.success()
     }
 }

@@ -12,8 +12,20 @@ async function hydrate(stores: { persist?: { hasHydrated: () => boolean; rehydra
   await Promise.all(stores.map(async (s) => { if (s.persist && !s.persist.hasHydrated()) await s.persist.rehydrate(); }));
 }
 
+/** Noc (1:00–4:59): nikt nie patrzy na widget ani zegarek, więc przebieg nie wczytuje danych ani nic nie wysyła — tylko
+ *  próbka baterii do wykresu (2026-12-26, bateria). O 5:00 pierwszy pełny przebieg nadrabia „dziś” i kolejki. */
+export const isQuietNight = (d = new Date()) => d.getHours() >= 1 && d.getHours() < 5;
+
 export async function runBackgroundRefresh(): Promise<boolean> {
   if (AppState.currentState === 'active') return true;
+  if (isQuietNight()) {
+    const s0 = Date.now();
+    try { (await import('./watchBattery')).samplePhoneBattery(); } catch { /* wykres to dodatek */ }
+    const { bgLog, batteryPct, flushBgLog } = await import('./bgActivity');
+    bgLog('zadanie', 'w tle, noc (tylko bateria)', Date.now() - s0, await batteryPct(), s0);
+    await flushBgLog();
+    return true;
+  }
   const [{ useScreenTimeStore }, { useCalendarStore }, { useMoodStore }, { useWorkStore }, { useExpensesStore }, { useMoodReminderStore }, { useDeviceBatteryStore }, { useBackgroundStore }, { useTaskNudgeStore }] = await Promise.all([
     import('@/store/screenTimeStore'), import('@/store/calendarStore'), import('@/store/moodStore'), import('@/store/workStore'),
     import('@/store/expensesStore'), import('@/store/moodReminderStore'), import('@/store/deviceBatteryStore'), import('@/store/backgroundStore'),

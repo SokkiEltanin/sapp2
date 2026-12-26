@@ -3507,3 +3507,17 @@ Testy: `__tests__/uxReview2026.test.ts` (też kontrast obu motywów).
 - **Szukanie** (`globalSearch`): grupy `body` (epizody bólu, objawy, notatki) i `mood` (notatka, tagi, ocena). `bodyWords`
   zdejmuje „kiedy ostatnio mnie…” i końcówki, więc działa „kiedy bolał mnie brzuch”. Wynik otwiera `/daily?body=DATA`
   albo `/daily?moodDay=DATA`. Moduł Humor wyłączony = bez tych grup. Testy: `bodyHistory`, `globalSearch`, `moodStats`.
+
+## BATERIA: ANIMACJE, NOC, ZEGAREK, WIDGET (2026-12-26)
+
+Pomiar w wersji webowej (CPU wątku głównego w bezczynności): Dashboard 35–39%, Daily 11%, Finanse 12–14%, a z otwartym oknem
+nadal 13%. Po zmianie: pod otwartym oknem i po 30 s bez dotyku 0–0,7%. Na telefonie liczyć z „Praca w tle (bateria)”.
+- `services/rest.ts`: `useRest.idle` (30 s bez dotyku) i `SheetIdCtx`. `useActive()` (pixelAnim) = fokus + na wierzchu + nic
+  nie zasłania (`useSheetStack`) + ktoś używa. Scena w samym arkuszu (okno pogody) rusza się dalej. `useLoop` po przerwie rusza
+  z miejsca, w którym stanęła. Nowa animacja w pętli = zawsze `useLoop(ms, useActive())`, nigdy goły `Animated.loop`.
+  Wyłącznik: Ustawienia → Wygląd i język → „Animacje odpoczywają” (`animStore.rest`, tylko telefon; komputer nie odpoczywa).
+- Tło: między 1:00 a 4:59 przebieg robi tylko próbkę baterii (`isQuietNight`), bez wczytywania danych i zegarka.
+- Zegarek: appka prosi o baterię przy otwarciu tylko, gdy odczyt ma > 10 min (ręczne odświeżenie zawsze); zegarek co 15 min
+  sprawdza, ale wysyła dopiero przy zmianie poziomu/ładowania albo po ~1 h (`BatteryReporter onlyIfChanged`, nowa appka na zegarku).
+- Widget pogody: co 1 h zamiast co 30 min (nowy APK).
+

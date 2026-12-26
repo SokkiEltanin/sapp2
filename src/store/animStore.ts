@@ -10,11 +10,12 @@ export type AnimMode = 'on' | 'system' | 'off';
 export const ANIM_ORDER: AnimMode[] = ['on', 'system', 'off'];
 export const ANIM_LABEL: Record<AnimMode, string> = { on: 'Włączone', system: 'Według systemu', off: 'Wyłączone' };
 
-interface AnimState { mode: AnimMode; setMode: (m: AnimMode) => void }
+// `rest` (2026-12-26, bateria): bez dotyku przez 30 s animacje stają (services/rest.ts).
+interface AnimState { mode: AnimMode; rest: boolean; setMode: (m: AnimMode) => void; setRest: (v: boolean) => void }
 
 export const useAnimStore = create<AnimState>()(
   persist(
-    (set) => ({ mode: 'on', setMode: (mode) => set({ mode }) }),
-    { name: 'anim-v1', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ mode: s.mode }) },
+    (set) => ({ mode: 'on', rest: true, setMode: (mode) => set({ mode }), setRest: (rest) => set({ rest }) }),
+    { name: 'anim-v1', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ mode: s.mode, rest: s.rest }) },
   ),
 );
