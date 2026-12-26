@@ -623,7 +623,7 @@ export default function AddExpenseModal({
       )}
       {pad.on && items.length === 0 && (
         <View style={{ marginBottom: 8 }}>
-          <NumPad onKey={pad.press} onClear={pad.clear} onEnter={() => nameRef.current?.focus()} />
+          <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => nameRef.current?.focus()} />
         </View>
       )}
       <View style={s.footer}>
@@ -655,7 +655,7 @@ export default function AddExpenseModal({
   };
   return (
     <>
-    <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer}>
+    <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer} maxHeightRatio={0.95}>
       {draft && draftOn && (
         <View style={s.draftRow}>
           <Text style={s.draftTxt} numberOfLines={1}>Niezapisany: {[draft.data.storeName, draft.data.amountInput && `${draft.data.amountInput} zł`].filter(Boolean).join(' · ') || draftTime(draft.savedAt)}</Text>
@@ -852,8 +852,8 @@ export default function AddExpenseModal({
           w nagłówku listy (wklejka wypełnia tę listę), każda pozycja w JEDNEJ linii —
           stuknięcie rozwija pełną edycję (jedna naraz). */}
       {type === 'expense' && !own && (
-        <View style={s.section}>
-          <View style={s.itemsHeader}>
+        <View style={[s.section, items.length === 0 && { marginBottom: 8 }]}>
+          <View style={[s.itemsHeader, (items.length > 0 || panel === 'paste') && s.itemsHeaderGap]}>
             <Text style={[s.label, { marginBottom: 0, flex: 1 }]} numberOfLines={1}>
               {items.length === 0 ? 'Paragon' : `${parsedCount > 0 ? 'Paragon' : 'Pozycje'} · ${items.length} poz.`}
             </Text>

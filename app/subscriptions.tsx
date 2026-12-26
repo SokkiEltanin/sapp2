@@ -348,11 +348,11 @@ export default function SubscriptionsScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
-      <AppBottomSheet visible={formOpen} onClose={() => setFormOpen(false)}
+      <AppBottomSheet visible={formOpen} onClose={() => setFormOpen(false)} maxHeightRatio={0.92}
         header={<Text style={s.sheetTitle}>{editing ? 'Edytuj opłatę' : 'Nowa stała opłata'}</Text>}
         footer={(
             <View style={{ gap: spacing[2] }}>
-            {pad.on && <NumPad onKey={pad.press} onClear={pad.clear} onEnter={() => nameRef.current?.focus()} />}
+            {pad.on && <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => nameRef.current?.focus()} />}
             <View style={s.rowBetween}>
               <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); setFormOpen(false); }} activeOpacity={0.8}>
                 <Text style={s.cancelBtnLabel}>Odrzuć</Text>

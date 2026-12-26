@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, Platform, TextInput } from 'react-native';
-import { Delete } from 'lucide-react-native';
+import { ChevronDown, Delete } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
-import { spacing, radius, themedStyles } from '@/theme';
+import { radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import type { PadKey } from '@/utils/padEntry';
 import { useNumPadStore } from '@/store/numPadStore';
@@ -17,6 +17,8 @@ interface Props {
   onClear: () => void;      // przytrzymanie ⌫
   onEnter?: () => void;     // Enter z prawdziwej klawiatury (wersja webowa)
   comma?: boolean;
+  /** Klawisz ⌄ w lewym dolnym rogu (2026-12-26, user: „jak przypadkiem otworzysz”): schowaj, pole otworzy ponownie. */
+  onHide?: () => void;
 }
 
 export default function NumPad(p: Props) {
@@ -39,7 +41,7 @@ function SystemPad({ onKey, onEnter, comma = true }: Props) {
   );
 }
 
-function OwnPad({ onKey, onClear, onEnter, comma = true }: Props) {
+function OwnPad({ onKey, onClear, onEnter, comma = true, onHide }: Props) {
   const s = makeS();
   const cb = useRef({ onKey, onEnter });
   cb.current = { onKey, onEnter };
@@ -61,6 +63,21 @@ function OwnPad({ onKey, onClear, onEnter, comma = true }: Props) {
         <View key={r} style={s.row}>
           {KEYS.slice(r, r + 3).map((k) => {
             const off = k === ',' && !comma;
+            // lewy dolny róg: ⌄ i przecinek dzielą jedno pole, więc 0 i ⌫ zostają na swoich miejscach
+            if (k === ',' && onHide) return (
+              <View key={k} style={s.split}>
+                <Pressable onPress={() => { haptic.tap(); onHide(); }} style={({ pressed }) => [s.key, s.keyHide, pressed && s.keyDown]}
+                  accessibilityRole="button" accessibilityLabel="Schowaj klawiaturę">
+                  <ChevronDown size={20} color={colors.text.secondary} />
+                </Pressable>
+                {comma ? (
+                  <Pressable {...(Platform.OS === 'web' ? ({ delayPressIn: 0 } as object) : {})} onPressIn={() => { haptic.key(); onKey(','); }}
+                    style={({ pressed }) => [s.key, pressed && s.keyDown]} accessibilityRole="button" accessibilityLabel="Przecinek">
+                    <Text style={s.txt}>,</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            );
             // web: domyślna zwłoka 50 ms gubi szybkie stuknięcia (onPressIn nie zdąży) → 0
             return (
               <Pressable key={k} {...(Platform.OS === 'web' ? ({ delayPressIn: 0 } as object) : {})} disabled={off} onPressIn={() => { haptic.key(); onKey(k); }}
@@ -78,9 +95,12 @@ function OwnPad({ onKey, onClear, onEnter, comma = true }: Props) {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  grid: { gap: 6 },
+  // jaśniejszy panel (2026-12-26, user: „lekko jaśniejsze tło pod nią”): klawiatura odcina się od formularza
+  grid: { gap: 6, padding: 6, marginHorizontal: -6, borderRadius: radius.lg, backgroundColor: c.ui.in2 },
+  split: { flex: 1, flexDirection: 'row', gap: 6 },
   row: { flexDirection: 'row', gap: 6 },
-  key: { flex: 1, height: 46, borderRadius: radius.md, backgroundColor: c.ui.in, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing[1] },
+  key: { flex: 1, height: 44, borderRadius: radius.md, backgroundColor: c.ui.key, alignItems: 'center', justifyContent: 'center' },
+  keyHide: { backgroundColor: 'transparent' },
   keyDown: { backgroundColor: c.ui.dim },
   keyOff: { backgroundColor: 'transparent' },
   txt: { fontSize: 21, fontFamily: 'Inter_700Bold', color: c.text.primary, fontVariant: ['tabular-nums'] },

@@ -42,6 +42,7 @@ export function useSheetPad({ visible, start, setText, decimals = 2, maxInt = 7 
     on, fresh,
     open: () => { leaveText(); setFresh(true); setOn(true); },
     press: (k: PadKey) => { setText((t) => padPress(t.replace('.', ','), k, { decimals, maxInt, fresh })); setFresh(false); },
+    hide: () => setOn(false),
     clear: () => setText(() => ''),
   };
 }

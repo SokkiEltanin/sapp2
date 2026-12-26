@@ -66,7 +66,8 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   const [text, setText] = useState<Record<Field, string>>({ km: '', liters: '', amount: '' });
   const [active, setActive] = useState<Field>('km');
   const [fresh, setFresh] = useState(true);
-  const focus = (f: Field) => { setActive(f); setFresh(true); focusPad(); };
+  const [padOpen, setPadOpen] = useState(true);
+  const focus = (f: Field) => { setActive(f); setFresh(true); setPadOpen(true); focusPad(); };
   const [date, setDate] = useState(todayISO());
   const [fuelType, setFuelType] = useState<FuelType | null>(null);
   const [full, setFull] = useState(true); // do pełna (domyślnie) albo dolewka
@@ -74,7 +75,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   useEffect(() => {
     if (!vehicle) return;
     setText({ km: '', liters: '', amount: padText(prefill?.amount, 2) });
-    setActive('km'); setFresh(true);
+    setActive('km'); setFresh(true); setPadOpen(true);
     setDate(prefill?.date?.slice(0, 10) ?? todayISO());
     setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null); setFull(true);
   }, [vehicle, prefill]);
@@ -155,7 +156,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
   };
   const footer = (
     <View style={{ gap: spacing[2] }}>
-      <NumPad onKey={press} onClear={() => setText((t) => ({ ...t, [active]: '' }))} onEnter={goOn} comma={SPEC[active].decimals > 0} />
+      {padOpen && <NumPad onHide={() => setPadOpen(false)} onKey={press} onClear={() => setText((t) => ({ ...t, [active]: '' }))} onEnter={goOn} comma={SPEC[active].decimals > 0} />}
       <TouchableOpacity style={[s.saveBtn, !canSave && s.nextBtn, !canSave && !next && { opacity: 0.5 }]} onPress={goOn} disabled={!canSave && !next} activeOpacity={0.8}>
         {canSave && <Check size={16} color={colors.bg.primary} />}
         <Text style={[s.saveLabel, !canSave && s.nextLabel]}>
@@ -211,7 +212,7 @@ export default function FuelSheet({ vehicle, prefill, onClose, onSaved }: {
       <View style={s.fields}>
         {FIELDS.map((f) => (
           <PadField key={f} label={SPEC[f].label} note={note[f]} bad={bad[f]} text={text[f]} prefix={f === 'km' ? odo.prefix : ''} unit={SPEC[f].unit}
-            on={active === f} selected={fresh} onPress={() => focus(f)} />
+            on={padOpen && active === f} selected={fresh} onPress={() => focus(f)} />
         ))}
       </View>
 

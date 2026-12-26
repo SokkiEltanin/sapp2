@@ -84,7 +84,8 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   datePill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 38, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
   datePillLabel: { fontSize: 12.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
 
-  itemsHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginBottom: spacing[2] },
+  itemsHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  itemsHeaderGap: { marginBottom: spacing[2] },
   addItemBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: c.bg.card, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 5,

@@ -121,7 +121,7 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
   const footer = padScope ? (
     <View style={{ gap: spacing[2] }}>
       <PadField label={scopeLabel(padScope)} note={padNote} text={limitText} unit="zł" on selected={fresh} onPress={() => setFresh(true)} />
-      <NumPad onKey={(k) => { setLimitText((t) => padPress(t, k, { decimals: 2, maxInt: 6, fresh })); setFresh(false); }} onClear={() => setLimitText('')} onEnter={saveLimit} />
+      <NumPad onHide={() => { setPadScope(null); setNewScope(null); }} onKey={(k) => { setLimitText((t) => padPress(t, k, { decimals: 2, maxInt: 6, fresh })); setFresh(false); }} onClear={() => setLimitText('')} onEnter={saveLimit} />
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
         <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); setPadScope(null); setNewScope(null); }} activeOpacity={0.8}><Text style={s.cancelLabel}>Anuluj</Text></TouchableOpacity>
         <TouchableOpacity style={[s.saveBtn, !(limitV > 0) && { opacity: 0.4 }]} onPress={saveLimit} disabled={!(limitV > 0)} activeOpacity={0.8}><Text style={s.addLabel}>{newScope ? 'Dodaj budżet' : 'Zapisz limit'}</Text></TouchableOpacity>

@@ -89,6 +89,7 @@ const DARK = {
     in2: '#232323',
     line: '#222222',
     dim: '#3A3A3A',
+    key: '#323232', // klawisz NumPad na panelu in2
     ur: '#1E3A8A',
     urTxt: '#C7D2FE',
   },
@@ -111,7 +112,7 @@ const LIGHT: typeof DARK = {
   accent: { blue: '#2F6BEA', orange: '#EA6A0C', green: '#16A34A', red: '#DC2626', purple: '#7C5CE0' },
   stat: { woda: '#2B8AE0', slodycze: '#C43A3D', event: '#B9861F', sen: '#6A5BE0', finanse: '#2E8F7A', cwiczenia: '#3E9E33' },
   chart: { muted: '#A0A0A6', barBg: '#F0F0F2' },
-  ui: { in: '#F1F1F3', in2: '#E7E7EA', line: '#E3E3E6', dim: '#C4C4C9', ur: '#DCE5FF', urTxt: '#1E3A8A' },
+  ui: { in: '#F1F1F3', in2: '#E7E7EA', line: '#E3E3E6', dim: '#C4C4C9', key: '#FFFFFF', ur: '#DCE5FF', urTxt: '#1E3A8A' },
   sleep: { deep: '#26262A', rem: '#6E6E75', light: '#B5B5BB', awake: '#DC2626' },
 };
 

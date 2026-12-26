@@ -22,7 +22,8 @@ export default function NumPadSheet({ visible, onClose, title, hint, label, unit
   const s = makeS();
   const [text, setText] = useState('');
   const [fresh, setFresh] = useState(true);
-  useEffect(() => { if (visible) { setText(padText(initial, decimals)); setFresh(true); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [open, setOpen] = useState(true);
+  useEffect(() => { if (visible) { setText(padText(initial, decimals)); setFresh(true); setOpen(true); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const odo = lastKm !== undefined ? resolveOdometer(text, lastKm) : null;
   const value = odo ? odo.km : padValue(text);
   const info = check?.(value) ?? {};
@@ -30,8 +31,8 @@ export default function NumPadSheet({ visible, onClose, title, hint, label, unit
   const save = () => { if (ok) onSave(value!); };
   const footer = (
     <View style={{ gap: spacing[2] }}>
-      <NumPad comma={decimals > 0} onEnter={save} onClear={() => setText('')}
-        onKey={(k) => { setText((t) => padPress(t, k, { decimals, maxInt, fresh })); setFresh(false); }} />
+      {open && <NumPad onHide={() => setOpen(false)} comma={decimals > 0} onEnter={save} onClear={() => setText('')}
+        onKey={(k) => { setText((t) => padPress(t, k, { decimals, maxInt, fresh })); setFresh(false); }} />}
       <TouchableOpacity style={[s.save, !ok && { opacity: 0.4 }]} onPress={save} disabled={!ok} activeOpacity={0.8}>
         <Check size={16} color={colors.bg.primary} />
         <Text style={s.saveTxt}>Zapisz</Text>
@@ -43,7 +44,7 @@ export default function NumPadSheet({ visible, onClose, title, hint, label, unit
       <Text style={s.title}>{title}</Text>
       {hint ? <Text style={s.hint}>{hint}</Text> : null}
       <View style={{ marginTop: spacing[3] }}>
-        <PadField label={label} note={info.text} bad={info.block} text={text} prefix={odo?.prefix} unit={unit} on selected={fresh} onPress={() => setFresh(true)} />
+        <PadField label={label} note={info.text} bad={info.block} text={text} prefix={odo?.prefix} unit={unit} on={open} selected={fresh} onPress={() => { setFresh(true); setOpen(true); }} />
       </View>
       {children}
     </AppBottomSheet>

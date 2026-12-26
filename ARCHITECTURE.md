@@ -143,6 +143,8 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   **Zwykła klawiatura telefonu** (Ustawienia → Wygląd → „Klawiatura do liczb”, `store/numPadStore.ts`): `NumPad` rysuje
   wtedy niewidoczne pole i oddaje te same klawisze (`components/design/systemPad.ts`), więc formularze nic o tym nie
   wiedzą. Przejście z tekstu na liczbę zawsze przez `leaveText()`, nie `Keyboard.dismiss()`. Web: zawsze nasza.
+  Panel klawiatury jest jaśniejszy (`c.ui.in2`, klawisze `c.ui.key`), a ⌄ w lewym dolnym rogu ją chowa: każdy `NumPad`
+  dostaje `onHide`, stuknięcie pola otwiera ponownie. Okno z klawiaturą ma `maxHeightRatio` ≥ 0.92, żeby nie ucinała pól.
   Kwoty z tekstu parsuj przez `parseNumberInput` („1 234,50”, „1.234,50”), nigdy gołym `parseFloat`.
 - **Kwota po lewej (2026-12-25)** — `components/finances/AmountCol.tsx` w KAŻDEJ liście transakcji: kwota na grubo w
   stałej kolumnie, potem tytuł i mniejszy podpis. `TxAmount` = wydatek czerwony, przychód zielony (`txFlow`), BEZ „+” i „−” (kolor już to mówi); listy z

@@ -53,13 +53,13 @@ function PadBar({ f, fresh, setFresh, onDone }: { f: PadFormField; fresh: boolea
           })}
         </View>
       )}
-      <NumPad comma={decimals > 0} onEnter={onDone} onClear={() => f.set('')}
+      <NumPad comma={decimals > 0} onHide={onDone} onEnter={onDone} onClear={() => f.set('')}
         onKey={(k) => { f.set((t) => padPress(t, k, { decimals, maxInt: f.maxInt ?? 6, fresh })); setFresh(false); }} />
     </>
   );
 }
 
-/** Stopka takiego formularza: klawiatura (gdy otwarta) + „Gotowe” + zapis. Bez `onSave` (zapis na bieżąco) samo „Gotowe”. */
+/** Stopka takiego formularza: klawiatura (gdy otwarta, chowa ją klawisz ⌄) + zapis. Bez `onSave` (zapis na bieżąco) samo „Gotowe”. */
 export function PadFooter({ pad, label, valid, onSave }: { pad: { bar: ReactNode; close: () => void }; label?: string; valid?: boolean; onSave?: () => void }) {
   const s = makeS();
   if (!onSave) return (
@@ -72,11 +72,6 @@ export function PadFooter({ pad, label, valid, onSave }: { pad: { bar: ReactNode
     <View style={{ gap: spacing[2] }}>
       {pad.bar}
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
-        {pad.bar ? (
-          <TouchableOpacity style={s.done} onPress={() => { haptic.tap(); pad.close(); }} activeOpacity={0.8} accessibilityLabel="Schowaj klawiaturę">
-            <Text style={s.doneTxt}>Gotowe</Text>
-          </TouchableOpacity>
-        ) : null}
         <TouchableOpacity style={[s.save, !valid && { opacity: 0.4 }]} onPress={onSave} disabled={!valid} activeOpacity={0.8}>
           <Check size={16} color={colors.bg.primary} />
           <Text style={s.saveTxt} numberOfLines={1}>{label}</Text>
@@ -92,8 +87,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hintOn: { backgroundColor: c.text.bright },
   hintTxt: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   hintTxtOn: { color: c.bg.primary },
-  done: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: c.ui.in },
-  doneTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   save: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   saveOne: { alignItems: 'center', backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   saveTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
