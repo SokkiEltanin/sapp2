@@ -33,7 +33,8 @@ export async function ingestBankNotification(title: string, text: string, notifK
   if (!store.enabled) return false;
   if (notifKey && store.wasNotificationSeen(notifKey)) return false;
   const pkg = notifKey ? notifKey.split(':')[0] : null;
-  if (isChatApp(pkg) || isNotDone(`${title} ${text}`)) return false;
+  // Własne powiadomienia Sapp („Konto Premium — jutro, 30,00 zł”) to nie płatność (2026-12-27).
+  if (pkg?.startsWith('com.sokki.') || isChatApp(pkg) || isNotDone(`${title} ${text}`)) return false;
   // Wzory usera mają pierwszeństwo (utils/bankTemplates.ts) — bank zmienił format = nowy przykład w appce.
   const byTemplate = parseWithTemplates(store.templates ?? [], title, text, pkg, at);
   const parsed = byTemplate ?? parseBankNotification(title, text, at);

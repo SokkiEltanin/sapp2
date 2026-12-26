@@ -10,6 +10,7 @@ import { ownReadings } from './vehicleDeadlines';
 import { vehicleShare, mainCarId } from './vehicleMatch';
 import { vehicleHasFuel } from '@/types/vehicles';
 import { isOthersMoney } from './payer';
+import { fvSplitOf, isOwnTransfer } from './fixedVariable';
 import { netSpent } from './refund';
 import { monthLabel, type HealthLog, type MonthCard } from './monthCards';
 
@@ -57,7 +58,8 @@ export function buildYearCard(year: number, d: YearCardInput, now: Date = new Da
     .map((k) => ({ ...seriesMeta(k), v: sum(k) }))
     .filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 5);
   const yExp = d.expenses.filter((e) => inY(e.date));
-  const count = yExp.filter((e) => e.type === 'expense').length;
+  // jak karty miesięcy: bez przelewów własnych, cudzych i waluty bez kwoty w zł
+  const count = yExp.filter((e) => { if (e.type !== 'expense' || isOwnTransfer(e)) return false; const s = fvSplitOf(e); return s.fixed + s.food + s.variable > 0; }).length;
 
   // Auto: km z przebiegu (max w roku − ostatni odczyt przed rokiem albo pierwszy w roku),
   // koszt = wydatki przypisane do pojazdu (bez cudzych pieniędzy), jak summarizeVehicle.

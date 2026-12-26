@@ -188,7 +188,13 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
                 if (t > newest) { newest = t; json = map.getString("json") }
             }
             buf.release()
-            if (json != null) save(json)
+            if (json != null) {
+                // Nowszy stan z telefonu niż ostatnio pokazany (np. zadanie cofnięte przy zgaszonym zegarku, 2026-12-27)
+                // → lokalne odhaczenia już nieaktualne.
+                val seen = prefs.getLong("snapT", 0L)
+                if (newest > seen) { doneLocal.clear(); stepLocal.clear(); prefs.edit().putLong("snapT", newest).apply() }
+                save(json)
+            }
         }
     }
 
@@ -441,7 +447,7 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         if (shift != null) {
             val accent = try { Color.parseColor(shift.optString("color", "#4ADE80")) } catch (e: Exception) { Color.parseColor("#4ADE80") }
             val rate = shift.optDouble("rate", 0.0)
-            col.addView(text("W PRACY · " + shift.optString("name").uppercase(pl), 10f, "#A3A3A3", bold = true, center = true).apply { letterSpacing = 0.06f; setPadding(0, dp(8), 0, dp(2)) })
+            col.addView(text(tr("W PRACY", "AT WORK") + " · " + shift.optString("name").uppercase(pl), 10f, "#A3A3A3", bold = true, center = true).apply { letterSpacing = 0.06f; setPadding(0, dp(8), 0, dp(2)) })
             tickAmount = text("", 26f, "#F2F2F2", bold = true, center = true).apply { setTextColor(accent); fontFeatureSettings = "tnum" }
             col.addView(tickAmount)
             col.addView(text(String.format(pl, "%.2f zł/h · %.4f zł/s", rate, rate / 3600), 10f, "#A3A3A3", center = true))

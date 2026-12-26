@@ -13,12 +13,16 @@ async function hydrate(stores: { persist?: { hasHydrated: () => boolean; rehydra
 }
 
 /** Noc (1:00–4:59): nikt nie patrzy na widget ani zegarek, więc przebieg nie wczytuje danych ani nic nie wysyła — tylko
- *  próbka baterii do wykresu (2026-12-26, bateria). O 5:00 pierwszy pełny przebieg nadrabia „dziś” i kolejki. */
+ *  próbka baterii do wykresu (2026-12-26, bateria). Pierwszy przebieg po północy idzie w całości (2026-12-27): widget
+ *  i zegarek dostają nowe „dziś” na rano, zamiast czekać do 6:00–8:00. */
 export const isQuietNight = (d = new Date()) => d.getHours() >= 1 && d.getHours() < 5;
 
 export async function runBackgroundRefresh(): Promise<boolean> {
   if (AppState.currentState === 'active') return true;
-  if (isQuietNight()) {
+  const bg = (await import('@/store/backgroundStore')).useBackgroundStore;
+  await hydrate([bg] as any);
+  const ranToday = new Date(bg.getState().lastRun).toDateString() === new Date().toDateString();
+  if (isQuietNight() && ranToday) {
     const s0 = Date.now();
     try { (await import('./watchBattery')).samplePhoneBattery(); } catch { /* wykres to dodatek */ }
     const { bgLog, batteryPct, flushBgLog } = await import('./bgActivity');

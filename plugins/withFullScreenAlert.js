@@ -173,6 +173,16 @@ class AlarmActivity : Activity() {
     val p = try {
       JSONObject(getSharedPreferences("sapp2_alarm", Context.MODE_PRIVATE).getString("payload", null) ?: "{}")
     } catch (e: Exception) { JSONObject() }
+    // Stuknięty baner niesie własną treść (notifee wkłada Bundle „notification” do intentu, 2026-12-27) — lista
+    // bywa już przeliczona na kolejne alarmy, więc szukanie po godzinie pokazywało inne zadanie.
+    val nb = try { intent?.getBundleExtra("notification") } catch (e: Exception) { null }
+    val nTitle = nb?.getString("title")
+    if (nb != null && !nTitle.isNullOrEmpty()) {
+      p.put("title", nTitle)
+      p.put("body", nb.getString("body") ?: "")
+      p.put("notifId", nb.getString("id") ?: p.optString("notifId"))
+      return p
+    }
     val list = p.optJSONArray("list") ?: return p
     val now = System.currentTimeMillis()
     var best: JSONObject? = null
@@ -208,12 +218,28 @@ class AlarmActivity : Activity() {
   // zostawał tytuł pierwszego, a drugi dzwonił jako „nic”.
   override fun onNewIntent(intent: android.content.Intent?) {
     super.onNewIntent(intent)
+    if (intent != null) setIntent(intent)
     stopAll()
     showAlarm()
   }
 
+  // Odhaczone na widgecie albo zegarku, a appka jeszcze tego nie wczytała (2026-12-27) → nie dzwoń.
+  private fun alreadyDone(notifId: String): Boolean = try {
+    val f = java.io.File(filesDir, "widget_toggle_queue.json")
+    val arr = if (notifId.isNotEmpty() && f.exists()) org.json.JSONArray(f.readText()) else org.json.JSONArray()
+    (0 until arr.length()).any { val id = arr.optString(it); id.isNotEmpty() && notifId.endsWith(id) }
+  } catch (e: Exception) { false }
+
+  private fun isEn(): Boolean = try {
+    val f = java.io.File(filesDir, "lang-pref.txt")
+    val l = if (f.exists()) f.readText().trim() else "pl"
+    l == "en" || (l == "system" && !java.util.Locale.getDefault().language.startsWith("pl"))
+  } catch (e: Exception) { false }
+
   private fun showAlarm() {
     val p = payload()
+    val nid = p.optString("notifId", "")
+    if (alreadyDone(nid)) { cancelNotification(nid); finish(); return }
     val accent = try { Color.parseColor(p.optString("color", "#EF4444")) } catch (e: Exception) { Color.parseColor("#EF4444") }
     window.statusBarColor = Color.TRANSPARENT
     setContentView(buildUi(p.optString("title", "Przypomnienie"), p.optString("body", ""), accent, p.optString("notifId", ""), p.optString("kicker", "Przypomnienie")))
@@ -235,6 +261,7 @@ class AlarmActivity : Activity() {
       intArrayOf(soft, Color.parseColor("#0E0E10"), Color.parseColor("#0B0B0B")))
     root.setPadding(dp(28f), dp(72f), dp(28f), dp(36f))
 
+    val en = isEn()
     val now = java.util.Date()
     val clock = TextView(this)
     clock.text = java.text.SimpleDateFormat("HH:mm", java.util.Locale("pl")).format(now)
@@ -244,7 +271,7 @@ class AlarmActivity : Activity() {
     root.addView(clock)
 
     val date = TextView(this)
-    date.text = java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale("pl")).format(now)
+    date.text = java.text.SimpleDateFormat("EEEE, d MMMM", if (en) java.util.Locale.ENGLISH else java.util.Locale("pl")).format(now)
     date.setTextColor(Color.parseColor("#8A8A8E"))
     date.textSize = 15f
     root.addView(date)
@@ -297,11 +324,11 @@ class AlarmActivity : Activity() {
 
     root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1.3f))
 
-    val off = button("Gotowe", accent, Color.parseColor("#111111"), true)
+    val off = button(if (en) "Done" else "Gotowe", accent, Color.parseColor("#111111"), true)
     off.setOnClickListener { stopAll(); cancelNotification(notifId); finish() }
     root.addView(off, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(58f)))
 
-    val open = button("Otwórz appkę", Color.TRANSPARENT, Color.parseColor("#D4D4D8"), false)
+    val open = button(if (en) "Open the app" else "Otwórz appkę", Color.TRANSPARENT, Color.parseColor("#D4D4D8"), false)
     open.setOnClickListener {
       stopAll(); cancelNotification(notifId)
       try {

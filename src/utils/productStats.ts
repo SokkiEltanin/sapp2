@@ -1,6 +1,7 @@
 import type { Expense, ReceiptItem } from '@/types/finances';
 import { canonicalProductName, productGroupKey, parseWeightFromName, weightFor, type WeightMemory } from './productMemory';
 import { round2 } from './money';
+import { isOthersMoney } from './payer';
 
 // Statystyki ilości produktów (2026-11-14, user: "zapisywać wagę produktu... ile
 // sera jemy, ile czego kupujemy — tylko boję się, że to będzie lagować").
@@ -52,8 +53,9 @@ function groupItems(expenses: Expense[], groupKey: string, aliases: Record<strin
   const out: { it: ReceiptItem; date: string }[] = [];
   const keyOf = keyOfFactory(aliases);
   for (const e of expenses) {
+    if (isOthersMoney(e)) continue;
     for (const it of e.receiptItems ?? []) {
-      if (it.kind === 'deposit' || !it.name?.trim()) continue;
+      if (it.kind === 'deposit' || it.excluded || !it.name?.trim()) continue;
       if (keyOf(it.name.trim()) === groupKey) out.push({ it, date: e.date });
     }
   }
@@ -108,9 +110,9 @@ export function topProductsByKg(
   const liquid = new Map<string, number>();
   const keyOf = keyOfFactory(aliases);
   for (const e of expenses) {
-    if ((e.date ?? '').slice(0, 7) < from) continue;
+    if ((e.date ?? '').slice(0, 7) < from || isOthersMoney(e)) continue;
     for (const it of e.receiptItems ?? []) {
-      if (it.kind === 'deposit' || !it.name?.trim()) continue;
+      if (it.kind === 'deposit' || it.excluded || !it.name?.trim()) continue;
       const kg = itemKg(it, mem);
       if (kg == null) continue;
       const key = keyOf(it.name.trim());

@@ -1,6 +1,6 @@
 import { useExpensesStore } from '@/store/expensesStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
-import { FUEL_TYPE_LABEL, type FuelType, type MaintItem, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, type FuelLog, type FuelType, type LinkAdded, type MaintItem, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { itemsCost } from '@/utils/vehicleItems';
 import { PARTS_CATEGORY } from '@/utils/vehicleMatch';
 import { maintKindOf, sameMaint } from '@/utils/vehicleDeadlines';
@@ -14,19 +14,7 @@ function genId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// Jedno "Zatankuj" = przebieg+typ+litry+kwota RAZEM (patrz src/types/vehicles.ts —
-// to jest ULEPSZENIE względem sapp, który trzyma te dane osobno). Tworzy PRAWDZIWY,
-// otagowany `Expense` (synchronicznie, ten sam offline-first wzorzec co
-// bankCommit.ts) ORAZ `FuelLog` powiązany z nim przez `expenseId` — wydatek wpada w
-// ISTNIEJĄCE agregaty Finansów (saldo, Stałe/Zmienne, Ostatnie transakcje) za darmo,
-// bo tag pojazdu już jest tym czego `expenseMatchesVehicle` szuka.
-export function logFuelFillUp(
-  vehicleId: string,
-  input: { date: string; odometerKm: number; fuelType: FuelType; liters: number; amount: number; partial?: boolean },
-): void {
-  const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
-  if (!vehicle) return;
-
+function addFuelExpense(vehicle: Vehicle, input: { date: string; fuelType: FuelType; amount: number }): string {
   const now = new Date().toISOString();
   const expenseId = genId();
   const tags = ['paliwo', vehicle.tag].filter((t, i, arr) => t && arr.indexOf(t) === i);
@@ -44,7 +32,23 @@ export function logFuelFillUp(
     createdAt: now,
     updatedAt: now,
   });
+  return expenseId;
+}
 
+// Jedno "Zatankuj" = przebieg+typ+litry+kwota RAZEM (patrz src/types/vehicles.ts —
+// to jest ULEPSZENIE względem sapp, który trzyma te dane osobno). Tworzy PRAWDZIWY,
+// otagowany `Expense` (synchronicznie, ten sam offline-first wzorzec co
+// bankCommit.ts) ORAZ `FuelLog` powiązany z nim przez `expenseId` — wydatek wpada w
+// ISTNIEJĄCE agregaty Finansów (saldo, Stałe/Zmienne, Ostatnie transakcje) za darmo,
+// bo tag pojazdu już jest tym czego `expenseMatchesVehicle` szuka.
+export function logFuelFillUp(
+  vehicleId: string,
+  input: { date: string; odometerKm: number; fuelType: FuelType; liters: number; amount: number; partial?: boolean },
+): void {
+  const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
+  if (!vehicle) return;
+
+  const expenseId = addFuelExpense(vehicle, input);
   useVehiclesStore.getState().addFuelLog(vehicleId, {
     date: input.date,
     odometerKm: input.odometerKm,
@@ -68,14 +72,20 @@ export function updateFuelLogEntry(
   const v = st.vehicles.find((x) => x.id === vehicleId);
   const old = v?.fuelLog.find((f) => f.id === entryId);
   if (!v || !old) return;
-  const { partial: _p, ...rest } = old;
+  const { partial: _p, ownAmount: _o, ...rest } = old;
   const { partial, ...vals } = input;
-  st.updateVehicle(vehicleId, { fuelLog: v.fuelLog.map((f) => (f.id === entryId ? { ...rest, ...vals, ...(partial ? { partial: true } : {}) } : f)) });
   const exp = old.expenseId ? useExpensesStore.getState().expenses.find((e) => e.id === old.expenseId) : undefined;
+  const save = (extra: Partial<FuelLog>) => st.updateVehicle(vehicleId, { fuelLog: v.fuelLog.map((f) => (f.id === entryId ? { ...rest, ...vals, ...(partial ? { partial: true } : {}), ...extra } : f)) });
+  // Wydatek skasowany w Finansach, a kwota poprawiona (2026-12-27) → nowy wydatek; inaczej koszt auta zostałby 0 zł.
+  if (!exp && old.expenseId && Math.abs(old.amount - input.amount) > 0.001) {
+    save({ expenseId: addFuelExpense(v, input), linkedExisting: undefined, linkAdded: undefined });
+    return;
+  }
+  save(exp && keepsOwnAmount(exp, input.amount) ? { ownAmount: true } : {});
   if (!exp) return;
   const own = !!ownExpense(old);
   useExpensesStore.getState().updateExpense(exp.id, {
-    ...(!exp.receiptItems?.length && Math.abs(exp.amount - input.amount) > 0.001 ? { amount: input.amount } : {}),
+    ...(realPayment(exp) || Math.abs(exp.amount - input.amount) < 0.001 ? {} : { amount: input.amount }),
     ...(own ? { date: input.date } : {}),
     ...(own && exp.note?.startsWith('Tankowanie · ') ? { note: `Tankowanie · ${FUEL_TYPE_LABEL[input.fuelType]} · ${v.name}` } : {}),
     updatedAt: new Date().toISOString(),
@@ -100,10 +110,42 @@ export function logFuelForExistingExpense(
   useExpensesStore.getState().updateExpense(expenseId, {
     tags,
     vehicleId: vehicle.id,
-    ...(Math.abs(exp.amount - input.amount) > 0.001 ? { amount: input.amount } : {}),
+    // Kwota z banku i z paragonu zostaje (2026-12-27: 252,35 z hot dogiem spadało do 230,36 i saldo rosło).
+    // Obca waluta bez kwoty w zł: wpisana tutaj ją rozstrzyga.
+    ...(realPayment(exp) || Math.abs(exp.amount - input.amount) < 0.001 ? {} : { amount: input.amount, originalAmount: undefined, originalCurrency: undefined }),
     updatedAt: new Date().toISOString(),
   });
-  useVehiclesStore.getState().addFuelLog(vehicleId, { ...input, expenseId, linkedExisting: true });
+  useVehiclesStore.getState().addFuelLog(vehicleId, {
+    ...input, expenseId, linkedExisting: true, linkAdded: linkAddedTo(exp, vehicle.id, tags),
+    ...(keepsOwnAmount(exp, input.amount) ? { ownAmount: true } : {}),
+  });
+}
+
+/** Prawdziwa płatność (bank albo paragon) z kwotą w zł — formularz auta jej nie zmienia. */
+const realPayment = (e: Expense) => (!!e.bankMatched && e.amount > 0) || !!e.receiptItems?.length;
+const keepsOwnAmount = (e: Expense, amount: number) => realPayment(e) && Math.abs(e.amount - amount) > 0.001;
+
+/** Co podpięcie dopisze do płatności: przypięcie do auta i brakujące tagi. */
+function linkAddedTo(e: Expense, vehicleId: string, nextTags: string[]): LinkAdded {
+  const had = e.tags ?? [];
+  return { ...(e.vehicleId !== vehicleId ? { pin: true } : {}), tags: nextTags.filter((t) => !had.includes(t)) };
+}
+/** Usunięty / odpięty wpis zdejmuje z płatności to, co sam dopisał; zwraca funkcję, która to oddaje („Cofnij”). */
+function unlinkPayment(entry: { id: string; expenseId?: string; linkedExisting?: boolean; linkAdded?: LinkAdded }, vehicleId: string): (() => void) | undefined {
+  const a = entry.linkAdded;
+  if (!entry.expenseId || !entry.linkedExisting || !a) return undefined;
+  const id = entry.expenseId;
+  if (useVehiclesStore.getState().vehicles.some((v) => [...v.fuelLog, ...v.maintenance].some((x) => x.id !== entry.id && x.expenseId === id))) return undefined;
+  const st = useExpensesStore.getState();
+  const e = st.expenses.find((x) => x.id === id);
+  if (!e) return undefined;
+  const before = { vehicleId: e.vehicleId, tags: e.tags };
+  st.updateExpense(id, {
+    tags: (e.tags ?? []).filter((t) => !a.tags?.includes(t)),
+    ...(a.pin && e.vehicleId === vehicleId ? { vehicleId: null } : {}),
+    updatedAt: new Date().toISOString(),
+  });
+  return () => useExpensesStore.getState().updateExpense(id, { ...before, updatedAt: new Date().toISOString() });
 }
 
 // Wydatek utworzony przez wpis auta. Potwierdzony przez bank albo z paragonem = prawdziwa płatność: usunięcie wpisu
@@ -124,7 +166,7 @@ export function syncCarCosts(): void {
   let changed = false;
   const next = vehicles.map((v) => {
     let hit = false;
-    const fuelLog = v.fuelLog.map((f) => { const a = off(f.expenseId, f.amount); if (a == null) return f; hit = true; return { ...f, amount: a }; });
+    const fuelLog = v.fuelLog.map((f) => { const a = f.ownAmount ? null : off(f.expenseId, f.amount); if (a == null) return f; hit = true; return { ...f, amount: a }; });
     // serwis podpięty pod cudzą płatność bywa jej częścią, a z paragonu ma własną sumę — tych nie ruszamy
     const maintenance = v.maintenance.map((m) => { const a = m.linkedExisting || m.items?.length || !m.cost ? null : off(m.expenseId, m.cost); if (a == null) return m; hit = true; return { ...m, cost: a }; });
     if (!hit) return v;
@@ -147,11 +189,13 @@ export function deleteFuelLogEntry(vehicleId: string, entryId: string): void {
   const entry = vehicle?.fuelLog.find((f) => f.id === entryId);
   if (!entry) return;
   const exp = ownExpense(entry);
+  const relink = unlinkPayment(entry, vehicleId);
   useVehiclesStore.getState().deleteFuelLog(vehicleId, entryId);
   if (exp) useExpensesStore.getState().deleteExpense(exp.id);
   // "Cofnij" (2026-11-14) — wraca wpis tankowania i jego wydatek (to samo id).
   offerUndo(`Usunięto tankowanie · ${zl(entry.amount)}`, () => {
     restoreVehicleEntry(vehicleId, 'fuelLog', entry);
+    relink?.();
     if (exp) {
       const st = useExpensesStore.getState();
       if (!st.expenses.some((e) => e.id === exp.id)) useExpensesStore.setState({ expenses: [...st.expenses, { ...exp, updatedAt: new Date().toISOString() }] });
@@ -164,10 +208,12 @@ export function deleteMaintenanceEntry(vehicleId: string, entryId: string): void
   const entry = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId)?.maintenance.find((m) => m.id === entryId);
   if (!entry) return;
   const exp = ownExpense(entry);
+  const relink = unlinkPayment(entry, vehicleId);
   useVehiclesStore.getState().deleteMaintenance(vehicleId, entryId);
   if (exp) useExpensesStore.getState().deleteExpense(exp.id);
   offerUndo(`Usunięto: ${entry.label}`, () => {
     restoreVehicleEntry(vehicleId, 'maintenance', entry);
+    relink?.();
     if (exp) {
       const st = useExpensesStore.getState();
       if (!st.expenses.some((e) => e.id === exp.id)) useExpensesStore.setState({ expenses: [...st.expenses, { ...exp, updatedAt: new Date().toISOString() }] });
@@ -195,7 +241,7 @@ const r2c = (n: number) => Math.round(n * 100) / 100;
 export type MaintMoney = { cost?: number; linkExpenseId?: string | null; payer?: string; items?: MaintItem[] };
 
 /** Pozycje użyte w aucie liczą się do kosztów auta: kategoria „Części i motoryzacja”, jeśli pozycja nie ma innej. */
-function markPartsItems(items: MaintItem[]): void {
+function markPartsItems(items: MaintItem[], vehicleId: string): void {
   const st = useExpensesStore.getState();
   for (const id of new Set(items.map((x) => x.expenseId))) {
     const e = st.expenses.find((x) => x.id === id);
@@ -203,14 +249,16 @@ function markPartsItems(items: MaintItem[]): void {
     const names = new Set(items.filter((x) => x.expenseId === id).map((x) => x.name));
     let changed = false;
     const receiptItems = e.receiptItems.map((it) => {
-      if (!names.has(it.name) || it.nonFoodCategory || it.foodSubcat) return it;
-      changed = true; return { ...it, nonFoodCategory: PARTS_CATEGORY };
+      if (!names.has(it.name) || it.foodSubcat) return it;
+      const next = { ...it, nonFoodCategory: it.nonFoodCategory ?? PARTS_CATEGORY, vehicleId: it.vehicleId ?? vehicleId };
+      if (next.nonFoodCategory === it.nonFoodCategory && next.vehicleId === it.vehicleId) return it;
+      changed = true; return next;
     });
     if (changed) st.updateExpense(id, { receiptItems, updatedAt: new Date().toISOString() });
   }
 }
 
-function attachCost(vehicle: Vehicle, entry: Pick<VehicleMaintenance, 'label' | 'kind' | 'date'>, cost: number, linkExpenseId?: string | null, payer?: string): Pick<VehicleMaintenance, 'expenseId' | 'linkedExisting' | 'cost'> {
+function attachCost(vehicle: Vehicle, entry: Pick<VehicleMaintenance, 'label' | 'kind' | 'date'>, cost: number, linkExpenseId?: string | null, payer?: string): Pick<VehicleMaintenance, 'expenseId' | 'linkedExisting' | 'linkAdded' | 'cost'> {
   const st = useExpensesStore.getState();
   const now = new Date().toISOString();
   const f = maintExpenseFields(vehicle, entry);
@@ -228,14 +276,14 @@ function attachCost(vehicle: Vehicle, entry: Pick<VehicleMaintenance, 'label' | 
     const tags = [...(existing.tags ?? [])];
     for (const t of f.tags) if (!tags.some((x) => x.toLowerCase() === t.toLowerCase())) tags.push(t);
     st.updateExpense(existing.id, { tags, vehicleId: vehicle.id, ...(payer ? payerField(payer) : {}), updatedAt: now });
-    return { expenseId: existing.id, linkedExisting: true, cost };
+    return { expenseId: existing.id, linkedExisting: true, linkAdded: linkAddedTo(existing, vehicle.id, tags), cost };
   }
   const expenseId = genId();
   st.addExpense({
     id: expenseId, type: 'expense', amount: cost, date: day > today ? today : day, ...f, // zapłacone dziś, choć polisa rusza później
     vehicleId: vehicle.id, ...payerField(payer), source: 'manual', createdAt: now, updatedAt: now,
   });
-  return { expenseId, cost };
+  return { expenseId, linkedExisting: undefined, linkAdded: undefined, cost };
 }
 
 export function logMaintenance(
@@ -250,7 +298,7 @@ export function logMaintenance(
   if (same) { editMaintenance(vehicleId, same.id, entry, money); return; }
   if (money?.items?.length) {
     // części z paragonu (bez nowego wydatku) + ewentualna dopłata (robocizna) jako własny wydatek
-    markPartsItems(money.items);
+    markPartsItems(money.items, vehicleId);
     const extra = money.cost && money.cost > 0 ? attachCost(vehicle, entry, money.cost, money.linkExpenseId, money.payer) : {};
     useVehiclesStore.getState().addMaintenance(vehicleId, { ...entry, ...extra, items: money.items, cost: r2c(itemsCost(money.items) + (money.cost && money.cost > 0 ? money.cost : 0)) });
     return;
@@ -267,8 +315,11 @@ export function editMaintenance(
   money?: MaintMoney,
 ): void {
   const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
-  const prev = vehicle?.maintenance.find((m) => m.id === entryId);
+  let prev = vehicle?.maintenance.find((m) => m.id === entryId);
   if (!vehicle || !prev) return;
+  // Wydatek skasowany w Finansach, a koszt zmieniony albo wybrana inna płatność (2026-12-27) → jak wpis bez wydatku.
+  const lost = !!prev.expenseId && !useExpensesStore.getState().expenses.some((e) => e.id === prev!.expenseId);
+  if (lost && (money?.linkExpenseId || (money?.cost ?? 0) !== (prev.cost ?? 0))) prev = { ...prev, expenseId: undefined, linkedExisting: undefined, linkAdded: undefined };
   const next = { ...prev, ...patch };
   let costPart: Partial<VehicleMaintenance> = {};
   const cost = money?.cost && money.cost > 0 ? money.cost : 0;
@@ -280,12 +331,12 @@ export function editMaintenance(
   const dated = real || next.date.slice(0, 10) === prev.date.slice(0, 10) ? {} : { date };
   // z paragonu: własny wydatek wpisu (gdyby był) znika — koszt jest już w paragonie
   if (money?.items?.length) {
-    markPartsItems(money.items);
+    markPartsItems(money.items, vehicleId);
     let extraPart: Partial<VehicleMaintenance> = {};
     if (cost && own) st.updateExpense(own.id, { amount: cost, ...dated, ...(money.payer ? payerField(money.payer) : {}), updatedAt: new Date().toISOString() });
     else if (cost && !prev.expenseId) extraPart = attachCost(vehicle, next, cost, money.linkExpenseId, money.payer);
     else if (!cost && own) { if (!real) st.deleteExpense(own.id); extraPart = { expenseId: undefined }; }
-    else if (!cost && prev.linkedExisting) extraPart = { expenseId: undefined, linkedExisting: undefined };
+    else if (!cost && prev.linkedExisting) { unlinkPayment(prev, vehicleId); extraPart = { expenseId: undefined, linkedExisting: undefined, linkAdded: undefined }; }
     useVehiclesStore.getState().updateMaintenance(vehicleId, entryId, { ...patch, ...extraPart, items: money.items, cost: r2c(itemsCost(money.items) + cost) });
     return;
   }
@@ -299,7 +350,8 @@ export function editMaintenance(
     if (!real) st.deleteExpense(own.id);
     costPart = { cost: undefined, expenseId: undefined };
   } else if (money && !cost && (prev.cost || prev.linkedExisting)) {
-    costPart = { cost: undefined, expenseId: undefined, linkedExisting: undefined }; // koszt wyczyszczony: podpięta płatność zostaje w Finansach
+    unlinkPayment(prev, vehicleId);
+    costPart = { cost: undefined, expenseId: undefined, linkedExisting: undefined, linkAdded: undefined }; // koszt wyczyszczony: podpięta płatność zostaje w Finansach
   } else if (cost) {
     costPart = { cost };
     // podpięta płatność (np. z banku) — zmiana płatnika też na niej

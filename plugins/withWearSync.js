@@ -248,10 +248,15 @@ class WearListenerService : WearableListenerService() {
     if (charging || level > low + 5) { if (notified) prefs.edit().putBoolean("notified", false).apply(); return }
     if (!enabled || notified || level > low) return
     prefs.edit().putBoolean("notified", true).apply()
+    val en = try {
+      val f = java.io.File(filesDir, "lang-pref.txt")
+      val l = if (f.exists()) f.readText().trim() else "pl"
+      l == "en" || (l == "system" && !java.util.Locale.getDefault().language.startsWith("pl"))
+    } catch (e: Exception) { false }
     try {
       val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("watch_battery") == null) {
-        nm.createNotificationChannel(NotificationChannel("watch_battery", "Bateria zegarka", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel("watch_battery", if (en) "Watch battery" else "Bateria zegarka", NotificationManager.IMPORTANCE_DEFAULT))
       }
       val launch = packageManager.getLaunchIntentForPackage(packageName)
       val pi = if (launch != null) PendingIntent.getActivity(this, 4200, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) else null
@@ -259,8 +264,8 @@ class WearListenerService : WearableListenerService() {
       if (icon == 0) icon = applicationInfo.icon
       val n = NotificationCompat.Builder(this, "watch_battery")
         .setSmallIcon(icon)
-        .setContentTitle("Zegarek: " + level + "% baterii")
-        .setContentText("Podładuj zegarek, zanim się rozładuje.")
+        .setContentTitle(if (en) "Watch: " + level + "% battery" else "Zegarek: " + level + "% baterii")
+        .setContentText(if (en) "Charge your watch before it runs out." else "Podładuj zegarek, zanim się rozładuje.")
         .setAutoCancel(true)
         .apply { if (pi != null) setContentIntent(pi) }
         .build()

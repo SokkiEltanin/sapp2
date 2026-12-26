@@ -66,7 +66,7 @@ function partsEligible(e: Expense, v: Pick<Vehicle, 'id' | 'kind'>, mainId?: str
 // #tag/[X] w notatce/sklepie, LUB (tylko dla wyznaczonego głównego samochodu)
 // wydatek "wygląda jak paliwo".
 export function expenseMatchesVehicle(e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, mainCarId?: string): boolean {
-  if (e.type === 'income') return false;
+  if (e.type === 'income' || e.fvOverride === 'transfer') return false; // przelew własny to nie koszt auta
   // Ręczne decyzje wygrywają: odpięty od tego pojazdu / przypięty (do tego albo innego).
   if (e.vehicleOff?.includes(v.id)) return false;
   if (e.vehicleId) return e.vehicleId === v.id;
@@ -83,10 +83,18 @@ export function expenseMatchesVehicle(e: Expense, v: Pick<Vehicle, 'id' | 'kind'
 
 /** Ile z wydatku przypada na pojazd: cały (pasuje) albo tylko pozycje części (główne auto); 0 = nic. */
 export function vehicleShare(e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, mainId?: string): number {
-  if (expenseMatchesVehicle(e, v, mainId)) return netSpent(e);
-  if (!partsEligible(e, v, mainId)) return 0;
-  const parts = partsItemsAmount(e);
+  if (e.type === 'income' || e.fvOverride === 'transfer') return 0;
+  // Części zużyte przy konkretnym pojeździe (`vehicleId` na pozycji) liczą się tylko do niego.
+  const used = (own: boolean) => r2((e.receiptItems ?? []).reduce((s, it) => s + (!it.excluded && it.vehicleId && (it.vehicleId === v.id) === own ? it.price : 0), 0));
+  if (expenseMatchesVehicle(e, v, mainId)) return Math.max(0, r2(netSpent(e) - used(false)));
+  if (e.vehicleOff?.includes(v.id)) return 0;
+  const parts = r2(used(true) + (partsEligible(e, v, mainId) ? partsItemsAmount({ receiptItems: e.receiptItems?.filter((it) => !it.vehicleId) }) : 0));
   return parts > 0 ? Math.min(netSpent(e), parts) : 0;
+}
+/** Ile z kosztu auta to paliwo: na paragonie ze stacji samo paliwo, kawa i hot dog idą do „inne” (jak w Finansach). */
+function fuelPart(e: Expense, amt: number): number {
+  const fuel = r2((e.receiptItems ?? []).reduce((s, it) => s + (!it.excluded && isFuelItemName(it.name) ? it.price : 0), 0));
+  return fuel > 0 ? Math.min(amt, fuel) : amt;
 }
 /** Wydatek liczy się do pojazdu w całości albo częścią (pozycje części). */
 export const expenseTouchesVehicle = (e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, mainId?: string): boolean =>
@@ -144,7 +152,8 @@ export function summarizeVehicle(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expens
     if (isOthersMoney(e)) continue; // podarowane / zapłacił ktoś inny — widać na liście, nie w kosztach
     const amt = share[e.id]; // same części — tylko ich kwota
     total += amt;
-    if (expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e)) fuel += amt; else other += amt;
+    const f = expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e) ? fuelPart(e, amt) : 0;
+    fuel += f; other += amt - f;
     if ((e.date ?? '').slice(0, 7) === ym) thisMonth += amt;
   }
   mine.sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -174,7 +183,8 @@ export function vehicleYearSummary(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expe
     const amt = vehicleShare(e, v, mainId);
     if (d >= curStartStr && d <= nowStr) {
       total += amt; count++;
-      if (expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e)) fuel += amt; else other += amt;
+      const f = expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e) ? fuelPart(e, amt) : 0;
+    fuel += f; other += amt - f;
     } else if (d >= prevStartStr && d < curStartStr) {
       prevTotal += amt; hasPrevData = true;
     }

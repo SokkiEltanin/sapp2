@@ -2,6 +2,7 @@ import type { Expense } from '@/types/finances';
 import type { FoodCategoryBar } from './foodStats';
 import { normText } from './categoryRules';
 import { countsAsIncome } from './refund';
+import { round2 } from './money';
 
 // Kategorie przychodów (2026-11-14, z listy "czego brakuje": przychody były jednym
 // workiem). Ręczny wybór (`Expense.incomeCategory`) wygrywa; bez niego zgadujemy z
@@ -42,6 +43,6 @@ export function incomeByCategory(expenses: Expense[], monthKey?: string): (FoodC
     items.set(tag, [...(items.get(tag) ?? []), { expenseId: e.id, date: e.date, storeName: e.storeName, name: e.note || e.storeName || 'Przychód', price: e.amount, quantity: 1 }]);
   }
   return [...sums.entries()]
-    .map(([tag, amount]) => ({ tag, label: INCOME_META[tag]?.label ?? tag, color: INCOME_META[tag]?.color ?? '#9CA3AF', amount: Math.round(amount), items: items.get(tag) ?? [] }))
+    .map(([tag, amount]) => ({ tag, label: INCOME_META[tag]?.label ?? tag, color: INCOME_META[tag]?.color ?? '#9CA3AF', amount: round2(amount), items: items.get(tag) ?? [] }))
     .sort((a, b) => b.amount - a.amount);
 }

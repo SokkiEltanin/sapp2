@@ -33,8 +33,11 @@ export async function syncWeatherWidget(data: WeatherData, lat: number, lon: num
   if (Platform.OS !== 'android' || !FileSystem.documentDirectory) return;
   const json = JSON.stringify(buildWeatherWidgetSnapshot(data, lat, lon));
   if (json === lastWeather) return;
-  lastWeather = json;
   try {
+    // Widget sam pobrał nowszą (start offline, 2026-12-27) → nie cofaj go do starszej z appki.
+    const cur = lastWeather ? '' : await FileSystem.readAsStringAsync(WEATHER_FILE).catch(() => '');
+    if (cur && Number(JSON.parse(cur)?.fetchedAt ?? 0) > Number(JSON.parse(json)?.fetchedAt ?? 0)) return;
+    lastWeather = json;
     await FileSystem.writeAsStringAsync(WEATHER_FILE, json);
     NativeModules.WeatherWidget?.requestUpdate?.();
   } catch { /* dodatek — nigdy nie blokuje appki */ }

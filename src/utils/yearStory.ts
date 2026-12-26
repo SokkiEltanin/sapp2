@@ -4,6 +4,7 @@ import type { Employer } from '@/types/work';
 import type { MoodEntry } from '@/types/mood';
 import type { GoodThing } from './goodThings';
 import type { Pain } from '@/types/wellbeing';
+import { isOthersMoney } from './payer';
 import { buildYearCard, type YearCard, type YearCardInput } from './yearCard';
 import { trendSeries, MONTHS_SHORT } from './trend';
 import { computePayMonthsForEmployers } from './workSummary';
@@ -52,7 +53,7 @@ export function buildYearStory(year: number, d: YearStoryInput, now: Date = new 
   const Y = String(year);
   const inY = (s?: string | null) => (s ?? '').startsWith(Y);
   const running = now.getFullYear() === year && !(now.getMonth() === 11 && now.getDate() === 31);
-  const exp = d.expenses.filter((e) => e.type === 'expense' && inY(e.date) && !isOwnTransfer(e));
+  const exp = d.expenses.filter((e) => e.type === 'expense' && inY(e.date) && !isOwnTransfer(e) && !isOthersMoney(e));
 
   const dates = new Set<string>();
   for (const e of d.expenses) if (inY(e.date) && e.date.slice(0, 10) <= ymd(now)) dates.add(e.date.slice(0, 10));
@@ -84,7 +85,7 @@ export function buildYearStory(year: number, d: YearStoryInput, now: Date = new 
       shops.set(name.toLowerCase(), s);
     }
     for (const it of e.receiptItems ?? []) {
-      if (!it.foodSubcat || NOT_PRODUCT.test(it.name)) continue;
+      if (!it.foodSubcat || it.excluded || NOT_PRODUCT.test(it.name)) continue;
       const k = productGroupKey(it.name);
       const p = prods.get(k) ?? { names: [], times: 0, spent: 0 };
       p.names.push(it.name); p.times++; p.spent += it.price;

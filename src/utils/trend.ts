@@ -55,16 +55,17 @@ export function trendSeries(expenses: Expense[], n = 12, now: Date = new Date())
 }
 
 export interface TrendStats {
-  avg: number;            // średnia pełnych miesięcy z wydatkami (bez bieżącego)
+  avg: number;            // średnia pełnych miesięcy od pierwszego z danymi, razem z zerami (jak tabela wydatków)
   current: number;        // bieżący (niepełny) miesiąc
   delta: number | null;   // bieżący vs średnia, % (null gdy brak średniej)
   max: { i: number; v: number };
   total: number;
 }
 
-export function trendStats(values: number[]): TrendStats {
-  const past = values.slice(0, -1);
-  const active = past.filter((v) => v > 0);
+/** `from` = pierwszy miesiąc z jakimikolwiek danymi (jak expenseTable); bez niego pierwszy niezerowy tej serii. */
+export function trendStats(values: number[], from?: number): TrendStats {
+  const first = from ?? values.findIndex((v) => v !== 0);
+  const active = first < 0 ? [] : values.slice(first, -1);
   const avg = active.length ? round2(active.reduce((a, b) => a + b, 0) / active.length) : 0;
   const current = values[values.length - 1] ?? 0;
   let max = { i: 0, v: 0 };

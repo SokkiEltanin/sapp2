@@ -45,6 +45,7 @@ type ExpenseDraft = {
   type: 'expense' | 'income'; storeName: string; note: string; amountInput: string; date: string; paymentMethod: PaymentMethod;
   payer: string; items: ReceiptItem[]; tags: string[]; expenseCategory?: string; incomeCategory?: string; foodSubcat?: string;
   description?: string;
+  own?: boolean; fvChoice?: FvOverride | 'auto'; linkTo?: string; refundIds?: string[];
 };
 
 // Stara notatka wpisana obok nazwy (przed polem `description`, 2026-12-20) — trafia do pola Opis do edycji.
@@ -271,9 +272,9 @@ export default function AddExpenseModal({
     if (!draftOn || !draftReady.current) return;
     const st = useFormDraftStore.getState();
     if (!storeName.trim() && !description.trim() && !amountInput.trim() && items.length === 0) { if (!draft) st.clear('expense'); return; }
-    const data: ExpenseDraft = { type, storeName, note: '', amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat, description };
+    const data: ExpenseDraft = { type, storeName, note: '', amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat, description, own, fvChoice, linkTo, refundIds };
     st.save('expense', data);
-  }, [draftOn, draft, type, storeName, description, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat]);
+  }, [draftOn, draft, type, storeName, description, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat, own, fvChoice, linkTo, refundIds]);
   const loadDraft = () => {
     if (!draft) return;
     haptic.tap();
@@ -281,6 +282,7 @@ export default function AddExpenseModal({
     setType(x.type); setStoreName(x.storeName); setNote(''); setDescription(x.description ?? x.note ?? ''); setAmountInput(x.amountInput); setDate(x.date);
     setPaymentMethod(x.paymentMethod); setPayer(x.payer); setItems(x.items); setTags(x.tags);
     setExpenseCategory(x.expenseCategory); setIncomeCategory(x.incomeCategory); setFoodSubcat(x.foodSubcat);
+    setOwn(!!x.own); setFvChoice(x.fvChoice ?? 'auto'); setLinkTo(x.linkTo); setRefundIds(x.refundIds ?? []);
     setDraft(null);
   };
   const discardDraft = () => { haptic.tap(); setDraft(null); };   // pusty formularz bez szkicu sam czyści kopię (efekt wyżej)
@@ -518,7 +520,7 @@ export default function AddExpenseModal({
       expenseCategory: type === 'expense' && !own ? expenseCategory : undefined,
       foodSubcat: foodWhole ? (foodSubcat ?? mealGuess) : undefined,
       incomeCategory: type === 'income' && !own ? incomeCategory : undefined,
-      paymentMethod: own ? (type === 'expense' ? 'transfer' as const : undefined) : type === 'expense' ? paymentMethod : undefined,
+      paymentMethod: own ? (type === 'expense' ? 'transfer' as const : undefined) : type === 'expense' ? paymentMethod : editingExpense?.type === 'income' ? editingExpense.paymentMethod : undefined, // przychód gotówkowy z importu zostaje gotówką
       payer: type === 'expense' && !own && payer !== 'me' ? payer : undefined,
       // Zapis = rozwiązanie oczekującego przeliczenia waluty (2026-11-09) —
       // `amount` powyżej to już prawdziwa wpisana kwota PLN, więc oba te pola

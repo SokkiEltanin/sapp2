@@ -87,6 +87,7 @@ class ${SERVICE_CLASS} : NotificationListenerService() {
     try {
       val n = sbn ?: return
       val pkg = n.packageName ?: return
+      if (pkg == packageName) return   // własne przypomnienia Sapp (2026-12-27)
       noteSeen(pkg)   // diagnostyka: zapisz każdą apkę, z której powiadomienie do nas dotarło
       val extras = n.notification?.extras ?: return
       val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""

@@ -98,6 +98,15 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+**Do decyzji usera po nocnym audycie (2026-12-27)**
+- Wkleić nowe `firestore.rules` w Firebase Console (limity raportów błędów, `_test/ping`).
+- Historia gita w publicznym repo zawiera stare przykłady z nazwiskiem nadawcy przelewu — przepisać historię czy zostawić.
+- „+/−” pod Saldem zawiera potrącenie LuxMed z obu stron, choć nie przeszło przez konto.
+- Odznaczenie pozycji w płatności z banku podnosi też saldo, choć pieniądze zeszły z konta.
+- Filtr „Jedzenie” w Transakcjach sumuje całe paragony, nie samo jedzenie.
+- „Gotowe” na ekranie alarmu tylko wycisza (zadanie zostaje) — zmienić na „Wycisz”?
+
+
 - Symulacje UX (2026-12-26, wersja webowa 360×740, przykładowe dane): wydatek 3 stuknięcia + kwota, zakupy ze sklepem 4, zadanie na jutro 4, odhaczenie 2, tankowanie z banku 3 + cyfry, wyszukanie wydatku 1 + słowo. 5500 wydatków: ekrany otwierają się tak samo szybko, start +0,3 s. Poprawione przy okazji: kwota zmiany nad „PLN”, ucięte długie saldo (`FitText` mierzy ułamki pikseli), nagłówek „Samopoczucie” 8 px. Zrobione po symulacji (2026-12-27): siatka nastroju na górze formularza, zadanie bez kosza w wierszu (przytrzymaj albo szczegóły), najmniejszy tekst 11 zamiast 10, podpisy kafli 12.
 
 - „Twój rok” (2026-12-26): pełnoekranowe podsumowanie, od 20.12 w Daily → Miesiąc → karty → „Obejrzyj”, samo otworzy się 31.12 (ARCHITECTURE „TWÓJ ROK”).

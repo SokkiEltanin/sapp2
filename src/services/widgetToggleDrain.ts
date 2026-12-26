@@ -52,6 +52,9 @@ export async function drainWidgetToggleQueue(): Promise<void> {
   running = true;
   try {
     await drainMood().catch(() => {});
+    // Zadania muszą być wczytane, zanim wyczyścimy kolejkę — przy wolnym starcie odhaczenie ginęło (2026-12-27).
+    const p = (useCalendarStore as any).persist;
+    if (p && !p.hasHydrated()) await p.rehydrate();
     // Najpierw kroki z zegarka (niezależnie od kolejki odhaczeń).
     if (await drainSteps().catch(() => false)) syncTasksWidget(useCalendarStore.getState().tasks).catch(() => {});
     const info = await FileSystem.getInfoAsync(FILE);

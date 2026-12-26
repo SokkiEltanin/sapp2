@@ -1,4 +1,5 @@
 import type { Expense } from '@/types/finances';
+import { isOthersMoney } from './payer';
 import { productGroupKey, productGroupLabel, canonicalProductName, normalizeProductName, trigrams } from './productMemory';
 
 // Faza 2.3 — katalog produktów, agregowany z historii `Expense.receiptItems` (sapp2
@@ -22,8 +23,9 @@ export function buildProductCatalog(expenses: Expense[], aliases: Record<string,
   const groups = new Map<string, { names: Set<string>; items: { foodSubcat?: string; price: number; date: string }[] }>();
   const nameCache = new Map<string, { canonical: string; key: string }>();
   for (const e of expenses) {
+    if (isOthersMoney(e)) continue;
     for (const it of e.receiptItems ?? []) {
-      if (it.kind === 'deposit') continue;
+      if (it.kind === 'deposit' || it.excluded) continue; // odznaczone i cudze to nie moje zakupy (2026-12-27)
       const name = it.name.trim();
       if (!name) continue;
       // Pamięć per nazwa (2026-11-14, wydajność): te same nazwy powtarzają się na

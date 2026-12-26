@@ -5,6 +5,7 @@ import { isLight } from '@/theme/mode';
 import { bucketOf, isOwnTransfer } from './fixedVariable';
 import { FOOD_SUBCAT_META } from './food';
 import { EXPENSE_CATEGORY_META } from './expenseCategory';
+import { isOthersMoney } from './payer';
 import { round2, zl } from './money';
 import { countsAsIncome, netSpent, refundOf, refundTarget } from './refund';
 
@@ -61,7 +62,7 @@ export function groupTransactions(hits: TxHit[], mode: GroupMode, now: Date = ne
     let g = map.get(key);
     if (!g) { g = { key, label: groupLabel(key, mode, now), out: 0, in: 0, hits: [] }; map.set(key, g); }
     g.hits.push(h);
-    if (isOwnTransfer(h.e) || h.e.originalCurrency) continue;
+    if (isOwnTransfer(h.e) || h.e.originalCurrency || (h.e.type !== 'income' && isOthersMoney(h.e))) continue; // jak podsumowanie (txFilter)
     if (h.e.type === 'income') { if (countsAsIncome(h.e)) g.in += h.e.amount; } else g.out += netSpent(h.e);
   }
   return [...map.values()].map((g) => ({ ...g, out: round2(g.out), in: round2(g.in) }));

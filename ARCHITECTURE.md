@@ -2306,7 +2306,7 @@ wynik → `/tasks?day=YYYY-MM-DD` (tasks.tsx `dayParam` → `DayDetailModal`).
 
 `app/expense-table.tsx` (wejście: Finanse → okno Wydatki → „Tabela wszystkich wydatków”,
 nawigacja po `onClosed` sheeta). Wiersze Jedzenie/Stałe/Zmienne + podkategorie
-(zwijane), kolumny miesiące (6/12/24) + śr. (pełne miesiące z wydatkami) + suma; na
+(zwijane), kolumny miesiące (6/12/24) + śr. (pełne miesiące od pierwszego z danymi, z zerami; ta sama średnia na wykresie 12 miesięcy) + suma; na
 dole Suma, Wpływy, Bilans. Kolor komórki = `heat` względem maksimum wiersza. Stała
 pierwsza kolumna, miesiące w poziomym scrollu (start: bieżący przy prawej krawędzi).
 Komórka → DrillSheet (wydatki z kategorii w miesiącu, `metricAmount`). Logika
@@ -3540,3 +3540,22 @@ Pełnoekranowe podsumowanie roku, jedna rzecz na stronę (przesunięcie, stukni�
 - Humor (`MoodModal`): kolejność siatka → „Co czujesz?” → sen → dobra rzecz. Wymagane pole zawsze pierwsze.
 - `TaskRow` bez kosza: usuwanie = przytrzymanie wiersza albo szczegóły zadania (oba z potwierdzeniem). Tytuł bez chipów ma 2 linie.
 
+## NOCNY AUDYT — KWOTY, PRYWATNOŚĆ, CZĘŚĆ NATYWNA (2026-12-27)
+
+- **Kwota prawdziwej płatności jest nietykalna.** Wydatek z banku (`bankMatched`, kwota > 0) albo z paragonem nie
+  zmienia kwoty przez formularz tankowania (`realPayment` w `services/vehicleFuelLog.ts`) ani przez niepełny paragon
+  (`mergeReceiptInto`); inna kwota paliwa zostaje tylko w tankowaniu (`FuelLog.ownAmount` wyłącza `syncCarCosts`).
+  Płatność w obcej walucie czeka na kwotę w zł także po dołączeniu paragonu.
+- **„Cofnij” oddaje stan sprzed**: historia banku trzyma `undo` (`BankUndo`: poprzednia grupa/kategoria/`bankAt`
+  i dopisany nadawca wypłaty). Podpięcie płatności do auta zapisuje we wpisie `linkAdded` (przypięcie, tagi) —
+  usunięcie wpisu zdejmuje dokładnie to. Wydatek skasowany w Finansach powstaje od nowa po zmianie kwoty wpisu auta.
+- **Części z paragonu** mają `ReceiptItem.vehicleId` = pojazd, przy którym je zużyto; `vehicleShare` liczy je tylko
+  jemu. „Paliwo” auta na paragonie ze stacji = same pozycje paliwa.
+- **Cudze i odznaczone** (`isOthersMoney`, `excluded`) nie wchodzą też do: nagłówków Transakcji, Produktów, „Twojego
+  roku”, zależności humoru. CSV: przelew własny w obie strony = „przelew/pominięte”, tekst jak formuła z apostrofem.
+- **Bank**: `raw` w kolejce zamaskowany, `isLoosePkg` (SMS, poczta, sklepy) nigdy automatem, własne powiadomienia Sapp
+  pomijane (JS i nasłuch). `wipeLocalFiles()` przy usunięciu konta i zmianie właściciela kasuje pliki `*.json`
+  z katalogu appki i zaplanowane powiadomienia. `allowBackup: false`.
+- **Alarm**: treść ze stukniętego powiadomienia (Bundle „notification”), potem lista po godzinie; zadanie odhaczone
+  na widgecie/zegarku nie dzwoni (`alreadyDone` czyta `widget_toggle_queue.json`). Teksty natywne też po angielsku.
+- **Tło**: pierwszy przebieg po północy jest pełny (`lastRun` nie z dzisiaj), reszta nocy tylko bateria.

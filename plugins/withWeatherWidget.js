@@ -177,7 +177,7 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
     const val FILE = "widget_weather.json"
     // Wygląd wspólny z widgetem Zadań (te same SharedPreferences i klucze).
     private const val PREFS_NAME = "TasksWidgetPrefs"
-    private const val STALE_MS = 55L * 60 * 1000
+    private const val STALE_MS = 25L * 60 * 1000
     private const val SLOTS = ${SLOTS}
     private val COL_IDS = intArrayOf(${ids('hcol')})
     private val T_IDS = intArrayOf(${ids('ht')})

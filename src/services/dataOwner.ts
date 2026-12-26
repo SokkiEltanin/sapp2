@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as Updates from 'expo-updates';
-import * as FileSystem from 'expo-file-system/legacy';
 
 // Czyje dane leżą w telefonie (2026-12-13, NEXT_STEPS pkt 10). Wylogowanie zostawia dane lokalne (to samo konto
 // po ponownym logowaniu ma wszystko od razu, także to, co nie zdążyło do chmury). Ale gdy na tym samym telefonie
@@ -14,8 +13,10 @@ const KEEP = new Set([KEY, 'theme-pref']); // web: motyw siedzi w tym samym loca
 /** Pliki appki poza AsyncStorage (2026-12-27): kopia sprzed przywrócenia, złapane powiadomienia banku, dane widgetów
  *  i zegarka. Bez tego następna osoba na tym telefonie dostawała cudze płatności. Plus zaplanowane powiadomienia. */
 export async function wipeLocalFiles(): Promise<void> {
-  if (Platform.OS === 'web' || !FileSystem.documentDirectory) return;
+  if (Platform.OS === 'web') return;
   try {
+    const FileSystem = await import('expo-file-system/legacy');
+    if (!FileSystem.documentDirectory) return;
     const names = await FileSystem.readDirectoryAsync(FileSystem.documentDirectory);
     await Promise.all(names.filter((n) => n.endsWith('.json')).map((n) => FileSystem.deleteAsync(`${FileSystem.documentDirectory}${n}`, { idempotent: true }).catch(() => {})));
   } catch { /* brak katalogu */ }

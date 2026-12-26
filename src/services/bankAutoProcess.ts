@@ -27,7 +27,7 @@ export async function processAutoBankQueue(): Promise<number> {
     for (const p of auto) {
       const r = await commitBankTx(p, { corrected: false });
       if (r.ok) {
-        useBankQueue.getState().updateHistoryEntry(p.id, { matched: r.matched, expenseId: r.expenseId });
+        useBankQueue.getState().updateHistoryEntry(p.id, { matched: r.matched, expenseId: r.expenseId, undo: r.undo });
         useBankQueue.getState().remove(p.id);
         done++;
       }

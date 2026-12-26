@@ -32,11 +32,12 @@ describe('trend 12 miesięcy', () => {
     expect(series.get('cat:rozrywka')![10]).toBe(100);
   });
 
-  it('statystyki: średnia bez bieżącego miesiąca i pustych', () => {
+  it('statystyki: średnia bez bieżącego miesiąca, puste od pierwszego z danymi liczą się jako zero', () => {
     const st = trendStats([0, 0, 100, 200, 0, 300, 150]);
-    expect(st.avg).toBe(200);
+    expect(st.avg).toBe(150);
     expect(st.current).toBe(150);
-    expect(st.delta).toBe(-25);
+    expect(st.delta).toBe(0);
+    expect(trendStats([0, 0, 100, 200, 0, 300, 150], 0).avg).toBe(100);
     expect(st.max).toEqual({ i: 5, v: 300 });
     expect(trendStats([0, 0, 50]).delta).toBeNull();
   });

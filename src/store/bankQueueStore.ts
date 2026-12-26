@@ -39,6 +39,12 @@ const SEEN_NOTIFICATIONS_MAX = 500;
 // `pending`. Capped jak `seenNotifications` niżej — rolling window, nie pełny audyt.
 const HISTORY_MAX = 150;
 
+/** Co zatwierdzenie zmieniło poza samym wpisem — „Cofnij” oddaje dokładnie to (2026-12-27). */
+export interface BankUndo {
+  prev?: { fvOverride: string | null; expenseCategory: string | null; bankAt: string | null };
+  sender?: { employerId: string; key: string };
+}
+
 export interface BankIngestHistoryEntry {
   id: string;
   at: number;
@@ -62,6 +68,7 @@ export interface BankIngestHistoryEntry {
   expenseId?: string;
   matched?: boolean;
   undone?: boolean;
+  undo?: BankUndo;
   notifText?: string; // treść powiadomienia, zamaskowana (utils/bankMissed.ts maskNotif) — do wglądu
 }
 

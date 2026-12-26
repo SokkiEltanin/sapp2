@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import type { Task } from '@/types/calendar';
 import { planTaskReminders, snoozeFields, TASK_REMINDER_PREFIX, TASK_DONE_ACTION, TASK_SNOOZE_ACTION } from '@/utils/taskReminders';
 import { useCalendarStore } from '@/store/calendarStore';
+import { tr } from '@/i18n';
 import { makeTimestampTrigger } from './alarmTrigger';
 
 // Przypomnienia o zadaniach z godziną (2026-11-14) — plan z utils/taskReminders.ts →
@@ -58,7 +59,7 @@ async function doSync(tasks: Task[]): Promise<void> {
     if (nativeAlarm) {
       const next = alarms[0];
       setAlarmPayload({
-        title: next.title, body: next.body, kicker: 'Zadanie', color: ALARM_COLOR, sound: true, vibrate: true, notifId: next.id,
+        title: next.title, body: next.body, kicker: tr('Zadanie'), color: ALARM_COLOR, sound: true, vibrate: true, notifId: next.id,
         list: alarms.slice(0, 30).map((a) => ({ at: a.fireAt, title: a.title, body: a.body, notifId: a.id })),
       });
     }

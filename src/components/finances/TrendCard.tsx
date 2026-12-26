@@ -40,7 +40,10 @@ export default function TrendCard({ bucket }: { bucket: TrendBucket }) {
     .sort((a, b) => b.total - a.total);
   const key = sub ?? bucket;
   const values = data.series.get(key) ?? new Array(12).fill(0);
-  const st = trendStats(values);
+  // Średnia od pierwszego miesiąca z danymi, razem z zerami — ta sama co w tabeli wydatków (2026-12-27).
+  const all = data.series.get('all') ?? [], inc = data.series.get('income') ?? [];
+  const from = all.findIndex((v, i) => v !== 0 || (inc[i] ?? 0) !== 0);
+  const st = trendStats(values, from < 0 ? undefined : from);
   const top = Math.max(st.max.v, st.avg, 1);
   const color = sub ? metaOf(sub).color : colors.text.bright;
   const sel = picked ?? values.length - 1;

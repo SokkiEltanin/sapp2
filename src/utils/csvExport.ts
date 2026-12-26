@@ -1,6 +1,6 @@
 import { incomeCategoryOf, INCOME_META } from './incomeCategory';
 import type { Expense } from '@/types/finances';
-import { fvSplitOf } from './fixedVariable';
+import { fvSplitOf, isOwnTransfer } from './fixedVariable';
 import { isLinkedIncome, refundOf } from './refund';
 import { variableSplitOf, EXPENSE_CATEGORY_META, UNCATEGORIZED } from './expenseCategory';
 
@@ -19,6 +19,7 @@ export function csvCell(v: string): string {
 }
 
 function bucket(e: Expense): string {
+  if (isOwnTransfer(e)) return 'przelew/pominięte';
   if (e.type === 'income') return 'przychód';
   const s = fvSplitOf(e);
   const parts = [s.fixed > 0 && 'stałe', s.food > 0 && 'jedzenie', s.variable > 0 && 'zmienne'].filter(Boolean);
@@ -26,6 +27,7 @@ function bucket(e: Expense): string {
 }
 
 function categories(e: Expense): string {
+  if (isOwnTransfer(e)) return '';
   if (e.type === 'income') return INCOME_META[incomeCategoryOf(e)]?.label ?? '';
   const tags = [...variableSplitOf(e).keys()].filter((t) => t !== UNCATEGORIZED);
   return tags.map((t) => EXPENSE_CATEGORY_META[t]?.label ?? t).join(', ');

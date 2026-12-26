@@ -88,6 +88,9 @@ export const MAINT_KIND_LABEL: Record<MaintKind, string> = {
   przeglad: 'Przegląd techniczny', oc: 'OC', olej: 'Wymiana oleju',
 };
 
+/** Co wpis dopisał do istniejącej płatności — usunięcie wpisu zdejmuje dokładnie to (2026-12-27). */
+export interface LinkAdded { pin?: boolean; tags?: string[] }
+
 export interface VehicleMaintenance {
   id: string;
   label: string;           // "Wymiana oleju", "Smarowanie łańcucha", custom
@@ -100,6 +103,7 @@ export interface VehicleMaintenance {
   intervalKm?: number;      // co ile km (olej) — termin = wcześniejszy z km i miesięcy
   cost?: number;            // koszt (zł), gdy podany — wydatek w expenseId
   linkedExisting?: boolean; // expenseId to wydatek, który już był (np. z banku) — usunięcie wpisu go nie kasuje
+  linkAdded?: LinkAdded;
   // Wymiana oleju (2026-11-29, user: "jaki to olej/filtr i czy było coś wymieniane dodatkowo — filtry kabinowe,
   // oleju, powietrza itp."):
   oil?: string;             // rodzaj oleju, np. "5W-30 Castrol EDGE"
@@ -144,6 +148,9 @@ export interface FuelLog {
   // true = podpięty do JUŻ ISTNIEJĄCEGO wydatku (np. złapanego z banku) zamiast
   // tworzyć nowy — usunięcie tankowania NIE kasuje wtedy tego wydatku.
   linkedExisting?: boolean;
+  linkAdded?: LinkAdded;
+  // Kwota paliwa inna niż płatność (hot dog, kawa) — nie wyrównywać do wydatku (2026-12-27).
+  ownAmount?: boolean;
   // Dolewka, NIE do pełna (2026-12-03, user: "miałem pół baku i zatankowałem 17,1 l — skąd
   // aplikacja wie?"). Brak pola = do pełna (stare wpisy). Spalanie liczy się od pełnego do
   // pełnego: litry dolewek doliczane do najbliższego tankowania do pełna (utils/vehicleMatch.ts fuelSegments).
