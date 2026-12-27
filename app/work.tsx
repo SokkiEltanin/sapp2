@@ -15,6 +15,7 @@ import { usePadForm, PadFooter } from '@/components/design/usePadForm';
 import AmountCol from '@/components/finances/AmountCol';
 import FitText from '@/ui/FitText';
 import { padText, padValue } from '@/utils/padEntry';
+import DraftInput, { flushDrafts } from '@/components/design/DraftInput';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWorkStore } from '@/store/workStore';
 import { useCalendarStore } from '@/store/calendarStore';
@@ -108,9 +109,11 @@ export default function WorkScreen() {
     ? !(e.paySenders ?? []).length && !e.workPrefix?.trim() && !e.startDate
     : (e.workMode ?? 'calendar') === 'calendar' && !e.workPrefix?.trim() && !e.workColor && !Object.keys(e.confirmedMonths ?? {}).length);
   const closeEdit = () => {
+    flushDrafts();
     setMoreOpen(false);
     setEditOpen(false);
-    if (draftId && viewing?.id === draftId && isEmptyEmployer(viewing)) {
+    const now = useWorkStore.getState().employers.find((e) => e.id === draftId);
+    if (draftId && viewing?.id === draftId && now && isEmptyEmployer(now)) {
       removeEmployer(draftId);
       setViewingId(employers.find((e) => e.id !== draftId)?.id ?? null);
     }
@@ -603,7 +606,7 @@ export default function WorkScreen() {
         {viewing && (
           <>
             <Text style={s.sheetTitle}>Ustawienia pracy</Text>
-            <TextInput ref={nameRef} selectTextOnFocus={DEFAULT_EMPLOYER_NAME.test(viewing.name)} value={viewing.name} onChangeText={(t) => updateEmployer(viewing.id, { name: t })} style={[s.input, { marginTop: 0 }]} placeholder="Nazwa pracy, np. Sklep, Biuro, Magazyn" placeholderTextColor={colors.text.muted} />
+            <DraftInput key={viewing.id} ref={nameRef} selectTextOnFocus={DEFAULT_EMPLOYER_NAME.test(viewing.name)} value={viewing.name} onCommit={(t) => updateEmployer(viewing.id, { name: t })} style={[s.input, { marginTop: 0 }]} placeholder="Nazwa pracy, np. Sklep, Biuro, Magazyn" placeholderTextColor={colors.text.muted} />
 
             {/* 1. Wypłata */}
             <View style={[s.step, s.spaced]}>
@@ -631,7 +634,7 @@ export default function WorkScreen() {
                 </TouchableOpacity>
               </View>
               <Text style={s.fieldLabel}>Znak w kalendarzu i tytule przelewu</Text>
-              <TextInput value={viewing.workPrefix ?? ''} onChangeText={(t) => updateEmployer(viewing.id, { workPrefix: t })} style={s.input} placeholder="np. [PRACA]" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
+              <DraftInput key={`${viewing.id}p`} value={viewing.workPrefix ?? ''} onCommit={(t) => updateEmployer(viewing.id, { workPrefix: t })} style={s.input} placeholder="np. [PRACA]" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
               <Text style={[s.status, !allPays.length && { color: colors.accent.orange }]}>
                 {allPays.length
                   ? `Znalezione: ${allPays.length} ${allPays.length === 1 ? 'wypłata' : allPays.length < 5 ? 'wypłaty' : 'wypłat'} · ostatnia ${zl(allPays[0].amount)} (${dmy(allPays[0].date).slice(0, 5)})`

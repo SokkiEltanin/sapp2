@@ -250,7 +250,15 @@ export function hashStr(str: string): string {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
-export const itemHash = (item: unknown) => hashStr(stableStringify(item));
+// Skrót pamiętany na obiekcie (2026-12-27): każdy powrót do appki liczył skróty całej listy od zera (5500 wydatków =
+// ok. 0,3 s zajętego JS). Store'y nie zmieniają obiektów w miejscu — zmiana to zawsze nowy obiekt.
+const hashOf = new WeakMap<object, string>();
+export const itemHash = (item: unknown): string => {
+  if (item === null || typeof item !== 'object') return hashStr(stableStringify(item));
+  let h = hashOf.get(item);
+  if (h == null) { h = hashStr(stableStringify(item)); hashOf.set(item, h); }
+  return h;
+};
 
 // Różnica stanu lokalnego względem znanych skrótów. `refs` — ten sam obiekt co
 // ostatnio (zustand nie kopiuje niezmienionych elementów) = bez liczenia skrótu.

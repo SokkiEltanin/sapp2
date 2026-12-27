@@ -2,7 +2,7 @@ import { plural } from '@/utils/plural';
 import { saveTextFile } from '@/services/localBackup';
 import { transactionsCsv, csvFileName } from '@/utils/csvExport';
 import { logError } from '@/services/errorLog';
-import { useMemo, useState, useRef, useCallback, memo } from 'react';
+import { useMemo, useState, useRef, useCallback, memo, useDeferredValue } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList, ScrollView, type ViewToken } from 'react-native';
 import { X, Search, Receipt, SearchX, SlidersHorizontal, FileDown, CalendarDays } from 'lucide-react-native';
 import EmptyState from '@/components/design/EmptyState';
@@ -61,7 +61,8 @@ export default function TransactionsModal({
   const [calOpen, setCalOpen] = useState(false);
   const set = (patch: Partial<TxFilter>) => setF((cur) => ({ ...cur, ...patch }));
 
-  const hits = useMemo(() => filterTransactions(expenses, f), [expenses, f]);
+  const fd = useDeferredValue(f); // litera pojawia się od razu, lista chwilę po niej
+  const hits = useMemo(() => filterTransactions(expenses, fd), [expenses, fd]);
   // Grupy (2026-11-17): domyślnie dni; nagłówek grupy z sumą, wiersz z detalami paragonu.
   const [mode, setMode] = useState<GroupMode>('day');
   const rows = useMemo(() => {

@@ -16,6 +16,7 @@ import { offerUndo } from '@/services/undo';
 import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import DraftInput, { flushDrafts } from '@/components/design/DraftInput';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import FuelSheet, { type FuelPrefill } from '@/components/vehicles/FuelSheet';
 import DeadlineSheet from '@/components/vehicles/DeadlineSheet';
@@ -127,6 +128,7 @@ export default function VehiclesScreen() {
 
   // Pusty „Nowy pojazd” (stuknięte + i zamknięte) znika sam, jak szkic pracy (2026-12-26, przegląd UX).
   const closeEdit = () => {
+    flushDrafts();
     setEditOpen(false);
     const v = justAdded ? useVehiclesStore.getState().vehicles.find((x) => x.id === justAdded) : null;
     if (v && v.name.trim() === 'Nowy pojazd' && !v.tag && !v.ownedSince && !v.ownedKm && !v.fuelTypes?.length && !v.fuelLog.length && !v.maintenance.length && !v.odometerLog.length) {
@@ -624,7 +626,7 @@ export default function VehiclesScreen() {
           <>
             <Text style={s.sheetTitle}>Edytuj pojazd</Text>
             <Text style={s.label}>Nazwa</Text>
-            <TextInput ref={nameRef} selectTextOnFocus={viewing.name === 'Nowy pojazd'} value={viewing.name} onChangeText={(t) => updateVehicle(viewing.id, { name: t })} style={s.input} placeholder="Nazwa pojazdu" placeholderTextColor={colors.text.muted} />
+            <DraftInput key={viewing.id} ref={nameRef} selectTextOnFocus={viewing.name === 'Nowy pojazd'} value={viewing.name} onCommit={(t) => updateVehicle(viewing.id, { name: t })} style={s.input} placeholder="Nazwa pojazdu" placeholderTextColor={colors.text.muted} />
 
             {/* Kolor znacznika (chipy, akcenty w listach) — osobno od lakieru auta niżej. */}
             <Text style={[s.label, s.spaced]}>Kolor znacznika</Text>
@@ -707,7 +709,7 @@ export default function VehiclesScreen() {
             )}
 
             <Text style={[s.label, s.spaced]}>Tag wydatków</Text>
-            <TextInput value={viewing.tag} onChangeText={(t) => updateVehicle(viewing.id, { tag: slugify(t) })} style={s.input}
+            <DraftInput key={`${viewing.id}t`} value={viewing.tag} onCommit={(t) => updateVehicle(viewing.id, { tag: slugify(t) })} style={s.input}
               placeholder={slugify(viewing.name) || 'np. auto'} placeholderTextColor={colors.text.muted} autoCapitalize="none" />
             <Text style={s.hint}>Wydatki z tym tagiem liczą się do tego pojazdu.</Text>
 

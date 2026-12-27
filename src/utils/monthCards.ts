@@ -48,6 +48,9 @@ export function buildMonthCards(expenses: Expense[], log: HealthLog, now: Date =
   const { months, series } = trendSeries(expenses, n, now);
   const get = (k: string, i: number) => series.get(k)?.[i] ?? 0;
 
+  // raz przed pętlą — pełny przegląd listy dla każdego miesiąca trwał ~0,2 s po każdej płatności
+  const byMonth = new Map<string, Expense[]>();
+  for (const e of expenses) { const k = (e.date ?? '').slice(0, 7); const a = byMonth.get(k); if (a) a.push(e); else byMonth.set(k, [e]); }
   const cards: MonthCard[] = [];
   for (let i = 0; i < months.length - 1; i++) {               // bez bieżącego (niepełnego)
     const key = months[i];
@@ -61,8 +64,8 @@ export function buildMonthCards(expenses: Expense[], log: HealthLog, now: Date =
       .filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 3);
     let count = 0;
     const pool: MonthCard['biggest'] = [];
-    for (const e of expenses) {
-      if (e.type !== 'expense' || isOwnTransfer(e) || !(e.date ?? '').startsWith(key)) continue;
+    for (const e of byMonth.get(key) ?? []) {
+      if (e.type !== 'expense' || isOwnTransfer(e)) continue;
       const s = fvSplitOf(e);
       if (s.fixed + s.food + s.variable <= 0) continue;
       count++;
