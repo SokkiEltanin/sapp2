@@ -42,6 +42,8 @@ export function useCloudSync(uid: string | null | undefined): void {
     // Inne konto niż właściciel danych w telefonie → wyczyść i restart, zanim cokolwiek pójdzie do chmury.
     const owner: Promise<boolean> = ensureDataOwner(uid).then((r) => {
       if (r === 'wiped') { restartApp(); return false; }
+      // Plan wieczorny liczony na ekranie logowania nie widział jeszcze właściciela danych (2026-12-27).
+      import('@/services/moodReminders').then((m) => m.syncMoodReminders()).catch(() => {});
       return true;
     }).catch(() => true);
     const start = (delay: number) => {

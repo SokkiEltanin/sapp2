@@ -124,7 +124,7 @@ const PRIVACY_URL = 'https://sokkieltanin.github.io/sapp2/privacy.html';
 const TERMS_URL = 'https://sokkieltanin.github.io/sapp2/terms.html';
 
 /** Włączony przełącznik powiadomienia bez zgody systemu nic nie dawał — pytamy od razu (2026-12-27). */
-const askNotif = (on: boolean) => { if (on && Platform.OS === 'android') import('@notifee/react-native').then((m) => m.default.requestPermission()).catch(() => {}); };
+const askNotif = (on: boolean) => { if (on && Platform.OS === 'android') import('@notifee/react-native').then((m) => m.default.requestPermission()).then(() => import('@/services/dueReminders')).then((m) => m.replanAll()).catch(() => {}); };
 
 export default function SettingsScreen() {
   const s = makeS();
@@ -305,9 +305,14 @@ export default function SettingsScreen() {
   // Zgoda na dokładne przypomnienia — sprawdzana przy wejściu i po powrocie z ustawień systemu.
   const [exactAlarm, setExactAlarm] = useState<boolean | null>(null);
   const [notifAllowed, setNotifAllowed] = useState<boolean | null>(null);
+  const granted = useRef<boolean | null>(null);
   useEffect(() => {
     const check = () => { exactAlarmsAllowed().then(setExactAlarm).catch(() => {});
-      import('@/services/notifyTests').then((m) => m.notifyStatus()).then((x) => setNotifAllowed(x.permission)).catch(() => {}); };
+      import('@/services/notifyTests').then((m) => m.notifyStatus()).then((x) => {
+        // Zgoda włączona w ustawieniach systemu: przypomnienia planowane bez niej liczymy od nowa.
+        if (granted.current === false && x.permission) import('@/services/dueReminders').then((m) => m.replanAll()).catch(() => {});
+        granted.current = x.permission; setNotifAllowed(x.permission);
+      }).catch(() => {}); };
     check();
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
     return () => sub.remove();

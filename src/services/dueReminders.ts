@@ -7,6 +7,18 @@ export async function syncDueReminders(force = false): Promise<void> {
   const day = ymd(new Date());
   if (!force && day === lastDay) return;
   lastDay = day;
+  try { await plan(); } catch (e) { lastDay = ''; throw e; } // nieudana próba nie zabiera całego dnia
+}
+
+/** Świeża zgoda na powiadomienia: wszystko, co planowało się bez niej, liczymy od nowa (2026-12-27). */
+export async function replanAll(): Promise<void> {
+  const [{ syncMoodReminders }, { syncTaskReminders }, { useCalendarStore }] = await Promise.all([import('./moodReminders'), import('./taskReminders'), import('@/store/calendarStore')]);
+  await syncMoodReminders();
+  await syncTaskReminders(useCalendarStore.getState().tasks);
+  await syncDueReminders(true);
+}
+
+async function plan(): Promise<void> {
   const [subs, reps, cars, exp, th, mods] = (await Promise.all([
     import('@/store/subscriptionsStore').then((m) => m.useSubscriptionsStore), import('@/store/replacementsStore').then((m) => m.useReplacementsStore),
     import('@/store/vehiclesStore').then((m) => m.useVehiclesStore), import('@/store/expensesStore').then((m) => m.useExpensesStore),

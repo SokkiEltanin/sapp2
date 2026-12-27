@@ -172,7 +172,7 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
         </Text>
         {view === 'checkin' && (
           <Text style={s.subtitle}>
-            {new Date().toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}
+            {(date ? new Date(`${date}T12:00:00`) : new Date()).toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}
             {!editingEntry && todayCount > 0 ? ` · masz już ${todayCount} ${date ? 'tego dnia' : 'dziś'}` : ''}
           </Text>
         )}

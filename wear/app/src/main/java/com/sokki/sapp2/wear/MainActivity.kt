@@ -105,6 +105,8 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
     override fun onResume() {
         super.onResume()
         resumed = true
+        // Odhaczenia są już w zapisanym snapshocie; gdy ekran spał, telefon mógł je cofnąć (2026-12-27).
+        doneLocal.clear(); stepLocal.clear()
         Wearable.getDataClient(this).addListener(this)
         fetch()
         render(prefs.getString(Snapshot.KEY, null)) // np. po zapisaniu humoru

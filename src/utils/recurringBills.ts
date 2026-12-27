@@ -413,12 +413,20 @@ export function paidBy(
     .filter((x) => x.amount > 0 && ((tag && x.tag === tag) || x.words.some((w) => words.includes(w))));
   // Dwie opłaty o tej samej kwocie i terminie: pierwsza płatność zamyka tę o mniejszym id, druga — następną (2026-12-27).
   const twins = near.filter((x) => x.next === m.nextBillingDate && Math.abs(x.amount - m.amount) < 0.005);
-  const ahead = twins.filter((x) => x.id && m.id && x.id < m.id).length;
   // „Play Ania” i „Play Bartek”: płatność z imieniem zamyka TĘ opłatę, kolejność jest tylko dla niepodpisanych.
-  const textOf = (e: Expense) => `${e.note ?? ''} ${e.storeName ?? ''} ${(e.tags ?? []).join(' ')}`.toLowerCase();
+  // Podpis tylko z tytułu i sklepu: tag bywa z pamięci sklepu i jest wspólny dla obu.
+  const nameOf = (e: Expense) => `${e.note ?? ''} ${e.storeName ?? ''}`.toLowerCase();
+  const textOf = (e: Expense) => `${nameOf(e)} ${(e.tags ?? []).join(' ')}`.toLowerCase();
   const signed = (e: Expense, mineOnly: boolean) => twins.length > 0 && (mineOnly
-    ? words.some((w) => textOf(e).includes(w) && !twins.some((x) => x.words.includes(w)))
-    : twins.some((x) => x.words.some((w) => !words.includes(w) && textOf(e).includes(w))));
+    ? words.some((w) => nameOf(e).includes(w) && !twins.some((x) => x.words.includes(w)))
+    : twins.some((x) => x.words.some((w) => !words.includes(w) && nameOf(e).includes(w))));
+  // Bliźniaczka z własną podpisaną płatnością nie stoi już w kolejce po niepodpisane.
+  const servedByName = (x: (typeof twins)[number]) => expenses.some((e) => {
+    const d = (e.date ?? '').slice(0, 10);
+    return e.type !== 'income' && e.fvOverride !== 'transfer' && !e.payroll && d >= fromS && d <= toS && !(e.amount < m.amount * 0.4 || e.amount > m.amount * 2.5)
+      && x.words.some((w) => nameOf(e).includes(w) && !words.includes(w) && !twins.some((y) => y !== x && y.words.includes(w)));
+  });
+  const ahead = twins.filter((x) => x.id && m.id && x.id < m.id && !servedByName(x)).length;
   // Najwcześniejsza pasująca: przy kilku płatnościach każda idzie na swój termin (`used` = już policzone).
   const fits = expenses.filter((e) => {
     if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll || used?.has(e.id)) return false;

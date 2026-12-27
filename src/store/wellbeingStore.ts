@@ -69,9 +69,10 @@ export const useWellbeingStore = create<WellbeingState>()(
         }
         // Dopisany dzień w środku bólu, który już minął → do tamtego wpisu, nie drugi, otwarty ból (2026-12-27).
         // Stare dni wpisywane jeden po drugim (21, 22, 23) to jeden ból, więc liczy się też dzień sąsiedni.
-        const old = date < shiftDate(todayISO(), -1);
-        const edge = old ? 1 : 0;
-        const past = get().pains.find((x) => samePlace(x, p) && x.endedAt && shiftDate(painFirst(x), -edge) <= date && date <= shiftDate(x.endedAt, edge));
+        const yest = shiftDate(todayISO(), -1);
+        const old = date < yest;
+        const edge = old ? 1 : 0, tail = date <= yest ? 1 : 0;
+        const past = get().pains.find((x) => samePlace(x, p) && x.endedAt && shiftDate(painFirst(x), -edge) <= date && date <= shiftDate(x.endedAt, tail));
         if (past) {
           const kinds = [...new Set([...past.kinds, ...p.kinds])];
           set((st) => ({ pains: st.pains.map((x) => (x.id === past.id ? { ...extendPain(x, date, level), endedAt: date < x.endedAt! ? x.endedAt : old ? date : null, kinds, note: p.note || x.note } : x)) }));

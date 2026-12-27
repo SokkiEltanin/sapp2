@@ -41,6 +41,8 @@ function whenLabel(daysBefore: number): string {
 export function billSettled(subs: Subscription[], expenses: Expense[], subId: string, due: string, now: Date = new Date()): boolean {
   const sub = subs.find((x) => x.id === subId);
   if (!sub?.active) return true;
+  // Termin jeszcze nieprzesunięty: spóźniona wpłata za poprzedni miesiąc nie zamyka tego (2026-12-27).
+  if (sub.nextBillingDate <= due) return nextUnpaidDue(expenses, sub, now, subs).due > due;
   return !!paidBy(expenses, due, now, sub, new Set<string>(), rivalsOf(sub, subs));
 }
 

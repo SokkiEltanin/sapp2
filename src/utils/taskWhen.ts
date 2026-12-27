@@ -27,8 +27,8 @@ const DAY_WORD_RE = new RegExp(`(?:^|\\s)((?:we?\\s+)?(?:${WEEKDAY})|dzisiaj|dzi
 // Koniec tytułu brzmi jak dzień, ale go nie rozumiemy („w przyszły piątek”, „31.02”, „za miesiąc”): sama godzina nie
 // może wtedy znaczyć „dziś” — przypomnienie dzwoniłoby w złym dniu (2026-12-27).
 // Po „za” musi stać czas: „Zapłacić za prąd o 18:00” to dziś o 18, nie dzień.
-const UNIT = 'dzien|dni|tydzien|tygodni\\S*|miesiac\\S*|miesiec\\S*|rok\\S*';
-const DAY_LIKE_RE = new RegExp(`(?:^|\\s)(?:(?:przyszl\\S*|nastepn\\S*|kolejn\\S*|tym|co)\\s+(?:${WEEKDAY}|${UNIT})|(?:${WEEKDAY})|za\\s+(?:(?:\\d+|kilka|pare|dwa|dwie|trzy|cztery|piec)\\s+)?(?:${UNIT}|lata|godzin\\S*|pol\\s+\\S+)|\\d{1,2}\\.\\d{1,2}(?:\\.\\d{2,4})?|\\d{1,2}\\s+(?:${MONTHS.join('|')})(?:\\s+\\d{4})?)$`);
+const UNIT = 'dzien|dni|tydzien|tygodni\\S*|miesiac\\S*|miesiec\\S*|rok\\S*|weekend\\S*|swiet\\S*|swiat\\S*|ferie|wakacje|tyg|mies|pn|wt|sr|czw|pt|sob|nd';
+const DAY_LIKE_RE = new RegExp(`(?:^|\\s)(?:(?:przyszl\\S*|nastepn\\S*|kolejn\\S*|tym|co)\\s+(?:${WEEKDAY}|${UNIT})|co\\s+(?:rano|wieczor)|(?:${WEEKDAY})|za\\s+(?:\\S+\\s+)?(?:${UNIT}|lata|godzin\\S*|pol\\s+\\S+)|\\d{1,2}\\.\\d{1,2}(?:\\.\\d{2,4})?|\\d{1,2}\\s+(?:${MONTHS.join('|')})(?:\\s+\\d{4})?)$`);
 const VAGUE_RE = /(?:^|\s)(?:w\s+)?(?:przyszl\S*|nastepn\S*|kolejn\S*|co)$/;
 
 const startOf = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
