@@ -15,7 +15,7 @@ import EmptyState from '@/components/design/EmptyState';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import { findExpenseForBankTx } from '@/utils/bankNotification';
+import { findExpenseForBankTx, findIncomeForBankTx } from '@/utils/bankNotification';
 import { acceptPendingBankTx, rejectPendingBankTx, acceptAllPendingBankTx } from '@/services/bankCommit';
 import { loadMerchantMemory, setMerchantAuto, AUTO_THRESHOLD, type MerchantMemory } from '@/utils/merchantMemory';
 import { haptic } from '@/utils/haptics';
@@ -162,8 +162,8 @@ export default function BankReview() {
           const accepts = info?.cleanAccepts ?? 0;
           // 2026-11-12: wydatek, z którym zatwierdzenie się POŁĄCZY (np. wcześniej
           // dodany paragon) — ta sama funkcja co w commitBankTx, więc podgląd = efekt.
-          const linked = p.direction === 'out' ? findExpenseForBankTx(p, expenses) : null;
           const isIn = p.direction === 'in';
+          const linked = isIn ? findIncomeForBankTx(p, expenses) : findExpenseForBankTx(p, expenses);
           const foreign = !!p.currency && p.currency !== 'PLN';
           const submitting = submittingIds.has(p.id);
           return (
@@ -298,7 +298,7 @@ export default function BankReview() {
                 <View style={s.linkedRow}>
                   <Check size={13} color={colors.accent.green} />
                   <Text style={s.linkedText} numberOfLines={2}>
-                    Już jest w wydatkach: {linked.storeName || linked.note || 'wydatek'} · {zl(linked.amount)}
+                    {isIn ? 'Już jest w przychodach:' : 'Już jest w wydatkach:'} {linked.storeName || linked.note || (isIn ? 'przychód' : 'wydatek')} · {zl(linked.amount)}
                     {linked.receiptItems?.length ? ' (paragon)' : ''} — zatwierdzenie połączy, nie doda drugi raz.
                   </Text>
                 </View>

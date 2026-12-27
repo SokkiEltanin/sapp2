@@ -25,6 +25,8 @@ export interface PendingBankTx extends ParsedBankTx {
   paycheckEmployerId?: string;
   fvOverride?: 'food' | 'fixed';  // wydatek: grupa wybrana na karcie przeglądu
   expenseCategory?: string;       // wydatek: kategoria (utils/expenseCategory.ts) wybrana na karcie
+  suggestedFv?: string;           // grupa i kategoria podpowiedziane z pamięci — zmiana = korekta (2026-12-27)
+  suggestedCat?: string;
   flagReason?: string;            // ustawione → wstrzymane do potwierdzenia (coś wyglądało nietypowo)
   matchedSource?: 'learned' | 'guess'; // skąd wzięły się tagi — patrz bankIngest.ts
   addedAt: number;
@@ -41,7 +43,9 @@ const HISTORY_MAX = 150;
 
 /** Co zatwierdzenie zmieniło poza samym wpisem — „Cofnij” oddaje dokładnie to (2026-12-27). */
 export interface BankUndo {
-  prev?: { fvOverride: string | null; expenseCategory: string | null; bankAt: string | null };
+  prev?: { fvOverride: string | null; expenseCategory: string | null; bankAt: string | null; amount?: number };
+  /** Powtórka już zapisanej płatności: zatwierdzenie nic nie zmieniło, więc cofnięcie też nie. */
+  noop?: boolean;
   sender?: { employerId: string; key: string };
 }
 
@@ -145,6 +149,9 @@ export const useBankQueue = create<BankQueueState>()(
         const dup = get().pending.some((p) =>
           Math.abs(p.amount - tx.amount) < 0.011
           && p.storeKey === tx.storeKey
+          && p.currency === tx.currency && p.direction === tx.direction
+          // ta sama appka, dwie różne sekundy w treści = dwa bilety, nie powtórka (2026-12-27)
+          && !(p.exact && tx.exact && p.pkg === tx.pkg && p.dateISO !== tx.dateISO)
           && Math.abs(new Date(p.dateISO).getTime() - new Date(tx.dateISO).getTime()) < 3 * 60000);
         if (dup) return false;
         const id = `bnk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;

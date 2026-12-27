@@ -30,9 +30,9 @@ export function setItemDiscount(it: ReceiptItem, amount: number): ReceiptItem {
 
 const counts = (it: ReceiptItem) => !it.excluded && it.kind !== 'deposit';
 
-/** Rabat na cały paragon rozłożony proporcjonalnie do cen pozycji (ostatnia bierze resztę z groszy). */
+/** Rabat na cały paragon rozłożony proporcjonalnie do cen pozycji (resztę z groszy bierze najdroższa — ostatnia, tania mogła wyjść na −0,01). */
 export function applyReceiptDiscount(items: ReceiptItem[], amount: number, label = 'rabat na paragon'): ReceiptItem[] {
-  const idx = items.map((it, i) => (counts(it) && it.price > 0 ? i : -1)).filter((i) => i >= 0);
+  const idx = items.map((it, i) => (counts(it) && it.price > 0 ? i : -1)).filter((i) => i >= 0).sort((a, b) => items[a].price - items[b].price);
   const sum = idx.reduce((a, i) => a + items[i].price, 0);
   const total = r2(Math.min(Math.max(0, amount), sum));
   if (!idx.length || total <= 0) return items;

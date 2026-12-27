@@ -12,6 +12,9 @@ export const AUTO_THRESHOLD = 5; // ile czystych akceptacji zanim sprzedawca dos
 
 export interface MerchantInfo {
   tags: string[];
+  // Grupa i kategoria wybrane na karcie płatności (2026-12-27: po przejściu sklepu na automat wracał do Zmiennych).
+  fvOverride?: 'food' | 'fixed';
+  expenseCategory?: string;
   name?: string;
   // Surowa nazwa z banku, z której nauczono `name` (2026-12-18, user: „Apteka Słoneczna” zamieniała się w
   // „Aptekę pod Aniołem”, bo klucz to pierwsze słowo). Nazwa podmienia się TYLKO przy tej samej surowej nazwie;
@@ -22,7 +25,9 @@ export interface MerchantInfo {
 }
 export type MerchantMemory = Record<string, MerchantInfo>; // storeKey (lowercase) → info
 
-const norm = (k: string) => k.trim().toLowerCase();
+/** Przelewy bez odbiorcy mają jeden wspólny klucz — nie uczą i nie podpowiadają, bo to za każdym razem ktoś inny. */
+const PLACEHOLDER = /^(?:przelew(?:\s+(?:wychodz|przychodz)\S*)?|p[łl]atno[śs][ćc])$/;
+const norm = (k: string) => { const key = k.trim().toLowerCase(); return PLACEHOLDER.test(key) ? '' : key; };
 
 export async function loadMerchantMemory(): Promise<MerchantMemory> {
   try { const raw = await AsyncStorage.getItem(KEY); return raw ? JSON.parse(raw) : {}; } catch { return {}; }
@@ -33,12 +38,15 @@ async function writeMemory(mem: MerchantMemory): Promise<void> {
 }
 
 // Zapisz/odśwież tagi + nazwę sprzedawcy BEZ dotykania liczników zaufania.
-export async function saveMerchant(storeKey: string, info: { tags?: string[]; name?: string; nameFrom?: string }): Promise<void> {
+export async function saveMerchant(
+  storeKey: string,
+  info: { tags?: string[]; name?: string; nameFrom?: string; group?: { fvOverride?: MerchantInfo['fvOverride']; expenseCategory?: string } },
+): Promise<void> {
   const key = norm(storeKey);
   if (!key) return;
   const mem = await loadMerchantMemory();
   const prev = mem[key] ?? { tags: [] };
-  mem[key] = { ...prev, tags: info.tags ?? prev.tags, ...(info.name && info.nameFrom ? { name: info.name, nameFrom: info.nameFrom } : {}) };
+  mem[key] = { ...prev, ...info.group, tags: info.tags ?? prev.tags, ...(info.name && info.nameFrom ? { name: info.name, nameFrom: info.nameFrom } : {}) };
   await writeMemory(mem);
 }
 
@@ -47,13 +55,13 @@ export async function saveMerchant(storeKey: string, info: { tags?: string[]; na
 // przeszedł na automat".
 export async function recordMerchantAccept(
   storeKey: string,
-  opts: { tags: string[]; name?: string; nameFrom?: string; corrected: boolean },
+  opts: { tags: string[]; name?: string; nameFrom?: string; corrected: boolean; fvOverride?: MerchantInfo['fvOverride']; expenseCategory?: string },
 ): Promise<MerchantInfo | undefined> {
   const key = norm(storeKey);
   if (!key) return undefined;
   const mem = await loadMerchantMemory();
   const prev = mem[key] ?? { tags: opts.tags };
-  const next: MerchantInfo = { ...prev, tags: opts.tags, ...(opts.name && opts.nameFrom ? { name: opts.name, nameFrom: opts.nameFrom } : {}) };
+  const next: MerchantInfo = { ...prev, tags: opts.tags, fvOverride: opts.fvOverride, expenseCategory: opts.expenseCategory, ...(opts.name && opts.nameFrom ? { name: opts.name, nameFrom: opts.nameFrom } : {}) };
   if (opts.corrected) {
     next.cleanAccepts = 0;
     next.auto = false;
@@ -76,7 +84,8 @@ export function learnedNameFor(info: MerchantInfo | undefined, rawStore: string,
 }
 
 export function merchantFor(storeKey: string, mem: MerchantMemory): MerchantInfo | undefined {
-  return mem[norm(storeKey)];
+  const key = norm(storeKey);
+  return key ? mem[key] : undefined;
 }
 
 // Czy ten sprzedawca jest wystarczająco zaufany żeby logować automatycznie?

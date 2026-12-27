@@ -1,5 +1,5 @@
 import type { Expense } from '@/types/finances';
-import { amountMatches, sameLocalDay } from './bankNotification';
+import { amountMatches, bankPaidOf, bankPaidWith, sameLocalDay } from './bankNotification';
 
 // Wykrywanie potencjalnego duplikatu przy RĘCZNYM zapisie NOWEGO wydatku
 // (2026-11-11, user: "jak dodałem z opóźnieniem paragon to mi nie złapało że
@@ -75,15 +75,18 @@ export function isConfidentReceiptMatch(existing: Expense, receiptStore?: string
 // (z godziną powiadomienia — paragon ma sam dzień), bankMatched, source.
 export function mergeReceiptInto(
   existing: Expense,
-  receipt: Partial<Pick<Expense, 'amount' | 'note' | 'storeName' | 'tags' | 'receiptItems' | 'fvOverride' | 'expenseCategory' | 'foodSubcat' | 'paymentMethod' | 'payer' | 'description'>>,
+  receipt: Partial<Pick<Expense, 'amount' | 'receiptTotal' | 'note' | 'storeName' | 'tags' | 'receiptItems' | 'fvOverride' | 'expenseCategory' | 'foodSubcat' | 'paymentMethod' | 'payer' | 'description'>>,
 ): Partial<Expense> {
   const tags = [...(existing.tags ?? [])];
   for (const t of receipt.tags ?? []) if (!tags.some((x) => x.toLowerCase() === t.toLowerCase())) tags.push(t);
-  // Kwota (2026-12-27): niepełny paragon nie zaniża płatności z banku (jak przy edycji), a płatność w obcej walucie
-  // dalej czeka na kwotę w zł — 12 EUR nie może stać się 12 zł.
-  const partial = !!existing.bankMatched && existing.amount > 0 && (receipt.amount ?? 0) < existing.amount && !receipt.receiptItems?.some((it) => it.excluded);
+  // Kwota (2026-12-27): paragon nie zmienia płatności z banku, odejmują się tylko pozycje odznaczone przez usera
+  // (`bankPaidWith`). Płatność w obcej walucie dalej czeka na kwotę w zł — 12 EUR nie może stać się 12 zł.
+  const byBank = !!existing.bankMatched && existing.amount > 0;
   return {
-    amount: partial || existing.originalCurrency ? existing.amount : receipt.amount ?? existing.amount,
+    amount: existing.originalCurrency ? existing.amount
+      : byBank ? bankPaidWith(bankPaidOf(existing), receipt.receiptItems?.length ? receipt.receiptItems : existing.receiptItems)
+      : receipt.amount ?? existing.amount,
+    receiptTotal: receipt.receiptTotal ?? existing.receiptTotal,
     note: receipt.note?.trim() ? receipt.note.trim() : existing.note,
     storeName: receipt.storeName?.trim() ? receipt.storeName.trim() : existing.storeName,
     tags,

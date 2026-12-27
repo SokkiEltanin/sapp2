@@ -40,7 +40,10 @@ export async function ingestBankNotification(title: string, text: string, notifK
   const parsed = byTemplate ?? parseBankNotification(title, text, at);
   // `raw` też zamaskowany (2026-12-27): kolejka idzie do kopii w chmurze, a z niej uczą się wzory.
   const masked = maskNotif(title, text);
-  const tx = parsed ? { ...parsed, raw: masked.replace(/\s+/g, ' '), notifText: masked } : null;
+  // Sekundy płatności w treści (Pekao: „godz. 07:10:05”) odróżniają dwa takie same bilety od powtórki powiadomienia.
+  const sec = parsed?.dateISO.slice(11, 19) ?? '';
+  const exact = !!pkg && sec.length === 8 && `${title} ${text}`.includes(sec);
+  const tx = parsed ? { ...parsed, raw: masked.replace(/\s+/g, ' '), notifText: masked, ...(pkg ? { pkg } : {}), ...(exact ? { exact } : {}) } : null;
   if (!tx) {
     if (isMissedCandidate(title, text)) store.addMissed(title, text, pkg, at);
     return false;
@@ -130,6 +133,8 @@ export async function ingestBankNotification(title: string, text: string, notifK
     rawStore: tx.store,
     tags: learned?.tags ?? [],
     suggestedTags: learned?.tags ?? [],
+    ...(learned?.fvOverride ? { fvOverride: learned.fvOverride, suggestedFv: learned.fvOverride } : {}),
+    ...(learned?.expenseCategory ? { expenseCategory: learned.expenseCategory, suggestedCat: learned.expenseCategory } : {}),
     auto: (store.autoAll || !!learned?.auto) && !uncertain,
     matchedSource: learned ? 'learned' : 'guess',
     ...(uncertain ? { flagReason } : {}),

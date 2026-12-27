@@ -9,6 +9,7 @@
 //    w LIDL HETMANSKA LIDL HETMANSKA Rzeszow POL. Bank Pekao S.A."
 
 import { localISO } from '@/utils/date';
+import { senderKey, isGenericSender } from '@/utils/etat';
 
 export interface ParsedBankTx {
   amount: number;        // 10.18
@@ -22,6 +23,9 @@ export interface ParsedBankTx {
   isSalary?: boolean;    // przychodzący wygląda jak wypłata (wynagrodzenie/wypłata)
   selfTransfer?: boolean; // wychodzący przelew na WŁASNE inne konto (Revolut/oszczędności)
   raw: string;
+  /** Appka, z której przyszło, i czy treść podaje sekundy płatności (bankIngest.ts): dwie różne sekundy = dwie płatności. */
+  pkg?: string;
+  exact?: boolean;
   notifText?: string;    // treść powiadomienia z zamaskowanymi danymi (bankMissed.ts maskNotif) — do Historii
 }
 
@@ -57,16 +61,22 @@ export function bankDateISO(body: string, at?: number): string {
   const came = at && at > 0 ? new Date(at) : new Date();
   const fallback = localISO(came);
   const dM = body.match(/(?<!\d)(\d{2})[-.](\d{2})[-.](\d{4})(?!\d)/);
-  if (!dM) return fallback;
-  const day = `${dM[3]}-${dM[2]}-${dM[1]}`;
+  const isoM = dM ? null : body.match(/(?<!\d)(20\d{2})-(\d{2})-(\d{2})(?!\d)(?:\s+(?:godz\.?\s*)?(\d{2}):(\d{2})(?::(\d{2}))?)?/); // PKO: „2026-12-11 14:22”
+  if (!dM && !isoM) return fallback;
+  const day = isoM ? isoM[0].slice(0, 10) : `${dM![3]}-${dM![2]}-${dM![1]}`;
   const ago = (new Date(`${fallback.slice(0, 10)}T12:00:00`).getTime() - new Date(`${day}T12:00:00`).getTime()) / 86400000;
+  if (isoM?.[4] && ago >= 0 && ago < 7.5) return `${day}T${isoM[4]}:${isoM[5]}:${isoM[6] ?? '00'}`;
   return ago > 0 && ago < 7.5 ? `${day}T12:00:00` : fallback;
 }
 
 /** Tylko prośba o potwierdzenie albo nieudana płatność: pieniądze nie wyszły (2026-12-26). */
 export const isNotDone = (body: string) =>
-  /odrzucon|odmow[aęyi]\b|odm[óo]wion|nieudan|nie\s+powiod|brak\s+(?:wystarczaj\S*\s+)?[śs]rodk[óo]w|declined/i.test(body)
-  || (/\bautoryzuj|\bzatwierd[źz](?![a-ząęółśżźćń])|\bpotwierd[źz](?![a-ząęółśżźćń])/i.test(body) && !/zap[łl]acono|wykonano|obci[ąa][żz]on|wp[łl]yn[ęe]/i.test(body));
+  /odrzucon|odmow[aęyi]\b|odm[óo]wion|nieudan|nie\s+powiod|brak\s+(?:wystarczaj\S*\s+)?[śs]rodk[óo]w|declined|niezrealizowan|nie\s+zosta[łl]\S*\s+(?:zrealizowan|wykonan)|nie\s+uda[łl]o|zosta[łl]\S*\s+zablokowan|zablokowali[śs]my|niepowodzeni|oczekuj\S*\s+na\s+(?:akceptacj|potwierdz)|zbli[żz]a\s+si[ęe]|do\s+zap[łl]aty/i.test(body)
+  // anulowana płatność tak, ale „zwrot za anulowaną rezerwację” to prawdziwe pieniądze
+  || (/anulowan/i.test(body) && !/zwr[óo]/i.test(body))
+  // reklamy i podsumowania (2026-12-27): „Zyskaj do 300 zł za płatności kartą”, „Wydatki w tym tygodniu: 340 zł”
+  || /\bzyskaj|\bodbierz\b|\bw\s+tym\s+(?:tygodniu|miesi[ąa]cu)|suma\s+wydatk/i.test(body)
+  || (/\bakceptuj|\bautoryzuj|\bzatwierd[źz](?![a-ząęółśżźćń])|\bpotwierd[źz](?![a-ząęółśżźćń])/i.test(body) && !/zap[łl]acono|wykonano|obci[ąa][żz]on|wp[łl]yn[ęe]|potwierd[źz]\s+odbi[óo]r/i.test(body));
 /** Komunikatory i poczta: „zrobiłam ci przelew 50,00 zł na konto” to rozmowa, nie bank. */
 export const isChatApp = (pkg: string | null) =>
   !!pkg && /whatsapp|facebook|instagram|telegram|securesms|discord|viber|snapchat|\.gm$|android\.email|outlook|slack|teams/i.test(pkg);
@@ -76,13 +86,60 @@ export const isChatApp = (pkg: string | null) =>
 export const isLoosePkg = (pkg: string | null) =>
   !!pkg && !BANK_PACKAGES.includes(pkg) && /messaging|\.mms|\.sms|mail|poczta|chrome|firefox|browser|sbrowser|opera|allegro|aliexpress|temu|amazon|olx|vinted|shein|zalando/i.test(pkg);
 
+/** Z nazwy sklepu wypada to, co bank dopisuje obok: karta, data, kwota („LIDL za 64,30 PLN kartą *1234”). */
+const SHOP_NOISE: RegExp[] = [
+  /\bw\s+dniu\s+\d[\d.\-/]*(?:\s+(?:o\s+)?(?:godz\.?\s*)?\d{1,2}:\d{2}(?::\d{2})?)?/gi,
+  /\bdnia\s+\d[\d.\-/]*(?:\s+(?:o\s+)?(?:godz\.?\s*)?\d{1,2}:\d{2}(?::\d{2})?)?/gi,
+  /\bprzy\s+u[żz]yciu\s+(?:karty\s+)?(?:(?:Mastercard|Visa|Maestro)\s*)?(?:[*•x.]+\s?\d{2,4})?/gi,
+  /(?:\b(?:p[łl]atno[śs][ćc]\s+)?|\b(?:za\s+)?-?\d[\d\s]*[.,]\d{2}\s*(?:PLN|zł|EUR|USD|GBP)\s+)kart[aąy]\b(?:\s+(?:nr\s*)?[*•x.]+\s?\d{2,4}|\s+(?:Mastercard|Visa|Maestro)(?:\s*[*•x.]+\s?\d{2,4})?)?/gi,
+  /\bw\s+kwocie\b/gi,
+];
+/** Sprzedawca z treści: po „w …”, zaraz po kwocie albo z tytułu powiadomienia (Revolut, Portfel Google). */
+function shopName(title: string, body: string, afterAmount: string): string {
+  const clean = (t: string) => SHOP_NOISE.reduce((x, re) => x.replace(re, ' '), t).replace(/\s+/g, ' ');
+  const order = body.match(/polecenie\s+zap[łl]aty\s+(.+?)\s+-?\d[\d\s]*[.,]\d{2}\s*(?:PLN|zł)/i);
+  let store = order ? order[1].trim() : '';
+  // kropka kończy nazwę dopiero po dłuższym słowie: „DR. MAX APTEKA” to jedna nazwa
+  const stM = clean(body).replace(/\bS\.\s?A\./g, 'S.A').match(/(?<![a-ząęółśżźćń])w:?\s+(.+?)(?:\s+POL\b|\.\s*Bank|\.\s*$|(?<=[a-ząęółśżźćń\d]{3}|\d\d)\.\s|[,;]\s*(?:saldo|dost)|\s+(?:saldo|dost[ęe]pn)|\s+za\s+-?\d|\s+na\s+kwot|\s+sp\.?\s*z\s*o\.?\s*o|$)/i);
+  if (!store && stM) {
+    const seen = new Set<string>();
+    store = stM[1].split(/\s+/)
+      .filter((w) => { const k = w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return w.length > 1; })
+      .join(' ')
+      .replace(/\s*(POL|POLSKA)\s*$/i, '')
+      .replace(/[\s\-–—.,;:*]+$/, '')
+      .replace(/^[\s\-–—.,;:*]+/, '')
+      .trim();
+  }
+  // Inne banki (2026-12-12): sprzedawca zaraz po kwocie („Zakup kartą: -25,99 PLN, BIEDRONKA 123 WARSZAWA. Dostępne…”,
+  // „Płatność kartą 25,99 PLN BIEDRONKA…”), a Revolut ma go w tytule powiadomienia („Biedronka” / „Paid 25.99 PLN”).
+  if (!store) {
+    const m = clean(afterAmount).match(/^[\s,:;.\-–—]*(?:w\s+|u\s+|at\s+)?(.+?)(?:\.\s|[,;]\s*(?:dost|saldo|karta|nr)|\s+(?:dost[ęe]pn|saldo|karta\s*\*|nr\s+karty|bank\b)|$)/i);
+    const cand = (m?.[1] ?? '').replace(/\s*(POL|POLSKA|PL)\s*$/i, '').replace(/[\s\-–—.,;:*]+$/, '').trim();
+    if (cand && /[a-ząęółśżźćń]{2}/i.test(cand) && !/^(dnia|godz|z\s+konta|kart|dost[ęe]pn|saldo|p[łl]atno|za\s+(?:transakcj|p[łl]atno|zakup))/i.test(cand)) store = cand.slice(0, 40).trim();
+  }
+  // „LIDL WARSZAWA 54,30 PLN płatność kartą *5566” — sklep przed kwotą
+  if (!store) {
+    const m = body.match(/^(.{0,60}?)\s-?\d[\d\s]*[.,]\d{2}\s*(?:PLN|zł)/i);
+    const cand = (m?.[1] ?? '').trim();
+    const t = (title ?? '').trim();
+    const bare = t && cand.startsWith(t) ? cand.slice(t.length).trim() : cand;
+    if (/^[A-ZŻŹĆŁŚÓĄĘŃ0-9&.'\- ]{3,40}$/.test(bare) && /[A-ZŻŹĆŁŚÓ]{3}/.test(bare) && !NOT_SHOP.test(bare)) store = bare;
+  }
+  const t0 = (title ?? '').trim();
+  if (!store && t0 && t0.length <= 40 && /[a-ząęółśżźćń]{3}/i.test(t0) && !/\d[.,]\d|\d\s*(?:zł|PLN)/i.test(t0) && !NOT_SHOP.test(t0)) store = t0;
+  return store;
+}
+const NOT_SHOP = /bank|powiadom|p[łl]atno|transakc|zakup|kart|mbank|\bing\b|pko|iko|revolut|pekao|santander|millennium|alior|blik|paid|payment|operacj|przelew|zwrot|refund|obci[ąa][żz]|konto|rachun|wydatk|pobran|op[łl]at|zap[łl]ac/i;
+
 export function parseBankNotification(title: string, text: string, at?: number): ParsedBankTx | null {
   const body = `${title ?? ''} ${text ?? ''}`.replace(/\s+/g, ' ').trim();
   if (!body || isNotDone(body)) return null;
 
   // Kwota + waluta: "kwotę 10,18 PLN" / "22,14 EUR" / "25,99 zł" / Revolut "€12.50". Pomija saldo/dostępne środki
   // (mBank/ING dopisują „Dostępne: 1 234,56 PLN” — 2026-12-12, inne banki).
-  const CUR = 'PLN|zł|z\\u0142|EUR|USD|GBP|CHF|CZK|SEK|NOK|DKK|HUF';
+  const CODES = 'PLN|EUR|USD|GBP|CHF|CZK|SEK|NOK|DKK|HUF|UAH|RON|BGN|TRY|JPY|CAD|AUD';
+  const CUR = `${CODES}|zł|z\\u0142|€|\\$|£`;
   const SYM: Record<string, string> = { '€': 'EUR', '$': 'USD', '£': 'GBP' };
   const isBalance = (at: number) => /(saldo|dost[ęe]pn|available|balance|limit)[^\d]{0,20}$/i.test(body.slice(Math.max(0, at - 30), at));
   let amtM: { v: string; cur: string } | null = null;
@@ -97,20 +154,34 @@ export function parseBankNotification(title: string, text: string, at?: number):
       break;
     }
   }
+  // Waluta przed kwotą: „Paid CHF 18.50”, „PLN 34,50” (2026-12-27).
+  if (!amtM) {
+    const re = new RegExp(`\\b(${CODES})\\s?-?(\\d{1,3}(?:[\\s,.]\\d{3})+[.,]\\d{2}|\\d+[.,]\\d{2})(?!\\d)`, 'gi');
+    for (let m = re.exec(body); m; m = re.exec(body)) if (!isBalance(m.index)) { amtM = { v: m[2], cur: m[1] }; break; }
+  }
   if (!amtM) return null;
   const amount = num(amtM.v);
   if (!(amount > 0)) return null;
-  const currency = /z[łl]/i.test(amtM.cur) ? 'PLN' : amtM.cur.toUpperCase();
+  const currency = /z[łl]/i.test(amtM.cur) ? 'PLN' : SYM[amtM.cur] ?? amtM.cur.toUpperCase();
   const amtAt = body.indexOf(amtM.v);
 
   // Przychodzące (pieniądze WCHODZĄ) vs wychodzące (płatność kartą/zakup). Jeśli żadne
   // nie zostanie rozpoznane, pomiń push.
-  const inTrig = /przelew\s+przychodz|uznanie\s+rachunku|wp[łl]y[wn]|wynagrodzen|zasilenie|otrzyma[łl]e[śs]|otrzymano|zaksi[ęe]gowano\s+wp[łl]at|\bwp[łl]ata\b|na\s+(?:konto|rachunek)|\bzwrot\b|\breceived\b|\brefund/i.test(body);
+  // Nazwa sklepu nie decyduje o kierunku (2026-12-27): „w BAR ZWROT AKCJI”, „w WPŁYWOWA CAFE” dalej są wydatkiem.
+  const head = body.split(/\sw\s+(?=[A-ZŻŹĆŁŚÓ0-9])/)[0];
+  // Pieniądze na pewno wróciły albo wpłynęły: „Zwrócono 45,00”, „Przelew z konta JAN…: wpłynęło 70,00”, „na telefon … od MAREK”.
+  const back = /zwr[óo]con|zwr[óo]ci[łl]|wp[łl]yn[ęe][łl]|wys[łl]a[łl]a?\s+ci\b|\breceived\b/i.test(head)
+    || /(?:^|\s)\+\s?\d[\d\s]*[.,]\d{2}/.test(body)
+    || (/na\s+telefon/i.test(body) && /\sod\s+[A-ZŁŚŻĆŃÓĄĘ]/.test(body) && !/wykonano|zlecono|wys[łl]a/i.test(body));
+  // „Przelew … na konto … został wysłany / zrealizowany” — „na konto” samo wyglądało jak wpływ.
+  const sentByMe = !back && !/przychodz|otrzyma|\bzwrot\b|uznani/i.test(head)
+    && /wys[łl]ano|zrealizowali[śs]my\s+\S+\s+przelew|\byou\s+sent\b|zosta[łl]\S*\s+(?:wys[łl]an|zrealizowan|wykonan)/i.test(body);
+  const inTrig = back || (!sentByMe && /przelew\s+przychodz|uznanie\s+rachunku|wp[łl]y[wn]|wynagrodzen|zasilenie|\buznanie\b|\bodsetki\b|otrzyma[łl]e[śs]|otrzymano|zaksi[ęe]gowano\s+wp[łl]at|\bwp[łl]ata\b|na\s+(?:konto|rachunek)|\bzwrot\b|\breceived\b|\brefund/i.test(head));
   // "Wykonano przelew … z konta … na konto …" to pieniądze, które WYSŁAŁEŚ — wychodzące.
   const paidOut = /zap[łl]acono|wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz|przelew\s+z\s+konta|z\s+konta\s+\*?\d/i.test(body);
-  const outTrig = /zap[łl]acono|transakcj|p[łl]atno[śs][cć]|platnosc|blik|zakup|wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz|autoryzac|obci[ąa][żz]eni|operacj[aię]\s+kart|kart[ąa](?![a-ząęółśżźćń])|przelew\s+z\s+konta|\bpaid\b|\bspent\b|\bpayment\b/i.test(body);
+  const outTrig = sentByMe || /zap[łl]acono|transakcj|p[łl]atno[śs][cć]|platnosc|blik|zakup|wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz|autoryzac|obci[ąa][żz]eni|pobrano|blokada\s+[śs]rodk|polecenie\s+zap[łl]aty|operacj[aię]\s+kart|kart[ąa](?![a-ząęółśżźćń])|przelew\s+z\s+konta|\bpaid\b|\bspent\b|\bpayment\b/i.test(body);
   if (!inTrig && !outTrig) return null;
-  const direction: 'in' | 'out' = (inTrig && !paidOut) ? 'in' : 'out';
+  const direction: 'in' | 'out' = back || (inTrig && !paidOut) ? 'in' : 'out';
 
   // Data + czas: "dnia 03-07-2026 godz. 06:37:30" (bez niej: kiedy powiadomienie przyszło).
   const dateISO = bankDateISO(body, at);
@@ -119,49 +190,35 @@ export function parseBankNotification(title: string, text: string, at?: number):
   if (direction === 'in') {
     const isSalary = /wynagrodzen|wyp[łl]at|pensj|sal(?:ary|ariu)/i.test(body);
     const senderM = body.match(/(?:nadawca:?|\bod\s+nadawcy:?|\bod:)\s*(.+?)(?:\s*(?:tytu[łl]|tyt\.?|kwot|dnia|nr\b|rachun|\.\s*Bank|$))/i)
+      ?? body.match(/\bfrom\s+(.+?)(?:[,.;]|$)/i)
       ?? body.match(/\bod\s+([A-ZŁŚŻĆŃÓĄĘ][^.,;]+?)(?:[,;]?\s*(?:tytu[łl]|tyt\.?|kwot|dnia|nr\b|rachun|\.\s*Bank|$)|[,;.])/);
     const titleM = body.match(/tytu[łl][:\s]+(.+?)(?:\s*(?:dnia|nr\b|kwot|rachun|\.\s*Bank|$))/i);
-    let store = (senderM?.[1] ?? titleM?.[1] ?? (isSalary ? 'Wynagrodzenie' : 'Przelew')).replace(/\s+/g, ' ').trim();
+    // Zwrot ze sklepu ma nazwę sklepu, nie „Przelew” (2026-12-27).
+    const refund = /zwr[óo]|\brefund/i.test(head)
+      ? (body.match(/\bz\s+(?!konta|tytu)([A-ZŻŹĆŁŚÓ][^.,;]*?)(?:[.,;]|\s+na\s|$)/)?.[1] || shopName(title, body, amtAt >= 0 ? body.slice(amtAt + amtM.v.length).replace(new RegExp(`^\\s*(?:${CUR})`, 'i'), '') : ''))
+      : '';
+    let store = (senderM?.[1] ?? titleM?.[1] ?? (refund || (isSalary ? 'Wynagrodzenie' : 'Przelew'))).replace(/\s+/g, ' ').trim();
     if (store.length > 40) store = store.slice(0, 40).trim();
     const storeKey = (store.split(/\s+/)[0] ?? 'przelew').toLowerCase();
     return { amount, currency, dateISO, store, storeKey, method: 'transfer', direction, isSalary, raw: body };
   }
 
   // ── Przelew WYCHODZĄCY (nie płatność kartą) → odbiorca + sprawdzenie self-transfer ──
-  const isTransferOut = /wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz|przelew\s+z\s+konta/i.test(body);
+  const isTransferOut = (sentByMe && /przelew|zlecenie|wys[łl]ano|\bsent\b/i.test(head)) || /wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz|przelew\s+z\s+konta/i.test(body);
   if (isTransferOut) {
-    const rcpM = body.match(/odbiorca:?\s*(.+?)(?:\s*(?:tytu[łl]|tyt\.?|nr\b|rachun|kwot|dnia|\.\s*Bank|$))/i)
+    const rcpM = body.match(/(?:odbiorca:?|na\s+rzecz|wys[łl]any\s+do|\d\s+[A-Z]{3}\s+to)\s*(.+?)(?:\s*(?:tytu[łl]|tyt\.?|nr\b|rachun|kwot|dnia|\.\s*Bank|$))/i)
       ?? body.match(new RegExp(`(?:${CUR})\\s+do\\s+(.+?)(?:\\s+(?:UL\\.|ul\\.|tytu[łl])|[,;]|\\.\\s|$)`, 'i'));
     let store = (rcpM?.[1] ?? 'Przelew wychodzący').replace(/\s+/g, ' ').trim();
     if (store.length > 40) store = store.slice(0, 40).trim();
     const selfTransfer = /revolut|oszcz[ęe]dno|w[łl]asne|savings|konto\s+oszcz/i.test(body);
-    const storeKey = (store.split(/\s+/)[0] ?? 'przelew').toLowerCase();
+    // Cały odbiorca, nie pierwsze słowo (2026-12-27): po pięciu przelewach do JANA K. przelew do JANA N. wchodził sam,
+    // z cudzym tagiem. „Przelew wychodzący” (bez odbiorcy) niczego nie uczy (merchantMemory.ts).
+    const storeKey = store.toLowerCase();
     return { amount, currency, dateISO, store, storeKey, method: 'transfer', direction: 'out', selfTransfer, raw: body };
   }
 
   // ── Płatność kartą/BLIK wychodząca → wydatek ────────────────────────────────
-  let store = '';
-  const stM = body.replace(/\bS\.\s?A\./g, 'S.A').match(/\bw:?\s+(.+?)(?:\s+POL\b|\.\s*Bank|\.\s*$|\.\s|[,;]\s*(?:saldo|dost)|\s+(?:saldo|dost[ęe]pn)|$)/i);
-  if (stM) {
-    const seen = new Set<string>();
-    store = stM[1].split(/\s+/)
-      .filter((w) => { const k = w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return w.length > 1; })
-      .join(' ')
-      .replace(/\s*(POL|POLSKA)\s*$/i, '')
-      .replace(/[\s\-–—.,;:*]+$/, '')
-      .replace(/^[\s\-–—.,;:*]+/, '')
-      .trim();
-  }
-  // Inne banki (2026-12-12): sprzedawca zaraz po kwocie („Zakup kartą: -25,99 PLN, BIEDRONKA 123 WARSZAWA. Dostępne…”,
-  // „Płatność kartą 25,99 PLN BIEDRONKA…”), a Revolut ma go w tytule powiadomienia („Biedronka” / „Paid 25.99 PLN”).
-  if (!store && amtAt >= 0) {
-    const after = body.slice(amtAt + amtM.v.length).replace(new RegExp(`^\\s*(?:${CUR})`, 'i'), '');
-    const m = after.match(/^[\s,:;\-–—]*(?:w\s+|u\s+|at\s+)?(.+?)(?:\.\s|[,;]\s*(?:dost|saldo|karta|nr)|\s+(?:dost[ęe]pn|saldo|karta\s*\*|nr\s+karty|bank\b)|$)/i);
-    const cand = (m?.[1] ?? '').replace(/\s*(POL|POLSKA|PL)\s*$/i, '').replace(/[\s\-–—.,;:*]+$/, '').trim();
-    if (cand && /[a-ząęółśżźćń]{2}/i.test(cand) && !/^(dnia|godz|z\s+konta|kart)/i.test(cand)) store = cand.slice(0, 40).trim();
-  }
-  const t0 = (title ?? '').trim();
-  if (!store && t0 && t0.length <= 40 && !/\d/.test(t0) && !/bank|powiadom|p[łl]atno|transakc|zakup|kart|mbank|\bing\b|pko|iko|revolut|pekao|santander|millennium|alior|blik|paid|payment/i.test(t0)) store = t0;
+  const store = shopName(title, body, amtAt >= 0 ? body.slice(amtAt + amtM.v.length).replace(new RegExp(`^\\s*(?:${CUR})`, 'i'), '') : '');
   const storeKey = (store.split(/\s+/)[0] ?? '').toLowerCase();
 
   const method: ParsedBankTx['method'] = /blik/i.test(body) ? 'blik'
@@ -172,21 +229,40 @@ export function parseBankNotification(title: string, text: string, at?: number):
 }
 
 // Dopasowuje przelew przychodzący do już zalogowanego przychodu (ta sama kwota, ten sam
-// dzień) — żeby ręcznie wpisana wypłata nie zdublowała się przez auto-capture.
+// dzień) — żeby ręcznie wpisana wypłata nie zdublowała się przez auto-capture. Gotówki bank nie zna, a przelew
+// od kogoś INNEGO z sąsiedniego dnia to osobny przychód (2026-12-27: „Babcia 100 zł” połykała przelew od Jana).
 export function findMatchingIncome(tx: ParsedBankTx, expenses: MatchExpense[], windowMin = 1440): MatchExpense | null {
   const txTime = new Date(tx.dateISO).getTime();
   for (const e of expenses) {
-    if (e.type !== 'income' || e.bankMatched || e.payroll) continue;
-    if (!amountMatches(e, tx.amount)) continue;
+    if (e.type !== 'income' || e.bankMatched || e.payroll || e.paymentMethod === 'cash') continue;
+    if (!amountMatches(e, tx.amount, tx.currency)) continue;
     const et = new Date(e.date ?? '').getTime();
     if (!et) continue;
-    if (sameLocalDay(et, txTime) || Math.abs(et - txTime) / 60000 <= windowMin) return e;
+    if (sameLocalDay(et, txTime)) return e;
+    if (Math.abs(et - txTime) / 60000 <= windowMin && !otherSender(tx, e)) return e;
   }
   return null;
 }
+/** Oba mają nazwę i są to różne osoby; wypłata („Wypłata grudzień” a „ACME SP. Z O.O.”) nigdy nie jest „inna”. */
+function otherSender(tx: ParsedBankTx, e: MatchExpense): boolean {
+  if (tx.isSalary || /wyp[łl]at|pensj|wynagr/i.test(`${e.storeName ?? ''} ${e.note ?? ''} ${(e.tags ?? []).join(' ')}`)) return false;
+  const a = senderKey({ note: tx.store }), b = senderKey({ note: e.note ?? '', storeName: e.storeName });
+  if (!a || !b || isGenericSender(a) || isGenericSender(b)) return false;
+  return !a.split(' ').some((w) => w.length > 2 && b.includes(w));
+}
+/** Przychód, z którym zatwierdzenie przelewu się połączy (`commitBankTx` i karta przeglądu pytają o to samo). */
+export function findIncomeForBankTx(tx: ParsedBankTx, expenses: MatchExpense[]): MatchExpense | null {
+  const already = expenses.find((e) =>
+    e.type === 'income' && !!e.bankMatched
+    && amountMatches(e, tx.amount, tx.currency)
+    && sameBankPayment(tx, e)
+    // dwa przelewy po 37 zł od różnych osób tego samego dnia = dwa przychody
+    && senderKey({ note: e.note ?? '', storeName: e.storeName }) === senderKey({ note: tx.store }));
+  return already ?? findMatchingIncome(tx, expenses);
+}
 
 // ── Dopasowanie sparsowanej transakcji do już istniejącego wydatku ───────────
-export interface MatchExpense { id: string; type?: string; amount: number; originalAmount?: number; date?: string; storeName?: string; note?: string; bankMatched?: boolean; payroll?: unknown; receiptItems?: { price: number }[]; bankAt?: string; paymentMethod?: string }
+export interface MatchExpense { id: string; type?: string; amount: number; originalAmount?: number; date?: string; storeName?: string; note?: string; bankMatched?: boolean; payroll?: unknown; receiptItems?: { price: number; excluded?: boolean; suspect?: boolean }[]; bankAt?: string; bankSrc?: string; paymentMethod?: string; originalCurrency?: string; receiptTotal?: number; tags?: string[] }
 
 // Gdy `e.amount` jest skonwertowaną wartością PLN (`plnOverride` przy potwierdzaniu
 // walutowej płatności), oryginalna, walutowa kwota zostaje na `e.originalAmount`.
@@ -197,14 +273,19 @@ export interface MatchExpense { id: string; type?: string; amount: number; origi
 // paragonu to suma pozycji NIEWYKLUCZONYCH — po wykluczeniu np. kaucji/rzeczy
 // współlokatora różni się od kwoty z karty. Pełna suma WSZYSTKICH pozycji to
 // realnie zapłacona kwota, więc też się liczy.
-export function amountMatches(e: { amount: number; originalAmount?: number; receiptItems?: { price: number }[] }, txAmount: number): boolean {
-  if (Math.abs(e.amount - txAmount) <= 0.011) return true;
-  if (e.originalAmount != null && Math.abs(e.originalAmount - txAmount) <= 0.011) return true;
-  if (e.receiptItems?.length) {
-    const gross = e.receiptItems.reduce((sum, it) => sum + (it.price || 0), 0);
-    if (Math.abs(gross - txAmount) <= 0.011) return true;
-  }
-  return false;
+//
+// Waluta (2026-12-27): 12 EUR nie jest wpisem za 12 zł. Podana `currency` obca pasuje tylko do kwoty w walucie, PLN tylko
+// do złotówek. `receiptTotal` = suma wydrukowana na paragonie — trafia też wtedy, gdy parser zgubił pozycję.
+export function amountMatches(
+  e: { amount: number; originalAmount?: number; originalCurrency?: string; receiptTotal?: number; receiptItems?: { price: number; excluded?: boolean; suspect?: boolean }[] },
+  txAmount: number, currency?: string,
+): boolean {
+  const eq = (x?: number) => x != null && Math.abs(x - txAmount) <= 0.011;
+  const foreign = !!currency && currency !== 'PLN';
+  if (eq(e.originalAmount) && (!currency || !e.originalCurrency || e.originalCurrency === currency)) return true;
+  if (foreign) return false;
+  if (eq(e.amount) || eq(e.receiptTotal)) return true;
+  return !!e.receiptItems?.length && eq(e.receiptItems.reduce((sum, it) => sum + (it.price || 0), 0));
 }
 
 export function sameLocalDay(a: number, b: number): boolean {
@@ -234,10 +315,19 @@ export function storeFit(tx: Pick<ParsedBankTx, 'storeKey' | 'method'>, e: Match
  * dostawa). Drugi bilet za 4,80 tego samego dnia to osobny wydatek (2026-12-26; dotąd znikał bez śladu).
  * Stare wpisy bez godziny (`bankAt` dopiero od teraz) — jak dawniej, cały dzień.
  */
-export function sameBankMoment(tx: Pick<ParsedBankTx, 'dateISO'>, e: MatchExpense): boolean {
+const timed = (iso: string) => /T\d{2}:\d{2}/.test(iso) && !/T(00:00|12:00)(:00)?/.test(iso);
+export function sameBankMoment(tx: Pick<ParsedBankTx, 'dateISO' | 'pkg' | 'exact'>, e: Pick<MatchExpense, 'bankAt' | 'bankSrc' | 'date'>): boolean {
   const at = e.bankAt ?? e.date ?? '';
-  if (!/T\d{2}:\d{2}/.test(at) || /T(00:00|12:00)(:00)?/.test(at)) return true;
+  // Ta sama appka podaje w treści sekundy: 07:10:05 i 07:10:48 to dwa bilety, nie jeden (2026-12-27).
+  if (tx.exact && tx.pkg && e.bankSrc === tx.pkg) return at.slice(0, 19) === tx.dateISO.slice(0, 19);
+  if (!timed(at)) return true;
   return Math.abs(new Date(at).getTime() - new Date(tx.dateISO).getTime()) <= 5 * 60000;
+}
+/** Wpis z banku i ta sama płatność drugi raz: ta sama chwila, a gdy wpis nie ma godziny — ten sam dzień. Też przez północ. */
+function sameBankPayment(tx: ParsedBankTx, e: MatchExpense): boolean {
+  if (!sameBankMoment(tx, e)) return false;
+  const at = e.bankAt ?? e.date ?? '';
+  return timed(at) || (!!e.date && sameLocalDay(new Date(e.date).getTime(), new Date(tx.dateISO).getTime()));
 }
 
 export function findMatchingExpense(tx: ParsedBankTx, expenses: MatchExpense[], windowMin = 150): MatchExpense | null {
@@ -245,7 +335,7 @@ export function findMatchingExpense(tx: ParsedBankTx, expenses: MatchExpense[], 
   let best: { e: MatchExpense; score: number } | null = null;
   for (const e of expenses) {
     if (e.type === 'income' || e.bankMatched || e.payroll) continue;
-    if (!amountMatches(e, tx.amount)) continue;
+    if (!amountMatches(e, tx.amount, tx.currency)) continue;
     const et = new Date(e.date ?? '').getTime();
     if (!et) continue;
     const diffMin = Math.abs(et - txTime) / 60000;
@@ -270,9 +360,22 @@ export function findExpenseForBankTx(tx: ParsedBankTx, expenses: MatchExpense[])
   const txTime = new Date(tx.dateISO).getTime();
   const already = expenses.find((e) =>
     e.type === 'expense'
-    && amountMatches(e, tx.amount)
-    && !!e.date && sameLocalDay(new Date(e.date).getTime(), txTime)
-    && (storeFit(tx, e) === 'same' || storeFit(tx, e) === 'unknown')
-    && (!e.bankMatched || sameBankMoment(tx, e)));
+    && amountMatches(e, tx.amount, tx.currency)
+    && (e.bankMatched ? sameBankPayment(tx, e) : !!e.date && sameLocalDay(new Date(e.date).getTime(), txTime))
+    && (storeFit(tx, e) === 'same' || storeFit(tx, e) === 'unknown'));
   return already ?? findMatchingExpense(tx, expenses);
 }
+
+/** Ile naprawdę zapłacono: kwota wpisu + to, co user odznaczył z paragonu (kaucja, rzeczy współlokatora). */
+const dropped = (items?: { price: number; excluded?: boolean; suspect?: boolean }[]) =>
+  Math.round((items ?? []).reduce((a, it) => a + (it.excluded && !it.suspect ? it.price : 0), 0) * 100) / 100;
+/**
+ * Kwota płatności z banku po dołożeniu pozycji (2026-12-27): bank wie, ile zeszło z konta, więc paragon jej nie zmienia ani
+ * w dół (zgubiona pozycja), ani w górę (nieodczytany rabat). Odejmuje się tylko to, co user sam odznaczył; wiersze, które
+ * parser uznał za podejrzane („Total 92,40”), się nie liczą.
+ */
+export function bankPaidWith(paid: number, items?: { price: number; excluded?: boolean; suspect?: boolean }[]): number {
+  return Math.max(0, Math.round((paid - dropped(items)) * 100) / 100);
+}
+export const bankPaidOf = (e: { amount: number; receiptItems?: { price: number; excluded?: boolean; suspect?: boolean }[] }): number =>
+  Math.round((e.amount + dropped(e.receiptItems)) * 100) / 100;

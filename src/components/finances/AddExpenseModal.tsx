@@ -30,6 +30,7 @@ import { storeMatchOf, applyRulesToAll } from '@/utils/categoryRules';
 import { useCategoryRulesStore } from '@/store/categoryRulesStore';
 import { offerUndo } from '@/services/undo';
 import { useCategoriesVersion } from '@/store/categoriesStore';
+import { bankPaidOf, bankPaidWith } from '@/utils/bankNotification';
 import { findReceiptTarget, isConfidentReceiptMatch, mergeReceiptInto } from '@/utils/duplicateExpense';
 import { buildProductCatalog } from '@/utils/productCatalog';
 import NumPad from '@/components/design/NumPad';
@@ -443,10 +444,14 @@ export default function AddExpenseModal({
   // Kwota sprzed pozycji (2026-12-18, user: „klikam dodaj produkt i znika cena z banku”): wpisana/złapana kwota
   // zostaje punktem odniesienia pod listą pozycji („z banku X · wpisano Y · zostało Z”). Dla płatności z banku
   // niepełna lista pozycji NIE zaniża wydatku — pieniądze i tak zeszły z konta (reszta = „bez pozycji”).
-  const refTotal = usedPaste ? 0 : (parseNumberInput(amountInput) ?? 0);
-  const bankRef = !!editingExpense?.bankMatched && refTotal > 0;
+  // Paragon nie rusza kwoty z banku w żadną stronę, też po „Wklej” (2026-12-27); odejmuje się tylko to, co user odznaczył.
+  const typed = parseNumberInput(amountInput) ?? 0;
+  const bankPaid = !editingExpense?.bankMatched || editingExpense.type !== 'expense' ? 0
+    : editingExpense.originalCurrency ? typed : bankPaidOf({ amount: typed || editingExpense.amount, receiptItems: editingExpense.receiptItems });
+  const bankRef = bankPaid > 0;
+  const refTotal = bankRef ? bankPaidWith(bankPaid, items) : usedPaste ? 0 : typed;
   const amount = items.length > 0
-    ? (bankRef && includedSum < refTotal && !items.some((it) => it.excluded) ? refTotal : includedSum)
+    ? (bankRef ? refTotal : includedSum)
     : (parseNumberInput(amountInput) ?? 0);
   // Czy wydatek (bez pozycji paragonu) liczy się jako Jedzenie → pokaż rodzaj jedzenia.
   const mealGuess = guessMealSubcat(`${storeName} ${note} ${tags.join(' ')}`);
@@ -520,6 +525,7 @@ export default function AddExpenseModal({
       expenseCategory: type === 'expense' && !own ? expenseCategory : undefined,
       foodSubcat: foodWhole ? (foodSubcat ?? mealGuess) : undefined,
       incomeCategory: type === 'income' && !own ? incomeCategory : undefined,
+      ...(type === 'expense' && !own && usedPaste && parsedTotal > 0 ? { receiptTotal: parsedTotal } : {}),
       paymentMethod: own ? (type === 'expense' ? 'transfer' as const : undefined) : type === 'expense' ? paymentMethod : editingExpense?.type === 'income' ? editingExpense.paymentMethod : undefined, // przychód gotówkowy z importu zostaje gotówką
       payer: type === 'expense' && !own && payer !== 'me' ? payer : undefined,
       // Zapis = rozwiązanie oczekującego przeliczenia waluty (2026-11-09) —
@@ -577,7 +583,8 @@ export default function AddExpenseModal({
     // żeby trafić w ten sam klucz pamięci.
     // Nazwa (2026-12-18): uczy się tylko przy poprawie nazwy wydatku z banku — surowa (stara) nazwa → nowa, pod
     // kluczem starej. Wpisanie nazwy przy nowym wpisie/przychodzie nie nadpisuje innych sklepów z tym samym 1. słowem.
-    const storeKeyForMemory = shared.storeName?.trim().split(/\s+/)[0]?.toLowerCase();
+    // Przelew: klucz to cały odbiorca, jak w bankNotification.ts (inaczej „jan” uczyłby wszystkich Janów).
+    const storeKeyForMemory = (paymentMethod === 'transfer' ? shared.storeName?.trim() : shared.storeName?.trim().split(/\s+/)[0])?.toLowerCase();
     // Bez tagów = nic do nauki; pusta lista kasowała tagi poznane wcześniej. Usunięte świadomie przy edycji → kasuje.
     const learnTags = tags.length || editingExpense?.tags?.length ? tags : undefined;
     const oldName = editingExpense?.bankMatched && editingExpense.type === 'expense' && editingExpense.paymentMethod !== 'transfer' ? editingExpense.storeName?.trim() : undefined;

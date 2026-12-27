@@ -270,6 +270,8 @@ const WEIGHT_RE = /^(\d+[.,]\d+)\s*(?:kg|g|dag|l|ml|szt)\.?\s*[x×*]\s*(\d+(?:[.
 const PRODUCT_INFO_RE = /^(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+[.,]\d{2})\s+(\d+[.,]\d{1,3})\s*$/;
 const WEIGHT_INLINE_RE = /^(\d+[.,]\d+)\s*kg\s*[x×*]\s*(\d+(?:[.,]\d{1,2})?)\/kg\s+(\d+[.,]\d{2})/i;
 const DISCOUNT_KW_RE = /^(?:RABAT(?:\s+\w+)?|OPUST|ZNIZKA|ZNIZK|PROMOCJA|OBNIŻKA|OBN|UPUST|KDR|LIDL\s*PLUS|PLUS\s*KUPON|KUPON|BON|VOUCHER|APLIKACJA|APP|MOJA\s*BIEDRONKA|BIEDRONKA\s*APP|GRATIS(?:\s+ZA)?\s+[-–]?(\d+[.,]\d{2})|HAPPY\s*HOUR|OFERTA|KARTA\s*STAŁ|KARTA\s*RABAT|ZWROT)\s*[-–]?\s*(\d+[.,]\d{2})/i;
+// „Lidl Plus kupon -3,00”, „Rabat 10% -2,00”: słowo rabatowe na początku i minus z kwotą na końcu, cokolwiek pomiędzy.
+const DISCOUNT_LINE_RE = /^(?:rabat|opust|upust|zni[żz]k|obni[żz]k|kupon|promocj|lidl\s*plus|moja\s*biedronka)[^\n]*?[-–]\s*(\d+[.,]\d{2})\s*$/i;
 const DISCOUNT_NEG_RE = /^[#*]?\s*[-–]\s*(\d+[.,]\d{2})\s*$/;
 const INLINE_DISC_RE = /^.+\s{2,}[-–]\s*(\d+[.,]\d{2})\s*$/;
 const PRICE_ONLY_RE = /^\s*(\d+[.,]\d{1,3})\s*$/;
@@ -413,9 +415,12 @@ function detectDate(text: string): string | undefined {
   return undefined;
 }
 
-function detectPaymentTotal(text: string): number {
-  const m = text.match(/P[łl]atno[śs][ćc][^\n\d]*?(\d+\s*[.,]\s*\d{2})/i);
-  return m ? parsePrice(m[1]) : 0;
+/** Kwota z linii „Płatność …”. Kilka płatności (bon + karta) albo reszta z gotówki → 0, wtedy liczy się „SUMA PLN”. */
+function detectPaymentTotal(text: string, any = false): number {
+  const all = [...text.matchAll(/P[łl]atno[śs][ćc][^\n\d]*?(\d+\s*[.,]\s*\d{2})/gi)].map((m) => parsePrice(m[1]));
+  if (!all.length) return 0;
+  if (any) return all[0];
+  return new Set(all).size > 1 || /\breszta\b[^\n\d]*\d+\s*[.,]\s*\d{2}/i.test(text) ? 0 : all[0];
 }
 
 function detectTotal(text: string): number {
@@ -434,7 +439,7 @@ function detectTotal(text: string): number {
     const m = text.match(pat);
     if (m) return parsePrice(m[1]);
   }
-  return 0;
+  return detectPaymentTotal(text, true);
 }
 
 function isDepositName(s: string): boolean {
@@ -449,13 +454,23 @@ function stripPrintMarkup(text: string): string {
   return text.replace(/&\d/g, '');
 }
 
-export function parseReceiptText(rawText: string): ParsedReceipt {
-  const text = stripPrintMarkup(rawText);
-  let r: ParsedReceipt;
+function parseByStore(text: string): ParsedReceipt {
   switch (storeKeyFromText(text)) {
-    case 'kaufland':  r = parseKaufland(text); break;
-    case 'biedronka': r = parseBiedronka(text); break;
-    default:          r = parseGeneric(text); break;
+    case 'kaufland':  return parseKaufland(text);
+    case 'biedronka': return parseBiedronka(text);
+    default:          return parseGeneric(text);
+  }
+}
+
+export function parseReceiptText(rawText: string): ParsedReceipt {
+  // Tysiące z odstępem (2026-12-27: „SUMA PLN 1 249,00” czytało się jako 249). Suma bez wątpliwości, przy pozycjach
+  // „Woda 1 249,00” może znaczyć 1 szt. — bierzemy odczyt bliższy sumie z paragonu.
+  const text = stripPrintMarkup(rawText).replace(/((?:SUMA|RAZEM|ZAP[ŁL]ATY|P[ŁL]ATNO[ŚS][ĆC]|TOTAL)[^\d\n]*)(\d{1,3}) (\d{3}[.,]\d{2})(?!\d)/gi, '$1$2$3');
+  let r = parseByStore(text);
+  const off = (x: ParsedReceipt) => Math.abs(x.items.reduce((a, it) => a + it.price, 0) - x.total);
+  if (r.total >= 1000 && off(r) > 0.011) {
+    const joined = parseByStore(text.replace(/(?<![\d.,*x×])(\d{1,3}) (\d{3}[.,]\d{2})(?=\s*[A-E]?\s*$)/gm, '$1$2'));
+    if (off(joined) < off(r)) r = joined;
   }
   for (const it of r.items) {
     if (it.kind === 'deposit') continue;
@@ -716,7 +731,24 @@ function parseBiedronka(text: string): ParsedReceipt {
   } else {
     let m: RegExpExecArray | null;
     BIE_ITEM_RE.lastIndex = 0;
+    const BIE_DISC = /(?:rabat|opust|upust|zni[żz]k)[^\n]*?[-–]\s*(\d+[.,]\d{2})/gi;
+    let from = 0;
+    // Rabat stoi w liniach pod swoją pozycją (2026-12-27: był pomijany i paragon wychodził drożej niż płatność).
+    const takeDiscount = (seg: string) => {
+      const li = items[items.length - 1];
+      if (!li) return;
+      for (const d of seg.matchAll(BIE_DISC)) {
+        const disc = Math.min(li.price, parseFloat(d[1].replace(',', '.')));
+        if (!(disc > 0)) continue;
+        li.discount = Math.round(((li.discount ?? 0) + disc) * 100) / 100;
+        li.price = Math.round((li.price - disc) * 100) / 100;
+        li.promotion = li.promotion ?? `−${disc.toFixed(2).replace('.', ',')} zł`;
+        totalDiscount += disc;
+      }
+    };
     while ((m = BIE_ITEM_RE.exec(flat)) !== null) {
+      takeDiscount(flat.slice(from, m.index + m[0].length - m[0].trimStart().length));
+      from = m.index + m[0].length;
       let rawName = m[1].trim();
       rawName = rawName.replace(/^.*?\d+[.,]\d{2}[A-C]?\s+/, '');
       rawName = rawName.replace(/^.*[x×*]\s*\d+[.,]\d{1,2}\s+/i, '');
@@ -731,6 +763,8 @@ function parseBiedronka(text: string): ParsedReceipt {
       if (price <= 0 || price > 5000) continue;
       items.push({ name, quantity: qty, unitPrice: unit, price, foodSubcat: categorizeFoodSubcat(name) });
     }
+    // rabaty pod sumą („Rabaty razem -2,00”) to powtórzenie, nie kolejna zniżka
+    takeDiscount(flat.slice(from).split(/\n[^\n]*(?:suma|razem|zap[łl]aty|sprzeda[żz]\s+op)/i)[0]);
   }
 
   const subtotal = items.reduce((s, p) => s + p.price, 0);
@@ -856,10 +890,11 @@ function parseGeneric(text: string): ParsedReceipt {
     const dkm = line.match(DISCOUNT_KW_RE);
     const dnm = line.match(DISCOUNT_NEG_RE);
     const dim = line.match(INLINE_DISC_RE);
-    if ((dkm || dnm || dim) && lastItem !== null) {
+    const dlm = dkm ? null : line.match(DISCOUNT_LINE_RE);
+    if ((dkm || dnm || dim || dlm) && lastItem !== null) {
       const li   = lastItem as ReceiptItem;
       const dkmVal = dkm ? (dkm[2] ?? dkm[1]) : undefined;
-      const disc = parseFloat((dkmVal ?? (dnm ? dnm[1] : dim![1])).replace(',', '.'));
+      const disc = parseFloat((dkmVal ?? (dlm ?? dnm ?? dim)![1]).replace(',', '.'));
       if (disc > 0) {
         li.discount   = (li.discount ?? 0) + disc;
         li.price      = Math.max(0, li.price - disc);

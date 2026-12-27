@@ -1,6 +1,6 @@
 import { useExpensesStore } from '@/store/expensesStore';
 import { useWorkStore } from '@/store/workStore';
-import { findExpenseForBankTx, findMatchingIncome, sameBankMoment, sameLocalDay, localDayKey, amountMatches } from '@/utils/bankNotification';
+import { findExpenseForBankTx, findIncomeForBankTx, localDayKey, bankPaidWith } from '@/utils/bankNotification';
 import { withLock } from '@/utils/asyncLock';
 import { recordMerchantAccept, MerchantInfo } from '@/utils/merchantMemory';
 import { rememberPaycheckSender, rememberPaycheckSenderEmployer } from '@/utils/paycheckSenders';
@@ -47,6 +47,7 @@ export async function commitBankTx(
   // poprawnie NIE widziałby duplikatu, bo go jeszcze nie było. `st` jest POBIERANE
   // WEWNĄTRZ zamka, nie raz na starcie funkcji.
   const lockKey = `${p.direction}:${p.amount.toFixed(2)}:${localDayKey(new Date(p.dateISO).getTime())}`;
+  const from = { bankAt: p.dateISO, ...(p.exact && p.pkg ? { bankSrc: p.pkg } : {}) };
   return withLock(lockKey, async (): Promise<CommitResult> => {
     const st = useExpensesStore.getState();
     const now = new Date().toISOString();
@@ -67,21 +68,11 @@ export async function commitBankTx(
 
     // ── Przelew przychodzący → przychód ────────────────────────────────────
     if (p.direction === 'in') {
-      const pTimeIn = new Date(p.dateISO).getTime();
-      const alreadyIncome = st.expenses.find((e) =>
-        e.type === 'income'
-        && amountMatches(e, p.amount)
-        && !!e.date && sameLocalDay(new Date(e.date).getTime(), pTimeIn)
-        // dwa przelewy po 37 zł od różnych osób tego samego dnia = dwa przychody
-        && (!e.bankMatched || (sameBankMoment(p, e) && senderKey(e) === senderKey({ note: p.store }))));
-      if (alreadyIncome) {
-        if (!alreadyIncome.bankMatched) st.updateExpense(alreadyIncome.id, { bankMatched: true, bankAt: p.dateISO, updatedAt: now });
-        return { ok: true, matched: true, expenseId: alreadyIncome.id };
-      }
-      const dup = findMatchingIncome(p, st.expenses);
-      if (dup) {
-        st.updateExpense(dup.id, { bankMatched: true, bankAt: p.dateISO, updatedAt: now });
-        return { ok: true, matched: true, expenseId: dup.id };
+      const existing = findIncomeForBankTx(p, st.expenses);
+      if (existing?.bankMatched) return { ok: true, matched: true, expenseId: existing.id, undo: { noop: true } };
+      if (existing) {
+        st.updateExpense(existing.id, { bankMatched: true, ...from, updatedAt: now });
+        return { ok: true, matched: true, expenseId: existing.id };
       }
       // Prefiks pracodawcy (2026-11-09, bug — user: "zaznaczyłem w potwierdzeniach
       // że to wypłata ale nie miałem jak prefiksu... i mi nie łapie"): sam tag
@@ -100,7 +91,7 @@ export async function commitBankTx(
       st.addExpense({
         id: newIncomeId, type: 'income', amount: isForeign ? 0 : p.amount, date: p.dateISO,
         note: p.store || 'Przychód', tags: payTags,
-        paymentMethod: 'card', bankMatched: true, bankAt: p.dateISO, source, createdAt: now, updatedAt: now,
+        paymentMethod: 'card', bankMatched: true, ...from, source, createdAt: now, updatedAt: now,
         ...fxFields,
       });
       let undo: BankUndo | undefined;
@@ -130,13 +121,18 @@ export async function commitBankTx(
     let undo: BankUndo | undefined;
     // Już podpięty = to samo powiadomienie drugi raz → nic, bez nauki pamięci
     // sprzedawcy (nie liczyć tej samej płatności dwa razy do zaufania).
-    if (existing?.bankMatched) return { ok: true, matched: true, expenseId: existing.id };
+    if (existing?.bankMatched) return { ok: true, matched: true, expenseId: existing.id, undo: { noop: true } };
     // Grupa / kategoria wybrana na karcie przeglądu (2026-12-26): sam tag „jedzenie” zostawiał wydatek w Zmiennych.
     const picked = { ...(p.fvOverride ? { fvOverride: p.fvOverride } : {}), ...(p.expenseCategory ? { expenseCategory: p.expenseCategory } : {}) };
     if (existing) {
       const was = st.expenses.find((e) => e.id === existing.id);
-      undo = { prev: { fvOverride: was?.fvOverride ?? null, expenseCategory: was?.expenseCategory ?? null, bankAt: was?.bankAt ?? null } };
-      st.updateExpense(existing.id, { bankMatched: true, bankAt: p.dateISO, updatedAt: now, ...picked });
+      undo = { prev: { fvOverride: was?.fvOverride ?? null, expenseCategory: was?.expenseCategory ?? null, bankAt: was?.bankAt ?? null, amount: was?.amount } };
+      // Paragon ze zgubioną pozycją (80 zł z 92,40): tyle zeszło z konta, ile mówi bank (2026-12-27). Własna, niższa
+      // kwota wpisu bez pozycji (podział rachunku) zostaje.
+      const paid = !isForeign && was?.receiptItems?.length ? { amount: bankPaidWith(p.amount, was.receiptItems) } : {};
+      // Podpowiedź z pamięci sklepu nie nadpisuje grupy wpisu; robi to tylko wybór na karcie.
+      const mine = p.fvOverride !== p.suggestedFv || p.expenseCategory !== p.suggestedCat ? picked : {};
+      st.updateExpense(existing.id, { bankMatched: true, ...from, updatedAt: now, ...paid, ...mine });
       expenseId = existing.id;
       match = true;
     } else {
@@ -147,13 +143,13 @@ export async function commitBankTx(
         tags: p.tags ?? [],
         ...(p.store ? { storeName: p.store } : {}),
         paymentMethod: p.method === 'cash' ? 'cash' : (p.method === 'blik' ? 'blik' : (p.method === 'transfer' ? 'transfer' : 'card')),
-        bankMatched: true, bankAt: p.dateISO, source, createdAt: now, updatedAt: now,
+        bankMatched: true, ...from, source, createdAt: now, updatedAt: now,
         ...picked, ...fxFields,
       });
     }
     let merchant: MerchantInfo | undefined;
     if (opts?.learn !== false) {
-      merchant = await recordMerchantAccept(p.storeKey, { tags: p.tags ?? [], name: p.store, nameFrom: p.rawStore ?? p.store, corrected: !!opts?.corrected });
+      merchant = await recordMerchantAccept(p.storeKey, { tags: p.tags ?? [], name: p.store, nameFrom: p.rawStore ?? p.store, corrected: !!opts?.corrected, fvOverride: p.fvOverride, expenseCategory: p.expenseCategory });
     }
     return { ok: true, matched: match, merchant, expenseId, undo };
   });
@@ -170,6 +166,7 @@ export async function commitBankTx(
 // nieproszony problem.
 export async function undoBankHistoryEntry(entry: BankIngestHistoryEntry, opts?: { silent?: boolean }): Promise<boolean> {
   if (!entry.expenseId) return false;
+  if (entry.undo?.noop) { useBankQueue.getState().updateHistoryEntry(entry.id, { undone: true }); return true; }
   const st = useExpensesStore.getState();
   if (entry.matched) {
     const p = entry.undo?.prev;
@@ -177,7 +174,7 @@ export async function undoBankHistoryEntry(entry: BankIngestHistoryEntry, opts?:
     // Grupa, kategoria i godzina sprzed połączenia wracają (2026-12-27).
     st.updateExpense(entry.expenseId, {
       bankMatched: false, updatedAt: new Date().toISOString(),
-      ...(p && cur ? { fvOverride: p.fvOverride as Expense['fvOverride'], expenseCategory: p.expenseCategory ?? undefined, bankAt: p.bankAt ?? undefined } : {}),
+      ...(p && cur ? { fvOverride: p.fvOverride as Expense['fvOverride'], expenseCategory: p.expenseCategory ?? undefined, bankAt: p.bankAt ?? undefined, bankSrc: undefined, ...(p.amount != null ? { amount: p.amount } : {}) } : {}),
     });
   } else {
     // Cofany wydatek mógł już dostać paragon albo poprawki — zostaje „Cofnij” na pasku (2026-12-26).
@@ -198,7 +195,8 @@ export async function undoBankHistoryEntry(entry: BankIngestHistoryEntry, opts?:
 
 /** Zatwierdź płatność z kolejki (przegląd banku i kafel Finansów, 2026-12-08) — commit + historia + usunięcie z kolejki. */
 export async function acceptPendingBankTx(p: PendingBankTx, opts?: { undo?: boolean }): Promise<boolean> {
-  const corrected = JSON.stringify([...p.tags].sort()) !== JSON.stringify([...p.suggestedTags].sort());
+  const corrected = JSON.stringify([...p.tags].sort()) !== JSON.stringify([...p.suggestedTags].sort())
+    || p.fvOverride !== p.suggestedFv || p.expenseCategory !== p.suggestedCat;
   const res = await commitBankTx(p, { corrected });
   if (!res.ok) return false;
   const q = useBankQueue.getState();

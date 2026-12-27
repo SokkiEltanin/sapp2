@@ -7,7 +7,8 @@ export interface MissedBankNotif { title: string; text: string; pkg: string | nu
 
 export const MISSED_MAX = 20;
 
-const AMOUNT = /\d[\d\s .]*[,.]\d{2}\s*(zł|zl|pln|eur|usd|gbp|chf|€|\$)|(zł|pln|eur|usd)\s*-?\d[\d\s .]*[,.]\d{2}/i;
+// Też bez groszy i w mniej typowych walutach (2026-12-27: „Płatność 200 zł w ROSSMANN” przepadała bez śladu).
+const AMOUNT = /\d(?:[\d\s .]*[,.]\d{2})?\s*(zł|zl|pln|eur|usd|gbp|chf|czk|sek|nok|dkk|huf|uah|ron|bgn|try|€|\$|£)(?![a-ząęółśżźćń])|(zł|pln|eur|usd|gbp|chf|€|\$|£)\s*-?\d[\d\s .]*[,.]\d{2}/i;
 const SECRET = /\b(kod|hasł|haslo|pin|otp|weryfikac|autoryzac|potwierdzenia logowania)/i;
 
 /** Czy powiadomienie wygląda na transakcję i nadaje się do zapisania (ma kwotę, nie jest kodem). */

@@ -86,6 +86,10 @@ export interface Expense {
   bankMatched?: boolean;
   /** Chwila płatności z powiadomienia (user może zmienić `date`): po niej poznajemy to samo powiadomienie drugi raz. */
   bankAt?: string;
+  /** Appka banku, gdy podała sekundy płatności — druga taka sama płatność o innej sekundzie to osobny wydatek. */
+  bankSrc?: string;
+  /** Suma wydrukowana na paragonie: gdy parser zgubił pozycję, bank i tak pozna tę płatność. */
+  receiptTotal?: number;
   // Płatność w obcej walucie z banku, jeszcze nieprzeliczona (2026-11-09, user:
   // "jak obca waluta niech się nie liczy bezpośrednio tylko po kliknięciu trzeba
   // wprowadzić ile to w PLN żeby zapisać i wtedy się liczy") — surowe cyfry
