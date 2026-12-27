@@ -52,3 +52,15 @@ test('dzień z zerem kroków nie kasuje zapisanego', () => {
   c.absorbHealth({ '2026-12-01': { steps: 13000, sleepMinutes: 420 } } as any); // poprawka w dół działa
   expect(useCollectionStore.getState().healthLog['2026-12-01']).toEqual([13000, 420]);
 });
+
+test('ręczne rekordy z dwóch urządzeń zostają oba, usunięty nie wraca (2026-12-27)', () => {
+  const rec = (value: number) => ({ value, date: '2026-12-01' });
+  const st = useCollectionStore;
+  st.setState({ manual: { steps: rec(43000) }, confirmed: {}, tm: 10, tk: { steps: 10 }, t: 10 });
+  st.getState().merge({ manual: { sleep: rec(600) }, confirmed: {}, tm: 20, tk: { sleep: 20 }, t: 20 }); // sen wpisany później na komputerze
+  expect(st.getState().manual).toEqual({ steps: rec(43000), sleep: rec(600) });
+  st.getState().merge({ manual: { sleep: rec(600) }, confirmed: {}, tm: 30, tk: { sleep: 20, steps: 30 }, t: 30 }); // kroki skasowane na komputerze
+  expect(st.getState().manual).toEqual({ sleep: rec(600) });
+  st.getState().merge({ manual: { steps: rec(43000), sleep: rec(600) }, confirmed: {}, tm: 10, tk: { steps: 10 }, t: 10 }); // spóźniona stara wersja
+  expect(st.getState().manual).toEqual({ sleep: rec(600) });
+});
