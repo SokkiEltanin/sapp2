@@ -210,9 +210,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // wąski kafel: osobne style (nadpisanie `width: undefined` na webie nie działa)
   labelC: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   valueC: { textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
-  deltaC: { width: 40, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', fontVariant: ['tabular-nums'] },
+  deltaC: { width: 48, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', fontVariant: ['tabular-nums'] },
   value: { width: 64, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
-  delta: { width: 62, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', fontVariant: ['tabular-nums'] },
+  delta: { width: 70, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', fontVariant: ['tabular-nums'] },
   spark: { flex: 1, height: 18, flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
   sparkBar: { flex: 1, borderRadius: 1.5 },
   sub: { width: 126, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },

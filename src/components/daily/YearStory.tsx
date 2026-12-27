@@ -223,7 +223,7 @@ function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
   if (y.mood) add('mood', (
     <>
       {cap('Humor')}
-      <Text style={s.say}>{y.mood.good >= y.mood.bad ? `${y.mood.good} dobrych dni, ${y.mood.bad} gorszych.` : `${y.mood.bad} gorszych dni, ${y.mood.good} dobrych.`}</Text>
+      <Text style={s.say}>{`Dobre dni: ${y.mood.good}, gorsze: ${y.mood.bad}.`}</Text>
       <View style={s.pix} pointerEvents="none"><YearPixels rows={y.mood.pixels} year={y.year} sel={null} onSelect={NOOP} /></View>
       <View style={s.leg}>
         {([[1, 'fatalnie'], [3, 'zwyczajnie'], [5, 'świetnie']] as const).map(([l, t]) => (

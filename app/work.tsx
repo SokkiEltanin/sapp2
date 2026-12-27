@@ -839,7 +839,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cornerCur: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
   cornerSub: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   hoursBlock: { marginTop: spacing[4], gap: 8 },
-  lastPay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.ui.line, paddingTop: spacing[3] },
+  lastPay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.ui.line, marginTop: spacing[2], paddingTop: spacing[3] },
   lastPayTxt: { flex: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
   lastPayNum: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   hoursLine: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },

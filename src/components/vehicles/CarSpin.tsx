@@ -223,7 +223,8 @@ export default memo(function CarSpin({ onTap, paint, gloss = 0, look: rawLook }:
   const backFns = useRef({ stopBack, scheduleBack });
   backFns.current = { stopBack, scheduleBack };
   useEffect(() => () => stopBack(), []);
-  useEffect(() => { if (!active) stopBack(); }, [active]);
+  // Zasłonięte arkuszem w trakcie obrotu: od razu pozycja wyjściowa, bo powrót nie dokończy się pod spodem (2026-12-27).
+  useEffect(() => { if (!active) { stopBack(); if (frameRef.current !== CAR_HERO_FRAME) set(CAR_HERO_FRAME); } }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dispW = box ? Math.min(box.w, box.h * FRAME_RATIO) : 0;
   const dispH = dispW / FRAME_RATIO;

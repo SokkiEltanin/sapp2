@@ -375,4 +375,6 @@ export const MAIN: Dict = {
   '{0} → PLN?': '{0} → PLN?',
   '{0} bez kwoty PLN': '{0} without a PLN amount',
   'to nie jest appka banku — sprawdź, czy to prawdziwa płatność': 'this is not a bank app — check that the payment is real',
+  'Dobre dni: {0}, gorsze: {1}.': 'Good days: {0}, worse: {1}.',
+  'Jest też kopia z poprzedniego telefonu': 'There is also a backup from your previous phone',
 };

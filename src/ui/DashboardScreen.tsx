@@ -605,7 +605,7 @@ const st = StyleSheet.create({
   icoL: { position: 'absolute', top: 10, left: 10 },
   icoR: { position: 'absolute', top: 10, right: 10 },
   billAmt: { fontFamily: F.xb, fontSize: 12, color: C.mut, fontVariant: ['tabular-nums'] },
-  when: { width: 66, fontFamily: F.xb, fontSize: 11, color: C.mut, fontVariant: ['tabular-nums'] },
+  when: { width: 76, fontFamily: F.xb, fontSize: 11, color: C.mut, fontVariant: ['tabular-nums'] },
   kindIcon: { marginRight: 1 },
   // Układ jak kafel snu (2026-11-11): odliczanie+kiedy na górze, tytuł na
   // dole (`space-between`, jak sen ma pasek), tag w prawym górnym rogu.

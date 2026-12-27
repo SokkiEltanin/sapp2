@@ -75,7 +75,7 @@ export default function TrendCard({ bucket }: { bucket: TrendBucket }) {
           <Text style={s.readLabel}>{monthShort(data.months[sel])} {data.months[sel].slice(0, 4)}{sel === values.length - 1 ? ' · do dziś' : ''}</Text>
         </View>
         <View style={s.chart}>
-          {st.avg > 0 && <View style={[s.avgLine, { bottom: (st.avg / top) * CHART_H + 16 }]} />}
+          {st.avg > 0 && <View style={[s.avgLine, { bottom: (st.avg / top) * CHART_H + 20 }]} />}
           {values.map((v, i) => (
             <TouchableOpacity key={data.months[i]} style={s.col} activeOpacity={0.7} onPress={() => { haptic.tap(); setPicked(i); }}>
               <View style={s.barArea}>
@@ -112,11 +112,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   readout: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2], marginBottom: spacing[2] },
   big: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary },
   readLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: CHART_H + 18, position: 'relative' },
+  chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: CHART_H + 22, position: 'relative' },
   col: { flex: 1, alignItems: 'center' },
   barArea: { height: CHART_H, width: '100%', justifyContent: 'flex-end' },
   bar: { width: '100%', borderRadius: 3 },
-  mLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 4, height: 12 },
+  mLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 4, height: 16 },
   mLabelOn: { color: c.text.primary },
   avgLine: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.text.muted, zIndex: 2 },
   stats: { flexDirection: 'row', marginTop: spacing[3], gap: spacing[2] },

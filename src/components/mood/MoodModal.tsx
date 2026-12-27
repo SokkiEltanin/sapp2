@@ -213,7 +213,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
           <View style={s.padSection}>
             <Text style={s.sectionLabel}>Nastrój i energia</Text>
             <Text style={s.hint}>przeciągnij lub tapnij — w prawo lepszy nastrój, w górę więcej energii</Text>
-            <MoodPad mood={mood} energy={energy} onChange={(m, e) => { setMood(m); setEnergy(e); }} big history={padHistory} />
+            <MoodPad mood={mood} energy={energy} onChange={(m, e) => { setMood(m); setEnergy(e); }} onClear={() => { setMood(undefined); setEnergy(undefined); }} big history={padHistory} />
           </View>
 
           <View style={s.section}>

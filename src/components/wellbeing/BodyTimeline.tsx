@@ -49,6 +49,7 @@ export default memo(function BodyTimeline({ from, to, marks, value, onChange }: 
   const [w, setW] = useState(0);
   const ref = useRef<ScrollView>(null);
   const cur = useRef(value);
+  const sent = useRef(new Set<string>());
   const target = useRef<string | null>(null); // skok w toku: dni po drodze nie zmieniają ludzika
   const dates = useMemo(() => {
     const out: string[] = [];
@@ -64,6 +65,8 @@ export default memo(function BodyTimeline({ from, to, marks, value, onChange }: 
     return () => clearTimeout(t);
   }, [w, dates]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
+    // Dzień, który wysłała sama oś, a render go dogonił z opóźnieniem — nie cofaj przewijania (2026-12-27).
+    if (sent.current.has(value)) { if (value === cur.current) sent.current.clear(); return; }
     if (!w || value === cur.current) return;
     cur.current = value; target.current = value;
     ref.current?.scrollTo({ x: Math.max(0, dates.indexOf(value)) * CELL, animated: true });
@@ -73,7 +76,7 @@ export default memo(function BodyTimeline({ from, to, marks, value, onChange }: 
     const d = dates[Math.min(dates.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / CELL)))];
     if (!d) return;
     if (target.current) { if (d === target.current) target.current = null; return; }
-    if (d !== cur.current) { cur.current = d; haptic.select(); onChange(d); }
+    if (d !== cur.current) { cur.current = d; sent.current.add(d); haptic.select(); onChange(d); }
   };
   const go = useCallback((d: string) => {
     haptic.tap();

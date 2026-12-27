@@ -45,6 +45,7 @@ export default function MoodPad({
   mood,
   energy,
   onChange,
+  onClear,
   mini = false,
   big = false,
   history = [],
@@ -52,6 +53,7 @@ export default function MoodPad({
   mood?: number;
   energy?: number;
   onChange?: (mood: number, energy: number) => void;
+  onClear?: () => void; // machnięcie po pustej siatce: z powrotem „nie zaznaczono”
   mini?: boolean;
   big?: boolean;
   history?: { mood: number; energy: number }[];
@@ -70,6 +72,17 @@ export default function MoodPad({
   const glowSize = glowMax;
 
   const commit = (m: number, e: number) => onChange?.(m, e);
+  // Machnięcie w górę/dół po siatce = próba przewinięcia arkusza (2026-12-27: przestawiała zapisany humor) → wraca
+  // to, co było przed gestem. Wolne przeciąganie i stuknięcie działają jak dotąd.
+  const cur = useRef({ mood, energy });
+  cur.current = { mood, energy };
+  const before = useRef<{ mood?: number; energy?: number }>({});
+  const startedAt = useSharedValue(0);
+  const remember = () => { before.current = cur.current; };
+  const revert = () => {
+    const b = before.current;
+    if (b.mood && b.energy) onChange?.(b.mood, b.energy); else onClear?.();
+  };
   // `dragging` (2026-11-08, user: "laguje tylko wtedy gdy przesuwam palec, jak
   // klikam w miejscu pojedyńczym skacze płynnie") — przyczyna: PONIŻSZY
   // `useEffect` odpalał `Animated.spring` przy KAŻDYM (throttlowanym, ale wciąż
@@ -89,6 +102,8 @@ export default function MoodPad({
     .enabled(!mini && !!onChange)
     .onBegin(() => {
       'worklet';
+      startedAt.value = Date.now();
+      runOnJS(remember)();
       runOnJS(setDragging)(true);
     })
     .onUpdate((evt) => {
@@ -106,8 +121,10 @@ export default function MoodPad({
         runOnJS(commit)(m, e);
       }
     })
-    .onFinalize(() => {
+    .onFinalize((evt) => {
       'worklet';
+      const dy = Math.abs(evt.translationY), dx = Math.abs(evt.translationX);
+      if (Date.now() - startedAt.value < 300 && dy > 45 && dy > dx * 2.5) runOnJS(revert)();
       runOnJS(setDragging)(false);
     }),
   [size, mini, onChange]);
@@ -243,8 +260,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // 110 z zapasem nad najdłuższą etykietą ("Nieprzyjemnie", ~90px przy tym
   // foncie), `textAlign:'center'` bo teraz to WŁASNA szerokość Tekstu, nie
   // flex-centering rodzica.
-  axisVRotateLeft: { transform: [{ rotate: '-90deg' }], width: 110, height: 14, textAlign: 'center' },
-  axisVRotateRight: { transform: [{ rotate: '90deg' }], width: 110, height: 14, textAlign: 'center' },
+  axisVRotateLeft: { transform: [{ rotate: '-90deg' }], width: 150, height: 14, textAlign: 'center' },
+  axisVRotateRight: { transform: [{ rotate: '90deg' }], width: 150, height: 14, textAlign: 'center' },
   histDot: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: c.ui.dim, marginLeft: -3, marginTop: -3 },
   dotWrap: { position: 'absolute', top: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   glow: { position: 'absolute', top: '50%', left: '50%' },
