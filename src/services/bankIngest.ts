@@ -108,15 +108,24 @@ export async function ingestBankNotification(title: string, text: string, notifK
   // Przelew na WŁASNE inne konto (Revolut/oszczędności): nie jest to ani przychód, ani
   // "prawdziwy" wydatek, tylko przesunięcie własnych pieniędzy. ZAWSZE do ręcznego
   // przeglądu (świadomie NIE zmienione przy okazji "wywal nieufanie" wyżej — to
-  // osobna prośba usera, tylko o walutę obcą) — `fvOverride: 'transfer'`
-  // (fixedVariable.ts) daje sposób wykluczyć go z sum PO zatwierdzeniu, w
-  // AddExpenseModal.tsx.
+  // osobna prośba usera, tylko o walutę obcą). „Własny” zaznaczony od razu na karcie (2026-12-27).
   if (tx.selfTransfer) {
     return store.enqueue({
       ...tx,
       tags: ['przelew własny'],
       suggestedTags: ['przelew własny'],
-      flagReason: 'przelew na Twoje inne konto — to nie jest wydatek: po dodaniu otwórz wpis i wybierz „Własny”',
+      fvOverride: 'transfer', suggestedFv: 'transfer',
+      flagReason: 'przelew na Twoje inne konto — „Własny” nie liczy się do wydatków',
+    });
+  }
+
+  // Wypłata z bankomatu (2026-12-27): saldo spada, ale to nie wydatek — inaczej zakupy za tę gotówkę liczą się drugi raz.
+  // Wyłącznik: Ustawienia → Finanse → „Bankomat to nie wydatek”. Na karcie można odznaczyć „Własny”.
+  if (tx.atm && store.atmOwn !== false) {
+    const big = loose || tx.amount > 1500;
+    return store.enqueue({
+      ...tx, tags: [], suggestedTags: [], fvOverride: 'transfer', suggestedFv: 'transfer', auto: store.autoAll && !big,
+      ...(big ? { flagReason: loose ? LOOSE : 'nietypowo wysoka kwota — potwierdź' } : {}),
     });
   }
 

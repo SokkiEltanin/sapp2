@@ -5,6 +5,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { nextUnpaidDue } from '@/utils/recurringBills';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { syncBillReminders } from '@/services/billReminders';
+import { useBillReminderStore } from '@/store/billReminderStore';
 import { useThresholdsStore } from '@/store/thresholdsStore';
 
 // Synchronizuje przypomnienia o Stałych opłatach z listą subskrypcji
@@ -23,6 +24,7 @@ export function useBillReminderSync() {
   }, [hydrated]);
 
   // Godzina przypomnień z Ustawień (progi) też przelicza plan.
+  const together = useBillReminderStore((st) => st.together);
   const reminderHour = useThresholdsStore((st) => st.t.reminderHour);
   // Opłacone już w tym cyklu (2026-12-09) — przeliczamy tylko, gdy zmieni się, KTÓRE są opłacone (nie przy każdym wydatku).
   const expenses = useExpensesStore((st) => st.expenses);
@@ -33,7 +35,7 @@ export function useBillReminderSync() {
   useEffect(() => {
     if (!hydrated) return;
     syncBillReminders(subscriptions, useExpensesStore.getState().expenses);
-  }, [hydrated, subscriptions, reminderHour, paidKey]);
+  }, [hydrated, subscriptions, reminderHour, paidKey, together]);
 
   // Powrót do appki, która żyje od dawna: plan na nowy dzień (opłaty i wymiany).
   useEffect(() => {

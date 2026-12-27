@@ -13,7 +13,7 @@ export const AUTO_THRESHOLD = 5; // ile czystych akceptacji zanim sprzedawca dos
 export interface MerchantInfo {
   tags: string[];
   // Grupa i kategoria wybrane na karcie płatności (2026-12-27: po przejściu sklepu na automat wracał do Zmiennych).
-  fvOverride?: 'food' | 'fixed';
+  fvOverride?: 'food' | 'fixed' | 'transfer';
   expenseCategory?: string;
   name?: string;
   // Surowa nazwa z banku, z której nauczono `name` (2026-12-18, user: „Apteka Słoneczna” zamieniała się w
@@ -25,8 +25,8 @@ export interface MerchantInfo {
 }
 export type MerchantMemory = Record<string, MerchantInfo>; // storeKey (lowercase) → info
 
-/** Przelewy bez odbiorcy mają jeden wspólny klucz — nie uczą i nie podpowiadają, bo to za każdym razem ktoś inny. */
-const PLACEHOLDER = /^(?:przelew(?:\s+(?:wychodz|przychodz)\S*)?|p[łl]atno[śs][ćc])$/;
+/** Przelewy bez odbiorcy mają jeden wspólny klucz — nie uczą i nie podpowiadają, bo to za każdym razem ktoś inny. Bankomat ma własną regułę (bankIngest.ts). */
+const PLACEHOLDER = /^(?:przelew(?:\s+(?:wychodz|przychodz)\S*)?|p[łl]atno[śs][ćc]|bankomat)$/;
 /** Czy appka może się czegoś nauczyć z tego klucza (przelew bez odbiorcy: nie). */
 export const learnableKey = (k: string) => !!norm(k);
 const norm = (k: string) => { const key = k.trim().toLowerCase(); return PLACEHOLDER.test(key) ? '' : key; };

@@ -21,6 +21,7 @@ export interface ParsedBankTx {
   method: 'card' | 'blik' | 'transfer' | 'cash';
   direction: 'out' | 'in'; // out = wydatek (płatność), in = przychód (przelew przychodzący)
   isSalary?: boolean;    // przychodzący wygląda jak wypłata (wynagrodzenie/wypłata)
+  atm?: boolean;          // wypłata gotówki z bankomatu
   selfTransfer?: boolean; // wychodzący przelew na WŁASNE inne konto (Revolut/oszczędności)
   raw: string;
   /** Appka, z której przyszło, i czy treść podaje sekundy płatności (bankIngest.ts): dwie różne sekundy = dwie płatności. */
@@ -131,6 +132,11 @@ function shopName(title: string, body: string, afterAmount: string): string {
   if (!store && t0 && t0.length <= 40 && /[a-ząęółśżźćń]{3}/i.test(t0) && !/\d[.,]\d|\d\s*(?:zł|PLN)/i.test(t0) && !NOT_SHOP.test(t0)) store = t0;
   return store;
 }
+/** Wypłata gotówki z bankomatu (2026-12-27): przesunięcie własnych pieniędzy, nie zakup. Prowizja za nią to dalej wydatek. */
+export const isAtmWithdrawal = (body: string): boolean =>
+  (/bankoma[tc]|wyp[łl]at\S*\s+got[óo]wk|wyp[łl]at\S*\s+blik|blik\S*\s+wyp[łl]at|wyp[łl]aci[łl]e[śs]|wyp[łl]acono\s+got[óo]wk|cash\s+withdraw|\beuronet\b|planet\s?cash/i.test(body) || /\bATM\b/.test(body))
+  && !/prowizj|op[łl]at[aęy]\s+za|wp[łl]at[aęy]|wp[łl]acono|wp[łl]yn/i.test(body);
+export const ATM_KEY = 'bankomat';
 const NOT_SHOP = /bank|powiadom|p[łl]atno|transakc|zakup|kart|mbank|\bing\b|pko|iko|revolut|pekao|santander|millennium|alior|blik|paid|payment|operacj|przelew|zwrot|refund|obci[ąa][żz]|konto|rachun|wydatk|pobran|op[łl]at|zap[łl]ac/i;
 
 export function parseBankNotification(title: string, text: string, at?: number): ParsedBankTx | null {
@@ -183,8 +189,9 @@ export function parseBankNotification(title: string, text: string, at?: number):
   // "Wykonano przelew … z konta … na konto …" to pieniądze, które WYSŁAŁEŚ — wychodzące.
   const paidOut = /zap[łl]acono|wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz|przelew\s+z\s+konta|z\s+konta\s+\*?\d/i.test(body);
   const outTrig = sentByMe || /zap[łl]acono|transakcj|p[łl]atno[śs][cć]|platnosc|blik|zakup|wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz|autoryzac|obci[ąa][żz]eni|pobrano|blokada\s+[śs]rodk|polecenie\s+zap[łl]aty|operacj[aię]\s+kart|kart[ąa](?![a-ząęółśżźćń])|przelew\s+z\s+konta|\bpaid\b|\bspent\b|\bpayment\b/i.test(body);
-  if (!inTrig && !outTrig) return null;
-  const direction: 'in' | 'out' = back || (inTrig && !paidOut) ? 'in' : 'out';
+  const atm = !back && isAtmWithdrawal(body);
+  if (!inTrig && !outTrig && !atm) return null;
+  const direction: 'in' | 'out' = back || (inTrig && !paidOut && !atm) ? 'in' : 'out';
 
   // Data + czas: "dnia 03-07-2026 godz. 06:37:30" (bez niej: kiedy powiadomienie przyszło).
   const dateISO = bankDateISO(body, at);
@@ -221,7 +228,14 @@ export function parseBankNotification(title: string, text: string, at?: number):
   }
 
   // ── Płatność kartą/BLIK wychodząca → wydatek ────────────────────────────────
-  const store = shopName(title, body, amtAt >= 0 ? body.slice(amtAt + amtM.v.length).replace(new RegExp(`^\\s*(?:${CUR})`, 'i'), '') : '');
+  const shop = shopName(title, body, amtAt >= 0 ? body.slice(amtAt + amtM.v.length).replace(new RegExp(`^\\s*(?:${CUR})`, 'i'), '') : '');
+  if (atm) {
+    // Miejsce tylko, gdy bank podał je jak sklep („EURONET KRAKOW”); reszta zdania to nie nazwa.
+    const place = shop.replace(/^bankoma\S*\s*/i, '').trim();
+    const name = /^[A-ZŻŹĆŁŚÓĄĘŃ0-9&.'\- ]{3,}$/.test(place) && !NOT_SHOP.test(place) ? `Bankomat ${place}`.slice(0, 40).trim() : 'Bankomat';
+    return { amount, currency, dateISO, store: name, storeKey: ATM_KEY, method: /blik/i.test(body) ? 'blik' : 'card', direction: 'out', atm: true, raw: body };
+  }
+  const store = shop;
   const storeKey = (store.split(/\s+/)[0] ?? '').toLowerCase();
 
   const method: ParsedBankTx['method'] = /blik/i.test(body) ? 'blik'
@@ -265,7 +279,7 @@ export function findIncomeForBankTx(tx: ParsedBankTx, expenses: MatchExpense[]):
 }
 
 // ── Dopasowanie sparsowanej transakcji do już istniejącego wydatku ───────────
-export interface MatchExpense { id: string; type?: string; amount: number; originalAmount?: number; date?: string; storeName?: string; note?: string; bankMatched?: boolean; payroll?: unknown; receiptItems?: { price: number; excluded?: boolean; suspect?: boolean }[]; bankAt?: string; bankSrc?: string; paymentMethod?: string; originalCurrency?: string; receiptTotal?: number; tags?: string[] }
+export interface MatchExpense { id: string; type?: string; amount: number; originalAmount?: number; date?: string; storeName?: string; note?: string; bankMatched?: boolean; fvOverride?: string | null; payroll?: unknown; receiptItems?: { price: number; excluded?: boolean; suspect?: boolean }[]; bankAt?: string; bankSrc?: string; paymentMethod?: string; originalCurrency?: string; receiptTotal?: number; tags?: string[] }
 
 // Gdy `e.amount` jest skonwertowaną wartością PLN (`plnOverride` przy potwierdzaniu
 // walutowej płatności), oryginalna, walutowa kwota zostaje na `e.originalAmount`.
@@ -306,6 +320,8 @@ export function localDayKey(ms: number): string {
 /** Sklep z banku a wpis: ten sam, inny, nie wiadomo (wpis bez nazwy sklepu) albo wpis gotówkowy (bank go nie zna). */
 export function storeFit(tx: Pick<ParsedBankTx, 'storeKey' | 'method'>, e: MatchExpense): 'same' | 'other' | 'unknown' | 'cash' {
   if (e.paymentMethod === 'cash' && tx.method !== 'cash') return 'cash';
+  // Bankomat łączy się tylko z wpisem o wypłacie albo „Własnym”, nigdy z zakupem za tę samą kwotę (2026-12-27).
+  if (tx.storeKey === ATM_KEY) return e.fvOverride === 'transfer' || /bankomat|wyp[łl]at|got[óo]wk/i.test(`${e.storeName ?? ''} ${e.note ?? ''}`) ? 'same' : 'cash';
   const first = (e.storeName ?? '').trim().toLowerCase().split(/\s+/)[0] ?? '';
   if (!tx.storeKey) return 'unknown';
   if (`${e.storeName ?? ''} ${e.note ?? ''}`.toLowerCase().includes(tx.storeKey)) return 'same';

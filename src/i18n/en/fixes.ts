@@ -1,6 +1,17 @@
 // Uzupełnienia z audytu wersji angielskiej (2026-12-27): słowa wstawiane w zdania, pojedyncze podpisy i gramatyka.
 // Dołączone JAKO OSTATNIE w index.ts — wygrywa z wcześniejszymi słownikami.
 export const FIXES: Record<string, string> = {
+  // — bankomat, „Własny”, opłaty razem (2026-12-27)
+  'Bankomat to nie wydatek': 'Cash withdrawal is not spending', 'Bankomat': 'ATM', 'Bankomat {0}': 'ATM {0}',
+  'wypłata gotówki zmienia tylko saldo; wydatkiem są zakupy wpisane za gotówkę': 'taking out cash only changes the balance; what you buy with cash is the spending',
+  'Opłaty razem': 'Bills together', 'kilka opłat tego samego dnia w jednym powiadomieniu': 'several bills on the same day in one notification',
+  'Przelew własny: zmienia tylko saldo, nie liczy się do {0}.': 'Own transfer: only changes the balance, does not count as {0}.',
+  'przychodów': 'income', 'wydatków': 'spending', 'własny, do zatwierdzenia': 'own transfer, to approve',
+  'przelew na Twoje inne konto — „Własny” nie liczy się do wydatków': 'transfer to your other account — “Own” does not count as spending',
+  '{0} opłaty — {1}': '{0} bills — {1}', '{0} opłat — {1}': '{0} bills — {1}',
+  '{0} opłaty — {1} · {2}': '{0} bills — {1} · {2}', '{0} opłat — {1} · {2}': '{0} bills — {1} · {2}',
+  '{0} opłaty w najbliższych dniach': '{0} bills in the next few days', '{0} opłat w najbliższych dniach': '{0} bills in the next few days',
+  '{0} opłaty w najbliższych dniach · {1}': '{0} bills in the next few days · {1}', '{0} opłat w najbliższych dniach · {1}': '{0} bills in the next few days · {1}',
   'Bez zgody. Możesz dać ją później w Ustawieniach → Połączenia.': 'Not allowed. You can allow it later in Settings → Connections.',
   'Brak Health Connect. Zainstaluj je ze Sklepu Play i spróbuj w Ustawieniach → Połączenia.': 'Health Connect is missing. Install it from the Play Store and try again in Settings → Connections.',
   'Licz pozycję {0}': 'Count item {0}', 'Limity (budżety), limit przekroczony': 'Limits (budgets), over the limit', 'Nowy wpis': 'New entry', 'Dziennik': 'Journal',

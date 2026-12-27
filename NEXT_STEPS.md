@@ -97,6 +97,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Pieniądze: bankomat, „Własny”, opłaty razem — ZROBIONE** (2026-12-27): wypłata z bankomatu nie jest wydatkiem (wyłącznik w Finansach), „Własny” wybiera się na karcie płatności, kilka opłat z tej samej pory = jedno powiadomienie z sumą (wyłącznik „Opłaty razem”). Wpłata gotówki we wpłatomacie dalej jest przychodem, „Własny” stuka się ręcznie.
 
 - **Kolekcja: album miesięcy i karta miesiąca (2026-12-27)** — zbudowane według obrazka zatwierdzonego przez usera (ARCHITECTURE
   „KOLEKCJA”). Bez sprawdzenia na telefonie: „Udostępnij” (obrazek z SVG przez systemowe okno).
@@ -122,9 +123,6 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - Wpisu humoru nie da się usunąć (tylko poprawić). Ból zamknięty automatycznie nie ma „Cofnij”.
 - Wzorce: zostawiony próg „do 10% przypadkowych”. Ostrzejszy (5%) pokaże mniej fałszywych, ale i mniej prawdziwych.
 - Po zwykłym wylogowaniu przypomnienia z treścią zadań i opłat dalej przychodzą (po usunięciu konta już nie) — zostawić?
-- Kilka opłat tego samego dnia = kilka powiadomień. Połączyć w jedno?
-- Wypłata z bankomatu wchodzi jako wydatek; gdy zakupy za gotówkę też są wpisywane, liczą się dwa razy. Domyślnie „przelew własny”?
-- Przycisk „Własny” od razu na karcie płatności z banku (dziś: zatwierdź, otwórz wpis, wybierz „Własny”).
 - Wyłączony bank: natywny nasłuch i tak trzyma lokalnie ostatnie 50 płatności, żeby pokazać je po włączeniu. Kasować?
 - Ekran alarmu nie reaguje na klawisze głośności (w budziku telefonu wyciszają).
 - Przychód wpisany dzień wcześniej pod inną nazwą („Od mamy”, a bank podaje nazwisko) daje dwa wpisy. Pytać na karcie „to samo?”

@@ -4,7 +4,8 @@ import { advanceNextBillingDate, isDurationExpired, subscriptionEndDate, paidBy,
 import type { Expense } from '@/types/finances';
 import { ymdLocal } from './dateMath';
 import { pendingFxOf, formatFx } from './fx';
-import { zl } from './money';
+import { round2, zl } from './money';
+import { plural } from './plural';
 
 // Plan przypomnień o Stałych opłatach (2026-11-11) — `reminderDaysBefore`
 // ("Przypomnienie: 3 dni przed") było od początku ZAPISYWANE w formularzu, ale
@@ -21,6 +22,12 @@ export interface PlannedBillReminder {
   dueDate: string;   // YYYY-MM-DD
   title: string;
   body: string;
+  daysBefore: number;
+  name: string;
+  /** Kwota w zł; null = waluta obca bez przeliczenia. */
+  pln: number | null;
+  /** Opłaty połączone w jedno powiadomienie (`bill_day_…`). */
+  members?: { id: string; due: string }[];
 }
 
 const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
@@ -86,8 +93,43 @@ export function planBillReminders(subs: Subscription[], now: Date = new Date(), 
       dueDate: due,
       title: `${sub.name} — ${whenLabel(sub.reminderDaysBefore)}`,
       // Obca waluta bez kwoty PLN → oryginał zamiast "0,00 zł".
+      daysBefore: sub.reminderDaysBefore, name: sub.name, pln: fx ? null : sub.amount,
       body: `${fx ? formatFx(fx) : zl(sub.amount)} · płatność ${d} ${MONTHS[m - 1]}`,
     });
   }
   return out.sort((a, b) => a.fireAt - b.fireAt);
+}
+
+/**
+ * Kilka opłat z przypomnieniem o tej samej porze → jedno powiadomienie z listą i sumą (2026-12-27). Każda dalej liczy się
+ * osobno (`members`), więc zapłacenie wszystkich chowa powiadomienie.
+ */
+export function mergeBillReminders(plan: PlannedBillReminder[]): PlannedBillReminder[] {
+  const at = new Map<number, PlannedBillReminder[]>();
+  for (const p of plan) at.set(p.fireAt, [...(at.get(p.fireAt) ?? []), p]);
+  return [...at.values()].map((g) => {
+    if (g.length === 1) return g[0];
+    const same = g.every((p) => p.daysBefore === g[0].daysBefore);
+    const count = `${g.length} ${plural(g.length, 'opłata', 'opłaty', 'opłat')}`;
+    const sum = g.every((p) => p.pln != null) ? ` · ${zl(round2(g.reduce((a, p) => a + (p.pln ?? 0), 0)))}` : '';
+    return {
+      ...g[0],
+      id: `${BILL_REMINDER_PREFIX}day_${ymdLocal(new Date(g[0].fireAt))}`,
+      title: same ? `${count} — ${whenLabel(g[0].daysBefore)}${sum}` : `${count} w najbliższych dniach${sum}`,
+      body: g.map((p) => (same ? `${p.name} · ${p.body.split(' · ')[0]}` : `${p.name} · ${p.body.split(' · ')[0]} · ${whenLabel(p.daysBefore)}`)).join('\n'),
+      members: g.map((p) => ({ id: p.subscriptionId, due: p.dueDate })),
+    };
+  });
+}
+
+/** Wyświetlone powiadomienie do schowania: opłata (albo wszystkie z połączonego) już załatwiona. */
+export function billNotifSettled(subs: Subscription[], expenses: Expense[], id: string, data: Record<string, unknown>, now: Date = new Date()): boolean {
+  if (!id.startsWith(BILL_REMINDER_PREFIX)) return false;
+  if (typeof data.members === 'string') {
+    try {
+      const m = JSON.parse(data.members) as { id: string; due: string }[];
+      return m.length > 0 && m.every((x) => billSettled(subs, expenses, x.id, x.due, now));
+    } catch { return false; }
+  }
+  return typeof data.due === 'string' && billSettled(subs, expenses, id.slice(BILL_REMINDER_PREFIX.length), data.due, now);
 }

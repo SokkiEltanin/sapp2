@@ -1299,6 +1299,10 @@ Wstrzymaj i Usuń.
 Od 2026-12-08 kolejka też na Finansach: kafel „Ostatnie transakcje” pokazuje na górze do 3 płatności
 „do zatwierdzenia” (przerywana ramka, ✗ = odrzuć, ✓ = `acceptPendingBankTx` w `bankCommit.ts`, wspólne z
 przeglądem), stuknięcie / „jeszcze N” → `bank-review`.
+Od 2026-12-27: „Własny” na karcie (`fvOverride: 'transfer'` w `PendingBankTx`, też dla wpływów) = zmienia saldo, nie sumy;
+wypłata z bankomatu (`isAtmWithdrawal`, `storeKey` 'bankomat') wchodzi tak domyślnie (wyłącznik `bank-atm-own` →
+`bankQueueStore.atmOwn`), nie uczy pamięci sprzedawców i nie łączy się z zakupem za tę samą kwotę.
+Przypomnienia o opłatach z tej samej pory łączy `mergeBillReminders` (`billReminderStore.together`, wyłącznik „Opłaty razem”).
 Od 2026-12-20: ✗ = `rejectPendingBankTx` (z „Cofnij”); w `bank-review` pasek na dole „Zatwierdź wszystkie (N)”
 (`acceptAllPendingBankTx` — tylko bez `flagReason`, po kolei jak pojedyncze; „Cofnij” cofa wydatki jak historia i wraca
 paczkę do kolejki). Kwoty w przeglądzie i historii po polsku (`money`).

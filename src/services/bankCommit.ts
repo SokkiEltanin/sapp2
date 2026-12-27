@@ -71,8 +71,9 @@ export async function commitBankTx(
       const existing = findIncomeForBankTx(p, st.expenses);
       if (existing?.bankMatched) return { ok: true, matched: true, expenseId: existing.id, undo: { noop: true } };
       if (existing) {
-        st.updateExpense(existing.id, { bankMatched: true, ...from, updatedAt: now });
-        return { ok: true, matched: true, expenseId: existing.id };
+        const was = st.expenses.find((e) => e.id === existing.id);
+        st.updateExpense(existing.id, { bankMatched: true, ...from, updatedAt: now, ...(p.fvOverride ? { fvOverride: p.fvOverride } : {}) });
+        return { ok: true, matched: true, expenseId: existing.id, undo: { prev: { fvOverride: was?.fvOverride ?? null, expenseCategory: was?.expenseCategory ?? null, bankAt: was?.bankAt ?? null } } };
       }
       // Prefiks pracodawcy (2026-11-09, bug — user: "zaznaczyłem w potwierdzeniach
       // że to wypłata ale nie miałem jak prefiksu... i mi nie łapie"): sam tag
@@ -92,6 +93,7 @@ export async function commitBankTx(
         id: newIncomeId, type: 'income', amount: isForeign ? 0 : p.amount, date: p.dateISO,
         note: p.store || 'Przychód', tags: payTags,
         paymentMethod: 'card', bankMatched: true, ...from, source, createdAt: now, updatedAt: now,
+        ...(p.fvOverride === 'transfer' ? { fvOverride: 'transfer' as const } : {}), // z własnego konta: nie przychód
         ...fxFields,
       });
       let undo: BankUndo | undefined;
@@ -143,7 +145,7 @@ export async function commitBankTx(
         note: p.store || (p.selfTransfer ? 'Przelew na oszczędności' : 'Płatność'),
         tags: p.tags ?? [],
         ...(p.store ? { storeName: p.store } : {}),
-        paymentMethod: p.method === 'cash' ? 'cash' : (p.method === 'blik' ? 'blik' : (p.method === 'transfer' ? 'transfer' : 'card')),
+        paymentMethod: p.fvOverride === 'transfer' ? 'transfer' : p.method === 'cash' ? 'cash' : (p.method === 'blik' ? 'blik' : (p.method === 'transfer' ? 'transfer' : 'card')),
         bankMatched: true, ...from, source, createdAt: now, updatedAt: now,
         ...picked, ...fxFields,
       });

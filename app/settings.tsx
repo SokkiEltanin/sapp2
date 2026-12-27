@@ -86,6 +86,7 @@ import {
   type HapticStrength,
 } from '@/utils/haptics';
 import { usePenStore } from '@/store/penStore';
+import { useBillReminderStore } from '@/store/billReminderStore';
 import { useMoodReminderStore } from '@/store/moodReminderStore';
 import { useTaskNudgeStore } from '@/store/taskNudgeStore';
 import { openPicker } from '@/services/picker';
@@ -151,6 +152,8 @@ export default function SettingsScreen() {
   // ułamka sekundy między wylogowaniem a przekierowaniem bramki na /login.
   const bankEnabled = useBankQueue((st) => st.enabled);
   const bankAutoAll = useBankQueue((st) => st.autoAll);
+  const bankAtmOwn = useBankQueue((st) => st.atmOwn);
+  const billsTogether = useBillReminderStore((st) => st.together);
   const bankPending = useBankQueue((st) => st.pending.length);
   const setBankEnabled = useBankQueue((st) => st.setEnabled);
   const setBankAutoAll = useBankQueue((st) => st.setAutoAll);
@@ -322,7 +325,7 @@ export default function SettingsScreen() {
   const sections = useMemo(
     () => buildSections(
       user?.email ?? null,
-      { enabled: bankEnabled, autoAll: bankAutoAll, pending: bankPending, missed: bankMissed, templates: bankTemplates, caught: bankCaught, access: bankAccess },
+      { enabled: bankEnabled, atmOwn: bankAtmOwn, autoAll: bankAutoAll, pending: bankPending, missed: bankMissed, templates: bankTemplates, caught: bankCaught, access: bankAccess },
       hapticsEnabled,
       hapticStrength,
       { connected: healthConnected, lastSyncedAt: healthLastSyncedAt, brand: healthBrand },
@@ -353,8 +356,9 @@ export default function SettingsScreen() {
       exactAlarm,
       notifAllowed,
       deviceCals,
+      billsTogether,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -686,6 +690,7 @@ export default function SettingsScreen() {
     'bank-notif-access': openNotificationAccess,
     'usage-access': () => { if (screenTimeAvailable()) openScreenAccess(); },
     'bank-auto-all': toggleBankAutoAll,
+    'bank-atm-own': () => { const v = !useBankQueue.getState().atmOwn; haptic.toggle(v); useBankQueue.getState().setAtmOwn(v); },
     'bank-test': testBankCapture,
     'bank-missed': () => setMissedOpen(true),
     'bank-review': leave(() => router.push('/bank-review' as any)),
@@ -707,6 +712,7 @@ export default function SettingsScreen() {
         onChange: (ev, d) => { if (ev.type === 'set' && d) useMoodReminderStore.getState().set({ hour: d.getHours(), minute: d.getMinutes() }); },
       });
     },
+    'bills-together': () => { const v = !useBillReminderStore.getState().together; haptic.toggle(v); useBillReminderStore.getState().setTogether(v); },
     'evening-together': () => { const v = !useMoodReminderStore.getState().together; haptic.toggle(v); useMoodReminderStore.getState().set({ together: v }); },
     'sleep-reminder': () => { const v = !useMoodReminderStore.getState().sleepOn; haptic.toggle(v); useMoodReminderStore.getState().set({ sleepOn: v }); askNotif(v); },
     'sleep-reminder-time': () => {

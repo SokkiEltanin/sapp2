@@ -11,11 +11,12 @@ export function patchNotifee(tr: (s: string) => string): void {
   }
   if (!notifee || notifee.__i18n) return;
   notifee.__i18n = true;
-  const t = (s: unknown) => (typeof s === 'string' ? tr(s) : s);
+  const t = (s: unknown) => (typeof s === 'string' ? s.split('\n').map(tr).join('\n') : s); // lista opłat: każda linia osobno
   const trN = (n: any) => {
     if (!n || typeof n !== 'object') return n;
     const out = { ...n, title: t(n.title), body: t(n.body) };
     if (n.android?.actions) out.android = { ...n.android, actions: n.android.actions.map((a: any) => ({ ...a, title: t(a.title) })) };
+    if (typeof n.android?.style?.text === 'string') out.android = { ...out.android, style: { ...n.android.style, text: t(n.android.style.text) } };
     return out;
   };
   for (const name of ['createTriggerNotification', 'displayNotification'] as const) {

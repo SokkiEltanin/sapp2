@@ -1,6 +1,7 @@
 import { useAnimStore } from './animStore';
 import { useNumPadStore } from './numPadStore';
 import { usePopupStore } from './popupStore';
+import { useBillReminderStore } from './billReminderStore';
 import { useAppCategoryStore } from './appCategoryStore';
 import { useBackgroundStore } from './backgroundStore';
 import { useBalanceStore } from './balanceStore';
@@ -55,6 +56,7 @@ export const ALL_PERSISTED_STORES = [
   useAnimStore,
   useNumPadStore,
   usePopupStore,
+  useBillReminderStore,
   useAppCategoryStore,
   useBackgroundStore,
   useBalanceStore,

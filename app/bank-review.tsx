@@ -43,8 +43,8 @@ const WARN = isLight ? '#B45309' : '#FBBF24'; // żółty na białym nieczytelny
 // podwójnym tapem w tej samej klatce.
 const curLabel = (cur?: string) => (!cur || cur === 'PLN') ? 'zł' : cur;
 
-const CARD_CATS: { label: string; fv?: 'food' | 'fixed'; cat?: string }[] = [
-  { label: 'Jedzenie', fv: 'food' }, { label: 'Stałe', fv: 'fixed' }, ...EXPENSE_CATEGORIES.map((c) => ({ label: c.label, cat: c.tag })),
+const CARD_CATS: { label: string; fv?: 'food' | 'fixed' | 'transfer'; cat?: string }[] = [
+  { label: 'Jedzenie', fv: 'food' }, { label: 'Stałe', fv: 'fixed' }, { label: 'Własny', fv: 'transfer' }, ...EXPENSE_CATEGORIES.map((c) => ({ label: c.label, cat: c.tag })),
 ];
 
 export default function BankReview() {
@@ -203,8 +203,11 @@ export default function BankReview() {
               {isIn ? (
                 <>
                   <View style={{ marginTop: spacing[2] }}>
-                    <Segmented options={[{ key: 'in', label: 'Przychód' }, { key: 'pay', label: 'Wypłata' }]} activeKey={p.isPaycheck ? 'pay' : 'in'}
-                      onChange={(k) => { if ((k === 'pay') !== !!p.isPaycheck) togglePaycheck(p); }} />
+                    <Segmented options={[{ key: 'in', label: 'Przychód' }, { key: 'pay', label: 'Wypłata' }, { key: 'own', label: 'Własny' }]} activeKey={p.isPaycheck ? 'pay' : p.fvOverride === 'transfer' ? 'own' : 'in'}
+                      onChange={(k) => {
+                        if ((k === 'pay') !== !!p.isPaycheck) togglePaycheck(p);
+                        update(p.id, { fvOverride: k === 'own' ? 'transfer' : undefined });
+                      }} />
                   </View>
                   {p.isPaycheck && employers.length === 0 && (
                     <Text style={s.employerHint}>
@@ -264,7 +267,7 @@ export default function BankReview() {
                       returnKeyType="done"
                     />
                   </View>
-                  <View style={s.trustRow}>
+                  {(info?.auto || learnableKey(p.storeKey)) && <View style={s.trustRow}>
                     {info?.auto ? (
                       <>
                         <Zap size={12} color={colors.accent.green} />
@@ -278,15 +281,16 @@ export default function BankReview() {
                         <View style={s.trustBar}>
                           <View style={[s.trustFill, { width: `${Math.min(100, (accepts / AUTO_THRESHOLD) * 100)}%` }]} />
                         </View>
-                        {learnableKey(p.storeKey) && <TouchableOpacity onPress={() => createTemplate(p)} hitSlop={8} style={s.templateLink}>
+                        <TouchableOpacity onPress={() => createTemplate(p)} hitSlop={8} style={s.templateLink}>
                           <BookmarkPlus size={12} color={colors.text.secondary} />
                           <Text style={s.templateBtnText}>Szablon</Text>
-                        </TouchableOpacity>}
+                        </TouchableOpacity>
                       </>
                     )}
-                  </View>
+                  </View>}
                 </>
               )}
+              {p.fvOverride === 'transfer' && <Text style={s.ownHint}>{`Przelew własny: zmienia tylko saldo, nie liczy się do ${isIn ? 'przychodów' : 'wydatków'}.`}</Text>}
 
               {!!p.raw && (
                 <TouchableOpacity onPress={() => { haptic.tap(); setTeachFor(p.id); setTeach({ body: p.raw, pkg: null }); }} hitSlop={8} style={s.fixLink}>
@@ -369,6 +373,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cardFlagged: { borderColor: '#FBBF2455' },
   flagRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FBBF2414', borderRadius: radius.md, paddingHorizontal: 8, paddingVertical: 6, marginBottom: spacing[2] },
   flagText: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: WARN },
+  ownHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: spacing[2] },
   fxHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
 
   cardTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },

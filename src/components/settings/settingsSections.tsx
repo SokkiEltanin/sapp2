@@ -129,7 +129,7 @@ export type SettingsSection = {
 // zostają kolorowe.
 export function buildSections(
   email: string | null,
-  bank: { enabled: boolean; autoAll: boolean; pending: number; missed: number; templates: number; caught?: number; access?: 'granted' | 'denied' | 'unknown' },
+  bank: { enabled: boolean; atmOwn?: boolean; autoAll: boolean; pending: number; missed: number; templates: number; caught?: number; access?: 'granted' | 'denied' | 'unknown' },
   hapticsEnabled: boolean,
   hapticStrength: HapticStrength,
   health: { connected: boolean; lastSyncedAt: string | null; brand: string | null },
@@ -160,6 +160,7 @@ export function buildSections(
   exactAlarm: boolean | null,
   notifAllowed: boolean | null,
   deviceCals: number,
+  billsTogether = true,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   return [
@@ -297,6 +298,7 @@ export function buildSections(
       ...(bank.enabled ? [
         { kind: 'action' as const, tier: 'sub' as const, permission: true, key: 'bank-notif-access', label: 'Dostęp do powiadomień', description: bank.access === 'granted' ? 'przyznany — nasłuch działa' : bank.access === 'denied' ? 'BRAK — nic z banku się nie złapie. Stuknij i włącz Sapp (przełącznik szary? Aplikacje → Sapp → ⋮ → Zezwól na ustawienia z ograniczeniami)' : 'ekran systemowy — przyznaj Sapp RAZ, inaczej nasłuch nic nie złapie', icon: Bell },
         { kind: 'switch' as const, tier: 'sub' as const, key: 'bank-auto-all', label: 'Dodawaj automatycznie', description: 'każda płatność kartą księguje się bez przeglądu', icon: Zap, value: bank.autoAll },
+        { kind: 'switch' as const, tier: 'sub' as const, key: 'bank-atm-own', label: 'Bankomat to nie wydatek', description: 'wypłata gotówki zmienia tylko saldo; wydatkiem są zakupy wpisane za gotówkę', icon: Landmark, value: bank.atmOwn !== false },
         ...(dev ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bank-test', label: 'Sprawdź teraz (diagnostyka)', description: 'czy nasłuch w ogóle coś odbiera — log na dole ekranu', icon: Stethoscope }] : []),
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-review', label: 'Płatności do zatwierdzenia', description: bank.pending > 0 ? `${bank.pending} czeka — stuknij, żeby przejrzeć` : 'pusto — nic nie czeka na zatwierdzenie', icon: Landmark },
         { kind: 'action' as const, tier: 'sub' as const, key: 'bank-templates', label: 'Szablony płatności', description: 'sklepy księgowane same z tagami — nowy ze złapanych powiadomień albo ręcznie', icon: Zap },
@@ -342,6 +344,7 @@ export function buildSections(
         time: taskNudge.enabled && !eveningTogether(moodRem, taskNudge, on('mood')) ? hhmm(taskNudge.hour, taskNudge.minute) : undefined },
       // Humor i zadania w jednym (2026-12-25) — tylko gdy oba włączone; wyłączone = osobno, każde o swojej godzinie.
       ...(on('mood') && moodRem.enabled && taskNudge.enabled ? [{ kind: 'switch' as const, key: 'evening-together', label: 'Humor i zadania razem', description: 'jedno powiadomienie wieczorem zamiast dwóch', icon: Bell, value: moodRem.together }] : []),
+      { kind: 'switch', key: 'bills-together', label: 'Opłaty razem', description: 'kilka opłat tego samego dnia w jednym powiadomieniu', icon: Bell, value: billsTogether },
       // Budżet, bateria zegarka, OC i stan appki nie mają własnych przełączników — wycisza je Android, każde osobno.
       ...(Platform.OS === 'android' ? [{ kind: 'action' as const, key: 'notif-channels', label: 'Wycisz wybrane', description: 'w ustawieniach Androida: budżety, opłaty, wymiany, zegarek, stan appki osobno', icon: BellOff }] : []),
       ...(dev ? [{ kind: 'action' as const, key: 'notify-test', label: 'Testy powiadomień', description: 'zwykłe, TAK/NIE, pełny ekran, wybudzenie + zgody systemowe', icon: Bell }] : []),

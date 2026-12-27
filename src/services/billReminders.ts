@@ -1,7 +1,8 @@
 import type { Expense } from '@/types/finances';
 import { Platform } from 'react-native';
 import type { Subscription } from '@/types/subscriptions';
-import { planBillReminders, billSettled, BILL_REMINDER_PREFIX } from '@/utils/billReminders';
+import { useBillReminderStore } from '@/store/billReminderStore';
+import { planBillReminders, mergeBillReminders, billNotifSettled, BILL_REMINDER_PREFIX } from '@/utils/billReminders';
 import { makeTimestampTrigger } from './alarmTrigger';
 import { hideSettled } from './staleNotifs';
 
@@ -35,18 +36,19 @@ async function doSync(subs: Subscription[], expenses: Expense[]): Promise<void> 
     return; // Expo Go / brak natywnego modułu
   }
   const notifee = notifeeModule.default;
-  const { AndroidImportance, AuthorizationStatus, TriggerType } = notifeeModule;
+  const { AndroidImportance, AndroidStyle, AuthorizationStatus } = notifeeModule;
   const trig = await makeTimestampTrigger(notifeeModule);
 
-  const planned = planBillReminders(subs, new Date(), expenses);
+  const each = planBillReminders(subs, new Date(), expenses);
+  if (!useBillReminderStore.persist.hasHydrated()) await useBillReminderStore.persist.rehydrate();
+  const planned = useBillReminderStore.getState().together ? mergeBillReminders(each) : each;
   const wanted = new Set(planned.map((p) => p.id));
 
   const existing = await notifee.getTriggerNotificationIds();
   for (const id of existing) {
     if (id.startsWith(BILL_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
   }
-  await hideSettled(notifee, (id, data) => id.startsWith(BILL_REMINDER_PREFIX) && typeof data.due === 'string'
-    && billSettled(subs, expenses, id.slice(BILL_REMINDER_PREFIX.length), data.due));
+  await hideSettled(notifee, (id, data) => billNotifSettled(subs, expenses, id, data));
   if (planned.length === 0) return;
 
   // O zgodę pytamy TYLKO gdy user faktycznie ustawił jakieś przypomnienie.
@@ -67,8 +69,8 @@ async function doSync(subs: Subscription[], expenses: Expense[]): Promise<void> 
         id: p.id,
         title: p.title,
         body: p.body,
-        data: { route: 'subscriptions', due: p.dueDate },
-        android: { channelId: CHANNEL_ID, pressAction: { id: 'default', launchActivity: 'default' } },
+        data: { route: 'subscriptions', due: p.dueDate, ...(p.members ? { members: JSON.stringify(p.members) } : {}) },
+        android: { ...(p.members ? { style: { type: AndroidStyle.BIGTEXT, text: p.body } } : {}), channelId: CHANNEL_ID, pressAction: { id: 'default', launchActivity: 'default' } },
       },
       trig(p.fireAt),
     );

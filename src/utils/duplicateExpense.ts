@@ -53,7 +53,7 @@ export function findReceiptTarget(
   if (!candTime) return null;
   let best: { e: Expense; score: number } | null = null;
   for (const e of expenses) {
-    if (e.type !== 'expense') continue;
+    if (e.type !== 'expense' || e.fvOverride === 'transfer') continue; // wypłata z bankomatu to nie zakup
     // `paid` = pełna suma paragonu: po wykluczeniu pozycji (kaucja, rzeczy współlokatora) kwota jest niższa niż w banku
     const exact = amountMatches(e, candidate.amount);
     if (!exact && !candidate.paid?.some((x) => x > 0 && amountMatches(e, x))) continue;

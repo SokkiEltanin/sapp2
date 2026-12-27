@@ -23,7 +23,7 @@ export interface PendingBankTx extends ParsedBankTx {
   // "zaznaczyłem w potwierdzeniach że to wypłata ale nie miałem jak prefiksu... i
   // mi nie łapie"). Domyślnie aktywny pracodawca, zmienialne gdy >1 (bank-review.tsx).
   paycheckEmployerId?: string;
-  fvOverride?: 'food' | 'fixed';  // wydatek: grupa wybrana na karcie przeglądu
+  fvOverride?: 'food' | 'fixed' | 'transfer';  // grupa wybrana na karcie przeglądu; 'transfer' = „Własny”
   expenseCategory?: string;       // wydatek: kategoria (utils/expenseCategory.ts) wybrana na karcie
   suggestedFv?: string;           // grupa i kategoria podpowiedziane z pamięci — zmiana = korekta (2026-12-27)
   suggestedCat?: string;
@@ -79,6 +79,8 @@ export interface BankIngestHistoryEntry {
 interface BankQueueState {
   pending: PendingBankTx[];
   enabled: boolean;              // główny przełącznik auto-logowania z powiadomień
+  atmOwn: boolean;                // wypłata z bankomatu = przelew własny, nie wydatek (2026-12-27)
+  setAtmOwn: (v: boolean) => void;
   autoAll: boolean;               // pełny autopilot: loguj każdą płatność kartą BEZ przeglądu
   // `seenNotifications` — trwała (persist), międzysesyjna pamięć kluczy `pkg:postTime`
   // (Android `n.postTime`, ORYGINALNY czas wysłania powiadomienia, stabilny między
@@ -120,6 +122,8 @@ export const useBankQueue = create<BankQueueState>()(
       pending: [],
       enabled: false,
       autoAll: false,
+      atmOwn: true,
+      setAtmOwn: (atmOwn) => set({ atmOwn }),
       seenNotifications: [],
       history: [],
       missed: [],
