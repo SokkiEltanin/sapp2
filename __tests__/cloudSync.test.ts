@@ -45,6 +45,14 @@ jest.mock('firebase/firestore', () => ({
   setDoc: async (ref: string, data: any) => mockStore(ref, data),
   // Własne zapisy: w realnym Firestore wracają najpierw z hasPendingWrites: true
   // (pomijane), potem jako potwierdzone — to drugie odtwarzamy niżej.
+  runTransaction: async (_db: unknown, fn: any) => {
+    const ops: [string, any][] = [];
+    const out = await fn({ get: async (p: string) => { return mockDocSnap(p); }, set: (r: string, d: any) => { ops.push([r, d]); } });
+    for (const [r, d] of ops) mockStore(r, d);
+    setTimeout(() => { for (const [r] of ops) { const i = r.lastIndexOf('/'); const path = r.slice(0, i); const id = r.slice(i + 1);
+      for (const cb of mockListeners.get(path) ?? []) cb(mockColSnap(path, [{ id, type: 'modified', data: mockDb.get(r) }])); } }, 0);
+    return out;
+  },
   writeBatch: () => {
     const ops: [string, any][] = [];
     return {

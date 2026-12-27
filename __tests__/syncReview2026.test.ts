@@ -5,6 +5,7 @@ const mockListeners = new Map<string, ((snap: any) => void)[]>();
 const mockWrites: string[] = [];
 let mockNow = 1000;
 const mockOffline = { on: false };
+const mockSlow = { ms: 0 }; // opóźnienie zapisu dokumentu po odczycie
 const isDocPath = (p: string) => p.includes('/sync_docs/');
 const mockColSnap = (col: string, changes: any[]) => ({
   docs: [...mockDb.entries()].filter(([k]) => k.startsWith(`${col}/`)).map(([k, v]) => ({ id: k.slice(col.length + 1), data: () => v, metadata: {} })),
@@ -44,6 +45,16 @@ jest.mock('firebase/firestore', () => ({
     return () => mockListeners.set(path, (mockListeners.get(path) ?? []).filter((x) => x !== cb));
   },
   setDoc: async (ref: string, data: any) => mockStore(ref, data),
+  runTransaction: async (_db: unknown, fn: any) => {
+    const ops: [string, any][] = [];
+    const out = await fn({ get: async (p: string) => { if (mockOffline.on) throw Object.assign(new Error('offline'), { code: 'unavailable' }); return mockDocSnap(p); }, set: (r: string, d: any) => { ops.push([r, d]); } });
+    if (ops.some(([, d]) => d.tooBig)) throw Object.assign(new Error('exceeds the maximum allowed size'), { code: 'invalid-argument' });
+    for (const [r, d] of ops) mockStore(r, d);
+    if (mockSlow.ms) await new Promise((r) => setTimeout(r, mockSlow.ms)); // odpowiedź serwera wraca później
+    setTimeout(() => { for (const [r] of ops) { const i = r.lastIndexOf('/'); const path = r.slice(0, i); const id = r.slice(i + 1);
+      for (const cb of mockListeners.get(path) ?? []) cb(mockColSnap(path, [{ id, type: 'modified', data: mockDb.get(r) }])); } }, 0);
+    return out;
+  },
   writeBatch: () => {
     const ops: [string, any][] = [];
     return { set: (ref: string, data: any) => { ops.push([ref, data]); },
@@ -251,4 +262,27 @@ test('saldo zmienione na komputerze zostaje, gdy telefon bez zasięgu dodał oso
   await until(() => (mockDb.get(P)?.people ?? []).length === 1);
   expect(mockDb.get(P).balanceOffset).toBe(777);
   expect(useBalanceStore.getState().offset).toBe(777);
+});
+
+test('cofnięta zmiana zostaje cofnięta, choć poprzedni zapis jeszcze trwa (2026-12-27)', async () => {
+  const P = 'users/u1/sync_docs/prefs';
+  useBalanceStore.setState({ offset: 100 });
+  await startCloudSync('u1'); await until(() => mockDb.get(P)?.balanceOffset === 100); await wait(300);
+  mockSlow.ms = 1500;
+  useBalanceStore.setState({ offset: 200 }); await until(() => mockDb.get(P)?.balanceOffset === 200);
+  useBalanceStore.setState({ offset: 100 }); usePeopleStore.getState().add('Ania');
+  await until(() => mockDb.get(P)?.balanceOffset === 100); mockSlow.ms = 0;
+  expect([useBalanceStore.getState().offset, mockDb.get(P).balanceOffset]).toEqual([100, 100]);
+});
+
+test('ta sama wymiana na dwóch urządzeniach: nowsza data zostaje, druga w historii (2026-12-27)', async () => {
+  const { useReplacementsStore } = require('@/store/replacementsStore');
+  const R = 'users/u1/sync_replacements';
+  const it = { id: 'r1', name: 'Filtr', every: 1, unit: 'month', lastDate: '2026-11-01', history: [], createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-01T10:00:00Z' };
+  useReplacementsStore.setState({ items: [it] });
+  await startCloudSync('u1'); await until(() => mockDb.has(`${R}/r1`)); await wait(300);
+  mockDb.set(`${R}/r1`, srv({ ...it, id: undefined, lastDate: '2026-12-21', history: ['2026-11-01'], updatedAt: '2026-12-21T10:00:00Z' })); // komputer; nasłuch jeszcze milczy
+  useReplacementsStore.setState({ items: [{ ...it, lastDate: '2026-12-20', history: ['2026-11-01'], updatedAt: '2026-12-20T10:00:00Z' }] });
+  await until(() => mockDb.get(`${R}/r1`).history.length === 2);
+  expect(mockDb.get(`${R}/r1`)).toMatchObject({ lastDate: '2026-12-21', history: ['2026-12-20', '2026-11-01'] });
 });

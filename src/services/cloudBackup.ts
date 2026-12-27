@@ -81,9 +81,16 @@ async function doUpload(auto: boolean): Promise<BackupMeta> {
   const lost = auto && prev?.summary?.parts ? lostParts(prev.summary.parts, summary.parts ?? {}) : [];
   // Nowy telefon (nigdy nie robił kopii), a w chmurze jest pełna z poprzedniego: odkładamy ją na bok, żeby automat jej nie
   // wyparł — synchronizacja nie przenosi np. historii banku i pamięci sprzedawców. Do przywrócenia w Ustawieniach.
-  if (prev && !(await AsyncStorage.getItem(LAST_AT_KEY))) await withTimeout(setDoc(userDoc(COL, 'meta_kept'), prev));
-  else if (lost.length) throw new Error(`Kopia wstrzymana: puste teraz, a pełne w ostatniej kopii: ${lost.join(', ')}. Jeśli tak ma być, zrób kopię ręcznie`);
-  const kept = await fetchKeptMeta();
+  // To samo, gdy cała część zniknęła: może user ją wyczyścił, może się nie wczytała — nowa kopia idzie, dobra czeka obok.
+  // (Wcześniej „Wyczyść historię” banku zatrzymywało automat aż do ręcznej kopii.) Uboższa nie wypiera już odłożonej.
+  let kept = await fetchKeptMeta();
+  if (prev && prev.backupId !== kept?.backupId && (lost.length || !(await AsyncStorage.getItem(LAST_AT_KEY)))
+    && (!kept || (!lostParts(kept.summary?.parts ?? {}, prev.summary?.parts ?? {}).length && prev.chars >= kept.chars * 0.5))) {
+    const gone = kept;
+    await withTimeout(setDoc(userDoc(COL, 'meta_kept'), prev));
+    kept = prev;
+    for (let i = 0; gone && i < gone.chunkCount; i++) await deleteDoc(userDoc(COL, `${gone.backupId}_${i}`)).catch(() => {});
+  }
   const olderSnap = await withTimeout(getDoc(userDoc(COL, 'meta_prev')));
   const older = olderSnap.exists() ? (olderSnap.data() as BackupMeta) : null;
 

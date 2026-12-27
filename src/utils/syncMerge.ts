@@ -156,7 +156,7 @@ const COUPLED: Record<string, string> = { runs: 'text', canvasRatio: 'strokes', 
 const META = new Set(['id', 'createdAt', 'updatedAt']);
 const plainFields = (keys: string[], fields: string[]) => [...new Set(keys.filter((k) => !META.has(k) && !fields.includes(k)).map((k) => COUPLED[k] ?? k))];
 const groupOf = (k: string) => [k, ...Object.keys(COUPLED).filter((c) => COUPLED[c] === k)];
-const groupHash = (item: Row, k: string) => itemHash(groupOf(k).map((x) => item?.[x]));
+export const groupHash = (item: Row, k: string) => itemHash(groupOf(k).map((x) => item?.[x]));
 export const subBaseOf = (item: unknown, fields: string[]): SubBase =>
   Object.fromEntries(fields.map((f) => [f, f === '*'
     ? Object.fromEntries(plainFields(Object.keys((item as Row) ?? {}), fields).map((k) => [k, groupHash(item as Row, k)]))

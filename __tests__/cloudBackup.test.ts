@@ -79,3 +79,24 @@ test('brak kopii → przywrócenie rzuca błąd i niczego nie zmienia', async ()
   await expect(restoreBackup()).rejects.toThrow('Brak kopii');
   expect(await AsyncStorage.getItem('expenses-store-v1')).toBe('LOKALNE');
 });
+
+// Nocny audyt 2026-12-27: „Wyczyść historię” banku zatrzymywało automat, a druga nowa instalacja kasowała pełną kopię.
+test('automat: znikła cała część → pełna kopia czeka obok i uboższa jej nie wypiera', async () => {
+  const { autoBackupIfDue } = require('@/services/cloudBackup');
+  const bank = (n: number) => JSON.stringify({ state: { pending: [], history: Array.from({ length: n }, (_, i) => ({ id: `h${i}` })) }, version: 0 });
+  await AsyncStorage.setItem('bank-queue-v1', bank(40));
+  const full = await uploadBackup();
+  await new Promise((r) => setTimeout(r, 5));
+  await AsyncStorage.setItem('bank-queue-v1', bank(0));
+  await AsyncStorage.removeItem('backup:last_at'); await AsyncStorage.multiRemove((await AsyncStorage.getAllKeys()).filter((k) => k.endsWith('last_at')));
+  await autoBackupIfDue();
+  expect((await fetchBackupMeta())!.backupId).not.toBe(full.backupId);
+  expect(mockDb.get('backup/meta_kept')).toMatchObject({ backupId: full.backupId });
+  for (let i = 0; i < 2; i++) { // kolejne nowe instalacje
+    await new Promise((r) => setTimeout(r, 5));
+    await AsyncStorage.multiRemove((await AsyncStorage.getAllKeys()).filter((k) => k.endsWith('last_at')));
+    await autoBackupIfDue();
+  }
+  expect(mockDb.get('backup/meta_kept')).toMatchObject({ backupId: full.backupId });
+  expect(mockDb.has(`backup/${full.backupId}_0`)).toBe(true);
+});

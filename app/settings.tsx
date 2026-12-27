@@ -926,7 +926,7 @@ export default function SettingsScreen() {
             <Text style={s.restoreText}>Wróci to, co jest w kopii. Nowsze wpisy z chmury zostaną. Obecne dane zostaną zapisane w pliku sapp2-przed-przywroceniem.json, na wszelki wypadek.</Text>
             {!filePick && keptMeta && restoreMeta !== keptMeta && (
               <TouchableOpacity onPress={() => { haptic.tap(); setRestoreMeta(keptMeta); }} disabled={restoring} style={s.keptRow} activeOpacity={0.7} accessibilityRole="button">
-                <Text style={s.keptTxt}>Jest też kopia z poprzedniego telefonu</Text>
+                <Text style={s.keptTxt}>Jest też starsza, pełniejsza kopia</Text>
                 <Text style={s.keptSub}>{`${fmtBackupDate(keptMeta.createdAt)}: ${describeSummary(keptMeta)}`}</Text>
               </TouchableOpacity>
             )}

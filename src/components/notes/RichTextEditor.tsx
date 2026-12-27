@@ -104,6 +104,7 @@ export default function RichTextEditor({ text, runs, onChange, autoFocus, page, 
   };
   const stepUndo = (redo: boolean) => {
     const u = undo.current;
+    if (u.last != null && u.last !== text) { u.past = []; u.future = []; return; } // tekst przyszedł z innego urządzenia — nie kasuj go
     const from = redo ? u.future : u.past, to = redo ? u.past : u.future;
     const snap = from.pop();
     if (!snap) return;

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  collection, doc, getDoc, getDocs, onSnapshot, writeBatch, setDoc, query, where, serverTimestamp, Timestamp, enableNetwork, disableNetwork,
-  type Unsubscribe,
+  collection, doc, getDocs, onSnapshot, writeBatch, runTransaction, query, where, serverTimestamp, Timestamp, enableNetwork, disableNetwork,
+  type Unsubscribe, type Transaction,
 } from 'firebase/firestore';
 import { create } from 'zustand';
 import { db } from '@/firebase';
@@ -45,7 +45,7 @@ import { Platform } from 'react-native';
 import { storeWritten, brokenKeys, clearBroken, BROKEN_KEY } from '@/services/safeStorage';
 import { logError } from '@/services/errorLog';
 import {
-  planInitialMerge, applyRemote, diffByHash, itemHash, planDocMerge, stripMeta, localTime, mergeItem, subBaseOf, mergeFields, mergeDeep, deepHashes, fieldHashes,
+  planInitialMerge, applyRemote, diffByHash, itemHash, planDocMerge, stripMeta, groupHash, localTime, mergeItem, subBaseOf, mergeFields, mergeDeep, deepHashes, fieldHashes,
   type SyncItem, type RemoteDoc, type SubBase, type FieldMerge,
 } from '@/utils/syncMerge';
 
@@ -115,6 +115,7 @@ interface Binding<T extends SyncItem> {
   set: (items: T[]) => void;
   subscribe: (cb: () => void) => () => void;
   keepUnknown?: boolean; // element odrzucony przez `clean` (z nowszej wersji appki) zostaje w chmurze, nie jest usunięciem
+  tidy?: (merged: T, mine: T, theirs: T, base: SubBase | undefined) => T; // poprawka po połączeniu dwóch wersji
   sub?: string[]; // listy W ŚRODKU elementu, łączone wpis po wpisie, gdy zmieniły je dwa urządzenia (utils/syncMerge.ts mergeItem)
 }
 
@@ -128,6 +129,15 @@ function listBinding<T extends SyncItem>(name: string, store: AnyStore, key: str
 }
 
 const S = (s: unknown) => s as AnyStore;
+/** Tę samą rzecz wymieniono na obu urządzeniach: nowsza data zostaje, druga idzie do historii (2026-12-27). */
+const tidyReplacement = (merged: any, mine: any, theirs: any, base: SubBase | undefined) => {
+  const was = base?.['*']?.lastDate;
+  const moved = (x: any) => was != null && groupHash(x, 'lastDate') !== was;
+  const both = mine.lastDate !== theirs.lastDate && moved(mine) && moved(theirs) && mine.history?.[0] === theirs.history?.[0];
+  const [older, newer] = [mine.lastDate, theirs.lastDate].sort();
+  const lastDate = both ? newer : merged.lastDate;
+  return { ...merged, lastDate, history: [...new Set([...(both ? [older] : []), ...(merged.history ?? [])])].sort().reverse() };
+};
 const bindings: Binding<any>[] = [
   listBinding('sync_tasks', S(useCalendarStore), 'tasks'),
   listBinding('sync_events', S(useCalendarStore), 'events'),
@@ -135,7 +145,7 @@ const bindings: Binding<any>[] = [
   listBinding('sync_mood', S(useMoodStore), 'entries', (xs) => cleanMoodEntries(xs as never) as never),
   listBinding('sync_expenses', S(useExpensesStore), 'expenses'),
   listBinding('sync_subscriptions', S(useSubscriptionsStore), 'subscriptions'),
-  listBinding('sync_replacements', S(useReplacementsStore), 'items', undefined, ['*', 'history']),
+  { ...listBinding('sync_replacements', S(useReplacementsStore), 'items', undefined, ['*', 'history']), tidy: tidyReplacement as never },
   // Bez zdublowanych wpisów serwisu (store/vehiclesStore.ts cleanVehicles, 2026-11-29).
   listBinding('sync_vehicles', S(useVehiclesStore), 'vehicles', (xs) => cleanVehicles(xs as never) as never, ['fuelLog', 'maintenance', 'odometerLog', 'partIntervals']),
   listBinding('sync_employers', S(useWorkStore), 'employers', undefined, ['shiftEdits', 'confirmedMonths']),
@@ -539,7 +549,14 @@ class CollectionSync<T extends SyncItem> {
     for (const id of plan.pushDeletes) this.queue.set(id, { item: null, hash: null });
     markPending(this.b.name, this.queue.size);
     if (legacyDeletes[this.b.name]) { delete legacyDeletes[this.b.name]; AsyncStorage.setItem(LEGACY_DELETES_KEY, JSON.stringify(legacyDeletes)).catch(() => {}); }
-    if (plan.changedLocal) this.b.set(plan.items);
+    if (plan.changedLocal) { this.b.set(plan.items); this.dropUnknown(plan.items.map((x) => x.id)); }
+  }
+
+  /** Elementy, których ta wersja appki nie zna (store ich nie przyjął) — to nie usunięcia, w chmurze zostają. */
+  private dropUnknown(ids: string[]) {
+    if (!this.b.keepUnknown) return;
+    const kept = new Set(this.b.get().map((x) => x.id));
+    for (const id of ids) if (!kept.has(id)) { this.known.delete(id); this.committed.delete(id); this.refs.delete(id); this.subs.delete(id); this.queue.delete(id); }
   }
 
   private applyRemoteChanges(changes: RemoteDoc[]) {
@@ -559,10 +576,7 @@ class CollectionSync<T extends SyncItem> {
     if (applied.length) markSync('pull');
     if (applied.length) {
       this.b.set(items); // subscribe → diff pusty (skróty już zgodne)
-      if (this.b.keepUnknown) {
-        const kept = new Set(this.b.get().map((x) => x.id));
-        for (const a of applied) if (a.item && !kept.has(a.id)) { this.known.delete(a.id); this.committed.delete(a.id); this.refs.delete(a.id); }
-      }
+      this.dropUnknown(applied.filter((a) => a.item).map((a) => a.id));
     }
     // Chmura ma starszą wersję niż my (ktoś dosłał starą zmianę) → wyślij naszą jeszcze raz.
     for (const id of stale) { this.known.delete(id); this.refs.delete(id); }
@@ -572,7 +586,6 @@ class CollectionSync<T extends SyncItem> {
   /** Element zmieniony tu i gdzie indziej, zanim się zgrały: łączymy listy w środku albo wygrywa nowsza edycja. */
   private resolveConflicts(changes: RemoteDoc[]): RemoteDoc[] {
     let local: Map<string, T> | null = null;
-    const keepMine = new Set<string>();
     for (const c of changes) {
       const q = this.queue.get(c.id);
       if (c.data._deleted) continue;
@@ -582,14 +595,15 @@ class CollectionSync<T extends SyncItem> {
         // Zegar drugiego urządzenia spóźniony: jego zmiana wygląda na starszą, a to nadal zmiana — połącz zamiast odsyłać swoją.
         const cur = this.b.sub ? this.b.get().find((x) => x.id === c.id) : undefined;
         if (cur && localTime(cur) > localTime(remote)) mine = cur;
-        else if (cur && tooBig(cur) && !tooBig(remote)) { keepMine.add(c.id); continue; } // notatka z rysunkiem ponad 1 MB nie weszła do chmury — tam jest uboższa
+        else if (cur && tooBig(cur) && !tooBig(remote)) mine = cur; // notatka z rysunkiem ponad 1 MB nie weszła do chmury — tam jest uboższa
       }
       if (!mine) continue;
       const rh = itemHash(remote);
       if (rh === this.inflight.get(c.id) || rh === this.committed.get(c.id) || rh === itemHash(mine)) { this.setBase(c.id, remote); continue; }
-      if (tooBig(mine) && !tooBig(remote)) { keepMine.add(c.id); continue; }
       if (this.b.sub) {
-        const merged = mergeItem(mine, remote, this.subs.get(c.id), this.b.sub);
+        const base = this.subs.get(c.id);
+        const plain = mergeItem(mine, remote, base, this.b.sub);
+        const merged = this.b.tidy ? this.b.tidy(plain, mine, remote, base) : plain;
         const h = itemHash(merged);
         this.setBase(c.id, remote);
         this.committed.set(c.id, rh);
@@ -601,7 +615,7 @@ class CollectionSync<T extends SyncItem> {
     }
     if (local) { this.b.set([...local.values()]); if (this.queue.size && this.ready) this.schedule(300); }
     markPending(this.b.name, this.queue.size);
-    return keepMine.size ? changes.filter((c) => !keepMine.has(c.id)) : changes;
+    return changes;
   }
 
   private onLocalChange() {
@@ -627,8 +641,44 @@ class CollectionSync<T extends SyncItem> {
     this.timer = setTimeout(() => { this.flush().catch(() => {}); }, ms);
   }
 
-  /** true = paczka poszła (albo nie było czego wysłać). */
-  private async flush(): Promise<boolean> {
+  private busy: Promise<boolean> | null = null;
+  /** true = paczka poszła (albo nie było czego wysłać). Jedna wysyłka naraz: druga czytałaby pierwszą jako cudzą zmianę. */
+  private flush(): Promise<boolean> {
+    if (this.busy) return this.busy.then((sent) => (sent && this.queue.size ? this.flush() : sent));
+    this.busy = this.flushOnce().finally(() => { this.busy = null; });
+    return this.busy;
+  }
+
+  /** Pojazd, praca, wymiany, notatki, dni: odczyt z SERWERA i zapis w jednym kroku (transakcja). Zwykły odczyt dzieli stan
+   *  z nasłuchem i tuż po utracie zasięgu oddawał stare dane jako świeże, a czekający zapis kasował potem serwis z komputera
+   *  (2026-12-27). Zwraca wpisy zmienione gdzie indziej — wtedy nic nie zapisuje. */
+  private sendChecked(entries: [string, { item: T | null; hash: string | null }][], u: number, check: boolean): Promise<RemoteDoc[]> {
+    const agreed = entries.map(([id]) => this.committed.get(id));
+    return checked(async (tx) => {
+      const refs = entries.map(([id]) => doc(db, 'users', this.uid, this.b.name, id));
+      if (check) {
+        const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
+        const news = snaps.flatMap((s, i): RemoteDoc[] => {
+          const [id, { hash }] = entries[i];
+          const data = s.exists() ? s.data() : null;
+          if (!data || data._deleted || !hash) return []; // usunięte tu albo tam: decyduje nasza (nowsza) zmiana, jak dotąd
+          const h = itemHash(stripMeta(data as any, id));
+          return h === hash || h === agreed[i] ? [] : [{ id, data }];
+        });
+        if (news.length) return news;
+      }
+      entries.forEach(([, { item }], i) => tx.set(refs[i], this.cloudDoc(item, u)));
+      return [];
+    });
+  }
+
+  private cloudDoc(item: T | null, u: number) {
+    if (!item) return { _deleted: true, _u: u, _s: serverTimestamp() };
+    const { id: _omit, ...rest } = item as any;
+    return { ...rest, _u: u, _s: serverTimestamp() };
+  }
+
+  private async flushOnce(tries = 0): Promise<boolean> {
     if (!this.queue.size) return true;
     // Najpierw zmiany z chmury (2026-12-27): bez zasięgu SDK trzyma zapis u siebie i po powrocie sieci nadpisywał nim cały
     // pojazd albo pracę — tankowanie z telefonu kasowało serwis z komputera i odwrotnie. Brak sieci → czekamy z wysyłką.
@@ -648,14 +698,16 @@ class CollectionSync<T extends SyncItem> {
     const entries = [...this.queue.entries()].slice(0, this.solo ? 1 : 400); // limit paczki Firestore: 500
     const u = Date.now();
     try {
-      const batch = writeBatch(db);
-      for (const [id, { item, hash }] of entries) {
-        const ref = doc(db, 'users', this.uid, this.b.name, id);
-        if (hash) this.inflight.set(id, hash);
-        if (item) { const { id: _omit, ...rest } = item as any; batch.set(ref, { ...rest, _u: u, _s: serverTimestamp() }); }
-        else batch.set(ref, { _deleted: true, _u: u, _s: serverTimestamp() });
+      for (const [id, { hash }] of entries) if (hash) this.inflight.set(id, hash);
+      if (this.b.sub) {
+        const news = await this.sendChecked(entries, u, tries < 4);
+        if (this.epoch !== epoch) return false;
+        if (news.length) { this.applyRemoteChanges(news); return this.flushOnce(tries + 1); }
+      } else {
+        const batch = writeBatch(db);
+        for (const [id, { item }] of entries) batch.set(doc(db, 'users', this.uid, this.b.name, id), this.cloudDoc(item, u));
+        await batch.commit();
       }
-      await batch.commit();
       this.retry = 0;
       for (const [id, entry] of entries) {
         if (entry.hash) this.committed.set(id, entry.hash); else this.committed.delete(id);
@@ -674,16 +726,16 @@ class CollectionSync<T extends SyncItem> {
     } catch (e) {
       // Chmura odrzuca element na stałe (np. notatka z rysunkami ponad 1 MB): reszta kolejki ma pójść bez niego.
       if (isItemError(e)) {
-        if (entries.length > 1) { this.solo = true; return this.flush(); }
+        if (entries.length > 1) { this.solo = true; return this.flushOnce(); }
         const [id, entry] = entries[0];
         this.queue.delete(id);
         const label = String((entry.item as any)?.title ?? (entry.item as any)?.name ?? (entry.item as any)?.note ?? id).slice(0, 60);
         useSyncStatus.setState({ skipped: { ...useSyncStatus.getState().skipped, [id]: label } });
         logError(`synchronizacja ${this.b.name}`, e);
         markPending(this.b.name, this.queue.size);
-        return this.queue.size ? this.flush() : true;
+        return this.queue.size ? this.flushOnce() : true;
       }
-      fail(e);
+      if (!isOffline(e)) fail(e);
       this.retry = Math.min(this.retry + 1, 6);
       if (!this.stopped) this.schedule(1000 * 2 ** this.retry); // 2 s … ~1 min
       return false;
@@ -704,8 +756,19 @@ class CollectionSync<T extends SyncItem> {
   }
 }
 
+/** Transakcja, która nie wisi: bez zasięgu żądanie potrafi czekać minutami i blokować następne wysyłki. Spóźniona nic nie
+ *  zepsuje — przed zapisem sprawdza, czy w chmurze jest nadal to, co czytała. */
+const TX_WAIT_MS = 20_000;
+function checked<R>(fn: (tx: Transaction) => Promise<R>): Promise<R> {
+  let t: ReturnType<typeof setTimeout>;
+  return Promise.race([
+    runTransaction(db, fn),
+    new Promise<never>((_, no) => { t = setTimeout(() => no(OFFLINE), TX_WAIT_MS); }),
+  ]).finally(() => clearTimeout(t));
+}
+
 const OFFLINE = Object.assign(new Error('brak sieci'), { code: 'unavailable' });
-const isOffline = (e: unknown) => (e as any)?.code === 'unavailable' || /offline/i.test(String((e as any)?.message ?? ''));
+const isOffline = (e: unknown) => ['unavailable', 'deadline-exceeded', 'aborted'].includes((e as any)?.code) || /offline/i.test(String((e as any)?.message ?? ''));
 // Limit dokumentu Firestore to 1 MiB; tekst bez polskich liter ≈ tyle bajtów, ile znaków.
 const tooBig = (item: unknown) => JSON.stringify(item).length > 1_000_000;
 // Błąd samego elementu (za duży, niedozwolona treść), nie sieci ani uprawnień — ponawianie nic nie da.
@@ -713,13 +776,25 @@ const isItemError = (e: unknown) => (e as any)?.code === 'invalid-argument' || (
 
 let docHashes: Record<string, string> = {};
 let docFields: Record<string, Record<string, string>> = {};
+// Dokumenty, których danych nie dało się zapisać w telefonie (pełna pamięć): na dysku zostają ich POPRZEDNIE skróty, inaczej
+// po restarcie stare saldo wyglądałoby jak świeża zmiana (2026-12-27).
+const unsaved = new Set<string>();
+let diskHashes: Record<string, string> = {};
+let diskFields: Record<string, Record<string, string>> = {};
 const saveDocHashes = () => {
-  AsyncStorage.setItem(DOCS_KEY, JSON.stringify(docHashes)).catch(() => {});
-  AsyncStorage.setItem(DOC_FIELDS_KEY, JSON.stringify(docFields)).catch(() => {});
+  const keep = <V,>(now: Record<string, V>, disk: Record<string, V>) => {
+    const out = { ...now };
+    for (const n of unsaved) { if (n in disk) out[n] = disk[n]; else delete out[n]; }
+    return out;
+  };
+  diskHashes = keep(docHashes, diskHashes); diskFields = keep(docFields, diskFields);
+  AsyncStorage.setItem(DOCS_KEY, JSON.stringify(diskHashes)).catch(() => {});
+  AsyncStorage.setItem(DOC_FIELDS_KEY, JSON.stringify(diskFields)).catch(() => {});
 };
 async function loadDocState() {
   try { docHashes = JSON.parse((await AsyncStorage.getItem(DOCS_KEY)) ?? '{}') ?? {}; } catch { docHashes = {}; }
   try { docFields = JSON.parse((await AsyncStorage.getItem(DOC_FIELDS_KEY)) ?? '{}') ?? {}; } catch { docFields = {}; }
+  diskHashes = { ...docHashes }; diskFields = { ...docFields }; unsaved.clear();
 }
 
 class DocSync {
@@ -763,21 +838,22 @@ class DocSync {
         if (restored && plan === 'pull' && !this.b.isEmpty(local) && !this.b.stamp()) plan = 'push';
         const both = !!data && !this.b.isEmpty(data) && !this.b.isEmpty(local) && remoteHash !== last;
         if (!this.b.mergeFirst && !this.b.readOnly?.() && both && ((plan === 'push') || (plan === 'pull' && last == null && (this.b.both || this.b.deep)))) {
-          this.mergeBoth(local, data!, plan === 'push' ? 'local' : 'remote', raw ?? undefined);
+          if (this.mergeBoth(local, data!, plan === 'push' ? 'local' : 'remote', raw ?? undefined)) this.push(true).catch(() => {});
         } else if (this.b.mergeFirst && data && plan === 'push' && !this.b.isEmpty(data)) {
           // obie strony mają dane: najpierw suma (set scala), potem wyślij sumę
           this.apply(data, remoteHash!, raw ?? undefined);
           this.push(true).catch(() => {});
         } else if (plan === 'pull' && data) this.apply(data, remoteHash!, raw ?? undefined);
         else if (plan === 'push') this.push(true).catch(() => {});
-        else if (plan === 'none' && remoteHash) { docHashes[this.b.name] = remoteHash; docFields[this.b.name] = this.fields(data!); saveDocHashes(); }
+        else if (plan === 'none' && remoteHash) { docHashes[this.b.name] = remoteHash; docFields[this.b.name] = this.fields(data!); this.saveHashes(); }
         return;
       }
       if (!data || remoteHash === docHashes[this.b.name]) return;
+      if (this.sent && remoteHash === this.sent.hash) { this.agree(this.sent); return; } // echo naszego zapisu; nowsza zmiana tutaj pójdzie sama
       const mine = this.localHash();
       if (remoteHash === mine) return;
       // Zmienione tu, a jeszcze niewysłane → połącz, zamiast nadpisać świeżą zmianę usera.
-      if (mine !== docHashes[this.b.name] && !this.b.mergeFirst && !this.b.readOnly?.()) this.mergeBoth(this.b.get(), data, 'local', raw ?? undefined);
+      if (mine !== docHashes[this.b.name] && !this.b.mergeFirst && !this.b.readOnly?.()) { if (this.mergeBoth(this.b.get(), data, 'local', raw ?? undefined)) this.push(true).catch(() => {}); }
       else this.apply(data, remoteHash!, raw ?? undefined);
     }, fail));
   }
@@ -786,6 +862,7 @@ class DocSync {
     this.applying = true;
     try { this.b.set({ ...data, _t: raw?._t }); } finally { this.applying = false; }
     markSync('pull');
+    this.sent = null;
     docHashes[this.b.name] = hash;
     docFields[this.b.name] = this.fields(remoteDocData(data));
     this.saveHashes();
@@ -797,11 +874,13 @@ class DocSync {
   private async saveHashes() {
     const at = epoch;
     const done = await Promise.all(this.b.stores.map((st) => storeWritten(st.persist.getOptions().name)));
-    if (at === epoch && done.every(Boolean)) saveDocHashes();
+    if (at !== epoch) return;
+    if (done.every(Boolean)) unsaved.delete(this.b.name); else unsaved.add(this.b.name);
+    saveDocHashes();
   }
 
-  /** Dokument zmieniony po obu stronach: pole po polu (co zmieniono tylko tam — stamtąd), potem suma do chmury. */
-  private mergeBoth(local: Record<string, any>, remote: Record<string, any>, prefer: 'local' | 'remote', raw?: Record<string, any>) {
+  /** Dokument zmieniony po obu stronach: pole po polu (co zmieniono tylko tam — stamtąd). true = suma różni się od chmury, wyślij. */
+  private mergeBoth(local: Record<string, any>, remote: Record<string, any>, prefer: 'local' | 'remote', raw?: Record<string, any>): boolean {
     const base = docFields[this.b.name] ?? {};
     const merged = this.b.deep ? mergeDeep(local, remote, base, prefer) : mergeFields(local, remote, base, prefer, this.b.both);
     const remoteHash = itemHash(remote);
@@ -810,15 +889,16 @@ class DocSync {
       try { this.b.set({ ...merged, _t: this.b.stamp() > (raw?._t ?? 0) ? this.b.stamp() : raw?._t }); } finally { this.applying = false; }
       markSync('pull');
     }
+    this.sent = null;
     docHashes[this.b.name] = remoteHash;
     docFields[this.b.name] = this.fields(remote);
     this.saveHashes();
-    if (itemHash(merged) !== remoteHash) this.push(true).catch(() => {});
+    return itemHash(merged) !== remoteHash;
   }
 
   flushNow(): Promise<unknown> {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; return this.push(false).catch(() => {}); }
-    return Promise.resolve();
+    return this.busy ? this.busy.catch(() => {}) : Promise.resolve();
   }
 
   /** Wysłanie lokalnej zmiany bez nasłuchu (appka schowana przed startem synchronizacji). */
@@ -828,33 +908,54 @@ class DocSync {
     return this.push(false).catch(() => {});
   }
 
-  private async push(force: boolean) {
+  private busy: Promise<void> | null = null;
+  private again = false;
+  /** Ostatnio wysłana treść — jej echo (albo zapis bez odpowiedzi) to nie zmiana z drugiego urządzenia. */
+  private sent: { hash: string; fields: Record<string, string> } | null = null;
+  private agree(x: { hash: string; fields: Record<string, string> }) {
+    this.sent = null;
+    docHashes[this.b.name] = x.hash;
+    docFields[this.b.name] = x.fields;
+    this.saveHashes();
+  }
+  /** Jedna wysyłka naraz (2026-12-27): druga czytała pierwszą jako cudzą zmianę i cofnięte ustawienie wracało samo. */
+  private push(force: boolean): Promise<void> {
+    if (this.busy) { this.again = true; return this.busy; }
+    this.busy = (async () => { do { this.again = false; await this.pushOnce(force); } while (this.again && !this.timer); })().finally(() => { this.busy = null; });
+    return this.busy;
+  }
+  private async pushOnce(force: boolean): Promise<void> {
     if (this.b.readOnly?.()) return;
     if (!force && this.localHash() === docHashes[this.b.name]) return;
     const at = epoch;
     // Urządzenie, które nigdy nie było zgodne z chmurą, nie wysyła pustego dokumentu.
     if (this.b.isEmpty(this.b.get()) && (docHashes[this.b.name] == null || this.b.keepWhenEmpty)) return;
     try {
-      // Najpierw to, co jest w chmurze (2026-12-27): zapis czekający bez sieci cofał saldo i wagę zmienione na drugim urządzeniu.
-      const snap = await getDoc(this.ref());
-      if (at !== epoch) return;
-      if (snap.metadata?.fromCache) throw OFFLINE;
+      // Odczyt z serwera i zapis w jednym kroku (2026-12-27): zapis czekający bez sieci cofał saldo i wagę zmienione na
+      // drugim urządzeniu, a zwykły odczyt tuż po utracie zasięgu oddaje stary stan nasłuchu jako świeży.
       const local = this.b.get();
       const h = itemHash(local);
-      const raw = snap.exists() ? (snap.data() as Record<string, any>) : null;
-      const cloud = raw ? remoteDocData(raw) : null;
-      const cloudHash = cloud ? itemHash(cloud) : null;
-      if (cloud && cloudHash !== docHashes[this.b.name] && cloudHash !== h && !this.b.isEmpty(cloud)) {
-        if (this.b.mergeFirst) { this.apply(cloud, cloudHash!, raw!); this.retry = 0; if (this.localHash() !== cloudHash) await this.push(true); return; }
-        this.mergeBoth(local, cloud, 'local', raw!); // sama wyśle sumę
+      const mine = { hash: h, fields: this.fields(local) };
+      const before = this.sent;                    // poprzednia wysyłka bez odpowiedzi (mogła dojść)
+      const agreed = docHashes[this.b.name];       // stan sprzed wysyłki: nasłuch może go zmienić w trakcie
+      const theirs = await checked(async (tx) => {
+        const snap = await tx.get(this.ref());
+        const raw = snap.exists() ? (snap.data() as Record<string, any>) : null;
+        const cloud = raw ? remoteDocData(raw) : null;
+        const hash = cloud ? itemHash(cloud) : null;
+        if (raw && cloud && hash !== agreed && hash !== h && hash !== before?.hash && !this.b.isEmpty(cloud)) return { raw, cloud, hash: hash! };
+        this.sent = mine;
+        tx.set(this.ref(), { ...local, _t: this.b.stamp() || Date.now(), _u: Date.now(), _s: serverTimestamp() });
+        return null;
+      });
+      if (at !== epoch) return;
+      if (theirs) {
         this.retry = 0;
+        if (this.b.mergeFirst) { this.apply(theirs.cloud, theirs.hash, theirs.raw); if (this.localHash() !== theirs.hash) await this.pushOnce(true); }
+        else if (this.mergeBoth(this.b.get(), theirs.cloud, 'local', theirs.raw)) await this.pushOnce(true);
         return;
       }
-      await setDoc(this.ref(), { ...local, _t: this.b.stamp() || Date.now(), _u: Date.now(), _s: serverTimestamp() });
-      if (at !== epoch) return;
-      docHashes[this.b.name] = h;
-      docFields[this.b.name] = this.fields(local);
-      saveDocHashes();
+      if (this.sent === mine) this.agree(mine);
       markSync('push');
       this.retry = 0;
       ok();
