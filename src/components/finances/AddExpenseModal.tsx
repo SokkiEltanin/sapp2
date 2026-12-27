@@ -1,6 +1,6 @@
 import { receiptSavings, applyReceiptDiscount, parseDiscountInput } from '@/utils/receiptDiscount';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { X, Receipt, Banknote, ArrowLeftRight, ClipboardPaste, Plus, Trash2, CalendarDays, Fuel } from 'lucide-react-native';
 import { openPicker } from '@/services/picker';
@@ -634,7 +634,7 @@ export default function AddExpenseModal({
       )}
       {pad.on && items.length === 0 && (
         <View style={{ marginBottom: 8 }}>
-          <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => nameRef.current?.focus()} />
+          <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => (Platform.OS === 'web' && canSave && storeName.trim() ? handleSave() : nameRef.current?.focus())} />
         </View>
       )}
       <View style={s.footer}>

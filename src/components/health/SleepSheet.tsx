@@ -263,7 +263,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   phaseFill: { height: 6, borderRadius: 3 },
   phaseMin: { width: 52, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   phasePct: { width: 36, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  phaseNorm: { width: 44, textAlign: 'right', fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  phaseNorm: { width: 54, textAlign: 'right', fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   note: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[3] },
   stat: { flexGrow: 1, flexBasis: '45%', paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radius.lg, backgroundColor: c.ui.in },

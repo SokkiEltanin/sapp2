@@ -20,6 +20,7 @@ import type { Expense } from '@/types/finances';
 import { roundLevel, MOOD_LABELS, ENERGY_LABELS, CALM_COLORS } from '@/types/mood';
 import { dailyMood, moodSummary, lastDays, weekdayMood, oddWeekday, yearPixels, yearValues, levelCounts, moodLinks, splitLinks, tagMood, type MoodLink } from '@/utils/moodStats';
 import { haptic } from '@/utils/haptics';
+import { plural } from '@/utils/plural';
 import { DATE_LOCALE } from '@/i18n';
 
 // Zakładka humoru (2026-11-18, user: "przy humorze mini przycisk do zakładki — średnia, pixel year i wykresy, może
@@ -144,7 +145,7 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, onBody
             ) : <Text style={s.note}>Stuknij dzień, żeby zobaczyć, co wtedy było.</Text>}
           </SheetCard>
 
-          <SheetCard title="Ostatnie 30 dni" right={<Text style={s.capR}>{sum.days} dni z wpisem</Text>}>
+          <SheetCard title="Ostatnie 30 dni" right={<Text style={s.capR}>{`${sum.days} ${plural(sum.days, 'dzień', 'dni', 'dni')} z wpisem`}</Text>}>
             <Text style={s.big}>{sum.avg != null ? MOOD_LABELS[roundLevel(sum.avg)] : '—'}</Text>
             {sum.delta != null && (
               <Text style={s.sub}>{flat ? 'tak jak miesiąc wcześniej' : sum.delta > 0 ? `lepiej niż miesiąc wcześniej (${signed(sum.delta)})` : `gorzej niż miesiąc wcześniej (${signed(sum.delta)})`}</Text>

@@ -39,6 +39,7 @@ describe('isDesktopPanelPath', () => {
     expect(isDesktopPanelPath('/')).toBe(false);
     expect(isDesktopPanelPath('/tasks')).toBe(false);
     expect(isDesktopPanelPath('/login')).toBe(false);
+    expect(isDesktopPanelPath('/onboarding')).toBe(false); // przyciemnienie zasłaniało pierwszy ekran nowej osoby (2026-12-27)
   });
 });
 

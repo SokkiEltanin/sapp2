@@ -43,6 +43,7 @@ function SystemPad({ onKey, onEnter, comma = true }: Props) {
 
 function OwnPad({ onKey, onClear, onEnter, comma = true, onHide }: Props) {
   const s = makeS();
+  const grid = useRef<View>(null);
   const cb = useRef({ onKey, onEnter });
   cb.current = { onKey, onEnter };
   useEffect(() => {
@@ -50,7 +51,12 @@ function OwnPad({ onKey, onClear, onEnter, comma = true, onHide }: Props) {
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key === 'Backspace' ? 'back' : e.key === '.' ? ',' : e.key;
-      if (k === 'Enter') { e.preventDefault(); e.stopPropagation(); cb.current.onEnter?.(); return; }
+      if (k === 'Enter') {
+        // Tab doszedł do przycisku w arkuszu („Zapisz”) → Enter go naciska; klawisze samej klawiatury i tło arkusza nie.
+        const el = document.activeElement as HTMLElement | null;
+        const pad = grid.current as unknown as HTMLElement | null;
+        if (el && el.tabIndex === 0 && el.closest('[aria-modal="true"]') && !pad?.contains(el) && (el.textContent || el.getAttribute('aria-label'))) return;
+        e.preventDefault(); e.stopPropagation(); cb.current.onEnter?.(); return; }
       if ((KEYS as string[]).includes(k)) { e.preventDefault(); e.stopPropagation(); cb.current.onKey(k as PadKey); }
     };
     // capture: tło arkusza ma fokus i Enter zamykał okno bez zapisu
@@ -58,7 +64,7 @@ function OwnPad({ onKey, onClear, onEnter, comma = true, onHide }: Props) {
     return () => window.removeEventListener('keydown', down, true);
   }, []);
   return (
-    <View style={s.grid}>
+    <View ref={grid} style={s.grid}>
       {[0, 3, 6, 9].map((r) => (
         <View key={r} style={s.row}>
           {KEYS.slice(r, r + 3).map((k) => {

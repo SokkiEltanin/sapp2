@@ -67,7 +67,8 @@ export default function NotePreview({ note, maxLines = 6, onToggle, compact, tit
   const cut = titleShown && !note.title.trim() ? (() => {
     const start = note.text.length - note.text.trimStart().length;
     const nl = note.text.indexOf('\n', start);
-    return nl < 0 || nl - start > 60 ? 0 : nl + 1;
+    const end = nl < 0 ? note.text.length : nl;
+    return end - start > 60 ? 0 : nl < 0 ? end : nl + 1;
   })() : 0;
   const body = note.text.slice(cut).trim();
   if (cut && !body) return drawing;

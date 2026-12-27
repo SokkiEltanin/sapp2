@@ -68,5 +68,13 @@ export const FIXES: Record<string, string> = {
   'Zostało {0} zł na 1 dni ({1} zł dziennie).': '{0} zł left for the last day.', 'płatn. ·': 'due ·', 'z': 'of',
   // — złe tłumaczenia istniejących kluczy
   'Twoje urodziny — {0} lat': 'Your birthday — you turn {0}', 'fatalne': 'very bad', 'Strona notatki': 'Page',
+  // — druga tura nocnego audytu (2026-12-27)
+  'Brak danych o krokach': 'No step data', 'Zegarek jeszcze nie zsynchronizował kroków — otwórz jego aplikację, a pojawią się tu po chwili.': 'Your watch has not synced any steps yet — open its app and they will show up here shortly.',
+  'Połącz zegarek przez Health Connect — zobaczysz kroki dzień po dniu, cel i serię.': 'Connect your watch through Health Connect to see daily steps, your goal and streak.',
+  'Brak nadchodzących wydarzeń': 'No upcoming events', 'Dodaj wydarzenie, a kafel pokaże, ile do niego zostało.': 'Add an event and the tile will count down to it.',
+  'Brak wydatków w tym miesiącu. Porównanie pojawi się po pierwszych wpisach.': 'No spending this month. The comparison appears after your first entries.',
+  'Dodaj pierwsze zadanie': 'Add your first task', 'Nie ma takiej strony': 'Page not found', 'Wróć na Dashboard': 'Back to Dashboard',
+  'Wzorzec pokazuje się dopiero, gdy to raczej nie przypadek: min. 14 dni danych i wyraźna różnica. Zwykle po 2–4 tygodniach.': 'A pattern appears only when it is unlikely to be chance: at least 14 days of data and a clear difference. Usually after 2–4 weeks.',
+  'dane z {0}:{1}': 'data from {0}:{1}', '{0} dzień z wpisem': '{0} day with an entry', '{0} dni z wpisem': '{0} days with an entry', '{0} {1} z wpisem': '{0} {1} with an entry', '● trwa · do {0}{1}': '● now · until {0}{1}',
 };
 export const FIX_WORDS: Record<string, string> = { 'pn': 'Mon', 'cz': 'Thu', 'sb': 'Sat', 'niedz': 'Sun', 'Pn': 'Mon', 'Cz': 'Thu', 'So': 'Sat', 'tygodnie': 'weeks', 'tygodni': 'weeks' };

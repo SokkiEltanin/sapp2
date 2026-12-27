@@ -100,9 +100,9 @@ export default function YearStory({ visible, year, onClose }: { visible: boolean
               </ScrollView>
             )}
           </View>
-          <TouchableOpacity style={s.next} onPress={() => go(i + 1)} activeOpacity={0.8} accessibilityRole="button">
+          <View style={s.nextBox}><TouchableOpacity style={s.next} onPress={() => go(i + 1)} activeOpacity={0.8} accessibilityRole="button">
             <Text style={s.nextTxt}>{i >= pages.length - 1 ? 'Gotowe' : 'Dalej'}</Text>
-          </TouchableOpacity>
+          </TouchableOpacity></View>
         </View>
       </SheetIdCtx.Provider>
     </Modal>
@@ -294,7 +294,7 @@ function CarPage({ y }: { y: Story }) {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   root: { flex: 1, backgroundColor: c.bg.primary },
-  top: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing[5], height: 44 },
+  top: { width: '100%', maxWidth: 560, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing[5], height: 44 },
   bars: { flex: 1, flexDirection: 'row', gap: 4 },
   barSeg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: c.ui.in2 },
   barOn: { backgroundColor: c.text.primary },
@@ -327,6 +327,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   legI: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legSq: { width: 10, height: 10, borderRadius: 2 },
   car: { height: 170, marginTop: spacing[5] },
-  next: { marginHorizontal: spacing[5], height: 52, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
+  nextBox: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: spacing[5] },
+  next: { height: 52, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
   nextTxt: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
 }));

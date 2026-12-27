@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet, Text } from 'react-native';
 import { Tabs, TabList, TabTrigger, TabSlot } from 'expo-router/ui';
 import { router, usePathname } from 'expo-router';
@@ -6,7 +6,7 @@ import { Settings, LayoutGrid, Activity, CreditCard, CalendarDays, Search, Stick
 import { SHORTCUT_HELP } from '@/utils/desktopShortcuts';
 import { AppWidthContext } from './layout';
 import { C, R } from './theme';
-import { DESKTOP_GAP, DESKTOP_RAIL_W, visibleTabs, tabFromPath, type DesktopLayout, type DesktopTab } from '@/utils/desktopColumns';
+import { DESKTOP_GAP, DESKTOP_RAIL_W, visibleTabs, tabFromPath, isDesktopPanelPath, type DesktopLayout, type DesktopTab } from '@/utils/desktopColumns';
 
 // Wersja na komputer — zakładki jako kolumny obok siebie (2026-11-14, user: "kafelki
 // takie same tylko wszystkie ekrany obok siebie"). Te same ekrany co w telefonie
@@ -26,8 +26,19 @@ export function DesktopTabs({ layout }: { layout: DesktopLayout }) {
   const focused = tabFromPath(pathname) ?? 'index';
   const shown = visibleTabs(layout.cols, focused);
   const [help, setHelp] = useState(false);
+  useEffect(() => {
+    if (!help) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setHelp(false); } };
+    window.addEventListener('keydown', esc, true);
+    return () => window.removeEventListener('keydown', esc, true);
+  }, [help]);
+  // Otwarty panel z prawej: kolumny pod przyciemnieniem nie łapią Taba — inaczej do Ustawień było 73 razy Tab (2026-12-27).
+  const box = useRef<View>(null);
+  const covered = isDesktopPanelPath(pathname);
+  useEffect(() => { const el = box.current as unknown as HTMLElement | null; if (el) el.inert = covered; }, [covered]);
 
   return (
+    <View ref={box} style={{ flex: 1 }}>
     <Tabs style={st.root}>
       {/* Pasek = sam TabList: expo-router/ui szuka TabTriggerów tylko jako
           bezpośrednich dzieci TabList (bezpośredniego dziecka Tabs). */}
@@ -79,6 +90,7 @@ export function DesktopTabs({ layout }: { layout: DesktopLayout }) {
         }}
       />
     </Tabs>
+    </View>
   );
 }
 
@@ -103,7 +115,7 @@ const st = StyleSheet.create({
   btnLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
   cols: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: DESKTOP_GAP, paddingRight: DESKTOP_RAIL_W / 2 },
   col: { height: '100%', backgroundColor: C.bg, overflow: 'hidden' },
-  help: { position: 'absolute', left: DESKTOP_RAIL_W + 8, bottom: 12, zIndex: 10, width: 300, padding: 14, gap: 8, borderRadius: R.tile, backgroundColor: C.tile, borderWidth: 1, borderColor: '#2a2a2a' },
+  help: { position: 'absolute', left: DESKTOP_RAIL_W + 8, bottom: 12, zIndex: 10, width: 300, padding: 14, gap: 8, borderRadius: R.tile, backgroundColor: C.tile, borderWidth: 1, borderColor: C.tilePressed },
   helpTitle: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: C.txt, marginBottom: 2 },
   helpRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   helpKey: { minWidth: 92, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: C.inv, backgroundColor: C.txt, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, textAlign: 'center' },

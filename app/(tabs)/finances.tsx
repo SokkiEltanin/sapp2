@@ -331,9 +331,9 @@ export default function FinancesScreen() {
       {/* Wydatki — JEDEN kafel (2026-11-22 merge; 2026-11-23, user: "zostawić tylko Zmienne vs
           Jedzenie vs Stałe, 3 odcienie i tyle — szczegóły dopiero po wejściu"): pasek w 3 szarościach
           + 3 kolumny (kwota i udział). Stuknięcie kolumny = okno Wydatki na tej grupie, reszta
-          kafla = okno na Jedzeniu; 🎯 = limity. */}
+          kafla = okno na Jedzeniu (gdy jest co pokazać); 🎯 = limity. */}
       <Row>
-        <Tile span={4} onPress={() => { setWydatkiTab('food'); setWydatkiOpen(true); }} accessibilityLabel="Wydatki — szczegóły">
+        <Tile span={4} onPress={() => { setWydatkiTab(parseZl(wydatkiData.food.total) > 0 ? 'food' : parseZl(wydatkiData.variable.total) > 0 ? 'variable' : 'fixed'); setWydatkiOpen(true); }} accessibilityLabel="Wydatki — szczegóły">
           <View style={s.wxHead}>
             <Text style={T.cap}>Wydatki · {wydatkiData.month}</Text>
             <View style={{ flex: 1 }} />
@@ -375,12 +375,12 @@ export default function FinancesScreen() {
               <View style={s.corners}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <FitText style={[s.cornerNum, !work.nextPay && { color: C.dim }]} minimumFontScale={0.6}>
-                    {work.earned != null ? `≈${money(work.earned)}` : work.nextPay ? `≈${money(work.nextPay.amount)}` : '—'}
+                    {work.earned ? `≈${money(work.earned)}` : work.nextPay ? `≈${money(work.nextPay.amount)}` : '—'}
                     <Text style={s.cornerUnit}> zł</Text>
                   </FitText>
                   <FitText style={s.workSub} minimumFontScale={0.75}>
                     {/* Etat (2026-12-06): zarobione w tym miesiącu do teraz + data najbliższej wypłaty. */}
-                    {work.earned != null
+                    {work.earned
                       ? `zarobione${work.nextPay?.date ? ` · wypłata ${work.nextPay.date.slice(8, 10)}.${work.nextPay.date.slice(5, 7)}` : ''}`
                       : work.nextPay ? `${winW < 380 ? 'za' : 'wypłata za'} ${PAY_MONTHS[Number(work.nextPay.month.slice(5, 7)) - 1]}` : work.rate != null ? 'brak zmian w kalendarzu' : 'brak stawki'}
                   </FitText>

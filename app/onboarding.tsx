@@ -204,7 +204,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: spacing[4] },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.ui.dim },
   dotOn: { width: 18, backgroundColor: c.text.primary },
-  body: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing[6], paddingVertical: spacing[6], gap: spacing[3] },
+  body: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing[6], paddingVertical: spacing[6], gap: spacing[3] },
   logoWrap: {
     width: 84, height: 84, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', alignSelf: 'center',
     backgroundColor: c.bg.card, marginBottom: spacing[2],
@@ -222,7 +222,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pill: { borderRadius: radius.full, paddingHorizontal: spacing[3], paddingVertical: 6, backgroundColor: c.text.primary, minWidth: 64, alignItems: 'center' },
   pillOk: { backgroundColor: `${colors.accent.green}22` },
   pillTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.bg.primary },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[4], paddingHorizontal: spacing[6], paddingBottom: spacing[5], paddingTop: spacing[2] },
+  foot: { width: '100%', maxWidth: 560, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[4], paddingHorizontal: spacing[6], paddingBottom: spacing[5], paddingTop: spacing[2] },
   skip: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   btn: { backgroundColor: c.text.primary, borderRadius: radius.lg, paddingHorizontal: spacing[6], paddingVertical: spacing[3], alignItems: 'center', minWidth: 140 },
   btnHalf: { flex: 1, minWidth: 0, paddingHorizontal: spacing[2] },

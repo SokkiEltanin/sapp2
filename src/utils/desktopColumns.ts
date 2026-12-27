@@ -40,7 +40,7 @@ export function tabFromPath(pathname: string): DesktopTab | null {
 }
 
 // Ekrany pełnoekranowe także na komputerze; reszta spoza zakładek = panel z prawej.
-const FULL_PATHS = new Set(['login', 'alert-test']);
+const FULL_PATHS = new Set(['login', 'onboarding', 'alert-test', 'not-found']);
 
 /** Czy ścieżka to ekran pokazywany na komputerze jako panel z prawej (nie zakładka). */
 export function isDesktopPanelPath(pathname: string): boolean {

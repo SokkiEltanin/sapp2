@@ -5,7 +5,7 @@ import { sortSubscriptions, monthlyCost, SUB_SORTS, type SubSort } from '@/utils
 import { removeWithUndo } from '@/services/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import MoreToggle from '@/components/design/MoreToggle';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { openPicker } from '@/services/picker';
@@ -310,7 +310,7 @@ export default function SubscriptionsScreen() {
             <View style={s.summaryItem}>
               <Text style={s.summaryVal}>{zl(leftThisMonth.sum)}</Text>
               <Text style={s.summaryLabel}>do końca mies.</Text>
-              <Text style={s.summarySub}>{leftThisMonth.count} płatn. · {active.length ? `${active.length} aktywnych` : `${detected.length} ${plural(detected.length, 'wykryta', 'wykryte', 'wykrytych')}`}</Text>
+              <Text style={s.summarySub}>{leftThisMonth.count} płatn. · {active.length ? `${active.length} ${plural(active.length, 'aktywna', 'aktywne', 'aktywnych')}` : `${detected.length} ${plural(detected.length, 'wykryta', 'wykryte', 'wykrytych')}`}</Text>
             </View>
           </View>
         )}
@@ -374,7 +374,7 @@ export default function SubscriptionsScreen() {
         header={<Text style={s.sheetTitle}>{editing ? 'Edytuj opłatę' : 'Nowa stała opłata'}</Text>}
         footer={(
             <View style={{ gap: spacing[2] }}>
-            {pad.on && <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => nameRef.current?.focus()} />}
+            {pad.on && <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => (Platform.OS === 'web' && canSave ? save() : nameRef.current?.focus())} />}
             <View style={s.rowBetween}>
               <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); setFormOpen(false); }} activeOpacity={0.8}>
                 <Text style={s.cancelBtnLabel}>Anuluj</Text>

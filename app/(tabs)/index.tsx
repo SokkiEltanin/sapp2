@@ -46,7 +46,9 @@ import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useDeviceBatteries } from '@/hooks/useDeviceBatteries';
 import { useThresholdsStore } from '@/store/thresholdsStore';
 import { openNote, openNewNote } from '@/services/notesNav';
-import { openEventEditor, isReadOnlyEvent } from '@/services/eventEditor';
+import { openEventEditor, openNewEvent, isReadOnlyEvent } from '@/services/eventEditor';
+import { CalendarDays } from 'lucide-react-native';
+import EmptyState from '@/components/design/EmptyState';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Expense } from '@/types/finances';
 import { haptic } from '@/utils/haptics';
@@ -526,7 +528,8 @@ export default function Dashboard() {
           </TouchableOpacity>
         )}
         {upcomingCountdownEvents.length === 0 ? (
-          <Text style={T.small}>Brak nadchodzących wydarzeń w kalendarzu.</Text>
+          <EmptyState compact icon={CalendarDays} title="Brak nadchodzących wydarzeń" text="Dodaj wydarzenie, a kafel pokaże, ile do niego zostało."
+            action={{ label: 'Dodaj wydarzenie', onPress: () => { setCountdownPickerOpen(false); setTimeout(() => openNewEvent(todayISO()), 250); } }} />
         ) : countdownDays(countdownChoices).map((g) => (
           // Pogrupowane po dniach (2026-11-30, user: "zrób odstęp pomiędzy dniami, żeby było jasne kiedy co"):
           // nagłówek dnia + jedna zwarta karta z godziną po lewej.

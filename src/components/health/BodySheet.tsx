@@ -41,7 +41,7 @@ export default function BodySheet({ visible, onClose, onOpenWeight }: { visible:
         <Text style={s.title}>Kroki i ciało</Text>
       </View>
 
-      <StepsPanel />
+      <StepsPanel onClose={onClose} />
 
       <TouchableOpacity style={s.wCard} activeOpacity={0.8} onPress={() => { haptic.tap(); onOpenWeight(); }} accessibilityLabel="Waga — szczegóły">
         <View style={{ flex: 1 }}>

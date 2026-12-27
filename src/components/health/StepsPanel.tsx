@@ -7,6 +7,9 @@ import Segmented from '@/components/design/Segmented';
 import { useHealthStore } from '@/store/healthStore';
 import { useProfileStore } from '@/store/profileStore';
 import { haptic } from '@/utils/haptics';
+import { router } from 'expo-router';
+import { Footprints } from 'lucide-react-native';
+import EmptyState from '@/components/design/EmptyState';
 import { DEFAULT_STEPS_GOAL, stepsDays, stepsSummary, stepsKm, stepsMinutes, peakHour, type StepsDay } from '@/utils/stepsStats';
 
 // Kroki — górna część okna "Kroki i ciało" (2026-11-29, user: "w Daily kroki — ładniej, lepsze wykresy, żeby było
@@ -19,8 +22,9 @@ const pl = (n: number) => Math.round(n).toLocaleString('pl-PL');
 const plKm = (n: number) => n.toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const GOAL_PRESETS = [6000, 8000, 10000, 12000];
 
-export default function StepsPanel() {
+export default function StepsPanel({ onClose }: { onClose: () => void }) {
   const s = makeS();
+  const connected = useHealthStore((st) => st.connected);
   const today = useHealthStore((st) => st.today);
   const history = useHealthStore((st) => st.history);
   const heightCm = useProfileStore((st) => st.heightCm);
@@ -57,6 +61,13 @@ export default function StepsPanel() {
   const peak = peakHour(hourly);
   const shownHour = hour ?? peak;
   const dayLabel = isToday ? 'dziś' : `${sel.wd} ${String(sel.dayNum).padStart(2, '0')}.${sel.key.slice(5, 7)}`;
+
+  if (!Object.values(snaps).some((x) => (x?.steps ?? 0) > 0)) {
+    return connected
+      ? <EmptyState compact icon={Footprints} title="Brak danych o krokach" text="Zegarek jeszcze nie zsynchronizował kroków — otwórz jego aplikację, a pojawią się tu po chwili." />
+      : <EmptyState compact icon={Footprints} title="Zegarek niepołączony" text="Połącz zegarek przez Health Connect — zobaczysz kroki dzień po dniu, cel i serię."
+          action={{ label: 'Połącz zegarek', onPress: () => { onClose(); router.push({ pathname: '/settings', params: { section: 'polaczenia' } } as any); } }} />;
+  }
 
   return (
     <View>

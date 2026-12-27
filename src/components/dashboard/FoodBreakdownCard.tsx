@@ -134,7 +134,7 @@ export default function FoodBreakdownCard({
         </Text>
       )}
 
-      <Text style={s.hint}>Co składa się na jedzenie ({month.toLowerCase()})</Text>
+      {categories.length > 0 && <Text style={s.hint}>Co składa się na jedzenie ({month.toLowerCase()})</Text>}
 
       <View style={s.categories}>
         {categories.map((c) => (

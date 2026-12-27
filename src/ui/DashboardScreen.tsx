@@ -18,7 +18,7 @@ import type { CarLook } from '@/types/vehicles';
 import { C, T, F, R } from './theme';
 import { isLight } from '@/theme/mode';
 import Svg, { Rect } from 'react-native-svg';
-import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, splitTag } from './layout';
+import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, splitTag, tagInk } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE, isEn } from '@/i18n';
@@ -371,7 +371,7 @@ export function DashboardScreen(d: DashData) {
               <FitList
                 data={d.upcoming}
                 scroll
-                emptyText="Nic zaplanowanego"
+                emptyText="Dodaj pierwsze zadanie"
                 onEmptyPress={() => d.onOpen('add-task')}
                 renderItem={(x) => {
                   const { tag, title } = splitTag(x.title);
@@ -562,7 +562,7 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
       <View style={st.cdFoot} onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - footH) > 1) setFootH(h); }}>
         {!!tag && (
           <View style={[st.cdTag, { backgroundColor: accent + '33' }]}>
-            <Text style={[st.cdTagTxt, { color: accent }]} numberOfLines={1}>{tag}</Text>
+            <Text style={[st.cdTagTxt, { color: /^#[0-9a-f]{6}$/i.test(accent) ? tagInk(accent) : accent }]} numberOfLines={1}>{tag}</Text>
           </View>
         )}
         <Text style={[st.cdTitle, after && st.cdTitlePast]} numberOfLines={titleLines}>{c.eventTitle}</Text>

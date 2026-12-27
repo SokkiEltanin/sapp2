@@ -118,6 +118,7 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
 
       {tab === 'month' ? (
         <SheetCard title={`${windowLabel(now)} vs te same dni`}>
+          {paces.length === 0 && <Text style={s.note}>Brak wydatków w tym miesiącu. Porównanie pojawi się po pierwszych wpisach.</Text>}
           {paces.map((p) => {
             const d = deltaView(p.delta, p.current);
             const cols = [...p.months, { key: 'now', label: 'teraz', value: p.current }];
