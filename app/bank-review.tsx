@@ -17,7 +17,7 @@ import { useWorkStore } from '@/store/workStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { findExpenseForBankTx, findIncomeForBankTx } from '@/utils/bankNotification';
 import { acceptPendingBankTx, rejectPendingBankTx, acceptAllPendingBankTx } from '@/services/bankCommit';
-import { loadMerchantMemory, setMerchantAuto, AUTO_THRESHOLD, type MerchantMemory } from '@/utils/merchantMemory';
+import { loadMerchantMemory, setMerchantAuto, merchantFor, learnableKey, AUTO_THRESHOLD, type MerchantMemory } from '@/utils/merchantMemory';
 import { haptic } from '@/utils/haptics';
 import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finances/MerchantTemplateSheet';
 import { zl, money } from '@/utils/money';
@@ -158,7 +158,7 @@ export default function BankReview() {
 
         {pending.map((p) => {
           const d = new Date(p.dateISO);
-          const info = mem[p.storeKey];
+          const info = merchantFor(p.storeKey, mem);
           const accepts = info?.cleanAccepts ?? 0;
           // 2026-11-12: wydatek, z którym zatwierdzenie się POŁĄCZY (np. wcześniej
           // dodany paragon) — ta sama funkcja co w commitBankTx, więc podgląd = efekt.
@@ -278,10 +278,10 @@ export default function BankReview() {
                         <View style={s.trustBar}>
                           <View style={[s.trustFill, { width: `${Math.min(100, (accepts / AUTO_THRESHOLD) * 100)}%` }]} />
                         </View>
-                        <TouchableOpacity onPress={() => createTemplate(p)} hitSlop={8} style={s.templateLink}>
+                        {learnableKey(p.storeKey) && <TouchableOpacity onPress={() => createTemplate(p)} hitSlop={8} style={s.templateLink}>
                           <BookmarkPlus size={12} color={colors.text.secondary} />
                           <Text style={s.templateBtnText}>Szablon</Text>
-                        </TouchableOpacity>
+                        </TouchableOpacity>}
                       </>
                     )}
                   </View>

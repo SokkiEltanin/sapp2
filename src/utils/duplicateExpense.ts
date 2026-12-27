@@ -82,9 +82,11 @@ export function mergeReceiptInto(
   // Kwota (2026-12-27): paragon nie zmienia płatności z banku, odejmują się tylko pozycje odznaczone przez usera
   // (`bankPaidWith`). Płatność w obcej walucie dalej czeka na kwotę w zł — 12 EUR nie może stać się 12 zł.
   const byBank = !!existing.bankMatched && existing.amount > 0;
+  const paid = byBank ? bankPaidOf(existing) : 0;
   return {
+    ...(paid && !existing.originalCurrency ? { bankPaid: paid } : {}),
     amount: existing.originalCurrency ? existing.amount
-      : byBank ? bankPaidWith(bankPaidOf(existing), receipt.receiptItems?.length ? receipt.receiptItems : existing.receiptItems)
+      : byBank ? bankPaidWith(paid, receipt.receiptItems?.length ? receipt.receiptItems : existing.receiptItems)
       : receipt.amount ?? existing.amount,
     receiptTotal: receipt.receiptTotal ?? existing.receiptTotal,
     note: receipt.note?.trim() ? receipt.note.trim() : existing.note,

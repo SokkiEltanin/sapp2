@@ -43,7 +43,7 @@ const HISTORY_MAX = 150;
 
 /** Co zatwierdzenie zmieniło poza samym wpisem — „Cofnij” oddaje dokładnie to (2026-12-27). */
 export interface BankUndo {
-  prev?: { fvOverride: string | null; expenseCategory: string | null; bankAt: string | null; amount?: number };
+  prev?: { fvOverride: string | null; expenseCategory: string | null; bankAt: string | null; amount?: number; amountTo?: number };
   /** Powtórka już zapisanej płatności: zatwierdzenie nic nie zmieniło, więc cofnięcie też nie. */
   noop?: boolean;
   sender?: { employerId: string; key: string };

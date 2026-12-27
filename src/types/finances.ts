@@ -88,6 +88,8 @@ export interface Expense {
   bankAt?: string;
   /** Appka banku, gdy podała sekundy płatności — druga taka sama płatność o innej sekundzie to osobny wydatek. */
   bankSrc?: string;
+  /** Ile zeszło z konta, gdy wpis ma pozycje z paragonu (`amount` = to minus odznaczone; utils/bankNotification.ts `bankPaidWith`). */
+  bankPaid?: number;
   /** Suma wydrukowana na paragonie: gdy parser zgubił pozycję, bank i tak pozna tę płatność. */
   receiptTotal?: number;
   // Płatność w obcej walucie z banku, jeszcze nieprzeliczona (2026-11-09, user:

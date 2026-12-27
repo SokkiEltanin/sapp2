@@ -13,7 +13,7 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useBankQueue, type BankIngestHistoryEntry } from '@/store/bankQueueStore';
 import { undoBankHistoryEntry } from '@/services/bankCommit';
-import { loadMerchantMemory, merchantFor, type MerchantMemory } from '@/utils/merchantMemory';
+import { learnableKey, loadMerchantMemory, merchantFor, type MerchantMemory } from '@/utils/merchantMemory';
 import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finances/MerchantTemplateSheet';
 import { haptic } from '@/utils/haptics';
 import { money } from '@/utils/money';
@@ -198,7 +198,7 @@ export default function BankHistory() {
                       <Text style={s.actText}>Cofnij</Text>
                     </TouchableOpacity>
                   )}
-                  {!h.undone && !isIn && h.storeKey && (
+                  {!h.undone && !isIn && learnableKey(h.storeKey ?? '') && (
                     <TouchableOpacity style={s.actBtn} onPress={() => openTemplate(h)} activeOpacity={0.8}>
                       <BookmarkPlus size={13} color={isTemplated ? colors.accent.green : colors.text.secondary} />
                       <Text style={[s.actText, isTemplated && { color: colors.accent.green }]}>

@@ -101,7 +101,7 @@ export function applyTemplate(t: Pick<BankTemplate, 'pattern' | 'order' | 'direc
   const finalStore = store || fallback;
   const tx: ParsedBankTx = {
     amount, currency, dateISO: bankDateISO(body, at0), store: finalStore,
-    storeKey: (finalStore.split(/\s+/)[0] ?? '').toLowerCase(), method: t.method, direction: t.direction, raw: body,
+    storeKey: (t.method === 'transfer' && t.direction === 'out' ? finalStore : finalStore.split(/\s+/)[0] ?? '').toLowerCase(), method: t.method, direction: t.direction, raw: body,
   };
   if (t.direction === 'in') tx.isSalary = /wynagrodzen|wyp[łl]at|pensj|sal(?:ary|ariu)/i.test(body);
   return tx;

@@ -27,6 +27,8 @@ export type MerchantMemory = Record<string, MerchantInfo>; // storeKey (lowercas
 
 /** Przelewy bez odbiorcy mają jeden wspólny klucz — nie uczą i nie podpowiadają, bo to za każdym razem ktoś inny. */
 const PLACEHOLDER = /^(?:przelew(?:\s+(?:wychodz|przychodz)\S*)?|p[łl]atno[śs][ćc])$/;
+/** Czy appka może się czegoś nauczyć z tego klucza (przelew bez odbiorcy: nie). */
+export const learnableKey = (k: string) => !!norm(k);
 const norm = (k: string) => { const key = k.trim().toLowerCase(); return PLACEHOLDER.test(key) ? '' : key; };
 
 export async function loadMerchantMemory(): Promise<MerchantMemory> {
@@ -45,7 +47,7 @@ export async function saveMerchant(
   const key = norm(storeKey);
   if (!key) return;
   const mem = await loadMerchantMemory();
-  const prev = mem[key] ?? { tags: [] };
+  const prev = merchantFor(key, mem) ?? { tags: [] };
   mem[key] = { ...prev, ...info.group, tags: info.tags ?? prev.tags, ...(info.name && info.nameFrom ? { name: info.name, nameFrom: info.nameFrom } : {}) };
   await writeMemory(mem);
 }
@@ -60,7 +62,7 @@ export async function recordMerchantAccept(
   const key = norm(storeKey);
   if (!key) return undefined;
   const mem = await loadMerchantMemory();
-  const prev = mem[key] ?? { tags: opts.tags };
+  const prev = merchantFor(key, mem) ?? { tags: opts.tags };
   const next: MerchantInfo = { ...prev, tags: opts.tags, fvOverride: opts.fvOverride, expenseCategory: opts.expenseCategory, ...(opts.name && opts.nameFrom ? { name: opts.name, nameFrom: opts.nameFrom } : {}) };
   if (opts.corrected) {
     next.cleanAccepts = 0;
@@ -85,7 +87,11 @@ export function learnedNameFor(info: MerchantInfo | undefined, rawStore: string,
 
 export function merchantFor(storeKey: string, mem: MerchantMemory): MerchantInfo | undefined {
   const key = norm(storeKey);
-  return key ? mem[key] : undefined;
+  if (!key || mem[key]) return key ? mem[key] : undefined;
+  // Przelew: klucz to teraz cały odbiorca; szablon sprzed zmiany albo wpisany ręcznie leży pod pierwszym słowem (2026-12-27).
+  const first = key.split(/\s+/)[0];
+  const old = first !== key ? mem[first] : undefined;
+  return old && norm(old.nameFrom ?? '') === key ? old : undefined;
 }
 
 // Czy ten sprzedawca jest wystarczająco zaufany żeby logować automatycznie?
@@ -98,7 +104,7 @@ export async function merchantIsAuto(storeKey: string): Promise<boolean> {
 export async function setMerchantAuto(storeKey: string, auto: boolean): Promise<void> {
   const key = norm(storeKey);
   const mem = await loadMerchantMemory();
-  const prev = mem[key];
+  const prev = merchantFor(key, mem);
   if (!prev) return;
   mem[key] = { ...prev, auto, ...(auto ? {} : { cleanAccepts: 0 }) };
   await writeMemory(mem);

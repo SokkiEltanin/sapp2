@@ -126,10 +126,11 @@ export async function commitBankTx(
     const picked = { ...(p.fvOverride ? { fvOverride: p.fvOverride } : {}), ...(p.expenseCategory ? { expenseCategory: p.expenseCategory } : {}) };
     if (existing) {
       const was = st.expenses.find((e) => e.id === existing.id);
-      undo = { prev: { fvOverride: was?.fvOverride ?? null, expenseCategory: was?.expenseCategory ?? null, bankAt: was?.bankAt ?? null, amount: was?.amount } };
+      undo = { prev: { fvOverride: was?.fvOverride ?? null, expenseCategory: was?.expenseCategory ?? null, bankAt: was?.bankAt ?? null } };
       // Paragon ze zgubioną pozycją (80 zł z 92,40): tyle zeszło z konta, ile mówi bank (2026-12-27). Własna, niższa
       // kwota wpisu bez pozycji (podział rachunku) zostaje.
-      const paid = !isForeign && was?.receiptItems?.length ? { amount: bankPaidWith(p.amount, was.receiptItems) } : {};
+      const paid = !isForeign && was?.receiptItems?.length ? { amount: bankPaidWith(p.amount, was.receiptItems), bankPaid: p.amount } : {};
+      if (was && paid.amount != null && paid.amount !== was.amount) { undo.prev!.amount = was.amount; undo.prev!.amountTo = paid.amount; }
       // Podpowiedź z pamięci sklepu nie nadpisuje grupy wpisu; robi to tylko wybór na karcie.
       const mine = p.fvOverride !== p.suggestedFv || p.expenseCategory !== p.suggestedCat ? picked : {};
       st.updateExpense(existing.id, { bankMatched: true, ...from, updatedAt: now, ...paid, ...mine });
@@ -174,7 +175,9 @@ export async function undoBankHistoryEntry(entry: BankIngestHistoryEntry, opts?:
     // Grupa, kategoria i godzina sprzed połączenia wracają (2026-12-27).
     st.updateExpense(entry.expenseId, {
       bankMatched: false, updatedAt: new Date().toISOString(),
-      ...(p && cur ? { fvOverride: p.fvOverride as Expense['fvOverride'], expenseCategory: p.expenseCategory ?? undefined, bankAt: p.bankAt ?? undefined, bankSrc: undefined, ...(p.amount != null ? { amount: p.amount } : {}) } : {}),
+      ...(p && cur ? { fvOverride: p.fvOverride as Expense['fvOverride'], expenseCategory: p.expenseCategory ?? undefined, bankAt: p.bankAt ?? undefined, bankSrc: undefined, bankPaid: undefined,
+        // kwota wraca tylko, gdy nikt jej potem nie poprawił
+        ...(p.amount != null && (p.amountTo == null || p.amountTo === cur.amount) ? { amount: p.amount } : {}) } : {}),
     });
   } else {
     // Cofany wydatek mógł już dostać paragon albo poprawki — zostaje „Cofnij” na pasku (2026-12-26).

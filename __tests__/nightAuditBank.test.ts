@@ -131,3 +131,52 @@ describe('paragon', () => {
     expect(Math.round(out.reduce((a, x) => a + x.price, 0) * 100)).toBe(1);
   });
 });
+
+describe('czwarta tura: bank i paragon', () => {
+  const p = (body: string, title = 'Bank') => parse(title, body, Date.parse('2026-12-12T18:00:00'));
+  test.each([
+    ['Płatność kartą 12,30 PLN w ŻABKA. Odbierz punkty w mOkazjach', 'out'],
+    ['Zapłacono 1 500,00 PLN w IKEA. Rozłóż na raty i zyskaj spokój', 'out'],
+    ['Zapłacono 45,00 zł w Lidl. Zyskujesz +0,45 zł cashback', 'out'],
+    ['Wykonano przelew 150,00 PLN do ANNA NOWAK. Pieniądze wpłynęły na konto odbiorcy', 'out'],
+    ['Wypłata wynagrodzenia 5 000,00 PLN na Twoje konto została zrealizowana', 'in'],
+    ['Wpłata gotówki 500,00 PLN na konto została zrealizowana', 'in'],
+    ['Transakcja kartą w DECATHLON na kwotę 59,90 PLN - zwrot', 'in'],
+    ['Nowe w IKO: wpłynęło 300,00 PLN od JAN KOWALSKI', 'in'],
+  ])('%s → %s', (body, dir) => { expect(p(body)?.direction).toBe(dir); });
+  test('reklama dalej nie jest płatnością', () => { expect(p('Zyskaj do 300,00 zł za płatności kartą')).toBeNull(); });
+  test('nazwa sklepu bez „Data:” i bez banku', () => {
+    expect(p('Płatność kartą 40,00 PLN w 4F. Data: 12.12.2026 18:03')?.store).toBe('4F');
+    expect(p('Obciążenie rachunku *1234 kwotą 10,18 PLN dnia 03-12-2026. Bank Pekao S.A.')?.store).toBe('');
+  });
+  test('Revolut w tytule to nie przelew własny', () => {
+    expect(p('Wysłano 60,00 zł do Jan Kowalski', 'Revolut')?.selfTransfer).toBeFalsy();
+  });
+  const it2 = (price: number, x = {}) => ({ name: 'x', quantity: 1, unitPrice: price, price, ...x }) as any;
+  test('odznaczona pozycja, której bank nie obejmował, nie zaniża płatności', () => {
+    const { bankPaidWith, bankPaidOf } = require('@/utils/bankNotification');
+    expect(bankPaidWith(92.4, [it2(92.4), it2(5, { excluded: true })])).toBe(92.4);
+    expect(bankPaidWith(92.4, [it2(80), it2(12.4, { excluded: true })])).toBe(80);
+    expect(bankPaidOf({ amount: 80, bankPaid: 92.4, receiptItems: [it2(80), it2(12.4, { excluded: true })] })).toBe(92.4);
+    expect(bankPaidOf({ amount: 92.4, bankPaid: 92.4, receiptItems: [it2(92.4), it2(5, { excluded: true })] })).toBe(92.4);
+    // kwota poprawiona gdzie indziej unieważnia zapamiętaną
+    expect(bankPaidOf({ amount: 70, bankPaid: 92.4, receiptItems: [it2(92.4)] })).toBe(70);
+  });
+  test('szablon sprzed zmiany klucza przelewu dalej działa, ale tylko dla tej osoby', () => {
+    const { merchantFor } = require('@/utils/merchantMemory');
+    const mem = { jan: { tags: ['czynsz'], auto: true, name: 'JAN KOWALSKI', nameFrom: 'JAN KOWALSKI' } };
+    expect(merchantFor('jan kowalski', mem)?.auto).toBe(true);
+    expect(merchantFor('jan nowak', mem)).toBeUndefined();
+    expect(merchantFor('przelew wychodzący', mem)).toBeUndefined();
+  });
+  test('ręczna „Rata ZUS” i przelew do ZUS ODDZIAŁ to jedno', () => {
+    const tx = p('Wykonano przelew 1100,00 PLN do ZUS ODDZIAŁ RZESZÓW')!;
+    const e = { id: 'z', type: 'expense', amount: 1100, date: '2026-12-12T09:00:00', storeName: 'Rata ZUS' };
+    expect(findExpenseForBankTx(tx, [e])?.id).toBe('z');
+  });
+  test('wiersz zbiorczy rabatów i „Reszta 0,00” nie psują sumy', () => {
+    const r = parseReceiptText('Lidl sp. z o.o.\nPARAGON FISKALNY\nMleko 1 * 3,99 3,99 C\nKawa 1 * 8,99 8,99 A\nRABAT -2,00\nRabaty razem -2,00\nSUMA PLN 10,98\nPłatność kartą 10,98\nReszta 0,00');
+    expect(r.total).toBe(10.98);
+    expect(Math.round(r.items.reduce((a: number, x: any) => a + x.price, 0) * 100) / 100).toBe(10.98);
+  });
+});

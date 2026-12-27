@@ -447,7 +447,7 @@ export default function AddExpenseModal({
   // Paragon nie rusza kwoty z banku w żadną stronę, też po „Wklej” (2026-12-27); odejmuje się tylko to, co user odznaczył.
   const typed = parseNumberInput(amountInput) ?? 0;
   const bankPaid = !editingExpense?.bankMatched || editingExpense.type !== 'expense' ? 0
-    : editingExpense.originalCurrency ? typed : bankPaidOf({ amount: typed || editingExpense.amount, receiptItems: editingExpense.receiptItems });
+    : editingExpense.originalCurrency ? typed : bankPaidOf({ amount: typed || editingExpense.amount, bankPaid: editingExpense.bankPaid, receiptItems: editingExpense.receiptItems });
   const bankRef = bankPaid > 0;
   const refTotal = bankRef ? bankPaidWith(bankPaid, items) : usedPaste ? 0 : typed;
   const amount = items.length > 0
@@ -526,6 +526,7 @@ export default function AddExpenseModal({
       foodSubcat: foodWhole ? (foodSubcat ?? mealGuess) : undefined,
       incomeCategory: type === 'income' && !own ? incomeCategory : undefined,
       ...(type === 'expense' && !own && usedPaste && parsedTotal > 0 ? { receiptTotal: parsedTotal } : {}),
+      ...(bankRef ? { bankPaid: items.length ? bankPaid : undefined } : {}),
       paymentMethod: own ? (type === 'expense' ? 'transfer' as const : undefined) : type === 'expense' ? paymentMethod : editingExpense?.type === 'income' ? editingExpense.paymentMethod : undefined, // przychód gotówkowy z importu zostaje gotówką
       payer: type === 'expense' && !own && payer !== 'me' ? payer : undefined,
       // Zapis = rozwiązanie oczekującego przeliczenia waluty (2026-11-09) —
@@ -588,10 +589,13 @@ export default function AddExpenseModal({
     // Bez tagów = nic do nauki; pusta lista kasowała tagi poznane wcześniej. Usunięte świadomie przy edycji → kasuje.
     const learnTags = tags.length || editingExpense?.tags?.length ? tags : undefined;
     const oldName = editingExpense?.bankMatched && editingExpense.type === 'expense' && editingExpense.paymentMethod !== 'transfer' ? editingExpense.storeName?.trim() : undefined;
+    // Zmieniona grupa płatności z banku (2026-12-27): sklep na automacie wracał do starej za każdym razem.
+    const group = editingExpense?.bankMatched && type === 'expense' && !own && ((shared.fvOverride ?? null) !== (editingExpense.fvOverride ?? null) || shared.expenseCategory !== editingExpense.expenseCategory)
+      ? { group: { fvOverride: shared.fvOverride === 'food' || shared.fvOverride === 'fixed' ? shared.fvOverride : undefined, expenseCategory: shared.expenseCategory } } : {};
     if (oldName && shared.storeName?.trim() && oldName !== shared.storeName.trim()) {
-      saveMerchant(oldName.split(/\s+/)[0].toLowerCase(), { tags: learnTags, name: shared.storeName.trim(), nameFrom: oldName });
-    } else if (storeKeyForMemory && learnTags) {
-      saveMerchant(storeKeyForMemory, { tags: learnTags });
+      saveMerchant(oldName.split(/\s+/)[0].toLowerCase(), { tags: learnTags, name: shared.storeName.trim(), nameFrom: oldName, ...group });
+    } else if (storeKeyForMemory && (learnTags || group.group)) {
+      saveMerchant(storeKeyForMemory, { tags: learnTags, ...group });
     }
     if (!editingExpense) {
       // Zapisany inny wydatek, a szkic dalej niewczytany → zostaje na później.

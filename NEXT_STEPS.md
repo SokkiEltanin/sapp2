@@ -124,6 +124,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - Przycisk „Własny” od razu na karcie płatności z banku (dziś: zatwierdź, otwórz wpis, wybierz „Własny”).
 - Wyłączony bank: natywny nasłuch i tak trzyma lokalnie ostatnie 50 płatności, żeby pokazać je po włączeniu. Kasować?
 - Ekran alarmu nie reaguje na klawisze głośności (w budziku telefonu wyciszają).
+- Przychód wpisany dzień wcześniej pod inną nazwą („Od mamy”, a bank podaje nazwisko) daje dwa wpisy. Pytać na karcie „to samo?”
 - Stopki formularzy: raz „Dodaj”, raz „Zapisz”; „Anuluj”, X albo nic. Ujednolicić na „Anuluj” + „Zapisz”?
 - Komputer: kółko myszy nad poziomą listą najpierw przewija ją w bok; okna bez „X” (działa Esc i klik obok); brak
   podświetlenia pod myszą; szerokość notatki ok. 120 znaków w wierszu.

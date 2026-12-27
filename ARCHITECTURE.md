@@ -3621,12 +3621,14 @@ powstał; zegarek nie bierze starszego niż ma, a po północy bez nowego nie po
 **Bank i paragon** (`utils/bankNotification.ts`):
 - Kwota: `bankPaidOf(e)` = ile zeszło z konta, `bankPaidWith(paid, items)` = to minus pozycje odznaczone przez usera (podejrzane się nie
   liczą). Używają: `mergeReceiptInto`, `AddExpenseModal`, `commitBankTx`. Paragon nigdy nie zmienia kwoty z banku sam z siebie.
+  Kwotę z banku pamięta `Expense.bankPaid` (ważna, póki zgadza się z `amount`). Zaznaczone = dokładnie ta kwota → nic się nie odejmuje.
 - `amountMatches(e, kwota, waluta?)`: obca waluta pasuje tylko do `originalAmount`; `Expense.receiptTotal` = suma z paragonu (dopasowanie,
   gdy parser zgubił pozycję).
 - Ta sama płatność drugi raz = `sameBankMoment` (≤ 5 min, też przez północ). Wyjątek: ta sama appka podaje w treści sekundy
   (`tx.exact` + `tx.pkg`, na wpisie `bankSrc`) i są różne = dwie płatności.
 - Kierunek liczy się z treści przed „ w SKLEP”; `isNotDone` odrzuca nieudane, anulowane, oczekujące, reklamy i podsumowania.
 - Sklep: `shopName` (`SHOP_NOISE` wycina kartę, datę, kwotę). Przelew: `storeKey` = cały odbiorca; bez odbiorcy pamięć nie działa.
+- `merchantFor` dla przelewu sprawdza też stary klucz (pierwsze słowo), ale tylko gdy `nameFrom` to ten sam odbiorca.
 - `merchantMemory` pamięta też `fvOverride` i `expenseCategory`; `suggestedFv` / `suggestedCat` na płatności = co podpowiedziano
   (zmiana = korekta, a przy łączeniu z istniejącym wpisem podpowiedź niczego nie nadpisuje).
 - Przychody: `findIncomeForBankTx` (karta przeglądu i `commitBankTx` pytają o to samo); gotówka i inna osoba z sąsiedniego dnia nie łączą się.
