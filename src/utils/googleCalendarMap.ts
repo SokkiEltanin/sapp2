@@ -23,6 +23,36 @@ export const GCAL_COLORS: Record<string, string> = {
   '9': '#3F51B5', '10': '#0B8043', '11': '#D50000',
 };
 
+/** Strefa telefonu — godziny w appce są lokalne, więc tak samo je zapisujemy (2026-12-27; wcześniej zawsze Warszawa). */
+export const localTz = (): string => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Warsaw'; } catch { return 'Europe/Warsaw'; } };
+
+/** Godzina z Google w czasie telefonu: kalendarz w innej strefie dawał godzinę tamtej strefy (za granicą to samo
+ *  wydarzenie z kalendarza telefonu i z Google miało dwie różne godziny). */
+function localIso(dateTime: string): string {
+  const d = new Date(dateTime);
+  if (isNaN(d.getTime())) return dateTime;
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${ymd(d)}T${p(d.getHours())}:${p(d.getMinutes())}:00`;
+}
+
+/** Opis z Google bywa w HTML (zaproszenia, wklejone linki) — appka pokazuje zwykły tekst. Tekst bez znaczników zostaje, jaki był. */
+export function plainDescription(s?: string): string | undefined {
+  if (!s || !/<\/?(?:a|b|i|u|s|p|br|hr|div|span|ul|ol|li|h\d|strong|em|font|html-blob|table|tbody|tr|td|img)\b[^>]*>|&(?:nbsp|amp|lt|gt|quot|#\d+);/i.test(s)) return s;
+  const ENT: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"' };
+  return s
+    .replace(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, url: string, t: string) => {
+      const label = t.replace(/<[^>]+>/g, '').trim();
+      return !label || label === url ? url : `${label} (${url})`;
+    })
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li\b[^>]*>/gi, '\n- ')
+    .replace(/<\/(?:p|div|ul|ol|h\d)>/gi, '\n')
+    .replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/&(nbsp|amp|lt|gt|quot|#\d+);/gi, (_m, e: string) => (e[0] === '#' ? String.fromCodePoint(Math.min(0x10ffff, Number(e.slice(1)))) : ENT[e.toLowerCase()]))
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 // Google's `end.date` dla eventów całodniowych jest EXCLUSIVE (1-dniowy event ma
 // end=start+1, 3-dniowy 20→23 ma end=24) — nasze `endDate` (CalendarEvent) jest
 // INCLUSIVE (ostatni realny dzień), więc trzeba odjąć 1 dzień — dokładnie
@@ -31,8 +61,8 @@ export const GCAL_COLORS: Record<string, string> = {
 // już precyzyjnym momentem, nie exclusive-markerem — bez odejmowania.
 export function mapEvent(e: GCalEvent): CalendarEvent {
   const allDay = !e.start.dateTime;
-  const startIso = e.start.dateTime ?? (e.start.date! + 'T00:00:00');
-  const endIso = e.end.dateTime ?? (e.end.date! + 'T00:00:00');
+  const startIso = e.start.dateTime ? localIso(e.start.dateTime) : (e.start.date! + 'T00:00:00');
+  const endIso = e.end.dateTime ? localIso(e.end.dateTime) : (e.end.date! + 'T00:00:00');
   const startDay = startIso.slice(0, 10);
 
   let endDate: string | undefined;
@@ -49,7 +79,7 @@ export function mapEvent(e: GCalEvent): CalendarEvent {
   return {
     id: `gcal-${e.id}`,
     title: e.summary ?? '(bez tytułu)',
-    description: e.description,
+    description: plainDescription(e.description),
     date: startDay,
     endDate,
     startTime: allDay ? undefined : startIso.slice(11, 16),
@@ -57,7 +87,7 @@ export function mapEvent(e: GCalEvent): CalendarEvent {
     allDay,
     priority: 'normal',
     color: e.colorId ? GCAL_COLORS[e.colorId] : '#039BE5',
-    createdAt: startIso, // stałe — „teraz” robiło z każdego pobrania inną listę (przerysowania i zapisy do chmury)
+    createdAt: e.start.dateTime ?? startIso, // stałe — „teraz” robiło z każdego pobrania inną listę (przerysowania i zapisy do chmury)
   };
 }
 
@@ -77,9 +107,10 @@ const addDay = (d: string, n: number) => { const x = new Date(`${d}T00:00:00`); 
 
 /** Treść wydarzenia dla Google Calendar API (start/end, kolor). Odwrotność mapEvent. `patch` = zmiana istniejącego: Google
  *  dokleja pola, więc przy przejściu godzina ↔ cały dzień stara postać musi iść jako null (inaczej błąd 400). */
-export function buildEventBody(e: EventInput, tz = 'Europe/Warsaw', patch = false): Record<string, unknown> {
+export function buildEventBody(e: EventInput, tz = localTz(), patch = false): Record<string, unknown> {
   const last = e.endDate && e.endDate > e.date ? e.endDate : e.date;
   const body: Record<string, unknown> = { summary: e.title.trim() || '(bez tytułu)', description: e.description ?? '' };
+  if (patch && e.description === undefined) delete body.description; // nietknięty opis zostaje w Google ze swoim formatowaniem
   if (e.allDay || !e.startTime) {
     body.start = { date: e.date };
     body.end = { date: addDay(last, 1) }; // Google: koniec całodniowego = dzień PO (exclusive)

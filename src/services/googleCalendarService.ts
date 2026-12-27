@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { CalendarEvent } from '@/types/calendar';
 import { calendarConnected, configureGoogle } from './googleAuth';
-import { mapEvent, buildEventBody, type GCalEvent, type EventInput } from '@/utils/googleCalendarMap';
+import { mapEvent, localTz, buildEventBody, type GCalEvent, type EventInput } from '@/utils/googleCalendarMap';
 
 // Port z sapp (src/services/googleCalendarService.ts), logika 1:1 — JEDNA świadoma
 // różnica: sapp importuje `GoogleSignin` STATYCZNIE na górze pliku, co jest u NAS
@@ -79,7 +79,7 @@ export const googleCalendarService = {
     if (!token) return null;
 
     const isAllDay = opts.allDay || !opts.startTime;
-    const tz = 'Europe/Warsaw';
+    const tz = localTz();
     const body: Record<string, any> = {
       summary: opts.title,
       description: opts.description ?? '',
@@ -141,7 +141,7 @@ export const googleCalendarService = {
         body.start = { date: updates.date };
         body.end = { date: `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}` }; // LOCAL (toISOString=UTC → off by a day)
       } else {
-        const tz = 'Europe/Warsaw';
+        const tz = localTz();
         body.start = { dateTime: `${updates.date}T${updates.startTime}:00`, timeZone: tz };
         body.end = { dateTime: `${updates.date}T${updates.endTime || updates.startTime}:00`, timeZone: tz };
       }

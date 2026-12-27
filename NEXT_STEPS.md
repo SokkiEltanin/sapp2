@@ -122,7 +122,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   podświetlenia pod myszą; szerokość notatki ok. 120 znaków w wierszu.
 
 - Znane i zostawione po drugiej turze (2026-12-27): element ukryty, bo starsza appka go nie znała, nie pojawi się sam po
-  aktualizacji (dopiero po następnej zmianie); drzemka przypomnienia w nocy zmiany czasu; HTML w opisach wydarzeń Google.
+  aktualizacji (dopiero po następnej zmianie); drzemka przypomnienia w nocy zmiany czasu.
   Telefon i komputer zaktualizować razem: stara wersja nadal wysyła bez sprawdzania chmury.
 
 - Symulacje UX (2026-12-26, wersja webowa 360×740, przykładowe dane): wydatek 3 stuknięcia + kwota, zakupy ze sklepem 4, zadanie na jutro 4, odhaczenie 2, tankowanie z banku 3 + cyfry, wyszukanie wydatku 1 + słowo. 5500 wydatków: ekrany otwierają się tak samo szybko, start +0,3 s. Poprawione przy okazji: kwota zmiany nad „PLN”, ucięte długie saldo (`FitText` mierzy ułamki pikseli), nagłówek „Samopoczucie” 8 px. Zrobione po symulacji (2026-12-27): siatka nastroju na górze formularza, zadanie bez kosza w wierszu (przytrzymaj albo szczegóły), najmniejszy tekst 11 zamiast 10, podpisy kafli 12.

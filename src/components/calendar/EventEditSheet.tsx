@@ -127,7 +127,10 @@ export default function EventEditSheet() {
       } else if (editing) {
         const before = editing;
         st.updateEvent(editing.id, local);
-        const res = await googleCalendarService.saveEvent(f.color === editing.color ? { ...f, color: undefined } : f, editing.id);
+        const res = await googleCalendarService.saveEvent({
+          ...f, color: f.color === editing.color ? undefined : f.color,
+          description: (f.description ?? '') === (editing.description ?? '') ? undefined : f.description ?? '',
+        }, editing.id);
         if (!res) { st.updateEvent(editing.id, before); throw new Error('Nie udało się zapisać w Kalendarzu Google (sieć albo logowanie). Zmiana cofnięta.'); }
       } else if (Platform.OS !== 'web') {
         const gid = await googleCalendarService.saveEvent(f);
