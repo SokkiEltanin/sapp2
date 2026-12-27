@@ -196,6 +196,7 @@ export const fieldHashes = (doc: Row): Record<string, string> =>
   Object.fromEntries(Object.entries(doc).filter(([, v]) => v !== undefined).map(([k, v]) => [k, itemHash(v)]));
 // `both` = pola, które da się zsumować (np. waga po godzinie wpisu): (wygrywająca, druga strona).
 export type FieldMerge = Record<string, (win: any, lose: any) => unknown>;
+const blank = (v: any) => !v || (typeof v === 'object' && !Object.keys(v).length);
 export function mergeFields(local: Row, remote: Row, base: Record<string, string>, prefer: 'local' | 'remote' = 'local', both: FieldMerge = {}): Row {
   const out: Row = {};
   for (const k of new Set([...Object.keys(local), ...Object.keys(remote)])) {
@@ -203,7 +204,9 @@ export function mergeFields(local: Row, remote: Row, base: Record<string, string
     if (!(k in remote) || r === undefined) { out[k] = l; continue; }
     if (!(k in local) || l === undefined) { out[k] = r; continue; }
     const lh = itemHash(l), rh = itemHash(r);
-    const [win, lose] = prefer === 'local' ? [l, r] : [r, l];
+    // Pierwsze spotkanie dwóch urządzeń (brak wspólnej wersji): domyślne 0 / puste nie kasuje wpisanego salda (2026-12-27).
+    const localFirst = base[k] == null && blank(l) !== blank(r) ? blank(r) : prefer === 'local';
+    const [win, lose] = localFirst ? [l, r] : [r, l];
     out[k] = lh === rh || rh === base[k] ? l : lh === base[k] ? r : both[k] ? both[k](win, lose) : win;
   }
   return out;

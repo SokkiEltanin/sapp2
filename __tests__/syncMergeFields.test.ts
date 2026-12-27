@@ -1,3 +1,4 @@
+import { mergeFields, fieldHashes } from '../src/utils/syncMerge';
 // 2026-12-27 — dwie zmiany tego samego wpisu z dwóch urządzeń: pole po polu, klucz po kluczu.
 import { deepHashes, mergeDeep, mergeItem, planInitialMerge, subBaseOf } from '@/utils/syncMerge';
 import { lostParts } from '@/utils/backupSnapshot';
@@ -63,4 +64,12 @@ test('ręczne rekordy z dwóch urządzeń zostają oba, usunięty nie wraca (202
   expect(st.getState().manual).toEqual({ sleep: rec(600) });
   st.getState().merge({ manual: { steps: rec(43000), sleep: rec(600) }, confirmed: {}, tm: 10, tk: { steps: 10 }, t: 10 }); // spóźniona stara wersja
   expect(st.getState().manual).toEqual({ sleep: rec(600) });
+});
+
+test('pierwsze spotkanie urządzeń: domyślne zero nie kasuje wpisanego salda', () => {
+  expect(mergeFields({ balanceOffset: 0 }, { balanceOffset: 1200 }, {}, 'local')).toEqual({ balanceOffset: 1200 });
+  expect(mergeFields({ balanceOffset: 1200 }, { balanceOffset: 0 }, {}, 'remote')).toEqual({ balanceOffset: 1200 });
+  // ze wspólną wersją zero wpisane świadomie wygrywa jak każda zmiana
+  const base = fieldHashes({ balanceOffset: 500 });
+  expect(mergeFields({ balanceOffset: 0 }, { balanceOffset: 1200 }, base, 'local')).toEqual({ balanceOffset: 0 });
 });
