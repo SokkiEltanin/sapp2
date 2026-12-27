@@ -5,6 +5,7 @@ import { auth, db } from '@/firebase';
 import { stopCloudSync, syncCollectionNames } from './cloudSync';
 import { signInWithGoogle, signOutGoogle } from './googleAuth';
 import { restartApp, wipeLocalFiles } from './dataOwner';
+import { freezeStores } from './safeStorage';
 
 // Usuwanie konta (2026-12-13, NEXT_STEPS pkt 9 — RODO). Kolejność: ponowne logowanie Google (Firebase wymaga
 // świeżego logowania do usunięcia konta, a dane chcemy kasować dopiero, gdy wiadomo, że konto też zniknie) →
@@ -44,6 +45,7 @@ export async function deleteAccount(onStep: (msg: string) => void): Promise<void
   await deleteUser(user);
   await signOutGoogle().catch(() => {});
   onStep('Czyszczę telefon…');
+  freezeStores(true); // store'y w pamięci nie wpiszą danych z powrotem przed restartem
   await AsyncStorage.clear();
   await wipeLocalFiles();
   await restartApp();

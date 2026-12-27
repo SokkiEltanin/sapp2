@@ -29,6 +29,7 @@ jest.mock('firebase/firestore', () => ({
   Timestamp: { fromMillis: (ms: number) => ({ ms }) },
   serverTimestamp: () => ({ sentinel: true }),
   enableNetwork: async () => {}, disableNetwork: async () => {},
+  getDoc: async (path: string) => mockDocSnap(path),
   getDocs: async (q: any) => ({ metadata: { fromCache: mockOffline.on }, docs: [...mockDb.entries()].filter(([k, v]) => k.startsWith(`${q.c}/`) && (v._s?.toMillis?.() ?? 0) > q.w.ms).map(([k, v]) => ({ id: k.slice(q.c.length + 1), data: () => v, metadata: {} })) }),
   onSnapshot: (q: any, _o: any, cb: (s: any) => void) => {
     const path = typeof q === 'string' ? q : q.c; const hw = typeof q === 'string' ? 0 : q.w.ms;
@@ -219,4 +220,35 @@ test('jeden za duży element nie blokuje reszty', async () => {
   expect(mockDb.get(`${E}/e3`)).toBeTruthy();
   expect(useSyncStatus.getState().skipped).toEqual({ big: 'big' });
   expect(useSyncStatus.getState().pending.sync_expenses).toBe(0);
+});
+
+// 2026-12-27 — zapis bez zasięgu nie może nadpisać tego, co w tym czasie zrobiło drugie urządzenie.
+test('tankowanie wpisane bez zasięgu nie kasuje serwisu z komputera', async () => {
+  const V = 'users/u1/sync_vehicles';
+  const car = { id: 'v1', name: 'Auto', fuelLog: [], maintenance: [], odometerLog: [], partIntervals: {}, createdAt: 1, updatedAt: 1 };
+  useVehiclesStore.setState({ vehicles: [car] as any });
+  await startCloudSync('u1'); await until(() => !!mockDb.get(`${V}/v1`)); await wait(400);
+  mockOffline.on = true;
+  useVehiclesStore.setState({ vehicles: [{ ...useVehiclesStore.getState().vehicles[0], fuelLog: [{ id: 'f1', liters: 40 }], updatedAt: 200 }] as any });
+  await wait(700);
+  expect(mockDb.get(`${V}/v1`).fuelLog ?? []).toHaveLength(0); // bez sieci nic nie wisi w kolejce SDK
+  mockDb.set(`${V}/v1`, srv({ ...car, id: undefined, maintenance: [{ id: 's1', label: 'Olej', date: '2026-12-01' }], updatedAt: 100 }));
+  mockOffline.on = false;
+  await until(() => (mockDb.get(`${V}/v1`).fuelLog ?? []).length === 1);
+  expect(mockDb.get(`${V}/v1`).maintenance.map((x: any) => x.id)).toEqual(['s1']);
+  expect(useVehiclesStore.getState().vehicles[0].maintenance).toHaveLength(1);
+});
+
+test('saldo zmienione na komputerze zostaje, gdy telefon bez zasięgu dodał osobę', async () => {
+  const P = 'users/u1/sync_docs/prefs';
+  useBalanceStore.setState({ offset: 100 }); usePeopleStore.setState({ people: [] });
+  await startCloudSync('u1'); await until(() => mockDb.get(P)?.balanceOffset === 100); await wait(300);
+  mockOffline.on = true;
+  usePeopleStore.setState({ people: [{ id: 'p1', name: 'Test' }] as any });
+  await wait(1300);
+  mockDb.set(P, srv({ ...mockDb.get(P), balanceOffset: 777 }));
+  mockOffline.on = false;
+  await until(() => (mockDb.get(P)?.people ?? []).length === 1);
+  expect(mockDb.get(P).balanceOffset).toBe(777);
+  expect(useBalanceStore.getState().offset).toBe(777);
 });

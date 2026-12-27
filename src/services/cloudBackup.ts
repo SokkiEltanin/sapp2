@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { logError } from '@/services/errorLog';
-import { readLogical, writeLogical } from '@/services/safeStorage';
+import { readLogical, writeLogical, freezeStores } from '@/services/safeStorage';
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { withTimeout, auth } from '@/firebase';
@@ -9,7 +9,7 @@ import { userDoc } from '@/utils/userData';
 import { ALL_PERSISTED_STORES } from '@/store/allStores';
 import { resetPaycheckSendersCache } from '@/utils/paycheckSenders';
 import {
-  shouldBackupKey, chunkString, summarizeSnapshot, isBackupDue,
+  shouldBackupKey, chunkString, summarizeSnapshot, lostParts, isBackupDue,
   BACKUP_KEY_PREFIX, type BackupSummary,
 } from '@/utils/backupSnapshot';
 
@@ -64,7 +64,9 @@ export function uploadBackup(auto = false): Promise<BackupMeta> {
 // poprzednia; usuwana jest dopiero ta sprzed dwóch. Automat NIE nadpisuje, gdy dane nagle skurczyły
 // się o ponad połowę (np. coś się nie wczytało) — wtedy błąd w dzienniku, dobra kopia zostaje.
 async function doUpload(auto: boolean): Promise<BackupMeta> {
-  const entries = await collectEntries();
+  const broken: string[] = [];
+  const entries = await readLogical(shouldBackupKey, broken);
+  if (broken.length && auto) throw new Error(`Kopia wstrzymana: nie da się odczytać ${broken.join(', ')} — poprzednia kopia zostaje`);
   const json = JSON.stringify({ version: 1, entries });
   const chunks = chunkString(json);
   const backupId = Date.now().toString(36);
@@ -74,6 +76,14 @@ async function doUpload(auto: boolean): Promise<BackupMeta> {
   if (auto && prev && prev.chars > 50_000 && json.length < prev.chars * 0.5) {
     throw new Error(`Kopia wstrzymana: dane mają ${Math.round(json.length / 1000)} kB, poprzednia kopia ${Math.round(prev.chars / 1000)} kB — sprawdź, czy wszystko się wczytało`);
   }
+  const summary = summarizeSnapshot(entries);
+  // Cała część (np. notatki) nagle pusta, choć w ostatniej kopii coś miała: automat nie zastępuje dobrej kopii (2026-12-27).
+  const lost = auto && prev?.summary?.parts ? lostParts(prev.summary.parts, summary.parts ?? {}) : [];
+  // Nowy telefon (nigdy nie robił kopii), a w chmurze jest pełna z poprzedniego: odkładamy ją na bok, żeby automat jej nie
+  // wyparł — synchronizacja nie przenosi np. historii banku i pamięci sprzedawców. Do przywrócenia w Ustawieniach.
+  if (prev && !(await AsyncStorage.getItem(LAST_AT_KEY))) await withTimeout(setDoc(userDoc(COL, 'meta_kept'), prev));
+  else if (lost.length) throw new Error(`Kopia wstrzymana: puste teraz, a pełne w ostatniej kopii: ${lost.join(', ')}. Jeśli tak ma być, zrób kopię ręcznie`);
+  const kept = await fetchKeptMeta();
   const olderSnap = await withTimeout(getDoc(userDoc(COL, 'meta_prev')));
   const older = olderSnap.exists() ? (olderSnap.data() as BackupMeta) : null;
 
@@ -82,14 +92,14 @@ async function doUpload(auto: boolean): Promise<BackupMeta> {
   }
   const meta: BackupMeta = {
     backupId, chunkCount: chunks.length, createdAt: new Date().toISOString(),
-    chars: json.length, summary: summarizeSnapshot(entries),
+    chars: json.length, summary,
   };
   await withTimeout(setDoc(userDoc(COL, 'meta'), meta));
   await AsyncStorage.setItem(LAST_AT_KEY, meta.createdAt);
 
   if (prev && prev.backupId !== backupId) {
     await withTimeout(setDoc(userDoc(COL, 'meta_prev'), prev)).catch(() => {});
-    if (older && older.backupId !== prev.backupId) {
+    if (older && older.backupId !== prev.backupId && older.backupId !== kept?.backupId) {
       for (let i = 0; i < older.chunkCount; i++) {
         await deleteDoc(userDoc(COL, `${older.backupId}_${i}`)).catch(() => {});
       }
@@ -100,6 +110,12 @@ async function doUpload(auto: boolean): Promise<BackupMeta> {
 
 export async function fetchBackupMeta(): Promise<BackupMeta | null> {
   const snap = await withTimeout(getDoc(userDoc(COL, 'meta')));
+  return snap.exists() ? (snap.data() as BackupMeta) : null;
+}
+
+/** Kopia z poprzedniego telefonu, odłożona przy pierwszej kopii na nowym (2026-12-27). */
+export async function fetchKeptMeta(): Promise<BackupMeta | null> {
+  const snap = await withTimeout(getDoc(userDoc(COL, 'meta_kept')));
   return snap.exists() ? (snap.data() as BackupMeta) : null;
 }
 
@@ -147,7 +163,8 @@ async function verifyBackupIfDue(): Promise<void> {
   await AsyncStorage.setItem(VERIFY_KEY, new Date().toISOString());
 }
 
-export async function restoreBackup(): Promise<BackupMeta> {
+export async function restoreBackup(which?: BackupMeta): Promise<BackupMeta> {
+  if (which) { await applyEntries(await downloadEntries(which)); return which; }
   const latest = await fetchBackupMeta();
   if (!latest) throw new Error('Brak kopii w chmurze.');
   // Najnowsza uszkodzona → poprzednia wersja.
@@ -176,7 +193,11 @@ export async function applyEntries(entries: Record<string, string>): Promise<voi
   }
   stopCloudSync(); // nasłuch w trakcie podmiany wysłałby połowę kopii jako zmiany
   const pairs = Object.entries(entries).filter(([k]) => shouldBackupKey(k));
-  await writeLogical(pairs);
+  // Skróty synchronizacji znikają PRZED zapisem i po nim (2026-12-27): przywracanie przerwane w połowie (brak miejsca, zamknięta
+  // appka) zostawiało stare skróty i przy następnym starcie wszystko nowsze niż kopia szło do chmury jako usunięte.
+  await resetSyncState();
+  freezeStores(true); // wpis dodany w trakcie nie może nadpisać świeżo wczytanego klucza starym stanem
+  try { await writeLogical(pairs); } finally { freezeStores(false); }
   await resetSyncState();
   // WSZYSTKIE store'y (2026-11-29; wcześniej 22 z 38 — reszta mogła nadpisać przywrócone dane starym stanem).
   await Promise.all(ALL_PERSISTED_STORES.map((store) => (store as { persist: { rehydrate: () => Promise<void> | void } }).persist.rehydrate()));

@@ -48,6 +48,8 @@ export function planInitialMerge<T extends SyncItem>(
   localDeletes: Record<string, number>,
   // po przywróceniu kopii: element z kopii wraca, choć gdzieś go usunięto (po to się przywraca)
   restored = false,
+  // elementy z listami w środku (pojazd, ból, dzień samopoczucia): zamiast „nowszy wygrywa” suma obu wersji
+  sub?: string[],
 ): MergePlan<T> {
   const byId = new Map(local.map((x) => [x.id, x]));
   const out = new Map(byId);
@@ -75,6 +77,12 @@ export function planInitialMerge<T extends SyncItem>(
     const remoteItem = stripMeta<T>(r.data, r.id);
     if (!loc) { out.set(r.id, remoteItem); changedLocal = true; continue; }
     if (stableStringify(loc) === stableStringify(remoteItem)) continue;
+    if (sub) {
+      const merged = mergeItem(loc, remoteItem, undefined, sub), m = stableStringify(merged);
+      if (m !== stableStringify(loc)) { out.set(r.id, merged); changedLocal = true; }
+      if (m !== stableStringify(remoteItem)) push.push(merged);
+      continue;
+    }
     // czas EDYCJI obu stron; `_u` (czas wysłania) tylko, gdy element nie ma własnego
     if (localTime(loc) > (localTime(remoteItem) || rU)) push.push(loc);
     else { out.set(r.id, remoteItem); changedLocal = true; }
@@ -140,16 +148,35 @@ export function applyRemote<T extends SyncItem>(
 export type SubBase = Record<string, Record<string, string>>;
 type Row = Record<string, any>;
 const rowsOf = (v: unknown): Map<string, unknown> =>
-  Array.isArray(v) ? new Map(v.filter((x) => x && x.id != null).map((x) => [String(x.id), x]))
+  Array.isArray(v) ? new Map(v.filter((x) => typeof x === 'string' || (x && x.id != null)).map((x) => [typeof x === 'string' ? x : String(x.id), x]))
     : v && typeof v === 'object' ? new Map(Object.entries(v)) : new Map();
+// `'*'` na liście = także zwykłe pola elementu łączone pole po polu (2026-12-27: telefon wpisał sen, komputer samopoczucie
+// tego samego dnia → zostaje jedno i drugie). Pola, które mają sens tylko razem, idą z jednej strony.
+const COUPLED: Record<string, string> = { runs: 'text', canvasRatio: 'strokes', unit: 'every' };
+const META = new Set(['id', 'createdAt', 'updatedAt']);
+const plainFields = (keys: string[], fields: string[]) => [...new Set(keys.filter((k) => !META.has(k) && !fields.includes(k)).map((k) => COUPLED[k] ?? k))];
+const groupOf = (k: string) => [k, ...Object.keys(COUPLED).filter((c) => COUPLED[c] === k)];
+const groupHash = (item: Row, k: string) => itemHash(groupOf(k).map((x) => item?.[x]));
 export const subBaseOf = (item: unknown, fields: string[]): SubBase =>
-  Object.fromEntries(fields.map((f) => [f, Object.fromEntries([...rowsOf((item as Row)?.[f])].map(([k, v]) => [k, itemHash(v)]))]));
+  Object.fromEntries(fields.map((f) => [f, f === '*'
+    ? Object.fromEntries(plainFields(Object.keys((item as Row) ?? {}), fields).map((k) => [k, groupHash(item as Row, k)]))
+    : Object.fromEntries([...rowsOf((item as Row)?.[f])].map(([k, v]) => [k, itemHash(v)]))]));
 
 export function mergeItem<T extends SyncItem>(local: T, remote: T, base: SubBase | undefined, fields: string[]): T {
   const localNewer = localTime(local) >= localTime(remote);
   const top = (localNewer ? local : remote) as Row, other = (localNewer ? remote : local) as Row;
   const out: Row = { ...top };
+  // Bez bazy (element nowy na obu urządzeniach): brakujące pola dobierane z drugiej strony.
+  const plain = fields.includes('*') ? base?.['*'] ?? {} : undefined;
+  if (plain) {
+    for (const k of plainFields([...Object.keys(top), ...Object.keys(other)], fields)) {
+      const mine = groupHash(top, k), theirs = groupHash(other, k);
+      if (mine === theirs || mine !== (plain[k] ?? itemHash(groupOf(k).map(() => undefined)))) continue; // zmienione w nowszej wersji → zostaje
+      for (const x of groupOf(k)) { if (other[x] === undefined) delete out[x]; else out[x] = other[x]; }
+    }
+  }
   for (const f of fields) {
+    if (f === '*') continue;
     const a = rowsOf(top[f]), b = rowsOf(other[f]);
     if (!a.size && !b.size) continue;
     const old = base?.[f] ?? {};
@@ -178,6 +205,28 @@ export function mergeFields(local: Row, remote: Row, base: Record<string, string
     const lh = itemHash(l), rh = itemHash(r);
     const [win, lose] = prefer === 'local' ? [l, r] : [r, l];
     out[k] = lh === rh || rh === base[k] ? l : lh === base[k] ? r : both[k] ? both[k](win, lose) : win;
+  }
+  return out;
+}
+
+// Dokument z mapami w środku (pamięć produktów): łączony klucz po kluczu (2026-12-27: poprawka nazwy zrobiona bez sieci ginęła,
+// a usunięta wracała po dowolnej zmianie na drugim urządzeniu). Baza = skróty `pole + klucz` z ostatniej zgodnej wersji.
+const DEEP = '\u0001';
+export const deepHashes = (doc: Row): Record<string, string> =>
+  Object.fromEntries(Object.entries(doc).flatMap(([f, m]) => Object.entries((m ?? {}) as Row).map(([k, v]) => [`${f}${DEEP}${k}`, itemHash(v)])));
+export function mergeDeep(local: Row, remote: Row, base: Record<string, string>, prefer: 'local' | 'remote' = 'local'): Row {
+  const out: Row = {};
+  for (const f of new Set([...Object.keys(local), ...Object.keys(remote)])) {
+    const l = (local[f] ?? {}) as Row, r = (remote[f] ?? {}) as Row;
+    const m: Row = {};
+    for (const k of new Set([...Object.keys(l), ...Object.keys(r)])) {
+      const old = base[`${f}${DEEP}${k}`];
+      const inL = k in l, inR = k in r;
+      if (inL && inR) { const lh = itemHash(l[k]), rh = itemHash(r[k]); m[k] = lh === rh || rh === old ? l[k] : lh === old ? r[k] : prefer === 'local' ? l[k] : r[k]; continue; }
+      const only = inL ? l[k] : r[k];
+      if (old == null || itemHash(only) !== old) m[k] = only; // nowe albo zmienione; bez zmian = druga strona usunęła
+    }
+    out[f] = m;
   }
   return out;
 }

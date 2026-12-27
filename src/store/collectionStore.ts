@@ -42,8 +42,9 @@ export const useCollectionStore = create<CollectionState>()(
         let changed = false;
         const next = { ...log };
         for (const [d, h] of Object.entries(history)) {
-          const row: [number | null, number | null] = [h.steps ?? null, h.sleepMinutes ?? null];
           const cur = log[d];
+          // Brak albo zero to brak odczytu, nie poprawka — zostaje to, co już zapisane (2026-12-27).
+          const row: [number | null, number | null] = [h.steps || cur?.[0] || (h.steps ?? null), h.sleepMinutes || cur?.[1] || (h.sleepMinutes ?? null)];
           if (row[0] == null && row[1] == null) continue;
           if (!cur || cur[0] !== row[0] || cur[1] !== row[1]) { next[d] = row; changed = true; }
         }
@@ -71,7 +72,7 @@ export const useCollectionStore = create<CollectionState>()(
         // Dzień z obu stron: nowszy odczyt (Health Connect poprawia też w dół), brak = z drugiej strony.
         for (const [d, v] of Object.entries((r?.healthLog ?? {}) as HealthLog)) {
           const c = cur.healthLog[d];
-          if (c && Array.isArray(v)) log[d] = newer ? [v[0] ?? c[0], v[1] ?? c[1]] : [c[0] ?? v[0], c[1] ?? v[1]];
+          if (c && Array.isArray(v)) log[d] = newer ? [v[0] || c[0], v[1] || c[1]] : [c[0] || v[0], c[1] || v[1]];
         }
         const seen = [cur.cardsSeen, r?.cardsSeen].filter((x): x is string => typeof x === 'string').sort().pop() ?? null;
         set({

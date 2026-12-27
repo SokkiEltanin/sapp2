@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as Updates from 'expo-updates';
+import { freezeStores } from './safeStorage';
 
 // Czyje dane leżą w telefonie (2026-12-13, NEXT_STEPS pkt 10). Wylogowanie zostawia dane lokalne (to samo konto
 // po ponownym logowaniu ma wszystko od razu, także to, co nie zdążyło do chmury). Ale gdy na tym samym telefonie
@@ -29,6 +30,7 @@ export async function ensureDataOwner(uid: string): Promise<OwnerCheck> {
   const prev = await AsyncStorage.getItem(KEY);
   if (prev === uid) return 'ok';
   if (prev == null) { await AsyncStorage.setItem(KEY, uid); return 'ok'; }
+  freezeStores(true); // store'y mają w pamięci dane poprzedniej osoby — do restartu nic nie zapisują
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => !KEEP.has(k) && !k.startsWith('firebase:')); // sesja właśnie zalogowanego konta zostaje
   await AsyncStorage.multiRemove(keys);
   await wipeLocalFiles();
@@ -39,5 +41,10 @@ export async function ensureDataOwner(uid: string): Promise<OwnerCheck> {
 /** Restart appki po wyczyszczeniu, żeby store'y w pamięci nie zapisały starych danych z powrotem. */
 export async function restartApp(): Promise<void> {
   if (Platform.OS === 'web') { window.location.reload(); return; }
-  await Updates.reloadAsync().catch(() => {});
+  try { await Updates.reloadAsync(); } catch {
+    // Restart się nie udał: wyzeruj store'y w pamięci (stare dane nie mogą trafić do nowego konta) i pozwól znów zapisywać.
+    const { ALL_PERSISTED_STORES } = await import('@/store/allStores');
+    for (const st of ALL_PERSISTED_STORES as { getInitialState: () => unknown; setState: (s: unknown, replace: boolean) => void }[]) st.setState(st.getInitialState(), true);
+    freezeStores(false);
+  }
 }

@@ -25,8 +25,8 @@ type Maps = Record<ProductMemField, MemMap>;
 interface ProductMemoryState extends Maps {
   t: number; // kiedy ostatnio zmieniona lokalnie (ms) — stamp synchronizacji
   patch: (p: Partial<Maps>) => void;
-  /** Z chmury: suma map, przy konflikcie klucza wygrywa chmura (nowszy zapis z innego urządzenia). */
-  merge: (v: Partial<Maps>) => void;
+  /** Z chmury: gotowy wynik łączenia klucz po kluczu (utils/syncMerge.ts mergeDeep) — zastępuje mapy. */
+  replace: (v: Partial<Maps>) => void;
 }
 
 const EMPTY: Maps = { aliases: {}, foodSubcat: {}, nonFood: {}, price: {}, weight: {} };
@@ -37,16 +37,11 @@ let migration: Promise<void> = Promise.resolve();
 
 export const useProductMemoryStore = create<ProductMemoryState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       ...EMPTY,
       t: 0,
       patch: (p) => set({ ...p, t: Date.now() }),
-      merge: (v) => {
-        const cur = get();
-        const next: Partial<Maps> = {};
-        for (const f of PRODUCT_MEM_FIELDS) if (isObj(v[f])) next[f] = { ...cur[f], ...v[f] };
-        set(next);
-      },
+      replace: (v) => set(Object.fromEntries(PRODUCT_MEM_FIELDS.filter((f) => isObj(v[f])).map((f) => [f, v[f]]))),
     }),
     {
       name: 'product-memory-v1',

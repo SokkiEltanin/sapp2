@@ -23,11 +23,14 @@ jest.mock('@/firebase', () => ({ db: {}, auth: {} }));
 jest.mock('firebase/firestore', () => ({
   collection: (_db: unknown, ...p: string[]) => p.join('/'),
   doc: (_db: unknown, ...p: string[]) => p.join('/'),
-  query: (c: string) => c,
-  where: () => null,
+  query: (c: string, w: any) => (w ? Object.assign(new String(c), { w }) : c),
+  where: (_f: any, _o: any, v: any) => v,
+  getDoc: async (path: string) => mockDocSnap(path),
+  getDocs: async (q: any) => ({ metadata: {}, docs: [...mockDb.entries()].filter(([k, v]) => k.startsWith(`${q}/`) && (v._s?.toMillis?.() ?? 0) > (q.w?.ms ?? 0)).map(([k, v]) => ({ id: k.slice(String(q).length + 1), data: () => v, metadata: {} })) }),
   Timestamp: { fromMillis: (ms: number) => ({ ms }) },
   serverTimestamp: () => ({ sentinel: true }),
-  onSnapshot: (path: string, _o: unknown, cb: (s: any) => void) => {
+  onSnapshot: (q: any, _o: unknown, cb: (s: any) => void) => {
+    const path = String(q);
     mockListeners.set(path, [...(mockListeners.get(path) ?? []), cb]);
     setTimeout(() => {
       if (isDocPath(path)) cb(mockDocSnap(path));

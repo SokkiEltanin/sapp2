@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  collection, doc, getDocs, onSnapshot, writeBatch, setDoc, query, where, serverTimestamp, Timestamp, enableNetwork, disableNetwork,
+  collection, doc, getDoc, getDocs, onSnapshot, writeBatch, setDoc, query, where, serverTimestamp, Timestamp, enableNetwork, disableNetwork,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { create } from 'zustand';
@@ -42,10 +42,10 @@ import { getBalanceOffset } from '@/utils/balance';
 import { gcalMirror } from '@/utils/gcalMirror';
 import { isWorkEvent } from '@/utils/workEvents';
 import { Platform } from 'react-native';
-import { storeWritten } from '@/services/safeStorage';
+import { storeWritten, brokenKeys, clearBroken, BROKEN_KEY } from '@/services/safeStorage';
 import { logError } from '@/services/errorLog';
 import {
-  planInitialMerge, applyRemote, diffByHash, itemHash, planDocMerge, stripMeta, localTime, mergeItem, subBaseOf, mergeFields, fieldHashes,
+  planInitialMerge, applyRemote, diffByHash, itemHash, planDocMerge, stripMeta, localTime, mergeItem, subBaseOf, mergeFields, mergeDeep, deepHashes, fieldHashes,
   type SyncItem, type RemoteDoc, type SubBase, type FieldMerge,
 } from '@/utils/syncMerge';
 
@@ -114,12 +114,13 @@ interface Binding<T extends SyncItem> {
   get: () => T[];
   set: (items: T[]) => void;
   subscribe: (cb: () => void) => () => void;
+  keepUnknown?: boolean; // element odrzucony przez `clean` (z nowszej wersji appki) zostaje w chmurze, nie jest usunięciem
   sub?: string[]; // listy W ŚRODKU elementu, łączone wpis po wpisie, gdy zmieniły je dwa urządzenia (utils/syncMerge.ts mergeItem)
 }
 
-function listBinding<T extends SyncItem>(name: string, store: AnyStore, key: string, clean?: (items: T[]) => T[], sub?: string[]): Binding<T> {
+function listBinding<T extends SyncItem>(name: string, store: AnyStore, key: string, clean?: (items: T[]) => T[], sub?: string[], keepUnknown?: boolean): Binding<T> {
   return {
-    name, store, sub,
+    name, store, sub, keepUnknown,
     get: () => store.getState()[key] ?? [],
     set: (items) => store.setState({ [key]: clean ? clean(items) : items }),
     subscribe: (cb) => store.subscribe((s, p) => { if (s[key] !== p[key]) cb(); }),
@@ -134,18 +135,18 @@ const bindings: Binding<any>[] = [
   listBinding('sync_mood', S(useMoodStore), 'entries', (xs) => cleanMoodEntries(xs as never) as never),
   listBinding('sync_expenses', S(useExpensesStore), 'expenses'),
   listBinding('sync_subscriptions', S(useSubscriptionsStore), 'subscriptions'),
-  listBinding('sync_replacements', S(useReplacementsStore), 'items'),
+  listBinding('sync_replacements', S(useReplacementsStore), 'items', undefined, ['*', 'history']),
   // Bez zdublowanych wpisów serwisu (store/vehiclesStore.ts cleanVehicles, 2026-11-29).
   listBinding('sync_vehicles', S(useVehiclesStore), 'vehicles', (xs) => cleanVehicles(xs as never) as never, ['fuelLog', 'maintenance', 'odometerLog', 'partIntervals']),
   listBinding('sync_employers', S(useWorkStore), 'employers', undefined, ['shiftEdits', 'confirmedMonths']),
   listBinding('sync_budgets', S(useBudgetsStore), 'budgets'),
-  listBinding('sync_notes', S(useNotesStore), 'notes'),
+  listBinding('sync_notes', S(useNotesStore), 'notes', undefined, ['*', 'items']),
   listBinding('sync_note_folders', S(useNotesStore), 'folders'),
   listBinding('sync_rules', S(useCategoryRulesStore), 'rules'),
   listBinding('sync_good', S(useGoodThingsStore), 'items'), // jedna dobra rzecz z dnia (2026-11-22)
   // Samopoczucie (2026-12-21): dni (sen, samopoczucie, objawy) i epizody bólu.
-  listBinding('sync_wellbeing', S(useWellbeingStore), 'days', (xs) => cleanWellDays(xs as never) as never),
-  listBinding('sync_pains', S(useWellbeingStore), 'pains', (xs) => cleanPains(xs as never) as never),
+  listBinding('sync_wellbeing', S(useWellbeingStore), 'days', (xs) => cleanWellDays(xs as never) as never, ['*', 'symptoms']),
+  listBinding('sync_pains', S(useWellbeingStore), 'pains', (xs) => cleanPains(xs as never) as never, ['*', 'days'], true),
   listBinding('sync_bank_templates', S(useBankQueue), 'templates'), // wzory powiadomień banku uczone przez usera (2026-12-13)
 ];
 
@@ -163,7 +164,13 @@ interface DocBinding {
   // (2026-11-22: telefon po reinstalacji nie nadpisze już dłuższej historii w chmurze).
   mergeFirst?: boolean;
   both?: FieldMerge; // pola do zsumowania, gdy zmieniły je oba urządzenia
+  deep?: boolean;    // mapy w środku łączone klucz po kluczu (utils/syncMerge.ts mergeDeep)
 }
+const unionBy = (a: any, b: any, id: (x: any) => unknown): any[] => {
+  const win = Array.isArray(a) ? a : [];
+  const have = new Set(win.map(id));
+  return [...win, ...(Array.isArray(b) ? b : []).filter((x) => !have.has(id(x)))];
+};
 const docBindings: DocBinding[] = [
   {
     // Telefon (Health Connect) pisze, komputer czyta — podgląd snu i kroków.
@@ -235,6 +242,17 @@ const docBindings: DocBinding[] = [
       && !(v.notePalette ?? []).length && !v.profile?.name && !v.profile?.birthDate
       && !Object.keys(v.appCats?.cats ?? {}).length && !Object.keys(v.appCats?.fun ?? {}).length && !(v.people ?? []).length && !v.countdownId && !(v.painKinds ?? []).length,
     stamp: () => 0,
+    // Osoba i własna kategoria dodane na obu urządzeniach: zostają obie (2026-12-27).
+    both: {
+      people: (a, b) => unionBy(a, b, (p) => p?.id),
+      painKinds: (a, b) => unionBy(a, b, (k) => k?.id ?? k),
+      dismissedBills: (a, b) => unionBy(a, b, (k) => k?.id ?? JSON.stringify(k)),
+      categories: (a, b) => ({
+        ...b, ...a,
+        added: Object.fromEntries([...new Set([...Object.keys(a?.added ?? {}), ...Object.keys(b?.added ?? {})])].map((k) => [k, unionBy(a?.added?.[k], b?.added?.[k], (c) => c?.tag)])),
+        overrides: { ...(b?.overrides ?? {}), ...(a?.overrides ?? {}) },
+      }),
+    },
   },
   {
     // Wygląd wspólny dla telefonu i komputera (2026-12-19, przegląd synchronizacji — patrz utils/syncScope.ts):
@@ -262,16 +280,16 @@ const docBindings: DocBinding[] = [
   },
   {
     // Pamięć produktów (2026-12-06, user: poprawki paragonów na komputerze nie docierały do telefonu):
-    // aliasy nazw, kategorie jedzenia/nie-jedzenia, ceny, wagi. Piszą oba urządzenia; `merge` sumuje
-    // mapy (konflikt klucza → wygrywa chmura, czyli nowszy zapis z drugiego urządzenia).
+    // aliasy nazw, kategorie jedzenia/nie-jedzenia, ceny, wagi. Piszą oba urządzenia; mapy łączone
+    // klucz po kluczu względem ostatniej zgodnej wersji (poprawka i usunięcie bez sieci nie giną).
     name: 'productMemory',
     stores: [S(useProductMemoryStore)],
     get: () => { const m = useProductMemoryStore.getState(); return { aliases: m.aliases, foodSubcat: m.foodSubcat, nonFood: m.nonFood, price: m.price, weight: m.weight }; },
-    set: (v) => useProductMemoryStore.getState().merge(v),
+    set: (v) => useProductMemoryStore.getState().replace(v),
     isEmpty: (v) => !Object.keys(v.aliases ?? {}).length && !Object.keys(v.foodSubcat ?? {}).length && !Object.keys(v.nonFood ?? {}).length
       && !Object.keys(v.price ?? {}).length && !Object.keys(v.weight ?? {}).length,
     stamp: () => useProductMemoryStore.getState().t,
-    mergeFirst: true,
+    deep: true,
   },
   {
     // Kalendarz Google (2026-11-14): telefon pobiera natywnym logowaniem i wysyła
@@ -407,6 +425,11 @@ class CollectionSync<T extends SyncItem> {
         for (const [id, h] of Object.entries(st.hashes ?? {})) { this.known.set(id, h); this.committed.set(id, h); }
         for (const [id, b] of Object.entries(st.subs ?? {})) this.subs.set(id, b);
         const here = new Set(this.b.get().map((x) => x.id));
+        // Elementy zgodne z chmurą, ale bez zapisanej bazy (lista pól `sub` doszła później) → baza z bieżącej wersji.
+        if (this.b.sub) for (const x of this.b.get()) {
+          const has = this.subs.get(x.id);
+          if ((!has || this.b.sub.some((f) => !(f in has))) && this.committed.get(x.id) === itemHash(x)) this.setBase(x.id, x);
+        }
         const gone = [...this.known.keys()].filter((id) => !here.has(id)).length;
         if (gone >= LOST_MIN && gone > this.known.size / 2) {
           logError(`synchronizacja ${this.b.name}`, `brakuje ${gone} z ${this.known.size} — pobieram z chmury zamiast usuwać`);
@@ -465,7 +488,8 @@ class CollectionSync<T extends SyncItem> {
         changes.push({ id: ch.doc.id, data });
       }
       if (!this.ready) {
-        if (incremental) this.applyRemoteChanges(changes);
+        // Zmiany z czasu między otwarciem a pierwszą odpowiedzią chmury (start bez zasięgu) — do kolejki, zanim coś je nadpisze.
+        if (incremental) { this.queueLocalDiff(); this.applyRemoteChanges(changes); }
         else this.initialMerge(snap.docs.map((d) => { const data = d.data(); this.hw = Math.max(this.hw, serverMs(data)); return { id: d.id, data }; }));
         this.ready = true;
         firstMergeDone();
@@ -473,6 +497,7 @@ class CollectionSync<T extends SyncItem> {
       } else if (changes.length) {
         this.applyRemoteChanges(changes);
       }
+      if (this.retry && this.queue.size && !snap.metadata?.fromCache) { this.retry = 0; this.schedule(50); } // zasięg wrócił
       this.saveSoon();
       ok();
     }, fail);
@@ -503,7 +528,7 @@ class CollectionSync<T extends SyncItem> {
 
   private initialMerge(remote: RemoteDoc[]) {
     const local = this.b.get().filter((x) => validId(x.id));
-    const plan = planInitialMerge(local, remote, legacyDeletes[this.b.name] ?? {}, restored);
+    const plan = planInitialMerge(local, remote, legacyDeletes[this.b.name] ?? {}, restored, this.b.sub);
     const pushIds = new Set(plan.push.map((x) => x.id));
     for (const it of plan.items) {
       const h = itemHash(it);
@@ -532,7 +557,13 @@ class CollectionSync<T extends SyncItem> {
       this.setBase(a.id, a.item);
     }
     if (applied.length) markSync('pull');
-    if (applied.length) this.b.set(items); // subscribe → diff pusty (skróty już zgodne)
+    if (applied.length) {
+      this.b.set(items); // subscribe → diff pusty (skróty już zgodne)
+      if (this.b.keepUnknown) {
+        const kept = new Set(this.b.get().map((x) => x.id));
+        for (const a of applied) if (a.item && !kept.has(a.id)) { this.known.delete(a.id); this.committed.delete(a.id); this.refs.delete(a.id); }
+      }
+    }
     // Chmura ma starszą wersję niż my (ktoś dosłał starą zmianę) → wyślij naszą jeszcze raz.
     for (const id of stale) { this.known.delete(id); this.refs.delete(id); }
     if (stale.length && this.queueLocalDiff() && this.ready) this.schedule(300);
@@ -541,13 +572,22 @@ class CollectionSync<T extends SyncItem> {
   /** Element zmieniony tu i gdzie indziej, zanim się zgrały: łączymy listy w środku albo wygrywa nowsza edycja. */
   private resolveConflicts(changes: RemoteDoc[]): RemoteDoc[] {
     let local: Map<string, T> | null = null;
+    const keepMine = new Set<string>();
     for (const c of changes) {
       const q = this.queue.get(c.id);
-      const mine = q?.item ?? null;
-      if (!mine || c.data._deleted) continue;
+      if (c.data._deleted) continue;
       const remote = stripMeta<T>(c.data, c.id);
+      let mine = q?.item ?? null;
+      if (!mine && !q) {
+        // Zegar drugiego urządzenia spóźniony: jego zmiana wygląda na starszą, a to nadal zmiana — połącz zamiast odsyłać swoją.
+        const cur = this.b.sub ? this.b.get().find((x) => x.id === c.id) : undefined;
+        if (cur && localTime(cur) > localTime(remote)) mine = cur;
+        else if (cur && tooBig(cur) && !tooBig(remote)) { keepMine.add(c.id); continue; } // notatka z rysunkiem ponad 1 MB nie weszła do chmury — tam jest uboższa
+      }
+      if (!mine) continue;
       const rh = itemHash(remote);
-      if (rh === this.inflight.get(c.id) || rh === this.committed.get(c.id)) { this.setBase(c.id, remote); continue; }
+      if (rh === this.inflight.get(c.id) || rh === this.committed.get(c.id) || rh === itemHash(mine)) { this.setBase(c.id, remote); continue; }
+      if (tooBig(mine) && !tooBig(remote)) { keepMine.add(c.id); continue; }
       if (this.b.sub) {
         const merged = mergeItem(mine, remote, this.subs.get(c.id), this.b.sub);
         const h = itemHash(merged);
@@ -559,9 +599,9 @@ class CollectionSync<T extends SyncItem> {
         local.set(c.id, merged);
       } else if (localTime(remote) > localTime(mine)) this.queue.delete(c.id); // nowsza edycja z drugiego urządzenia
     }
-    if (local) this.b.set([...local.values()]);
+    if (local) { this.b.set([...local.values()]); if (this.queue.size && this.ready) this.schedule(300); }
     markPending(this.b.name, this.queue.size);
-    return changes;
+    return keepMine.size ? changes.filter((c) => !keepMine.has(c.id)) : changes;
   }
 
   private onLocalChange() {
@@ -590,6 +630,21 @@ class CollectionSync<T extends SyncItem> {
   /** true = paczka poszła (albo nie było czego wysłać). */
   private async flush(): Promise<boolean> {
     if (!this.queue.size) return true;
+    // Najpierw zmiany z chmury (2026-12-27): bez zasięgu SDK trzyma zapis u siebie i po powrocie sieci nadpisywał nim cały
+    // pojazd albo pracę — tankowanie z telefonu kasowało serwis z komputera i odwrotnie. Brak sieci → czekamy z wysyłką.
+    try {
+      const snap = await getDocs(this.changedQuery());
+      if (this.epoch !== epoch) return false;
+      if (snap.metadata?.fromCache) throw OFFLINE;
+      const news = snap.docs.filter((d) => !d.metadata?.hasPendingWrites).map((d) => ({ id: d.id, data: d.data() }));
+      if (news.length) this.applyRemoteChanges(news);
+      if (!this.queue.size) { markPending(this.b.name, 0); return true; }
+    } catch (e) {
+      if (!isOffline(e)) fail(e);
+      this.retry = Math.min(this.retry + 1, 6);
+      if (!this.stopped) this.schedule(1000 * 2 ** this.retry);
+      return false;
+    }
     const entries = [...this.queue.entries()].slice(0, this.solo ? 1 : 400); // limit paczki Firestore: 500
     const u = Date.now();
     try {
@@ -649,6 +704,10 @@ class CollectionSync<T extends SyncItem> {
   }
 }
 
+const OFFLINE = Object.assign(new Error('brak sieci'), { code: 'unavailable' });
+const isOffline = (e: unknown) => (e as any)?.code === 'unavailable' || /offline/i.test(String((e as any)?.message ?? ''));
+// Limit dokumentu Firestore to 1 MiB; tekst bez polskich liter ≈ tyle bajtów, ile znaków.
+const tooBig = (item: unknown) => JSON.stringify(item).length > 1_000_000;
 // Błąd samego elementu (za duży, niedozwolona treść), nie sieci ani uprawnień — ponawianie nic nie da.
 const isItemError = (e: unknown) => (e as any)?.code === 'invalid-argument' || (e as any)?.code === 'out-of-range';
 
@@ -668,6 +727,8 @@ class DocSync {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private ready = false;
   private applying = false;
+  private stopped = false;
+  private retry = 0;
 
   constructor(private b: DocBinding, private uid: string) {}
 
@@ -679,7 +740,7 @@ class DocSync {
       this.unsubs.push(st.subscribe(() => {
         if (!this.ready || this.applying) return;
         if (this.timer) clearTimeout(this.timer);
-        this.timer = setTimeout(() => { this.push(false).catch(() => {}); }, 1000);
+        this.timer = setTimeout(() => { this.timer = null; this.push(false).catch(() => {}); }, 1000);
       }));
     }
     this.unsubs.push(onSnapshot(this.ref(), { includeMetadataChanges: true }, (snap: any) => {
@@ -701,7 +762,7 @@ class DocSync {
         // Po przywróceniu kopii ustawienia bez daty (saldo, kategorie, układ) mają wrócić z kopii, nie z chmury.
         if (restored && plan === 'pull' && !this.b.isEmpty(local) && !this.b.stamp()) plan = 'push';
         const both = !!data && !this.b.isEmpty(data) && !this.b.isEmpty(local) && remoteHash !== last;
-        if (!this.b.mergeFirst && !this.b.readOnly?.() && both && ((plan === 'push') || (plan === 'pull' && last == null && this.b.both))) {
+        if (!this.b.mergeFirst && !this.b.readOnly?.() && both && ((plan === 'push') || (plan === 'pull' && last == null && (this.b.both || this.b.deep)))) {
           this.mergeBoth(local, data!, plan === 'push' ? 'local' : 'remote', raw ?? undefined);
         } else if (this.b.mergeFirst && data && plan === 'push' && !this.b.isEmpty(data)) {
           // obie strony mają dane: najpierw suma (set scala), potem wyślij sumę
@@ -709,7 +770,7 @@ class DocSync {
           this.push(true).catch(() => {});
         } else if (plan === 'pull' && data) this.apply(data, remoteHash!, raw ?? undefined);
         else if (plan === 'push') this.push(true).catch(() => {});
-        else if (plan === 'none' && remoteHash) { docHashes[this.b.name] = remoteHash; docFields[this.b.name] = fieldHashes(data!); saveDocHashes(); }
+        else if (plan === 'none' && remoteHash) { docHashes[this.b.name] = remoteHash; docFields[this.b.name] = this.fields(data!); saveDocHashes(); }
         return;
       }
       if (!data || remoteHash === docHashes[this.b.name]) return;
@@ -726,13 +787,23 @@ class DocSync {
     try { this.b.set({ ...data, _t: raw?._t }); } finally { this.applying = false; }
     markSync('pull');
     docHashes[this.b.name] = hash;
-    docFields[this.b.name] = fieldHashes(remoteDocData(data));
-    saveDocHashes();
+    docFields[this.b.name] = this.fields(remoteDocData(data));
+    this.saveHashes();
+  }
+
+  private fields(doc: Record<string, any>) { return this.b.deep ? deepHashes(doc) : fieldHashes(doc); }
+
+  /** Skróty na dysk dopiero, gdy same dane się zapisały — inaczej (pełna pamięć) stara wartość wyglądałaby jak zmiana usera. */
+  private async saveHashes() {
+    const at = epoch;
+    const done = await Promise.all(this.b.stores.map((st) => storeWritten(st.persist.getOptions().name)));
+    if (at === epoch && done.every(Boolean)) saveDocHashes();
   }
 
   /** Dokument zmieniony po obu stronach: pole po polu (co zmieniono tylko tam — stamtąd), potem suma do chmury. */
   private mergeBoth(local: Record<string, any>, remote: Record<string, any>, prefer: 'local' | 'remote', raw?: Record<string, any>) {
-    const merged = mergeFields(local, remote, docFields[this.b.name] ?? {}, prefer, this.b.both);
+    const base = docFields[this.b.name] ?? {};
+    const merged = this.b.deep ? mergeDeep(local, remote, base, prefer) : mergeFields(local, remote, base, prefer, this.b.both);
     const remoteHash = itemHash(remote);
     if (itemHash(merged) !== itemHash(local)) {
       this.applying = true;
@@ -740,8 +811,8 @@ class DocSync {
       markSync('pull');
     }
     docHashes[this.b.name] = remoteHash;
-    docFields[this.b.name] = fieldHashes(remote);
-    saveDocHashes();
+    docFields[this.b.name] = this.fields(remote);
+    this.saveHashes();
     if (itemHash(merged) !== remoteHash) this.push(true).catch(() => {});
   }
 
@@ -753,29 +824,49 @@ class DocSync {
   /** Wysłanie lokalnej zmiany bez nasłuchu (appka schowana przed startem synchronizacji). */
   pushOnly(): Promise<unknown> {
     if (docHashes[this.b.name] == null) return Promise.resolve(); // nigdy nie zgrane — najpierw normalny start
+    this.stopped = true; // jednorazowo, bez ponowień zegarem
     return this.push(false).catch(() => {});
   }
 
   private async push(force: boolean) {
     if (this.b.readOnly?.()) return;
-    const h = this.localHash();
-    if (!force && h === docHashes[this.b.name]) return;
-    const local = this.b.get();
+    if (!force && this.localHash() === docHashes[this.b.name]) return;
     const at = epoch;
     // Urządzenie, które nigdy nie było zgodne z chmurą, nie wysyła pustego dokumentu.
-    if (this.b.isEmpty(local) && (docHashes[this.b.name] == null || this.b.keepWhenEmpty)) return;
+    if (this.b.isEmpty(this.b.get()) && (docHashes[this.b.name] == null || this.b.keepWhenEmpty)) return;
     try {
+      // Najpierw to, co jest w chmurze (2026-12-27): zapis czekający bez sieci cofał saldo i wagę zmienione na drugim urządzeniu.
+      const snap = await getDoc(this.ref());
+      if (at !== epoch) return;
+      if (snap.metadata?.fromCache) throw OFFLINE;
+      const local = this.b.get();
+      const h = itemHash(local);
+      const raw = snap.exists() ? (snap.data() as Record<string, any>) : null;
+      const cloud = raw ? remoteDocData(raw) : null;
+      const cloudHash = cloud ? itemHash(cloud) : null;
+      if (cloud && cloudHash !== docHashes[this.b.name] && cloudHash !== h && !this.b.isEmpty(cloud)) {
+        if (this.b.mergeFirst) { this.apply(cloud, cloudHash!, raw!); this.retry = 0; if (this.localHash() !== cloudHash) await this.push(true); return; }
+        this.mergeBoth(local, cloud, 'local', raw!); // sama wyśle sumę
+        this.retry = 0;
+        return;
+      }
       await setDoc(this.ref(), { ...local, _t: this.b.stamp() || Date.now(), _u: Date.now(), _s: serverTimestamp() });
       if (at !== epoch) return;
       docHashes[this.b.name] = h;
-      docFields[this.b.name] = fieldHashes(local);
+      docFields[this.b.name] = this.fields(local);
       saveDocHashes();
       markSync('push');
+      this.retry = 0;
       ok();
-    } catch (e) { fail(e); }
+    } catch (e) {
+      if (!isOffline(e)) fail(e);
+      this.retry = Math.min(this.retry + 1, 6);
+      if (!this.stopped && !this.timer) this.timer = setTimeout(() => { this.timer = null; this.push(force).catch(() => {}); }, 1000 * 2 ** this.retry);
+    }
   }
 
   stop() {
+    this.stopped = true;
     this.unsubs.forEach((u) => u());
     this.unsubs = [];
     if (this.timer) clearTimeout(this.timer);
@@ -803,6 +894,17 @@ export function syncCollectionNames(): string[] {
   return [...bindings.map((b) => b.name), 'sync_docs'];
 }
 
+/** Store, którego dane były uszkodzone, startuje pusty: bez starych skrótów synchronizacja pobierze całość z chmury. */
+async function forgetBroken(): Promise<void> {
+  const broken = new Set(await brokenKeys());
+  if (!broken.size) return;
+  const nameOf = (st: AnyStore) => st.persist.getOptions().name ?? '';
+  await AsyncStorage.multiRemove(bindings.filter((b) => broken.has(nameOf(b.store))).map((b) => colKey(b.name)));
+  for (const d of docBindings) if (d.stores.some((st) => broken.has(nameOf(st)))) { delete docHashes[d.name]; delete docFields[d.name]; }
+  saveDocHashes();
+  await clearBroken();
+}
+
 export async function startCloudSync(uid: string): Promise<void> {
   stopCloudSync();
   await setCloudNetwork(true);
@@ -813,6 +915,7 @@ export async function startCloudSync(uid: string): Promise<void> {
   if (useBalanceStore.getState().offset == null) useBalanceStore.setState({ offset: await getBalanceOffset() });
   try { legacyDeletes = JSON.parse((await AsyncStorage.getItem(LEGACY_DELETES_KEY)) ?? '{}') ?? {}; } catch { legacyDeletes = {}; }
   await loadDocState();
+  await forgetBroken();
   restored = (await AsyncStorage.getItem(RESTORED_KEY).catch(() => null)) != null;
   if (gen !== generation) return; // w międzyczasie wylogowanie / ponowny start
   useSyncStatus.setState({ state: 'connecting', error: null });
@@ -867,6 +970,7 @@ export async function pushPendingNow(uid: string): Promise<void> {
   const stores = new Set<AnyStore>([...bindings.map((b) => b.store), ...docBindings.flatMap((d) => d.stores)]);
   await Promise.all([...stores].map(hydrated));
   await loadDocState();
+  await forgetBroken();
   const jobs = [
     ...bindings.map((b) => new CollectionSync(b, uid).pushOnly().catch(() => {})),
     ...docBindings.map((d) => new DocSync(d, uid).pushOnly()),
@@ -908,7 +1012,7 @@ export async function syncNow(uid: string): Promise<void> {
 export async function resetSyncState(): Promise<void> {
   epoch++;
   docHashes = {}; docFields = {};
-  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('sync-col-v2:') || k === DOCS_KEY || k === DOC_FIELDS_KEY || k === LEGACY_DELETES_KEY);
+  const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('sync-col-v2:') || k === DOCS_KEY || k === DOC_FIELDS_KEY || k === LEGACY_DELETES_KEY || k === BROKEN_KEY);
   await AsyncStorage.multiRemove(keys);
   await AsyncStorage.setItem(RESTORED_KEY, '1');
 }

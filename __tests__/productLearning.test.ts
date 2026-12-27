@@ -48,9 +48,9 @@ describe('nauka z poprawionych paragonów', () => {
     expect(recallItemCategory('Bułka', 'BULKA', {}, {})).toBeNull();
   });
 
-  test('chmura: suma map, konflikt → wygrywa drugie urządzenie', async () => {
+  test('chmura: gotowy wynik łączenia zastępuje mapy', async () => {
     await saveNameAliases([{ name: 'SER GOUD' }], { 0: 'Ser gouda' });
-    useProductMemoryStore.getState().merge({ aliases: { 'ser goud': 'Ser gouda plastry', 'mleko uht': 'Mleko' } });
+    useProductMemoryStore.getState().replace({ aliases: { ...useProductMemoryStore.getState().aliases, 'ser goud': 'Ser gouda plastry', 'mleko uht': 'Mleko' } });
     const al = await loadNameAliases();
     expect(al['ser goud']).toBe('Ser gouda plastry');
     expect(al['mleko uht']).toBe('Mleko');

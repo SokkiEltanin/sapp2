@@ -100,6 +100,7 @@ import SettingsRow from '@/components/settings/SettingsRow';
 import {
   uploadBackup,
   fetchBackupMeta,
+  fetchKeptMeta,
   restoreBackup,
   getLastBackupAt,
   isAutoBackupEnabled,
@@ -166,6 +167,7 @@ export default function SettingsScreen() {
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupError, setBackupError] = useState<string | null>(null);
   const [restoreMeta, setRestoreMeta] = useState<BackupMeta | null>(null);
+  const [keptMeta, setKeptMeta] = useState<BackupMeta | null>(null); // kopia z poprzedniego telefonu (services/cloudBackup.ts)
   const [contentsOpen, setContentsOpen] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
@@ -366,6 +368,7 @@ export default function SettingsScreen() {
       if (!meta) { append('Brak kopii w chmurze — najpierw "Zrób kopię teraz" na telefonie z danymi.'); return; }
       setRestoreError(null);
       setRestoreMeta(meta);
+      fetchKeptMeta().then((k) => setKeptMeta(k && k.backupId !== meta.backupId ? k : null)).catch(() => setKeptMeta(null));
     } catch (e: any) {
       append(`Błąd: ${String(e?.message ?? e)}`);
     }
@@ -408,7 +411,7 @@ export default function SettingsScreen() {
     }
     setRestoring(true);
     try {
-      const meta = await restoreBackup();
+      const meta = await restoreBackup(restoreMeta && restoreMeta === keptMeta ? keptMeta : undefined);
       append(`Przywrócono kopię z ${fmtBackupDate(meta.createdAt)}: ${describeSummary(meta)}. Poprzednie dane zapisane w pliku sapp2-przed-przywroceniem.json.`);
       setRestoreMeta(null);
     } catch (e: any) {
@@ -921,6 +924,12 @@ export default function SettingsScreen() {
               ? `${filePick.name}${filePick.createdAt ? ` (${fmtBackupDate(filePick.createdAt)})` : ''}: ${describeSummary(filePick)}.`
               : `Kopia z ${fmtBackupDate(restoreMeta!.createdAt)}: ${describeSummary(restoreMeta!)}.`}</Text>
             <Text style={s.restoreText}>Wróci to, co jest w kopii. Nowsze wpisy z chmury zostaną. Obecne dane zostaną zapisane w pliku sapp2-przed-przywroceniem.json, na wszelki wypadek.</Text>
+            {!filePick && keptMeta && restoreMeta !== keptMeta && (
+              <TouchableOpacity onPress={() => { haptic.tap(); setRestoreMeta(keptMeta); }} disabled={restoring} style={s.keptRow} activeOpacity={0.7} accessibilityRole="button">
+                <Text style={s.keptTxt}>Jest też kopia z poprzedniego telefonu</Text>
+                <Text style={s.keptSub}>{`${fmtBackupDate(keptMeta.createdAt)}: ${describeSummary(keptMeta)}`}</Text>
+              </TouchableOpacity>
+            )}
             {restoreError && <Text style={s.restoreError}>Nie udało się: {restoreError}</Text>}
             <View style={s.restoreActions}>
               <TouchableOpacity style={s.restoreCancel} onPress={() => { haptic.tap(); setRestoreMeta(null); setFilePick(null); }} disabled={restoring} activeOpacity={0.7}>
@@ -986,6 +995,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   restoreBody: { gap: spacing[2], paddingVertical: spacing[1] },
   restoreTitle: { fontSize: 18, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   restoreText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 18 },
+  keptRow: { backgroundColor: c.ui.in2, borderRadius: 14, padding: spacing[3], gap: 2 },
+  keptTxt: { fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
+  keptSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary },
   restoreError: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
   restoreActions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   restoreCancel: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },

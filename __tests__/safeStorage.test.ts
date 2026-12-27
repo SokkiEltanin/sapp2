@@ -11,7 +11,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
     getAllKeys: async () => [...mockMem.keys()],
   },
 }));
-import { safeStorage, readLogical, writeLogical, storageUsage } from '@/services/safeStorage';
+import { safeStorage, readLogical, writeLogical, storageUsage, brokenKeys, freezeStores } from '@/services/safeStorage';
 import { CHUNK_CHARS } from '@/utils/storageChunks';
 
 describe('pamięć odporna na duże wartości', () => {
@@ -34,9 +34,27 @@ describe('pamięć odporna na duże wartości', () => {
     await safeStorage.removeItem('n');
     expect(mockMem.size).toBe(0);
   });
-  it('brak kawałka = błąd (nie pusty stan, który nadpisałby dane)', async () => {
+  it('brak kawałka = store pusty, ale klucz zapisany jako uszkodzony (synchronizacja pobierze całość)', async () => {
     mockMem.set('k', '__chunks__:2'); mockMem.set('k__c0', 'a');
-    await expect(safeStorage.getItem('k')).rejects.toThrow();
+    await expect(safeStorage.getItem('k')).resolves.toBeNull();
+    expect(await brokenKeys()).toEqual(['k']);
+    const broken: string[] = [];
+    expect(await readLogical((x) => x === 'k', broken)).toEqual({});
+    expect(broken).toEqual(['k']); // kopia wie, że czegoś brakuje
+  });
+  it('dwa zapisy naraz przy progu: zostaje drugi, w całości', async () => {
+    await safeStorage.setItem('q', 'a'.repeat(CHUNK_CHARS + 5));
+    const w1 = safeStorage.setItem('q', 'b'.repeat(CHUNK_CHARS + 9)), w2 = safeStorage.setItem('q', 'c'.repeat(CHUNK_CHARS - 5));
+    await Promise.all([w1, w2]);
+    expect(await safeStorage.getItem('q')).toBe('c'.repeat(CHUNK_CHARS - 5));
+    expect([...mockMem.keys()]).toEqual(['q']);
+  });
+  it('wstrzymane zapisy (inne konto, przywracanie): store nie nadpisze, kopia pisze dalej', async () => {
+    freezeStores(true);
+    await safeStorage.setItem('z', 'stare');
+    await writeLogical([['z', 'nowe']]);
+    freezeStores(false);
+    expect(mockMem.get('z')).toBe('nowe');
   });
   it('kopie: odczyt logiczny skleja i pomija kawałki; zapis dzieli', async () => {
     await writeLogical([['big', 'z'.repeat(CHUNK_CHARS + 10)], ['s', '1']]);

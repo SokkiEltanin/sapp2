@@ -136,6 +136,11 @@ export function partCounts(entries: Record<string, string>): Record<string, numb
   return out;
 }
 
+/** Części, które w poprzedniej kopii coś miały (min. 5 pozycji), a teraz są puste — nazwy do pokazania. */
+export function lostParts(before: Record<string, number>, now: Record<string, number>): string[] {
+  return BACKUP_PARTS.filter((p) => (before[p.id] ?? 0) >= 5 && (now[p.id] ?? -1) <= 0).map((p) => p.label);
+}
+
 /** Klucze w danych, których nie zna ani BACKUP_PARTS, ani BACKUP_SETTINGS_KEYS (też idą do kopii). */
 export function otherKeys(entries: Record<string, string>): string[] {
   const known = new Set([...BACKUP_PARTS.flatMap((p) => p.keys), ...BACKUP_SETTINGS_KEYS]);
