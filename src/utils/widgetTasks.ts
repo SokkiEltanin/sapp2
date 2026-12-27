@@ -9,7 +9,8 @@ import { tr } from '@/i18n';
 // (najnowsze pierwsze). Kropka: czerwona zaległe, jasna dziś, szara reszta.
 // `next` (2026-11-16): następny kamień milowy pod tytułem; `sub` zaczyna się od "2/5".
 export interface WidgetTaskRow { id: string; title: string; sub: string; color: string; overdue: boolean; next: string }
-export interface WidgetSnapshot { header: string; rows: WidgetTaskRow[] }
+/** `n`, `late`, `names`: widget sam składa nagłówek po odhaczeniu, gdy appka śpi (2026-12-27). */
+export interface WidgetSnapshot { header: string; rows: WidgetTaskRow[]; n: number; late: number; names: [string, string] }
 
 export function buildWidgetSnapshot(tasks: Task[], now: Date = new Date(), limit = 6): WidgetSnapshot {
   const pending = tasks.filter((t) => t.status === 'pending');
@@ -36,5 +37,5 @@ export function buildWidgetSnapshot(tasks: Task[], now: Date = new Date(), limit
   // Widget nie przechodzi przez <Text> — tłumaczenie jawnie (src/i18n).
   const header = pending.length === 0 ? tr('ZADANIA')
     : `${tr('ZADANIA')} · ${pending.length}${overdueCount > 0 ? ` · ${overdueCount} ${tr('ZALEGŁE')}` : ''}`;
-  return { header, rows };
+  return { header, rows, n: pending.length, late: overdueCount, names: [tr('ZADANIA'), tr('ZALEGŁE')] };
 }

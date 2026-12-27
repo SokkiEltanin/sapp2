@@ -26,6 +26,6 @@ describe('buildWidgetSnapshot', () => {
   });
   test('maks. 6 wierszy, pusty stan', () => {
     expect(buildWidgetSnapshot(Array.from({ length: 9 }, () => t({})), now).rows).toHaveLength(6);
-    expect(buildWidgetSnapshot([], now)).toEqual({ header: 'ZADANIA', rows: [] });
+    expect(buildWidgetSnapshot([], now)).toMatchObject({ header: 'ZADANIA', rows: [], n: 0, late: 0 });
   });
 });

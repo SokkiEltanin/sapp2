@@ -311,6 +311,8 @@ class AlarmActivity : Activity() {
     t.textSize = 26f
     t.typeface = Typeface.DEFAULT_BOLD
     t.gravity = Gravity.CENTER
+    t.maxLines = 4
+    t.ellipsize = android.text.TextUtils.TruncateAt.END
     root.addView(t, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6f) })
 
     if (body.isNotEmpty()) {
@@ -319,6 +321,8 @@ class AlarmActivity : Activity() {
       b.setTextColor(Color.parseColor("#A1A1A6"))
       b.textSize = 15f
       b.gravity = Gravity.CENTER
+      b.maxLines = 4
+      b.ellipsize = android.text.TextUtils.TruncateAt.END
       root.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8f) })
     }
 
@@ -434,6 +438,8 @@ function withAlarmActivityManifest(config) {
         'android:turnScreenOn': 'true',
         'android:excludeFromRecents': 'true',
         'android:launchMode': 'singleInstance',
+        // Bokiem przyciski wypadały poza ekran, a każdy obrót zaczynał dźwięk od nowa (2026-12-27).
+        'android:screenOrientation': 'portrait',
         'android:taskAffinity': '',
         'android:theme': '@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen',
       } });

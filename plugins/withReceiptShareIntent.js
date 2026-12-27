@@ -32,7 +32,7 @@ class ${CLASS} : Activity() {
     super.onCreate(savedInstanceState)
     try {
       if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-        val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() // także tekst sformatowany
         if (!text.isNullOrBlank()) {
           val obj = JSONObject()
           obj.put("text", text)

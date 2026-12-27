@@ -115,7 +115,8 @@ export function widgetText(text: string, runs: TextRun[] | undefined, max = 600)
 }
 
 export function buildNoteWidgetSnapshot(note: Note | null | undefined): NoteWidgetSnapshot {
-  if (!note) return { id: null, title: tr('NOTATKA'), kind: 'none', text: tr('Przypnij notatkę pinezką w appce — pojawi się tutaj.'), rows: [], more: 0 };
+  if (!note) return { id: '', // nie null: Android czyta go jako napis "null" i otwierał nieistniejącą notatkę
+     title: tr('NOTATKA'), kind: 'none', text: tr('Przypnij notatkę pinezką w appce — pojawi się tutaj.'), rows: [], more: 0 };
   const title = noteTitle(note).toUpperCase();
   if (note.kind === 'list') {
     const items = note.items.filter((i) => i.text.trim());

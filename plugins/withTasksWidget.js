@@ -59,7 +59,18 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
     super.onReceive(context, intent)
     if (intent.action == ACTION_TOGGLE) {
       val taskId = intent.getStringExtra(EXTRA_TASK_ID)
-      if (!taskId.isNullOrEmpty()) handleToggle(context, taskId)
+      // Lista po odhaczeniu przesuwa się o wiersz: drugie szybkie stuknięcie w to samo miejsce odhaczało następne
+      // zadanie, a z widgetu nie da się tego cofnąć (2026-12-27). Inne zadanie w tym samym wierszu przez chwilę pomijamy.
+      if (!taskId.isNullOrEmpty()) {
+        val slot = intent.getIntExtra("slot", -1)
+        val p = prefs(context)
+        val now = System.currentTimeMillis()
+        val quick = p.getInt("tap_slot", -2) == slot && Math.abs(now - p.getLong("tap_t", 0L)) < 700 && p.getString("tap_id", "") != taskId
+        if (!quick) {
+          p.edit().putInt("tap_slot", slot).putLong("tap_t", now).putString("tap_id", taskId).apply()
+          handleToggle(context, taskId)
+        }
+      }
     }
   }
 
@@ -199,16 +210,15 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
         try {
           views.setInt(DOT_IDS[i], "setColorFilter", readable(row.optString("color", "#A3A3A3")))
         } catch (e: Exception) {}
-        // requestCode stały PER SLOT + FLAG_UPDATE_CURRENT: przy każdym odmalowaniu
-        // Android podmienia extras (nowe task_id) zamiast mnożyć PendingIntenty.
         val taskId = row.optString("id", "")
         if (taskId.isNotEmpty()) {
           val toggleIntent = Intent(context, ${PROVIDER_CLASS}::class.java).apply {
             action = ACTION_TOGGLE
             putExtra(EXTRA_TASK_ID, taskId)
+            putExtra("slot", i)
           }
           val togglePending = PendingIntent.getBroadcast(
-            context, 1000 + i, toggleIntent,
+            context, taskId.hashCode(), toggleIntent, // kod z zadania: stary widok nie dostaje id następnego
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
           )
           views.setOnClickPendingIntent(CHECK_IDS[i], togglePending)
@@ -247,7 +257,13 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
         for (i in 0 until qArr.length()) if (qArr.optString(i) == taskId) { already = true; break }
         if (!already) qArr.put(taskId)
         qFile.writeText(qArr.toString())
+      } catch (e: Exception) {}
+      dropRow(context, taskId)
+    }
 
+    // Zdejmuje wiersz i zmniejsza liczby w nagłówku; woła to też WearListenerService po odhaczeniu z zegarka.
+    fun dropRow(context: Context, taskId: String) {
+      try {
         val tFile = File(context.filesDir, TASKS_FILE)
         if (tFile.exists()) {
           val snap = try { JSONObject(tFile.readText()) } catch (e: Exception) { JSONObject() }
@@ -255,7 +271,15 @@ class ${PROVIDER_CLASS} : AppWidgetProvider() {
           val next = JSONArray()
           for (i in 0 until rows.length()) {
             val o = rows.optJSONObject(i)
-            if (o != null && o.optString("id") != taskId) next.put(o)
+            if (o != null && o.optString("id") != taskId) { next.put(o); continue }
+            if (o == null || !snap.has("n")) continue
+            val n = Math.max(0, snap.optInt("n") - 1)
+            val late = Math.max(0, snap.optInt("late") - (if (o.optBoolean("overdue")) 1 else 0))
+            val names = snap.optJSONArray("names")
+            val head = names?.optString(0) ?: "ZADANIA"
+            snap.put("n", n)
+            snap.put("late", late)
+            snap.put("header", if (n == 0) head else head + " · " + n + (if (late > 0) " · " + late + " " + (names?.optString(1) ?: "") else ""))
           }
           snap.put("rows", next)
           tFile.writeText(snap.toString())

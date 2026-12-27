@@ -70,3 +70,14 @@ describe('zegarek: najbliższe wydarzenie', () => {
     expect(n.map((x: any) => [x.title, x.tag, new Date(x.s).getHours()])).toEqual([['Seminarium', 'PUR', 11], ['Jutro', null, 7]]);
   });
 });
+
+test('trzecia tura audytu (2026-12-27): cały dzień wydarzeń, pełne liczby zadań i kroków', () => {
+  const now = new Date(2026, 11, 28, 7, 50);
+  const ev = (title: string, startTime: string, endTime: string) => ({ id: title, title, date: '2026-12-28', startTime, endTime, allDay: false, priority: 'normal', createdAt: '' }) as any;
+  const tasks = Array.from({ length: 14 }, (_, i) => ({ id: `t${i}`, title: `Z${i}`, status: 'pending', tags: [], createdAt: `2026-12-${10 + i}`, deadline: i < 3 ? '2026-12-20' : undefined,
+    subtasks: i === 0 ? Array.from({ length: 15 }, (_x, k) => ({ id: `s${k}`, title: 'k', done: k < 10 })) : [] })) as any[];
+  const s = buildWearSnapshot(tasks, [ev('Matma', '08:00', '09:30'), ev('Fizyka', '10:00', '11:30'), ev('Praca', '14:00', '20:00')], now);
+  expect(s.next!.map((x) => x.title)).toEqual(['Matma', 'Fizyka', 'Praca']);
+  expect([s.tasks.length, s.open, s.late]).toEqual([10, 14, 3]);
+  expect(s.tasks.find((t) => t.id === 't0')!.steps).toHaveLength(15);
+});

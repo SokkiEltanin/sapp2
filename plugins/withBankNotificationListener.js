@@ -108,7 +108,7 @@ class ${SERVICE_CLASS} : NotificationListenerService() {
   // banku ("pekao"/"peopay" pojawiają się w każdym ich powiadomieniu), żeby zła nazwa
   // pakietu nie ukryła prawdziwej płatności; węższy poza tym żeby uniknąć szumu.
   private fun looksLikeBankPayment(body: String): Boolean {
-    val b = body.lowercase()
+    val b = body.lowercase().replace('\\u00a0', ' ').replace('\\u202f', ' ') // twarda spacja przed „zł”
     if (b.contains("pekao") || b.contains("peopay")) return true
     val money = b.contains("pln") || b.contains("eur") || b.contains(" zł")
     // + inne banki (2026-12-12): „Zakup kartą”, „Wpływ”, „Autoryzacja” — parser JS i tak odrzuca resztę

@@ -180,6 +180,7 @@ class WearListenerService : WearableListenerService() {
       for (i in 0 until arr.length()) if (arr.optString(i) == taskId) { already = true; break }
       if (!already) arr.put(taskId)
       f.writeText(arr.toString())
+      TasksWidgetProvider.dropRow(this, taskId) // widget telefonu od razu bez tego zadania
     } catch (e: Exception) {}
   }
 

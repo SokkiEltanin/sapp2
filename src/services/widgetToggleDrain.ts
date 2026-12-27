@@ -33,16 +33,17 @@ const MOOD_FILE = `${FileSystem.documentDirectory ?? ''}wear_mood_queue.json`;
 async function drainMood(): Promise<void> {
   const info = await FileSystem.getInfoAsync(MOOD_FILE);
   if (!info.exists) return;
+  // Store humoru musi być już wczytany z pamięci — inaczej dopisalibyśmy do pustej listy. Wczytanie PRZED odczytem
+  // kolejki: wpis z zegarka, który doszedł w trakcie, ginął przy czyszczeniu pliku (2026-12-27).
+  const p = (useMoodStore as any).persist;
+  if (p && !p.hasHydrated()) await p.rehydrate();
   const raw = await FileSystem.readAsStringAsync(MOOD_FILE);
+  await FileSystem.writeAsStringAsync(MOOD_FILE, '[]').catch(() => {});
   let msgs: unknown = [];
   try { msgs = JSON.parse(raw); } catch { msgs = []; }
   if (!Array.isArray(msgs) || !msgs.length) return;
-  // Store humoru musi być już wczytany z pamięci — inaczej dopisalibyśmy do pustej listy.
-  const p = (useMoodStore as any).persist;
-  if (p && !p.hasHydrated()) await p.rehydrate();
   const add = wearMoodEntries(useMoodStore.getState().entries, msgs);
   if (add.length) useMoodStore.getState().addEntries(add);
-  await FileSystem.writeAsStringAsync(MOOD_FILE, '[]').catch(() => {});
 }
 
 let running = false;

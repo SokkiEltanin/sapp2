@@ -4,7 +4,7 @@ const N = (x: any) => ({ id: 'n', kind: 'text', title: '', text: '', items: [], 
 
 describe('widget notatki', () => {
   it('brak przypiętej', () => {
-    expect(buildNoteWidgetSnapshot(null)).toMatchObject({ id: null, kind: 'none' });
+    expect(buildNoteWidgetSnapshot(null)).toMatchObject({ id: '', kind: 'none' });
   });
   it('lista: nieodhaczone pierwsze, licznik, limit wierszy', () => {
     const items = Array.from({ length: 10 }, (_, i) => ({ id: String(i), text: `p${i}`, done: i < 3 }));

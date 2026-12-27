@@ -191,9 +191,9 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
             if (json != null) {
                 // Nowszy stan z telefonu niż ostatnio pokazany (np. zadanie cofnięte przy zgaszonym zegarku, 2026-12-27)
                 // → lokalne odhaczenia już nieaktualne.
-                val seen = prefs.getLong("snapT", 0L)
-                if (newest > seen) { doneLocal.clear(); stepLocal.clear(); prefs.edit().putLong("snapT", newest).apply() }
-                save(json)
+                // Ten sam snapshot co zapisany = zostaje zapisany, bo ma już odhaczenia z zegarka.
+                val saved = prefs.getString(Snapshot.KEY, null)
+                if (saved == null || Snapshot.time(json) > Snapshot.time(saved)) { doneLocal.clear(); stepLocal.clear(); save(json) }
             }
         }
     }
@@ -219,14 +219,14 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
     private fun toggle(taskId: String) {
         doneLocal.add(taskId)
         expanded.remove(taskId)
-        render(prefs.getString(Snapshot.KEY, null))
+        Snapshot.withoutTask(prefs.getString(Snapshot.KEY, null), taskId)?.let { save(it) }
         send("/sapp2/toggle", taskId)
     }
 
     // Krok: stuknięcie → /sapp2/step "taskId|stepId|1/0" (telefon zapisze przy otwarciu appki).
     private fun toggleStep(taskId: String, stepId: String, done: Boolean) {
         stepLocal["$taskId|$stepId"] = done
-        render(prefs.getString(Snapshot.KEY, null))
+        Snapshot.withStep(prefs.getString(Snapshot.KEY, null), taskId, stepId, done)?.let { save(it) }
         send("/sapp2/step", "$taskId|$stepId|${if (done) 1 else 0}")
     }
 
@@ -272,6 +272,8 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
             open++
             if (t.optBoolean("overdue")) overdue++
         }
+        // Lista ma najwyżej 10 zadań — pełne liczby przychodzą osobno (stary telefon ich nie wysyła).
+        if (snap.has("open")) { open = snap.optInt("open"); overdue = snap.optInt("late") }
         // Pierwszy ekran = cały okrąg: praca (licznik) albo najbliższe wydarzenie z odliczaniem.
         renderHero(snap, open, overdue)
 
@@ -288,16 +290,22 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         }
 
         // Kalendarz i praca: dziś + jutro — osobne karty z kolorem wydarzenia.
-        val events = snap.optJSONArray("events")
-        if (events == null || events.length() == 0) {
+        // Snapshot z wczoraj (telefon poza zasięgiem, 2026-12-27): jego "jutro" to dziś, a "dziś" już minęło.
+        val fresh = Snapshot.isToday(snap)
+        val old = !fresh && Snapshot.isYesterday(snap)
+        val events = JSONArray()
+        snap.optJSONArray("events")?.let { a ->
+            for (i in 0 until a.length()) { val e = a.optJSONObject(i) ?: continue; if (fresh || (old && e.optString("day") == "jutro")) events.put(e) }
+        }
+        if (events.length() == 0) {
             list.addView(section(tr("KALENDARZ", "CALENDAR")))
-            list.addView(text(tr("Dziś i jutro nic w kalendarzu", "Nothing in your calendar today or tomorrow"), 13f, "#A3A3A3", center = true, maxLines = 2))
+            list.addView(text(if (fresh) tr("Dziś i jutro nic w kalendarzu", "Nothing in your calendar today or tomorrow") else tr("Brak świeżych danych z telefonu", "No fresh data from your phone"), 13f, "#A3A3A3", center = true, maxLines = 2))
         } else {
             var lastDay = ""
             for (i in 0 until events.length()) {
                 val e = events.optJSONObject(i) ?: continue
                 val day = e.optString("day")
-                if (day != lastDay) { list.addView(section(if (day == "jutro") tr("JUTRO", "TOMORROW") else tr("DZIŚ", "TODAY"))); lastDay = day }
+                if (day != lastDay) { list.addView(section(if (day == "jutro" && fresh) tr("JUTRO", "TOMORROW") else tr("DZIŚ", "TODAY"))); lastDay = day }
                 val ec = try { Color.parseColor(e.optString("color", "#A3A3A3")) } catch (x: Exception) { Color.GRAY }
                 val card = card(ec)
                 card.addView(text(e.optString("time"), 11f, "#A3A3A3", bold = true).apply { setTextColor((ec and 0x00FFFFFF) or 0xE6000000.toInt()) })

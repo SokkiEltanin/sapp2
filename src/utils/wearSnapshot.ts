@@ -20,6 +20,7 @@ export interface WearEvent { day: 'dziś' | 'jutro'; time: string; title: string
 export interface WearSnapshot {
   t: number;
   day: string;     // RRRR-MM-DD snapshotu — zegarek nie pokaże wczorajszego "dziś" po północy
+  open?: number; late?: number; // pełne liczby (lista ma najwyżej 10 zadań)
   tasks: { id: string; title: string; sub: string; overdue: boolean; steps: WearStep[] }[];
   events: WearEvent[];
   // 2026-11-21 (user: "jak jestem w pracy ile zarabiam na sekundę… ładnie dodające się
@@ -127,19 +128,21 @@ export function wearNext(events: CalendarEvent[], now: Date = new Date()): WearN
     const tm = /^\s*\[([^\]]+)\]\s*/.exec(e.title ?? '');
     out.push({ title: (tm ? e.title.slice(tm[0].length) : e.title ?? '').trim() || 'Wydarzenie', tag: tm ? tm[1] : null, s, e: Math.max(end, s), color: e.color || '#A3A3A3' });
   }
-  return out.sort((a, b) => a.s - b.s).slice(0, 2);
+  return out.sort((a, b) => a.s - b.s).slice(0, 12); // zegarek idzie po liście sam; 2 wystarczały tylko do południa (2026-12-27)
 }
 
 export interface WearExtras { employers?: Employer[]; expenses?: Expense[]; mood?: MoodEntry[] }
 
 export function buildWearSnapshot(tasks: Task[], events: CalendarEvent[], now: Date = new Date(), extras: WearExtras = {}): WearSnapshot {
   const byId = new Map(tasks.map((t) => [t.id, t]));
+  const wid = buildWidgetSnapshot(tasks, now, 10);
   return {
     t: now.getTime(),
     day: ymd(now),
-    tasks: buildWidgetSnapshot(tasks, now, 10).rows.map((r) => ({
+    open: wid.n, late: wid.late,
+    tasks: wid.rows.map((r) => ({
       id: r.id, title: r.title, sub: r.sub, overdue: r.overdue,
-      steps: (byId.get(r.id)?.subtasks ?? []).slice(0, 10).map((s) => ({ id: s.id, title: s.title, done: s.done })),
+      steps: (byId.get(r.id)?.subtasks ?? []).slice(0, 40).map((s) => ({ id: s.id, title: s.title, done: s.done })),
     })),
     events: wearEvents(events, now),
     work: extras.employers?.length ? wearShifts(extras.employers, events, extras.expenses ?? [], now) : [],

@@ -53,9 +53,11 @@ class SappTileService : TileService() {
                 col.addContent(text(tr("Nic w kalendarzu", "Nothing in calendar"), 14f, 0xFFF2F2F2.toInt(), bold = true))
             }
             val tasks = snap.optJSONArray("tasks")
-            val n = tasks?.length() ?: 0
+            val rows = tasks?.length() ?: 0
             var overdue = 0
-            for (i in 0 until n) if (tasks!!.optJSONObject(i)?.optBoolean("overdue") == true) overdue++
+            for (i in 0 until rows) if (tasks!!.optJSONObject(i)?.optBoolean("overdue") == true) overdue++
+            val n = snap.optInt("open", rows)
+            if (snap.has("late")) overdue = snap.optInt("late")
             col.addContent(spacer(6f))
             col.addContent(text(if (n == 0) tr("✓ zadania zrobione", "✓ tasks done") else "$n " + tr("do zrobienia", "to do") + (if (overdue > 0) " · $overdue " + tr("zaległe", "overdue") else ""), 11f, if (overdue > 0) 0xFFF87171.toInt() else 0xFFA3A3A3.toInt()))
         }

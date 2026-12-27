@@ -36,7 +36,9 @@ export async function syncWeatherWidget(data: WeatherData, lat: number, lon: num
   try {
     // Widget sam pobrał nowszą (start offline, 2026-12-27) → nie cofaj go do starszej z appki.
     const cur = lastWeather ? '' : await FileSystem.readAsStringAsync(WEATHER_FILE).catch(() => '');
-    if (cur && Number(JSON.parse(cur)?.fetchedAt ?? 0) > Number(JSON.parse(json)?.fetchedAt ?? 0)) return;
+    let curAt = 0;
+    try { curAt = Number(JSON.parse(cur || '{}')?.fetchedAt ?? 0); } catch { /* uszkodzony plik → nadpisz */ }
+    if (curAt > Number(JSON.parse(json)?.fetchedAt ?? 0)) return;
     lastWeather = json;
     await FileSystem.writeAsStringAsync(WEATHER_FILE, json);
     NativeModules.WeatherWidget?.requestUpdate?.();
