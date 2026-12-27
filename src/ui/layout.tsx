@@ -1,5 +1,5 @@
 import FitText from './FitText';
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { View, Text, Pressable, Animated, Easing, useWindowDimensions, StyleSheet, StyleProp, ViewStyle, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/utils/haptics';
@@ -185,6 +185,14 @@ export function Cap({ l, r, onR }: { l: string; r?: string | number; onR?: () =>
   );
 }
 
+// Licznik „jeszcze N” ma własny stan: przewijanie nie rysuje od nowa wszystkich wierszy listy (2026-12-27).
+function FitHint({ hidden, ref }: { hidden: number; ref: React.Ref<{ set: (shown: number) => void }> }) {
+  const [shown, setShown] = useState(0); // ile wierszy przewinięto
+  useImperativeHandle(ref, () => ({ set: setShown }), []);
+  const left = Math.max(0, hidden - shown);
+  return <Text style={[T.small, st.fitHint]} numberOfLines={1}>{left > 0 ? `przewiń · jeszcze ${left}` : 'koniec listy'}</Text>;
+}
+
 /* ------------------------------------------------------------------
  * LISTA DOPASOWANA DO MIEJSCA (zero scrolla, zero ucinania)
  * Mierzy dostępną wysokość, liczy ile wierszy wejdzie, rozciąga je
@@ -208,23 +216,22 @@ export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, r
   dropTight?: boolean;
 }) {
   const [h, setH] = useState(0);
-  const [shown, setShown] = useState(0); // ile wierszy przewinięto (do licznika "jeszcze N")
+  const hint = useRef<{ set: (shown: number) => void }>(null);
   const HINT = 16;
   const fits = (hh: number) => (hh > 0 && !(dropTight && hh < minRowH * 0.8) ? Math.max(1, Math.floor((hh + gap) / (minRowH + gap))) : 0);
   const overflow = scroll && h > 0 && data.length > fits(h);
   const n = fits(overflow ? h - HINT : h);
   const rowH = n > 0 ? Math.min(maxRowH, ((overflow ? h - HINT : h) - gap * (n - 1)) / n) : minRowH;
   if (overflow) {
-    const left = Math.max(0, data.length - n - shown);
     return (
       <View style={{ flex: 1, minHeight: 0 }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap }} nestedScrollEnabled showsVerticalScrollIndicator
-          scrollEventThrottle={64} onScroll={(e) => setShown(Math.max(0, Math.round(e.nativeEvent.contentOffset.y / (rowH + gap))))}>
+          scrollEventThrottle={64} onScroll={(e) => hint.current?.set(Math.max(0, Math.round(e.nativeEvent.contentOffset.y / (rowH + gap))))}>
           {data.map((it, i) => (
             <View key={i} style={{ height: rowH }}>{renderItem(it, i)}</View>
           ))}
         </ScrollView>
-        <Text style={[T.small, st.fitHint]} numberOfLines={1}>{left > 0 ? `przewiń · jeszcze ${left}` : 'koniec listy'}</Text>
+        <FitHint ref={hint} hidden={data.length - n} />
       </View>
     );
   }
