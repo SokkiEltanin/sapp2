@@ -24,10 +24,10 @@
 // Lokalne powiadomienia-przypomnienia — PODPIĘTE 2026-11-11:
 // `reminderDaysBefore` planuje realny trigger notifee o 9:00 rano (patrz
 // `utils/billReminders.ts` / `services/billReminders.ts`).
-export type BillingCycle = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+export type BillingCycle = 'weekly' | 'monthly' | 'bimonthly' | 'quarterly' | 'halfyearly' | 'yearly';
 
 export const CYCLE_LABEL: Record<BillingCycle, string> = {
-  weekly: 'Co tydzień', monthly: 'Co miesiąc', quarterly: 'Co kwartał', yearly: 'Co rok',
+  weekly: 'Co tydzień', monthly: 'Co miesiąc', bimonthly: 'Co 2 miesiące', quarterly: 'Co kwartał', halfyearly: 'Co pół roku', yearly: 'Co rok',
 };
 
 export interface Subscription {

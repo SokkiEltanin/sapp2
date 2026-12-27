@@ -4,6 +4,7 @@ import type { Expense } from '@/types/finances';
 import { fvSplitOf } from './fixedVariable';
 import { EXPENSE_CATEGORY_META, variableSplitOf } from './expenseCategory';
 import { round2, money } from './money';
+import { FIXED_CATS } from './fixedCategory';
 import { FOOD_SUBCAT_META } from './food';
 import { foodSplitOf } from './foodStats';
 
@@ -67,7 +68,9 @@ export function budgetStatus(b: Budget, expenses: Expense[], now: Date = new Dat
   const pct = b.limit > 0 ? spent / b.limit : 0;
   // Prognoza: tempo z minionych dni (dziś liczone jako pełny dzień dopiero od połowy).
   const elapsed = Math.max(1, day - 1 + Math.min(1, now.getHours() / 24 + 0.5));
-  const projected = round2((spent / elapsed) * dim);
+  // Stałe opłaty (czynsz z 1. dnia) wchodzą raz, nie jako tempo dnia (2026-12-27: czynsz robił prognozę 12 tys. zł).
+  const once = b.scope === 'all' ? spentInMonth(expenses, 'fixed', monthKey(now)) : b.scope === 'fixed' || FIXED_CATS.some((c) => b.scope === `cat:${c.tag}`) ? spent : 0;
+  const projected = round2(once + ((spent - once) / elapsed) * dim);
   const level: BudgetLevel = pct >= 1 ? 'over' : pct >= THRESHOLDS.budgetWarnPct / 100 ? 'warn' : projected > b.limit && day >= 5 ? 'pace' : 'ok';
   return {
     budget: b, spent, left, pct, daysLeft, projected, level,

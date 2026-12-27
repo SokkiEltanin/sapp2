@@ -68,9 +68,16 @@ function hits(hay: string, m: string): boolean {
   return re.test(hay);
 }
 const MATCH_ORDER = [...BILL_TYPES.filter((b) => b.tag !== 'czynsz'), ...BILL_TYPES.filter((b) => b.tag === 'czynsz')];
+// Te same opisy sprawdzane są setki razy (najbliższe opłaty, tabela, trend, tempo miesiąca) → wynik na tekst w pamięci.
+const typeCache = new Map<string, (typeof BILL_TYPES)[number] | null>();
 function billTypeOf(text: string) {
+  const known = typeCache.get(text);
+  if (known !== undefined) return known;
   const hay = text.toLowerCase().replace(/google play/g, ' ');
-  return MATCH_ORDER.find((bt) => bt.match.some((m) => hits(hay, m))) ?? null;
+  const t = MATCH_ORDER.find((bt) => bt.match.some((m) => hits(hay, m))) ?? null;
+  if (typeCache.size > 20_000) typeCache.clear();
+  typeCache.set(text, t);
+  return t;
 }
 
 // Czy tekst (note + storeName + tags złączone) brzmi jak rachunek stały.
@@ -94,7 +101,9 @@ export function advanceNextBillingDate(current: string, cycle: BillingCycle, day
   switch (cycle) {
     case 'weekly':    d = new Date(start); d.setDate(d.getDate() + 7); break;
     case 'monthly':   d = addMonthsClipped(start, 1); break;
+    case 'bimonthly': d = addMonthsClipped(start, 2); break;
     case 'quarterly': d = addMonthsClipped(start, 3); break;
+    case 'halfyearly': d = addMonthsClipped(start, 6); break;
     case 'yearly':    d = addYearsClipped(start, 1); break;
   }
   if (day && cycle !== 'weekly' && start.getDate() === Math.min(day, daysIn(start))) d.setDate(Math.min(day, daysIn(d)));
@@ -229,6 +238,12 @@ const DAY_MS = 86400000;
 // wystąpienie to zbyt mało, żeby zgadywać dzień miesiąca). Pomija typ już
 // pokryty przez AKTYWNĄ Subskrypcję z pasującym tagiem/nazwą — ten sam rachunek
 // nie ma liczyć się podwójnie w `upcomingPayments` niżej.
+/** Co ile miesięcy: mediana odstępów między miesiącami z płatnością (jeden miesiąc = co miesiąc). */
+const everyOf = (months: Set<string>): number => {
+  const idx = [...months].sort().map((m) => +m.slice(0, 4) * 12 + +m.slice(5, 7));
+  const gaps = idx.slice(1).map((x, i) => x - idx[i]).sort((a, b) => a - b);
+  return gaps.length ? gaps[Math.floor((gaps.length - 1) / 2)] : 1;
+};
 export function detectRecurringBills(expenses: Expense[], subs: Subscription[], dismissed: readonly string[] = [], now: Date = new Date()): BillCandidate[] {
   const byTag: Record<string, { months: Set<string>; lastDate: string; lastAmount: number }> = {};
   const raw: Record<string, { date: string; amount: number }[]> = {};
@@ -260,9 +275,7 @@ export function detectRecurringBills(expenses: Expense[], subs: Subscription[], 
     if (dismissed.includes(t.tag)) continue; // user: "to nie stała opłata"
     if (subs.some((s) => s.active && ((s.tags ?? []).includes(t.tag) || s.name.toLowerCase().includes(t.tag)))) continue;
     // Rzadsze rachunki (ubezpieczenie raz w roku) przewidywało co miesiąc; dawno nieopłacane — wciąż (2026-12-26).
-    const idx = [...g.months].sort().map((m) => +m.slice(0, 4) * 12 + +m.slice(5, 7));
-    const gaps = idx.slice(1).map((x, i) => x - idx[i]).sort((a, b) => a - b);
-    const every = gaps[Math.floor((gaps.length - 1) / 2)];
+    const every = everyOf(g.months);
     if (now.getTime() - new Date(`${g.lastDate}T12:00:00`).getTime() > (every + 1) * 31 * DAY_MS) continue;
     out.push({
       tag: t.tag, name: t.name, icon: t.icon, lastAmount: g.lastAmount, months: g.months.size, ...(every > 1 ? { everyMonths: every } : {}),
@@ -303,11 +316,13 @@ function detectRecurringSubscriptions(expenses: Expense[], subs: Subscription[],
   }
   const out: BillCandidate[] = [];
   const push = (tag: string, g: G) => out.push({
-    tag, name: g.name, icon: g.icon, lastAmount: g.lastAmount, months: g.months.size, lastDate: g.lastDate,
+    tag, name: g.name, icon: g.icon, lastAmount: g.lastAmount, months: g.months.size, lastDate: g.lastDate, ...(everyOf(g.months) > 1 ? { everyMonths: everyOf(g.months) } : {}),
     dayOfMonth: Math.min(28, Math.max(1, parseInt(g.lastDate.slice(8, 10), 10) || 10)), kind: 'subscription',
   });
   for (const [tag, g] of Object.entries(known)) {
-    if (g.lastDate < recentCut || dismissed.includes(tag) || covered(tag, g.name)) continue;
+    // Serwis płacony raz w roku (2026-12-27: Amazon Prime przewidywany co miesiąc) — świeżość liczona od jego odstępu.
+    const cut = everyOf(g.months) > 1 ? new Date(now.getTime() - (everyOf(g.months) + 1) * 31 * DAY_MS).toISOString().slice(0, 10) : recentCut;
+    if (g.lastDate < cut || dismissed.includes(tag) || covered(tag, g.name)) continue;
     push(tag, g);
   }
   for (const [tag, g] of Object.entries(generic)) {
@@ -359,6 +374,10 @@ export interface UpcomingPayment {
 // Dotyczy też Subskrypcji dodanych ręcznie (ich `nextBillingDate` sam przesuwa się dopiero po terminie).
 export const PAID_WINDOW_DAYS = 20;
 const PAID_WINDOW_WEEKLY = 3; // przy opłacie co tydzień 20 dni łapało też trzy poprzednie płatności
+const AMOUNT_ONLY_DAYS = 4;   // sama zgodna kwota (bez nazwy) liczy się tylko tuż przed terminem — kebab za 43 zł „opłacał” Netflixa
+const CYCLE_MONTHS: Partial<Record<BillingCycle, number>> = { monthly: 1, bimonthly: 2, quarterly: 3, halfyearly: 6, yearly: 12 };
+// Ile dni przed terminem można zapłacić: polisę roczną kupuje się nawet półtora miesiąca wcześniej.
+const windowOf = (c?: BillingCycle) => (c === 'weekly' ? PAID_WINDOW_WEEKLY : c === 'yearly' ? 45 : c === 'quarterly' || c === 'halfyearly' ? 30 : PAID_WINDOW_DAYS);
 export const tokensOf = (name: string) => name.toLowerCase().split(/[^a-z0-9ąćęłńóśźż]+/).filter((w) => w.length >= 4);
 export interface PayMatch { name: string; tags?: string[]; amount: number; billTag?: string; billingCycle?: BillingCycle }
 export function paidInCycle(
@@ -371,14 +390,18 @@ export function paidInCycle(
 /** Wydatek, który opłacił termin `due` (do pokazania „opłacone · czym”), albo null. */
 export function paidBy(
   expenses: Expense[], due: string, today: Date,
-  m: PayMatch, used?: Set<string>,
+  m: PayMatch, used?: Set<string>, rivals: PayMatch[] = [],
 ): Expense | null {
-  const from = new Date(`${due}T00:00:00`); from.setDate(from.getDate() - (m.billingCycle === 'weekly' ? PAID_WINDOW_WEEKLY : PAID_WINDOW_DAYS));
-  const fromS = ymdLocal(from), toS = ymdLocal(today);
+  const back = (n: number) => { const d = new Date(`${due}T00:00:00`); d.setDate(d.getDate() - n); return ymdLocal(d); };
+  const fromS = back(windowOf(m.billingCycle)), toS = ymdLocal(today), nearS = back(AMOUNT_ONLY_DAYS);
   const tag = m.billTag ?? billTypeOf(`${m.name} ${(m.tags ?? []).join(' ')}`)?.tag;
   // Tylko słowa z NAZWY opłaty — tagi bywają wspólne (np. „mieszkanie” na prądzie i czynszu, i na zakupach do domu),
   // więc łapały cudze wydatki (2026-12-09, user: „prąd dalej niewidoczny, choć nieopłacony”).
   const words = tokensOf(m.name).filter((w) => !GENERIC_WORDS.has(w));
+  const service = subServiceFor({ note: m.name, tags: m.tags })?.tag;
+  // Inne opłaty, które mogą brać te same płatności (Play internet 60 zł i Play telefon 40 zł): płatność idzie do tej o bliższej kwocie.
+  const near = rivals.map((x) => ({ amount: x.amount, tag: x.billTag ?? billTypeOf(`${x.name} ${(x.tags ?? []).join(' ')}`)?.tag, words: tokensOf(x.name).filter((w) => !GENERIC_WORDS.has(w)) }))
+    .filter((x) => x.amount > 0 && ((tag && x.tag === tag) || x.words.some((w) => words.includes(w))));
   // Najwcześniejsza pasująca: przy kilku płatnościach każda idzie na swój termin (`used` = już policzone).
   return expenses.filter((e) => {
     if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll || used?.has(e.id)) return false;
@@ -388,30 +411,48 @@ export function paidBy(
     // albo o zupełnie innej kwocie (2136 zł ≠ ~160 zł za prąd) nie opłaca tego terminu.
     const other = billTagFor(e)?.tag;
     if (tag && other && other !== tag) return false;
-    if (m.amount > 0 && (e.amount < m.amount * 0.4 || e.amount > m.amount * 2.5)) return false;
+    // Płatność w obcej walucie czeka na złotówki (kwota 0) — wtedy decyduje nazwa.
+    const waiting = !!e.originalCurrency && !(e.amount > 0);
+    if (!waiting && m.amount > 0 && (e.amount < m.amount * 0.4 || e.amount > m.amount * 2.5)) return false;
+    if (!waiting && m.amount > 0 && near.some((x) => Math.abs(e.amount - x.amount) < Math.abs(e.amount - m.amount))) return false;
     if (tag && other === tag) return true;
     // Sama kwota tylko dla opłat BEZ rodzaju rachunku (np. Claude płacony jako „Anthropic”) — prąd/czynsz/internet
     // muszą być rozpoznane jako ten rachunek albo mieć jego nazwę (2026-12-09: przelew do Urzędu Skarbowego
     // „opłacił” prąd samą kwotą).
-    if (!tag && m.amount > 0 && Math.abs(e.amount - m.amount) <= m.amount * 0.01) return true;
+    if (!tag && m.amount > 0 && d >= nearS && Math.abs(e.amount - m.amount) <= m.amount * 0.01) {
+      const known = subServiceFor(e);
+      const store = (e.storeName || e.note || '').toLowerCase();
+      const foreign = (known && known.tag !== service && !words.some((w) => w === known.tag || known.name.toLowerCase().includes(w)))
+        || !!e.receiptItems?.length || e.fvOverride === 'food' || NOT_RECURRING.test(store);
+      if (!foreign) return true;
+    }
     const hay = `${e.note ?? ''} ${e.storeName ?? ''} ${(e.tags ?? []).join(' ')}`.toLowerCase();
     return words.some((w) => hay.includes(w));
   }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[0] ?? null;
 }
 
 /** Najbliższy NIEopłacony termin subskrypcji i ostatnia płatność, która opłaciła poprzedni (2026-12-26). */
-export function nextUnpaidDue(expenses: Expense[], sub: Subscription, today: Date): { due: string; paid: Expense | null } {
+export function nextUnpaidDue(expenses: Expense[], sub: Subscription, today: Date, all: Subscription[] = []): { due: string; paid: Expense | null } {
+  const rivals = rivalsOf(sub, all);
   const used = new Set<string>();
   const day = billingDayOf(sub);
   let due = sub.nextBillingDate, paid: Expense | null = null;
   for (let i = 0; i < 60; i++) { // opłata tygodniowa: rok bez wejścia w Stałe opłaty
-    const e = paidBy(expenses, due, today, sub, used);
+    const e = paidBy(expenses, due, today, sub, used, rivals);
     if (!e) break;
+    // Termin przesunięty z zaległego (`missedCycles`): płatność bliższa staremu terminowi zamyka tamten, nie ten.
+    if (i === 0 && sub.missedCycles && !['weekly', 'yearly'].includes(sub.billingCycle)) {
+      const prev = ymdLocal(addMonthsClipped(new Date(`${due}T00:00:00`), -CYCLE_MONTHS[sub.billingCycle]!));
+      const gap = (a: string) => Math.abs(new Date(`${a}T12:00:00`).getTime() - new Date(`${e.date.slice(0, 10)}T12:00:00`).getTime());
+      if (gap(prev) < gap(due)) { used.add(e.id); if (!paidBy(expenses, due, today, sub, used, rivals)) return { due, paid: null }; i--; continue; }
+    }
     used.add(e.id); paid = e;
     due = advanceNextBillingDate(due, sub.billingCycle, day);
   }
   return { due, paid };
 }
+/** Pozostałe aktywne opłaty — do rozdzielenia płatności u tego samego dostawcy. */
+export const rivalsOf = (sub: Subscription, all: Subscription[]): Subscription[] => all.filter((x) => x.active && x.id !== sub.id);
 const GENERIC_WORDS = new Set(['opłata', 'oplata', 'rachunek', 'abonament', 'mieszkanie', 'media', 'subskrypcja']);
 
 export function upcomingPayments(expenses: Expense[], subs: Subscription[], now: Date = new Date(), dismissed: readonly string[] = []): UpcomingPayment[] {
@@ -419,7 +460,7 @@ export function upcomingPayments(expenses: Expense[], subs: Subscription[], now:
   const days = (due: string) => Math.round((new Date(`${due}T00:00:00`).getTime() - today.getTime()) / 86400000);
   const out: UpcomingPayment[] = [];
   for (const { sub } of upcomingSubscriptions(subs, now)) {
-    const { due } = nextUnpaidDue(expenses, sub, today);
+    const { due } = nextUnpaidDue(expenses, sub, today, subs);
     const end = subscriptionEndDate(sub);
     if (end && due > end) continue; // ostatnia płatność już poszła
     out.push({ id: sub.id, kind: 'subscription', name: sub.name, amount: sub.amount, daysUntil: days(due), dueDate: due, fx: pendingFxOf(sub) });

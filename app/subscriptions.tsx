@@ -17,7 +17,7 @@ import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import type { Expense } from '@/types/finances';
 import { CYCLE_LABEL, type BillingCycle, type Subscription } from '@/types/subscriptions';
-import { rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, nextUnpaidDue, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
+import { advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, nextUnpaidDue, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
 import { todayISO, ymd } from '@/utils/date';
 import { parseNumberInput } from '@/utils/numberInput';
 import AmountCol from '@/components/finances/AmountCol';
@@ -47,7 +47,8 @@ import { zl, money } from '@/utils/money';
 // `DashData.upcoming` (projekt wcześniej przewidział rachunki tam), tylko nic go
 // dotąd nie zasilało.
 
-const CYCLES: BillingCycle[] = ['weekly', 'monthly', 'quarterly', 'yearly'];
+const CYCLES: BillingCycle[] = ['weekly', 'monthly', 'bimonthly', 'quarterly', 'halfyearly', 'yearly'];
+const cycleOfMonths = (n: number): BillingCycle => (n >= 9 ? 'yearly' : n >= 5 ? 'halfyearly' : n >= 3 ? 'quarterly' : n === 2 ? 'bimonthly' : 'monthly');
 const DURATION_OPTS = [0, 1, 2, 3, 6, 12];
 const REMINDER_OPTS = [0, 1, 3, 7];
 
@@ -135,8 +136,14 @@ export default function SubscriptionsScreen() {
   const leftThisMonth = useMemo(() => {
     const now = new Date();
     const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const list = upcomingPayments(expenses, subscriptions, now, dismissedBills).filter((p) => p.dueDate.startsWith(ym) && p.daysUntil >= 0);
-    return { sum: list.reduce((a, p) => a + p.amount, 0), count: list.length };
+    // Zaległe z tego miesiąca też są do zapłacenia; opłata co tydzień tyle razy, ile jeszcze wypadnie (2026-12-27).
+    const list = upcomingPayments(expenses, subscriptions, now, dismissedBills).filter((p) => p.dueDate.startsWith(ym));
+    let sum = 0, count = 0;
+    for (const p of list) {
+      const weekly = p.kind === 'subscription' && subscriptions.find((x) => x.id === p.id)?.billingCycle === 'weekly';
+      for (let d = p.dueDate; d.startsWith(ym); d = advanceNextBillingDate(d, 'weekly')) { sum += p.amount; count++; if (!weekly) break; }
+    }
+    return { sum, count };
   }, [expenses, subscriptions, dismissedBills]);
   // Opłacone w tym cyklu (2026-12-09, user: „nie pokazuje, co jest już opłacone, tylko termin”) — to samo
   // dopasowanie co najbliższe płatności (`paidBy`), z wydatkiem, który opłacił, do pokazania w wierszu.
@@ -145,7 +152,7 @@ export default function SubscriptionsScreen() {
     const m = new Map<string, { e: Expense; due: string }>();
     for (const sub of subscriptions) {
       if (!sub.active) continue;
-      const { paid, due } = nextUnpaidDue(expenses, sub, today);
+      const { paid, due } = nextUnpaidDue(expenses, sub, today, subscriptions);
       if (paid) m.set(sub.id, { e: paid, due });
     }
     return m;
@@ -193,7 +200,9 @@ export default function SubscriptionsScreen() {
   const openFromBill = (b: BillCandidate) => {
     haptic.tap();
     setEditing(null);
-    setForm({ ...emptyForm(), name: b.name, amount: padText(b.lastAmount, 2), nextBillingDate: toDisplayDate(billNextDue(b)), tags: b.tag, ...(b.everyMonths ? { billingCycle: b.everyMonths >= 9 ? 'yearly' as const : 'quarterly' as const } : {}) });
+    // Ten sam termin, co na liście obok (w dniu płatności: dziś, a nie za miesiąc).
+    const due = upcomingPayments(expenses, subscriptions, new Date(), dismissedBills).find((p) => p.id === `bill_${b.tag}`)?.dueDate ?? billNextDue(b);
+    setForm({ ...emptyForm(), name: b.name, amount: padText(b.lastAmount, 2), nextBillingDate: toDisplayDate(due), tags: b.tag, ...(b.everyMonths ? { billingCycle: cycleOfMonths(b.everyMonths) } : {}) });
     setFormOpen(true);
   };
 
@@ -248,8 +257,10 @@ export default function SubscriptionsScreen() {
         ? { durationMonths: 0, startDate: undefined, endDate: endIso ?? undefined }
         : { durationMonths: 0, startDate: undefined, endDate: undefined };
     if (editing) {
+      // Nowa kwota nie pasuje już do starej płatności — zapłacony termin zapisz jako zamknięty, zanim się zmieni.
+      const paidDue = amt !== editing.amount && dateIso === editing.nextBillingDate ? nextUnpaidDue(expenses, editing, new Date(`${todayISO()}T00:00:00`), subscriptions).due : dateIso;
       updateSubscription(editing.id, {
-        name: form.name.trim(), amount: amt, billingCycle: form.billingCycle, nextBillingDate: dateIso,
+        name: form.name.trim(), amount: amt, billingCycle: form.billingCycle, nextBillingDate: paidDue,
         ...duration, reminderDaysBefore: form.reminderDaysBefore,
         // Zmiana końca na przyszły → opłata wraca do aktywnych.
         ...(editing.active === false && !isDurationExpired({ ...editing, ...duration }) ? { active: true } : {}),

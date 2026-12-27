@@ -129,7 +129,7 @@ export const FINANCES: Dict = {
   ' · do {0}.{1}': ' · until {0}.{1}',
   'Otwórz płatność': 'Open payment',
   '✓ opłacone': '✓ paid',
-  'Co tydzień': 'Weekly', 'Co miesiąc': 'Monthly', 'Co kwartał': 'Quarterly', 'Co rok': 'Yearly',
+  'Co tydzień': 'Weekly', 'Co miesiąc': 'Monthly', 'Co kwartał': 'Quarterly', 'Co rok': 'Yearly', 'Co 2 miesiące': 'Every 2 months', 'Co pół roku': 'Every 6 months',
   'Koszt / mies.': 'Cost / mo',
   // Budżety
   'Ogólne': 'Overall',
