@@ -85,7 +85,7 @@ export const WELLBEING: Dict = {
   'palec serdeczny': 'ring finger', 'mały palec': 'little finger', 'jedynka': 'central incisor', 'dwójka': 'lateral incisor', 'kieł': 'canine', 'czwórka': 'first premolar',
   'piątka': 'second premolar', 'szóstka': 'first molar', 'siódemka': 'second molar', 'ósemka': 'wisdom tooth', 'górna': 'upper', 'dolna': 'lower',
   '2 tygodnie': '2 weeks', 'miesiąc i dłużej': 'a month or more', 'osłabienie': 'weakness', 'ząb: {0}': 'tooth: {0}', 'zęby: {0}': 'teeth: {0}',
-  'kilka dni': 'a few days', 'tydzień': 'a week', 'policzek': 'cheek', 'broda': 'chin', 'stuknij, by zapisać humor': 'tap to log your mood',
+  'kilka dni': 'a few days', 'policzek': 'cheek', 'broda': 'chin', 'stuknij, by zapisać humor': 'tap to log your mood',
   'model głowy: Lee Perry-Smith, Infinite Realities (CC BY 3.0)': 'head model: Lee Perry-Smith, Infinite Realities (CC BY 3.0)',
   'Zapisano: {0}': 'Saved: {0}', 'Nadal: {0}': 'Still: {0}', 'Usuń: {0}': 'Remove: {0}', 'Przeszło: {0}': 'Gone: {0}',
   'Siła bólu': 'Pain level', 'Usunięto rodzaj: {0}': 'Removed type: {0}', 'Usuń rodzaj {0}': 'Remove type {0}', 'np. ćmiący': 'e.g. nagging',

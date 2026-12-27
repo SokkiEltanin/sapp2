@@ -26,7 +26,7 @@ import type { CalendarEvent } from '@/types/calendar';
 // razu też lokalnie (bez czekania na pobranie). Lokalne → calendarStore (synchronizacja).
 // Komputer: wydarzeń Google nie da się tam zapisać (brak logowania z Androida).
 const COLORS = Object.values(GCAL_COLORS);
-const DAYS = ['niedz.', 'pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.'];
+const DAYS = ['niedz', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'];
 const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 const dateLabel = (d: string) => { const x = new Date(`${d}T00:00:00`); return `${DAYS[x.getDay()]} ${x.getDate()} ${MONTHS[x.getMonth()]}${x.getFullYear() !== new Date().getFullYear() ? ` ${x.getFullYear()}` : ''}`; };
 const pad = (n: number) => String(n).padStart(2, '0');

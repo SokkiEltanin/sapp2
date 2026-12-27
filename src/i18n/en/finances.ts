@@ -170,7 +170,7 @@ export const FINANCES: Dict = {
   'Przelew własny · wychodzący': 'Own transfer · outgoing',
   'Przelew własny · przychodzący': 'Own transfer · incoming',
   'Zaktualizuj': 'Update',
-  'Tankowanie': 'Refuelling',
+  'Tankowanie': 'Refuel',
   '— uzupełnij litry i przebieg': '— fill in litres and mileage',
   'Własny': 'Own',
   'Wychodzący': 'Outgoing',

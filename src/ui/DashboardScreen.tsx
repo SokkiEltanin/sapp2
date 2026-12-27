@@ -21,7 +21,7 @@ import Svg, { Rect } from 'react-native-svg';
 import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, splitTag } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
-import { DATE_LOCALE } from '@/i18n';
+import { DATE_LOCALE, isEn } from '@/i18n';
 
 /**
  * Wzorcowy Dashboard 1:1 z app-design.html.
@@ -428,7 +428,7 @@ function ProgressBorder({ progress }: { progress: number }) {
 
 const WARM = isLight ? '#AD4A08' : '#FB923C'; // pomarańcz czytelny na białym kaflu
 const INS_TONE = { good: C.ok, bad: WARM, neutral: C.txt };
-const WD_LETTER = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
+const WD_LETTER = isEn ? ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] : ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
 function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
   if (sc.state !== 'ok') {
     const msg = sc.state === 'noAccess' ? 'Stuknij i zezwól na dostęp do danych o użyciu'

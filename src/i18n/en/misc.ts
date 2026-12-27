@@ -43,7 +43,7 @@ export const MISC: Dict = {
   'bardzo dobre': 'very good', 'dobre': 'good', 'umiarkowane': 'moderate', 'bardzo złe': 'very poor', 'fatalne': 'terrible',
   'pochmurno cały dzień': 'cloudy all day', 'zmienne zachmurzenie': 'variable cloud', 'pochmurno {0}–{1}': 'cloudy {0}–{1}',
   'pada, jeszcze kilka godzin': 'raining, a few more hours', 'pada do ok. {0}': 'raining until about {0}', 'bez deszczu przez 12 h': 'no rain for 12 h',
-  'deszcz ok. {0}': 'rain around {0}', 'Złe powietrze — ogranicz wysiłek na zewnątrz': 'Poor air — limit outdoor exercise',
+  'deszcz ok. {0}': 'rain ~{0}', 'Złe powietrze — ogranicz wysiłek na zewnątrz': 'Poor air — limit outdoor exercise',
   'Silny wiatr, porywy do {0} km/h': 'Strong wind, gusts up to {0} km/h', 'Wysokie UV ({0}) — krem z filtrem': 'High UV ({0}) — use sunscreen',
   'Odczuwalnie {0}° — ubierz się ciepło': 'Feels like {0}° — dress warmly', 'Możliwa ślizgawica': 'Possible ice', 'w nocy': 'at night', 'po południu': 'in the afternoon',
   'Marznące opady': 'Freezing rain', 'Możliwy przelotny {0}{1}': 'Possible passing {0}{1}', 'Bez opadów': 'No rain', '{0} przez cały dzień{1}': '{0} all day{1}',

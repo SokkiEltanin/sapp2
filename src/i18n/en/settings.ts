@@ -83,7 +83,7 @@ export const SETTINGS: Dict = {
   'Reguły kategorii': 'Category rules',
   '{0} {1} · sklep albo pozycja zawiera… → kategoria': '{0} {1} · shop or item contains… → category',
   'reguła': 'rule', 'reguły': 'rules', 'reguł': 'rules',
-  'np. „apteka” → Zdrowie i leki, „kabel” → Elektronika': 'e.g. “pharmacy” → Health, “cable” → Electronics',
+  'np. „apteka” → Zdrowie i leki, „kabel” → Elektronika': 'e.g. “pharmacy” → Health and medicine, “cable” → Electronics',
   'Osoby (kto płacił)': 'People (who paid)',
   'dodaj, zmień nazwę, usuń; wspólny budżet albo cudze pieniądze': 'add, rename, delete; shared budget or someone else’s money',
   'Powiadomienia z banku': 'Bank notifications',

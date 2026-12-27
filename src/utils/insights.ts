@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 // Wzorce zachowań (2026-11-22, user: "sensowne porównanie danych, które mamy, i schematy zachowań:
 // że mam mniej energii, albo kupuję więcej słodyczy jak więcej pracuję, albo jak więcej siedzę na
 // appkach rozrywki, to więcej jem słodyczy i chcę coś kupować"). Czyste funkcje
@@ -476,8 +477,8 @@ export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPe
     const tone = p.good === 0 ? 'neutral' : (up ? p.good > 0 : p.good < 0) ? 'good' : 'bad';
     cand.push({
       id: p.id, group: p.group, x: p.x, y: p.y,
-      text: `${hiL} ${VERB[p.y](fmtVal(mh, u))}, ${loL} ${fmtVal(ml, u)} — ${compare(mh, ml, u)}.`,
-      short: `${hiL}: ${OUTCOME[p.y]} ${compare(mh, ml, u)}`,
+      text: `${tr(hiL)} ${tr(VERB[p.y](fmtVal(mh, u)))}, ${tr(loL)} ${tr(fmtVal(ml, u))} — ${tr(compare(mh, ml, u))}.`,
+      short: `${tr(hiL)}: ${tr(OUTCOME[p.y])} ${tr(compare(mh, ml, u))}`,
       hi: { mean: mh, n: hi.length, label: (p.label?.short ?? split.short)[0] }, lo: { mean: ml, n: lo.length, label: (p.label?.short ?? split.short)[1] },
       d, strength: 'słaby', tone, unit: u, p: pv,
     });

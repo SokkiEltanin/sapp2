@@ -3,7 +3,7 @@
 // dało się odróżnić "na dziś" od "za dwa tygodnie" ani zauważyć zaległego.
 // Deadline bywa date-only (`YYYY-MM-DD`, szybkie chipy Dziś/Jutro/Za tydzień)
 // albo z godziną (`YYYY-MM-DDTHH:MM:00`, "Dokładny termin").
-const WEEKDAYS = ['niedz.', 'pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.'];
+const WEEKDAYS = ['niedz', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'];
 const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 
 export function deadlineHasTime(deadline: string): boolean {

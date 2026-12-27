@@ -56,7 +56,7 @@ export const DASH_TASKS: Dict = {
   'Jeszcze nie zaznaczono': 'Not marked yet',
   'Więcej opcji': 'More options',
   'Mniej opcji': 'Fewer options',
-  'Pn': 'Mo', 'Wt': 'Tu', 'Śr': 'We', 'Cz': 'Th', 'Pt': 'Fr', 'So': 'Sa', 'Nd': 'Su',
+  'Pn': 'Mon', 'Wt': 'Tue', 'Śr': 'Wed', 'Cz': 'Thu', 'Pt': 'Fri', 'So': 'Sat', 'Nd': 'Sun',
   'Wybierz godzinę': 'Pick a time',
   'Wybierz datę · {0}': 'Pick a date · {0}',
   'Wybierz datę': 'Pick a date',

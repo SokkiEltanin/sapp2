@@ -1,3 +1,4 @@
+import { plural } from '@/utils/plural';
 import { useMemo, useState, useEffect } from 'react';
 import { todayISO } from '@/utils/date';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
@@ -138,7 +139,7 @@ export function MonthCardView({ card: c, fresh }: { card: MonthCard; fresh?: boo
         <FitText style={s.big} numberOfLines={1}>{money(c.spent)}<Text style={s.bigUnit}> zł</Text></FitText>
         {delta && <Text style={[s.vs, { color: delta.color }]}>{delta.text}</Text>}
       </View>
-      <Text style={s.cap}>wydatki · {c.count} płatności</Text>
+      <Text style={s.cap}>wydatki · {c.count} {plural(c.count, 'płatność', 'płatności', 'płatności')}</Text>
 
       <View style={s.rowsBox}>
         {rows.filter((r) => r.show).map((r) => (
@@ -188,7 +189,7 @@ export function YearCardView({ card: y, fresh, onStory }: { card: YearCard; fres
           : <Text style={s.freshTag}>{fresh ? 'nowa · podsumowanie roku' : 'podsumowanie roku'}</Text>}
       </View>
       <FitText style={[s.big, { marginTop: 6 }]} numberOfLines={1}>{money(y.spent)}<Text style={s.bigUnit}> zł</Text></FitText>
-      <Text style={s.cap}>wydatki · {y.count} płatności{y.income > 0 ? ` · wpływy ${money(y.income)} zł` : ''}</Text>
+      <Text style={s.cap}>wydatki · {y.count} {plural(y.count, 'płatność', 'płatności', 'płatności')}{y.income > 0 ? ` · wpływy ${money(y.income)} zł` : ''}</Text>
       {y.income > 0 && <Text style={[s.vs, { paddingBottom: 0, marginTop: 2, color: y.balance >= 0 ? colors.accent.green : colors.accent.orange }]}>bilans {y.balance >= 0 ? '+' : '−'}{money(Math.abs(y.balance))} zł</Text>}
       {y.top.length > 0 && (
         <View style={s.rowsBox}>

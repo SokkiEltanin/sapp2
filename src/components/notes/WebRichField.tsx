@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { createElement, useEffect, useLayoutEffect, useRef } from 'react';
 import { sizePx, type RunStyle } from '@/utils/richText';
 import { colors } from '@/theme/colors';
@@ -160,7 +161,7 @@ export default function WebRichField({ segs, text, onInput, onSelect, onKey, onU
   return createElement('div', { style: { position: 'relative' } },
     !text && placeholder ? createElement('div', {
       style: { position: 'absolute', left: 16, top: 12, color: ink?.muted ?? colors.text.muted, pointerEvents: 'none', fontSize: 15, fontFamily: 'Inter_500Medium, system-ui, sans-serif' },
-    }, placeholder) : null,
+    }, tr(placeholder)) : null,
     createElement('div', {
       ref,
       contentEditable: editable,

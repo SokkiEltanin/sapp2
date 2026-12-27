@@ -24,7 +24,7 @@ test('wzory, kolejność i rekurencja', () => {
   expect(t('czeka 5 zadań')).toBe('5 tasks waiting');
   expect(t('kopia w chmurze: brak')).toBe('cloud backup: none');
   expect(t('3 z 7')).toBe('7 of 3');
-  expect(t('wibracje średnia · tło 3 h')).toBe('vibration średnia · tło 3 h');
+  expect(t('wibracje średnia · tło 3 h')).toBe('vibration medium · tło 3 h');
 });
 
 test('słowa: miesiące i dziś w złożonych napisach', () => {
@@ -32,4 +32,13 @@ test('słowa: miesiące i dziś w złożonych napisach', () => {
   expect(t('Grudzień · 780 km')).toBe('December · 780 km');
   expect(t('kopia w chmurze: dziś 14:02')).toBe('cloud backup: today 14:02');
   expect(t('niedziś')).toBe('niedziś');
+});
+
+test('złożone napisy, spacje na brzegu klucza i tekst usera (2026-12-27)', () => {
+  const { EN, EN_WORDS } = jest.requireActual('../src/i18n/en');
+  const e = makeTranslator(EN, EN_WORDS);
+  expect(e.tr('5W-30 · filtr OC 593/4 · + filtr oleju, filtr powietrza')).toBe('5W-30 · filter OC 593/4 · + oil filter, air filter');
+  expect(e.tr('do zatwierdzenia · dziś 11:23')).not.toMatch(/until|zatw/);
+  expect(e.tr('Długi dzień, ale udało się wyjść')).toBe('Długi dzień, ale udało się wyjść');
+  expect(e.tr('Seria 5 dni — zrób jedno zadanie')).toBe('5-day streak — do one task');
 });

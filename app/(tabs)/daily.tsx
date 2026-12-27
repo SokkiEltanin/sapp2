@@ -344,7 +344,7 @@ export default function DailyScreen() {
             <Row>
         {watchOn && <Tile span={1} onPress={() => setBodyOpen(true)}>
           <Cap l="Kroki" r={moodOn ? undefined : stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
-          <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString(DATE_LOCALE) : '—'}</FitText>
+          <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString('pl-PL') : '—'}</FitText>
           <View style={st.stepsBars}>
             {stepsWeek.map((x, i) => (
               <View key={x.key} style={st.stepCol}>
@@ -435,7 +435,7 @@ export default function DailyScreen() {
           {watchOn && <Row>
         {watchOn && <Tile span={4} onPress={() => setBodyOpen(true)}>
           <Cap l="Kroki" r={moodOn ? undefined : stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
-          <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString(DATE_LOCALE) : '—'}</FitText>
+          <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString('pl-PL') : '—'}</FitText>
           <View style={st.stepsBars}>
             {stepsWeek.map((x, i) => (
               <View key={x.key} style={st.stepCol}>

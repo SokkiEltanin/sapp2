@@ -12,7 +12,8 @@ import { FINANCES } from './finances';
 import { DASH_TASKS } from './dashTasks';
 import { SETTINGS_SHEETS } from './settingsSheets';
 import { WELLBEING } from './wellbeing';
+import { FIXES, FIX_WORDS } from './fixes';
 
 // Słowniki angielskie (2026-12-16) — po jednym pliku na obszar appki; klucz = dokładny polski tekst z kodu.
-export const EN: Dict = { ...COMMON, ...MAIN, ...MISC, ...NOTIFY, ...FACT_VIZ, ...WORK_NOTES, ...DAILY, ...VEHICLES, ...FINANCES, ...DASH_TASKS, ...SETTINGS, ...SETTINGS_SHEETS, ...WELLBEING };
-export const EN_WORDS: Dict = WORDS;
+export const EN: Dict = { ...COMMON, ...MAIN, ...MISC, ...NOTIFY, ...FACT_VIZ, ...WORK_NOTES, ...DAILY, ...VEHICLES, ...FINANCES, ...DASH_TASKS, ...SETTINGS, ...SETTINGS_SHEETS, ...WELLBEING, ...FIXES };
+export const EN_WORDS: Dict = { ...WORDS, ...FIX_WORDS };

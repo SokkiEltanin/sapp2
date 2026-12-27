@@ -61,7 +61,7 @@ export default function WidgetAppearanceSheet({ visible, onClose, widget }: { vi
 
   return (
     <AppBottomSheet visible={visible} onClose={onClose}>
-      <Text style={s.title}>Widget {widget === 'tasks' ? 'Zadania' : widget === 'weather' ? 'Pogoda' : 'Notatka'}</Text>
+      <Text style={s.title}>{`Widget ${widget === 'tasks' ? 'Zadania' : widget === 'weather' ? 'Pogoda' : 'Notatka'}`}</Text>
       <Text style={s.hint}>Dodasz go z listy widgetów na pulpicie. Zmiany widać od razu.</Text>
 
       {/* Podgląd na "tapecie" */}

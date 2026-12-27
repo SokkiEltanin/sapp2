@@ -13,7 +13,7 @@ describe('deadlineLabel', () => {
   });
 
   test('w ciągu tygodnia → skrót dnia tygodnia', () => {
-    expect(deadlineLabel('2026-11-14', now).text).toBe('sob.');
+    expect(deadlineLabel('2026-11-14', now).text).toBe('sob');
   });
 
   test('dalej niż tydzień → dzień + miesiąc', () => {

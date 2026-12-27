@@ -14,7 +14,17 @@ export function makeTranslator(dict: Dict, words: Dict): Translator {
   const exact = new Map<string, string>();
   const byLead = new Map<string, Pattern[]>();
   const loose: Pattern[] = [];
-  for (let [pl, en] of Object.entries(dict)) {
+  // `one` szuka po obciętych spacjach — klucz ze spacją na brzegu („różnica do: ”, „ · dolewka”) nigdy by nie trafił.
+  // Klucz „ · X” działa też jako sam kawałek X w dłuższym napisie dzielonym na „ · ”.
+  const entries: [string, string][] = Object.entries(dict).filter(([pl]) => pl === pl.trim());
+  for (const [pl, en] of Object.entries(dict)) {
+    const p = pl.trim(), e = en.trim();
+    if (!p || p === pl) continue;
+    for (const [a, b] of [[p, e], ...(p.startsWith('· ') && e.startsWith('· ') ? [[p.slice(2), e.slice(2)]] : [])]) {
+      if (dict[a] == null && /\p{L}/u.test(a.replace(/\{\d\}/g, ''))) entries.push([a, b]);
+    }
+  }
+  for (let [pl, en] of entries) {
     if (!/\{\d\}/.test(pl)) { exact.set(pl, en); continue; }
     // Sąsiednie miejsca `{0}{1}` (tak samo sąsiednie w angielskim) → jedno miejsce; inaczej podział byłby zgadywany.
     for (let m = /\{(\d)\}\{(\d)\}/.exec(pl); m && en.includes(`{${m[1]}}{${m[2]}}`); m = /\{(\d)\}\{(\d)\}/.exec(pl)) {
@@ -51,21 +61,41 @@ export function makeTranslator(dict: Dict, words: Dict): Translator {
 
   const cache = new Map<string, string>();
 
+  // Wzór bez „ · ” nie może połknąć napisu złożonego z kawałków („do {0}” łapało „do zatwierdzenia · dziś…”).
+  const lit = (p: Pattern) => -score(p);
+  // Ten sam napis z inną wielkością pierwszej litery („słabo” ↔ „Słabo”).
+  function exactAny(s: string): string | null {
+    const ex = exact.get(s) ?? words[s];
+    if (ex != null) return ex;
+    const f = s[0], up = f.toUpperCase(), lo = f.toLowerCase();
+    const alt = f === lo ? up : lo;
+    const v = alt !== f ? exact.get(alt + s.slice(1)) : undefined;
+    return v == null ? null : (f === lo ? v[0].toLowerCase() : v[0].toUpperCase()) + v.slice(1);
+  }
+
   function core(s: string, depth: number): string | null {
-    const ex = exact.get(s);
+    const ex = depth > 0 ? exactAny(s) : exact.get(s) ?? null;
     if (ex != null) return ex;
     if (depth > 3) return null;
-    const cands = [...(byLead.get(s.slice(0, 2)) ?? []), ...loose];
-    for (const p of cands) {
+    // Lista znanych słów („filtr oleju, filtr powietrza”) przed wzorami — `filtr {0}` połknąłby całą.
+    for (const sep of [', ', ' — ']) {
+      if (!s.includes(sep)) continue;
+      const parts = s.split(sep).map((x) => { const n = /^(.*?)( \+\d+)?$/s.exec(x)!; const e = exactAny(n[1] || x); return e == null ? null : e + (n[2] ?? ''); });
+      if (parts.every((x) => x != null)) return parts.join(sep);
+    }
+    const joined = s.includes(' · ');
+    for (const p of [...(byLead.get(s.slice(0, 2)) ?? []), ...loose]) {
+      if (joined && !p.re.source.includes(' · ') && lit(p) < 12) continue;
       const m = p.re.exec(s);
       if (!m) continue;
-      return p.en.replace(/\{(\d)\}/g, (_, d) => {
-        const part = m[Number(d) + 1] ?? '';
-        return one(part, depth + 1);
-      });
+      return p.en.replace(/\{(\d)\}/g, (_, d) => one(m[Number(d) + 1] ?? '', depth + 1));
     }
+    if (joined) return s.split(' · ').map((x) => one(x, depth + 1)).join(' · ');
     return null;
   }
+
+  // Podmiana słów tylko w krótkich napisach appki (data, „3 dni temu”), nie w zdaniu usera („Długi dzień, ale…”).
+  const known = (body: string) => /\d/.test(body) || (body.match(/\p{L}+/gu) ?? []).every((w) => words[w] != null);
 
   function one(s: string, depth: number): string {
     const lead = s.match(/^\s*/)![0];
@@ -73,7 +103,7 @@ export function makeTranslator(dict: Dict, words: Dict): Translator {
     const body = s.slice(lead.length, s.length - trail.length);
     if (!body || !/\p{L}/u.test(body)) return s;
     const hit = core(body, depth);
-    return lead + (hit ?? wordPass(body)) + trail;
+    return lead + (hit ?? (known(body) ? wordPass(body) : body)) + trail;
   }
 
   function tr(s: string): string {

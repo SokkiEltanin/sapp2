@@ -569,7 +569,7 @@ export default function NoteScreen() {
         <View style={s.menu}>
           {([
             ['Katalog', folders.find((f) => f.id === note.folderId)?.name ?? 'bez katalogu', Folder, folders.find((f) => f.id === note.folderId)?.color, () => setFolderSheet({ kind: 'pick', noteId: note.id, current: note.folderId ?? null })],
-            ...(note.kind !== 'list' ? [['Strona', 'kolor i wzór', PaintBucket, pg?.bg, () => setShowPage((v) => !v)]] : []),
+            ...(note.kind !== 'list' ? [['Strona notatki', 'kolor i wzór', PaintBucket, pg?.bg, () => setShowPage((v) => !v)]] : []),
             ['Wszystkie notatki', '', NotebookText, undefined, () => { flush(); const n = useNotesStore.getState().notes.find((x) => x.id === note.id); if (n && isEmptyNote(n)) useNotesStore.getState().remove(n.id); router.dismissTo('/notes' as any); }],
             ['Usuń notatkę', '', Trash2, colors.accent.red, () => { removeWithUndo(useNotesStore, 'notes', note, `Usunięto notatkę${note.title ? `: ${note.title}` : ''}`); goBack(); }],
           ] as [string, string, typeof Folder, string | undefined, () => void][]).map(([label, val, Icon, tint, act]) => (

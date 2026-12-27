@@ -1,11 +1,16 @@
-import { createContext, createElement, useContext, type ReactNode } from 'react';
+import { Children, cloneElement, createContext, createElement, Fragment, isValidElement, useContext, type ReactNode } from 'react';
 import { Text as RNText, TextInput as RNTextInput, Alert as RNAlert, type AlertButton } from 'react-native';
 import { isEn } from './lang';
 import { tr } from './index';
 
 // `Text`, `TextInput`, `Alert` z tłumaczeniem (2026-12-16). Importy z 'react-native' w app/ i src/ są tu
 // przekierowane wtyczką babel (babel-i18n-rn.js) — kod ekranów się nie zmienia. Po polsku = sama granica powiększania.
-const trNode = (c: ReactNode): ReactNode => (typeof c === 'string' ? tr(c) : c);
+// `<>…</>` w środku `<Text>` tłumaczymy razem z nim (2026-12-27: karta auta pokazywała „na 100 km” po polsku).
+const trNode = (c: ReactNode): ReactNode => (typeof c === 'string' ? tr(c)
+  : isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment
+    ? cloneElement(c, undefined, ...Children.toArray(c.props.children).map(trNode)) : c);
+/** Etykieta czytnika ekranu — wtyczka babel owija nią każde `accessibilityLabel`. */
+export const trLabel = <T,>(x: T): T => (isEn && typeof x === 'string' ? (tr(x) as unknown as T) : x);
 
 // Granica powiększania czcionki z ustawień telefonu (2026-12-26). Bez niej kafle o stałej wysokości ucinały tekst w
 // połowie. Ekrany z kaflami (`Screen` w ui/layout.tsx) schodzą do 1,1, arkusze i listy 1,3. Jawny

@@ -141,7 +141,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
       </View>
 
       <View style={s.row}>
-        <InputPill pre="co" value={label} onChange={setLabel} placeholder="np. klocki hamulcowe" flex label="Co zrobione"
+        <InputPill pre="nazwa" value={label} onChange={setLabel} placeholder="np. klocki hamulcowe" flex label="Co zrobione"
           onFocus={() => setLabelFocus(true)} onBlur={() => setTimeout(() => setLabelFocus(false), 250)} />
       </View>
       {showNames && (
