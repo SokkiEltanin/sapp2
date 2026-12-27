@@ -1975,6 +1975,12 @@ ekrany czytają tylko lokalne store'y. `services/cloudSync.ts`:
   pola do zsumowania). Skróty zapisywane tylko, gdy zapis danych się udał (`storeWritten`); zniknęło >połowa listy
   (min. 20) → pobranie z chmury zamiast usuwania. Przywrócenie kopii → `resetSyncState()` + pełne scalenie. Web: karty
   czytają nawzajem swoje zapisy (`reloadSyncedStores`). Element odrzucony przez chmurę (>1 MB) → `skipped`, reszta idzie.
+- **Zapis w transakcji (2026-12-27)**: kolekcje z `sub` i wszystkie dokumenty idą przez `checked()` (`runTransaction`, limit
+  20 s) — odczyt z SERWERA i zapis pod warunkiem, że nic się nie zmieniło; różnica → scalenie i jeszcze raz. `getDoc`/`getDocs`
+  tu nie wystarczą: dzielą stan z nasłuchem i tuż po utracie zasięgu oddają stare dane jako świeże. Jedna wysyłka naraz
+  (`busy`/`again`); `sent` = nasz ostatni zapis, jego echo to nie cudza zmiana. `tidy` w bindingu = poprawka po scaleniu
+  (wymiany: druga data do historii). `unsaved` = dokumenty, których telefon nie zapisał — na dysku zostają ich stare skróty.
+  Kopia: gdy nowa jest uboższa (`lostParts`) albo to nowa instalacja, pełna czeka jako `meta_kept`; uboższa jej nie wypiera.
 - **Dokumenty pojedyncze** (`users/{uid}/sync_docs/<nazwa>`): `health` (today,
   history, wagi — telefon pisze, komputer czyta) i `prefs` (korekta salda
   `store/balanceStore.ts`, odrzucone rachunki, tagi planu dnia, aktywny pracodawca).
@@ -2686,6 +2692,17 @@ więc nie ma nic do migracji/zachowania.
   zamyka edycję, woła najpierw `flushDrafts()`. Nie zapisywać store po każdej literze.
 - **Wiele wydatków naraz:** `expensesStore.updateExpenses(poprawki, usunięte)` — jeden zapis i jedna synchronizacja.
 - **Praca:** `setKnownJobs` (ustawia `workStore`) podaje dopasowaniu zmian listę prac; `fullHours` = pełny etat miesiąca.
+- **Przelew z pracy:** `isEmployerPaycheck(e, praca, wszystkieWydatki)` — z trzecim argumentem przelew ma JEDNEGO właściciela
+  (dwie umowy w tej samej firmie). Podawać zawsze, gdy lista jest pod ręką.
+- **Części z paragonu:** `setKnownVehicles` (ustawia `vehiclesStore`) — koszt dzieli się na pojazdy sztukami z wpisów serwisu;
+  `ownAmount` na wpisie serwisu = kwota wpisana ręcznie, płatność z banku się nie zmienia.
+- **Zadania:** `StepsEditor` zgłasza niezapisany krok przez `onPending`; szkic zadania trzyma `deadline`; bliskie wydarzenia
+  dnia liczy `byDayStart(dzień)`.
+- **Statystyki:** `welchP(a, b, dayInflation(x, y))` — dni podobne do siebie to słabszy dowód. Szybki humor ma `energyKnown:
+  false` i nie wchodzi do energii. Sama drzemka (`napOnly`) nie jest nocą.
+- **Health Connect:** `ensureHealthConnect(false)` = ciche odświeżenie bez okna zgody; `true` tylko z przycisku „Połącz”.
+- **Pogoda:** ekran bierze `currentWeather(dane)`, nie surowe dane: ucina minione godziny, po 3 h `stale`, po dobie brak.
+- **Komputer:** pod otwartym panelem kolumny mają `inert`. Nowy ekran pełnoekranowy → dopisać w `FULL_PATHS` i `_layout`.
 - **Auto:** termin przebiegu ma `crossedAt` (dzień przekroczenia z prawdziwego licznika). Szacunek licznika nie robi
   terminu „po terminie”; `guess` w wymianach znaczy to samo.
 - **Kolory jasnego motywu:** ciemniejsze akcenty (kontrast ≥ 4,5) są w `theme/colors.ts` i `ui/theme.ts`; muszą się zgadzać.

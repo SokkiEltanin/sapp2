@@ -769,7 +769,7 @@ export default function AddExpenseModal({
               onChangeText={setStoreName}
               returnKeyType="next"
               submitBehavior="submit"
-              onSubmitEditing={toAmount}
+              onSubmitEditing={() => (Platform.OS === 'web' && canSave ? handleSave() : toAmount())}
               placeholder="Sklep — np. Lidl, Orlen…"
               placeholderTextColor={colors.text.muted}
               style={[s.textInput, s.storeInput]}
@@ -790,7 +790,7 @@ export default function AddExpenseModal({
               onChangeText={setStoreName}
               returnKeyType="next"
               submitBehavior="submit"
-              onSubmitEditing={toAmount}
+              onSubmitEditing={() => (Platform.OS === 'web' && canSave ? handleSave() : toAmount())}
               placeholder={own ? 'Konto — np. Revolut, oszczędności…' : 'Od kogo / za co'}
               placeholderTextColor={colors.text.muted}
               style={[s.textInput, s.storeInput]}

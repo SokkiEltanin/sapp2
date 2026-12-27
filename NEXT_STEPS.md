@@ -113,6 +113,17 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - „Telefon dziś” na Dashboardzie: na wąskim telefonie nazwy appek ucięte — same ikonki?
 - Na komputerze w Ustawieniach widać „Wibracje” i „Widgety”, które działają tylko na telefonie — ukryć?
 - CLAUDE.md, zasada 1, mówi „tylko ciemny motyw”, a jasny już jest — poprawić zapis?
+- Zadania powtarzalne: typ ma pole `recurring`, ale nic z nim nie robi — dorobić czy usunąć?
+- Edycja powtarzającego się wydarzenia Google zmienia tylko to jedno wystąpienie — dodać dopisek albo wybór „cała seria”?
+- Wydarzenia całodniowe nie wchodzą do „Najbliższych”; odrzucone zaproszenia Google nadal widać.
+- Wpisu humoru nie da się usunąć (tylko poprawić). Ból zamknięty automatycznie nie ma „Cofnij”.
+- Wzorce: zostawiony próg „do 10% przypadkowych”. Ostrzejszy (5%) pokaże mniej fałszywych, ale i mniej prawdziwych.
+- Komputer: kółko myszy nad poziomą listą najpierw przewija ją w bok; okna bez „X” (działa Esc i klik obok); brak
+  podświetlenia pod myszą; szerokość notatki ok. 120 znaków w wierszu.
+
+- Znane i zostawione po drugiej turze (2026-12-27): element ukryty, bo starsza appka go nie znała, nie pojawi się sam po
+  aktualizacji (dopiero po następnej zmianie); drzemka przypomnienia w nocy zmiany czasu; HTML w opisach wydarzeń Google.
+  Telefon i komputer zaktualizować razem: stara wersja nadal wysyła bez sprawdzania chmury.
 
 - Symulacje UX (2026-12-26, wersja webowa 360×740, przykładowe dane): wydatek 3 stuknięcia + kwota, zakupy ze sklepem 4, zadanie na jutro 4, odhaczenie 2, tankowanie z banku 3 + cyfry, wyszukanie wydatku 1 + słowo. 5500 wydatków: ekrany otwierają się tak samo szybko, start +0,3 s. Poprawione przy okazji: kwota zmiany nad „PLN”, ucięte długie saldo (`FitText` mierzy ułamki pikseli), nagłówek „Samopoczucie” 8 px. Zrobione po symulacji (2026-12-27): siatka nastroju na górze formularza, zadanie bez kosza w wierszu (przytrzymaj albo szczegóły), najmniejszy tekst 11 zamiast 10, podpisy kafli 12.
 
