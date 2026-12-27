@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, Platform, TextInput } from 'react-native';
-import { ChevronDown, Delete } from 'lucide-react-native';
+import { ChevronDown, ClipboardPaste, Delete, X } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
-import type { PadKey } from '@/utils/padEntry';
+import { clipNumber, groupDigits, type PadKey } from '@/utils/padEntry';
+import { usePadClip, type PadPaste } from '@/components/design/usePadClip';
 import { useNumPadStore } from '@/store/numPadStore';
 import { focusPad, padBlurred, padKeyOf, setPadInput } from '@/components/design/systemPad';
 
@@ -19,11 +20,31 @@ interface Props {
   comma?: boolean;
   /** Klawisz ⌄ w lewym dolnym rogu (2026-12-26, user: „jak przypadkiem otworzysz”): schowaj, pole otworzy ponownie. */
   onHide?: () => void;
+  /** Pole przyjmuje liczbę ze schowka: podpowiedź nad klawiszami, Ctrl+V na webie. Każdy `NumPad` ma to dostać. */
+  paste: PadPaste;
 }
 
 export default function NumPad(p: Props) {
   const system = useNumPadStore((st) => st.mode === 'system') && Platform.OS !== 'web';
-  return system ? <SystemPad {...p} /> : <OwnPad {...p} />;
+  const { clip, hide } = usePadClip(p.paste);
+  const s = makeS();
+  return (
+    <View style={s.wrap}>
+      {clip && (
+        <View style={s.clipRow}>
+          <Pressable onPress={() => { haptic.select(); p.paste.set(clip.text); hide(); }} style={({ pressed }) => [s.clip, pressed && s.keyDown]}
+            accessibilityRole="button" accessibilityLabel={`Wklej ${groupDigits(clip.text)}`}>
+            <ClipboardPaste size={15} color={colors.text.secondary} />
+            <Text style={s.clipTxt} numberOfLines={1}>{`${groupDigits(clip.text)}${clip.unit ? ` ${clip.unit}` : ''}`}</Text>
+          </Pressable>
+          <Pressable onPress={() => { haptic.tap(); hide(); }} hitSlop={6} style={s.clipX} accessibilityRole="button" accessibilityLabel="Ukryj schowek">
+            <X size={16} color={colors.text.muted} />
+          </Pressable>
+        </View>
+      )}
+      {system ? <SystemPad {...p} /> : <OwnPad {...p} />}
+    </View>
+  );
 }
 
 /** Zwykła klawiatura telefonu: niewidoczne pole, z którego bierzemy same klawisze (components/design/systemPad.ts). */
@@ -41,11 +62,11 @@ function SystemPad({ onKey, onEnter, comma = true }: Props) {
   );
 }
 
-function OwnPad({ onKey, onClear, onEnter, comma = true, onHide }: Props) {
+function OwnPad({ onKey, onClear, onEnter, comma = true, onHide, paste }: Props) {
   const s = makeS();
   const grid = useRef<View>(null);
-  const cb = useRef({ onKey, onEnter });
-  cb.current = { onKey, onEnter };
+  const cb = useRef({ onKey, onEnter, paste });
+  cb.current = { onKey, onEnter, paste };
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     // Fokus z myszy (klik w pole „Kwota”) nie zabiera Entera — tylko ten z Taba (2026-12-27).
@@ -63,10 +84,17 @@ function OwnPad({ onKey, onClear, onEnter, comma = true, onHide }: Props) {
         e.preventDefault(); e.stopPropagation(); cb.current.onEnter?.(); return; }
       if ((KEYS as string[]).includes(k)) { e.preventDefault(); e.stopPropagation(); cb.current.onKey(k as PadKey); }
     };
+    // Ctrl+V: liczba idzie do otwartego pola, chyba że user pisze w polu tekstowym.
+    const pasted = (e: ClipboardEvent) => {
+      if (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) return;
+      const n = clipNumber(e.clipboardData?.getData('text'), cb.current.paste);
+      if (n) { e.preventDefault(); cb.current.paste.set(n.text); }
+    };
+    window.addEventListener('paste', pasted);
     // capture: tło arkusza ma fokus i Enter zamykał okno bez zapisu
     window.addEventListener('keydown', down, true);
     window.addEventListener('pointerdown', pointer, true);
-    return () => { window.removeEventListener('keydown', down, true); window.removeEventListener('pointerdown', pointer, true); };
+    return () => { window.removeEventListener('paste', pasted); window.removeEventListener('keydown', down, true); window.removeEventListener('pointerdown', pointer, true); };
   }, []);
   return (
     <View ref={grid} style={s.grid}>
@@ -106,6 +134,11 @@ function OwnPad({ onKey, onClear, onEnter, comma = true, onHide }: Props) {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
+  wrap: { gap: 6 },
+  clipRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  clip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 38, paddingHorizontal: 16, borderRadius: radius.full, backgroundColor: c.ui.key, flexShrink: 1 },
+  clipTxt: { fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.primary, fontVariant: ['tabular-nums'], flexShrink: 1 },
+  clipX: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   // jaśniejszy panel (2026-12-26, user: „lekko jaśniejsze tło pod nią”): klawiatura odcina się od formularza
   grid: { gap: 6, padding: 6, marginHorizontal: -6, borderRadius: radius.lg, backgroundColor: c.ui.in2 },
   split: { flex: 1, flexDirection: 'row', gap: 6 },

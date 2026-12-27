@@ -290,6 +290,7 @@ export default function SettingsScreen() {
   const animRest = useAnimStore((st) => st.rest);
   const autoSummaries = usePopupStore((st) => st.summaries);
   const numPad = useNumPadStore((st) => st.mode);
+  const numPadClip = useNumPadStore((st) => st.clip);
   const mods = useModulesStore((st) => st.on);
   const devMode = useModulesStore((st) => st.dev);
   const devTaps = useRef({ n: 0, at: 0 });
@@ -348,6 +349,7 @@ export default function SettingsScreen() {
       animRest,
       autoSummaries,
       numPad,
+      numPadClip,
       mods,
       devMode,
       reportsOn,
@@ -358,7 +360,7 @@ export default function SettingsScreen() {
       deviceCals,
       billsTogether,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -699,6 +701,7 @@ export default function SettingsScreen() {
     'import-sapp': leave(() => router.push('/import-sapp' as any)),
     'haptics-enabled': toggleHaptics,
     'auto-summaries': () => { haptic.select(); usePopupStore.getState().setSummaries(!autoSummaries); },
+    'numpad-clip': () => { haptic.select(); useNumPadStore.getState().setClip(!numPadClip); },
     'anim-rest': () => { haptic.select(); useAnimStore.getState().setRest(!animRest); },
     // Moduły (2026-12-12): przełączniki `mod-<klucz>`
     ...Object.fromEntries(MODULES.map((m) => [`mod-${m.key}`, () => { const v = !moduleOn(m.key); haptic.toggle(v); useModulesStore.getState().set(m.key, v); }])),

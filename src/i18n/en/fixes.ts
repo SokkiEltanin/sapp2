@@ -2,6 +2,8 @@
 // Dołączone JAKO OSTATNIE w index.ts — wygrywa z wcześniejszymi słownikami.
 export const FIXES: Record<string, string> = {
   // — bankomat, „Własny”, opłaty razem, stopki formularzy (2026-12-27)
+  // — schowek nad klawiaturą (2026-12-27)
+  'Wklej {0}': 'Paste {0}', 'Ukryj schowek': 'Hide clipboard', 'Kwota ze schowka': 'Amount from clipboard', 'skopiowana liczba nad klawiszami, stuknij, żeby wkleić': 'a copied number above the keys, tap to paste',
   // — zadania powtarzalne (2026-12-27)
   'Powtarzanie': 'Repeat', 'Co dzień': 'Daily', 'Co tydzień': 'Weekly', 'Co miesiąc': 'Monthly', 'Powtarza się': 'Repeats', 'codziennie': 'every day', 
   'co {0} dzień': 'every {0} days', 'co {0} tyg.': 'every {0} weeks', 'co {0} tyg.: {1}': 'every {0} weeks: {1}', 'co tydzień: {0}': 'every week: {0}',

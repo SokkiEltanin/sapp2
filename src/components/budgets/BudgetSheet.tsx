@@ -122,7 +122,8 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
   const footer = padScope ? (
     <View style={{ gap: spacing[2] }}>
       <PadField label={scopeLabel(padScope)} note={padNote} text={limitText} unit="zł" on selected={fresh} onPress={() => setFresh(true)} />
-      <NumPad onHide={() => { setPadScope(null); setNewScope(null); }} onKey={(k) => { setLimitText((t) => padPress(t, k, { decimals: 2, maxInt: 6, fresh })); setFresh(false); }} onClear={() => setLimitText('')} onEnter={saveLimit} />
+      <NumPad onHide={() => { setPadScope(null); setNewScope(null); }} onKey={(k) => { setLimitText((t) => padPress(t, k, { decimals: 2, maxInt: 6, fresh })); setFresh(false); }} onClear={() => setLimitText('')} onEnter={saveLimit}
+        paste={{ decimals: 2, maxInt: 6, set: (v) => { setLimitText(v); setFresh(true); } }} />
       <FormFooter onCancel={() => { setPadScope(null); setNewScope(null); }} onSave={saveLimit} ok={limitV > 0} miss="Wpisz limit" />
     </View>
   ) : undefined;

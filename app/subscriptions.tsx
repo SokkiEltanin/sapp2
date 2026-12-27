@@ -378,7 +378,7 @@ export default function SubscriptionsScreen() {
         header={<Text style={s.sheetTitle}>{editing ? 'Edytuj opłatę' : 'Nowa stała opłata'}</Text>}
         footer={(
             <FormFooter onCancel={() => setFormOpen(false)} onSave={() => { haptic.tap(); save(); }} ok={canSave} miss={miss}
-              above={pad.on && <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => (Platform.OS === 'web' && canSave ? save() : nameRef.current?.focus())} />} />
+              above={pad.on && <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} paste={pad.paste} onEnter={() => (Platform.OS === 'web' && canSave ? save() : nameRef.current?.focus())} />} />
         )}>
             {editingFx && (
               <Text style={s.fxBanner}>

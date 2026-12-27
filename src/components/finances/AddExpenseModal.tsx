@@ -652,7 +652,7 @@ export default function AddExpenseModal({
       )}
       {pad.on && items.length === 0 && (
         <View style={{ marginBottom: 8 }}>
-          <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => (Platform.OS === 'web' && canSave && storeName.trim() ? handleSave() : nameRef.current?.focus())} />
+          <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} paste={pad.paste} onEnter={() => (Platform.OS === 'web' && canSave && storeName.trim() ? handleSave() : nameRef.current?.focus())} />
         </View>
       )}
       <View style={s.footer}>

@@ -32,7 +32,8 @@ export default function NumPadSheet({ visible, onClose, title, hint, label, unit
   const footer = (
     <View style={{ gap: spacing[2] }}>
       {open && <NumPad onHide={() => setOpen(false)} comma={decimals > 0} onEnter={save} onClear={() => setText('')}
-        onKey={(k) => { setText((t) => padPress(t, k, { decimals, maxInt, fresh })); setFresh(false); }} />}
+        onKey={(k) => { setText((t) => padPress(t, k, { decimals, maxInt, fresh })); setFresh(false); }}
+        paste={{ decimals, maxInt, set: (v) => { setText(v); setFresh(true); } }} />}
       <FormFooter onCancel={onClose} onSave={save} ok={ok} miss="Wpisz liczbę" warn={info.warn} />
     </View>
   );

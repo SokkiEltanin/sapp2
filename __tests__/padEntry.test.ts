@@ -1,5 +1,5 @@
 import { parseNumberInput } from '@/utils/numberInput';
-import { padPress, padValue, padText, resolveOdometer, odometerBounds, odometerProblem, type PadKey, odometerFromText, groupDigits } from '@/utils/padEntry';
+import { clipNumber, padPress, padValue, padText, resolveOdometer, odometerBounds, odometerProblem, type PadKey, odometerFromText, groupDigits } from '@/utils/padEntry';
 
 const type = (keys: string, o = { decimals: 2, maxInt: 3 }, start = '') => [...keys].reduce((t, k) => padPress(t, (k === '<' ? 'back' : k) as PadKey, o), start);
 
@@ -72,5 +72,28 @@ describe('przebieg z pola tekstowego i kwoty wklejone', () => {
   it('spacje co trzy cyfry tylko w części całkowitej', () => {
     expect(groupDigits('278587')).toBe('278 587');
     expect(groupDigits('4904,31')).toBe('4 904,31');
+  });
+});
+
+describe('liczba ze schowka', () => {
+  const zl = { decimals: 2, maxInt: 7 }, km = { decimals: 0, maxInt: 7 };
+  const t = (s: string, o = zl) => clipNumber(s, o)?.text ?? null;
+  it('zapisy kwot z banków i sklepów', () => {
+    for (const s of ['2,136.09', '2 136,09', '2\u00a0136,09 zł', '2.136,09 PLN', 'PLN 2136.09', '-2 136,09 zł', '2136,09\n', "2'136.09"]) expect(t(s)).toBe('2136,09');
+    expect(t('1 234 567,8')).toBe('1234567,8');
+    expect(t('1.234')).toBe('1234');
+    expect(t('12.5')).toBe('12,5');
+    expect(t('0,99')).toBe('0,99');
+    expect(clipNumber('12,99 €', zl)).toEqual({ text: '12,99', unit: '€' });
+    expect(clipNumber('5 eur', zl)?.unit).toBe('EUR');
+  });
+  it('nie liczby: konto, telefon, data, godzina, zdanie, kod', () => {
+    for (const s of ['12 1020 1026 0000 0422 7020 1111', '600 700 800', '27.12.2026', '2026-12-27', '18:30', 'Kwota 45,00', 'abc', '', '0', '0,00', '1,2,3', '1.23.456']) expect(t(s)).toBeNull();
+  });
+  it('kwota nie wchodzi do przebiegu ani za długa do małego pola', () => {
+    expect(t('2136,09', km)).toBeNull();
+    expect(t('278 587 km', km)).toBe('278587');
+    expect(t('2136,00', km)).toBe('2136');
+    expect(t('2136,09', { decimals: 2, maxInt: 3 })).toBeNull();
   });
 });

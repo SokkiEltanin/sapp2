@@ -97,7 +97,7 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
           <PadField label="Dzisiejsza waga" unit="kg" text={kgText} on onPress={() => {}}
             note={diff != null ? `${diff > 0 ? '+' : ''}${pl(diff)} kg od ostatniego${Math.abs(diff) > r.last!.kg * 0.1 ? ', na pewno?' : ''}` : r.last ? `ostatnio ${pl(r.last.kg)}` : null}
             bad={diff != null && Math.abs(diff) > r.last!.kg * 0.1} />
-          <NumPad onHide={() => setEntry(false)} onKey={(k) => setKgText((t) => padPress(t, k, { decimals: 1, maxInt: 3 }))} onClear={() => setKgText('')} onEnter={submit} />
+          <NumPad onHide={() => setEntry(false)} onKey={(k) => setKgText((t) => padPress(t, k, { decimals: 1, maxInt: 3 }))} onClear={() => setKgText('')} onEnter={submit} paste={{ decimals: 1, maxInt: 3, set: setKgText }} />
         </>
       )}
       {entry ? <FormFooter onCancel={() => { setEntry(false); setKgText(''); }} onSave={submit} ok={canAdd} miss="Wpisz wagę" /> : (

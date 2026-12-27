@@ -20,7 +20,7 @@ import {
   Database,
   CalendarDays,
   AlertTriangle,
-  Rocket, Calculator,
+  Rocket, Calculator, ClipboardPaste,
   Landmark,
   Zap,
   Vibrate,
@@ -152,6 +152,7 @@ export function buildSections(
   animRest: boolean,
   autoSummaries: boolean,
   numPad: NumPadMode,
+  numPadClip: boolean,
   mods: Record<ModuleKey, boolean>,
   dev: boolean,
   reports: boolean,
@@ -190,7 +191,9 @@ export function buildSections(
       // Klawiatura do kwot, przebiegu, wagi (2026-12-25) — components/design/NumPad.tsx; web ma zawsze naszą.
       ...(Platform.OS !== 'web' ? [{ kind: 'choice' as const, key: 'numpad-mode', label: 'Klawiatura do liczb', icon: Calculator, value: numPad,
         options: [{ key: 'sapp', label: 'w oknie' }, { key: 'system', label: 'z telefonu' }],
-        description: 'kwoty, przebieg, waga, limity' }] : []),
+        description: 'kwoty, przebieg, waga, limity' },
+      { kind: 'switch' as const, tier: 'sub' as const, key: 'numpad-clip', label: 'Kwota ze schowka', icon: ClipboardPaste, value: numPadClip,
+        description: 'skopiowana liczba nad klawiszami, stuknij, żeby wkleić' }] : []),
       // Jasny motyw (2026-12-13, pkt 14) — kolory liczone przy starcie, więc zmiana = restart appki (theme/mode.ts).
       { kind: 'choice' as const, key: 'theme', label: 'Motyw', icon: SunMoon, value: THEME_PREF,
         options: [{ key: 'dark', label: 'ciemny' }, { key: 'light', label: 'jasny' }, { key: 'system', label: 'jak system' }],

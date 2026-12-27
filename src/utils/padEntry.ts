@@ -83,3 +83,32 @@ export const oddConsumption = (cons: number | null | undefined, electric = false
 /** Przebieg w formularzu po zmianie daty: dzisiejszy stan licznika nie pasuje do wpisu z przeszłości. */
 export const odoForDate = (text: string, current: number | null, date: string, today: string): string =>
   date >= today ? (text || (current != null ? String(current) : '')) : text === String(current ?? '') ? '' : text;
+
+/**
+ * Liczba ze skopiowanego tekstu do pola klawiatury (2026-12-27): „2,136.09”, „2 136,09 zł”, „-45,00 PLN” → „2136,09”, „45,00”.
+ * Cały tekst musi być liczbą (ew. z walutą albo jednostką): numer konta, telefon, data czy zdanie niczego nie podsuną.
+ * Liczba za długa albo za dokładna dla pola (kwota przy przebiegu) też nie. `unit` = to, co stało przy liczbie.
+ */
+export function clipNumber(raw: string | null | undefined, o: { decimals: number; maxInt: number }): { text: string; unit: string } | null {
+  if (!raw || raw.length > 40) return null;
+  const UNIT = '(zł|zl|pln|eur|€|usd|\\$|gbp|£|chf|czk|kč|km|kg|l)?';
+  const m = raw.trim().toLowerCase().match(new RegExp(`^[-+−–]?\\s*${UNIT}\\s*[-+−–]?\\s*(\\d[\\d\\s.,']*)${UNIT}\\.?$`));
+  if (!m || (m[1] && m[3])) return null;
+  const num = m[2].trim().replace(/[\s']+/g, ' ');
+  // tysiące po trzy cyfry tym samym znakiem, potem najwyżej jeden INNY znak dziesiętny
+  const g = num.match(/^(\d{1,3})(?:([ .,])\d{3}(?:\2\d{3})*)(?:([.,])(\d{1,3}))?$/);
+  let int: string, dec: string;
+  if (g && g[2] !== g[3]) {
+    dec = g[4] ?? '';
+    int = (dec ? num.slice(0, -dec.length - 1) : num).replace(/\D/g, '');
+  } else {
+    const p = num.match(/^(\d+)(?:[.,](\d{1,3}))?$/);
+    if (!p) return null;
+    int = p[1]; dec = p[2] ?? '';
+  }
+  int = int.replace(/^0+(?=\d)/, '');
+  if (dec.length > o.decimals) { if (/[1-9]/.test(dec.slice(o.decimals))) return null; dec = dec.slice(0, o.decimals); }
+  if (int.length > o.maxInt || !/[1-9]/.test(int + dec)) return null;
+  const unit = (m[1] || m[3] || '').replace(/^zl$|^pln$/, 'zł');
+  return { text: dec ? `${int},${dec}` : int, unit: /^[a-z]{3}$/.test(unit) ? unit.toUpperCase() : unit };
+}

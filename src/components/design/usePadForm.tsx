@@ -54,7 +54,8 @@ function PadBar({ f, fresh, setFresh, onDone }: { f: PadFormField; fresh: boolea
         </View>
       )}
       <NumPad comma={decimals > 0} onHide={onDone} onEnter={onDone} onClear={() => f.set('')}
-        onKey={(k) => { f.set((t) => padPress(t, k, { decimals, maxInt: f.maxInt ?? 6, fresh })); setFresh(false); }} />
+        onKey={(k) => { f.set((t) => padPress(t, k, { decimals, maxInt: f.maxInt ?? 6, fresh })); setFresh(false); }}
+        paste={{ decimals, maxInt: f.maxInt ?? 6, set: (v) => { f.set(v); setFresh(true); } }} />
     </>
   );
 }

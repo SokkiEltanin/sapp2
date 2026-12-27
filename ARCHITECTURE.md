@@ -147,6 +147,9 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   wiedzą. Przejście z tekstu na liczbę zawsze przez `leaveText()`, nie `Keyboard.dismiss()`. Web: zawsze nasza.
   Panel klawiatury jest jaśniejszy (`c.ui.in2`, klawisze `c.ui.key`), a ⌄ w lewym dolnym rogu ją chowa: każdy `NumPad`
   dostaje `onHide`, stuknięcie pola otwiera ponownie. Okno z klawiaturą ma `maxHeightRatio` ≥ 0.92, żeby nie ucinała pól.
+  **Schowek nad klawiaturą (2026-12-27)**: `NumPad` ma wymagane `paste` (`{decimals, maxInt, set}`) i pokazuje skopiowaną liczbę
+  (`usePadClip.ts`, parser `clipNumber` w `padEntry.ts`: cały tekst musi być liczbą, inaczej nic). Czyta przy otwarciu klawiatury i po
+  powrocie do appki, niczego nie zapisuje. Przełącznik: Wygląd i język → „Kwota ze schowka”. Web: tylko z wydaną zgodą, poza tym Ctrl+V.
   Kwoty z tekstu parsuj przez `parseNumberInput` („1 234,50”, „1.234,50”), nigdy gołym `parseFloat`.
 - **Kwota po lewej (2026-12-25)** — `components/finances/AmountCol.tsx` w KAŻDEJ liście transakcji: kwota na grubo w
   stałej kolumnie, potem tytuł i mniejszy podpis. `TxAmount` = wydatek czerwony, przychód zielony (`txFlow`), BEZ „+” i „−” (kolor już to mówi); listy z

@@ -167,7 +167,8 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   };
   const footer = (
     <View style={{ gap: spacing[2] }}>
-      {padOpen && <NumPad onHide={() => setPadOpen(false)} onKey={press} onClear={() => setText((t) => ({ ...t, [active]: '' }))} onEnter={goOn} comma={SPEC[active].decimals > 0} />}
+      {padOpen && <NumPad onHide={() => setPadOpen(false)} onKey={press} onClear={() => setText((t) => ({ ...t, [active]: '' }))} onEnter={goOn} comma={SPEC[active].decimals > 0}
+        paste={{ ...SPEC[active], set: (v) => { setText((t) => ({ ...t, [active]: v })); setFresh(true); } }} />}
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
       <CancelButton onPress={onClose} />
       <TouchableOpacity style={[s.saveBtn, { flex: 1 }, (!canSave || warn) && s.nextBtn, !canSave && !next && { opacity: 0.5 }]} onPress={goOn} disabled={!canSave && !next} activeOpacity={0.8}>
