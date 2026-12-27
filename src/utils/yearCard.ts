@@ -114,7 +114,8 @@ export function buildYearCard(year: number, d: YearCardInput, now: Date = new Da
   const yEnd = new Date(year, 11, 31, 12);
   const records = computeRecords(yExp, yLog, yTasks, d.cards.filter((c) => inY(c.key)), now < yEnd ? now : yEnd);
 
-  if (spent === 0 && income === 0 && !sn && !yTasks.length && !byMonth.size) return null;
+  // Sam wpływ sprzed używania appki to nie rok do podsumowania („0,00 zł wydatków”, 2026-12-27).
+  if (spent === 0 && !sn && !yTasks.length && !byMonth.size) return null;
   return {
     year, spent, income, balance: round2(income - spent), count, top, car,
     steps: sn ? Math.round(ss / sn) : null, sleepMin: ln ? Math.round(ls / ln) : null,

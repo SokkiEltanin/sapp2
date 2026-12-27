@@ -40,7 +40,8 @@ export default function Segmented({
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  wrap: { flexDirection: 'row', backgroundColor: c.ui.in, borderRadius: 14, padding: 4, flex: 1, gap: 2 },
+  // `minHeight`: w kolumnie `flex: 1` dawał na telefonie wysokość 0 i treść nachodziła na zakładki (2026-12-27, Kolekcja).
+  wrap: { flexDirection: 'row', backgroundColor: c.ui.in, borderRadius: 14, padding: 4, flex: 1, minHeight: 48, gap: 2 },
   btn: { flex: 1, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   btnOn: { backgroundColor: c.text.primary },
   label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },

@@ -75,7 +75,8 @@ export default function CollectionSheet({ visible, onClose, highlight, running, 
   const s = makeS();
   const [tab, setTab] = useState<'cards' | 'records'>('cards');
   useEffect(() => { if (visible && highlight) setTab('cards'); }, [visible, highlight]);
-  const { cards, records, years } = useCollectionData();
+  const { cards: all, records, years } = useCollectionData();
+  const cards = useMemo(() => all.filter((c) => c.spent > 0), [all]); // miesiąc z samym wpływem = karta „0,00 zł”
   const yearHi = highlight?.length === 4;
 
   return (
@@ -160,7 +161,17 @@ export function MonthCardView({ card: c, fresh }: { card: MonthCard; fresh?: boo
 
       {extra ? <Text style={s.foot}>{extra}</Text> : null}
       {c.top.length > 0 && <Text style={s.foot}>najwięcej: <Text style={s.footHi}>{c.top.map((t) => t.label).join(', ')}</Text></Text>}
-      {c.biggest.length > 0 && <Text style={s.foot} numberOfLines={2}>najdroższe (bez stałych): <Text style={s.footHi}>{c.biggest.map((b) => `${b.name} ${money(b.amount)} zł`).join(', ')}</Text></Text>}
+      {c.biggest.length > 0 && (
+        <View style={{ marginTop: spacing[2], gap: 4 }}>
+          <Text style={s.foot}>najdroższe (bez stałych)</Text>
+          {c.biggest.map((b) => (
+            <View key={b.id} style={s.prow}>
+              <Text style={[s.plabel, { width: undefined, flex: 1, color: colors.text.secondary }]} numberOfLines={1}>{b.name}</Text>
+              <Text style={s.pvalue}>{money(b.amount)}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       {c.badges.length > 1 && <Text style={s.foot}>odznaki: <Text style={s.footHi}>{c.badges.slice(1).join(' · ')}</Text></Text>}
     </View>
   );
@@ -176,7 +187,7 @@ export function YearCardView({ card: y, fresh, onStory }: { card: YearCard; fres
     y.car ? { l: 'Auto', v: y.car.km != null ? `${y.car.km.toLocaleString('pl-PL')} km` : `${money(y.car.cost)} zł`, sub: y.car.km != null ? `koszt ${money(y.car.cost)} zł${y.car.km > 0 && y.car.cost > 0 ? ` · ${(y.car.cost / y.car.km).toFixed(2).replace('.', ',')} zł/km` : ''}` : 'koszt' } : null,
     y.steps != null ? { l: 'Kroki', v: y.steps.toLocaleString('pl-PL'), sub: 'średnio dziennie' } : null,
     y.sleepMin != null ? { l: 'Sen', v: fmtDur(y.sleepMin), sub: 'średnio na noc' } : null,
-    { l: 'Zadania', v: String(y.tasksDone), sub: 'zrobione' },
+    y.tasksDone > 0 ? { l: 'Zadania', v: String(y.tasksDone), sub: 'zrobione' } : null,
     y.bestMood ? { l: 'Najlepszy humor', v: y.bestMood.label.split(' ')[0], sub: `średnio ${String(y.bestMood.avg).replace('.', ',')} / 5` } : null,
   ].filter(Boolean) as { l: string; v: string; sub?: string }[];
   const recs = YEAR_RECS.map((k) => ({ def: RECORD_DEFS.find((d) => d.key === k)!, r: y.records[k] })).filter((x) => x.r);
