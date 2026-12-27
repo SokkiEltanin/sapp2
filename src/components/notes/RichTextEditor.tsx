@@ -62,7 +62,7 @@ export default function RichTextEditor({ text, runs, onChange, autoFocus, page, 
     haptic.tap();
     if (Platform.OS === 'web') setFocusTick((t) => t + 1);
     const { start, end } = sel.current;
-    if (end > start) { onChange(text, applyStyle(fitted, start, end, patch)); relayout(); }
+    if (end > start) { remember(text, true); onChange(text, applyStyle(fitted, start, end, patch)); relayout(); }
     else setPending({ at: start, st: clean({ ...cur, ...patch }) });
   };
   const toggle = (k: 'b' | 'i' | 'u') => {
@@ -91,6 +91,27 @@ export default function RichTextEditor({ text, runs, onChange, autoFocus, page, 
     }, 120);
   };
 
+  // Cofanie tekstu na komputerze (2026-12-27): pole przepisuje HTML po każdej literze, a to kasuje historię
+  // przeglądarki — Ctrl+Z nic nie robiło. Nowy krok po pauzie 0,5 s, wklejeniu, skasowaniu zaznaczenia albo stylu.
+  type Snap = { text: string; runs: TextRun[] };
+  const undo = useRef<{ past: Snap[]; future: Snap[]; at: number; last: string | null }>({ past: [], future: [], at: 0, last: null });
+  const remember = (next: string, force = false) => {
+    if (Platform.OS !== 'web') return;
+    const u = undo.current, now = Date.now();
+    if (u.last != null && u.last !== text) { u.past = []; u.future = []; u.at = 0; } // zmiana z innego urządzenia
+    if (force || now - u.at > 500 || Math.abs(next.length - text.length) > 1) u.past = [...u.past, { text, runs: fitted }].slice(-200);
+    u.future = []; u.at = now; u.last = next;
+  };
+  const stepUndo = (redo: boolean) => {
+    const u = undo.current;
+    const from = redo ? u.future : u.past, to = redo ? u.past : u.future;
+    const snap = from.pop();
+    if (!snap) return;
+    to.push({ text, runs: fitted });
+    u.at = 0; u.last = snap.text;
+    onChange(snap.text, snap.runs);
+  };
+
   const handleText = (t: string) => {
     relayout();
     let at = 0;
@@ -102,6 +123,7 @@ export default function RichTextEditor({ text, runs, onChange, autoFocus, page, 
     const next = onTextEdit(text, t, fitted, typing);
     if (live) setPending({ at: at + Math.max(0, t.length - text.length), st: live.st });
     else if (pending) setPending(null);
+    remember(t);
     onChange(t, next);
   };
 
@@ -117,6 +139,7 @@ export default function RichTextEditor({ text, runs, onChange, autoFocus, page, 
         onInput={handleText}
         onSelect={(x) => { sel.current = x; setSelState(x); }}
         onKey={(k) => toggle(k)}
+        onUndo={stepUndo}
         editable={editable}
         minHeight={page?.minHeight ?? 240}
         autoFocus={autoFocus}

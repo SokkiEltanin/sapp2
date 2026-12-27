@@ -79,7 +79,7 @@ export default function NotesScreen() {
         </TouchableOpacity>
       </ScrollView>
 
-      {notes.length > 3 && (
+      {(notes.length > 3 || !!q) && (
         <View style={s.searchRow}>
           <Search size={14} color={colors.text.muted} />
           <TextInput value={q} onChangeText={setQ} placeholder="Szukaj w notatkach…" placeholderTextColor={colors.text.muted} style={s.searchInput} />

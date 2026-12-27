@@ -4,6 +4,7 @@ import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, Platform, TouchableOpacity, Pressable } from 'react-native';
 import { Screen, Row, Tile, Cap, StackBar, FitList } from '@/ui/layout';
 import { router, useLocalSearchParams } from 'expo-router';
+import { clearParams } from '@/services/nav';
 import MonthPaceSheet, { MonthPaceRows, windowLabel } from '@/components/daily/MonthPace';
 import { useExpensesStore } from '@/store/expensesStore';
 import { FACT_BY_ID, CAT_LABEL } from '@/utils/facts';
@@ -88,11 +89,11 @@ export default function DailyScreen() {
   const moodOn = useModule('mood');
   // Stuknięcie w przypomnienie o humorze → Daily z otwartym wpisem (hooks/useNotifeeAlertLaunch.ts).
   const { mood: moodParam, good: goodParam } = useLocalSearchParams<{ mood?: string; good?: string }>();
-  useEffect(() => { if (moodParam) setMoodOpen(true); }, [moodParam]);
+  useEffect(() => { if (moodParam) { setMoodOpen(true); clearParams('mood'); } }, [moodParam]);
   // Jedna dobra rzecz z dnia (2026-11-22): wpis w MoodModal; `good` z wyszukiwarki / statystyk
   // humoru = edycja wpisu z tego dnia (GoodThingSheet).
   const [good, setGood] = useState<{ open: boolean; date: string | null }>({ open: false, date: null });
-  useEffect(() => { if (goodParam) setGood({ open: true, date: goodParam }); }, [goodParam]);
+  useEffect(() => { if (goodParam) { setGood({ open: true, date: goodParam }); clearParams('good'); } }, [goodParam]);
 
 
   const [moodStatsOpen, setMoodStatsOpen] = useState(false);
@@ -100,13 +101,13 @@ export default function DailyScreen() {
   const [wb, setWb] = useState<{ open: boolean; date: string | null }>({ open: false, date: null });
   const [wbHistOpen, setWbHistOpen] = useState(false);
   const { wellbeing: wbParam } = useLocalSearchParams<{ wellbeing?: string }>();
-  useEffect(() => { if (wbParam) setWb({ open: true, date: null }); }, [wbParam]);
+  useEffect(() => { if (wbParam) { setWb({ open: true, date: null }); clearParams('wellbeing'); } }, [wbParam]);
   // Wynik z wyszukiwarki (2026-12-26): `body=RRRR-MM-DD` → historia ciała na tym dniu, `moodDay` → statystyki humoru.
   const [histDay, setHistDay] = useState<string | null>(null);
   const [moodDay, setMoodDay] = useState<string | null>(null);
   const { body: bodyParam, moodDay: moodDayParam } = useLocalSearchParams<{ body?: string; moodDay?: string }>();
-  useEffect(() => { if (bodyParam) { setHistDay(bodyParam); setWbHistOpen(true); router.setParams({ body: undefined } as any); } }, [bodyParam]);
-  useEffect(() => { if (moodDayParam) { setMoodDay(moodDayParam); setMoodStatsOpen(true); router.setParams({ moodDay: undefined } as any); } }, [moodDayParam]);
+  useEffect(() => { if (bodyParam) { setHistDay(bodyParam); setWbHistOpen(true); clearParams('body'); } }, [bodyParam]);
+  useEffect(() => { if (moodDayParam) { setMoodDay(moodDayParam); setMoodStatsOpen(true); clearParams('moodDay'); } }, [moodDayParam]);
   const [knowArmed, knowTap] = useConfirmTap();
   const [sleepOpen, setSleepOpen] = useState(false);
   const [paceOpen, setPaceOpen] = useState(false);
@@ -228,7 +229,7 @@ export default function DailyScreen() {
   return (
     <Screen title="Daily" right={<Text style={T.small} numberOfLines={1}>{dayLabel}</Text>}>
       {/* SEN — kompaktowo (szczegóły, hipnogram i 7 nocy w SleepSheet). */}
-      <Row>
+      {watchOn && <Row>
         <Tile span={4} onPress={() => setSleepOpen(true)}>
           <Cap l="Sen" r={sleep ? (cmp ?? 'szczegóły') : undefined} />
           {sleep ? (
@@ -263,7 +264,7 @@ export default function DailyScreen() {
             </View>
           )}
         </Tile>
-      </Row>
+      </Row>}
 
       {/* CIEKAWOSTKA (2026-11-16; 2.0: "temat max 3 słowa, treść zachęcająca jako skrót,
           po kliknięciu rozszerzone info", "znam to", "każda tylko raz", ta sama na tel i komp).

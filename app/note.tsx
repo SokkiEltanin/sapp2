@@ -99,21 +99,34 @@ export default function NoteScreen() {
   // Cofnij / ponów kreskę (2026-11-24, user: "na komputerze Ctrl+Z, żeby cofało ostatnią linię").
   // Przycisk Cofnij i skróty robią to samo; cofnięte kreski czekają na "ponów" (Ctrl+Y /
   // Ctrl+Shift+Z), dopóki nie narysujesz nowej (wtedy ponawianie przepada, jak w edytorach).
-  const redo = useRef<{ strokes: Note['strokes']; len: number }>({ strokes: [], len: -1 });
+  // Historia CAŁYCH list kresek (2026-12-27): po gumce „Cofnij” oddaje startą kreskę, wcześniej kasowało następną.
+  // Kreski zmienione na innym urządzeniu (inna lista niż ostatnio zapisana stąd) kasują historię.
+  const hist = useRef<{ past: NoteStroke[][]; future: NoteStroke[][]; cur: NoteStroke[] | null }>({ past: [], future: [], cur: null });
+  const putStrokes = useCallback((next: NoteStroke[]) => {
+    const n = useNotesStore.getState().notes.find((x) => x.id === id);
+    if (!n) return;
+    const h = hist.current;
+    hist.current = { past: [...(h.cur == null || h.cur === n.strokes ? h.past : []), n.strokes].slice(-50), future: [], cur: next };
+    useNotesStore.getState().update(n.id, { strokes: next });
+  }, [id]);
   const undoStroke = useCallback(() => {
     const n = useNotesStore.getState().notes.find((x) => x.id === id);
-    if (!n || !n.strokes.length) return;
-    const last = n.strokes[n.strokes.length - 1];
-    const keep = redo.current.len === n.strokes.length ? redo.current.strokes : [];
-    redo.current = { strokes: [...keep, last], len: n.strokes.length - 1 };
-    useNotesStore.getState().update(n.id, { strokes: n.strokes.slice(0, -1) });
+    if (!n) return;
+    const h = hist.current, mine = h.cur === n.strokes;
+    const past = mine ? h.past : [];
+    // Świeżo otwarta notatka nie ma historii — wtedy schodzi ostatnia kreska.
+    const prev = past.length ? past[past.length - 1] : n.strokes.length ? n.strokes.slice(0, -1) : null;
+    if (!prev) return;
+    hist.current = { past: past.slice(0, -1), future: [...(mine ? h.future : []), n.strokes], cur: prev };
+    useNotesStore.getState().update(n.id, { strokes: prev });
   }, [id]);
   const redoStroke = useCallback(() => {
     const n = useNotesStore.getState().notes.find((x) => x.id === id);
-    if (!n || redo.current.len !== n.strokes.length || !redo.current.strokes.length) return;
-    const back = redo.current.strokes[redo.current.strokes.length - 1];
-    redo.current = { strokes: redo.current.strokes.slice(0, -1), len: n.strokes.length + 1 };
-    useNotesStore.getState().update(n.id, { strokes: [...n.strokes, back] });
+    const h = hist.current;
+    if (!n || h.cur !== n.strokes || !h.future.length) return;
+    const next = h.future[h.future.length - 1];
+    hist.current = { past: [...h.past, n.strokes].slice(-50), future: h.future.slice(0, -1), cur: next };
+    useNotesStore.getState().update(n.id, { strokes: next });
   }, [id]);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -234,6 +247,25 @@ export default function NoteScreen() {
   }
 
   const setItemsSave = (next: NoteItem[]) => { setItems(next); save({ items: next }); };
+  // „Cofnij” wstawia tylko usunięte pozycje na ich miejsca — to, co dopisano po usunięciu, zostaje (2026-12-27).
+  const removeItems = (gone: NoteItem[], label: string | null) => {
+    const ids = new Set(gone.map((x) => x.id));
+    const at = new Map(items.map((x, i) => [x.id, i]));
+    const whole = { ...note, title: note.title, items };
+    setItemsSave(items.filter((x) => !ids.has(x.id)));
+    if (!label) return;
+    offerUndo(label, () => {
+      flushRef.current();
+      const st = useNotesStore.getState();
+      const n = st.notes.find((x) => x.id === note.id);
+      // Notatka zniknęła jako pusta po wyjściu — wraca z usuniętymi pozycjami.
+      if (!n) { useNotesStore.setState({ notes: [...st.notes, { ...whole, items: gone, updatedAt: new Date().toISOString() }] }); return; }
+      const next = [...n.items];
+      for (const g of gone) if (!next.some((x) => x.id === g.id)) next.splice(Math.min(at.get(g.id) ?? next.length, next.length), 0, g);
+      st.update(n.id, { items: next });
+      setItems(next);
+    });
+  };
   const addItem = (afterIdx?: number) => {
     const it: NoteItem = { id: genNoteId('it'), text: '', done: false };
     const next = [...items];
@@ -242,7 +274,7 @@ export default function NoteScreen() {
     setFocusId(it.id);
   };
   // Nowa kreska zamyka wysunięte panele narzędzi (2026-11-24, user: "zakładka pędzli zostaje").
-  const strokesChange = (strokes: NoteStroke[]) => { update(note.id, { strokes }); if (showPen) setShowPen(false); if (showColors) setShowColors(false); };
+  const strokesChange = (strokes: NoteStroke[]) => { putStrokes(strokes); if (showPen) setShowPen(false); if (showColors) setShowColors(false); };
   const exportDrawing = () => {
     haptic.tap();
     const bg = note.page?.bg ?? colors.bg.primary;
@@ -500,14 +532,14 @@ export default function NoteScreen() {
                 style={[s.check, it.done && s.checkOn]}
                 onPress={() => { haptic.toggle(!it.done); setItemsSave(items.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x))); }}
                 hitSlop={6}
-               accessibilityLabel="Zapisz">
+               accessibilityLabel={`Odhacz ${it.text || 'pozycję'}`} accessibilityRole="checkbox" accessibilityState={{ checked: it.done }}>
                 {it.done && <Check size={14} color={colors.bg.primary} />}
               </TouchableOpacity>
               <TextInput
                 value={it.text}
                 onChangeText={(t) => setItemsSave(items.map((x) => (x.id === it.id ? { ...x, text: t } : x)))}
                 onSubmitEditing={() => addItem(idx)}
-                multiline
+                multiline={Platform.OS !== 'web'} // web: multiline = Enter łamie wiersz i pole jest dwa razy za wysokie
                 submitBehavior="submit"
                 autoFocus={focusId === it.id}
                 placeholder="Pozycja"
@@ -515,7 +547,7 @@ export default function NoteScreen() {
                 style={[s.itemInput, it.done && s.itemDone]}
                 returnKeyType="next"
               />
-              <TouchableOpacity onPress={() => { haptic.tap(); const before = items; setItemsSave(items.filter((x) => x.id !== it.id)); if (it.text.trim()) offerUndo(`Usunięto: ${it.text.trim()}`, () => setItemsSave(before)); }} hitSlop={12} accessibilityLabel={`Usuń pozycję ${it.text}`}>
+              <TouchableOpacity onPress={() => { haptic.tap(); removeItems([it], it.text.trim() ? `Usunięto: ${it.text.trim()}` : null); }} hitSlop={12} accessibilityLabel={`Usuń pozycję ${it.text}`}>
                 <X size={15} color={colors.text.muted} />
               </TouchableOpacity>
             </View>
@@ -525,7 +557,7 @@ export default function NoteScreen() {
             <Text style={s.addLabel}>Dodaj pozycję</Text>
           </TouchableOpacity>
           {items.some((i) => i.done) && (
-            <TouchableOpacity onPress={() => { haptic.tap(); const before = items; setItemsSave(items.filter((i) => !i.done)); offerUndo('Usunięto odhaczone', () => setItemsSave(before)); }} style={s.clearDone} hitSlop={10}>
+            <TouchableOpacity onPress={() => { haptic.tap(); removeItems(items.filter((i) => i.done), 'Usunięto odhaczone'); }} style={s.clearDone} hitSlop={10}>
               <Text style={s.clearDoneLabel}>Usuń odhaczone ({items.filter((i) => i.done).length})</Text>
             </TouchableOpacity>
           )}
@@ -538,7 +570,7 @@ export default function NoteScreen() {
           {([
             ['Katalog', folders.find((f) => f.id === note.folderId)?.name ?? 'bez katalogu', Folder, folders.find((f) => f.id === note.folderId)?.color, () => setFolderSheet({ kind: 'pick', noteId: note.id, current: note.folderId ?? null })],
             ...(note.kind !== 'list' ? [['Strona', 'kolor i wzór', PaintBucket, pg?.bg, () => setShowPage((v) => !v)]] : []),
-            ['Wszystkie notatki', '', NotebookText, undefined, () => router.navigate('/notes' as any)],
+            ['Wszystkie notatki', '', NotebookText, undefined, () => { flush(); const n = useNotesStore.getState().notes.find((x) => x.id === note.id); if (n && isEmptyNote(n)) useNotesStore.getState().remove(n.id); router.dismissTo('/notes' as any); }],
             ['Usuń notatkę', '', Trash2, colors.accent.red, () => { removeWithUndo(useNotesStore, 'notes', note, `Usunięto notatkę${note.title ? `: ${note.title}` : ''}`); goBack(); }],
           ] as [string, string, typeof Folder, string | undefined, () => void][]).map(([label, val, Icon, tint, act]) => (
             <TouchableOpacity key={label} style={s.menuRow} activeOpacity={0.7} onPress={() => { haptic.tap(); afterMenu.current = act; setMenuOpen(false); }}>

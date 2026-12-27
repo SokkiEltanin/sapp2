@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
+import { openTab } from '@/services/nav';
 import { useReplacementsStore } from '@/store/replacementsStore';
 import { REPLACED_ACTION } from '@/utils/replaceReminders';
 import { TASK_DONE_ACTION } from '@/utils/taskReminders';
@@ -52,12 +53,12 @@ export function useNotifeeAlertLaunch() {
           else if (data.route === 'subscriptions' && pressed) router.push('/subscriptions');
           else if (data.route === 'replacements' && pressed) router.push('/replacements' as any);
           else if (data.route === 'vehicles' && pressed) router.push({ pathname: '/vehicles', params: typeof data.vehicleId === 'string' ? { id: data.vehicleId } : {} } as any);
-          else if (data.route === 'finances' && pressed) router.push('/finances' as any);
+          else if (data.route === 'finances' && pressed) openTab('/finances');
           // strażnik (2026-11-25) → Ustawienia z otwartym Stanem appki
           else if (data.route === 'health' && pressed) router.push({ pathname: '/settings', params: { health: '1' } } as any);
           // przypomnienie o humorze (2026-11-18) → Daily z otwartym wpisem humoru
-          else if (data.route === 'daily' && pressed) router.navigate({ pathname: '/daily', params: { mood: String(Date.now()) } } as any);
-          else if (data.route === 'tasks' && pressed) router.navigate(typeof data.taskId === 'string' ? { pathname: '/tasks', params: { task: data.taskId } } as any : '/tasks');
+          else if (data.route === 'daily' && pressed) openTab('/daily', { mood: String(Date.now()) });
+          else if (data.route === 'tasks' && pressed) openTab('/tasks', typeof data.taskId === 'string' ? { task: data.taskId } : undefined);
         };
 
         // Przycisk "Wymienione" w przypomnieniu o wymianie (2026-11-14): zaznacz dziś,
@@ -70,7 +71,7 @@ export function useNotifeeAlertLaunch() {
             if (!cal.persist.hasHydrated()) await cal.persist.rehydrate();
             const task = cal.getState().tasks.find((t) => t.id === taskId);
             if (n.id) notifee.cancelNotification(n.id).catch(() => {});
-            router.navigate('/tasks' as any);
+            openTab('/tasks');
             if (!task || task.status === 'done') return true;
             cal.getState().updateTask(taskId, { status: 'done', updatedAt: new Date().toISOString() });
             offerUndo(`Zrobione: ${task.title}`, () => cal.getState().updateTask(taskId, { status: task.status, updatedAt: new Date().toISOString() }));

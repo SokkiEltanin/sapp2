@@ -6,6 +6,7 @@ import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, useWindowDimensions } from 'react-native';
 import GlassAddButton from '@/ui/GlassAddButton';
 import { router, useLocalSearchParams } from 'expo-router';
+import { clearParams } from '@/services/nav';
 import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X, SlidersHorizontal } from 'lucide-react-native';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { useBankListenerAccess, openBankListenerSettings } from '@/services/bankListener';
@@ -125,12 +126,12 @@ export default function FinancesScreen() {
   // Wynik wyszukiwania (app/search.tsx) → otwórz ten wydatek do podglądu/edycji.
   const { expense: expenseParam, add: addParam } = useLocalSearchParams<{ expense?: string; add?: string }>();
   // `add=1` — „Dodaj wydatek” z pierwszego startu.
-  useEffect(() => { if (addParam === '1') { setAddOpen(true); router.setParams({ add: undefined } as any); } }, [addParam]);
+  useEffect(() => { if (addParam === '1') { setAddOpen(true); clearParams('add'); } }, [addParam]);
   useEffect(() => {
     if (!expenseParam) return;
     const e = useExpensesStore.getState().expenses.find((x) => x.id === expenseParam);
     if (e) setEditingExpense(e);
-    router.setParams({ expense: undefined } as any);
+    clearParams('expense');
   }, [expenseParam]);
   const [productsOpen, setProductsOpen] = useState(false);
   const [transactionsOpen, setTransactionsOpen] = useState(false);

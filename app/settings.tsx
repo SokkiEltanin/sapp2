@@ -1,4 +1,4 @@
-import { goBack } from '@/services/nav';
+import { goBack, clearParams } from '@/services/nav';
 import { storageUsage } from '@/services/safeStorage';
 import { usePwaInstall, pwaInstallLabel, promptPwaInstall } from '@/services/pwaInstall';
 import { useCalendarStore } from '@/store/calendarStore';
@@ -214,9 +214,9 @@ export default function SettingsScreen() {
   const { health: healthParam, section: sectionParam, q: qParam } = useLocalSearchParams<{ health?: string; section?: string; q?: string }>();
   // Fraza z globalnego szukania: „wstecz” wraca od razu do wyników tam (nie tylko czyści pole), dopóki jej nie zmienisz.
   const qFromSearch = useRef(false);
-  useEffect(() => { if (qParam) { qFromSearch.current = true; setQuery(qParam); router.setParams({ q: undefined } as any); } }, [qParam]);
-  useEffect(() => { if (healthParam === '1') { setHealthOpen(true); router.setParams({ health: undefined } as any); } }, [healthParam]);
-  useEffect(() => { if (sectionParam) { setOpenSectionId(sectionParam); router.setParams({ section: undefined } as any); } }, [sectionParam]);
+  useEffect(() => { if (qParam) { qFromSearch.current = true; setQuery(qParam); clearParams('q'); } }, [qParam]);
+  useEffect(() => { if (healthParam === '1') { setHealthOpen(true); clearParams('health'); } }, [healthParam]);
+  useEffect(() => { if (sectionParam) { setOpenSectionId(sectionParam); clearParams('section'); } }, [sectionParam]);
   const [storage, setStorage] = useState<{ total: number; biggest: { key: string; size: number }[] } | undefined>(undefined);
   useEffect(() => { if (healthOpen) storageUsage().then(setStorage).catch(() => {}); }, [healthOpen]);
   const bankHistory = useBankQueue((st) => st.history);

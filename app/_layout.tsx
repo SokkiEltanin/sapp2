@@ -16,6 +16,7 @@ const NAV_THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, background: col
 export const unstable_settings = { initialRouteName: '(tabs)' };
 import { syncWear } from '@/services/wearSync';
 import { useWorkStore } from '@/store/workStore';
+import { moduleOn } from '@/store/modulesStore';
 import { useMoodStore } from '@/store/moodStore';
 import { useWeatherStore } from '@/store/weatherStore';
 import { useWidgetSettingsStore } from '@/store/widgetSettingsStore';
@@ -350,11 +351,12 @@ export default function RootLayout() {
     // Zegarek: zadania + wydarzenia dziś/jutro (bez wydatków, 2026-11-16).
     // + zmiany pracy (licznik zarobków) i humor dziś (2026-11-21).
     const pushWear = () => { if (wt) clearTimeout(wt); wt = setTimeout(() => {
+      if (!moduleOn('watch')) return; // jak w tle (services/backgroundRefresh.ts)
       const c = useCalendarStore.getState();
       syncWear(c.tasks, [...c.events, ...c.gcalEvents], {
-        employers: useWorkStore.getState().employers,
+        employers: moduleOn('work') ? useWorkStore.getState().employers : [],
         expenses: useExpensesStore.getState().expenses,
-        mood: useMoodStore.getState().entries,
+        mood: moduleOn('mood') ? useMoodStore.getState().entries : [],
       });
     }, 2000); };
     const unsubWearT = useCalendarStore.subscribe((st, prev) => { if (st.tasks !== prev.tasks || st.events !== prev.events || st.gcalEvents !== prev.gcalEvents) pushWear(); });

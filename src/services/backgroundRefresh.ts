@@ -70,7 +70,7 @@ export async function runBackgroundRefresh(): Promise<boolean> {
     await (await import('./gcalCache')).loadGcalCache();
     const c = useCalendarStore.getState();
     (await import('./wearSync')).syncWear(c.tasks, [...c.events, ...c.gcalEvents], {
-      employers: useWorkStore.getState().employers, expenses: useExpensesStore.getState().expenses, mood: useMoodStore.getState().entries,
+      employers: moduleOn('work') ? useWorkStore.getState().employers : [], expenses: useExpensesStore.getState().expenses, mood: moduleOn('mood') ? useMoodStore.getState().entries : [],
     });
   });
   // Chmury w tle NIE ruszamy (2026-12-12, rejestr baterii): krok włączał sieć Firestore i czekał setTimeoutem,

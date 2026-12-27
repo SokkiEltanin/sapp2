@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ChevronDown, ChevronRight } from 'lucide-react-native';
+import { openTab } from '@/services/nav';
 import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
@@ -176,7 +177,7 @@ function DrillSheet({ drill, onClose, expenses }: { drill: { key: string; label:
     }>
       {rows.map(({ e, amt }) => (
         <TouchableOpacity key={e.id} style={s.drillRow} activeOpacity={0.7} accessibilityRole="button"
-          onPress={() => { haptic.tap(); onClose(); router.navigate({ pathname: '/finances', params: { expense: e.id } } as any); }}>
+          onPress={() => { haptic.tap(); onClose(); openTab('/finances', { expense: e.id }); }}>
           <Text style={s.drillDate}>{e.date.slice(8, 10)}.{e.date.slice(5, 7)}</Text>
           <Text style={s.drillName} numberOfLines={1}>{labelFor(e)}</Text>
           <Text style={s.drillAmt}>{zl(amt)}</Text>

@@ -110,3 +110,14 @@ describe('auto', () => {
     expect(yearlyCost({ every: 3, unit: 'm', keywords: ['końcówki'] }, e)).toBe(80);
   });
 });
+
+test('szukanie w Ustawieniach: każde słowo osobno, z nazwą sekcji', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { searchSettings } = require('@/utils/settingsSearch');
+  const secs = [{ title: 'Aplikacja', items: [{ label: 'Motyw', description: 'wygląd', options: [{ label: 'Jasny' }] }] }, { title: 'Dane', items: [{ label: 'Kopia do pliku', description: 'wszystko' }] }];
+  const f = (q: string) => searchSettings(secs, q).map((i: { label: string }) => i.label);
+  expect(f('motyw jasny')).toEqual(['Motyw']);
+  expect(f('dane kopia')).toEqual(['Kopia do pliku']);
+  expect(f('eksport')).toEqual(['Kopia do pliku']);
+  expect(f('drukarka')).toEqual([]);
+});

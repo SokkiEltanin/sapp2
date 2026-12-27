@@ -71,6 +71,7 @@ export default function OnboardingScreen() {
   const finish = (to?: '/finances' | '/tasks') => {
     haptic.tap();
     leaving.current = true;
+    if (name.trim()) useProfileStore.getState().setProfile({ name: name.trim() }); // „Pomiń” gubiło wpisane imię
     useOnboardingStore.getState().finish();
     router.replace((to ? { pathname: to, params: { add: '1' } } : '/') as any);
   };
@@ -86,6 +87,7 @@ export default function OnboardingScreen() {
     setStep((n) => (n === 1 && !android ? 3 : n + 1));
   };
 
+  const [healthMsg, setHealthMsg] = useState<string | null>(null);
   const ask = async (k: PermKey) => {
     haptic.tap();
     try {
@@ -99,9 +101,10 @@ export default function OnboardingScreen() {
         useBankQueue.getState().setEnabled(true);
         await Linking.sendIntent('android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS');
       } else if (k === 'health') {
-        if (!(await isHealthConnectAvailable())) return;
+        if (!(await isHealthConnectAvailable())) { setHealthMsg('Brak Health Connect. Zainstaluj je ze Sklepu Play i spróbuj w Ustawieniach → Połączenia.'); return; }
         const r = await ensureHealthConnect();
-        if (!r.ok) return;
+        if (!r.ok) { setHealthMsg('Bez zgody. Możesz dać ją później w Ustawieniach → Połączenia.'); return; }
+        setHealthMsg(null);
         useHealthStore.getState().setConnected(true);
       } else if (k === 'screen') {
         if (!screenTimeAvailable()) return;
@@ -157,7 +160,7 @@ export default function OnboardingScreen() {
                   <Icon size={18} color={colors.text.secondary} />
                   <View style={{ flex: 1 }}>
                     <Text style={s.rowTitle}>{p.title}</Text>
-                    <Text style={s.rowWhy}>{p.why}</Text>
+                    <Text style={s.rowWhy}>{(p.key === 'health' && healthMsg) || p.why}</Text>
                   </View>
                   <TouchableOpacity style={[s.pill, ok && s.pillOk]} onPress={() => ask(p.key)} activeOpacity={0.8}>
                     {ok ? <Check size={14} color={colors.accent.green} /> : <Text style={s.pillTxt}>Zezwól</Text>}

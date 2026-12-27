@@ -1,4 +1,4 @@
-import { goBack } from '@/services/nav';
+import { goBack, openTab } from '@/services/nav';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -40,16 +40,16 @@ const dateLabel = (d?: string) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.s
 function openHit(h: SearchHit) {
   haptic.tap();
   switch (h.kind) {
-    case 'expense': router.navigate({ pathname: '/finances', params: { expense: h.id } } as any); break;
+    case 'expense': openTab('/finances', { expense: h.id }); break;
     case 'note': openNote(h.id); break;
-    case 'task': router.navigate({ pathname: '/tasks', params: { task: h.id } } as any); break;
-    case 'event': router.navigate({ pathname: '/tasks', params: { day: h.date } } as any); break; // dzień z wydarzeniami (DayDetailModal)
+    case 'task': openTab('/tasks', { task: h.id }); break;
+    case 'event': openTab('/tasks', { day: h.date! }); break; // dzień z wydarzeniami (DayDetailModal)
     case 'subscription': router.push({ pathname: '/subscriptions', params: { id: h.id } } as any); break;
     case 'replacement': router.push({ pathname: '/replacements', params: { id: h.id } } as any); break;
     case 'vehicle': router.push({ pathname: '/vehicles', params: { id: h.id } } as any); break;
-    case 'body': router.navigate({ pathname: '/daily', params: { body: h.date } } as any); break;   // historia ciała na tym dniu
-    case 'mood': router.navigate({ pathname: '/daily', params: { moodDay: h.date } } as any); break; // statystyki z tym dniem
-    case 'good': router.navigate({ pathname: '/daily', params: { good: h.id } } as any); break;
+    case 'body': openTab('/daily', { body: h.date! }); break;   // historia ciała na tym dniu
+    case 'mood': openTab('/daily', { moodDay: h.date! }); break; // statystyki z tym dniem
+    case 'good': openTab('/daily', { good: h.id }); break;
   }
 }
 
@@ -70,14 +70,16 @@ export default function SearchScreen() {
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const good = useGoodThingsStore((st) => st.items);
   const moodOn = useModule('mood');
+  const carOn = useModule('vehicles');
+  const workOn = useModule('work');
   const pains = useWellbeingStore((st) => st.pains);
   const wellDays = useWellbeingStore((st) => st.days);
   const moods = useMoodStore((st) => st.entries);
   const ownEvents = useCalendarStore((st) => st.events);
   const gcalEvents = useCalendarStore((st) => st.gcalEvents);
   const res = useMemo(
-    () => globalSearch({ expenses, notes, tasks, subscriptions, replacements, vehicles, good, events: [...ownEvents, ...gcalEvents], ...(moodOn ? { pains, wellDays, moods } : null) }, dq),
-    [dq, expenses, notes, tasks, subscriptions, replacements, vehicles, good, ownEvents, gcalEvents, moodOn, pains, wellDays, moods],
+    () => globalSearch({ expenses, notes, tasks, subscriptions, replacements, vehicles: carOn ? vehicles : [], good, events: [...ownEvents, ...gcalEvents], ...(moodOn ? { pains, wellDays, moods } : null) }, dq),
+    [dq, expenses, notes, tasks, subscriptions, replacements, vehicles, good, ownEvents, gcalEvents, moodOn, carOn, pains, wellDays, moods],
   );
 
   return (
@@ -87,6 +89,8 @@ export default function SearchScreen() {
         <View style={s.field}>
           <Search size={16} color={colors.text.muted} />
           <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Szukaj we wszystkim" placeholderTextColor={colors.text.muted}
+            // Esc na komputerze: pierwszy czyści, w pustym polu zamyka
+            onKeyPress={(e) => { if (e.nativeEvent.key === 'Escape') { if (q) setQ(''); else goBack(); } }}
             style={s.input} autoCorrect={false} returnKeyType="search" />
           {q ? <TouchableOpacity onPress={() => { haptic.tap(); setQ(''); }} hitSlop={8} accessibilityLabel="Wyczyść"><X size={16} color={colors.text.muted} /></TouchableOpacity> : null}
         </View>
@@ -95,7 +99,7 @@ export default function SearchScreen() {
       <ScrollView contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
         {dq.trim().length < 2 ? (
           <>
-            <Text style={s.empty}>Nazwa, kwota, produkt z paragonu albo „kiedy bolała głowa” — od 2 znaków.</Text>
+            <Text style={s.empty}>Nazwa, kwota, produkt z paragonu{moodOn ? ' albo „kiedy bolała głowa”' : ''} — od 2 znaków.</Text>
             {recent.length > 0 && (
               <View style={s.group}>
                 <View style={s.groupHead}><Text style={s.groupLabel}>Ostatnio szukane</Text></View>
@@ -110,7 +114,7 @@ export default function SearchScreen() {
             )}
             <View style={s.group}>
               <View style={s.groupHead}><Text style={s.groupLabel}>Przejdź do</Text></View>
-              {([['Notatki', StickyNote, '/notes'], ['Stałe opłaty', Repeat, '/subscriptions'], ['Wymiany', RefreshCw, '/replacements'], ['Pojazdy', Car, '/vehicles'], ['Praca', Briefcase, '/work']] as const).map(([label, Icon, to]) => (
+              {([['Notatki', StickyNote, '/notes'], ['Stałe opłaty', Repeat, '/subscriptions'], ['Wymiany', RefreshCw, '/replacements'], ['Pojazdy', Car, '/vehicles'], ['Praca', Briefcase, '/work']] as const).filter(([, , to]) => (to !== '/vehicles' || carOn) && (to !== '/work' || workOn)).map(([label, Icon, to]) => (
                 <TouchableOpacity key={to} style={s.goRow} onPress={() => { haptic.tap(); router.push(to as any); }} activeOpacity={0.7}>
                   <Icon size={16} color={colors.text.secondary} />
                   <Text style={s.goTxt}>{label}</Text>

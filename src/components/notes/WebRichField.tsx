@@ -72,13 +72,14 @@ function setSel(el: HTMLElement, sel: Sel) {
   s.addRange(r);
 }
 
-export default function WebRichField({ segs, text, onInput, onSelect, onKey, editable, minHeight, autoFocus, focusTick, placeholder, ink }: {
+export default function WebRichField({ segs, text, onInput, onSelect, onKey, onUndo, editable, minHeight, autoFocus, focusTick, placeholder, ink }: {
   segs: Seg[];
   text: string;
   ink?: { text: string; muted: string; light: boolean }; // kolor strony notatki
   onInput: (t: string) => void;
   onSelect: (sel: Sel) => void;
   onKey?: (k: 'b' | 'i' | 'u') => void;
+  onUndo?: (redo: boolean) => void;
   editable: boolean;
   minHeight?: number;
   autoFocus?: boolean;
@@ -195,6 +196,7 @@ export default function WebRichField({ segs, text, onInput, onSelect, onKey, edi
         const mod = e.ctrlKey || e.metaKey;
         if (mod && !e.altKey && onKey) {
           const k = String(e.key).toLowerCase();
+          if (k === 'z' || k === 'y') { e.preventDefault(); e.stopPropagation(); onUndo?.(k === 'y' || e.shiftKey); return; }
           if (k === 'b' || k === 'i' || k === 'u') { e.preventDefault(); syncSel(); onKey(k); }
         }
       },

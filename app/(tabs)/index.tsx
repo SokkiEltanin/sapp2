@@ -4,6 +4,7 @@ import { useInsightSeenStore } from '@/store/insightSeenStore';
 import LazyMount from '@/components/design/LazyMount';
 import { Text, View, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { clearParams } from '@/services/nav';
 import { DashboardScreen, type DashData } from '@/ui/DashboardScreen';
 import { T, S, R, C, F } from '@/ui/theme';
 import WydatkiModal from '@/components/dashboard/WydatkiModal';
@@ -303,7 +304,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (weatherParam !== '1') return;
     setWeatherOpen(true);
-    router.setParams({ weather: undefined });
+    clearParams('weather');
   }, [weatherParam]);
   const weather = useMemo(() => {
     if (!wx) return null;
@@ -490,7 +491,7 @@ export default function Dashboard() {
           onClose={() => setWydatkiOpen(false)}
           initialTab={wydatkiTab}
           expenses={expenses}
-          today={now}
+          today={dayNow}
           onEditExpense={setEditingExpense}
         />
       </LazyMount>

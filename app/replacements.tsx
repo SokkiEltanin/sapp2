@@ -1,4 +1,4 @@
-import { goBack } from '@/services/nav';
+import { goBack, clearParams } from '@/services/nav';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -58,7 +58,7 @@ export default function ReplacementsScreen() {
     if (!idParam) return;
     const x = useReplacementsStore.getState().items.find((i) => i.id === idParam);
     if (x) setSheet({ editing: x });
-    router.setParams({ id: undefined } as any);
+    clearParams('id');
   }, [idParam]); // eslint-disable-line react-hooks/exhaustive-deps
   const today = todayISO();
   const now = useMemo(() => new Date(), [today]);

@@ -1,5 +1,5 @@
 import { plural } from '@/utils/plural';
-import { goBack } from '@/services/nav';
+import { goBack, clearParams } from '@/services/nav';
 import EmptyState from '@/components/design/EmptyState';
 import { sortSubscriptions, monthlyCost, SUB_SORTS, type SubSort } from '@/utils/subscriptionSort';
 import { removeWithUndo } from '@/services/undo';
@@ -193,7 +193,7 @@ export default function SubscriptionsScreen() {
     if (!idParam) return;
     const x = useSubscriptionsStore.getState().subscriptions.find((i) => i.id === idParam);
     if (x) openEdit(x);
-    router.setParams({ id: undefined } as any);
+    clearParams('id');
   }, [idParam]); // eslint-disable-line react-hooks/exhaustive-deps
   // Prefill z wykrytego rachunku — tag BILL_TYPES w tagach sprawia, że po zapisie
   // `detectRecurringBills` uznaje go za pokryty i znika z "Wykrytych".

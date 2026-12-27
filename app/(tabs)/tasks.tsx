@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { clearParams } from '@/services/nav';
 import { offerUndo } from '@/services/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
@@ -73,17 +74,17 @@ export default function TasksScreen() {
   // `day` (2026-12-20): wydarzenie z lupy → ten dzień z jego wydarzeniami (DayDetailModal).
   const { task: taskParam, day: dayParam, add: addParam } = useLocalSearchParams<{ task?: string; day?: string; add?: string }>();
   // `add=1` — „Dodaj zadanie” z pierwszego startu i pustego Dashboardu.
-  useEffect(() => { if (addParam === '1') { setComposerOpen(true); router.setParams({ add: undefined } as any); } }, [addParam]);
+  useEffect(() => { if (addParam === '1') { setComposerOpen(true); clearParams('add'); } }, [addParam]);
   useEffect(() => {
     if (!dayParam || !/^\d{4}-\d{2}-\d{2}$/.test(dayParam)) return;
     setDetailDate(dayParam);
-    router.setParams({ day: undefined } as any);
+    clearParams('day');
   }, [dayParam]);
   useEffect(() => {
     if (!taskParam) return;
     const t = useCalendarStore.getState().tasks.find((x) => x.id === taskParam);
     if (t) setDetailId(t.id);
-    router.setParams({ task: undefined } as any);
+    clearParams('task');
   }, [taskParam]);
   const [detailDate, setDetailDate] = useState<string | null>(null);
   const [taskFilter, setTaskFilter] = useState<TaskFilter>(EMPTY_TASK_FILTER);
