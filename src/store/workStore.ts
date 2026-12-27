@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { setKnownJobs } from '@/utils/etat';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Employer } from '@/types/work';
 import { safeStorage } from '@/services/safeStorage';
@@ -56,3 +57,6 @@ export const useWorkStore = create<WorkState>()(
     { name: 'work-storage', storage: createJSONStorage(() => safeStorage) },
   ),
 );
+
+// Lista prac dla rozpoznawania wypłat (utils/etat.ts): jeden nadawca, dwie umowy.
+useWorkStore.subscribe((s, p) => { if (s.employers !== p.employers) setKnownJobs(s.employers); });

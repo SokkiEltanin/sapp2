@@ -176,11 +176,12 @@ export function vehicleYearSummary(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expe
   const prevStart = new Date(now); prevStart.setFullYear(prevStart.getFullYear() - 2);
   const prevStartStr = ymdLocal(prevStart);
 
-  let total = 0, fuel = 0, other = 0, count = 0, prevTotal = 0, hasPrevData = false;
+  let total = 0, fuel = 0, other = 0, count = 0, prevTotal = 0, hasPrevData = false, oldest = nowStr;
   for (const e of mine) {
     if (isOthersMoney(e)) continue;
     const d = (e.date ?? '').slice(0, 10);
     const amt = vehicleShare(e, v, mainId);
+    if (d && d < oldest) oldest = d;
     if (d >= curStartStr && d <= nowStr) {
       total += amt; count++;
       const f = expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e) ? fuelPart(e, amt) : 0;
@@ -189,7 +190,9 @@ export function vehicleYearSummary(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expe
       prevTotal += amt; hasPrevData = true;
     }
   }
-  const deltaPct = hasPrevData && prevTotal > 0 ? Math.round(((total - prevTotal) / prevTotal) * 100) : null;
+  // Procent dopiero, gdy poprzedni rok jest zapisany prawie cały — jeden miesiąc dawał „+3500%”.
+  const fullPrev = new Date(prevStart); fullPrev.setDate(fullPrev.getDate() + 31);
+  const deltaPct = hasPrevData && prevTotal > 0 && oldest <= ymdLocal(fullPrev) ? Math.round(((total - prevTotal) / prevTotal) * 100) : null;
   return { total, fuel, other, count, prevTotal: hasPrevData ? prevTotal : null, deltaPct };
 }
 
@@ -456,7 +459,15 @@ export function vehicleStats(
 
   const cpk = costPerKm(v, expenses, mainId);
   const costPer100km = cpk ? cpk.value * 100 : null;
-  const fuelPer100km = consumption != null && avgPricePerLiter != null ? (consumption * avgPricePerLiter) : null;
+  // Auto na gaz pali też benzynę na rozruchu — koszt 100 km to suma paliw (2026-12-27).
+  let fuelPer100km = consumption != null && avgPricePerLiter != null ? (consumption * avgPricePerLiter) : null;
+  if (fuelPer100km != null) for (const type of Object.keys(typeCount)) {
+    if (type === mainFuel) continue;
+    const t = fuelTotals(v, type);
+    const priced = fills.filter((f) => f.fuelType === type && f.pricePerLiter != null).slice(0, 3);
+    const l = priced.reduce((s, f) => s + f.liters, 0);
+    if (t.km >= CONS_MIN_KM && l > 0 && (t.liters / t.km) * 100 <= CONS_RANGE[1]) fuelPer100km += (t.liters / t.km) * 100 * (priced.reduce((s, f) => s + f.amount, 0) / l);
+  }
   const lastFillDaysAgo = fills.length ? dayDiff(fills[0].date, today) : null;
 
   return { odometer, kmThisMonth, kmPerMonth, consumption, consumptionThisMonth, consumptionWhy, mainFuel, avgPricePerLiter, costPer100km, cost: cpk, fuelPer100km, lastFillDaysAgo, fills };

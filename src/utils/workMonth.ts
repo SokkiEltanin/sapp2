@@ -58,6 +58,14 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     // Godziny ręcznie: plan = `hoursPerMonth`, wypłata ≈ stawka z wpływów × plan.
     const planned = emp.hoursPerMonth > 0 ? emp.hoursPerMonth : null;
     const amount = fixedSalary(emp, expenses) ?? (wr.rate != null && planned ? wr.rate * planned : wr.salaryUsed);
+    // Praca zakończona: najwyżej jedna wypłata za ostatni miesiąc, jeśli jeszcze nie przyszła (do 45 dni po końcu).
+    const today = `${ym}-${pad(now.getDate())}`;
+    if (emp.endDate && emp.endDate < today) {
+      const last = emp.endDate.slice(0, 7);
+      const since = (now.getTime() - new Date(`${emp.endDate}T12:00:00`).getTime()) / 86400000;
+      const waits = since <= 45 && !employerPaychecks(expenses, emp).some((p) => p.month === last);
+      return { rate: wr.rate, hoursDone: null, hoursPlanned: last === ym ? planned : null, nextPay: amount > 0 && waits ? { month: last, amount } : null, isCalendarMode: false };
+    }
     return { rate: wr.rate, hoursDone: null, hoursPlanned: planned, nextPay: amount > 0 ? { month: ym, amount } : null, isCalendarMode: false };
   }
 
@@ -93,7 +101,9 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
   const salary = fixedSalary(emp, expenses);
   const rate = salary != null ? (wr.rate ?? (hoursPlanned > 0 ? salary / hoursPlanned : null)) : wr.rate;
   let nextPay: WorkMonthProgress['nextPay'] = null;
-  if (rate != null && rate > 0) {
+  if ((rate != null && rate > 0) || salary != null) {
+    const r = rate ?? 0; // stała pensja: kwota nie zależy od godzin, także gdy grafik jeszcze nie wpisany
+    const planned = (h: number) => h > 0 || (salary != null && !(emp.endDate && emp.endDate.slice(0, 7) < ym));
     const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp));
     const paidMonths = new Set(paychecks.map((p) => paycheckTargetMonth(p, emp)));
     const prevYm = ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
@@ -104,17 +114,17 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
       // wypłata za bieżący miesiąc (utils/paycheck.ts): póki ten miesiąc nie wpłynął — za ten; po wpływie — za
       // następny (godziny z kalendarza następnego miesiąca, bez nich jak w tym). Wcześniej po wpływie null →
       // kafel „brak stawki” mimo stawki (user 2026-12-22).
-      if (paychecks.length > 0 && prevHours > 0 && !paidMonths.has(prevYm) && now.getDate() <= 10) nextPay = { month: prevYm, amount: prevHours * rate }; // spóźniona
-      else if (!paidMonths.has(ym)) { if (hoursPlanned > 0) nextPay = { month: ym, amount: hoursPlanned * rate }; }
+      if (paychecks.length > 0 && prevHours > 0 && !paidMonths.has(prevYm) && now.getDate() <= 10) nextPay = { month: prevYm, amount: prevHours * r }; // spóźniona
+      else if (!paidMonths.has(ym)) { if (planned(hoursPlanned)) nextPay = { month: ym, amount: hoursPlanned * r }; }
       else {
         const nYm = ymOf(new Date(now.getFullYear(), now.getMonth() + 1, 1));
         const nH = shiftsForEmployerInMonth(events, emp, nYm).reduce((a, x) => a + x.hours, 0) || hoursPlanned;
-        if (nH > 0) nextPay = { month: nYm, amount: nH * rate };
+        if (planned(nH)) nextPay = { month: nYm, amount: nH * r };
       }
     } else if (paychecks.length > 0 && prevHours > 0 && !paidMonths.has(prevYm)) {
-      nextPay = { month: prevYm, amount: prevHours * rate };
-    } else if (hoursPlanned > 0) {
-      nextPay = { month: ym, amount: hoursPlanned * rate };
+      nextPay = { month: prevYm, amount: prevHours * r };
+    } else if (planned(hoursPlanned)) {
+      nextPay = { month: ym, amount: hoursPlanned * r };
     }
   }
 

@@ -52,10 +52,10 @@ export default function PayMonthSheet({ pay, employer, onClose, counted, onCount
       const pays = ex.expenses.filter((e) => isEmployerPaycheck(e, employer));
       const before = { timing: employer.payTiming, months: pays.filter((e) => e.payMonth).map((e) => [e.id, e.payMonth] as const) };
       updateEmployer(employer.id, { payTiming: timing });
-      for (const [id] of before.months) ex.updateExpense(id, { payMonth: undefined, updatedAt: now });
+      ex.updateExpenses(before.months.map(([id]) => ({ id, patch: { payMonth: undefined } })));
       offerUndo(timing === 'same' ? 'Wypłaty za bieżący miesiąc' : 'Wypłaty za poprzedni miesiąc', () => {
         updateEmployer(employer.id, { payTiming: before.timing });
-        for (const [id, m] of before.months) useExpensesStore.getState().updateExpense(id, { payMonth: m, updatedAt: new Date().toISOString() });
+        useExpensesStore.getState().updateExpenses(before.months.map(([id, m]) => ({ id, patch: { payMonth: m } })));
       });
     } else {
       const e = ex.expenses.find((x) => x.id === pay.id);

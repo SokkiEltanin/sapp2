@@ -19,6 +19,8 @@ interface ExpensesState {
   addExpense: (expense: Expense) => void;
   addExpenses: (expenses: Expense[]) => void;
   updateExpense: (id: string, updates: Partial<Expense>) => void;
+  /** Wiele poprawek i usunięć JEDNYM zapisem (w pętli każda kosztowała pełny zapis listy: 40 wydatków ≈ 1 s). */
+  updateExpenses: (patches: { id: string; patch: Partial<Expense> }[], remove?: string[]) => void;
   deleteExpense: (id: string) => void;
   setLoading: (loading: boolean) => void;
 }
@@ -52,6 +54,12 @@ export const useExpensesStore = create<ExpensesState>()(
           // updatedAt — synchronizacja (wygrywa nowsza zmiana) musi wiedzieć, kiedy.
           expenses: state.expenses.map((e) => (e.id === id ? { ...e, ...updates, updatedAt: new Date().toISOString() } : e)),
         })),
+      updateExpenses: (patches, remove = []) => {
+        if (!patches.length && !remove.length) return;
+        const by = new Map(patches.map((p) => [p.id, p.patch])), gone = new Set(remove);
+        const updatedAt = new Date().toISOString();
+        set((state) => ({ expenses: state.expenses.filter((e) => !gone.has(e.id)).map((e) => (by.has(e.id) ? { ...e, ...by.get(e.id), updatedAt } : e)) }));
+      },
       deleteExpense: (id) =>
         set((state) => ({ expenses: state.expenses.filter((e) => e.id !== id) })),
 

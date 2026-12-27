@@ -42,10 +42,14 @@ export function receiptItemCandidates(expenses: Expense[], vehicles: Pick<Vehicl
   const out: ItemCand[] = [];
   for (const e of expenses) {
     if (e.type !== 'expense' || !e.receiptItems?.length || (e.date ?? '') < from) continue;
-    const seen = new Set<string>();
+    // Dwa wiersze tej samej pozycji (2 × „Olej 5W30 1L”) = suma sztuk.
+    const rows = new Map<string, ReceiptItem>();
     for (const it of e.receiptItems) {
-      if (it.excluded || it.foodSubcat || !(it.price > 0) || seen.has(it.name)) continue;
-      seen.add(it.name);
+      if (it.excluded || it.foodSubcat || !(it.price > 0)) continue;
+      const cur = rows.get(it.name);
+      rows.set(it.name, cur ? { ...cur, price: r2(cur.price + it.price), quantity: unitsOf(cur).units + unitsOf(it).units } : it);
+    }
+    for (const it of rows.values()) {
       const n = normText(it.name);
       if (nq && !normText(`${it.name} ${e.storeName ?? ''}`).includes(nq)) continue;
       const { units, unitPrice } = unitsOf(it);

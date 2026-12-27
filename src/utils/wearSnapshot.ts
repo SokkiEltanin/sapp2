@@ -5,7 +5,7 @@ import { buildWidgetSnapshot } from './widgetTasks';
 import type { Employer } from '@/types/work';
 import type { Expense } from '@/types/finances';
 import type { MoodEntry } from '@/types/mood';
-import { isWorkEvent, uniqueShifts, shiftClockRange } from './workEvents';
+import { isWorkEvent, uniqueShifts, shiftClockRange, editedShiftHours } from './workEvents';
 import { computeWorkRate } from './workRate';
 import { tr, LANG } from '@/i18n';
 
@@ -81,7 +81,7 @@ export function wearShifts(employers: Employer[], events: CalendarEvent[], expen
   for (const emp of employers) {
     if (emp.hidden || emp.workMode === 'manual' || !(emp.workColor || emp.workPrefix)) continue;
     const opts = { workColor: emp.workColor, workPrefix: emp.workPrefix, shiftEdits: emp.shiftEdits };
-    const mine = uniqueShifts(events.filter((e) => !e.allDay && days.includes((e.date ?? '').slice(0, 10)) && isWorkEvent(e, opts) && !emp.shiftEdits?.[e.id]?.off));
+    const mine = uniqueShifts(events.filter((e) => !e.allDay && days.includes((e.date ?? '').slice(0, 10)) && isWorkEvent(e, opts)), emp.shiftEdits).filter((e) => !emp.shiftEdits?.[e.id]?.off);
     if (!mine.length) continue;
     const rate = computeWorkRate(emp, events, expenses, now).rate;
     if (!rate || !isFinite(rate) || rate <= 0) continue;
@@ -94,6 +94,8 @@ export function wearShifts(employers: Employer[], events: CalendarEvent[], expen
       const s = new Date(y, m - 1, d, sh, sm).getTime();
       let end = new Date(y, m - 1, d, eh, em).getTime();
       if (end <= s) end += 24 * 3600 * 1000;
+      const h = emp.shiftEdits?.[e.id] ? editedShiftHours(e, emp.shiftEdits) : null; // godziny poprawione w Pracy
+      if (h != null && h > 0) end = s + h * 3600 * 1000;
       if (end <= now.getTime()) continue;
       out.push({ name: emp.name, color: emp.workColor || e.color || '#4ADE80', s, e: end, rate: Math.round(rate * 100) / 100 });
     }

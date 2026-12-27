@@ -71,8 +71,16 @@ export function normHours(emp: Pick<Employer, 'etatFraction' | 'startDate' | 'en
   return Math.max(0, workingDays(ym).filter(inJob).length - saturdayHolidays(ym).filter(inJob).length) * dailyHours(emp);
 }
 
+/** Wymiar pełnego miesiąca, bez względu na datę startu i końca pracy. */
+export const fullHours = (emp: Pick<Employer, 'etatFraction'>, ym: string) => normHours({ etatFraction: emp.etatFraction }, ym);
+
 // ─── Wypłaty pracodawcy ──────────────────────────────────────────────────────
-type PayEmp = Pick<Employer, 'workPrefix' | 'paySenders' | 'startDate' | 'endDate'> & Partial<Pick<Employer, 'payTiming'>>;
+type PayEmp = Pick<Employer, 'workPrefix' | 'paySenders' | 'startDate' | 'endDate'> & Partial<Pick<Employer, 'payTiming' | 'id'>>;
+// Wszystkie prace usera (ustawia store/workStore.ts) — do rozdzielenia przelewów od tej samej firmy.
+let knownJobs: PayEmp[] = [];
+export const setKnownJobs = (jobs: PayEmp[]) => { knownJobs = jobs; };
+const samePayer = (a: PayEmp, b: PayEmp) => (!!a.workPrefix?.trim() && a.workPrefix.trim().toLowerCase() === b.workPrefix?.trim().toLowerCase())
+  || (a.paySenders ?? []).some((x) => x && !isGenericSender(x) && (b.paySenders ?? []).some((y) => y && (x.includes(y) || y.includes(x))));
 export function isEmployerPaycheck(e: Expense, emp: PayEmp): boolean {
   if (e.type !== 'income' || e.fvOverride === 'transfer' || e.payroll || !(e.amount > 0)) return false;
   const key = senderKey(e);
@@ -82,6 +90,14 @@ export function isEmployerPaycheck(e: Expense, emp: PayEmp): boolean {
   // Pierwsza pensja przychodzi zwykle w następnym miesiącu — okres liczy się od miesiąca przed startem.
   if (emp.startDate && d < `${emp.startDate.slice(0, 7)}-01`) return false;
   if (emp.endDate && d > addDaysISO(emp.endDate, 45)) return false;
+  // Ta sama firma, dwie umowy (zlecenie do 30.11, etat od 1.12): przelew należy do tej, w której miesiącu pracowano —
+  // inaczej liczył się w obu, a potrącenie z wypłaty tworzyło się podwójnie (2026-12-27).
+  for (const o of knownJobs) {
+    if (o === emp || (o.id && o.id === emp.id) || !samePayer(o, emp)) continue;
+    const month = paycheckTargetMonth(e, emp);
+    if (emp.endDate && o.startDate && o.startDate > emp.endDate && month > emp.endDate.slice(0, 7)) return false;
+    if (emp.startDate && o.endDate && o.endDate < emp.startDate && month < emp.startDate.slice(0, 7)) return false;
+  }
   return true;
 }
 
@@ -99,7 +115,13 @@ export function etatSalary(emp: Employer, pays: EtatPay[], now: Date = new Date(
   // Miesiącami, nie przelewami: pensja w dwóch przelewach to jedna pensja (2026-12-26).
   const sums = new Map<string, number>();
   for (const p of pays) sums.set(p.month, (sums.get(p.month) ?? 0) + p.amount);
-  if (sums.size) return { amount: Math.round(median([...sums].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 3).map(([, x]) => x)) * 100) / 100, source: 'wypłaty' };
+  // Miesiąc przepracowany w części (start 16., koniec umowy 15.) to nie pełna pensja: pomijamy, a gdy innych nie ma — przeliczamy.
+  const etat = isEtat(emp);
+  const part = (ym: string) => { const f = etat ? fullHours(emp, ym) : 0; return f > 0 ? normHours(emp, ym) / f : 1; };
+  const all = [...sums].sort((a, b) => b[0].localeCompare(a[0]));
+  const whole = all.filter(([ym]) => part(ym) >= 0.999 || part(ym) <= 0);
+  const use = whole.length ? whole.slice(0, 3).map(([, x]) => x) : all.slice(0, 3).map(([ym, x]) => x / part(ym));
+  if (use.length) return { amount: Math.round(median(use) * 100) / 100, source: 'wypłaty' };
   return { amount: 0, source: 'brak' };
 }
 
@@ -133,7 +155,8 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
   }
   const hoursTotal = normHours(emp, ym);
   hoursDone = Math.min(hoursDone, hoursTotal); // dzień wolny za święto w sobotę bierze się, kiedy się chce
-  const earned = hoursTotal > 0 ? Math.round((sal.amount * hoursDone / hoursTotal) * 100) / 100 : 0;
+  const fullMonth = fullHours(emp, ym);
+  const earned = fullMonth > 0 ? Math.round((sal.amount * hoursDone / fullMonth) * 100) / 100 : 0;
   const former = !!emp.endDate && emp.endDate < today;
 
   // Następna wypłata: typowy dzień miesiąca z ostatnich wypłat (domyślnie 10.).
@@ -163,11 +186,13 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
       nextPay = { date: `${ymOf(n)}-${pad(Math.min(payDay, dim(n.getFullYear(), n.getMonth())))}`, month: ym, amount: sal.amount, late: false };
     }
   }
+  // Wypłata za miesiąc przepracowany w części — proporcjonalna.
+  if (nextPay) { const f = fullHours(emp, nextPay.month), n = normHours(emp, nextPay.month); if (f > 0 && n > 0 && n < f) nextPay = { ...nextPay, amount: Math.round((nextPay.amount * n / f) * 100) / 100 }; }
   return {
     ym, daysTotal: days.length, daysDone, hoursTotal, hoursDone,
     salary: sal.amount, salarySource: sal.source, earned,
     deducted: (emp.deductions ?? []).filter((d) => d.since <= ym && (!d.until || d.until >= ym)).reduce((a, d) => a + d.amount, 0),
-    rate: hoursTotal > 0 && sal.amount > 0 ? Math.round((sal.amount / hoursTotal) * 100) / 100 : null,
+    rate: fullMonth > 0 && sal.amount > 0 ? Math.round((sal.amount / fullMonth) * 100) / 100 : null,
     nextPay, former,
   };
 }

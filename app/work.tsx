@@ -297,7 +297,6 @@ export default function WorkScreen() {
     updateEmployer(viewing.id, k === 'etat' ? { payKind: 'etat' } : { payKind: 'hourly', workMode: k });
   };
   const sources = useMemo(() => detectPaySources(expenses, employers), [expenses, employers]);
-  const updateExpense = useExpensesStore((st) => st.updateExpense);
   // Szablon wypłaty (2026-12-07): przelew od nadawcy = wypłata tej pracy. Dodanie dopisuje tag `wypłata` + prefiks
   // do wcześniejszych przelewów od niego (nowe z banku dostają go same w bankIngest/bankCommit), usunięcie zdejmuje.
   const [senderDraft, setSenderDraft] = useState('');
@@ -305,7 +304,7 @@ export default function WorkScreen() {
     if (!viewing || !key) return;
     haptic.tap();
     const list = viewing.paySenders ?? [];
-    for (const p of templateTagPatches(expenses, viewing, key, on)) updateExpense(p.id, { tags: p.tags, updatedAt: new Date().toISOString() });
+    useExpensesStore.getState().updateExpenses(templateTagPatches(expenses, viewing, key, on).map((p) => ({ id: p.id, patch: { tags: p.tags } })));
     updateEmployer(viewing.id, {
       paySenders: on ? [...new Set([...list, key])] : list.filter((x) => x !== key),
       ...(on && first && !viewing.startDate ? { startDate: startFromFirstPay(first) } : {}),

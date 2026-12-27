@@ -69,7 +69,9 @@ export function odometerDateOf(v: OdoSource): string | null {
   const r = readings(v);
   return r.length ? r.reduce((a, b) => (b.km >= a.km ? b : a)).date : null;
 }
-export const dueCtx = (v: OdoSource) => ({ odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v), odometerAt: odometerDateOf(v) });
+/** Dzień pierwszego odczytu, który doszedł do `km` — stały termin „po limicie”, nie ruszany kolejnymi tankowaniami. */
+const crossedAt = (v: OdoSource) => (km: number): string | null => readings(v).filter((x) => x.km >= km).map((x) => x.date.slice(0, 10)).sort()[0] ?? null;
+export const dueCtx = (v: OdoSource) => ({ odometer: odometerOf(v), kmPerMonth: kmPerMonthOf(v), odometerAt: odometerDateOf(v), crossedAt: crossedAt(v) });
 /** Średnio km/miesiąc z całej historii licznika (≥14 dni) — jak vehicleStats.kmPerMonth. */
 export function kmPerMonthOf(v: OdoSource): number | null {
   const r = ownReadings(v);
@@ -89,7 +91,7 @@ export interface DueInfo {
 
 export function maintenanceDue(
   m: Pick<VehicleMaintenance, 'date' | 'dueDate' | 'intervalMonths' | 'intervalKm' | 'odometerKm'>,
-  ctx: { odometer: number | null; kmPerMonth: number | null; odometerAt?: string | null },
+  ctx: { odometer: number | null; kmPerMonth: number | null; odometerAt?: string | null; crossedAt?: (km: number) => string | null },
   now: Date = new Date(),
 ): DueInfo {
   const today = startOfDay(now);
@@ -101,12 +103,13 @@ export function maintenanceDue(
   if (m.intervalKm && m.odometerKm != null && ctx.odometer != null) {
     kmLeft = m.odometerKm + m.intervalKm - ctx.odometer;
     let kmDate: string | null = null;
-    if (kmLeft <= 0) kmDate = ymdLocal(today);
+    // Termin z km stoi w miejscu także po fakcie (2026-12-27: „dziś” codziennie od nowa = powiadomienie co rano bez końca).
+    if (kmLeft <= 0) kmDate = ctx.crossedAt?.(m.odometerKm + m.intervalKm) ?? ymdLocal(today);
     else if (ctx.kmPerMonth && ctx.kmPerMonth > 0) {
       // Od dnia ODCZYTU, nie od dziś: bez nowego odczytu termin uciekał codziennie o dzień i nie przychodził nigdy.
       const from = ctx.odometerAt ? parse(ctx.odometerAt) : today;
       const d = new Date(from); d.setDate(d.getDate() + Math.round((kmLeft / ctx.kmPerMonth) * 30.44));
-      kmDate = ymdLocal(d < today ? today : d);
+      kmDate = ymdLocal(d);
     }
     if (kmDate && (!due || kmDate < due)) { due = kmDate; byKm = true; }
   }
@@ -120,7 +123,9 @@ export function maintenanceDue(
 export type DeadlineTone = 'ok' | 'soon' | 'late' | 'none';
 export function toneOf(due: DueInfo | null): DeadlineTone {
   if (!due || due.dueDate == null) return 'none';
-  if ((due.daysLeft ?? 0) < 0 || (due.kmLeft != null && due.kmLeft <= 0)) return 'late';
+  // Dzień wyliczony z tempa jazdy to szacunek: dopóki licznik nie przekroczył limitu, „wkrótce”, nie „po terminie”.
+  const guess = due.byKm && due.kmLeft != null && due.kmLeft > 0;
+  if (((due.daysLeft ?? 0) < 0 && !guess) || (due.kmLeft != null && due.kmLeft <= 0)) return 'late';
   if ((due.daysLeft ?? 999) <= DEADLINE_SOON_DAYS || (due.kmLeft != null && due.kmLeft <= OIL_SOON_KM)) return 'soon';
   return 'ok';
 }
@@ -314,6 +319,12 @@ export function partStatuses(v: Pick<Vehicle, 'maintenance'> & OdoSource & Parti
       if (!cur || m.date.slice(0, 10) > cur.date.slice(0, 10)) last.set(p, m);
     }
   }
+  // Ta sama część wymieniona jako osobna praca („Wymiana: Filtr powietrza”) też liczy się jako ostatnia wymiana.
+  for (const m of v.maintenance ?? []) {
+    const name = m.label.replace(/^Wymiana:\s*/i, '').trim();
+    const cur = last.get(name);
+    if (cur && m.date.slice(0, 10) > cur.date.slice(0, 10)) last.set(name, m);
+  }
   const ctx = dueCtx(v);
   const out: PartStatus[] = [];
   for (const [name, m] of last) {
@@ -398,14 +409,16 @@ export interface CareStats {
   totalCost: number;
   count: number;                        // wpisy serwisu w tym roku
 }
-export function careStats(v: Pick<Vehicle, 'maintenance'>, now: Date = new Date()): CareStats {
+export function careStats(v: Pick<Vehicle, 'maintenance'>, now: Date = new Date(), payerOf?: (expenseId: string) => string | undefined): CareStats {
   let chainLast: VehicleMaintenance | null = null;
   let yearCost = 0, totalCost = 0, count = 0;
   const y = String(now.getFullYear());
   for (const m of v.maintenance ?? []) {
     if (/łańcuch|lancuch/i.test(m.label) && (!chainLast || m.date.slice(0, 10) > chainLast.date.slice(0, 10))) chainLast = m;
-    totalCost += m.cost ?? 0;
-    if (m.date.slice(0, 4) === y) { yearCost += m.cost ?? 0; count++; }
+    const payer = m.expenseId ? payerOf?.(m.expenseId) : undefined;
+    const cost = payer && payer !== 'me' ? 0 : m.cost ?? 0; // zapłacił ktoś inny (jak w książce serwisowej)
+    totalCost += cost;
+    if (m.date.slice(0, 4) === y) { yearCost += cost; count++; }
   }
   const chainDays = chainLast ? Math.max(0, days(startOfDay(now), parse(chainLast.date))) : null;
   return { chainLast, chainDays, yearCost, totalCost, count };

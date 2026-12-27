@@ -244,10 +244,12 @@ describe('vehicleMatch — vehicleYearSummary', () => {
   test('liczy % zmiany względem poprzednich 12 miesięcy, gdy jest historia', () => {
     const car = v({ tag: 'auto' });
     const expenses = [e({ date: '2026-06-01', amount: 600, tags: ['auto'] }), e({ date: '2025-06-01', amount: 400, tags: ['auto'] })];
-    const r = vehicleYearSummary(car, expenses, undefined, NOW);
+    const old = e({ date: '2024-01-01', amount: 100, tags: ['auto'] });
+    const r = vehicleYearSummary(car, [...expenses, old], undefined, NOW);
     expect(r.total).toBe(600);
     expect(r.prevTotal).toBe(400);
     expect(r.deltaPct).toBe(50);
+    expect(vehicleYearSummary(car, expenses, undefined, NOW).deltaPct).toBeNull(); // poprzedni rok zapisany tylko w części
   });
   test('wydatki innego pojazdu / przychody nie wliczają się', () => {
     const car = v({ id: 'v1', tag: 'auto' });

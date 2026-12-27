@@ -8,7 +8,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { logMaintenance } from '@/services/vehicleFuelLog';
 import { PART_INTERVAL_DEFAULTS, OIL_EXTRA_PARTS, type Vehicle } from '@/types/vehicles';
 import { partStatuses, partText, odometerOf } from '@/utils/vehicleDeadlines';
-import { odometerFromText } from '@/utils/padEntry';
+import { odoForDate, odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { usePadForm, PadFooter } from '@/components/design/usePadForm';
@@ -98,7 +98,7 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
           <Hints options={OIL_EXTRA_PARTS.filter((p) => p !== 'Filtr oleju').concat(['Klocki hamulcowe', 'Wycieraczki']).map((p) => ({ v: p, l: p }))} value={name || null} onPick={pickName} />
           <Text style={s.sect}>Ostatnio wymieniona</Text>
           <View style={s.row}>
-            <DatePill label="Kiedy" value={date} onChange={setDate} />
+            <DatePill label="Kiedy" value={date} onChange={(d) => { setDate(d); if (v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
             {v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
           </View>
         </>

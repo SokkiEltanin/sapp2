@@ -2,6 +2,7 @@ import type { ReplaceItem, ReplaceUnit } from '@/types/replacements';
 import type { Expense } from '@/types/finances';
 import type { MaintKind, Vehicle, VehicleMaintenance } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from './dateMath';
+import { unitsOf } from './vehicleItems';
 import { maintKindOf, maintenanceDue, spanMonths, dueCtx, partStatuses } from './vehicleDeadlines';
 import { round2 } from './money';
 
@@ -117,7 +118,7 @@ const fold = (s: string) => s.toLowerCase()
   .replace(/ą/g, 'a').replace(/ć/g, 'c').replace(/ę/g, 'e').replace(/ł/g, 'l').replace(/ń/g, 'n')
   .replace(/ó/g, 'o').replace(/ś/g, 's').replace(/ż/g, 'z').replace(/ź/g, 'z');
 
-export interface ReplaceBuy { expenseId: string; date: string; text: string; price: number | null }
+export interface ReplaceBuy { expenseId: string; date: string; text: string; price: number | null; unitPrice?: number }
 
 // Zakupy pasujące do słów rzeczy (pozycje paragonu, a bez pozycji — notatka).
 export function findBuys(item: Pick<ReplaceItem, 'keywords'>, expenses: Expense[]): ReplaceBuy[] {
@@ -126,8 +127,8 @@ export function findBuys(item: Pick<ReplaceItem, 'keywords'>, expenses: Expense[
   const out: ReplaceBuy[] = [];
   for (const e of expenses) {
     if (e.type !== 'expense') continue;
-    const hit = e.receiptItems?.find((ri) => kws.some((k) => fold(ri.name).includes(k)));
-    if (hit) { out.push({ expenseId: e.id, date: e.date.slice(0, 10), text: hit.name, price: hit.price }); continue; }
+    const hit = e.receiptItems?.find((ri) => !ri.excluded && kws.some((k) => fold(ri.name).includes(k)));
+    if (hit) { out.push({ expenseId: e.id, date: e.date.slice(0, 10), text: hit.name, price: hit.price, unitPrice: unitsOf(hit).unitPrice }); continue; }
     if (!e.receiptItems?.length && e.note && kws.some((k) => fold(e.note).includes(k))) {
       out.push({ expenseId: e.id, date: e.date.slice(0, 10), text: e.note, price: e.amount });
     }
@@ -146,7 +147,7 @@ export function yearlyCost(item: Pick<ReplaceItem, 'every' | 'unit' | 'keywords'
   const last = findBuys(item, expenses).find((b) => b.price != null && b.price > 0);
   if (!last || last.price == null) return null;
   const perYear = item.unit === 'm' ? 12 / item.every : item.unit === 'w' ? 52 / item.every : 365 / item.every;
-  return round2(last.price * perYear);
+  return round2((last.unitPrice ?? last.price) * perYear); // opakowanie 4 końcówek za 80 zł = 20 zł za wymianę
 }
 
 // ── Wspólna lista: dom + pojazdy ─────────────────────────────────────────────
@@ -158,6 +159,8 @@ export interface CarMaint {
   entryId: string; kind: MaintKind | null; dueDate: string;
   /** przypomnienie części (Vehicle.partIntervals) — "Wymienione" dodaje wpis z tą częścią, nie odnawia wpisu */
   part?: string;
+  /** termin to szacunek z tempa jazdy, a licznik limitu jeszcze nie przekroczył */
+  guess?: boolean;
 }
 export type ReplaceRow =
   | { key: string; kind: 'home'; item: ReplaceItem; due: ReplaceDue }
@@ -183,16 +186,18 @@ export function carMaintItems(vehicles: CarSource[], now: Date = new Date()): Ca
       out.push({
         vehicleId: v.id, vehicleName: v.name, vehicleColor: v.color, label: m.label,
         every: spanMonths(m) ?? m.intervalMonths ?? 12, lastDate: m.date.slice(0, 10),
-        entryId: m.id, kind: maintKindOf(m), dueDate: due.dueDate,
+        entryId: m.id, kind: maintKindOf(m), dueDate: due.dueDate, guess: due.byKm && (due.kmLeft ?? 0) > 0,
       });
     }
     // części z ustawionym interwałem (2026-11-29)
     for (const ps of partStatuses(v, now)) {
       if (!ps.due?.dueDate) continue;
+      const work = latest.get(ps.name);
+      if (work && maintenanceDue(work, ctx, now).dueDate) continue; // ta sama rzecz jako praca z własnym terminem — już jest
       out.push({
         vehicleId: v.id, vehicleName: v.name, vehicleColor: v.color, label: ps.name,
         every: ps.interval?.months ?? 12, lastDate: ps.last.date.slice(0, 10),
-        entryId: ps.last.id, kind: null, dueDate: ps.due.dueDate, part: ps.name,
+        entryId: ps.last.id, kind: null, dueDate: ps.due.dueDate, part: ps.name, guess: ps.due.byKm && (ps.due.kmLeft ?? 0) > 0,
       });
     }
   }
@@ -201,7 +206,10 @@ export function carMaintItems(vehicles: CarSource[], now: Date = new Date()): Ca
 
 export function allReplaceRows(items: ReplaceItem[], vehicles: CarSource[], now: Date = new Date()): ReplaceRow[] {
   const rows: ReplaceRow[] = items.map((item) => ({ key: item.id, kind: 'home' as const, item, due: replaceDue(item, now) }));
-  for (const car of carMaintItems(vehicles, now)) {
+  const today = ymdLocal(now);
+  for (const c of carMaintItems(vehicles, now)) {
+    // Szacunek nie pokazuje „4 mies. po terminie”, dopóki licznik tego nie potwierdzi — najwyżej „dziś”.
+    const car = c.guess && c.dueDate < today ? { ...c, dueDate: today } : c;
     rows.push({ key: `car:${car.vehicleId}:${car.part ? 'part:' : ''}${car.label}`, kind: 'car', car, due: replaceDue({ lastDate: car.lastDate, every: car.every, unit: 'm', dueDate: car.dueDate }, now) });
   }
   return rows.sort((a, b) => a.due.daysLeft - b.due.daysLeft);

@@ -34,11 +34,11 @@ export default function PeopleSheet({ visible, onClose }: { visible: boolean; on
     haptic.medium();
     const ids = useExpensesStore.getState().expenses.filter((e) => e.payer === p.id).map((e) => e.id);
     usePeopleStore.getState().remove(p.id);
-    ids.forEach((id) => useExpensesStore.getState().updateExpense(id, { payer: 'me' }));
+    useExpensesStore.getState().updateExpenses(ids.map((id) => ({ id, patch: { payer: 'me' } })));
     offerUndo(`Usunięto: ${p.name}${ids.length ? ` (${ids.length} wyd. → Ja)` : ''}`, () => {
       const st = usePeopleStore.getState();
       if (!st.people.some((x) => x.id === p.id)) usePeopleStore.setState({ people: [...st.people, p] });
-      ids.forEach((id) => useExpensesStore.getState().updateExpense(id, { payer: p.id }));
+      useExpensesStore.getState().updateExpenses(ids.map((id) => ({ id, patch: { payer: p.id } })));
     });
   };
 

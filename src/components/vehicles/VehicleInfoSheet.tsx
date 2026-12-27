@@ -82,7 +82,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
       <Text style={s.h}>Koszt 100 km</Text>
       <Text style={s.p}>
         {stats?.fuelPer100km != null
-          ? `Paliwo: ${zl(stats.fuelPer100km)} — spalanie × średnia cena litra z 3 ostatnich tankowań.`
+          ? `Paliwo: ${zl(stats.fuelPer100km)} — spalanie × średnia cena litra z 3 ostatnich tankowań${stats.fills.some((f) => f.fuelType !== stats.mainFuel) ? ', suma wszystkich paliw' : ''}.`
           : 'Paliwo: potrzeba dwóch tankowań z przebiegiem (jak spalanie).'}
         {' '}
         {stats?.cost

@@ -159,6 +159,8 @@ export function workHistory(expenses: Expense[], events: CalendarEvent[], emp: E
   const pad = (n: number) => String(n).padStart(2, '0');
   const curYm = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
   const today = `${curYm}-${pad(now.getDate())}`;
+  const yd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const yesterday = `${yd.getFullYear()}-${pad(yd.getMonth() + 1)}-${pad(yd.getDate())}`;
   const etat = emp.payKind === 'etat';
   const manual = !etat && emp.workMode === 'manual';
   const pays = new Map(computePayMonths(expenses, events, emp).map((r) => [r.month, r.amount]));
@@ -170,12 +172,13 @@ export function workHistory(expenses: Expense[], events: CalendarEvent[], emp: E
   for (const e of work) {
     let h = editedShiftHours(e, emp.shiftEdits);
     if (h == null) continue;
-    // Dzisiejsza zmiana: tylko to, co już minęło (jak licznik na żywo w workMonthProgress).
-    if ((e.date ?? '').slice(0, 10) === today) {
+    // Dzisiejsza zmiana i nocka z wczoraj: tylko to, co już minęło (jak licznik na żywo w workMonthProgress).
+    const d = (e.date ?? '').slice(0, 10);
+    if (d === today || d === yesterday) {
       const sp = shiftSpan(e);
-      const nowMin = now.getHours() * 60 + now.getMinutes();
-      if (!sp || nowMin <= sp.start) continue;
-      h = Math.min(h, (nowMin - sp.start) / 60);
+      const nowMin = now.getHours() * 60 + now.getMinutes() + (d === yesterday ? 1440 : 0);
+      if (d === today && (!sp || nowMin <= sp.start)) continue;
+      if (sp) h = Math.min(h, (nowMin - sp.start) / 60);
     }
     const ym = (e.date ?? '').slice(0, 7);
     const cur = byMonth.get(ym) ?? { h: 0, n: 0 };
@@ -185,11 +188,13 @@ export function workHistory(expenses: Expense[], events: CalendarEvent[], emp: E
   const months = [...byMonth.keys(), ...pays.keys()].filter((m) => m <= curYm).sort();
   let start = months[0] ?? curYm;
   if (emp.startDate && emp.startDate.slice(0, 7) > start) start = emp.startDate.slice(0, 7);
+  // Praca zakończona: historia do końca umowy (albo ostatniej wypłaty), nie do dziś — dalej były miesiące, których nie było.
+  const endYm = emp.endDate && emp.endDate < today ? [emp.endDate.slice(0, 7), months[months.length - 1] ?? ''].sort().pop()! : curYm;
   const rows: WorkHistoryRow[] = [];
   let [y, m] = start.split('-').map(Number);
   while (true) {
     const ym = `${y}-${pad(m)}`;
-    if (ym > curYm) break;
+    if (ym > curYm || ym > endYm) break;
     const cal = byMonth.get(ym);
     const hours = etat ? (ym === curYm ? Math.round(etatMonth(emp, expenses, now).hoursDone * 10) / 10 : normHours(emp, ym)) : manual ? (emp.hoursPerMonth ?? 0) : cal?.h ?? 0;
     const pay = pays.get(ym) ?? null;

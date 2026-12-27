@@ -11,12 +11,11 @@ export function assignPaySender(senderName: string, employerId: string | null): 
   if (!key || isGenericSender(key)) return;
   const work = useWorkStore.getState();
   const ex = useExpensesStore.getState();
-  const now = new Date().toISOString();
   for (const emp of work.employers) {
     const has = (emp.paySenders ?? []).includes(key);
     const want = emp.id === employerId;
     if (has === want) continue;
-    for (const p of templateTagPatches(ex.expenses, emp, key, want)) ex.updateExpense(p.id, { tags: p.tags, updatedAt: now });
+    ex.updateExpenses(templateTagPatches(useExpensesStore.getState().expenses, emp, key, want).map((p) => ({ id: p.id, patch: { tags: p.tags } })));
     const first = want ? ex.expenses.filter((e) => e.type === 'income' && senderKey(e) === key).map((e) => e.date).sort()[0] : undefined;
     work.updateEmployer(emp.id, {
       paySenders: want ? [...(emp.paySenders ?? []), key] : (emp.paySenders ?? []).filter((x) => x !== key),

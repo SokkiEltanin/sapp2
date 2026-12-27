@@ -143,7 +143,7 @@ export default function VehiclesScreen() {
   // tankowanie bez hulajnogi, licznik bez roweru/innego; rower dostaje kafelki łańcuch + części.
   const hasFuel = viewing ? vehicleUsesFuel(viewing) : false;
   const showMileage = viewing ? vehicleHasOdometer(viewing) : true;
-  const care = useMemo(() => (viewing && !showMileage ? careStats(viewing) : null), [viewing, showMileage]);
+  const care = useMemo(() => (viewing && !showMileage ? careStats(viewing, new Date(), (id) => expenses.find((e) => e.id === id)?.payer) : null), [viewing, showMileage, expenses]);
 
   // Kafelki liczb — puste "—" z podpowiedzią, czego brakuje, zamiast znikać.
   const tiles = useMemo(() => {

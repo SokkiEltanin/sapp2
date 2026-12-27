@@ -340,7 +340,7 @@ export default function Dashboard() {
     let alt: { v: string; u: string; l: string }[] | undefined;
     if (!vehicleUsesFuel(v)) {
       const month = summarizeVehicle(v, expenses, mainId).thisMonth;
-      const c = careStats(v);
+      const c = careStats(v, dayNow, (id) => expenses.find((e) => e.id === id)?.payer);
       alt = vehicleHasOdometer(v)
         ? [{ v: s.odometer != null ? int(s.odometer) : '—', u: 'km', l: 'przebieg' }, { v: int(month), u: 'zł', l: 'ten miesiąc' },
           { v: s.kmThisMonth != null ? `+${int(s.kmThisMonth)}` : '—', u: 'km', l: 'w tym miesiącu' }, { v: int(c.yearCost), u: 'zł', l: 'części w tym roku' }]
