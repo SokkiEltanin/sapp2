@@ -133,7 +133,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   Zostawione: „zł” bez groszy z powiadomienia („Płatność 200 zł”) trafia tylko na „Niezłapane”; „ŻABKA 1 120,00 PLN” (numer sklepu
   przed kwotą) czyta się jako 1120 zł; odhaczenia z zegarka zrobione bez zasięgu nie są sortowane po czasie; rzadki długi odcinek kroków
   przykrywa gęsty z tej samej appki; telefon 320 px: przebieg w serwisie ucięty, stykające się duże kwoty w tabeli.
-  Nic z tej tury nie było sprawdzone na telefonie ani zegarku.
+  Czwarta tura (ta sama noc): trzech agentów sprawdziło same nocne zmiany, błędy poprawione. Zostawione: 320 px „+1” w kalendarzu miesiąca
+  i długi tag przy odliczaniu; zadanie nazwane samym „[TAG]” ma na Dashboardzie tylko plakietkę; komputer: w Serwisie z kursorem
+  w nazwie pierwsze kliknięcie w tło nic nie robi.
+  Nic z tych tur nie było sprawdzone na telefonie ani zegarku.
 
 - Znane i zostawione po drugiej turze (2026-12-27): element ukryty, bo starsza appka go nie znała, nie pojawi się sam po
   aktualizacji (dopiero po następnej zmianie); drzemka przypomnienia w nocy zmiany czasu.
