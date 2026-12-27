@@ -6,7 +6,7 @@ import { DATE_LOCALE, tr } from '@/i18n';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Briefcase, ChevronRight, ChevronDown, ChevronUp, Plus, CheckCircle2, Pencil, Trash2, X, CalendarDays, Banknote } from 'lucide-react-native';
+import { Briefcase, ChevronRight, ChevronDown, ChevronUp, Plus, CheckCircle2, Pencil, Trash2, X, CalendarDays, Banknote, Check } from 'lucide-react-native';
 import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -26,7 +26,7 @@ import WorkHistoryCard from '@/components/work/WorkHistoryCard';
 import PayMonthSheet, { type PayRef } from '@/components/work/PayMonthSheet';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { workMonthProgress, upcomingShifts, workMonthsAhead, fixedSalary } from '@/utils/workMonth';
-import { activeIn } from '@/utils/payroll';
+import { activeIn, changeDeduction } from '@/utils/payroll';
 import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, templateTagPatches, payTagsOf, senderKey } from '@/utils/etat';
 import { openPicker } from '@/services/picker';
 import { haptic } from '@/utils/haptics';
@@ -325,24 +325,41 @@ export default function WorkScreen() {
   const curYm = isoOf(new Date()).slice(0, 7);
   const [dedName, setDedName] = useState('');
   const [dedText, setDedText] = useState('');
+  const [dedEdit, setDedEdit] = useState<string | null>(null); // potrącenie, któremu zmieniam kwotę
+  const [dedNew, setDedNew] = useState('');
   // Liczby w ustawieniach (2026-12-25): klawiatura arkusza, zapis na bieżąco jak reszta tego formularza.
   const [rateText, setRateText] = useState('');
   const [hoursText, setHoursText] = useState('');
-  useEffect(() => { if (editOpen && viewing) { setRateText(padText(viewing.hourlyRate, 2)); setHoursText(padText(viewing.hoursPerMonth, 0)); setDedText(''); } }, [editOpen, viewing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (editOpen && viewing) { setRateText(padText(viewing.hourlyRate, 2)); setHoursText(padText(viewing.hoursPerMonth, 0)); setDedText(''); setDedEdit(null); } }, [editOpen, viewing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const live = (cur: string, set: (t: string) => void, save: (n: number) => void) => (a: string | ((t: string) => string)) => { const t = typeof a === 'function' ? a(cur) : a; set(t); save(padValue(t) ?? 0); };
   const pad = usePadForm(editOpen, {
     rate: { label: 'Stawka za godzinę', unit: 'zł', text: rateText, set: live(rateText, setRateText, (n) => viewing && updateEmployer(viewing.id, { hourlyRate: n })), decimals: 2, maxInt: 4 },
     hours: { label: 'Godzin w miesiącu', unit: 'h', text: hoursText, set: live(hoursText, setHoursText, (n) => viewing && updateEmployer(viewing.id, { hoursPerMonth: n })), maxInt: 3 },
     ded: { label: 'Potrącane co miesiąc', unit: 'zł', text: dedText, set: setDedText, decimals: 2, maxInt: 5 },
+    dedNew: { label: 'Nowa kwota potrącenia', unit: 'zł', text: dedNew, set: setDedNew, decimals: 2, maxInt: 5 },
   });
-  const numBox = (k: 'rate' | 'hours' | 'ded', text: string, placeholder: string, unit: string, flex?: boolean) => (
+  const numBox = (k: 'rate' | 'hours' | 'ded' | 'dedNew', text: string, placeholder: string, unit: string, flex?: boolean) => (
     <TouchableOpacity style={[s.input, s.numBox, flex && { flex: 1 }, pad.active === k && s.numBoxOn]} activeOpacity={0.8} onPress={() => { haptic.select(); pad.open(k); }} accessibilityLabel={placeholder}>
       <Text style={[s.numBoxTxt, !text && { color: colors.text.muted }]} numberOfLines={1}>{text ? `${text} ${unit}` : placeholder}</Text>
     </TouchableOpacity>
   );
+  // Zmiana kwoty (2026-12-27): od najbliższej wypłaty, poprzednie miesiące zostają ze starą.
+  const saveDeduction = (id: string, amount: number) => {
+    if (!viewing || !(amount > 0)) return;
+    const before = viewing.deductions ?? [], empId = viewing.id;
+    const next = changeDeduction(before, id, Math.round(amount * 100) / 100, curYm, useExpensesStore.getState().expenses, `d${Date.now().toString(36)}`);
+    pad.close(); setDedEdit(null);
+    if (next.list === before) { haptic.tap(); return; }
+    haptic.success();
+    updateEmployer(empId, { deductions: next.list });
+    offerUndo(`Nowa kwota od wypłaty za ${monthName(next.from)}`, () => updateEmployer(empId, { deductions: before }));
+  };
   const addDeduction = () => {
     const dedAmount = padValue(dedText) ?? 0;
     if (!viewing || !dedName.trim() || !(dedAmount > 0)) return;
+    // To samo potrącenie jeszcze raz = zmiana kwoty, nie drugie obok.
+    const same = (viewing.deductions ?? []).find((d) => !d.until && d.name.trim().toLowerCase() === dedName.trim().toLowerCase());
+    if (same) { saveDeduction(same.id, dedAmount); setDedName(''); setDedText(''); return; }
     haptic.success();
     updateEmployer(viewing.id, { deductions: [...(viewing.deductions ?? []), { id: `d${Date.now().toString(36)}`, name: dedName.trim(), amount: Math.round(dedAmount * 100) / 100, since: curYm }] });
     setDedName(''); setDedText(''); pad.close();
@@ -602,7 +619,9 @@ export default function WorkScreen() {
         counted={etat || !payPick ? undefined : !(viewing?.excludedPayMonths ?? []).includes(payPick.month)} onCounted={() => payPick && toggleExcludeMonth(payPick.month)}
         onShifts={isCalendar ? () => { const ym = payPick?.month; setPayPick(null); if (ym) toggleMonth(ym, 'pay'); } : undefined} shiftsOpen={!!payPick && isOpen(payPick.month, 'pay')} />
       <AppBottomSheet visible={editOpen && !!viewing} onClose={closeEdit} initialFocusRef={draftId && viewing?.id === draftId ? nameRef : undefined}
-        footer={pad.bar ? <PadFooter pad={pad} /> : undefined}>
+        footer={pad.bar ? (dedEdit && pad.active === 'dedNew'
+        ? <PadFooter pad={pad} valid={(padValue(dedNew) ?? 0) > 0} miss="Wpisz kwotę" onCancel={() => { pad.close(); setDedEdit(null); }} onSave={() => saveDeduction(dedEdit, padValue(dedNew) ?? 0)} />
+        : <PadFooter pad={pad} />) : undefined}>
         {viewing && (
           <>
             <Text style={s.sheetTitle}>Ustawienia pracy</Text>
@@ -740,20 +759,31 @@ export default function WorkScreen() {
             {/* 4. Potrącenia (utils/payroll.ts) */}
             <View style={[s.step, s.spaced]}>
               <Text style={s.stepTitle}>4 · Potrącenia z wypłaty</Text>
-              <Text style={s.stepHint}>Np. LuxMed, już odjęty z wypłaty. Nie zmienia salda, widać go w Stałych jako koszt.</Text>
+              <Text style={s.stepHint}>Np. LuxMed, już odjęty z wypłaty. Nie zmienia salda, widać go w Stałych jako koszt. Stuknij kwotę, żeby ją zmienić od najbliższej wypłaty.</Text>
               {(viewing.deductions ?? []).map((d) => (
                 <View key={d.id} style={s.row}>
                   <View style={{ flex: 1 }}>
                     <Text style={s.rowMain} numberOfLines={1}>{d.name}</Text>
                     <Text style={s.rowSub}>od wypłaty za {monthName(d.since)} {d.since.slice(0, 4)}{d.until ? ` do ${monthName(d.until)} ${d.until.slice(0, 4)}` : ''}</Text>
                     {/* Zakończone (dawny × kończył zamiast usuwać) — wznowienie bez dodawania od nowa (2026-12-23) */}
-                    {d.until && (
+                    {d.until && !(viewing.deductions ?? []).some((x) => !x.until && x.name === d.name) && (
                       <TouchableOpacity style={[s.chip, { alignSelf: 'flex-start', marginTop: 6 }]} activeOpacity={0.8} onPress={() => resumeDeduction(d.id)}>
                         <Text style={s.chipTxt}>Wznów</Text>
                       </TouchableOpacity>
                     )}
                   </View>
-                  <Text style={s.rowRight}>{zl(d.amount)} / mies.</Text>
+                  {dedEdit === d.id ? (
+                    <>
+                      {numBox('dedNew', dedNew, 'zł / mies.', 'zł')}
+                      <TouchableOpacity style={[s.addMini, !((padValue(dedNew) ?? 0) > 0) && { opacity: 0.4 }]} disabled={!((padValue(dedNew) ?? 0) > 0)} onPress={() => saveDeduction(d.id, padValue(dedNew) ?? 0)} accessibilityLabel="Zapisz nową kwotę">
+                        <Check size={16} color={colors.bg.primary} />
+                      </TouchableOpacity>
+                    </>
+                  ) : d.until ? <Text style={s.rowRight}>{zl(d.amount)} / mies.</Text> : (
+                    <TouchableOpacity style={s.chip} activeOpacity={0.8} onPress={() => { haptic.tap(); setDedNew(padText(d.amount, 2)); setDedEdit(d.id); pad.open('dedNew'); }} accessibilityLabel={`Zmień kwotę ${d.name}`}>
+                      <Text style={s.chipTxt}>{zl(d.amount)}</Text>
+                    </TouchableOpacity>
+                  )}
                   <TouchableOpacity style={[s.miniBtn, dedArmed === d.id && { backgroundColor: colors.accent.red }]} hitSlop={6}
                     accessibilityLabel={dedArmed === d.id ? `Stuknij ponownie, by usunąć ${d.name}` : `Usuń ${d.name}`} onPress={() => removeDeduction(d.id)}>
                     {dedArmed === d.id ? <Trash2 size={13} color="#fff" /> : <X size={13} color={colors.text.muted} />}

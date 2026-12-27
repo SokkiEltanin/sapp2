@@ -68,7 +68,8 @@ export async function commitBankTx(
 
     // ── Przelew przychodzący → przychód ────────────────────────────────────
     if (p.direction === 'in') {
-      const existing = findIncomeForBankTx(p, st.expenses);
+      const picked = p.sameIncome ? st.expenses.find((e) => e.id === p.sameIncome && e.type === 'income' && !e.bankMatched) : undefined;
+      const existing = findIncomeForBankTx(p, st.expenses) ?? picked;
       if (existing?.bankMatched) return { ok: true, matched: true, expenseId: existing.id, undo: { noop: true } };
       if (existing) {
         const was = st.expenses.find((e) => e.id === existing.id);

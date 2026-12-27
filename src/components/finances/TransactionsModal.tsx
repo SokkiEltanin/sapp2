@@ -295,20 +295,20 @@ const GroupHead = memo(function GroupHead({ item }: { item: GroupItem }) {
 
 const TxRow = memo(function TxRow({ hit, mode, onSelect }: { hit: TxHit; mode: GroupMode; onSelect: (e: Expense) => void }) {
   const s = makeS();
-  const { e, match } = hit;
+  const { e, match, part } = hit;
   const detail = txDetail(e);
   const time = (e.date ?? '').length > 10 ? e.date.slice(11, 16) : '';
   const when = mode === 'day' ? time : `${toDisplayDate(e.date.slice(0, 10)).slice(0, 5)}${time ? ` ${time}` : ''}`;
   const people = usePeopleStore((st) => st.people);
   // kto płacił, gdy nie ja (Olesia / podarowane / inna osoba — 2026-11-29)
   const paid = otherPayer(e) ? payerLabel(e.payer, people) : '';
-  const sub = [pendingFxOf(e) ? 'wpisz PLN' : '', bucketLabel(e), when, detail, e.fvOverride === 'transfer' ? 'przelew własny' : '', match ? `„${match}”` : ''].filter(Boolean).join(' · ');
+  const sub = [part != null ? `z ${zl(e.amount)}` : '', pendingFxOf(e) ? 'wpisz PLN' : '', part != null ? '' : bucketLabel(e), when, detail, e.fvOverride === 'transfer' ? 'przelew własny' : '', match ? `„${match}”` : ''].filter(Boolean).join(' · ');
   return (
     // Łuk koloru po lewym rogu jak w Zadaniach i Ostatnich transakcjach (2026-11-25).
     <View style={s.rowOuter}>
     <View style={[s.rowEdge, { backgroundColor: txColor(e) }]} pointerEvents="none" />
     <TouchableOpacity style={s.row} onPress={() => { haptic.tap(); onSelect(e); }} activeOpacity={0.7}>
-      <TxAmount e={e} />
+      <TxAmount e={e} part={part} />
       <View style={s.rowInfo}>
         <View style={s.rowTop}>
           <Text style={s.rowNote} numberOfLines={1}>
@@ -319,7 +319,7 @@ const TxRow = memo(function TxRow({ hit, mode, onSelect }: { hit: TxHit; mode: G
           <View style={s.subRow}>
             {paid ? (
               <View style={s.payerPill}><Text style={s.payerPillText} numberOfLines={1}>{paid}</Text></View>
-            ) : bucketLabel(e) ? <View style={s.pin} /> : null}
+            ) : bucketLabel(e) && part == null ? <View style={s.pin} /> : null}
             <Text style={[s.rowSub, { flex: 1 }]} numberOfLines={1}>{sub}</Text>
           </View>
         ) : null}

@@ -101,3 +101,29 @@ export function mergeReceiptInto(
     description: receipt.description?.trim() ? receipt.description.trim() : existing.description,
   };
 }
+
+/**
+ * Przychód wpisywany ręcznie, a ten sam przelew już przyszedł z banku (±3 dni, nazwa dowolna: „Od mamy” a nazwisko) —
+ * formularz pyta, czy połączyć (2026-12-27). Druga strona: `incomeTwin` w bankNotification.ts.
+ */
+export function findIncomeDuplicate(candidate: { amount: number; date: string }, expenses: Expense[]): Expense | null {
+  const at = new Date(`${candidate.date.slice(0, 10)}T12:00:00`).getTime();
+  let best: Expense | null = null, gap = 3.5 * 86400000;
+  for (const e of expenses) {
+    if (e.type !== 'income' || !e.bankMatched || e.payroll || e.fvOverride === 'transfer' || !amountMatches(e, candidate.amount)) continue;
+    const d = Math.abs(new Date(`${(e.date ?? '').slice(0, 10)}T12:00:00`).getTime() - at);
+    if (d < gap) { best = e; gap = d; }
+  }
+  return best;
+}
+
+/** Nadawca z banku zostaje (po nim Praca poznaje wypłatę), a nazwa wpisana przez usera idzie do opisu. */
+export function mergeIncomeInto(existing: Expense, mine: Partial<Pick<Expense, 'note' | 'storeName' | 'tags' | 'incomeCategory' | 'linkedTo' | 'description'>>): Partial<Expense> {
+  const said = [mine.storeName || mine.note, mine.description].map((x) => (x ?? '').trim()).filter(Boolean).join(' · ');
+  return {
+    tags: [...new Set([...(existing.tags ?? []), ...(mine.tags ?? [])])],
+    incomeCategory: mine.incomeCategory ?? existing.incomeCategory,
+    linkedTo: mine.linkedTo ?? existing.linkedTo,
+    description: existing.description?.trim() || said || undefined,
+  };
+}

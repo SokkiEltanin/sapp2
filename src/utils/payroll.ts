@@ -36,6 +36,21 @@ export function payrollPlan(employers: Employer[], expenses: Expense[]): Expense
   return out;
 }
 
+const shiftMonth = (ym: string, by: number) => { const [y, m] = ym.split('-').map(Number); const n = y * 12 + (m - 1) + by; return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`; };
+
+/**
+ * Nowa kwota potrącenia od najbliższej wypłaty (2026-12-27: zmiana wymagała usunięcia i dodania od nowa, a to kasowało
+ * wpisy z poprzednich miesięcy). Stare zostaje z `until`, nowe zaczyna się od `from`; bez historii — poprawka w miejscu.
+ */
+export function changeDeduction(list: PayDeduction[], id: string, amount: number, curYm: string, expenses: Expense[], newId: string): { list: PayDeduction[]; from: string } {
+  const d = list.find((x) => x.id === id);
+  const last = expenses.filter((e) => e.payroll?.ded === id).reduce((a, e) => (e.payroll!.month > a ? e.payroll!.month : a), '');
+  const from = last && last >= curYm ? shiftMonth(last, 1) : curYm;
+  if (!d || !(amount > 0) || d.amount === amount) return { list, from: d?.since ?? from };
+  if (d.since >= from) return { list: list.map((x) => (x.id === id ? { ...x, amount } : x)), from: d.since };
+  return { list: list.flatMap((x) => (x.id === id ? [{ ...x, until: shiftMonth(from, -1) }, { id: newId, name: d.name, amount, since: from }] : [x])), from };
+}
+
 /** Co dodać / poprawić / usunąć, żeby wpisy z potrąceń zgadzały się z planem. Nie rusza nic poza `payroll`. */
 export function payrollDiff(plan: Expense[], expenses: Expense[]): { add: Expense[]; update: { id: string; patch: Partial<Expense> }[]; remove: string[] } {
   const have = new Map(expenses.filter((e) => e.payroll).map((e) => [e.id, e]));

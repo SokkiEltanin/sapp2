@@ -1,5 +1,5 @@
 import type { Expense } from '@/types/finances';
-import type { TxHit } from './txFilter';
+import { hitSpent, type TxHit } from './txFilter';
 import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
 import { bucketOf, isOwnTransfer } from './fixedVariable';
@@ -7,7 +7,8 @@ import { FOOD_SUBCAT_META } from './food';
 import { EXPENSE_CATEGORY_META } from './expenseCategory';
 import { isOthersMoney } from './payer';
 import { round2, zl } from './money';
-import { countsAsIncome, netSpent, refundOf, refundTarget } from './refund';
+import { countsAsIncome, refundOf, refundTarget } from './refund';
+import { accountOut } from './balance';
 
 // Lista transakcji pogrupowana (2026-11-17, user: "po rozwinięciu listy nie tylko sklep
 // i data — posegregowane dniami / tygodniami / miesiącami / latami, domyślnie per dzień,
@@ -63,7 +64,7 @@ export function groupTransactions(hits: TxHit[], mode: GroupMode, now: Date = ne
     if (!g) { g = { key, label: groupLabel(key, mode, now), out: 0, in: 0, hits: [] }; map.set(key, g); }
     g.hits.push(h);
     if (isOwnTransfer(h.e) || h.e.originalCurrency || (h.e.type !== 'income' && isOthersMoney(h.e))) continue; // jak podsumowanie (txFilter)
-    if (h.e.type === 'income') { if (countsAsIncome(h.e)) g.in += h.e.amount; } else g.out += netSpent(h.e);
+    if (h.e.type === 'income') { if (countsAsIncome(h.e)) g.in += h.e.amount; } else g.out += hitSpent(h);
   }
   return [...map.values()].map((g) => ({ ...g, out: round2(g.out), in: round2(g.in) }));
 }
@@ -76,6 +77,8 @@ export function txDetail(e: Expense): string {
   if (target) pre.push(`zwrot za ${target.label}`);
   const back = e.type === 'expense' ? refundOf(e) : 0;
   if (back > 0) pre.push(`zwrot ${zl(back)}`);
+  // Pozycja odznaczona w płatności z banku: koszt mniejszy niż to, co zeszło z konta (2026-12-27).
+  if (e.type === 'expense' && accountOut(e) - e.amount > 0.004) pre.push(`z konta ${zl(accountOut(e))}`);
   const desc = (e.description ?? '').replace(/\s+/g, ' ').trim();
   if (desc) pre.push(desc.length > 60 ? `${desc.slice(0, 58)}…` : desc);
   const items = (e.receiptItems ?? []).filter((it) => !it.excluded && it.kind !== 'deposit');

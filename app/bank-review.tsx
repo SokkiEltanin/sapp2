@@ -15,7 +15,7 @@ import EmptyState from '@/components/design/EmptyState';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { useWorkStore } from '@/store/workStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import { findExpenseForBankTx, findIncomeForBankTx } from '@/utils/bankNotification';
+import { findExpenseForBankTx, findIncomeForBankTx, incomeTwin, unansweredTwin, twinName } from '@/utils/bankNotification';
 import { acceptPendingBankTx, rejectPendingBankTx, acceptAllPendingBankTx } from '@/services/bankCommit';
 import { loadMerchantMemory, setMerchantAuto, merchantFor, learnableKey, AUTO_THRESHOLD, type MerchantMemory } from '@/utils/merchantMemory';
 import { haptic } from '@/utils/haptics';
@@ -63,7 +63,7 @@ export default function BankReview() {
   const [submittingIds, setSubmittingIds] = useState<Set<string>>(new Set());
   // Zatwierdź wszystkie (2026-12-20, audyt UX): tylko bez uwag — oflagowane (flagReason) zostają do przejrzenia.
   const insets = useSafeAreaInsets();
-  const clean = pending.filter((p) => !p.flagReason);
+  const clean = pending.filter((p) => !p.flagReason && !unansweredTwin(p, expenses));
   const [bulkBusy, setBulkBusy] = useState(false);
   const acceptAll = async () => {
     if (bulkBusy || submittingIds.size) return;
@@ -163,7 +163,9 @@ export default function BankReview() {
           // 2026-11-12: wydatek, z którym zatwierdzenie się POŁĄCZY (np. wcześniej
           // dodany paragon) — ta sama funkcja co w commitBankTx, więc podgląd = efekt.
           const isIn = p.direction === 'in';
-          const linked = isIn ? findIncomeForBankTx(p, expenses) : findExpenseForBankTx(p, expenses);
+          const twin = isIn ? incomeTwin(p, expenses) : null;
+          const ask = !!twin && p.sameIncome === undefined;
+          const linked = isIn ? findIncomeForBankTx(p, expenses) ?? (twin && p.sameIncome === twin.id ? twin : null) : findExpenseForBankTx(p, expenses);
           const foreign = !!p.currency && p.currency !== 'PLN';
           const submitting = submittingIds.has(p.id);
           return (
@@ -298,6 +300,14 @@ export default function BankReview() {
                 </TouchableOpacity>
               )}
 
+              {twin && (
+                <View style={{ marginTop: spacing[3], gap: spacing[2] }}>
+                  <Text style={s.twinTxt}>{`Masz już wpisany przychód „${twinName(twin)}” na tę samą kwotę, ${new Date(twin.date ?? '').toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' })}. To samo?`}</Text>
+                  <Segmented options={[{ key: 'same', label: 'To samo' }, { key: 'other', label: 'Osobny przychód' }]} activeKey={ask ? '' : p.sameIncome ? 'same' : 'other'}
+                    onChange={(k) => update(p.id, { sameIncome: k === 'same' ? twin.id : null })} />
+                </View>
+              )}
+
               {linked && (
                 <View style={s.linkedRow}>
                   <Check size={13} color={colors.accent.green} />
@@ -313,9 +323,9 @@ export default function BankReview() {
                   <X size={16} color={colors.accent.red} />
                   <Text style={[s.actText, { color: colors.accent.red }]}>Odrzuć</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[s.actBtn, s.acceptBtn, submitting && s.acceptBtnDisabled]} onPress={() => accept(p)} activeOpacity={0.85} disabled={submitting}>
+                <TouchableOpacity style={[s.actBtn, s.acceptBtn, (submitting || ask) && s.acceptBtnDisabled]} onPress={() => accept(p)} activeOpacity={0.85} disabled={submitting || ask}>
                   {submitting ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Check size={16} color={colors.bg.primary} />}
-                  <Text style={[s.actText, { color: colors.bg.primary }]}>{submitting ? 'Dodaję…' : linked ? 'Połącz' : 'Zatwierdź'}</Text>
+                  <Text style={[s.actText, { color: colors.bg.primary }]}>{submitting ? 'Dodaję…' : ask ? 'Wybierz wyżej' : linked ? 'Połącz' : 'Zatwierdź'}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -403,6 +413,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   linkedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: spacing[3], backgroundColor: c.accent.green + '14', borderRadius: radius.md, padding: spacing[2] },
   linkedText: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.green, lineHeight: 16 },
+  twinTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary, lineHeight: 18 },
   storeInline: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, paddingVertical: 2, marginTop: spacing[1] },
   tagInline: { minWidth: 70, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary, paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
   fixLink: { marginTop: spacing[2] },

@@ -25,16 +25,19 @@ const fold = (s: string) => s.toLowerCase()
   .replace(/ą/g, 'a').replace(/ć/g, 'c').replace(/ę/g, 'e').replace(/ł/g, 'l').replace(/ń/g, 'n')
   .replace(/ó/g, 'o').replace(/ś/g, 's').replace(/ż/g, 'z').replace(/ź/g, 'z');
 
-export interface TxHit { e: Expense; match?: string } // match = pozycja paragonu, która pasowała
+// match = pozycja paragonu, która pasowała; part = część kwoty należąca do filtra (2026-12-27: „Jedzenie” sumowało całe
+// paragony razem z chemią) — ustawiona tylko, gdy jest mniejsza niż cała kwota po zwrotach.
+export interface TxHit { e: Expense; match?: string; part?: number }
 
-function inBucket(e: Expense, b: TxBucket): boolean {
-  if (e.type === 'income') return false;
+/** Ile z tego wydatku należy do kubła / kategorii; null = nic. */
+function bucketPart(e: Expense, b: TxBucket): number | null {
+  if (e.type === 'income') return null;
   const s = fvSplitOf(e);
-  if (b === 'food') return s.food > 0;
-  if (b === 'fixed') return s.fixed > 0;
-  if (b === 'variable') return s.variable > 0;
-  return variableSplitOf(e).has(b.slice(4));
+  const v = b === 'food' || b === 'fixed' || b === 'variable' ? s[b] : variableSplitOf(e).get(b.slice(4)) ?? 0;
+  return v > 0 ? Math.round(v * 100) / 100 : null;
 }
+/** Kwota trafienia do sum: część z filtra albo cały wydatek po zwrotach. */
+export const hitSpent = (h: TxHit): number => h.part ?? netSpent(h.e);
 
 // Zapytanie: słowa (wszystkie muszą pasować, bez polskich znaków) w sklepie, notatce,
 // tagach, kategorii i pozycjach paragonu; liczba ("12,50" / "12.5") = kwota.
@@ -51,16 +54,18 @@ export function filterTransactions(expenses: Expense[], f: TxFilter): TxHit[] {
     const d = (e.date ?? '').slice(0, 10);
     if (f.from && d < f.from) continue;
     if (f.to && d > f.to) continue;
-    if (f.bucket && !inBucket(e, f.bucket)) continue;
-    if (!words.length) { out.push({ e }); continue; }
-    if (numQ != null && Math.abs(e.amount - numQ) < 0.005) { out.push({ e }); continue; }
+    const bp = f.bucket ? bucketPart(e, f.bucket) : null;
+    if (f.bucket && bp == null) continue;
+    const hit: TxHit = bp != null && netSpent(e) - bp > 0.004 ? { e, part: bp } : { e };
+    if (!words.length) { out.push(hit); continue; }
+    if (numQ != null && Math.abs(e.amount - numQ) < 0.005) { out.push(hit); continue; }
     const head = fold([
       e.storeName ?? '', e.note ?? '', ...(e.tags ?? []),
       e.expenseCategory ? EXPENSE_CATEGORY_META[e.expenseCategory]?.label ?? '' : '',
     ].join(' '));
-    if (words.every((w) => head.includes(w))) { out.push({ e }); continue; }
+    if (words.every((w) => head.includes(w))) { out.push(hit); continue; }
     const item = e.receiptItems?.find((it) => { const n = fold(it.name); return words.every((w) => n.includes(w) || head.includes(w)); });
-    if (item) out.push({ e, match: item.name });
+    if (item) out.push({ ...hit, match: item.name });
   }
   return out.sort((a, b) => b.e.date.localeCompare(a.e.date) || (b.e.createdAt ?? '').localeCompare(a.e.createdAt ?? ''));
 }
@@ -68,9 +73,10 @@ export function filterTransactions(expenses: Expense[], f: TxFilter): TxHit[] {
 export function summarize(hits: TxHit[]): { count: number; out: number; in: number } {
   let o = 0, i = 0;
   // Przelewy własne nie są ani wydatkiem, ani przychodem; zwrot pod wydatek pomniejsza wydatek (utils/refund.ts).
-  for (const { e } of hits) {
+  for (const h of hits) {
+    const { e } = h;
     if (e.fvOverride === 'transfer' || (e.type !== 'income' && isOthersMoney(e))) continue;
-    if (e.type === 'income') { if (countsAsIncome(e)) i += e.amount; } else o += netSpent(e);
+    if (e.type === 'income') { if (countsAsIncome(e)) i += e.amount; } else o += hitSpent(h);
   }
   return { count: hits.length, out: Math.round(o * 100) / 100, in: Math.round(i * 100) / 100 };
 }

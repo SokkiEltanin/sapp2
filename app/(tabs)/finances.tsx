@@ -11,6 +11,7 @@ import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X, SlidersH
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { useBankListenerAccess, openBankListenerSettings } from '@/services/bankListener';
 import { acceptPendingBankTx, rejectPendingBankTx } from '@/services/bankCommit';
+import { unansweredTwin, twinName } from '@/utils/bankNotification';
 import PayEmployerSheet from '@/components/work/PayEmployerSheet';
 import { spacing, radius, themedStyles } from '@/theme';
 import { Screen, Row, Tile, Cap, FitList, Item, StackBar } from '@/ui/layout';
@@ -200,12 +201,13 @@ export default function FinancesScreen() {
   const moneyReact = useMoneyReaction(balance);
   const monthKey = today.slice(0, 7);
   const monthIncome = useMemo(
+    // Potrącenia z wypłaty (`payroll`) nie przeszły przez konto, więc nie ma ich też tutaj (2026-12-27).
     // Zwrot pod wydatek (2026-12-20, utils/refund.ts): nie jest przychodem, pomniejsza wydatek — różnica bez zmian.
-    () => expenses.filter((e) => countsAsIncome(e) && affectsBalance(e) && e.date.slice(0, 7) === monthKey).reduce((a, e) => a + e.amount, 0),
+    () => expenses.filter((e) => countsAsIncome(e) && affectsBalance(e) && !e.payroll && e.date.slice(0, 7) === monthKey).reduce((a, e) => a + e.amount, 0),
     [expenses, monthKey],
   );
   const monthExpense = useMemo(
-    () => expenses.filter((e) => e.type === 'expense' && affectsBalance(e) && !isOwnTransfer(e) && e.date.slice(0, 7) === monthKey).reduce((a, e) => a + netSpent(e), 0),
+    () => expenses.filter((e) => e.type === 'expense' && affectsBalance(e) && !e.payroll && !isOwnTransfer(e) && e.date.slice(0, 7) === monthKey).reduce((a, e) => a + netSpent(e), 0),
     [expenses, monthKey],
   );
 
@@ -235,6 +237,7 @@ export default function FinancesScreen() {
   const bankOn = useBankQueue((st) => st.enabled);
   const bankAccess = useBankListenerAccess(bankOn);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const twins = useMemo(() => new Map(bankPending.map((p) => [p.id, unansweredTwin(p, expenses)])), [bankPending, expenses]);
   const acceptPending = async (p: PendingBankTx) => {
     if (acceptingId) return;
     haptic.success(); setAcceptingId(p.id);
@@ -475,7 +478,7 @@ export default function FinancesScreen() {
                 <Text style={T.row} numberOfLines={1}>{p.store || (p.direction === 'in' ? 'Przychód' : 'Płatność')}</Text>
                 {/* Wpływ: „wypłata?” w podpisie (2026-12-25) — obok ✕ ✓ zabierała miejsce nazwie. */}
                 <View style={s.txSubRow}>
-                  {p.direction === 'in' && (
+                  {p.direction === 'in' && !twins.get(p.id) && (
                     <TouchableOpacity style={[s.payChip, p.isPaycheck && s.payChipOn]} hitSlop={4} onPress={() => { haptic.tap(); setPayFor(p); }}>
                       <Text style={[s.payChipTxt, p.isPaycheck && { color: C.bg }]} numberOfLines={1}>
                         {p.isPaycheck ? (workEmployers.find((e) => e.id === p.paycheckEmployerId)?.name ?? 'wypłata') : 'wypłata?'}
@@ -483,7 +486,7 @@ export default function FinancesScreen() {
                     </TouchableOpacity>
                   )}
                   <Text style={[T.rowSub, { color: C.warnTxt, flexShrink: 1 }]} numberOfLines={1}>
-                    {p.flagReason ? p.flagReason : (p.direction === 'in' ? [p.dateISO ? txWhen(p.dateISO) : ''] : [p.fvOverride === 'transfer' ? 'własny' : 'do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.tags.join(', ')]).filter(Boolean).join(' · ')}
+                    {twins.get(p.id) ? `to samo co „${twinName(twins.get(p.id)!)}”?` : p.flagReason ? p.flagReason : (p.direction === 'in' ? [p.dateISO ? txWhen(p.dateISO) : ''] : [p.fvOverride === 'transfer' ? 'Własny' : 'do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.tags.join(', ')]).filter(Boolean).join(' · ')}
                   </Text>
                 </View>
               </TouchableOpacity>
@@ -491,7 +494,7 @@ export default function FinancesScreen() {
                 <X size={15} color={C.mut} />
               </TouchableOpacity>
               {/* Coś nietypowego (kwota, przelew na własne konto) = najpierw przegląd, nie zatwierdzenie z rozpędu. */}
-              {p.flagReason ? (
+              {p.flagReason || twins.get(p.id) ? (
                 <TouchableOpacity style={s.pendNo} hitSlop={4} onPress={() => { haptic.tap(); router.push('/bank-review' as any); }} accessibilityLabel={`Sprawdź ${p.store}`}>
                   <ChevronRight size={16} color={C.hi} />
                 </TouchableOpacity>

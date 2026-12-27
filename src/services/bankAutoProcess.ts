@@ -1,4 +1,6 @@
 import { useBankQueue } from '@/store/bankQueueStore';
+import { useExpensesStore } from '@/store/expensesStore';
+import { unansweredTwin } from '@/utils/bankNotification';
 import { commitBankTx } from './bankCommit';
 
 // Port z sapp (src/services/bankAutoProcess.ts) — sapp pokazywał toast po zakończeniu
@@ -25,6 +27,8 @@ export async function processAutoBankQueue(): Promise<number> {
 
     let done = 0;
     for (const p of auto) {
+      // Taki sam przychód wpisany ręcznie pod inną nazwą: czeka na odpowiedź „to samo?”.
+      if (unansweredTwin(p, useExpensesStore.getState().expenses)) continue;
       const r = await commitBankTx(p, { corrected: false });
       if (r.ok) {
         useBankQueue.getState().updateHistoryEntry(p.id, { matched: r.matched, expenseId: r.expenseId, undo: r.undo });

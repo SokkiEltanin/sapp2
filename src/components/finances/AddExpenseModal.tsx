@@ -31,7 +31,7 @@ import { useCategoryRulesStore } from '@/store/categoryRulesStore';
 import { offerUndo } from '@/services/undo';
 import { useCategoriesVersion } from '@/store/categoriesStore';
 import { bankPaidOf, bankPaidWith } from '@/utils/bankNotification';
-import { findReceiptTarget, isConfidentReceiptMatch, mergeReceiptInto } from '@/utils/duplicateExpense';
+import { findReceiptTarget, isConfidentReceiptMatch, mergeReceiptInto, findIncomeDuplicate, mergeIncomeInto } from '@/utils/duplicateExpense';
 import { buildProductCatalog } from '@/utils/productCatalog';
 import NumPad from '@/components/design/NumPad';
 import PadField from '@/components/design/PadField';
@@ -481,6 +481,9 @@ export default function AddExpenseModal({
       && !v.fuelLog.some((f) => f.expenseId === editingExpense.id)) ?? null;
   }, [editingExpense, liveEditing, vehicles]);
 
+  // Baner dotyczy konkretnej kwoty i dnia: po zmianie pytanie zaczyna się od nowa (inaczej „Połącz” trafiałoby w stary wpis).
+  useEffect(() => { setDuplicateOf(null); }, [type, amount, date]);
+
   const handleSave = (mode?: 'merge' | 'separate') => {
     if (!canSave || needsReset.current) return; // drugi szybki tap: formularz już się zamyka
     // Wykrycie możliwego duplikatu TYLKO dla nowego wydatku (nie edycji —
@@ -506,6 +509,11 @@ export default function AddExpenseModal({
           return;
         }
       }
+    }
+    if (type === 'income' && !own && !editingExpense && mode !== 'separate') {
+      const dup = mode === 'merge' ? duplicateOf : findIncomeDuplicate({ amount, date }, useExpensesStore.getState().expenses);
+      if (dup && mode !== 'merge') { haptic.warn(); setDuplicateOf(dup); return; }
+      mergeInto = dup;
     }
     haptic.success();
     const now = new Date().toISOString();
@@ -542,7 +550,7 @@ export default function AddExpenseModal({
       updateExpense(editingExpense.id, { ...shared, updatedAt: now });
       savedId = editingExpense.id;
     } else if (mergeInto) {
-      updateExpense(mergeInto.id, { ...mergeReceiptInto(mergeInto, shared), updatedAt: now });
+      updateExpense(mergeInto.id, { ...(type === 'income' ? mergeIncomeInto(mergeInto, shared) : mergeReceiptInto(mergeInto, shared)), updatedAt: now });
       savedId = mergeInto.id;
     } else {
       const expense: Expense = { id: genId(), ...shared, source: usedPaste ? 'receipt' : 'manual', createdAt: now, updatedAt: now };

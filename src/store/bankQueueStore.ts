@@ -25,6 +25,7 @@ export interface PendingBankTx extends ParsedBankTx {
   paycheckEmployerId?: string;
   fvOverride?: 'food' | 'fixed' | 'transfer';  // grupa wybrana na karcie przeglądu; 'transfer' = „Własny”
   expenseCategory?: string;       // wydatek: kategoria (utils/expenseCategory.ts) wybrana na karcie
+  sameIncome?: string | null;     // „to samo?” z ręcznym przychodem: id = połącz, null = osobny, brak = nie odpowiedziano
   suggestedFv?: string;           // grupa i kategoria podpowiedziane z pamięci — zmiana = korekta (2026-12-27)
   suggestedCat?: string;
   flagReason?: string;            // ustawione → wstrzymane do potwierdzenia (coś wyglądało nietypowo)

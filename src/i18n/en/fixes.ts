@@ -2,13 +2,24 @@
 // Dołączone JAKO OSTATNIE w index.ts — wygrywa z wcześniejszymi słownikami.
 export const FIXES: Record<string, string> = {
   // — bankomat, „Własny”, opłaty razem, stopki formularzy (2026-12-27)
+  // — zadania powtarzalne (2026-12-27)
+  'Powtarzanie': 'Repeat', 'Co dzień': 'Daily', 'Co tydzień': 'Weekly', 'Co miesiąc': 'Monthly', 'Powtarza się': 'Repeats', 'codziennie': 'every day', 
+  'co {0} dzień': 'every {0} days', 'co {0} tyg.': 'every {0} weeks', 'co {0} tyg.: {1}': 'every {0} weeks: {1}', 'co tydzień: {0}': 'every week: {0}',
+  'co poniedziałek': 'every Monday', 'co wtorek': 'every Tuesday', 'co środę': 'every Wednesday', 'co czwartek': 'every Thursday', 'co piątek': 'every Friday', 'co sobotę': 'every Saturday', 'co niedzielę': 'every Sunday',
+  'Pierwsze {0}. Kolejne liczę od dnia, w którym je zrobisz.': 'First on {0}. The next one counts from the day you finish it.',
+  'Pierwsze {0}, potem {1}. Nowe pojawia się po odhaczeniu.': 'First on {0}, then {1}. The next one appears once you tick it off.',
+  'Nie pojawi się też następnym razem.': 'It will not come back next time either.', 'następne: {0}': 'next: {0}', 'Wybierz wyżej': 'Choose above',
+  'z {0}': 'of {0}', 'z konta {0}': 'charged {0}', 'Zapisz nową kwotę': 'Save new amount', 'Zmień kwotę {0}': 'Change amount of {0}', 'Nowa kwota potrącenia': 'New deduction amount',
+  'Nowa kwota od wypłaty za {0}': 'New amount from the {0} paycheck', 'To samo?': 'The same?', 'To samo': 'The same', 'Osobny przychód': 'Separate income',
+  'Masz już wpisany przychód „{0}” na tę samą kwotę, {1}. To samo?': 'You already entered income “{0}” for the same amount, {1}. The same one?', 'to samo co „{0}”?': 'same as “{0}”?',
+  'Np. LuxMed, już odjęty z wypłaty. Nie zmienia salda, widać go w Stałych jako koszt. Stuknij kwotę, żeby ją zmienić od najbliższej wypłaty.': 'E.g. LuxMed, already taken out of your pay. It does not change the balance and shows as a fixed cost. Tap the amount to change it from the next paycheck.',
   'Uzupełnij dane': 'Fill in the details', 'Usunięto humor: {0}': 'Deleted mood: {0}',
   'Wpisz limit': 'Enter a limit', 'Wpisz liczbę': 'Enter a number', 'Wpisz dobrą rzecz': 'Write a good thing', 'Zaznacz nastrój': 'Mark your mood',
   'Bankomat to nie wydatek': 'Cash withdrawal is not spending', 'Bankomat': 'ATM', 'Bankomat {0}': 'ATM {0}',
   'wypłata gotówki zmienia tylko saldo; wydatkiem są zakupy wpisane za gotówkę': 'taking out cash only changes the balance; what you buy with cash is the spending',
   'Opłaty razem': 'Bills together', 'kilka opłat tego samego dnia w jednym powiadomieniu': 'several bills on the same day in one notification',
   'Przelew własny: zmienia tylko saldo, nie liczy się do {0}.': 'Own transfer: only changes the balance, does not count as {0}.',
-  'przychodów': 'income', 'wydatków': 'spending', 'własny': 'own transfer',
+  'przychodów': 'income', 'wydatków': 'spending',
   'przelew na Twoje inne konto — „Własny” nie liczy się do wydatków': 'transfer to your other account — “Own” does not count as spending',
   '{0} opłaty — {1}': '{0} bills — {1}', '{0} opłat — {1}': '{0} bills — {1}',
   '{0} opłaty — {1} · {2}': '{0} bills — {1} · {2}', '{0} opłat — {1} · {2}': '{0} bills — {1} · {2}',

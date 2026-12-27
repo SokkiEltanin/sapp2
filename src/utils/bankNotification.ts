@@ -278,6 +278,26 @@ export function findIncomeForBankTx(tx: ParsedBankTx, expenses: MatchExpense[]):
   return already ?? findMatchingIncome(tx, expenses);
 }
 
+/**
+ * Taki sam przychód wpisany ręcznie obok (±3 dni), ale pod inną nazwą („Od mamy”, a bank podaje nazwisko) — nie łączy się sam,
+ * karta przeglądu pyta „to samo?” (2026-12-27). Tylko wpisy bez banku; gotówka to inne pieniądze.
+ */
+export function incomeTwin(tx: ParsedBankTx, expenses: MatchExpense[]): MatchExpense | null {
+  if (tx.direction !== 'in' || findIncomeForBankTx(tx, expenses)) return null;
+  const at = new Date(tx.dateISO).getTime();
+  let best: MatchExpense | null = null, gap = 3.5 * 86400000;
+  for (const e of expenses) {
+    if (e.type !== 'income' || e.bankMatched || e.payroll || e.paymentMethod === 'cash' || !amountMatches(e, tx.amount, tx.currency)) continue;
+    const d = Math.abs(new Date(e.date ?? '').getTime() - at);
+    if (d < gap) { best = e; gap = d; }
+  }
+  return best;
+}
+/** Bliźniak, o którego user jeszcze nie odpowiedział (`sameIncome`: id = to samo, null = osobny przychód). */
+export const unansweredTwin = (tx: ParsedBankTx & { sameIncome?: string | null }, expenses: MatchExpense[]): MatchExpense | null =>
+  tx.sameIncome === undefined ? incomeTwin(tx, expenses) : null;
+export const twinName = (e: MatchExpense): string => (e.storeName || e.note || '').trim() || 'przychód';
+
 // ── Dopasowanie sparsowanej transakcji do już istniejącego wydatku ───────────
 export interface MatchExpense { id: string; type?: string; amount: number; originalAmount?: number; date?: string; storeName?: string; note?: string; bankMatched?: boolean; fvOverride?: string | null; payroll?: unknown; receiptItems?: { price: number; excluded?: boolean; suspect?: boolean }[]; bankAt?: string; bankSrc?: string; paymentMethod?: string; originalCurrency?: string; receiptTotal?: number; tags?: string[] }
 
