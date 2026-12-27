@@ -98,6 +98,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- **Kolekcja: album miesięcy i karta miesiąca (2026-12-27)** — zbudowane według obrazka zatwierdzonego przez usera (ARCHITECTURE
+  „KOLEKCJA”). Bez sprawdzenia na telefonie: „Udostępnij” (obrazek z SVG przez systemowe okno).
+
 **Do decyzji usera po nocnym audycie (2026-12-27)**
 - Wkleić nowe `firestore.rules` w Firebase Console (limity raportów błędów, `_test/ping`).
 - Historia gita w publicznym repo zawiera stare przykłady z nazwiskiem nadawcy przelewu — przepisać historię czy zostawić.

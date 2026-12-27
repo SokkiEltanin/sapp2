@@ -2356,6 +2356,15 @@ podładować; paski naładowania zamiast Ciekawostki na Dashboardzie”.
 - `store/collectionStore.ts` (`collection-v1`, doc `collection` w cloudSync, oba piszą,
   merge sumuje dziennik): `healthLog` (własny dziennik kroków/snu — healthStore trzyma 30 dni;
   zasila `hooks/useCollectionUpkeep.ts` w _layout), `manual`, `confirmed`, `cardsSeen`.
+- **Album miesięcy (2026-12-27)** — `components/daily/MonthCards.tsx`: `MonthAlbum` (kafle, rząd = kwartał, `albumYears`;
+  bieżący miesiąc „trwa” = `buildMonthCards(…, withRunning)`, nie wchodzi do odznak, rekordów ani lat), stuknięcie →
+  `MonthDetailView` w tym samym arkuszu (`MonthNav` strzałki, przesunięcie, stopka: album / Transakcje z `range` / Udostępnij).
+  Liczby: `utils/monthDetail.ts` — `oneoffOf` (jeden wydatek zmienny ≥ 500 zł i ≥ 25% miesiąca, który nie wraca w ±3 mies.),
+  `typical` = średnia 3 poprzednich pełnych miesięcy BEZ jednorazowych, `barHeights` (jeden wielki dzień jest ucięty, żeby
+  reszta była widoczna), „Ty” (`useYouTiles`, tylko włączone moduły), `changes`. Suma „było” tylko między pełnymi miesiącami.
+  Udostępnianie: `MonthShareCard.tsx` (SVG, bez zakupów i bez „Ciała”) → `services/shareImage.ts` (telefon `toDataURL` +
+  expo-sharing, komputer canvas z dołączonymi czcionkami). `AppBottomSheet.scrollKey` = powrót na górę przy zmianie miesiąca.
+  Lata w albumie = kafel „Twój rok” → `YearStory` (dawny `YearCardView` usunięty, `yearCard.ts` liczy dalej).
 - UI `components/daily/CollectionSheet.tsx` (zakładki Karty / Rekordy). Wejście: Cap kafla
   „Miesiąc” w Daily („karty N · rekordy ›”), przycisk w MonthPaceSheet; nowa karta otwiera się
   sama raz (Daily: latestCard > cardsSeen → highlight, zamknięcie = markSeen).
@@ -2366,7 +2375,7 @@ podładować; paski naładowania zamiast Ciekawostki na Dashboardzie”.
   `ownReadings`: max w roku − ostatni odczyt przed rokiem; koszt = `expenseMatchesVehicle` bez `isOthersMoney`),
   średnie kroki/sen z `healthLog`, zrobione zadania (`completedAt`), najlepszy miesiąc humoru (średnia, ≥3 wpisy),
   rekordy roku = `computeRecords` na danych z roku. Nic nie zapisuje. Dostępna od 31.12 (`yearCardAvailable`,
-  `yearCardYears`); `useCollectionData().years` → `YearCardView` na górze zakładki Karty. Popup: Daily,
+  `yearCardYears`); `useCollectionData().years` → kafel „Twój rok” na górze zakładki Karty. Popup: Daily,
   `yearPopupFor` (31.12 → bieżący rok, styczeń → poprzedni) i `yearSeen < rok` → Kolekcja z highlight `"YYYY"`;
   zamknięcie = `markYearSeen` + `markSeen(najnowsza karta)`. `yearSeen` w collectionStore + doc `collection`
   (merge = max). Testy `__tests__/yearCard.test.ts`.

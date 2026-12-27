@@ -16,7 +16,6 @@ export interface MonthCard {
   label: string;               // "październik 2026"
   spent: number; fixed: number; variable: number; food: number; sweets: number; prad: number;
   income: number; balance: number;
-  vsAvg: number | null;        // wydatki vs średnia 3 poprzednich miesięcy z danymi, %
   top: { label: string; color: string; v: number }[];
   // Najdroższe wydatki BEZ stałych (2026-11-18, user: "mieszkanie to stała, bez sensu w karcie")
   biggest: { id: string; name: string; amount: number; date: string }[];
@@ -24,12 +23,13 @@ export interface MonthCard {
   steps: number | null;        // średnio dziennie
   sleepMin: number | null;     // średnio na noc
   badges: string[];
+  running?: boolean;           // bieżący miesiąc, tylko w albumie (`withRunning`)
 }
 
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 export const monthLabel = (key: string) => `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
 
-function healthAvg(log: HealthLog, key: string): { steps: number | null; sleep: number | null } {
+export function healthAvg(log: HealthLog, key: string): { steps: number | null; sleep: number | null } {
   let ss = 0, sn = 0, ls = 0, ln = 0;
   for (const [d, [st, sl]] of Object.entries(log)) {
     if (!d.startsWith(key)) continue;
@@ -39,7 +39,7 @@ function healthAvg(log: HealthLog, key: string): { steps: number | null; sleep: 
   return { steps: sn ? Math.round(ss / sn) : null, sleep: ln ? Math.round(ls / ln) : null };
 }
 
-export function buildMonthCards(expenses: Expense[], log: HealthLog, now: Date = new Date()): MonthCard[] {
+export function buildMonthCards(expenses: Expense[], log: HealthLog, now: Date = new Date(), withRunning = false): MonthCard[] {
   const firstKey = expenses.reduce<string | null>((m, e) => { const k = (e.date ?? '').slice(0, 7); return k && (!m || k < m) ? k : m; }, null);
   if (!firstKey) return [];
   const curKey = lastMonthKeys(1, now)[0];
@@ -52,12 +52,10 @@ export function buildMonthCards(expenses: Expense[], log: HealthLog, now: Date =
   const byMonth = new Map<string, Expense[]>();
   for (const e of expenses) { const k = (e.date ?? '').slice(0, 7); const a = byMonth.get(k); if (a) a.push(e); else byMonth.set(k, [e]); }
   const cards: MonthCard[] = [];
-  for (let i = 0; i < months.length - 1; i++) {               // bez bieżącego (niepełnego)
+  for (let i = 0; i < months.length - (withRunning ? 0 : 1); i++) { // bieżący (niepełny) tylko na życzenie
     const key = months[i];
     const spent = get('all', i), income = get('income', i);
     if (spent === 0 && income === 0) continue;
-    const prev = cards.slice(-3).map((c) => c.spent).filter((v) => v > 0);
-    const avg = prev.length ? prev.reduce((a, b) => a + b, 0) / prev.length : 0;
     const top = [...series.keys()]
       .filter((k) => (k.startsWith('cat:') || k.startsWith('food:')) && k !== 'cat:__none' && k !== 'food:inne')
       .map((k) => ({ ...seriesMeta(k), v: get(k, i) }))
@@ -79,15 +77,15 @@ export function buildMonthCards(expenses: Expense[], log: HealthLog, now: Date =
       spent, fixed: get('fixed', i), variable: get('variable', i), food: get('food', i),
       sweets: get('food:słodycze', i), prad: get('fixed:prąd', i),
       income, balance: round2(income - spent),
-      vsAvg: avg > 0 ? Math.round(((spent - avg) / avg) * 100) : null,
-      top, biggest, count, steps: h.steps, sleepMin: h.sleep, badges: [],
+      top, biggest, count, steps: h.steps, sleepMin: h.sleep, badges: [], ...(key === curKey ? { running: true } : null),
     });
   }
 
   // Odznaki względem całej kolekcji (min. 3 karty, żeby miały sens).
-  if (cards.length >= 3) {
+  const done = cards.filter((c) => !c.running);
+  if (done.length >= 3) {
     const pick = (f: (c: MonthCard) => number, best: 'min' | 'max', label: string, ok: (c: MonthCard) => boolean = () => true) => {
-      const pool = cards.filter(ok);
+      const pool = done.filter(ok);
       if (pool.length < 3) return;
       const c = pool.reduce((a, b) => (best === 'min' ? (f(b) < f(a) ? b : a) : (f(b) > f(a) ? b : a)));
       c.badges.push(label);

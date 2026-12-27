@@ -1,13 +1,18 @@
-import { plural } from '@/utils/plural';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useRef, useState, useEffect } from 'react';
 import { todayISO } from '@/utils/date';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
+import TransactionsModal from '@/components/finances/TransactionsModal';
+import MonthShareCard, { SHARE_W, shareHeight } from './MonthShareCard';
+import { MonthAlbum, MonthDetailView, MonthFooter, MonthNav, monthTitle, useMonthDetail, useYouTiles } from './MonthCards';
+import { monthDays } from '@/utils/monthDetail';
+import { shareSvg } from '@/services/shareImage';
+import { logError } from '@/services/errorLog';
 import Segmented from '@/components/design/Segmented';
 import LazyMount from '@/components/design/LazyMount';
 import { FLOW_COLOR, txDetail, txColor, txFlow } from '@/utils/txGroup';
 import type { Expense } from '@/types/finances';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
-import { Check, Pencil, Trophy, X, CalendarDays, Footprints, Moon, ListChecks, Candy, PiggyBank, TrendingDown, ArrowDownLeft, Receipt } from 'lucide-react-native';
+import { Check, Pencil, X, CalendarDays, Footprints, Moon, ListChecks, Candy, PiggyBank, TrendingDown, ArrowDownLeft, Receipt } from 'lucide-react-native';
 import FitText from '@/ui/FitText';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -18,21 +23,24 @@ import { useMoodStore } from '@/store/moodStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { buildYearCard, yearCardYears, type YearCard } from '@/utils/yearCard';
 import { useCollectionStore } from '@/store/collectionStore';
-import { buildMonthCards, monthLabel, type MonthCard } from '@/utils/monthCards';
+import { buildMonthCards, monthLabel } from '@/utils/monthCards';
 import { computeRecords, bestRecord, recordSig, RECORD_DEFS, type RecordDef, type RecordKey, type Rec } from '@/utils/records';
+import { plural } from '@/utils/plural';
 import { fmtDur } from '@/utils/sleepStats';
 import { openPicker } from '@/services/picker';
 import { haptic } from '@/utils/haptics';
 import { zl, money } from '@/utils/money';
 
-// Kolekcja (2026-11-17): Karty miesięcy (utils/monthCards.ts) i Rekordy (utils/records.ts).
+// Kolekcja (2026-11-17, album od 2026-12-27): Karty miesięcy (MonthCards.tsx, utils/monthCards.ts + monthDetail.ts) i Rekordy (utils/records.ts).
 // Otwierana z kafla "Miesiąc" w Daily (przycisk "karty") i SAMA 1. dnia miesiąca, gdy
-// jest nowa karta (`highlight` = świeża karta na górze z napisem "Nowa karta").
+// jest nowa karta (`highlight` = od razu otwarty ten miesiąc).
 export function useCollectionData() {
   const expenses = useExpensesStore((st) => st.expenses);
   const tasks = useCalendarStore((st) => st.tasks);
   const log = useCollectionStore((st) => st.healthLog);
   const cards = useMemo(() => buildMonthCards(expenses, log), [expenses, log]);
+  // Album pokazuje też bieżący miesiąc („trwa”); rekordy i lata liczą się tylko z zakończonych. Sam wpływ to nie karta.
+  const album = useMemo(() => buildMonthCards(expenses, log, new Date(), true).filter((c) => c.spent > 0), [expenses, log]);
   const records = useMemo(() => computeRecords(expenses, log, tasks, cards), [expenses, log, tasks, cards]);
   const moods = useMoodStore((st) => st.entries);
   const vehicles = useVehiclesStore((st) => st.vehicles);
@@ -40,7 +48,7 @@ export function useCollectionData() {
   const years = useMemo(() => yearCardYears(expenses)
     .map((y) => buildYearCard(y, { expenses, log, tasks, moods, vehicles, cards }))
     .filter((y): y is YearCard => !!y), [expenses, log, tasks, moods, vehicles, cards]);
-  return { cards, records, years };
+  return { album, records, years };
 }
 
 /** Daily: tylko „czy jest nowa karta” (2026-12-26). Pełne rekordy i karty lat liczy dopiero otwarty arkusz — na Daily
@@ -64,6 +72,8 @@ const fmtDate = (d: string) => (d.length === 7 ? monthLabel(d) : `${d.slice(8, 1
 function fmtValue(def: RecordDef, v: number): string {
   if (def.money) return zl(v);
   if (def.key === 'sleep') return fmtDur(v);
+  if (def.key === 'tasksDay') return `${v} ${plural(v, 'zadanie', 'zadania', 'zadań')}`;
+  if (def.key === 'noSweets') return `${v} ${plural(v, 'dzień', 'dni', 'dni')}`;
   return `${Math.round(v).toLocaleString('pl-PL')} ${def.unit}`;
 }
 
@@ -74,167 +84,81 @@ export default function CollectionSheet({ visible, onClose, highlight, running, 
 }) {
   const s = makeS();
   const [tab, setTab] = useState<'cards' | 'records'>('cards');
-  useEffect(() => { if (visible && highlight) setTab('cards'); }, [visible, highlight]);
-  const { cards: all, records, years } = useCollectionData();
-  const cards = useMemo(() => all.filter((c) => c.spent > 0), [all]); // miesiąc z samym wpływem = karta „0,00 zł”
-  const yearHi = highlight?.length === 4;
+  const [month, setMonth] = useState<string | null>(highlight ?? null); // null = album
+  useEffect(() => { if (visible) { setMonth(highlight ?? null); if (highlight) setTab('cards'); } }, [visible, highlight]);
+  const { album, records, years } = useCollectionData();
+  const detail = useMonthDetail(month, album);
+  const tiles = useYouTiles(detail);
+  const [txKey, setTxKey] = useState<string | null>(null);
+  const [editExp, setEditExp] = useState<Expense | null>(null);
+  const expenses = useExpensesStore((st) => st.expenses);
 
-  return (
-    <AppBottomSheet fixedHeight visible={visible} onClose={onClose} maxHeightRatio={0.92}
-      header={
-        <View style={{ paddingBottom: spacing[2] }}>
-          <Text style={s.title}>{yearHi ? `Podsumowanie roku ${highlight}` : highlight ? 'Nowa karta do kolekcji' : 'Kolekcja'}</Text>
-          <View style={{ marginTop: spacing[2] }}>
-            <Segmented options={[{ key: 'cards', label: `Karty · ${cards.length + years.length}` }, { key: 'records', label: 'Rekordy' }]} activeKey={tab} onChange={(k) => setTab(k as 'cards' | 'records')} />
-          </View>
-        </View>
-      }>
-      {tab === 'cards'
-        ? (cards.length || years.length ? <>
-            {running != null && !years.some((y) => y.year === running) && onYear && (
-              <TouchableOpacity style={s.story} activeOpacity={0.8} onPress={() => { haptic.tap(); onYear(running); }} accessibilityRole="button">
-                <View style={{ flex: 1 }}>
-                  <Text style={s.cardMonth}>{`Twój rok ${running}`}</Text>
-                  <Text style={s.foot}>na razie; pełne podsumowanie 31 grudnia</Text>
-                </View>
-                <Text style={s.storyGo}>Obejrzyj</Text>
-              </TouchableOpacity>
-            )}
-            {years.map((y) => <YearCardView key={y.year} card={y} fresh={String(y.year) === highlight} onStory={onYear ? () => onYear(y.year) : undefined} />)}
-            {cards.map((c) => <MonthCardView key={c.key} card={c} fresh={c.key === highlight} />)}
-          </>
-          : <Text style={s.empty}>Pierwsza karta pojawi się po zakończeniu pierwszego miesiąca z wydatkami.</Text>)
-        : <RecordsView data={records} />}
-    </AppBottomSheet>
-  );
-}
+  // Obrazek powstaje dopiero po „Udostępnij”: ukryty SVG → PNG (services/shareImage.ts).
+  const [sharing, setSharing] = useState(false);
+  const [shareErr, setShareErr] = useState(false);
+  const svg = useRef<any>(null);
+  useEffect(() => {
+    if (!sharing || !detail) return;
+    const t = setTimeout(async () => {
+      try {
+        await shareSvg(svg.current, { w: SHARE_W, h: shareHeight(detail, tiles), name: `sapp-${detail.card.key}`, title: monthTitle(detail.card) });
+      } catch (e) { logError('udostępnianie karty miesiąca', e); setShareErr(true); }
+      setSharing(false);
+    }, 120);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharing]);
+  useEffect(() => { setShareErr(false); }, [month]);
 
-// Karta w stylu kafla "Miesiąc" z Daily (2026-11-17, user: "za duży kontrast, nieczytelne —
-// zobacz, jak ładnie wygląda Daily"): jedna duża liczba, cienkie paski z wartościami po
-// prawej, wszystko poza liczbami w szarościach, kolor tylko jako akcent (delta, bilans).
-export function MonthCardView({ card: c, fresh }: { card: MonthCard; fresh?: boolean }) {
-  const s = makeS();
-  const max = Math.max(c.fixed, c.variable, c.food, 1);
-  const rows: { l: string; v: number; col: string; show: boolean }[] = [
-    { l: 'Stałe', v: c.fixed, col: '#60A5FA', show: true },
-    { l: 'Zmienne', v: c.variable, col: '#A78BFA', show: true },
-    { l: 'Jedzenie', v: c.food, col: '#FBBF24', show: true },
-    { l: 'Słodycze', v: c.sweets, col: '#FB7185', show: c.sweets > 0 },
-    { l: 'Prąd', v: c.prad, col: '#FACC15', show: c.prad > 0 },
+  const yearRows = [
+    ...(running != null && !years.some((y) => y.year === running) ? [{ year: running, sub: 'na razie, całość 31 grudnia' }] : []),
+    ...years.map((y) => ({ year: y.year, sub: `${zl(y.spent)} wydatków` })),
   ];
-  const delta = c.vsAvg == null ? null : { text: `${c.vsAvg > 0 ? '+' : ''}${c.vsAvg}% vs średnia`, color: Math.abs(c.vsAvg) < 5 ? colors.text.secondary : c.vsAvg < 0 ? colors.accent.green : colors.accent.orange };
-  const extra = [
-    c.income > 0 ? `wpływy ${money(c.income)}` : null,
-    c.steps != null ? `${c.steps.toLocaleString('pl-PL')} kroków/dzień` : null,
-    c.sleepMin != null ? `sen ${fmtDur(c.sleepMin)}` : null,
-  ].filter(Boolean).join(' · ');
+
   return (
-    <View style={[s.card, fresh && s.cardFresh]}>
-      <View style={s.cardHead}>
-        <Text style={s.cardMonth}>{c.label.charAt(0).toUpperCase() + c.label.slice(1)}</Text>
-        {fresh ? <Text style={s.freshTag}>nowa</Text> : c.badges[0] ? (
-          <View style={s.badge}><Trophy size={11} color="#FBBF24" /><Text style={s.badgeTxt}>{c.badges[0]}</Text></View>
-        ) : null}
-      </View>
-      <View style={s.bigRow}>
-        <FitText style={s.big} numberOfLines={1}>{money(c.spent)}<Text style={s.bigUnit}> zł</Text></FitText>
-        {delta && <Text style={[s.vs, { color: delta.color }]}>{delta.text}</Text>}
-      </View>
-      <Text style={s.cap}>wydatki · {c.count} {plural(c.count, 'płatność', 'płatności', 'płatności')}</Text>
-
-      <View style={s.rowsBox}>
-        {rows.filter((r) => r.show).map((r) => (
-          <View key={r.l} style={s.prow}>
-            <Text style={s.plabel}>{r.l}</Text>
-            <View style={s.ptrack}><View style={[s.pfill, { width: `${Math.min(100, (r.v / max) * 100)}%`, backgroundColor: r.col }]} /></View>
-            <Text style={s.pvalue}>{money(r.v)}</Text>
+    <AppBottomSheet fixedHeight visible={visible} onClose={onClose} maxHeightRatio={0.92} scrollKey={detail ? month! : tab}
+      onBack={() => { if (!detail || highlight) return false; setMonth(null); return true; }}
+      footer={detail ? <MonthFooter busy={sharing} onAlbum={() => setMonth(null)} onTx={() => setTxKey(detail.card.key)} onShare={() => { setShareErr(false); setSharing(true); }} /> : undefined}
+      header={detail ? <MonthNav cards={album} month={month!} onMonth={setMonth} fresh={month === highlight} /> : (
+        <View style={{ paddingBottom: spacing[2] }}>
+          <Text style={s.title}>Kolekcja</Text>
+          <View style={{ marginTop: spacing[2] }}>
+            <Segmented options={[{ key: 'cards', label: 'Karty' }, { key: 'records', label: 'Rekordy' }]} activeKey={tab} onChange={(k) => setTab(k as 'cards' | 'records')} />
           </View>
-        ))}
-        {c.income > 0 && (
-          <View style={s.prow}>
-            <Text style={s.plabel}>Bilans</Text>
-            <View style={{ flex: 1 }} />
-            <Text style={[s.pvalue, { color: c.balance >= 0 ? colors.accent.green : colors.accent.orange }]}>{c.balance >= 0 ? '+' : '−'}{money(Math.abs(c.balance))}</Text>
+        </View>
+      )}>
+      {detail ? <>
+        {shareErr && <Text style={s.shareErr}>Nie udało się zrobić obrazka. Spróbuj jeszcze raz.</Text>}
+        <MonthDetailView m={detail} tiles={tiles} cards={album} onMonth={setMonth} onExpense={(id) => setEditExp(expenses.find((e) => e.id === id) ?? null)} />
+        {sharing && <View style={s.offscreen} pointerEvents="none"><MonthShareCard ref={svg} m={detail} tiles={tiles} /></View>}
+      </> : tab === 'records' ? <RecordsView data={records} />
+        : album.length || yearRows.length ? (
+          <View style={{ gap: spacing[4] }}>
+            {onYear && yearRows.length > 0 && (
+              <View style={{ gap: spacing[2] }}>
+                {yearRows.map((y) => (
+                  <TouchableOpacity key={y.year} style={s.story} activeOpacity={0.8} onPress={() => { haptic.tap(); onYear(y.year); }} accessibilityRole="button">
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={s.storyName}>{`Twój rok ${y.year}`}</Text>
+                      <Text style={s.foot}>{y.sub}</Text>
+                    </View>
+                    <Text style={s.storyGo}>Obejrzyj</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+            <MonthAlbum cards={album} onOpen={setMonth} />
           </View>
-        )}
-      </View>
+        ) : <Text style={s.empty}>Pierwsza karta pojawi się po pierwszym wydatku.</Text>}
 
-      {extra ? <Text style={s.foot}>{extra}</Text> : null}
-      {c.top.length > 0 && <Text style={s.foot}>najwięcej: <Text style={s.footHi}>{c.top.map((t) => t.label).join(', ')}</Text></Text>}
-      {c.biggest.length > 0 && (
-        <View style={{ marginTop: spacing[2], gap: 4 }}>
-          <Text style={s.foot}>najdroższe (bez stałych)</Text>
-          {c.biggest.map((b) => (
-            <View key={b.id} style={s.prow}>
-              <Text style={[s.plabel, { width: undefined, flex: 1, color: colors.text.secondary }]} numberOfLines={1}>{b.name}</Text>
-              <Text style={s.pvalue}>{money(b.amount)}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-      {c.badges.length > 1 && <Text style={s.foot}>odznaki: <Text style={s.footHi}>{c.badges.slice(1).join(' · ')}</Text></Text>}
-    </View>
-  );
-}
-
-// Karta roku (2026-12-06) — ten sam styl co karta miesiąca: jedna duża liczba (wydatki roku),
-// paski top kategorii, potem kafelki "Ty" (auto, kroki, sen, zadania, humor) i rekordy roku.
-const YEAR_RECS: RecordKey[] = ['steps', 'sleep', 'tasksDay', 'noSweets', 'bigExpense', 'daySpend'];
-export function YearCardView({ card: y, fresh, onStory }: { card: YearCard; fresh?: boolean; onStory?: () => void }) {
-  const s = makeS();
-  const max = Math.max(...y.top.map((t) => t.v), 1);
-  const tiles: { l: string; v: string; sub?: string }[] = [
-    y.car ? { l: 'Auto', v: y.car.km != null ? `${y.car.km.toLocaleString('pl-PL')} km` : `${money(y.car.cost)} zł`, sub: y.car.km != null ? `koszt ${money(y.car.cost)} zł${y.car.km > 0 && y.car.cost > 0 ? ` · ${(y.car.cost / y.car.km).toFixed(2).replace('.', ',')} zł/km` : ''}` : 'koszt' } : null,
-    y.steps != null ? { l: 'Kroki', v: y.steps.toLocaleString('pl-PL'), sub: 'średnio dziennie' } : null,
-    y.sleepMin != null ? { l: 'Sen', v: fmtDur(y.sleepMin), sub: 'średnio na noc' } : null,
-    y.tasksDone > 0 ? { l: 'Zadania', v: String(y.tasksDone), sub: 'zrobione' } : null,
-    y.bestMood ? { l: 'Najlepszy humor', v: y.bestMood.label.split(' ')[0], sub: `średnio ${String(y.bestMood.avg).replace('.', ',')} / 5` } : null,
-  ].filter(Boolean) as { l: string; v: string; sub?: string }[];
-  const recs = YEAR_RECS.map((k) => ({ def: RECORD_DEFS.find((d) => d.key === k)!, r: y.records[k] })).filter((x) => x.r);
-  return (
-    <View style={[s.card, fresh && s.cardFresh]}>
-      <View style={s.cardHead}>
-        <Text style={s.cardMonth}>Rok {y.year}</Text>
-        {onStory
-          ? <TouchableOpacity hitSlop={12} onPress={() => { haptic.tap(); onStory(); }} accessibilityRole="button"><Text style={s.storyGo}>Obejrzyj</Text></TouchableOpacity>
-          : <Text style={s.freshTag}>{fresh ? 'nowa · podsumowanie roku' : 'podsumowanie roku'}</Text>}
-      </View>
-      <FitText style={[s.big, { marginTop: 6 }]} numberOfLines={1}>{money(y.spent)}<Text style={s.bigUnit}> zł</Text></FitText>
-      <Text style={s.cap}>wydatki · {y.count} {plural(y.count, 'płatność', 'płatności', 'płatności')}{y.income > 0 ? ` · wpływy ${money(y.income)} zł` : ''}</Text>
-      {y.income > 0 && <Text style={[s.vs, { paddingBottom: 0, marginTop: 2, color: y.balance >= 0 ? colors.accent.green : colors.accent.orange }]}>bilans {y.balance >= 0 ? '+' : '−'}{money(Math.abs(y.balance))} zł</Text>}
-      {y.top.length > 0 && (
-        <View style={s.rowsBox}>
-          {y.top.map((t) => (
-            <View key={t.label} style={s.prow}>
-              <Text style={s.plabel} numberOfLines={1}>{t.label}</Text>
-              <View style={s.ptrack}><View style={[s.pfill, { width: `${Math.min(100, (t.v / max) * 100)}%`, backgroundColor: t.color }]} /></View>
-              <Text style={s.pvalue}>{money(t.v)}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-      <View style={[s.recGrid, { marginTop: spacing[2] }]}>
-        {tiles.map((t) => (
-          <View key={t.l} style={s.recTile}>
-            <Text style={s.recLabel} numberOfLines={1}>{t.l}</Text>
-            <FitText style={s.recValue} numberOfLines={1}>{t.v}</FitText>
-            {t.sub ? <Text style={s.recMeta} numberOfLines={1}>{t.sub}</Text> : null}
-          </View>
-        ))}
-      </View>
-      {recs.length > 0 && (
-        <View style={{ marginTop: spacing[3], gap: 4 }}>
-          <Text style={s.recGroup}>Rekordy roku</Text>
-          {recs.map(({ def, r }) => (
-            <View key={def.key} style={s.prow}>
-              <Text style={[s.plabel, { width: undefined, flex: 1 }]} numberOfLines={1}>{REC_UI[def.key].short}</Text>
-              <Text style={s.foot}>{fmtDate(r!.date)}</Text>
-              <Text style={[s.pvalue, { width: undefined, minWidth: 74 }]}>{fmtValue(def, r!.value)}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-    </View>
+      <LazyMount visible={!!txKey}>
+        <TransactionsModal key={txKey ?? ''} visible={!!txKey} onClose={() => setTxKey(null)} expenses={expenses} onSelect={setEditExp}
+          range={txKey ? { from: `${txKey}-01`, to: `${txKey}-${monthDays(txKey)}` } : undefined} />
+      </LazyMount>
+      <LazyMount visible={!!editExp}>
+        <AddExpenseModal visible={!!editExp} onClose={() => setEditExp(null)} editingExpense={editExp} />
+      </LazyMount>
+    </AppBottomSheet>
   );
 }
 
@@ -423,32 +347,16 @@ function RecordEditor({ def, initial, hasManual, onSave, onCancel }: { def: Reco
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  story: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[4], marginTop: spacing[2], marginBottom: spacing[3] },
+  story: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[4] },
+  storyName: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.bright },
+  offscreen: { position: 'absolute', left: -10000, top: 0 },
+  shareErr: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginBottom: spacing[2] },
   storyGo: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary, backgroundColor: c.text.primary, paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, overflow: 'hidden' },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright, marginBottom: spacing[2] },
   empty: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[5] },
   note: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginBottom: spacing[2], marginTop: spacing[1] },
 
-  card: { backgroundColor: c.ui.in, borderRadius: 18, padding: spacing[4], marginBottom: spacing[3] },
-  cardFresh: { borderWidth: 1, borderColor: c.text.muted },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
-  cardMonth: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  freshTag: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  badgeTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: '#D4B062' },
-  bigRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing[2], marginTop: 6 },
-  big: { flex: 1, fontSize: 34, fontFamily: 'Inter_900Black', color: c.text.bright, letterSpacing: -1.2, fontVariant: ['tabular-nums'] },
-  bigUnit: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
-  vs: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', paddingBottom: 7 },
-  cap: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  rowsBox: { gap: 8, marginTop: spacing[3], marginBottom: spacing[2] },
-  prow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], height: 18 },
-  plabel: { width: 70, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  ptrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: c.ui.in2, overflow: 'hidden' },
-  pfill: { height: '100%', borderRadius: 3, opacity: 0.85 },
-  pvalue: { width: 74, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
   foot: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  footHi: { color: c.text.secondary },
 
   recBox: { backgroundColor: c.ui.in, borderRadius: 18, padding: spacing[3], gap: spacing[2] },
   recGroup: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, paddingHorizontal: 4 },

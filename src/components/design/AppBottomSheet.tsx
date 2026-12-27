@@ -85,6 +85,7 @@ export default function AppBottomSheet({
   onBack,
   guard,
   guardKey,
+  scrollKey,
   children,
 }: {
   visible: boolean;
@@ -95,6 +96,8 @@ export default function AppBottomSheet({
   header?: React.ReactNode;
   footer?: React.ReactNode;
   scrollable?: boolean;
+  /** Zmiana klucza przewija treść na górę (inny miesiąc w tym samym oknie). */
+  scrollKey?: string;
   // Opcjonalny, wyższy sufit dla sheetów z nietypowo wysoką treścią (2026-11-08,
   // user o Humorze: "nie widać całej siatki jakby bo nie wysuwa się wystarczająco
   // wysoko") — domyślne 78% zostaje dla reszty appki, pojedynczy konsument może
@@ -267,7 +270,9 @@ export default function AppBottomSheet({
     if (!warned && opened.current != null && guardRef.current != null && opened.current !== guardRef.current) { haptic.warn(); setWarned(true); return; }
     onClose();
   };
-  const Body = scrollable ? ScrollView : View;
+  const scrollRef = useRef<ScrollView>(null);
+  useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [scrollKey]);
+  const Body = (scrollable ? ScrollView : View) as typeof ScrollView;
   const bodyProps = scrollable
     // `style` (NIE tylko `contentContainerStyle`) z `flexShrink:1` — bez tego
     // `ScrollView` sam, jako komponent, nie ma OGRANICZONEJ wysokości (tylko
@@ -275,7 +280,7 @@ export default function AppBottomSheet({
     // wysokości treści zamiast przycinać się do `sheet`'s `maxHeight` i
     // scrollować — user: "nadal nie działa scroll np w paragonie... nie da
     // się scrollować" (2026-11-04).
-    ? { style: s.scroll, contentContainerStyle: [s.body, !!footer && s.bodyWithFooter], keyboardShouldPersistTaps: 'handled' as const }
+    ? { ref: scrollRef, style: s.scroll, contentContainerStyle: [s.body, !!footer && s.bodyWithFooter], keyboardShouldPersistTaps: 'handled' as const }
     // Web (2026-11-17, user: "na komputerze w wielu miejscach nie działa scroll"): bez
     // flexShrink ten View rósł do pełnej treści, a sheet ją ucinał (overflow:hidden) —
     // wewnętrzna lista (FlatList w Transakcjach itp.) nie miała czego przewijać.

@@ -46,7 +46,7 @@ const BUCKETS: { b: TxBucket; label: string }[] = [
 ];
 
 export default function TransactionsModal({
-  visible, onClose, expenses, onSelect, onAdd,
+  visible, onClose, expenses, onSelect, onAdd, range,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -54,9 +54,11 @@ export default function TransactionsModal({
   onSelect: (e: Expense) => void;
   /** pusty stan „Dodaj transakcję” (2026-12-13) — ekran zamyka modal i otwiera dodawanie */
   onAdd?: () => void;
+  /** Od razu zawężone do dat (karta miesiąca w Kolekcji) — zwykły filtr, da się go zdjąć. */
+  range?: { from: string; to: string };
 }) {
   const s = makeS();
-  const [f, setF] = useState<TxFilter>(EMPTY_FILTER);
+  const [f, setF] = useState<TxFilter>({ ...EMPTY_FILTER, ...range });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
   const set = (patch: Partial<TxFilter>) => setF((cur) => ({ ...cur, ...patch }));
@@ -160,8 +162,8 @@ export default function TransactionsModal({
           ))}
         </View>
         <TouchableOpacity style={[s.filterBtn, (filtersOpen || nActive - (f.kind !== 'all' ? 1 : 0) > 0) && s.filterBtnOn]} onPress={() => { haptic.tap(); setFiltersOpen((v) => !v); }} accessibilityLabel="Filtry">
-          <SlidersHorizontal size={15} color={filtersOpen ? colors.bg.primary : colors.text.primary} />
-          {nActive - (f.kind !== 'all' ? 1 : 0) > 0 && <Text style={[s.filterCount, filtersOpen && { color: colors.bg.primary }]}>{nActive - (f.kind !== 'all' ? 1 : 0)}</Text>}
+          <SlidersHorizontal size={15} color={filtersOpen || nActive - (f.kind !== 'all' ? 1 : 0) > 0 ? colors.bg.primary : colors.text.primary} />
+          {nActive - (f.kind !== 'all' ? 1 : 0) > 0 && <Text style={[s.filterCount, { color: colors.bg.primary }]}>{nActive - (f.kind !== 'all' ? 1 : 0)}</Text>}
         </TouchableOpacity>
       </View>
 

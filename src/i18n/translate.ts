@@ -65,6 +65,7 @@ export function makeTranslator(dict: Dict, words: Dict): Translator {
   const lit = (p: Pattern) => -score(p);
   // Ten sam napis z inną wielkością pierwszej litery („słabo” ↔ „Słabo”).
   function exactAny(s: string): string | null {
+    if (!s) return null; // „, reszta zdania” dzielone na „, ” ma pusty początek
     const ex = exact.get(s) ?? words[s];
     if (ex != null) return ex;
     const f = s[0], up = f.toUpperCase(), lo = f.toLowerCase();
