@@ -243,7 +243,8 @@ export default function AddExpenseModal({
     // Puste (nie "0,00") gdy czeka na przeliczenie (2026-11-09) — placeholder
     // "0,00" wtedy czytelnie zaprasza do wpisania, zamiast wyglądać jak już
     // wypełnione zerowe pole.
-    setAmountInput(editingExpense.originalCurrency ? '' : editingExpense.amount.toFixed(2).replace('.', ','));
+    // Płatność z banku: pełna kwota z konta, nie pomniejszona o odznaczone pozycje — po usunięciu ostatniej wraca całość (2026-12-27).
+    setAmountInput(editingExpense.originalCurrency ? '' : (editingExpense.bankMatched && editingExpense.type === 'expense' ? bankPaidOf(editingExpense) : editingExpense.amount).toFixed(2).replace('.', ','));
     setDate(editingExpense.date);
     setPaymentMethod(editingExpense.paymentMethod ?? 'card');
     setPayer(editingExpense.payer ?? 'me');
@@ -338,7 +339,7 @@ export default function AddExpenseModal({
       };
     }));
     if (r.storeName) setStoreName(r.storeName);
-    if (r.date) setDate(r.date);
+    if (r.date && !editingExpense?.bankMatched) setDate(r.date); // dzień i godzina z banku są pewniejsze niż paragon
     setParsedTotal(r.total);
     setPaymentMethod(r.paymentMethod);
     setUsedPaste(true);
@@ -447,7 +448,7 @@ export default function AddExpenseModal({
   // Paragon nie rusza kwoty z banku w żadną stronę, też po „Wklej” (2026-12-27); odejmuje się tylko to, co user odznaczył.
   const typed = parseNumberInput(amountInput) ?? 0;
   const bankPaid = !editingExpense?.bankMatched || editingExpense.type !== 'expense' ? 0
-    : editingExpense.originalCurrency ? typed : bankPaidOf({ amount: typed || editingExpense.amount, bankPaid: editingExpense.bankPaid, receiptItems: editingExpense.receiptItems });
+    : editingExpense.originalCurrency ? typed : typed || bankPaidOf(editingExpense);
   const bankRef = bankPaid > 0;
   const refTotal = bankRef ? bankPaidWith(bankPaid, items) : usedPaste ? 0 : typed;
   const amount = items.length > 0
@@ -653,8 +654,8 @@ export default function AddExpenseModal({
           <Text style={s.footerLabel}>{own ? (type === 'expense' ? 'Przelew własny · wychodzący' : 'Przelew własny · przychodzący') : type === 'expense' ? 'Wydatek' : 'Przychód'}</Text>
           <Text style={s.footerAmount}>{zl(amount)}</Text>
         </View>
-        <TouchableOpacity style={[s.saveBtn, !canSave && s.btnDisabled]} onPress={() => handleSave()} disabled={!canSave} activeOpacity={0.7}>
-          <Text style={s.saveLabel}>{canSave ? 'Zapisz' : 'Wpisz kwotę'}</Text>
+        <TouchableOpacity style={[s.saveBtn, !canSave && s.saveOff]} onPress={() => handleSave()} disabled={!canSave} activeOpacity={0.7}>
+          <Text style={[s.saveLabel, !canSave && s.saveOffTxt]}>{canSave ? 'Zapisz' : items.length ? 'Zaznacz pozycję' : 'Wpisz kwotę'}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -678,7 +679,7 @@ export default function AddExpenseModal({
   return (
     <>
     <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer} maxHeightRatio={0.95}
-      guard={editingExpense ? [type, storeName, description, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat, own, fvChoice, linkTo, refundIds] : undefined}>
+      guard={editingExpense ? [type, storeName, description, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat, own, fvChoice, linkTo, refundIds, tagInput, pasteText] : undefined}>
       {draft && draftOn && (
         <View style={s.draftRow}>
           <Text style={s.draftTxt} numberOfLines={1}>Niezapisany: {[draft.data.storeName, draft.data.amountInput && `${draft.data.amountInput} zł`].filter(Boolean).join(' · ') || draftTime(draft.savedAt)}</Text>

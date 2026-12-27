@@ -148,8 +148,8 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
           {confirmDel && <Text style={s.delLabel}>Usuń</Text>}
         </TouchableOpacity>
       )}
-      <TouchableOpacity style={[s.saveBtn, !valid && s.disabled]} onPress={save} disabled={!valid} activeOpacity={0.85}>
-        <Text style={s.saveLabel}>{miss ?? (editing ? 'Zapisz' : 'Dodaj')}</Text>
+      <TouchableOpacity style={[s.saveBtn, !valid && s.saveOff]} onPress={save} disabled={!valid} activeOpacity={0.85}>
+        <Text style={[s.saveLabel, !valid && s.saveOffTxt]}>{miss ?? (editing ? 'Zapisz' : 'Dodaj')}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -235,7 +235,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
         <TouchableOpacity style={s.stepBtn} onPress={openDayPicker} accessibilityLabel="Wybierz z kalendarza"><CalendarDays size={16} color={colors.text.secondary} /></TouchableOpacity>
       </View>
       <Text style={[s.hint, !lastIso && last.length === 10 && { color: colors.accent.red }]}>
-        {nextIso ? `${everyLabel(everyN, unit)} · następna ${toDisplayDate(nextIso)}` : last.length === 10 ? 'Niepoprawna data' : ' '}
+        {nextIso ? `${everyLabel(everyN, unit)} · następna ${toDisplayDate(nextIso)}` : !lastIso && last.length === 10 ? 'Niepoprawna data' : ' '}
       </Text>
 
       {vehicle ? (
@@ -326,6 +326,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   footer: { flexDirection: 'row', gap: spacing[2] },
   saveBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.text.bright },
+  saveOff: { backgroundColor: c.ui.in2 },
+  saveOffTxt: { color: c.text.secondary },
   saveLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
   disabled: { opacity: 0.4 },
   delBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing[4], borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '66' },

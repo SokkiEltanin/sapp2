@@ -11,6 +11,7 @@ import { nextSheetId, sheetOpened, sheetClosed } from '@/services/undo';
 import { SheetIdCtx, seeTouch } from '@/services/rest';
 import { UndoToast } from '@/components/UndoToast';
 import { TextScaleCtx, SHEET_TEXT_SCALE } from '@/i18n/rn';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/utils/haptics';
 import { isLight } from '@/theme/mode';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -83,6 +84,7 @@ export default function AppBottomSheet({
   onClosed,
   onBack,
   guard,
+  guardKey,
   children,
 }: {
   visible: boolean;
@@ -120,6 +122,8 @@ export default function AppBottomSheet({
   // Treść formularza (2026-12-27: stuknięcie obok gubiło wpisane tankowanie bez słowa). Gdy różni się od tej z otwarcia,
   // pierwsze stuknięcie w tło / „wstecz” tylko ostrzega, drugie zamyka. „Anuluj” i X zamykają od razu.
   guard?: unknown;
+  // Zmiana = formularz wczytał inną rzecz (np. „Popraw obecny” → „Nowa polisa”): porównujemy od nowa.
+  guardKey?: string;
   children: React.ReactNode;
 }) {
   const s = makeS();
@@ -242,6 +246,7 @@ export default function AppBottomSheet({
     return () => { showSub.remove(); hideSub.remove(); };
   }, [keyboardOffset]);
 
+  const insets = useSafeAreaInsets();
   const guardNow = guard === undefined ? null : JSON.stringify(guard);
   const guardRef = useRef<string | null>(null);
   guardRef.current = guardNow;
@@ -252,7 +257,7 @@ export default function AppBottomSheet({
     if (!visible) return;
     const t = setTimeout(() => { opened.current = guardRef.current; }, 250); // pola wypełniają się po otwarciu
     return () => clearTimeout(t);
-  }, [visible]);
+  }, [visible, guardKey]);
   useEffect(() => {
     if (!warned) return;
     const t = setTimeout(() => setWarned(false), 4000);
@@ -293,7 +298,8 @@ export default function AppBottomSheet({
           problem, ten `GestureHandlerRootView` go naprawia ponownie. */}
       <SheetIdCtx.Provider value={sheetId.current}>
       <GestureHandlerRootView style={s.root} onStartShouldSetResponderCapture={seeTouch}>
-        <TouchableWithoutFeedback onPress={leave}>
+        {/* Komputer: po kliknięciu fokus zostaje na tle i Enter liczył się jako drugie stuknięcie. */}
+        <TouchableWithoutFeedback focusable={false} onPress={(e) => { const x = e as unknown as { key?: string; nativeEvent?: { key?: string } } | undefined; const k = x?.key ?? x?.nativeEvent?.key; if (k !== 'Enter' && k !== ' ') leave(); }}>
           <Animated.View style={[s.backdrop, { opacity: backdropOpacity }]}>
             {/* `experimentalBlurMethod="dimezisBlurView"` (2026-11-04, user:
                 "nie ma blur z tyłu") — `expo-blur`'s domyślny tryb na Androidzie
@@ -339,9 +345,11 @@ export default function AppBottomSheet({
         </Animated.View>
         <UndoToast sheet={sheetId.current} />
         {warned && (
-          <View pointerEvents="none" style={s.warnWrap} accessibilityLiveRegion="polite">
-            <Text style={s.warn}>Nie zapisano. Stuknij jeszcze raz, żeby zamknąć.</Text>
-          </View>
+          <TouchableWithoutFeedback focusable={false} onPress={onClose}>
+            <View style={[s.warnWrap, { top: insets.top + spacing[3] }]} accessibilityLiveRegion="polite">
+              <Text style={s.warn}>Nie zapisano. Stuknij jeszcze raz, żeby zamknąć.</Text>
+            </View>
+          </TouchableWithoutFeedback>
         )}
       </GestureHandlerRootView>
       </SheetIdCtx.Provider>
@@ -352,7 +360,7 @@ export default function AppBottomSheet({
 // Raz na motyw, nie przy każdym renderze każdego arkusza (2026-12-26); wysokość z okna idzie w `sheetH`.
 const makeS = themedStyles((colors) => StyleSheet.create({
   root: { flex: 1 },
-  warnWrap: { position: 'absolute', left: spacing[3], right: spacing[3], bottom: 156, alignItems: 'center', zIndex: 61 },
+  warnWrap: { position: 'absolute', left: spacing[3], right: spacing[3], alignItems: 'center', zIndex: 61 },
   warn: { fontSize: 13, fontFamily: 'Inter_700Bold', color: colors.bg.primary, backgroundColor: colors.text.bright, borderRadius: radius.lg, paddingHorizontal: spacing[4], paddingVertical: spacing[3], overflow: 'hidden', textAlign: 'center' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: isLight ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.6)' },
   sheetOuter: {

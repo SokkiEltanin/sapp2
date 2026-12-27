@@ -382,9 +382,9 @@ export default function SubscriptionsScreen() {
               <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); setFormOpen(false); }} activeOpacity={0.8}>
                 <Text style={s.cancelBtnLabel}>Anuluj</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[s.addBtn, { flex: 1 }, !canSave && s.btnDisabled]} onPress={() => { haptic.tap(); save(); }} disabled={!canSave} activeOpacity={0.8}>
+              <TouchableOpacity style={[s.addBtn, { flex: 1 }, !canSave && s.saveOff]} onPress={() => { haptic.tap(); save(); }} disabled={!canSave} activeOpacity={0.8}>
                 {canSave && <Check size={16} color={colors.bg.primary} />}
-                <Text style={s.addBtnLabel}>{miss ?? (editing ? 'Zapisz zmiany' : 'Dodaj')}</Text>
+                <Text style={[s.addBtnLabel, !canSave && s.saveOffTxt]}>{miss ?? (editing ? 'Zapisz zmiany' : 'Dodaj')}</Text>
               </TouchableOpacity>
             </View>
             </View>
@@ -591,6 +591,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cancelBtn: { paddingHorizontal: spacing[4], paddingVertical: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   cancelBtnLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
   addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
+  saveOff: { backgroundColor: c.ui.in2 },
+  saveOffTxt: { color: c.text.secondary },
   addBtnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
 

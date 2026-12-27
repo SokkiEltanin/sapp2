@@ -3636,5 +3636,5 @@ powstał; zegarek nie bierze starszego niż ma, a po północy bez nowego nie po
 - Paragon: tysiące z odstępem, wybierany odczyt bliższy sumie; kilka „Płatność” albo „Reszta” → liczy się „SUMA PLN”.
 
 **Formularze.** `AppBottomSheet` ma `guard={[...pola]}`: gdy treść różni się od tej z otwarcia, pierwsze stuknięcie w tło albo „wstecz”
-tylko ostrzega („Nie zapisano…”), drugie zamyka. Nowy formularz bez szkicu powinien go dostać. Formularze ze szkicem (nowy wydatek,
+tylko ostrzega (pasek u góry „Nie zapisano…”), drugie albo stuknięcie w pasek zamyka; `guardKey` = formularz wczytał inną rzecz. Nowy formularz bez szkicu powinien go dostać. Formularze ze szkicem (nowy wydatek,
 zadanie, wydarzenie) go nie potrzebują. Przycisk zapisu mówi, czego brakuje. `DatePill past` = bez daty z przyszłości.

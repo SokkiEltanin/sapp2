@@ -193,8 +193,8 @@ export default function EventEditSheet() {
       )}
       <View style={{ flex: 1 }} />
       <TouchableOpacity style={s.cancel} onPress={() => { haptic.tap(); if (!editing) useFormDraftStore.getState().clear('event'); if (task) useTaskDraftStore.getState().clear('new'); closeEventEditor(); }}><Text style={s.cancelLabel}>Anuluj</Text></TouchableOpacity>
-      <TouchableOpacity style={[s.saveBtn, (!ok || webGcal) && { opacity: 0.4 }]} onPress={save} disabled={!ok || busy || webGcal}>
-        {busy ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Text style={s.saveLabel}>{f.title.trim() ? 'Zapisz' : 'Wpisz tytuł'}</Text>}
+      <TouchableOpacity style={[s.saveBtn, (!ok || webGcal) && s.saveOff]} onPress={save} disabled={!ok || busy || webGcal}>
+        {busy ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Text style={[s.saveLabel, (!ok || webGcal) && s.saveOffTxt]}>{f.title.trim() ? 'Zapisz' : 'Wpisz tytuł'}</Text>}
       </TouchableOpacity>
     </View>
   );
@@ -297,5 +297,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   cancel: { height: 42, paddingHorizontal: spacing[3], justifyContent: 'center' },
   cancelLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
   saveBtn: { height: 42, minWidth: 96, paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
+  saveOff: { backgroundColor: c.ui.in2 },
+  saveOffTxt: { color: c.text.secondary },
   saveLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

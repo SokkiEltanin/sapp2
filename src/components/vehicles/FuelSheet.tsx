@@ -192,7 +192,7 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   const bad: Record<Field, boolean> = { km: badKm || !!problem || jump != null, liters: zeroL || oddCons, amount: zeroA || oddPrice };
 
   return (
-    <AppBottomSheet visible={!!vehicle} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[text, date, full]}>
+    <AppBottomSheet visible={!!vehicle} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[text, date, full, fuelType, pickedId]}>
       <TouchableOpacity style={s.head} disabled={!!entry || fuelVehicles.length < 2} onPress={() => { haptic.tap(); setPickOpen((o) => !o); }}
         activeOpacity={0.7} accessibilityLabel="Zmień pojazd">
         <Fuel size={16} color={colors.text.secondary} />

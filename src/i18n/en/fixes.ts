@@ -81,6 +81,7 @@ export const FIXES: Record<string, string> = {
   'Powiadomienia zablokowane': 'Notifications blocked', 'żadne przypomnienie nie przyjdzie; stuknij, żeby zezwolić': 'no reminders will arrive; tap to allow',
   'Wycisz wybrane': 'Mute selected', 'w ustawieniach Androida: budżety, opłaty, wymiany, zegarek, stan appki osobno': 'in Android settings: budgets, bills, replacements, watch and app status separately',
   'Nie zapisano. Stuknij jeszcze raz, żeby zamknąć.': 'Not saved. Tap again to close.', 'wpisz więcej niż 0': 'enter more than 0', 'nie pasuje do {0}, wpisz całą liczbę': 'does not match {0}, enter the full number',
+  'Zaznacz pozycję': 'Select an item', 'tyg.': 'wks', 'mies.': 'mos',
   'Wpisz, co ile': 'Enter how often', 'Popraw datę': 'Fix the date', 'Data z przyszłości': 'Date is in the future', 'Wybierz dzień końca': 'Pick the end date', 'Wpisz, ile miesięcy': 'Enter how many months', 'Wpisz tytuł': 'Enter a title', 'Wpisz nazwę': 'Enter a name', 'miesiąc': 'month', 'teraz': 'now', 'Data z przyszłości. Saldo zmieni się od razu po zapisaniu.': 'Date is in the future. The balance changes as soon as you save.',
   'Już jest w przychodach:': 'Already in income:', 'Powiadomienie o': 'Notification at', ':00. Godzina: Ustawienia → Powiadomienia → Progi i przypomnienia.': ':00. Change the time in Settings → Notifications → Thresholds and reminders.',
 };

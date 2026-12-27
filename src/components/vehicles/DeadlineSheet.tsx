@@ -169,7 +169,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
   const footer = <PadFooter pad={pad} valid={valid} onSave={save} label={target ? 'Zapisz poprawkę' : kind === 'oc' ? 'Zapisz polisę' : kind === 'olej' ? 'Zapisz wymianę' : 'Zapisz przegląd'} />;
 
   return (
-    <AppBottomSheet visible={open} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[date, due, odo, kmText, monthsText, oil, filter, parts, newPart, cost, items.length, payer]}>
+    <AppBottomSheet visible={open} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[date, due, odo, kmText, monthsText, oil, filter, parts, newPart, cost, items.length, payer]} guardKey={target?.id ?? 'new'}>
       <View style={s.head}>
         <Icon size={16} color={colors.text.secondary} />
         <Text style={s.title} numberOfLines={1}>{kind ? MAINT_KIND_LABEL[kind] : ''} · {v?.name}</Text>

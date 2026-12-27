@@ -140,6 +140,8 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   footerLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   footerAmount: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright },
   saveBtn: { paddingHorizontal: spacing[6], paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.text.bright },
+  saveOff: { backgroundColor: c.ui.in2 },
+  saveOffTxt: { color: c.text.secondary },
   saveLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
   subLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },

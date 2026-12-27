@@ -72,9 +72,9 @@ export function PadFooter({ pad, label, valid, onSave }: { pad: { bar: ReactNode
     <View style={{ gap: spacing[2] }}>
       {pad.bar}
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
-        <TouchableOpacity style={[s.save, !valid && { opacity: 0.4 }]} onPress={onSave} disabled={!valid} activeOpacity={0.8}>
-          <Check size={16} color={colors.bg.primary} />
-          <Text style={s.saveTxt} numberOfLines={1}>{label}</Text>
+        <TouchableOpacity style={[s.save, !valid && s.saveOff]} onPress={onSave} disabled={!valid} activeOpacity={0.8}>
+          {valid && <Check size={16} color={colors.bg.primary} />}
+          <Text style={[s.saveTxt, !valid && s.saveOffTxt]} numberOfLines={1}>{label}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -87,6 +87,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hintOn: { backgroundColor: c.text.bright },
   hintTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   hintTxtOn: { color: c.bg.primary },
+  saveOff: { backgroundColor: c.ui.in2 },
+  saveOffTxt: { color: c.text.secondary },
   save: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   saveOne: { alignItems: 'center', backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   saveTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
