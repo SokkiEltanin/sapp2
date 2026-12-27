@@ -200,7 +200,7 @@ function DayView({ d, days, now, isToday }: { d: ScreenDay; days: Record<string,
             const v = w.d?.total ?? 0;
             return (
               <View key={w.date} style={s.weekCol}>
-                <Text style={[s.weekVal, on && { color: colors.text.bright }]} numberOfLines={1}>{v ? fmtDur(v).replace(' min', 'm').replace(' h', 'h') : '—'}</Text>
+                <Text style={[s.weekVal, on && { color: colors.text.bright }]} numberOfLines={1}>{v ? `${Math.floor(v / 60)}:${String(Math.round(v) % 60).padStart(2, '0')}` : '—'}</Text>
                 <View style={s.weekTrack}>
                   <View style={[s.weekBar, { height: Math.max(3, (v / weekMax) * 70), backgroundColor: on ? colors.text.bright : colors.text.secondary, opacity: on ? 1 : 0.45 }]} />
                 </View>

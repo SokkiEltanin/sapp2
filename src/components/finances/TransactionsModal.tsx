@@ -281,10 +281,8 @@ const GroupHead = memo(function GroupHead({ item }: { item: GroupItem }) {
   return (
     <View style={s.gHead}>
       <View style={s.gBox}>
-        <Text style={s.gLabel} numberOfLines={1}>
-          {item.label.charAt(0).toUpperCase() + item.label.slice(1)}
-          <Text style={s.gN}>{`  ${item.n} ${plTx(item.n)}`}</Text>
-        </Text>
+        <Text style={[s.gLabel, { flex: 0, flexShrink: 0 }]} numberOfLines={1}>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</Text>
+        <Text style={[s.gN, { flex: 1, minWidth: 0 }]} numberOfLines={1}>{`${item.n} ${plTx(item.n)}`}</Text>
         {item.in > 0 ? <Text style={[s.gSum, s.gIn]} numberOfLines={1}>+{zl(item.in)}</Text> : null}
         {item.out > 0 ? <Text style={s.gSum} numberOfLines={1}>−{zl(item.out)}</Text> : null}
       </View>

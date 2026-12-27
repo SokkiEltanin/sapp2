@@ -18,7 +18,7 @@ const hm = (ms: number) => new Date(ms).toLocaleTimeString(DATE_LOCALE, { hour: 
 export default function Hypnogram({ spans, start, end }: { spans: SleepStageSpan[]; start: number; end: number }) {
   const st = makeS();
   const [w, setW] = useState(0);
-  const labelW = 74;
+  const labelW = 86;
   const plotW = Math.max(0, w - labelW);
   const span = Math.max(1, end - start);
   const x = (t: number) => labelW + ((t - start) / span) * plotW;
@@ -53,7 +53,7 @@ export default function Hypnogram({ spans, start, end }: { spans: SleepStageSpan
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  labels: { position: 'absolute', left: 0, top: 0, width: 72 },
+  labels: { position: 'absolute', left: 0, top: 0, width: 84 },
   lane: { fontSize: 12, fontFamily: 'Inter_700Bold', lineHeight: LANE_H },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   axisT: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },

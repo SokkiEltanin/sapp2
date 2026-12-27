@@ -116,7 +116,8 @@ export default function ReceiptItemRow({
     return (
       <TouchableOpacity style={[s.line, !included && s.rowExcluded]} onPress={() => { haptic.tap(); onToggle?.(); }} activeOpacity={0.7}
         accessibilityLabel={`${item.name || 'Pozycja'}, ${zl(item.price)} — edytuj`}>
-        <TouchableOpacity onPress={() => { haptic.toggle(!included); onChange({ excluded: included }); }} hitSlop={10}>
+        <TouchableOpacity onPress={() => { haptic.toggle(!included); onChange({ excluded: included }); }} hitSlop={10}
+          accessibilityRole="checkbox" accessibilityState={{ checked: included }} accessibilityLabel={`Licz pozycję ${item.name || 'bez nazwy'}`}>
           {included ? <CheckSquare size={16} color={colors.text.secondary} /> : <Square size={16} color={colors.text.muted} />}
         </TouchableOpacity>
         <View style={[s.lineDot, { backgroundColor: item.kind === 'deposit' ? colors.text.muted : meta?.color ?? colors.ui.in2 }]} />
@@ -134,7 +135,8 @@ export default function ReceiptItemRow({
   return (
     <View style={[s.row, item.kind === 'deposit' && s.rowDeposit, !included && s.rowExcluded]}>
       <View style={s.topLine}>
-        <TouchableOpacity onPress={() => { haptic.toggle(!included); onChange({ excluded: included }); }} hitSlop={8}>
+        <TouchableOpacity onPress={() => { haptic.toggle(!included); onChange({ excluded: included }); }} hitSlop={8}
+          accessibilityRole="checkbox" accessibilityState={{ checked: included }} accessibilityLabel={`Licz pozycję ${item.name || 'bez nazwy'}`}>
           {included
             ? <CheckSquare size={18} color={colors.text.bright} />
             : <Square size={18} color={colors.text.muted} />}

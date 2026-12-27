@@ -400,7 +400,7 @@ function RecordEditor({ def, initial, hasManual, onSave, onCancel }: { def: Reco
       <View style={s.edRow}>
         {hasManual && <TouchableOpacity onPress={() => { haptic.tap(); onSave(null); }}><Text style={s.edDel}>Usuń ręczny wpis</Text></TouchableOpacity>}
         <View style={{ flex: 1 }} />
-        <TouchableOpacity style={s.icon} onPress={() => { haptic.tap(); onCancel?.(); }} accessibilityLabel="Anuluj"><X size={15} color={colors.text.secondary} /></TouchableOpacity>
+        <TouchableOpacity style={s.icon} onPress={() => { haptic.tap(); onCancel?.(); }} hitSlop={6} accessibilityLabel="Anuluj"><X size={15} color={colors.text.secondary} /></TouchableOpacity>
         <TouchableOpacity style={[s.saveBtn, !(num > 0) && { opacity: 0.4 }]} disabled={!(num > 0)}
           onPress={() => { haptic.tap(); onSave({ value: isSleep ? Math.round(num * 60) : num, date, note: note.trim() || undefined }); }}>
           <Text style={s.saveTxt}>Zapisz</Text>

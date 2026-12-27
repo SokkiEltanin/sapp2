@@ -192,9 +192,9 @@ export default function RichTextEditor({ text, runs, onChange, autoFocus, page, 
       )}
       {toolbar && panel === 'highlight' && (
         <View style={s.panel}>
-          <TouchableOpacity style={[s.swatch, s.noHl, !cur.h && s.swatchOn]} onPress={() => apply({ h: undefined })} accessibilityLabel="Bez zakreślenia" />
+          <TouchableOpacity style={[s.swatch, s.noHl, !cur.h && s.swatchOn]} onPress={() => apply({ h: undefined })} accessibilityLabel="Bez zakreślenia" hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }} />
           {HIGHLIGHTS.map((c) => (
-            <TouchableOpacity key={c} onPress={() => apply({ h: c })} style={[s.swatch, { backgroundColor: c }, cur.h === c && s.swatchOn]} accessibilityLabel={`Zakreślacz ${c}`} />
+            <TouchableOpacity key={c} onPress={() => apply({ h: c })} style={[s.swatch, { backgroundColor: c }, cur.h === c && s.swatchOn]} accessibilityLabel={`Zakreślacz ${c}`} hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }} />
           ))}
         </View>
       )}

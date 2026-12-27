@@ -97,7 +97,7 @@ export default function FolderSheet({ mode, onClose }: { mode: FolderSheetMode |
       </View>
       <View style={s.swatches}>
         {FOLDER_COLORS.map((c) => (
-          <TouchableOpacity key={c} onPress={() => { haptic.tap(); setColor(c); }} style={[s.swatch, { backgroundColor: c }, color === c && s.swatchOn]} accessibilityLabel={`Kolor ${c}`} />
+          <TouchableOpacity key={c} onPress={() => { haptic.tap(); setColor(c); }} style={[s.swatch, { backgroundColor: c }, color === c && s.swatchOn]} accessibilityLabel={`Kolor ${c}`} hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }} />
         ))}
       </View>
       <View style={s.actions}>

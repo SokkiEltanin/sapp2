@@ -184,7 +184,7 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, onBody
           )}
 
           {goods.length > 0 && (
-            <SheetCard title="Dobre rzeczy" right={<Text style={s.capR}>{goods.length} zapisanych{goodStreak(goodItems, today) >= 2 ? ` · ${goodStreak(goodItems, today)} dni z rzędu` : ''}</Text>}>
+            <SheetCard title="Dobre rzeczy" right={<Text style={s.capR}>zapisane: {goods.length}{goodStreak(goodItems, today) >= 2 ? ` · ${goodStreak(goodItems, today)} dni z rzędu` : ''}</Text>}>
               {goods.slice(0, 6).map((g) => (
                 <TouchableOpacity key={g.id} style={s.goodRow} activeOpacity={0.7} onPress={() => { haptic.tap(); onGood?.(g.date); }}>
                   <Text style={s.goodDate}>{new Date(`${g.date}T12:00:00`).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' })}</Text>

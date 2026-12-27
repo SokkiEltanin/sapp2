@@ -362,7 +362,7 @@ export default function DailyScreen() {
           {/* Mini przycisk → zakładka humoru (2026-11-18): średnia, rok w pikselach, zależności.
               Reszta kafla dalej = zapisz humor. */}
           <View style={st.moodCap}>
-            <FitText style={[T.cap, { flexShrink: 1, letterSpacing: -0.2 }]} minimumFontScale={0.7}>Samopoczucie</FitText>
+            <FitText style={[T.cap, { flexShrink: 1, letterSpacing: -0.2 }]} minimumFontScale={0.7}>Humor</FitText>
             <Pressable style={st.moodStatsBtn} hitSlop={10} onPress={() => { haptic.tap(); setMoodStatsOpen(true); }} accessibilityLabel="Statystyki samopoczucia">
               <BarChart3 size={13} color={C.txt} />
             </Pressable>
@@ -387,7 +387,7 @@ export default function DailyScreen() {
               <Text style={T.small} numberOfLines={1}>stuknij kolor</Text>
               <View style={st.moodQuick}>
                 {([1, 2, 3, 4, 5] as const).map((l) => (
-                  <Pressable key={l} hitSlop={6} onPress={() => { haptic.success(); setTimeout(() => addQuickSleep(l), 120); }} accessibilityLabel={`Sen: ${SLEEP_LABELS[l]}`}
+                  <Pressable key={l} hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }} onPress={() => { haptic.success(); setTimeout(() => addQuickSleep(l), 120); }} accessibilityLabel={`Sen: ${SLEEP_LABELS[l]}`}
                     style={({ pressed }) => [st.moodQuickDot, { backgroundColor: MOOD_COLORS[l] }, pressed && { transform: [{ scale: 0.85 }] }]} />
                 ))}
               </View>
@@ -412,7 +412,7 @@ export default function DailyScreen() {
               <Text style={T.small} numberOfLines={1}>{moodSeries.days >= 2 ? `seria ${moodSeries.days} dni` : 'stuknij kolor'}</Text>
               <View style={st.moodQuick}>
                 {([1, 2, 3, 4, 5] as const).map((l) => (
-                  <Pressable key={l} hitSlop={6} onPress={() => { haptic.success(); setTimeout(() => addQuickMood(l), 120); }} accessibilityLabel={`Humor: ${MOOD_LABELS[l]}`}
+                  <Pressable key={l} hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }} onPress={() => { haptic.success(); setTimeout(() => addQuickMood(l), 120); }} accessibilityLabel={`Humor: ${MOOD_LABELS[l]}`}
                     style={({ pressed }) => [st.moodQuickDot, { backgroundColor: MOOD_COLORS[l] }, pressed && { transform: [{ scale: 0.85 }] }]} />
                 ))}
               </View>

@@ -28,9 +28,9 @@ export default function RangeCalendar({ from, to, onChange }: {
   return (
     <View>
       <View style={s.head}>
-        <TouchableOpacity style={s.nav} onPress={() => shift(-1)} accessibilityLabel="Poprzedni miesiąc"><ChevronLeft size={16} color={colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity style={s.nav} onPress={() => shift(-1)} accessibilityLabel="Poprzedni miesiąc" hitSlop={6}><ChevronLeft size={16} color={colors.text.primary} /></TouchableOpacity>
         <Text style={s.month}>{MONTHS[view.m]} {view.y}</Text>
-        <TouchableOpacity style={s.nav} onPress={() => shift(1)} accessibilityLabel="Następny miesiąc"><ChevronRight size={16} color={colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity style={s.nav} onPress={() => shift(1)} accessibilityLabel="Następny miesiąc" hitSlop={6}><ChevronRight size={16} color={colors.text.primary} /></TouchableOpacity>
       </View>
       <View style={s.week}>{WD.map((w) => <Text key={w} style={s.wd}>{w}</Text>)}</View>
       {monthGrid(view.y, view.m).map((row, ri) => (

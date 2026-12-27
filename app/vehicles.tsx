@@ -64,6 +64,7 @@ import { zl, money } from '@/utils/money';
 const KIND_OPTIONS: VehicleKind[] = ['car', 'motorcycle', 'scooter', 'bike', 'other'];
 const FUEL_OPTIONS: FuelType[] = ['benzyna', 'diesel', 'lpg', 'elektryczny'];
 const SWATCHES = [colors.accent.blue, colors.accent.orange, colors.accent.green, colors.accent.red, colors.accent.purple, colors.text.bright];
+const SWATCH_NAMES = ['niebieski', 'pomarańczowy', 'zielony', 'czerwony', 'fioletowy', 'neutralny'];
 
 function slugify(name: string): string {
   return name.toLowerCase()
@@ -323,7 +324,7 @@ export default function VehiclesScreen() {
                 </View>
                 <View style={s.hBottom}>
                   <TouchableOpacity style={s.hCol} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Wydatki w tym miesiącu — skąd te liczby">
-                    <Text style={s.hBig} numberOfLines={1}>{money(summary.thisMonth)}<Text style={s.hUnit}> zł</Text></Text>
+                    <FitText style={s.hBig} minimumFontScale={0.6}>{money(summary.thisMonth)}<Text style={s.hUnit}> zł</Text></FitText>
                     <Text style={s.hLab} numberOfLines={2}>w {MONTH_LOC[new Date().getMonth()]} <Text style={s.hLabB}>{new Date().getFullYear()}</Text>{year && year.total > 0 ? <>{'\n'}{`${zl(year.total)} w rok`}</> : null}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[s.hCol, s.hRight]} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Cena litra — skąd te liczby">
@@ -628,8 +629,9 @@ export default function VehiclesScreen() {
             {/* Kolor znacznika (chipy, akcenty w listach) — osobno od lakieru auta niżej. */}
             <Text style={[s.label, s.spaced]}>Kolor znacznika</Text>
             <View style={s.swatchRow}>
-              {SWATCHES.map((c) => (
-                <TouchableOpacity key={c} style={[s.swatch, { backgroundColor: c }, viewing.color === c && s.swatchOn]} onPress={() => { haptic.tap(); updateVehicle(viewing.id, { color: c }); }} activeOpacity={0.8} />
+              {SWATCHES.map((c, i) => (
+                <TouchableOpacity key={c} style={[s.swatch, { backgroundColor: c }, viewing.color === c && s.swatchOn]} onPress={() => { haptic.tap(); updateVehicle(viewing.id, { color: c }); }} activeOpacity={0.8}
+                  hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }} accessibilityLabel={`Kolor ${SWATCH_NAMES[i]}`} accessibilityState={{ selected: viewing.color === c }} />
               ))}
             </View>
 
@@ -870,7 +872,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   vehChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.ui.in },
   vehChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   vehDot: { width: 8, height: 8, borderRadius: 4 },
-  vehChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  vehChipLabel: { maxWidth: 180, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   vehChipLabelOn: { color: c.bg.primary },
 
   addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },

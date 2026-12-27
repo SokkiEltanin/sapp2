@@ -39,6 +39,10 @@ export default memo(function DayChart({ d, usual, isToday, now, sel, onSelect }:
   const nowH = isToday ? now.getHours() + now.getMinutes() / 60 : null;
   const first = d.first ? Number(d.first.slice(0, 2)) + Number(d.first.slice(3, 5)) / 60 : null;
   const unl = d.unlockHours;
+  // Tekst szerszy od wąskiej kolumny (12 dp przy 24 h), wyśrodkowany nad nią — inaczej „13” pokazywało się jako „1.”.
+  const tight = col < 17;
+  const wide = { width: 24, marginLeft: (col - 24) / 2, marginRight: (col - 24) / 2 } as const;
+  const hourStep = tight ? 4 : 2;
   // linia "zwykle" schodkami po środkach godzin
   const usualPath = usual && col > 0
     ? hrs.map((h, i) => `${i === 0 ? 'M' : 'L'}${X(h).toFixed(1)} ${y(usual[h]).toFixed(1)}L${X(h + 1).toFixed(1)} ${y(usual[h]).toFixed(1)}`).join('')
@@ -68,8 +72,8 @@ export default memo(function DayChart({ d, usual, isToday, now, sel, onSelect }:
                 <TouchableOpacity key={h} activeOpacity={0.7} onPress={() => { haptic.tap(); onSelect(on ? null : h); }}
                   style={[s.colHit, { left: X(h), width: col, height: TOP + H }]} accessibilityLabel={`${h}:00–${h + 1}:00, ${fmtDur(m)}`}>
                   {on && <View style={s.selBg} />}
-                  {m > 0 && (
-                    <Text style={[s.val, { bottom: bh + 2 }, (isPeak || on) && s.valOn]} numberOfLines={1}>{m}</Text>
+                  {m > 0 && (!tight || m < 10 || isPeak || on) && (
+                    <Text style={[s.val, { bottom: bh + 2, left: (col - 24) / 2, width: 24, maxWidth: 24 }, (isPeak || on) && s.valOn]} numberOfLines={1}>{m}</Text>
                   )}
                   <View style={[s.bar, {
                     height: bh,
@@ -102,12 +106,12 @@ export default memo(function DayChart({ d, usual, isToday, now, sel, onSelect }:
           {/* oś: odblokowania + godziny */}
           {unl && (
             <View style={s.axisRow}>
-              {hrs.map((h) => <Text key={h} style={[s.unl, { width: col }, sel === h && { color: colors.text.bright }]} numberOfLines={1}>{unl[h] > 0 ? unl[h] : ''}</Text>)}
+              {hrs.map((h) => <Text key={h} style={[s.unl, wide, sel === h && { color: colors.text.bright }]} numberOfLines={1}>{unl[h] > 0 && (!tight || unl[h] < 10 || sel === h) ? unl[h] : ''}</Text>)}
             </View>
           )}
           <View style={[s.axisRow, s.axisLine]}>
             {hrs.map((h) => (
-              <Text key={h} style={[s.hour, { width: col }, sel === h && { color: colors.text.bright, fontFamily: 'Inter_900Black' }]} numberOfLines={1}>{sel === h || (h % 2 === 0 && sel !== h - 1 && sel !== h + 1) ? h : ''}</Text>
+              <Text key={h} style={[s.hour, wide, sel === h && { color: colors.text.bright, fontFamily: 'Inter_900Black' }]} numberOfLines={1}>{sel === h || (h % hourStep === 0 && (sel == null || Math.abs(sel - h) > (tight ? 2 : 1))) ? h : ''}</Text>
             ))}
           </View>
 

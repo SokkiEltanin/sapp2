@@ -13,7 +13,8 @@ export function shortChipTitle(t: string): string {
 export function chipLines(title: string, room: boolean): string[] {
   const t = shortChipTitle(title);
   const m = /^(\d{1,2}(?::\d{2})?)–(\d{1,2}(?::\d{2})?)$/.exec(t);
-  return room && m && t.length > 7 ? [m[1], `–${m[2]}`] : [t || title];
+  if (m && t.length > 7) return room ? [m[1], `–${m[2]}`] : [`od ${m[1]}`]; // bez miejsca sam początek, zamiast 7 px z „…”
+  return [t || title];
 }
 
 // `day` (2026-12-26): wydarzenie przez północ pokazywało drugiego dnia te same godziny („22:00 / 06:00”), jakby

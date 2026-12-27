@@ -106,13 +106,13 @@ const DARK = {
 };
 
 // Jasny motyw (2026-12-13): ta sama struktura — monochrom odwrócony (białe kafle na jasnoszarym tle, prawie czarny
-// tekst), akcenty przyciemnione o ton, żeby trzymały kontrast na białym.
+// tekst), akcenty przyciemnione o ton, żeby trzymały kontrast 4,5:1 także na najciemniejszym tle karty (`ui.in2`).
 // `bg.elevated` = `ui.in`, jak w ciemnym (2026-12-26): było białe jak karta, więc pola, chipy i słupki na kartach znikały.
 const LIGHT: typeof DARK = {
   bg: { primary: '#EEEEF0', elevated: '#F1F1F3', card: '#FFFFFF' },
   border: { default: '#DCDCE0', subtle: '#E7E7EA' },
   text: { primary: '#26262A', secondary: '#4E4E55', muted: '#68686F', bright: '#0B0B0C', inverse: '#FFFFFF' },
-  accent: { blue: '#2F6BEA', orange: '#C2540A', green: '#15803D', red: '#DC2626', purple: '#7C5CE0' },
+  accent: { blue: '#2257CC', orange: '#AD4A08', green: '#14713A', red: '#C81E1E', purple: '#7C5CE0' },
   stat: { woda: '#2B8AE0', slodycze: '#C43A3D', event: '#B9861F', sen: '#6A5BE0', finanse: '#2E8F7A', cwiczenia: '#3E9E33' },
   chart: { muted: '#A0A0A6', barBg: '#F0F0F2' },
   ui: { in: '#F1F1F3', in2: '#E7E7EA', line: '#E3E3E6', dim: '#C4C4C9', key: '#FFFFFF', ur: '#DCE5FF', urTxt: '#1E3A8A' },

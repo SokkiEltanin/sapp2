@@ -179,6 +179,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
         onPress={() => { haptic.tap(); setView((v) => (v === 'checkin' ? 'diary' : 'checkin')); }}
         style={s.iconBtn}
         hitSlop={8}
+        accessibilityLabel={view === 'checkin' ? 'Dziennik' : 'Nowy wpis'}
       >
         {view === 'checkin' ? <BookOpen size={17} color={colors.text.secondary} /> : <SquarePen size={17} color={colors.text.secondary} />}
       </TouchableOpacity>
@@ -340,7 +341,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   customTagInput: {
     fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.primary,
     backgroundColor: c.bg.card, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default,
-    paddingHorizontal: spacing[3], paddingVertical: 6, minWidth: 70,
+    paddingHorizontal: spacing[3], paddingVertical: 6, minWidth: 88,
   },
   tagsScroll: { flexDirection: 'row', gap: spacing[2] },
   tagChip: {
@@ -367,7 +368,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3],
   },
-  btnDisabled: { opacity: 0.35 },
+  btnDisabled: { opacity: 0.6 },
   saveLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
   empty: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[6] },

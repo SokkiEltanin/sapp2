@@ -242,7 +242,7 @@ export default function EventEditSheet() {
         </View>
         <View style={s.colors}>
           {COLORS.map((c) => (
-            <TouchableOpacity key={c} onPress={() => { haptic.tap(); set({ color: c }); }} style={[s.color, { backgroundColor: c }, f.color?.toLowerCase() === c.toLowerCase() && s.colorOn]} accessibilityLabel={`Kolor ${c}`} />
+            <TouchableOpacity key={c} onPress={() => { haptic.tap(); set({ color: c }); }} style={[s.color, { backgroundColor: c }, f.color?.toLowerCase() === c.toLowerCase() && s.colorOn]} accessibilityLabel={`Kolor ${c}`} hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }} />
           ))}
         </View>
       </View>

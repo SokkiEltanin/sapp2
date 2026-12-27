@@ -602,7 +602,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sectionTitle: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: spacing[1] },
 
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[3] },
-  itemInactive: { opacity: 0.5 },
+  itemInactive: { opacity: 0.75 },
   itemFx: { borderColor: c.accent.red },
   fxBanner: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2], lineHeight: 16 },
   fxSummary: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: 2 },

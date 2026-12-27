@@ -4,6 +4,7 @@ import Svg, { Path, Circle } from 'react-native-svg';
 import PixelWeatherIcon from './PixelWeatherIcon';
 import { Droplet } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
+import { isLight } from '@/theme/mode';
 import { radius, themedStyles } from '@/theme';
 import { weatherToneKey, WEATHER_TONES, fmtTemp, smoothPath, dayRainText, type WeatherDay } from '@/utils/weather';
 import { haptic } from '@/utils/haptics';
@@ -19,6 +20,9 @@ const RAIN_H = 26;
 const WD = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
 const DAY_C = '#FB923C';
 const NIGHT_C = '#818CF8';
+// do tekstu: na jasnym tle te same barwy, ciemniejsze (jasne miały 1,8:1)
+const DAY_T = isLight ? '#9A3412' : DAY_C;
+const NIGHT_T = isLight ? '#4F46E5' : NIGHT_C;
 
 const dayName = (iso: string, i: number) => {
   if (i === 0) return 'dziś';
@@ -103,8 +107,8 @@ export default memo(function WeeklyChart({ days }: { days: WeatherDay[] }) {
             <Text style={s.detailHead}>
               <Text style={s.detailDay}>{sel === 0 ? 'Dziś' : sel === 1 ? 'Jutro' : dayName(d.date, sel)} {Number(d.date.slice(8, 10))}.{d.date.slice(5, 7)}</Text>
               {'  ·  '}{tone.label}{'  ·  '}
-              <Text style={{ color: DAY_C }}>dzień {fmtTemp(d.max)}</Text>{'  '}
-              <Text style={{ color: NIGHT_C }}>noc {fmtTemp(d.min)}</Text>
+              <Text style={{ color: DAY_T }}>dzień {fmtTemp(d.max)}</Text>{'  '}
+              <Text style={{ color: NIGHT_T }}>noc {fmtTemp(d.min)}</Text>
             </Text>
             <View style={s.detailRain}>
               <Droplet size={12} color={rain.wet ? colors.accent.blue : colors.text.muted} />

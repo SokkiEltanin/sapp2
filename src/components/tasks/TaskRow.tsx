@@ -28,8 +28,7 @@ import type { Task } from '@/types/calendar';
 // 2026-11-16 (user: "tag #UR dziwnie wygląda... wizualne kafelki, bardziej
 // wyróżniające się"): każde zadanie to osobny kafelek — pasek z lewej w kolorze
 // tagu (kolor z kalendarza, utils/taskTags.ts), tytuł, pod nim termin z ikoną
-// (zaległy czerwony, dziś pomarańczowy) i tagi jako kolorowe pigułki; zaległe
-// zadanie dostaje czerwoną obwódkę.
+// (zaległy czerwony, dziś pomarańczowy) i tagi jako kolorowe pigułki.
 // 2026-12-27 (user: „popraw kosz”): bez kosza w wierszu — zabierał miejsce tytułowi. Usuwanie: przytrzymaj wiersz
 // albo szczegóły zadania; w obu miejscach z potwierdzeniem.
 export default function TaskRow({
@@ -49,8 +48,8 @@ export default function TaskRow({
   const s = makeS();
   const due = task.deadline ? deadlineLabel(task.deadline) : null;
   const today = !!due && !due.overdue && due.text.startsWith('Dziś');
-  // Własny kolor krawędzi (2026-12-06) wygrywa z kolorem tagu; zaległe dalej mają czerwoną obwódkę.
-  const accent = task.edgeColor ? task.edgeColor : task.tags.length ? tagColor(task.tags[0], tagColors) : due?.overdue ? colors.accent.red : colors.border.default;
+  // Własny kolor krawędzi (2026-12-06) wygrywa z kolorem tagu. Zaległe: czerwona tylko plakietka terminu (2026-12-27, jeden czerwony element na kartę).
+  const accent = task.edgeColor ? task.edgeColor : task.tags.length ? tagColor(task.tags[0], tagColors) : colors.border.default;
   const done = task.status === 'done';
   // Kamienie milowe (2026-11-16): "2/5", następny krok zamiast tagów; postęp = pierścień przy kółku.
   const p = taskProgress(task);
@@ -58,11 +57,11 @@ export default function TaskRow({
   // prosty pasek z lewej i pasek postępu na dole kłóciły się z zaokrąglonymi rogami. Teraz kolor
   // tagu to grubsza lewa ramka karty (od 2026-12-15; wcześniej tło pod przesuniętą kartą wystawało w rogach).
   // Postęp kroków = pierścień wokół kółka odhaczania (droga do ukończenia).
-  const hasAccent = !!task.edgeColor || task.tags.length > 0 || !!due?.overdue;
+  const hasAccent = !!task.edgeColor || task.tags.length > 0;
   const hasMeta = !!due || task.tags.length > 0 || p.total > 0; // bez chipów pod spodem tytuł ma dwie linie
   return (
     <View style={[s.outer, done && { opacity: 0.5 }]}>
-    <View style={[s.card, due?.overdue && s.cardOverdue, hasAccent && [s.cardAccent, { borderLeftColor: accent }]]}>
+    <View style={[s.card, hasAccent && [s.cardAccent, { borderLeftColor: accent }]]}>
       {task.edgeColor && task.edgeGlow && (
         <LinearGradient colors={[task.edgeColor + '38', task.edgeColor + '00']} start={{ x: 0, y: 0.5 }} end={{ x: 0.75, y: 0.5 }} style={s.glow} pointerEvents="none" />
       )}
@@ -130,7 +129,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // lewa ramka tej samej karty; przy zaokrągleniu sama zwęża się po łuku, nic nie wystaje poza róg.
   cardAccent: { borderLeftWidth: 4, paddingLeft: spacing[4] - 3 },
   glow: { ...StyleSheet.absoluteFillObject, borderRadius: radius.lg },
-  cardOverdue: { borderColor: c.accent.red + '66' },
   content: { flex: 1, gap: 5, justifyContent: 'center' },
   title: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   titleDone: { textDecorationLine: 'line-through', color: c.text.muted },
@@ -139,7 +137,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dueOver: { backgroundColor: c.accent.red + '22' },
   dueToday: { backgroundColor: c.accent.orange + '22' },
   dueTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  tag: { paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: radius.full, borderWidth: 1 },
+  tag: { flexShrink: 1, paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: radius.full, borderWidth: 1 },
   tagTxt: { fontSize: 12, fontFamily: 'Inter_900Black', letterSpacing: 0.3 },
   steps: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.full, backgroundColor: c.bg.primary },
   stepsTxt: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.text.secondary, fontVariant: ['tabular-nums'] },

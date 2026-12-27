@@ -12,7 +12,7 @@ import { haptic } from '@/utils/haptics';
 // primary`, czyli `--txt` ze spec) + czarna kropka PO PRAWEJ; OFF = ciemny tor
 // (`ui.in2`) + wygaszona kropka (`text.muted`) PO LEWEJ — dokładne wartości z `.tog`/
 // `.tog.off`.
-export default function Toggle({ value, onValueChange }: { value: boolean; onValueChange: () => void }) {
+export default function Toggle({ value, onValueChange, label }: { value: boolean; onValueChange: () => void; label?: string }) {
   const s = makeS();
   const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
 
@@ -23,7 +23,8 @@ export default function Toggle({ value, onValueChange }: { value: boolean; onVal
   const translateX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 18] });
 
   return (
-    <Pressable onPress={() => { haptic.toggle(!value); onValueChange(); }} style={[s.track, value ? s.trackOn : s.trackOff]} hitSlop={6}>
+    <Pressable onPress={() => { haptic.toggle(!value); onValueChange(); }} style={[s.track, value ? s.trackOn : s.trackOff]} hitSlop={6}
+      accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label}>
       <Animated.View style={[s.dot, value ? s.dotOn : s.dotOff, { transform: [{ translateX }] }]} />
     </Pressable>
   );

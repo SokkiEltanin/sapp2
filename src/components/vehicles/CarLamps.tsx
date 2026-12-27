@@ -44,9 +44,9 @@ export function LampIcon({ kind, color, size }: { kind: MaintKind; color: string
 export default memo(function CarLamps({ lamps, size = 14 }: { lamps: CarLamp[]; size?: number }) {
   if (!lamps.length) return null;
   const d = size + 9;
-  // do 2 w kolumnie; 3 = siatka 2+1 (na niskim kaflu kolumna 3 nachodziłaby na liczby w rogach)
+  // jeden rząd: drugi zasłaniał liczby w rogach na telefonach 320–360 (2026-12-27); czwarta schodzi niżej
   return (
-    <View style={[st.wrap, { width: lamps.length > 2 ? d * 2 + 4 : d }]} pointerEvents="none">
+    <View style={[st.wrap, { width: Math.min(3, lamps.length) * (d + 4) - 4 }]} pointerEvents="none">
       {lamps.map((l) => (
         <View key={l.kind} style={[st.lamp, { width: d, height: d, borderRadius: d / 2, backgroundColor: TONE[l.tone] + '26' }]}>
           <LampIcon kind={l.kind} color={TONE[l.tone]} size={size} />

@@ -79,9 +79,9 @@ export default function FoodBreakdownCard({
       <View style={s.headerRow}>
         <View style={s.headerLeft}>
           <Utensils size={14} color={colors.text.secondary} />
-          <Text style={s.headerLabel}>JEDZENIE · {month.toUpperCase()}</Text>
+          <Text style={s.headerLabel} numberOfLines={1}>JEDZENIE · {month.toUpperCase()}</Text>
         </View>
-        <Text style={s.total}>{total}</Text>
+        <Text style={s.total} numberOfLines={1}>{total}</Text>
       </View>
       <Text style={s.compare}>
         {vsPrevText(changePercent, previousTotal)}
@@ -158,10 +158,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
     backgroundColor: c.bg.card, borderRadius: radius.xl, borderWidth: 1, borderColor: c.border.default,
     padding: spacing[4], marginBottom: spacing[4],
   },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  headerLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, letterSpacing: 0.5 },
-  total: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], flexShrink: 1 },
+  headerLabel: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, letterSpacing: 0.5 },
+  total: { flexShrink: 0, fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright },
   compare: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 4 },
 
   tabs: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },

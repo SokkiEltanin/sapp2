@@ -134,7 +134,8 @@ export default function OnboardingScreen() {
             <Text style={s.title}>Czego używasz?</Text>
             <Text style={s.sub}>Wyłączone moduły znikają z ekranów. Finanse, zadania, kalendarz i notatki są zawsze.</Text>
             {MODULES.map((m) => (
-              <TouchableOpacity key={m.key} style={s.row} activeOpacity={0.8} onPress={() => setMod(m.key, !(mods[m.key] !== false))}>
+              <TouchableOpacity key={m.key} style={s.row} activeOpacity={0.8} onPress={() => setMod(m.key, !(mods[m.key] !== false))}
+                accessibilityRole="switch" accessibilityState={{ checked: mods[m.key] !== false }} accessibilityLabel={`${m.label}. ${m.hint}`}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.rowTitle}>{m.label}</Text>
                   <Text style={s.rowWhy}>{m.hint}</Text>

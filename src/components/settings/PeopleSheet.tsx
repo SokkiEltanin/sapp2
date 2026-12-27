@@ -59,7 +59,7 @@ export default function PeopleSheet({ visible, onClose }: { visible: boolean; on
           </View>
           <View style={s.sharedCol}>
             <Text style={s.sharedLbl}>wspólny</Text>
-            <Toggle value={!!p.shared} onValueChange={() => usePeopleStore.getState().update(p.id, { shared: !p.shared })} />
+            <Toggle label={`${p.name}: wspólny`} value={!!p.shared} onValueChange={() => usePeopleStore.getState().update(p.id, { shared: !p.shared })} />
           </View>
           <TouchableOpacity onPress={() => remove(p)} hitSlop={8} style={s.del} accessibilityLabel={`Usuń ${p.name}`}>
             <Trash2 size={16} color={colors.text.muted} />

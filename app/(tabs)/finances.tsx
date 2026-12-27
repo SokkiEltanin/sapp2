@@ -240,7 +240,7 @@ export default function FinancesScreen() {
     try { await acceptPendingBankTx(p, { undo: true }); } finally { setAcceptingId(null); }
   };
   // Ile kart „do zatwierdzenia” na niskim ekranie (2026-12-26): przy trzech stopka z „+” wypadała poza kafel.
-  const { height: winH } = useWindowDimensions();
+  const { height: winH, width: winW } = useWindowDimensions();
   const PENDING_SHOWN = winH < 760 ? 1 : winH < 860 ? 2 : 3;
   // Przelew przychodzący: „wypłata?” → z której pracy (2026-12-08). Przy ✓ bankCommit uczy nadawcę jako szablon.
   const updatePending = useBankQueue((st) => st.update);
@@ -336,8 +336,8 @@ export default function FinancesScreen() {
           <View style={s.wxHead}>
             <Text style={T.cap}>Wydatki · {wydatkiData.month}</Text>
             <View style={{ flex: 1 }} />
-            <Text style={s.wxTotal}>{money(splitTotal)} zł</Text>
-            <TouchableOpacity onPress={() => { haptic.tap(); setBudgetOpen(true); }} hitSlop={8} style={s.wxIcon} accessibilityLabel="Limity (budżety)">
+            <FitText style={s.wxTotal} minimumFontScale={0.7}>{money(splitTotal)} zł</FitText>
+            <TouchableOpacity onPress={() => { haptic.tap(); setBudgetOpen(true); }} hitSlop={8} style={s.wxIcon} accessibilityLabel={budOver ? 'Limity (budżety), limit przekroczony' : 'Limity (budżety)'}>
               <Target size={15} color={C.mut} />
               {budOver && <View style={s.budDot} />}
             </TouchableOpacity>
@@ -353,7 +353,7 @@ export default function FinancesScreen() {
                     <View style={[s.grpDot, { backgroundColor: p.color }]} />
                     <Text style={s.grpName}>{p.label}</Text>
                   </View>
-                  <Text style={s.grpVal} numberOfLines={1}>{money(v)}</Text>
+                  <FitText style={s.grpVal} minimumFontScale={0.7}>{money(v)}</FitText>
                   <Text style={s.grpPct} numberOfLines={1}>{splitTotal > 0 ? `${Math.round((v / splitTotal) * 100)}%` : '–'}</Text>
                 </TouchableOpacity>
               );
@@ -381,7 +381,7 @@ export default function FinancesScreen() {
                     {/* Etat (2026-12-06): zarobione w tym miesiącu do teraz + data najbliższej wypłaty. */}
                     {work.earned != null
                       ? `zarobione${work.nextPay?.date ? ` · wypłata ${work.nextPay.date.slice(8, 10)}.${work.nextPay.date.slice(5, 7)}` : ''}`
-                      : work.nextPay ? `wypłata za ${PAY_MONTHS[Number(work.nextPay.month.slice(5, 7)) - 1]}` : work.rate != null ? 'brak zmian w kalendarzu' : 'brak stawki'}
+                      : work.nextPay ? `${winW < 380 ? 'za' : 'wypłata za'} ${PAY_MONTHS[Number(work.nextPay.month.slice(5, 7)) - 1]}` : work.rate != null ? 'brak zmian w kalendarzu' : 'brak stawki'}
                   </FitText>
                 </View>
                 {work.rate != null && (

@@ -192,7 +192,7 @@ export function DashboardScreen(d: DashData) {
                     </View>
                   ) : null}
                   <View>
-                    <FitText style={[T.num, st.nextNum, during && { color: C.hi }]} numberOfLines={1} minimumFontScale={0.45}>{nextCountdown}</FitText>
+                    <FitText style={[T.num, st.nextNum, { marginRight: nextTag ? Math.min(110, 14 + 7 * nextTag.length) : 0 }, during && { color: C.hi }]} numberOfLines={1} minimumFontScale={0.4}>{nextCountdown}</FitText>
                     <Text style={[T.unit, st.nextWhen, during && { color: C.mut }]} numberOfLines={1}>
                       {during ? `● trwa · do ${nextEnd!.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
                     </Text>
@@ -426,7 +426,7 @@ function ProgressBorder({ progress }: { progress: number }) {
   );
 }
 
-const WARM = isLight ? '#C2540A' : '#FB923C'; // pomarańcz czytelny na białym kaflu
+const WARM = isLight ? '#AD4A08' : '#FB923C'; // pomarańcz czytelny na białym kaflu
 const INS_TONE = { good: C.ok, bad: WARM, neutral: C.txt };
 const WD_LETTER = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
 function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
@@ -486,7 +486,7 @@ function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
   );
 }
 
-const BAT_TONE = { charge: isLight ? '#15803D' : '#4ADE80', low: isLight ? '#DC2626' : '#F87171', mid: isLight ? '#EA6A0C' : '#FB923C', ok: C.txt };
+const BAT_TONE = { charge: isLight ? '#14713A' : '#4ADE80', low: isLight ? '#C81E1E' : '#F87171', mid: isLight ? '#EA6A0C' : '#FB923C', ok: C.txt };
 const BAT_RED_PCT = 25; // czerwień na kaflu najpóźniej od 25% (próg powiadomienia może być niższy)
 const WATCH_STALE_MS = 7 * 24 * 3600000;
 
@@ -621,7 +621,7 @@ const st = StyleSheet.create({
   insText: { fontFamily: F.b, fontSize: 12, lineHeight: 15, color: C.hi, marginTop: 4 },
   insFoot: { fontFamily: F.xb, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: C.mut, marginTop: 2 },
   nextTagCorner: { position: 'absolute', top: 9, right: 9 },
-  nextNum: { color: C.inv, paddingRight: 34 },
+  nextNum: { color: C.inv },
   nextWhen: { color: C.invMut },
   nextTitle: { fontFamily: F.xb, fontSize: 13, lineHeight: 15, letterSpacing: 0.2, color: C.inv },
   carStage: { position: 'absolute', left: 36, right: 36, top: 40, bottom: 42 }, // boki: kontrolki (L) i tankowanie (P)

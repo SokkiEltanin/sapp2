@@ -8,8 +8,8 @@ import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
 
 // Jasny motyw (2026-12-14): jasnozielony/różowy tekst ginął na białym — ciemniejsze odcienie.
-const POS = isLight ? '#15803D' : '#4ADE80';
-const NEG = isLight ? '#DC2626' : '#F87171';
+const POS = isLight ? '#14713A' : '#4ADE80';
+const NEG = isLight ? '#C81E1E' : '#F87171';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useExpensesStore } from '@/store/expensesStore';

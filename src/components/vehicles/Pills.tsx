@@ -109,7 +109,7 @@ export function Hints<T extends string | number>({ options, value, onPick }: { o
     <View style={s.hints}>
       {options.map((o) => (
         <TouchableOpacity key={String(o.v)} style={[s.hint1, value === o.v && s.on]} onPress={() => { haptic.tap(); onPick(o.v); }} activeOpacity={0.8}>
-          <Text style={[s.hintTxt, value === o.v && s.onTxt]}>{o.l}</Text>
+          <Text style={[s.hintTxt, { flexShrink: 1 }, value === o.v && s.onTxt]} numberOfLines={1}>{o.l}</Text>
         </TouchableOpacity>
       ))}
     </View>
@@ -177,7 +177,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pillInput: { minWidth: 30, paddingVertical: 8, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   pillInputMulti: { paddingTop: 0, paddingBottom: 10, minHeight: 40, textAlignVertical: 'top', fontFamily: 'Inter_600SemiBold' },
   hints: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
-  hint1: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in },
+  hint1: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in },
   hintTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   hintDate: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   on: { backgroundColor: c.text.bright },

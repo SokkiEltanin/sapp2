@@ -7,6 +7,7 @@ import WeatherScene, { SKY } from './WeatherScene';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SheetCard, Legend } from '@/components/design/SheetCard';
 import { colors } from '@/theme/colors';
+import { isLight } from '@/theme/mode';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWeatherStore } from '@/store/weatherStore';
@@ -22,6 +23,9 @@ import { haptic } from '@/utils/haptics';
 // UV/wschód-zachód), 24 h godzina po godzinie (temp + szansa opadów), 7 dni,
 // jakość powietrza z normami WHO, a na dole lokalizacja: GPS albo wyszukane
 // miasto (config na samym dole — CLAUDE.md zasada 10).
+// Kolory skali powietrza jako tekst na jasnym tle są za jasne — ciemniejsze odpowiedniki.
+const AQI_DARK: Record<string, string> = { '#22C55E': '#14713A', '#A3E635': '#3F6212', '#FBBF24': '#854D0E', '#F97316': '#9A3412', '#EF4444': '#B91C1C', '#A855F7': '#7E22CE' };
+const aqiText = (c: string) => (isLight ? AQI_DARK[c] ?? c : c);
 const hm = (t: string) => t.slice(11, 16);
 
 export default function WeatherSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -144,7 +148,7 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
                 <View style={s.airTop}>
                   <View style={[s.airBadge, { backgroundColor: a.color + '26', borderColor: a.color + '66' }]}>
                     <View style={[s.airDot, { backgroundColor: a.color }]} />
-                    <Text style={[s.airBadgeTxt, { color: a.color }]}>Powietrze {a.label}</Text>
+                    <Text style={[s.airBadgeTxt, { color: aqiText(a.color) }]}>Powietrze {a.label}</Text>
                   </View>
                   <Text style={s.airAdvice} numberOfLines={2}>{aqiAdvice(data!.air!.aqi)}{worst ? ` · ${worst.label} ${worst.pct}% normy` : ''}</Text>
                 </View>
@@ -193,7 +197,7 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
             const scale = [['#22C55E', 20], ['#A3E635', 20], ['#FBBF24', 20], ['#F97316', 20], ['#EF4444', 20], ['#A855F7', 20]] as const;
             const pos = Math.min(100, (air.aqi / 120) * 100);
             return (
-              <SheetCard title="Powietrze — szczegóły" right={<Text style={[s.airLabel, { color: a.color }]}>{air.aqi} · {a.label}</Text>}>
+              <SheetCard title="Powietrze — szczegóły" right={<Text style={[s.airLabel, { color: aqiText(a.color) }]}>{air.aqi} · {a.label}</Text>}>
                 <View style={s.aqiScale}>
                   {scale.map(([c], i) => <View key={i} style={{ flex: 1, backgroundColor: c, opacity: 0.85 }} />)}
                   <View style={[s.aqiMark, { left: `${pos}%` }]} />

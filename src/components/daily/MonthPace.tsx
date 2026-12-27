@@ -47,7 +47,7 @@ export function MonthPaceRows({ expenses, now, compact }: { expenses: Expense[];
           return (
             <View key={p.key} style={[s.row, s.rowC]}>
               <Text style={s.labelC} numberOfLines={1}>{PACE_LABEL[p.key] ?? p.key}</Text>
-              <Text style={s.valueC} numberOfLines={1}>{money(p.current)}</Text>
+              <Text style={s.valueC} numberOfLines={1}>{p.current >= 10000 ? Math.round(p.current).toLocaleString('pl-PL') : money(p.current)}</Text>
               <Text style={[s.deltaC, { color: d.color }]} numberOfLines={1}>{d.text === 'jak zwykle' ? '±0%' : d.text}</Text>
             </View>
           );
