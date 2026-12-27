@@ -3404,7 +3404,7 @@ przez API — zmiany w kalendarzu Xiaomi/lokalnym, na innym koncie albo w drugim
   tylko tagi. `ParsedBankTx.rawStore` (bankIngest) → `recordMerchantAccept(..., nameFrom)` (bankCommit).
   AddExpenseModal uczy nazwy tylko przy poprawie nazwy wydatku z banku (stara → nowa); inaczej same tagi.
 - AddExpenseModal: wpisana/złapana kwota (`refTotal`) zostaje pod listą pozycji („Z banku X · wpisano Y · zostało Z”).
-  Dla wydatku z banku niepełne pozycje bez wykluczeń nie zaniżają kwoty (zapis = kwota z banku).
+  Dla wydatku z banku pozycje nie zmieniają kwoty; odejmuje się tylko to, co user odznaczył (`bankPaidWith`, „TRZECIA TURA AUDYTU”).
   Test: `__tests__/learnedName.test.ts`.
 
 ## PARAGON — HERBATY I NAPARY W PARSERZE (2026-12-19)
