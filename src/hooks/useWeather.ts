@@ -1,4 +1,5 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { currentWeather } from '@/utils/weather';
 import { AppState } from 'react-native';
 import { useWeatherStore, type WeatherLocation } from '@/store/weatherStore';
 import { fetchWeather } from '@/services/weather';
@@ -30,26 +31,33 @@ export async function refreshWeather(force = false): Promise<void> {
   if (st.loading) return;
   if (!force && st.data && Date.now() - st.data.fetchedAt < STALE_MS) return;
   st.setLoading(true);
+  let again = false; // miasto zmienione w trakcie (GPS jeszcze szukał) — to, co wybrał user, wygrywa (2026-12-27)
   try {
     let loc = st.location;
     if (!loc || loc.mode === 'gps') {
       if (st.gpsDenied && !force && !loc) return;
       const g = await resolveGps().catch(() => null);
+      if (useWeatherStore.getState().location !== st.location) { again = true; return; }
       if (g === 'denied') { st.setGpsDenied(true); if (!loc) return; }
       else if (g) { st.setGpsDenied(false); loc = g; useWeatherStore.setState({ location: g }); }
     }
     if (!loc) return;
     const data = await fetchWeather(loc.lat, loc.lon, loc.name);
+    const cur = useWeatherStore.getState().location;
+    if (cur?.lat !== loc.lat || cur?.lon !== loc.lon) { again = true; return; }
     useWeatherStore.getState().setData(data);
   } catch (e: any) {
     useWeatherStore.getState().setError(e?.name === 'AbortError' ? 'Brak odpowiedzi serwera pogody' : 'Nie udało się pobrać pogody');
   } finally {
     useWeatherStore.getState().setLoading(false);
+    if (again) refreshWeather(true).catch(() => {});
   }
 }
 
 export function useWeather() {
-  const data = useWeatherStore((s) => s.data);
+  const raw = useWeatherStore((s) => s.data);
+  const hour = Math.floor(Date.now() / 600_000); // przeliczenie najwyżej co 10 min
+  const data = useMemo(() => currentWeather(raw), [raw, hour]); // eslint-disable-line react-hooks/exhaustive-deps
   const location = useWeatherStore((s) => s.location);
   useEffect(() => {
     refreshWeather();

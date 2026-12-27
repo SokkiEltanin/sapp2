@@ -45,7 +45,10 @@ export function stepsSummary(days: StepsDay[], goal: number): StepsSummary {
   if (i >= 0 && !met(days[i])) i--; // dziś jeszcze trwa
   let streak = 0;
   for (; i >= 0 && met(days[i]); i--) streak++;
-  return { avg: data.length ? Math.round(total / data.length) : null, best, goalDays: days.filter(met).length, daysWithData: data.length, streak, total };
+  // Dzisiejszy dzień jeszcze trwa — 300 kroków o 8:00 ciągnęło średnią w dół (2026-12-27).
+  const full = data.filter((d) => d !== days[days.length - 1]);
+  const forAvg = full.length ? full : data;
+  return { avg: forAvg.length ? Math.round(forAvg.reduce((a, d) => a + d.steps, 0) / forAvg.length) : null, best, goalDays: days.filter(met).length, daysWithData: data.length, streak, total };
 }
 
 /** Długość kroku z wzrostu (≈ 0,415 × wzrost), bez wzrostu 0,75 m. */

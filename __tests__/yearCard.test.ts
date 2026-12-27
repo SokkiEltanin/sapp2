@@ -13,7 +13,7 @@ describe('karta roku', () => {
     expenses: [E('2026-03-02', 100), E('2026-07-10', 300, { vehicleId: 'c1' }), E('2025-12-30', 999), E('2026-05-01', 5000, { type: 'income' })],
     log: { '2026-01-02': [8000, 420], '2026-01-03': [12000, 480], '2025-12-31': [50000, 600] },
     tasks: [{ status: 'done', completedAt: '2026-04-01T10:00:00' }, { status: 'done', completedAt: '2025-04-01T10:00:00' }] as any,
-    moods: ['01', '02', '03'].map((d) => ({ date: `2026-02-${d}`, mood: 4 })).concat(['01', '02', '03'].map((d) => ({ date: `2026-08-${d}`, mood: 5 }))) as any,
+    moods: ['01', '02', '03', '04', '05'].map((d) => ({ date: `2026-02-${d}`, mood: 4 })).concat(['01', '02', '03', '04', '05'].map((d) => ({ date: `2026-08-${d}`, mood: 5 }))) as any,
     vehicles: [car], cards: [],
   }, NOW)!;
   test('tylko dane z roku', () => {

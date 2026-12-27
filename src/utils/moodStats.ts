@@ -3,28 +3,33 @@ import type { Expense } from '@/types/finances';
 import type { HealthLog } from './monthCards';
 import { fvSplitOf, isOwnTransfer } from './fixedVariable';
 import { foodSplitOf } from './foodStats';
-import { welchP } from './insights';
+import { welchP, bhPass, dayInflation } from './insights';
 
 // Statystyki humoru (2026-11-18, user: "przy humorze mini przycisk do zakładki humoru —
 // średnia, pixel year, wykresy, może zależności od zakupów"). Czyste funkcje
 // (__tests__/moodStats.test.ts); widok: components/mood/MoodStatsSheet.tsx.
 // Dzień = średnia ze wszystkich wpisów tego dnia (humor można zapisać kilka razy).
 
-export interface DayMood { date: string; mood: number; energy: number; n: number }
+/** `energyKnown` = ktoś naprawdę podał energię (szybki wpis zapisuje środek skali). */
+export interface DayMood { date: string; mood: number; energy: number; n: number; energyKnown?: boolean }
+
+// Szybki humor (kropki na kaflu, powiadomienie) zapisuje energię 3, której nikt nie podał (2026-12-27).
+const quickEntry = (e: MoodEntry) => e.energy === 3 && !e.tags?.length && !e.note;
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const avgOf = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 export function dailyMood(entries: MoodEntry[]): Map<string, DayMood> {
-  const acc = new Map<string, { m: number; e: number; n: number }>();
+  const acc = new Map<string, { m: number; e: number; n: number; en: number }>();
   for (const e of entries) {
     if (!e.date) continue;
-    const a = acc.get(e.date) ?? { m: 0, e: 0, n: 0 };
-    a.m += e.mood; a.e += e.energy; a.n++;
+    const a = acc.get(e.date) ?? { m: 0, e: 0, n: 0, en: 0 };
+    a.m += e.mood; a.n++;
+    if (!quickEntry(e)) { a.e += e.energy; a.en++; }
     acc.set(e.date, a);
   }
   const out = new Map<string, DayMood>();
-  for (const [date, a] of acc) out.set(date, { date, mood: a.m / a.n, energy: a.e / a.n, n: a.n });
+  for (const [date, a] of acc) out.set(date, { date, mood: a.m / a.n, energy: a.en ? a.e / a.en : 3, n: a.n, energyKnown: a.en > 0 });
   return out;
 }
 
@@ -45,28 +50,31 @@ export function moodSummary(days: Map<string, DayMood>, span = 30, now: Date = n
   const avg = avgOf(cur.map((d) => d.mood));
   const prevAvg = avgOf(prev.map((d) => d.mood));
   return {
-    avg, energy: avgOf(cur.map((d) => d.energy)), days: cur.length, prevAvg,
-    delta: avg != null && prevAvg != null && prev.length >= 3 ? avg - prevAvg : null,
+    avg, energy: avgOf(cur.filter((d) => d.energyKnown !== false).map((d) => d.energy)), days: cur.length, prevAvg,
+    delta: avg != null && prevAvg != null && prev.length >= 3 && cur.length >= 3 ? avg - prevAvg : null,
   };
 }
 
 export const WD_SHORT = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'];
 /** Średni humor wg dnia tygodnia (pn…nd). */
-export function weekdayMood(days: Map<string, DayMood>): { label: string; avg: number | null; n: number }[] {
+export interface WeekdayAvg { label: string; avg: number | null; n: number; xs: number[] }
+export function weekdayMood(days: Map<string, DayMood>): WeekdayAvg[] {
   const b = Array.from({ length: 7 }, () => [] as number[]);
   for (const d of days.values()) {
     const wd = (new Date(`${d.date}T12:00:00`).getDay() + 6) % 7;
     b[wd].push(d.mood);
   }
-  return b.map((xs, i) => ({ label: WD_SHORT[i], avg: avgOf(xs), n: xs.length }));
+  return b.map((xs, i) => ({ label: WD_SHORT[i], avg: avgOf(xs), n: xs.length, xs }));
 }
 
-/** Dzień tygodnia, który najbardziej odstaje od pozostałych (≥ 0,3 od ich średniej, min. 2 wpisy) — albo null. */
-export function oddWeekday(week: { avg: number | null; n: number }[]): { i: number; better: boolean } | null {
+/** Dzień tygodnia, który najbardziej odstaje od pozostałych (≥ 0,3 od ich średniej, min. 4 wpisy) i to nie przypadkiem
+ *  (test na 7 dni naraz; po miesiącu losowych danych „najlepszy dzień” miał prawie każdy, 2026-12-27) — albo null. */
+export function oddWeekday(week: { avg: number | null; n: number; xs?: number[] }[]): { i: number; better: boolean } | null {
   let best: { i: number; d: number } | null = null;
   week.forEach((w, i) => {
     const rest = avgOf(week.filter((x, k) => k !== i && x.avg != null && x.n >= 2).map((x) => x.avg!));
-    if (w.avg == null || w.n < 2 || rest == null) return;
+    if (w.avg == null || w.n < 4 || rest == null) return;
+    if (w.xs && welchP(w.xs, week.flatMap((x, k) => (k !== i ? x.xs ?? [] : []))) > 0.05 / 7) return;
     const d = w.avg - rest;
     if (Math.abs(d) >= 0.3 && (!best || Math.abs(d) > Math.abs(best.d))) best = { i, d };
   });
@@ -109,11 +117,12 @@ export interface MoodLink {
 
 const MIN_DAYS = 3;   // tagi
 const LINK_DAYS = 5;  // zależności: 3 dni na 3 dni to zwykle przypadek (2026-12-26)
-const LINK_P = 0.1;
-const link = (key: string, label: string, vs: string, yes: number[], no: number[]): MoodLink | null => {
-  if (yes.length < LINK_DAYS || no.length < LINK_DAYS || welchP(yes, no) > LINK_P) return null;
+const LINK_Q = 0.1; // odsetek przypadkowych wśród pokazanych (Benjamini–Hochberg na całej liście)
+type Cand = MoodLink & { p: number };
+const link = (key: string, label: string, vs: string, yes: number[], no: number[], infl = 1): Cand | null => {
+  if (yes.length < LINK_DAYS || no.length < LINK_DAYS) return null;
   const a = avgOf(yes)!, b = avgOf(no)!;
-  return { key, label, vs, a, b, na: yes.length, nb: no.length, diff: a - b };
+  return { key, label, vs, a, b, na: yes.length, nb: no.length, diff: a - b, p: welchP(yes, no, infl) };
 };
 
 /** Wydatki "na bieżąco" danego dnia — bez stałych opłat i przelewów własnych. */
@@ -142,16 +151,16 @@ const median = (xs: number[]) => {
  * dzień po dużych zakupach). Tylko te z ≥5 dniami po obu stronach i różnicą większą niż przypadkowa, posortowane wg siły.
  */
 export function moodLinks(days: Map<string, DayMood>, expenses: Expense[], health: HealthLog, screen: Record<string, { total: number }> = {}, goodDates?: Set<string>): MoodLink[] {
-  const list = [...days.values()];
+  const list = [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
   const { spend, sweets } = dailySpend(expenses);
   // Dni sprzed pierwszego wydatku w appce to nie „dni bez wydatków”.
   const from = expenses.reduce<string | null>((m, e) => { const d = e.type === 'expense' ? e.date?.slice(0, 10) : null; return d && (!m || d < m) ? d : m; }, null);
   const since = (d: DayMood, x: boolean) => (from && d.date >= from ? x : null);
-  const out: (MoodLink | null)[] = [];
+  const out: (Cand | null)[] = [];
   const split = (pred: (d: DayMood) => boolean | null) => {
-    const yes: number[] = [], no: number[] = [];
-    for (const d of list) { const p = pred(d); if (p == null) continue; (p ? yes : no).push(d.mood); }
-    return [yes, no] as const;
+    const yes: number[] = [], no: number[] = [], xs: (number | null)[] = [];
+    for (const d of list) { const p = pred(d); xs.push(p == null ? null : p ? 1 : 0); if (p == null) continue; (p ? yes : no).push(d.mood); }
+    return [yes, no, dayInflation(xs, list.map((d) => d.mood))] as const;
   };
 
   out.push(link('sleep', 'Sen 7 h i więcej', 'krócej', ...split((d) => {
@@ -179,7 +188,10 @@ export function moodLinks(days: Map<string, DayMood>, expenses: Expense[], healt
   }
   out.push(link('weekend', 'Weekend', 'dni robocze', ...split((d) => { const w = new Date(`${d.date}T12:00:00`).getDay(); return w === 0 || w === 6; })));
 
-  return (out.filter(Boolean) as MoodLink[]).sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff));
+  // Do 9 porównań naraz: bez korekty co druga osoba z losowym humorem widziała „przyczynę” (2026-12-27).
+  const cand = out.filter(Boolean) as Cand[];
+  const pass = bhPass(cand.map((c) => c.p), LINK_Q);
+  return cand.filter((_, i) => pass[i]).map(({ p: _p, ...l }): MoodLink => l).sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff));
 }
 
 /** Tagi z wpisów: średni humor przy tagu (≥3 użycia), od najlepszego. */

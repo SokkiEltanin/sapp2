@@ -154,7 +154,7 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, onBody
             <View style={s.axisRow}><Text style={s.axis}>30 dni temu</Text><Text style={s.axis}>dziś</Text></View>
           </SheetCard>
 
-          <SheetCard title="Co wpływa na humor">
+          <SheetCard title="Co idzie w parze z humorem">
             {!links.up.length && !links.down.length && !links.same.length ? (
               <Text style={s.empty}>Za mało danych — zależności pojawią się, gdy będzie po kilka dni w każdej grupie (sen, kroki, wydatki, słodycze, czas z telefonem, dobra rzecz dnia, weekend).</Text>
             ) : (

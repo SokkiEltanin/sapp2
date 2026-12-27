@@ -64,6 +64,9 @@ const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSta
 const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 const fmtClock = (m: number) => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
 
+/** Sama drzemka w dzień (zegarek w nocy na ładowarce) — pokazujemy, ale to nie noc: bez średnich i długu (2026-12-27). */
+const napOnly = (x: { minutes: number | null; from: string | null }) => x.minutes != null && x.minutes < 180 && !!x.from && toMin(x.from) >= 540 && toMin(x.from) < 1200;
+
 export interface SleepNight { date: string; minutes: number | null; from: string | null; to: string | null }
 export interface SleepWeek {
   nights: SleepNight[];          // 7 dni, najstarszy pierwszy, dziś ostatni
@@ -81,7 +84,7 @@ export function sleepWeek(history: Record<string, HealthDaySnapshot>, now: Date 
     const s = history[keyOf(d)];
     nights.push({ date: keyOf(d), minutes: s?.sleepMinutes ?? null, from: s?.sleepFrom ?? null, to: s?.sleepTo ?? null });
   }
-  const withData = nights.filter((n) => n.minutes != null) as (SleepNight & { minutes: number })[];
+  const withData = nights.filter((n) => n.minutes != null && !napOnly(n)) as (SleepNight & { minutes: number })[];
   const avgMinutes = withData.length ? Math.round(withData.reduce((a, n) => a + n.minutes, 0) / withData.length) : null;
   // Godzina zaśnięcia: przesunięcie o 12 h, żeby 23:30 i 00:30 uśredniły się do 00:00, nie 12:00.
   const beds = withData.filter((n) => n.from).map((n) => (toMin(n.from!) + 720) % 1440);
@@ -101,7 +104,7 @@ export const fmtDur = (m: number) => `${Math.floor(m / 60)}h ${String(Math.round
 
 // "+35 min vs średnia" / "−1h 10m vs średnia" (średnia z innych nocy tygodnia).
 export function vsAverage(today: number, week: SleepWeek): string | null {
-  const others = week.nights.slice(0, -1).filter((n) => n.minutes != null).map((n) => n.minutes!);
+  const others = week.nights.slice(0, -1).filter((n) => n.minutes != null && !napOnly(n)).map((n) => n.minutes!);
   if (others.length < 2) return null;
   const avg = others.reduce((a, b) => a + b, 0) / others.length;
   const d = Math.round(today - avg);
@@ -168,7 +171,7 @@ export interface SleepRangeStats {
 }
 
 export function sleepRangeStats(nights: SleepNightX[], goalMin: number): SleepRangeStats {
-  const data = nights.filter((x) => x.minutes != null && x.minutes > 0) as (SleepNightX & { minutes: number })[];
+  const data = nights.filter((x) => x.minutes != null && x.minutes > 0 && !napOnly(x)) as (SleepNightX & { minutes: number })[];
   const avg = data.length ? Math.round(data.reduce((a, x) => a + x.minutes, 0) / data.length) : null;
   const beds = data.filter((x) => x.from).map((x) => (toMin(x.from!) + 720) % 1440);
   const wakes = data.filter((x) => x.to).map((x) => toMin(x.to!));

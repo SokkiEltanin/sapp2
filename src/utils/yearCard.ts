@@ -1,3 +1,4 @@
+import { dailyMood } from './moodStats';
 import type { Expense } from '@/types/finances';
 import type { Task } from '@/types/calendar';
 import type { MoodEntry } from '@/types/mood';
@@ -93,9 +94,9 @@ export function buildYearCard(year: number, d: YearCardInput, now: Date = new Da
 
   const yTasks = d.tasks.filter((t) => !!t.completedAt && inY(completedDay(t) ?? undefined));
 
-  // Najlepszy miesiąc humoru — średnia ≥ 3 wpisów, żeby jeden dobry dzień nie wygrał.
+  // Najlepszy miesiąc humoru — średnia z dni (min. 5 dni), żeby trzy wpisy z jednego dobrego dnia nie wygrały.
   const byMonth = new Map<string, { s: number; n: number }>();
-  for (const m of d.moods) {
+  for (const m of dailyMood(d.moods).values()) {
     if (!inY(m.date) || !(m.mood > 0)) continue;
     const k = m.date.slice(0, 7);
     const a = byMonth.get(k) ?? { s: 0, n: 0 };
@@ -103,7 +104,7 @@ export function buildYearCard(year: number, d: YearCardInput, now: Date = new Da
   }
   let bestMood: YearCard['bestMood'] = null;
   for (const [k, a] of byMonth) {
-    if (a.n < 3) continue;
+    if (a.n < 5) continue;
     const avg = a.s / a.n;
     if (!bestMood || avg > bestMood.avg) bestMood = { key: k, label: monthLabel(k), avg: Math.round(avg * 10) / 10 };
   }

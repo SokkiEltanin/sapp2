@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, Linking } from 'react-native';
 import { MapPin, Navigation, RefreshCw, Search, Radar, ExternalLink, Droplets, Wind, Gauge, Sun, Sunrise, Sunset } from 'lucide-react-native';
 import HourlyChart from './HourlyChart';
@@ -13,7 +13,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useWeatherStore } from '@/store/weatherStore';
 import { refreshWeather } from '@/hooks/useWeather';
 import { searchCity, type CityHit } from '@/services/weather';
-import { weatherCodeInfo, aqiInfo, rainSummary, cloudSummary, weatherTip, fmtTemp, weatherToneKey, uvLabel, dayLength, humidityLabel, aqiAdvice, worstPollutant, AIR_NORMS, precipIntensity, precipRate } from '@/utils/weather';
+import { weatherCodeInfo, aqiInfo, rainSummary, currentWeather, staleLabel, cloudSummary, weatherTip, fmtTemp, weatherToneKey, uvLabel, dayLength, humidityLabel, aqiAdvice, worstPollutant, AIR_NORMS, precipIntensity, precipRate } from '@/utils/weather';
 import { haptic } from '@/utils/haptics';
 
 // Układ 2026-11-22 (user: "pogodę zrobiłbym lepiej, brakuje inspiracji"): teraz → jedna karta
@@ -30,7 +30,8 @@ const hm = (t: string) => t.slice(11, 16);
 
 export default function WeatherSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const s = makeS();
-  const data = useWeatherStore((st) => st.data);
+  const raw = useWeatherStore((st) => st.data);
+  const data = useMemo(() => currentWeather(raw), [raw, visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const location = useWeatherStore((st) => st.location);
   const loading = useWeatherStore((st) => st.loading);
   const error = useWeatherStore((st) => st.error);
@@ -136,7 +137,7 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
                 </View>
               )}
             </View>
-            <Text style={s.rain}>{rainSummary(data!.hourly)}{today && today.precipSum > 0 ? ` · dziś ${today.precipSum.toFixed(1).replace('.', ',')} mm` : ''}</Text>
+            <Text style={s.rain}>{data!.stale ? `${staleLabel(data!)} · ` : ''}{rainSummary(data!.hourly)}{today && today.precipSum > 0 ? ` · dziś ${today.precipSum.toFixed(1).replace('.', ',')} mm` : ''}</Text>
             {!!clouds && <Text style={s.cloudLine}>{clouds}</Text>}
             {tip && <Text style={s.tip}>{tip}</Text>}
             {/* Ogólna ocena powietrza na górze (2026-11-22) — szczegóły na dole panelu. */}

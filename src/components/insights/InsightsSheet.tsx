@@ -54,7 +54,7 @@ export default function InsightsSheet({ visible, onClose, onOpenScreen }: { visi
       {insights.length === 0 ? (
         <View style={s.empty}>
           <Text style={s.emptyTitle}>{Math.max(0, ...Object.values(coverage)) >= 14 ? 'Na razie brak pewnych wzorców' : 'Zbieram dane'}</Text>
-          <Text style={s.emptyTxt}>Wzorzec pokazuje się dopiero, gdy jest pewny: min. 14 dni danych i wyraźna różnica. Zwykle po 2–4 tygodniach.</Text>
+          <Text style={s.emptyTxt}>Wzorzec pokazuje się dopiero, gdy to raczej nie przypadek: min. 14 dni danych i wyraźna różnica. Zwykle po 2–4 tygodniach.</Text>
           <View style={s.cov}>
             {Object.entries(coverage).map(([k, n]) => (
               <View key={k} style={s.covItem}><Text style={s.covN}>{n}</Text><Text style={s.covL}>{k}</Text></View>

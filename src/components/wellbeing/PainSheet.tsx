@@ -34,6 +34,8 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
   const s = makeS();
   const date = dateProp ?? todayISO();
   const isToday = date === todayISO();
+  // Okno otwarte o 23:58 i zamknięte po północy nie kończy bólu sprzed dwóch minut (2026-12-27).
+  const openedOn = useMemo(() => todayISO(), [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const day = useWellbeingStore((st) => st.days.find((d) => d.id === wellDayId(date)) ?? null);
   const pains = useWellbeingStore((st) => st.pains);
   const setDay = useWellbeingStore((st) => st.setDay);
@@ -120,7 +122,7 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
   const saveNote = () => { const t = note.trim(); if (t !== (day?.note ?? '')) setDay(date, { note: t || undefined }); };
   const close = () => {
     saveNote();
-    if (isToday) useWellbeingStore.getState().closeUnconfirmed(date);
+    if (isToday && openedOn === date) useWellbeingStore.getState().closeUnconfirmed(date);
     onClose();
   };
   const toggleSym = (id: string) => {

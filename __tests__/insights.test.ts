@@ -15,7 +15,7 @@ describe('wzorce zachowań', () => {
     const ins = computeInsights(f);
     const w = ins.find((x) => x.id === 'work-sweets')!;
     expect(w).toBeDefined();
-    expect(w.strength).toBe('silny');
+    expect(w.strength).toBe('wyraźny'); // „silny” dopiero od ~30 dni (2026-12-27)
     expect(w.tone).toBe('bad');
     expect(w.hi.n).toBe(10);
     expect(w.text).toMatch(/^W dni pracy na słodycze i przekąski idzie średnio 15 zł, w dni wolne 4 zł — 3,8× więcej\.$/);

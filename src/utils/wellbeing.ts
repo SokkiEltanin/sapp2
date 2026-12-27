@@ -39,7 +39,8 @@ export function painSpanDays(p: Pain): number {
 /** „Nadal boli”: wpis na dziś (siła jak ostatnio albo podana); zdejmuje „przeszło”. */
 export function extendPain(p: Pain, today: string, level?: number, now = new Date().toISOString()): Pain {
   // Poprawka starszego dnia w historii nie wznawia bólu, który później przeszedł.
-  const reopened = !p.endedAt || today >= p.endedAt || today > painLast(p);
+  // Zmiana siły dnia, który już jest wpisany (suwak w historii), też nie (2026-12-27).
+  const reopened = !p.endedAt || (p.days[today] == null && (today >= p.endedAt || today > painLast(p)));
   return { ...p, days: { ...p.days, [today]: level ?? painLevelNow(p) }, endedAt: reopened ? null : p.endedAt, updatedAt: now };
 }
 

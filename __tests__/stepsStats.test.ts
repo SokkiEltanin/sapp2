@@ -30,7 +30,7 @@ describe('kroki — dni i podsumowanie', () => {
   });
   it('średnia z dni z danymi, najlepszy, cel, seria (dziś jeszcze trwa)', () => {
     const s = stepsSummary(stepsDays(snaps, NOW, 7), 8000);
-    expect(s.avg).toBe(Math.round((3000 + 9000 + 8500 + 4000 + 12000) / 5));
+    expect(s.avg).toBe(Math.round((9000 + 8500 + 4000 + 12000) / 4)); // dziś (3000) jeszcze trwa
     expect(s.best?.key).toBe('2026-11-24');
     expect(s.goalDays).toBe(3);
     expect(s.streak).toBe(2);

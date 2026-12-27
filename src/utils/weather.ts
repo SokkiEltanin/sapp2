@@ -76,7 +76,7 @@ export function parseWeather(fc: any, aq: any | null, place: string, fetchedAt =
     place,
     fetchedAt,
     current: {
-      time: String(c.time ?? ''), temp: n(c.temperature_2m), feels: n(c.apparent_temperature), humidity: n(c.relative_humidity_2m),
+      time: String(c.time ?? ''), temp: n(c.temperature_2m), feels: n(c.apparent_temperature, c.temperature_2m), humidity: n(c.relative_humidity_2m),
       precip: n(c.precipitation), code: n(c.weather_code), isDay: c.is_day !== 0, wind: n(c.wind_speed_10m),
       gusts: n(c.wind_gusts_10m), pressure: n(c.pressure_msl), uv: n(c.uv_index),
     },
@@ -190,6 +190,24 @@ export function cloudSummary(hours: WeatherHour[]): string {
   const endT = hs[best[1] + 1]?.time ?? hs[best[1]].time;
   return `pochmurno ${hh(hs[best[0]].time)}–${hh(endT)}`;
 }
+
+/** Dane sprzed kilku godzin (2026-12-27: prognoza sprzed dwóch dni wyglądała jak dzisiejsza): bez godzin i dni, które minęły,
+ *  po 3 h z temperaturą z prognozy i `stale`, po dobie — nic. Godziny są czasem MIEJSCA, więc liczymy od chwili pobrania. */
+export function currentWeather(w: WeatherData | null, now = Date.now()): (WeatherData & { stale?: boolean }) | null {
+  if (!w) return null;
+  const age = now - w.fetchedAt;
+  if (age < 3600_000) return w;
+  if (age > 86400_000) return null;
+  const t0 = Date.parse(`${w.current.time.slice(0, 16)}:00Z`);
+  if (!Number.isFinite(t0)) return w;
+  const at = new Date(t0 + age).toISOString();
+  const hourly = w.hourly.filter((h) => h.time.slice(0, 13) >= at.slice(0, 13));
+  const daily = w.daily.filter((d) => d.date >= at.slice(0, 10));
+  if (!hourly.length || !daily.length) return null;
+  if (age < 3 * 3600_000) return { ...w, hourly, daily };
+  return { ...w, hourly, daily, current: { ...w.current, temp: hourly[0].temp, feels: hourly[0].temp, code: hourly[0].code }, stale: true };
+}
+export const staleLabel = (w: WeatherData): string => { const d = new Date(w.fetchedAt); return `dane z ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 // Jedno zdanie o deszczu na najbliższe 12 h — najważniejsza informacja
 // "praktyczna" (parasol?), na kafel Dashboardu.

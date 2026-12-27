@@ -14,8 +14,12 @@ const FIELDS: Record<HealthPart, (keyof HealthDaySnapshot)[]> = {
 /** Nowy odczyt + poprzedni: części z błędem zostają stare. */
 export function mergeHealthDay(prev: HealthDaySnapshot | null | undefined, snap: HealthDaySnapshot): HealthDaySnapshot {
   const { failed, ...out } = snap;
-  if (!failed?.length || prev?.date !== snap.date) return out;
-  for (const part of failed) for (const f of FIELDS[part]) (out as Record<string, unknown>)[f] = prev[f];
+  if (!failed?.length) return out;
+  const old = prev?.date === snap.date ? prev : null;
+  // Dzień z błędem nie jest kompletny — `readAt` zostaje poprzedni (albo pusty), więc odczytamy go jeszcze raz (2026-12-27).
+  if (old?.readAt) out.readAt = old.readAt; else delete out.readAt;
+  if (!old) return out;
+  for (const part of failed) for (const f of FIELDS[part]) (out as Record<string, unknown>)[f] = old[f];
   return out;
 }
 

@@ -39,7 +39,7 @@ export interface DayFeat { date: string; v: Partial<Record<FeatKey, number>> }
 
 export interface FeatInput {
   days: string[];                                          // zakres dni (RRRR-MM-DD), rosnąco
-  mood?: Map<string, { mood: number; energy: number }>;
+  mood?: Map<string, { mood: number; energy: number; energyKnown?: boolean }>;
   health?: Record<string, [number | null, number | null]>; // [kroki, sen min]
   spend?: { from: string | null; byDay: Map<string, { total: number; sweets: number; fastfood: number; shop: number; dairy?: number; ready?: number }> };
   workMin?: { from: string | null; byDay: Map<string, number> };
@@ -65,7 +65,7 @@ export function buildDays(inp: FeatInput): DayFeat[] {
   return inp.days.map((date) => {
     const v: Partial<Record<FeatKey, number>> = {};
     const m = inp.mood?.get(date);
-    if (m) { v.mood = m.mood; v.energy = m.energy; }
+    if (m) { v.mood = m.mood; if (m.energyKnown !== false) v.energy = m.energy; }
     const h = inp.health?.[date];
     if (h?.[0] != null && h[0] > 0) v.steps = h[0];
     if (h?.[1] != null && h[1] > 0) v.sleep = h[1];
@@ -423,14 +423,28 @@ function ibeta(x: number, a: number, b: number): number {
   const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
   return x < (a + 1) / (a + b + 2) ? (bt * betacf(a, b, x)) / a : 1 - (bt * betacf(b, a, 1 - x)) / b;
 }
-/** Dwustronne p testu t Welcha. */
-export function welchP(a: number[], b: number[]): number {
+/** Podobieństwo dnia do poprzedniego (0…0,9). */
+function dayToDay(xs: (number | null | undefined)[]): number {
+  const v = xs.filter((x): x is number => x != null), m = mean(v);
+  const b = v.reduce((s, x) => s + (x - m) ** 2, 0);
+  let a = 0, n = 0;
+  for (let i = 1; i < xs.length; i++) { const p = xs[i - 1], q = xs[i]; if (p != null && q != null) { a += (q - m) * (p - m); n++; } }
+  return b > 0 && n > 5 ? Math.max(0, Math.min(0.9, (a / n) / (b / v.length))) : 0;
+}
+/** O ile większy błąd niż przy niezależnych dniach (2026-12-27): sen, humor i kroki są podobne z dnia na dzień, więc
+ *  90 dni to mniej niż 90 osobnych obserwacji — bez tego co drugi zestaw losowych danych dawał „wzorzec”. */
+export function dayInflation(xs: (number | null | undefined)[], ys: (number | null | undefined)[]): number {
+  const r = Math.max(0, dayToDay(xs) * dayToDay(ys));
+  return (1 + r) / (1 - r);
+}
+/** Dwustronne p testu t Welcha; `infl` = dayInflation. */
+export function welchP(a: number[], b: number[], infl = 1): number {
   const ma = mean(a), mb = mean(b);
   const va = variance(a, ma) / a.length, vb = variance(b, mb) / b.length;
-  const se = Math.sqrt(va + vb);
+  const se = Math.sqrt((va + vb) * infl);
   if (!(se > 0)) return ma === mb ? 1 : 0;
   const t = (ma - mb) / se;
-  const df = (va + vb) ** 2 / ((va * va) / Math.max(1, a.length - 1) + (vb * vb) / Math.max(1, b.length - 1));
+  const df = (1 / infl) * (va + vb) ** 2 / ((va * va) / Math.max(1, a.length - 1) + (vb * vb) / Math.max(1, b.length - 1));
   return ibeta(df / (df + t * t), df / 2, 0.5);
 }
 /** Benjamini–Hochberg: które p przechodzą przy kontroli odsetka fałszywych odkryć `q`. */
@@ -444,6 +458,9 @@ export function bhPass(ps: number[], q = 0.1): boolean[] {
 }
 
 const MIN_SYMPTOM_DAYS = 5;
+// Kwoty i gry to zwykle zera: „w dniu wypłaty 0 zł na mieście” z 9 dni to traf, nie wzorzec (2026-12-27).
+const MOSTLY_ZERO = new Set<FeatKey>(['fastfood', 'sweets', 'shop', 'spend', 'games', 'dairy', 'ready']);
+const MIN_STRONG_DAYS = 30;
 /** Wzorce: min. `minPerGroup` dni w każdej grupie i `minTotal` łącznie, test Welcha + korekta BH. */
 export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPerGroup = 5, minTotal = 14): Insight[] {
   const cand: (Insight & { p: number })[] = [];
@@ -454,13 +471,14 @@ export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPe
     if (xs.length < minTotal) continue;
     const med = median(xs);
     const hi: number[] = [], lo: number[] = [];
+    const sx: (number | null)[] = [], sy: (number | null)[] = [];
     days.forEach((d, i) => {
       const x = d.v[p.x];
       const yDay = days[i + (p.lag ?? 0)];
       const y = yDay?.v[p.y];
-      if (x == null || y == null) return;
-      const side = split.hi(x, med);
-      if (side == null) return;
+      const side = x == null || y == null ? null : split.hi(x, med);
+      sx.push(side == null ? null : side ? 1 : 0); sy.push(side == null ? null : y!);
+      if (side == null || y == null) return;
       (side ? hi : lo).push(y);
     });
     if (hi.length < minPerGroup || lo.length < minPerGroup || hi.length + lo.length < minTotal) continue;
@@ -469,7 +487,9 @@ export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPe
     if ((p.y === 'pain' || (BODY_KEYS as readonly string[]).includes(p.y)) && [...hi, ...lo].filter((y) => y > 0).length < MIN_SYMPTOM_DAYS) continue;
     const mh = mean(hi), ml = mean(lo);
     const sd = Math.sqrt(((hi.length - 1) * variance(hi, mh) + (lo.length - 1) * variance(lo, ml)) / Math.max(1, hi.length + lo.length - 2));
-    const pv = welchP(hi, lo);
+    const some = (l: number[]) => l.filter((y) => y > 0).length;
+    if (MOSTLY_ZERO.has(p.y) && (Math.min(some(hi), some(lo)) < 2 || some(hi) + some(lo) < 8)) continue;
+    const pv = welchP(hi, lo, dayInflation(sx, sy));
     const d = sd > 0 ? (mh - ml) / sd : 0;
     const u = UNIT[p.y];
     const hiL = p.label?.hi ?? split.hiLabel(med), loL = p.label?.lo ?? split.loLabel(med);
@@ -485,10 +505,21 @@ export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPe
   }
   // korekta liczona po WSZYSTKICH przetestowanych parach (także tych bez różnicy)
   const pass = bhPass(cand.map((c) => c.p));
-  return cand
-    .filter((c, i) => pass[i] && Math.abs(c.d) >= 0.4 && Math.abs(c.hi.mean - c.lo.mean) >= MIN_DIFF[c.y])
-    .map(({ p, ...c }) => ({ ...c, strength: (Math.abs(c.d) >= 0.8 && p < 0.01 ? 'silny' : Math.abs(c.d) >= 0.5 && p < 0.05 ? 'wyraźny' : 'słaby') as Insight['strength'] }))
+  const shown = cand.filter((c, i) => pass[i] && Math.abs(c.d) >= 0.4 && Math.abs(c.hi.mean - c.lo.mean) >= MIN_DIFF[c.y]);
+  return dropTwins(shown)
+    .map(({ p, ...c }) => ({ ...c, strength: (Math.abs(c.d) >= 0.8 && p < 0.01 && c.hi.n + c.lo.n >= MIN_STRONG_DAYS ? 'silny' : Math.abs(c.d) >= 0.5 && p < 0.05 ? 'wyraźny' : 'słaby') as Insight['strength'] }))
     .sort((a, b) => Math.abs(b.d) * Math.sqrt(Math.min(b.hi.n, b.lo.n)) - Math.abs(a.d) * Math.sqrt(Math.min(a.hi.n, a.lo.n)));
+}
+
+const PAIN_PLACES = new Set<FeatKey>(['headache', 'backPain', 'legPain', 'bellyPain', 'toothache']);
+/** To samo dwa razy (2026-12-27): „ból” i „ból głowy” z tych samych dni, albo para w obie strony (kroki ↔ ból nóg). */
+function dropTwins<T extends Pick<Insight, 'id' | 'x' | 'y' | 'd' | 'hi' | 'lo'>>(list: T[]): T[] {
+  const lagged = (c: T) => !!PAIRS.find((p) => p.id === c.id)?.lag;
+  return list.filter((c) => {
+    if (c.x === 'pain' && list.some((o) => PAIN_PLACES.has(o.x) && o.y === c.y && o.hi.n === c.hi.n && lagged(o) === lagged(c))) return false;
+    if (c.y === 'pain' && list.some((o) => PAIN_PLACES.has(o.y) && o.x === c.x && o.hi.mean === c.hi.mean && lagged(o) === lagged(c))) return false;
+    return lagged(c) || !list.some((o) => o !== c && o.x === c.y && o.y === c.x && !lagged(o) && (Math.abs(o.d) > Math.abs(c.d) || (Math.abs(o.d) === Math.abs(c.d) && o.id < c.id)));
+  });
 }
 
 /** Ile dni jakich danych mamy (stan pusty: co jeszcze zbierać). */

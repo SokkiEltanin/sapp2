@@ -44,7 +44,11 @@ let inited = false;
 // (gdzie zgoda jest już przyznana z poprzedniej sesji — `getGrantedPermissions`
 // sprawdza to PRZED wywołaniem `requestPermission`, więc nie wyskakuje dialog
 // userowi, który już raz się zgodził).
-export async function ensureHealthConnect(): Promise<HealthConnectResult> {
+// Typy bez zgody (user odmówił np. wagi): brak danych, nie błąd odczytu — inaczej każde odświeżenie prosiło od nowa
+// i kończyło historię po jednym dniu (2026-12-27).
+let missing = new Set<string>();
+/** `ask` = wolno pokazać okno zgody (przycisk „Połącz”); ciche odświeżanie tylko sprawdza, co już wolno czytać. */
+export async function ensureHealthConnect(ask = true): Promise<HealthConnectResult> {
   const lib = await mod();
   if (!lib) return { ok: false, reason: 'no-module' };
   try {
@@ -68,9 +72,13 @@ export async function ensureHealthConnect(): Promise<HealthConnectResult> {
       granted = [];
     }
     const have = new Set(granted.map((p) => p.recordType));
-    if (READ_PERMS.every((p) => have.has(p.recordType))) return { ok: true };
+    const note = (g: Set<string>) => { missing = new Set(READ_PERMS.map((p) => p.recordType as string).filter((t) => !g.has(t))); };
+    note(have);
+    if (!missing.size) return { ok: true };
+    if (!ask) return READ_PERMS.some((p) => have.has(p.recordType)) ? { ok: true } : { ok: false, reason: 'denied' };
 
     const res = await lib.requestPermission(READ_PERMS as any);
+    if (Array.isArray(res) && res.length > 0) note(new Set((res as { recordType: string }[]).map((p) => p.recordType)));
     return Array.isArray(res) && res.length > 0 ? { ok: true } : { ok: false, reason: 'denied' };
   } catch {
     return { ok: false, reason: 'error' };
@@ -127,13 +135,30 @@ function srcOf(r: any): string {
 // Kroki: WIELU pisarzy naraz (zegarek + telefon) liczy TE SAME kroki osobno —
 // suma wszystkich źródeł by podwajała. Grupuj po źródle, weź MAX pojedynczego
 // źródła (nie sumę), tak jak sapp.
-function stepsBySourceMax(recs: any[]): number {
-  const bySrc = new Map<string, number>();
+// W jednym źródle nakładające się odcinki liczą się raz (2026-12-27: suma dnia + odcinki z tej samej appki dawały 2×),
+// a odcinek przez północ — tylko częścią z tego dnia.
+function stepsBySourceMax(recs: any[], day: { startTime: string; endTime: string }): number {
+  const from = Date.parse(day.startTime), to = Date.parse(day.endTime) + 1;
+  const bySrc = new Map<string, { s: number; e: number; n: number }[]>();
   for (const r of recs) {
-    const src = srcOf(r);
-    bySrc.set(src, (bySrc.get(src) ?? 0) + (r.count ?? 0));
+    const s = Date.parse(r.startTime), e = Date.parse(r.endTime ?? r.startTime), list = bySrc.get(srcOf(r)) ?? [];
+    list.push({ s: Number.isFinite(s) ? s : from, e: Number.isFinite(e) ? e : from, n: r.count ?? 0 });
+    bySrc.set(srcOf(r), list);
   }
-  return bySrc.size ? Math.max(...bySrc.values()) : 0;
+  let best = 0;
+  for (const list of bySrc.values()) {
+    list.sort((a, b) => a.s - b.s || b.e - a.e);
+    let end = from, sum = 0;
+    for (const x of list) {
+      const len = x.e - x.s;
+      if (len <= 0) { if (x.s >= end) { sum += x.n; end = x.s + 1; } continue; }
+      const a = Math.max(x.s, end), b = Math.min(x.e, to);
+      if (b > a) sum += x.n * (b - a) / len;
+      end = Math.max(end, x.e);
+    }
+    best = Math.max(best, sum);
+  }
+  return Math.round(best);
 }
 
 // Kolejne strony (2026-11-29): zegarek zapisuje kroki co minutę — dzień to ponad 1000 rekordów, a jedna strona
@@ -170,10 +195,10 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
   let stepsHourly: number[] | undefined;
   try {
     const recs = await read(lib, 'Steps', filter);
-    steps = stepsBySourceMax(recs);
+    steps = stepsBySourceMax(recs, filter);
     // [] = czytane, ale źródło nie ma przebiegu godzinowego (tylko sumy) — nie czytaj w kółko.
     stepsHourly = stepsHourlyOf(recs) ?? [];
-  } catch { failed.push('steps'); }
+  } catch { if (!missing.has('Steps')) failed.push('steps'); }
 
   let sleepMinutes: number | null = null, sleepDeepMin: number | null = null, sleepRemMin: number | null = null;
   let sleepLightMin: number | null = null, sleepAwakeMin: number | null = null;
@@ -223,7 +248,7 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
       sleepStages = best.spans.sort((a, b) => a.start - b.start);
       sleepStartMs = best.start; sleepEndMs = best.end;
     }
-  } catch { failed.push('sleep'); }
+  } catch { if (!missing.has('SleepSession')) failed.push('sleep'); }
 
   let weightKg: number | null = null;
   let weightDate: string | null = null;
@@ -235,20 +260,23 @@ export async function readHealthDay(date: Date): Promise<HealthDaySnapshot> {
     weightKg = Number.isFinite(w as number) ? w : null;
     // Data pomiaru (2026-12-02) — wykres wagi bierze jeden punkt na dzień pomiaru, nie na każdy dzień snapshotu.
     if (weightKg != null && typeof lastRec?.time === 'string') { const t = new Date(lastRec.time); weightDate = localKey(t); }
-  } catch { failed.push('weight'); }
+  } catch { if (!missing.has('Weight')) failed.push('weight'); }
 
   let restingHeartRate: number | null = null;
   try {
     const wide = { operator: 'between' as const, startTime: new Date(date.getTime() - 7 * 86400_000).toISOString(), endTime: filter.endTime };
     const recs = await read(lib, 'RestingHeartRate', wide);
     restingHeartRate = recs.length ? recs[recs.length - 1].beatsPerMinute ?? null : null;
-  } catch { failed.push('hr'); }
+  } catch { if (!missing.has('RestingHeartRate')) failed.push('hr'); }
 
   let hydrationMl: number | null = null;
   try {
     const recs = await read(lib, 'Hydration', filter);
-    hydrationMl = recs.length ? Math.round(recs.reduce((s, r) => s + volumeToMl(r.volume), 0)) : null;
-  } catch { failed.push('water'); }
+    // ta sama szklanka w dwóch appkach — bierzemy źródło z największą sumą, jak przy krokach
+    const by = new Map<string, number>();
+    for (const r of recs) by.set(srcOf(r), (by.get(srcOf(r)) ?? 0) + volumeToMl(r.volume));
+    hydrationMl = by.size ? Math.round(Math.max(...by.values())) : null;
+  } catch { if (!missing.has('Hydration')) failed.push('water'); }
 
   return {
     date: dayKey, steps, sleepMinutes, sleepDeepMin, sleepRemMin, sleepLightMin, sleepAwakeMin, sleepFrom, sleepTo,

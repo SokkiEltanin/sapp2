@@ -16,10 +16,8 @@ async function syncNow(): Promise<void> {
     const { connected, lastSyncedAt, setToday } = useHealthStore.getState();
     if (!connected) return;
     if (lastSyncedAt && Date.now() - new Date(lastSyncedAt).getTime() < THROTTLE_MS) return;
-    // `ensureHealthConnect()` tu NIE pokaże dialogu — zgoda już przyznana z
-    // wcześniejszego "Połącz" w Ustawieniach, to tylko potwierdza że dalej jest
-    // ważna (sprawdza `getGrantedPermissions()` przed ewentualnym promptem).
-    const res = await ensureHealthConnect();
+    // `false` = bez okna zgody: czytamy to, na co user już pozwolił przyciskiem „Połącz”.
+    const res = await ensureHealthConnect(false);
     if (!res.ok) return;
     const snap = await readHealthDay(new Date());
     setToday(snap);

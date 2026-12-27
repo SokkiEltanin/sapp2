@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeStorage } from '@/services/safeStorage';
 import { PAIN_KINDS, customKindId, type Pain, type WellDay } from '@/types/wellbeing';
-import { wellDayId, extendPain, endPain, samePlace, isPainActive, cleanWellDays, cleanPains, closeUnconfirmed, revertPains, changedPainIds } from '@/utils/wellbeing';
+import { wellDayId, painFirst, shiftDate, extendPain, endPain, samePlace, isPainActive, cleanWellDays, cleanPains, closeUnconfirmed, revertPains, changedPainIds } from '@/utils/wellbeing';
+import { todayISO } from '@/utils/date';
 import { offerUndo } from '@/services/undo';
 
 // Samopoczucie (2026-12-21) — dni (sen, samopoczucie, objawy) i epizody bólu. Sync: services/cloudSync.ts
@@ -66,10 +67,19 @@ export const useWellbeingStore = create<WellbeingState>()(
           set((st) => ({ pains: st.pains.map((x) => (x.id === same.id ? { ...extendPain(x, date, level), kinds, note: p.note || x.note } : x)) }));
           return same.id;
         }
+        // Dopisany dzień w środku bólu, który już minął → do tamtego wpisu, nie drugi, otwarty ból (2026-12-27).
+        const past = get().pains.find((x) => samePlace(x, p) && x.endedAt && painFirst(x) <= date && date <= x.endedAt);
+        if (past) {
+          const kinds = [...new Set([...past.kinds, ...p.kinds])];
+          set((st) => ({ pains: st.pains.map((x) => (x.id === past.id ? { ...extendPain(x, date, level), endedAt: date < x.endedAt! ? x.endedAt : null, kinds, note: p.note || x.note } : x)) }));
+          return past.id;
+        }
         const t = now();
         const id = newId();
+        // Dzień sprzed przedwczoraj wpisany wstecz = już po wszystkim; „nadal boli?” tylko o świeże.
+        const old = date < shiftDate(todayISO(), -1);
         set((st) => ({ pains: [...st.pains, { id, area: p.area, part: p.part ?? null, ...(p.side ? { side: p.side } : {}), ...(p.detail ? { detail: p.detail } : {}),
-          ...(p.teeth?.length ? { teeth: p.teeth } : {}), ...(p.sense && p.sense !== 'pain' ? { sense: p.sense } : {}), ...(p.since && p.since < date ? { since: p.since } : {}), kinds: p.kinds, days: { [date]: level }, endedAt: null, ...(p.note ? { note: p.note } : {}), createdAt: t, updatedAt: t }] }));
+          ...(p.teeth?.length ? { teeth: p.teeth } : {}), ...(p.sense && p.sense !== 'pain' ? { sense: p.sense } : {}), ...(p.since && p.since < date ? { since: p.since } : {}), kinds: p.kinds, days: { [date]: level }, endedAt: old ? date : null, ...(p.note ? { note: p.note } : {}), createdAt: t, updatedAt: t }] }));
         return id;
       },
       closeUnconfirmed: (date) => set((st) => {

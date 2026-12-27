@@ -46,7 +46,7 @@ export function computeRecords(expenses: Expense[], log: HealthLog, tasks: Task[
   };
   const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}`;
 
-  for (const [d, [steps, sleep]] of Object.entries(log)) {
+  for (const [d, [steps, sleep]] of Object.entries(log).sort(([a], [b]) => a.localeCompare(b))) { // remis = najwcześniejszy dzień, na każdym urządzeniu ten sam
     if (steps && steps > 0) better('steps', steps, d, undefined, { detail: 'kroki z zegarka (Health Connect)' });
     if (sleep && sleep > 0) better('sleep', sleep, d, undefined, { detail: 'sen z zegarka (Health Connect), noc kończąca się tego dnia' });
   }

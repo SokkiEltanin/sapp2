@@ -118,7 +118,7 @@ export const DAILY: Dict = {
   'Brak wpisów — zapisz pierwszy humor, a tu pojawią się średnie, rok w pikselach i zależności.': 'No entries — log your first mood and averages, the year in pixels and correlations appear here.',
   'Ostatnie 30 dni': 'Last 30 days', 'dni z wpisem': 'days with an entry', 'jak miesiąc wcześniej': 'same as a month before',
   '{0} vs miesiąc wcześniej': '{0} vs a month before', 'energia: {0}': 'energy: {0}', ' · najlepszy dzień: {0}': ' · best day: {0}', '30 dni temu': '30 days ago',
-  'Rok w pikselach': 'Year in pixels', 'Dni tygodnia': 'Days of the week', 'Co wpływa na humor': 'What affects your mood',
+  'Rok w pikselach': 'Year in pixels', 'Dni tygodnia': 'Days of the week', 'Co idzie w parze z humorem': 'What goes with your mood',
   'Za mało danych — zależności pojawią się, gdy będzie po kilka dni w każdej grupie (sen, kroki, wydatki, słodycze, czas z telefonem, dobra rzecz dnia, weekend).': 'Not enough data — correlations appear once there are a few days in each group (sleep, steps, spending, sweets, phone time, good thing of the day, weekend).',
   '{0} vs {1} ({2}) · {3}/{4} dni': '{0} vs {1} ({2}) · {3}/{4} days', 'bez różnicy': 'no difference',
   'Średni humor (1–5) w dni z danym warunkiem vs bez niego. To korelacje, nie przyczyny.': 'Average mood (1–5) on days with the condition vs without it. These are correlations, not causes.',
