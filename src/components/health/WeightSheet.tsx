@@ -5,6 +5,7 @@ import Svg, { Polyline, Circle, Line, Rect } from 'react-native-svg';
 import { Scale, Trash2 } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { SheetCard, Legend } from '@/components/design/SheetCard';
 import Segmented from '@/components/design/Segmented';
@@ -99,10 +100,11 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
           <NumPad onHide={() => setEntry(false)} onKey={(k) => setKgText((t) => padPress(t, k, { decimals: 1, maxInt: 3 }))} onClear={() => setKgText('')} onEnter={submit} />
         </>
       )}
-      <TouchableOpacity style={[s.addBtn, entry && !canAdd && { opacity: 0.4 }]} onPress={() => { if (entry) submit(); else { haptic.tap(); setEntry(true); } }}
-        disabled={entry && !canAdd} activeOpacity={0.8}>
-        <Text style={s.addLabel}>{entry ? 'Zapisz' : 'Wpisz wagę'}</Text>
-      </TouchableOpacity>
+      {entry ? <FormFooter onCancel={() => { setEntry(false); setKgText(''); }} onSave={submit} ok={canAdd} miss="Wpisz wagę" /> : (
+        <TouchableOpacity style={s.addBtn} onPress={() => { haptic.tap(); setEntry(true); }} activeOpacity={0.8}>
+          <Text style={s.addLabel}>Wpisz wagę</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
   const recent = [...manual].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);

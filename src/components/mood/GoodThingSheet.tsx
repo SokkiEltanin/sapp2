@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
-import { Sparkles, Check } from 'lucide-react-native';
+import { Sparkles } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { goodList, goodStreak, goodExample } from '@/utils/goodThings';
@@ -57,10 +58,7 @@ export default function GoodThingSheet({ visible, onClose, date: initial }: { vi
         </View>
       }
       footer={
-        <TouchableOpacity style={s.saveBtn} onPress={save} activeOpacity={0.8}>
-          <Check size={16} color={colors.bg.primary} />
-          <Text style={s.saveTxt}>{text.trim() ? 'Zapisz' : items.some((g) => g.date === date) ? 'Usuń wpis' : 'Zamknij'}</Text>
-        </TouchableOpacity>
+        <FormFooter onCancel={onClose} onSave={save} ok={!!text.trim() || items.some((g) => g.date === date)} miss="Wpisz dobrą rzecz" label={text.trim() ? 'Zapisz' : 'Usuń wpis'} />
       }>
       <Text style={s.hint}>Jedna rzecz, która dziś była dobra — nawet mała. Zapisywanie ich codziennie pomaga zauważać dobre chwile i obniża stres.</Text>
       <TextInput
@@ -106,6 +104,4 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rowDate: { width: 74, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, paddingTop: 1 },
   rowTxt: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
   more: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[1] },
-  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.lg, paddingVertical: 13 },
-  saveTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

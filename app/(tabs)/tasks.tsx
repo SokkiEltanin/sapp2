@@ -33,6 +33,7 @@ import AddTaskCard, { type TaskSaveInput, type TaskFormHandle } from '@/componen
 import { useQuickAdd, takeQuickAdd } from '@/services/quickAdd';
 import DayDetailModal from '@/components/tasks/DayDetailModal';
 import { useHolidayEvents } from '@/hooks/useHolidayEvents';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 
 // Faza 3.10 (design/rn kit) — Zadania przebudowane na kitu's `src/ui/layout.tsx`
@@ -320,14 +321,7 @@ export default function TasksScreen() {
 
       <AppBottomSheet visible={composerOpen || !!editingTask} onClose={closeComposer} initialFocusRef={titleRef} maxHeightRatio={0.9}
         footer={
-          <View style={s.formFoot}>
-            <TouchableOpacity style={s.formCancel} onPress={() => { haptic.tap(); formRef.current?.cancel(); }} activeOpacity={0.7}>
-              <Text style={s.formCancelTxt}>Anuluj</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[s.formSave, !canSave && { opacity: 0.4 }]} onPress={() => formRef.current?.save()} disabled={!canSave} activeOpacity={0.8}>
-              <Text style={s.formSaveTxt}>{editingTask ? 'Zapisz' : 'Dodaj'}</Text>
-            </TouchableOpacity>
-          </View>
+          <FormFooter onCancel={() => formRef.current?.cancel()} onSave={() => formRef.current?.save()} ok={canSave} miss="Wpisz zadanie" />
         }>
         <AddTaskCard
           editingTask={editingTask}
@@ -439,11 +433,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   undoText: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   undoSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 1 },
-  formFoot: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  formCancel: { height: 46, paddingHorizontal: spacing[4], alignItems: 'center', justifyContent: 'center' },
-  formCancelTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  formSave: { flex: 1, height: 46, borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
-  formSaveTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
   undoBtn: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.bright },
   draftDot: { position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent.orange, borderWidth: 1.5, borderColor: C.txt },
   confirmBody: { gap: spacing[2], paddingVertical: spacing[1] },

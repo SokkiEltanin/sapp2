@@ -28,6 +28,7 @@ import { useSheetPad } from '@/components/design/useSheetPad';
 import { padText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { pendingFxOf, formatFx } from '@/utils/fx';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { toDisplayDate, parseDisplayDate } from '@/utils/dateInput';
 import { zl, money } from '@/utils/money';
@@ -376,18 +377,8 @@ export default function SubscriptionsScreen() {
       <AppBottomSheet visible={formOpen} onClose={() => setFormOpen(false)} maxHeightRatio={0.92} guard={form}
         header={<Text style={s.sheetTitle}>{editing ? 'Edytuj opłatę' : 'Nowa stała opłata'}</Text>}
         footer={(
-            <View style={{ gap: spacing[2] }}>
-            {pad.on && <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => (Platform.OS === 'web' && canSave ? save() : nameRef.current?.focus())} />}
-            <View style={s.rowBetween}>
-              <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); setFormOpen(false); }} activeOpacity={0.8}>
-                <Text style={s.cancelBtnLabel}>Anuluj</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[s.addBtn, { flex: 1 }, !canSave && s.saveOff]} onPress={() => { haptic.tap(); save(); }} disabled={!canSave} activeOpacity={0.8}>
-                {canSave && <Check size={16} color={colors.bg.primary} />}
-                <Text style={[s.addBtnLabel, !canSave && s.saveOffTxt]}>{miss ?? (editing ? 'Zapisz zmiany' : 'Dodaj')}</Text>
-              </TouchableOpacity>
-            </View>
-            </View>
+            <FormFooter onCancel={() => setFormOpen(false)} onSave={() => { haptic.tap(); save(); }} ok={canSave} miss={miss}
+              above={pad.on && <NumPad onHide={pad.hide} onKey={pad.press} onClear={pad.clear} onEnter={() => (Platform.OS === 'web' && canSave ? save() : nameRef.current?.focus())} />} />
         )}>
             {editingFx && (
               <Text style={s.fxBanner}>
@@ -574,12 +565,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
     marginTop: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
     paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,
   },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
   dateInput: { flex: 1, marginTop: 0 },
   unitLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, paddingHorizontal: spacing[2] },
   pillSm: { minWidth: 40, alignItems: 'center', paddingHorizontal: spacing[2], paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
-  btnDisabled: { opacity: 0.4 },
   reminderHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
 
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
@@ -588,12 +577,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pillLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   pillLabelOn: { color: c.bg.primary },
 
-  cancelBtn: { paddingHorizontal: spacing[4], paddingVertical: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  cancelBtnLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
-  saveOff: { backgroundColor: c.ui.in2 },
-  saveOffTxt: { color: c.text.secondary },
-  addBtnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
 
   section: { gap: spacing[2], marginTop: spacing[1] },

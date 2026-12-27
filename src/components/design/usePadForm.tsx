@@ -1,9 +1,9 @@
 import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Text, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { Check } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
+import FormFooter from '@/components/design/FormFooter';
 import NumPad from '@/components/design/NumPad';
 import PadField from '@/components/design/PadField';
 import { useTextFocus, leaveText } from '@/components/design/useSheetPad';
@@ -60,7 +60,7 @@ function PadBar({ f, fresh, setFresh, onDone }: { f: PadFormField; fresh: boolea
 }
 
 /** Stopka takiego formularza: klawiatura (gdy otwarta, chowa ją klawisz ⌄) + zapis. Bez `onSave` (zapis na bieżąco) samo „Gotowe”. */
-export function PadFooter({ pad, label, valid, onSave }: { pad: { bar: ReactNode; close: () => void }; label?: string; valid?: boolean; onSave?: () => void }) {
+export function PadFooter({ pad, miss, valid, onSave, onCancel }: { pad: { bar: ReactNode; close: () => void }; miss?: string | null; valid?: boolean; onSave?: () => void; onCancel?: () => void }) {
   const s = makeS();
   if (!onSave) return (
     <View style={{ gap: spacing[2] }}>
@@ -69,15 +69,7 @@ export function PadFooter({ pad, label, valid, onSave }: { pad: { bar: ReactNode
     </View>
   );
   return (
-    <View style={{ gap: spacing[2] }}>
-      {pad.bar}
-      <View style={{ flexDirection: 'row', gap: spacing[2] }}>
-        <TouchableOpacity style={[s.save, !valid && s.saveOff]} onPress={onSave} disabled={!valid} activeOpacity={0.8}>
-          {valid && <Check size={16} color={colors.bg.primary} />}
-          <Text style={[s.saveTxt, !valid && s.saveOffTxt]} numberOfLines={1}>{label}</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+    <FormFooter onCancel={onCancel ?? pad.close} onSave={onSave} ok={!!valid} miss={miss} above={pad.bar} />
   );
 }
 
@@ -87,9 +79,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   hintOn: { backgroundColor: c.text.bright },
   hintTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   hintTxtOn: { color: c.bg.primary },
-  saveOff: { backgroundColor: c.ui.in2 },
-  saveOffTxt: { color: c.text.secondary },
-  save: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   saveOne: { alignItems: 'center', backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   saveTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

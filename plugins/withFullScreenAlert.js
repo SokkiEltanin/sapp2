@@ -328,7 +328,7 @@ class AlarmActivity : Activity() {
 
     root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1.3f))
 
-    val off = button(if (en) "Done" else "Gotowe", accent, Color.parseColor("#111111"), true)
+    val off = button(if (en) "Silence" else "Wycisz", accent, Color.parseColor("#111111"), true)
     off.setOnClickListener { stopAll(); cancelNotification(notifId); finish() }
     root.addView(off, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(58f)))
 
@@ -401,6 +401,21 @@ class AlarmActivity : Activity() {
       v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
       vibrator = v
     } catch (e: Exception) {}
+  }
+
+  // Klawisze głośności wyciszają jak w budziku telefonu (2026-12-27): dźwięk i wibracja milkną, ekran zostaje.
+  override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+    val vol = keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_MUTE
+    if (vol && (player != null || vibrator != null)) { silence(); return true }
+    return super.onKeyDown(keyCode, event)
+  }
+
+  private fun silence() {
+    try { player?.stop() } catch (e: Exception) {}
+    try { player?.release() } catch (e: Exception) {}
+    player = null
+    try { vibrator?.cancel() } catch (e: Exception) {}
+    vibrator = null
   }
 
   private fun stopAll() {

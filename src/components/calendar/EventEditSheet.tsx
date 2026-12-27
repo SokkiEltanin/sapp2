@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Switch, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Switch, Platform } from 'react-native';
 import { openPicker } from '@/services/picker';
 import FitText from '@/ui/FitText';
 import { CalendarDays, Clock, AlignLeft, Trash2, Palette } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import Segmented from '@/components/design/Segmented';
 import { NEW_KINDS } from '@/components/tasks/newKinds';
@@ -184,19 +185,14 @@ export default function EventEditSheet() {
   };
 
   const footer = (
-    <View style={s.footer}>
-      {editing && (
+    <FormFooter ok={ok && !webGcal} miss={f.title.trim() ? null : 'Wpisz tytuł'} busy={busy} onSave={save}
+      onCancel={() => { if (!editing) useFormDraftStore.getState().clear('event'); if (task) useTaskDraftStore.getState().clear('new'); closeEventEditor(); }}
+      left={editing && (
         <TouchableOpacity style={[s.delBtn, confirmDel && s.delOn]} onPress={() => { if (!confirmDel) haptic.warn(); tapDel(remove); }} disabled={busy || webGcal} accessibilityLabel="Usuń wydarzenie">
           <Trash2 size={16} color={confirmDel ? colors.bg.primary : colors.text.secondary} />
           {confirmDel && <Text style={s.delLabel}>Na pewno?</Text>}
         </TouchableOpacity>
-      )}
-      <View style={{ flex: 1 }} />
-      <TouchableOpacity style={s.cancel} onPress={() => { haptic.tap(); if (!editing) useFormDraftStore.getState().clear('event'); if (task) useTaskDraftStore.getState().clear('new'); closeEventEditor(); }}><Text style={s.cancelLabel}>Anuluj</Text></TouchableOpacity>
-      <TouchableOpacity style={[s.saveBtn, (!ok || webGcal) && s.saveOff]} onPress={save} disabled={!ok || busy || webGcal}>
-        {busy ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Text style={[s.saveLabel, (!ok || webGcal) && s.saveOffTxt]}>{f.title.trim() ? 'Zapisz' : 'Wpisz tytuł'}</Text>}
-      </TouchableOpacity>
-    </View>
+      )} />
   );
 
   const toTask = () => {
@@ -290,14 +286,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   desc: { flex: 1, minHeight: 60, fontSize: 14, fontFamily: 'Inter_500Medium', color: c.text.primary, textAlignVertical: 'top' },
   info: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginBottom: spacing[2] },
   err: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   delOn: { backgroundColor: c.accent.red, borderColor: c.accent.red },
   delLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
-  cancel: { height: 42, paddingHorizontal: spacing[3], justifyContent: 'center' },
-  cancelLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  saveBtn: { height: 42, minWidth: 96, paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
-  saveOff: { backgroundColor: c.ui.in2 },
-  saveOffTxt: { color: c.text.secondary },
-  saveLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

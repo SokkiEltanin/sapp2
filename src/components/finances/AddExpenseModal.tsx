@@ -53,6 +53,7 @@ type ExpenseDraft = {
 // `note` zostaje nietknięte: czytają je automaty (paliwo, rachunki, reguły), a z banku to surowa nazwa.
 const legacyNote = (e: Expense): string =>
   e.description == null && !e.bankMatched && !e.payroll && e.storeName?.trim() && e.note?.trim() && e.note.trim() !== e.storeName.trim() ? e.note.trim() : '';
+import { CancelButton } from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import ReceiptItemRow from './ReceiptItemRow';
 import FuelSheet from '@/components/vehicles/FuelSheet';
@@ -617,9 +618,6 @@ export default function AddExpenseModal({
             <Trash2 size={16} color={colors.accent.red} />
           </TouchableOpacity>
         )}
-        <TouchableOpacity onPress={() => { haptic.tap(); handleClose(); }} hitSlop={8} style={s.closeBtn} accessibilityLabel="Zamknij">
-          <X size={18} color={colors.text.secondary} />
-        </TouchableOpacity>
       </View>
     </View>
   );
@@ -650,9 +648,10 @@ export default function AddExpenseModal({
         </View>
       )}
       <View style={s.footer}>
-        <View>
-          <Text style={s.footerLabel}>{own ? (type === 'expense' ? 'Przelew własny · wychodzący' : 'Przelew własny · przychodzący') : type === 'expense' ? 'Wydatek' : 'Przychód'}</Text>
-          <Text style={s.footerAmount}>{zl(amount)}</Text>
+        <CancelButton onPress={handleClose} />
+        <View style={{ flex: 1, marginHorizontal: 12 }}>
+          <Text style={s.footerLabel} numberOfLines={1}>{own ? 'Własny' : type === 'expense' ? 'Wydatek' : 'Przychód'}</Text>
+          <Text style={[s.footerAmount, amount >= 10000 && { fontSize: 14 }]} numberOfLines={1} adjustsFontSizeToFit>{zl(amount)}</Text>
         </View>
         <TouchableOpacity style={[s.saveBtn, !canSave && s.saveOff]} onPress={() => handleSave()} disabled={!canSave} activeOpacity={0.7}>
           <Text style={[s.saveLabel, !canSave && s.saveOffTxt]}>{canSave ? 'Zapisz' : items.length ? 'Zaznacz pozycję' : 'Wpisz kwotę'}</Text>

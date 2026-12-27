@@ -6,6 +6,7 @@ import * as LucideIcons from 'lucide-react-native';
 import { CalendarDays, Minus, Plus, Trash2, Undo2, ChevronDown, ChevronUp, Home, Car } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import MoreToggle from '@/components/design/MoreToggle';
 import { useReplacementsStore } from '@/store/replacementsStore';
@@ -137,8 +138,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
   ], [visible]);
 
   const footer = (
-    <View style={s.footer}>
-      {editing && (
+    <FormFooter onCancel={onClose} onSave={save} ok={valid} miss={miss} left={editing && (
         <TouchableOpacity style={[s.delBtn, confirmDel && s.delBtnOn]} onPress={() => {
           haptic.tap();
           if (!confirmDel) { setConfirmDel(true); return; }
@@ -147,11 +147,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
           <Trash2 size={15} color={confirmDel ? colors.bg.primary : colors.accent.red} />
           {confirmDel && <Text style={s.delLabel}>Usuń</Text>}
         </TouchableOpacity>
-      )}
-      <TouchableOpacity style={[s.saveBtn, !valid && s.saveOff]} onPress={save} disabled={!valid} activeOpacity={0.85}>
-        <Text style={[s.saveLabel, !valid && s.saveOffTxt]}>{miss ?? (editing ? 'Zapisz' : 'Dodaj')}</Text>
-      </TouchableOpacity>
-    </View>
+      )} />
   );
 
   return (
@@ -324,11 +320,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   undo: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   undoLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 
-  footer: { flexDirection: 'row', gap: spacing[2] },
-  saveBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.text.bright },
-  saveOff: { backgroundColor: c.ui.in2 },
-  saveOffTxt: { color: c.text.secondary },
-  saveLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
   disabled: { opacity: 0.4 },
   delBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing[4], borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '66' },
   delBtnOn: { backgroundColor: c.accent.red, borderColor: c.accent.red },

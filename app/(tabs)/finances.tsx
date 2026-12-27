@@ -483,7 +483,7 @@ export default function FinancesScreen() {
                     </TouchableOpacity>
                   )}
                   <Text style={[T.rowSub, { color: C.warnTxt, flexShrink: 1 }]} numberOfLines={1}>
-                    {p.flagReason ? p.flagReason : (p.direction === 'in' ? [p.dateISO ? txWhen(p.dateISO) : ''] : [p.fvOverride === 'transfer' ? 'własny, do zatwierdzenia' : 'do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.tags.join(', ')]).filter(Boolean).join(' · ')}
+                    {p.flagReason ? p.flagReason : (p.direction === 'in' ? [p.dateISO ? txWhen(p.dateISO) : ''] : [p.fvOverride === 'transfer' ? 'własny' : 'do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.tags.join(', ')]).filter(Boolean).join(' · ')}
                   </Text>
                 </View>
               </TouchableOpacity>

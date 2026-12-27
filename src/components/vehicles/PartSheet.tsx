@@ -76,7 +76,7 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
     km: { label: 'Wymiana co', unit: 'km', text: kmText, set: setKmText, hints: KM_HINTS },
     mo: { label: 'Wymiana co', unit: 'mies.', text: moText, set: setMoText, maxInt: 3, hints: MONTH_HINTS },
   });
-  const footer = <PadFooter pad={pad} valid={valid} onSave={save} label={isNew ? 'Zapisz część' : 'Zapisz przypomnienie'} />;
+  const footer = <PadFooter pad={pad} valid={valid} onSave={save} miss={isNew && !name.trim() ? 'Wpisz nazwę' : 'Uzupełnij dane'} onCancel={onClose} />;
   // Gotowa nazwa od razu z typowym interwałem (2026-12-25): „Zapisz” było szare bez wyjaśnienia, a „typowo” dodatkowym stukiem.
   const pickName = (p: string) => {
     setName(p);

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-nativ
 import { Check, Trash2, Folder, FolderX } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useNotesStore } from '@/store/notesStore';
 import type { NoteFolder } from '@/types/notes';
@@ -107,10 +108,7 @@ export default function FolderSheet({ mode, onClose }: { mode: FolderSheetMode |
             <Text style={[s.delLabel, confirmDel && { color: colors.bg.primary }]}>{confirmDel ? 'Na pewno? Notatki zostaną' : 'Usuń'}</Text>
           </TouchableOpacity>
         )}
-        <TouchableOpacity style={[s.saveBtn, !name.trim() && { opacity: 0.35 }]} onPress={save} disabled={!name.trim()}>
-          <Check size={15} color={colors.bg.primary} />
-          <Text style={s.saveLabel}>{mode?.kind === 'edit' ? 'Zapisz' : mode?.kind === 'pick' ? 'Utwórz i przenieś' : 'Utwórz'}</Text>
-        </TouchableOpacity>
+        <View style={{ flex: 1 }}><FormFooter onCancel={onClose} onSave={save} ok={!!name.trim()} miss="Wpisz nazwę" /></View>
       </View>
     </AppBottomSheet>
   );
@@ -131,6 +129,4 @@ const makeS = themedStyles((c) => StyleSheet.create({
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 11, borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '66' },
   delOn: { backgroundColor: c.accent.red, borderColor: c.accent.red },
   delLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.accent.red },
-  saveBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: radius.md, backgroundColor: c.text.bright },
-  saveLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Check } from 'lucide-react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import NumPad from '@/components/design/NumPad';
 import PadField from '@/components/design/PadField';
@@ -33,10 +33,7 @@ export default function NumPadSheet({ visible, onClose, title, hint, label, unit
     <View style={{ gap: spacing[2] }}>
       {open && <NumPad onHide={() => setOpen(false)} comma={decimals > 0} onEnter={save} onClear={() => setText('')}
         onKey={(k) => { setText((t) => padPress(t, k, { decimals, maxInt, fresh })); setFresh(false); }} />}
-      <TouchableOpacity style={[s.save, info.warn && s.saveWarn, !ok && { opacity: 0.4 }]} onPress={save} disabled={!ok} activeOpacity={0.8}>
-        <Check size={16} color={info.warn ? colors.text.primary : colors.bg.primary} />
-        <Text style={[s.saveTxt, info.warn && { color: colors.text.primary }]}>{info.warn ? 'Zapisz mimo to' : 'Zapisz'}</Text>
-      </TouchableOpacity>
+      <FormFooter onCancel={onClose} onSave={save} ok={ok} miss="Wpisz liczbę" warn={info.warn} />
     </View>
   );
   return (
@@ -54,7 +51,4 @@ export default function NumPadSheet({ visible, onClose, title, hint, label, unit
 const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   hint: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 4 },
-  save: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
-  saveWarn: { backgroundColor: c.ui.in2 },
-  saveTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

@@ -166,7 +166,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
     km: { label: 'Wymiana co', unit: 'km', text: kmText, set: setKmText, hints: KM_HINTS },
     mo: { label: 'Wymiana co', unit: 'mies.', text: monthsText, set: setMonthsText, maxInt: 3, hints: MONTH_HINTS },
   });
-  const footer = <PadFooter pad={pad} valid={valid} onSave={save} label={target ? 'Zapisz poprawkę' : kind === 'oc' ? 'Zapisz polisę' : kind === 'olej' ? 'Zapisz wymianę' : 'Zapisz przegląd'} />;
+  const footer = <PadFooter pad={pad} valid={valid} onSave={save} miss={kind === 'oc' || kind === 'przeglad' ? 'Popraw datę' : 'Uzupełnij dane'} onCancel={onClose} />;
 
   return (
     <AppBottomSheet visible={open} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[date, due, odo, kmText, monthsText, oil, filter, parts, newPart, cost, items.length, payer]} guardKey={target?.id ?? 'new'}>

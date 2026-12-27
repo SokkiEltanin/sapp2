@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-nati
 import { Trash2, Plus, X } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import NumPad from '@/components/design/NumPad';
 import PadField from '@/components/design/PadField';
@@ -122,10 +123,7 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
     <View style={{ gap: spacing[2] }}>
       <PadField label={scopeLabel(padScope)} note={padNote} text={limitText} unit="zł" on selected={fresh} onPress={() => setFresh(true)} />
       <NumPad onHide={() => { setPadScope(null); setNewScope(null); }} onKey={(k) => { setLimitText((t) => padPress(t, k, { decimals: 2, maxInt: 6, fresh })); setFresh(false); }} onClear={() => setLimitText('')} onEnter={saveLimit} />
-      <View style={{ flexDirection: 'row', gap: spacing[2] }}>
-        <TouchableOpacity style={s.cancelBtn} onPress={() => { haptic.tap(); setPadScope(null); setNewScope(null); }} activeOpacity={0.8}><Text style={s.cancelLabel}>Anuluj</Text></TouchableOpacity>
-        <TouchableOpacity style={[s.saveBtn, !(limitV > 0) && { opacity: 0.4 }]} onPress={saveLimit} disabled={!(limitV > 0)} activeOpacity={0.8}><Text style={s.addLabel}>{newScope ? 'Dodaj budżet' : 'Zapisz limit'}</Text></TouchableOpacity>
-      </View>
+      <FormFooter onCancel={() => { setPadScope(null); setNewScope(null); }} onSave={saveLimit} ok={limitV > 0} miss="Wpisz limit" />
     </View>
   ) : undefined;
 
@@ -283,10 +281,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   delBtnOn: { backgroundColor: c.accent.red },
   limitBtn: { flex: 1, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
   limitBtnTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  cancelBtn: { paddingHorizontal: spacing[4], paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
-  cancelLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  saveBtn: { flex: 1, alignItems: 'center', paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.text.bright },
-  addLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
   groupLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: spacing[2] },
   newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing[3], paddingVertical: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
   newBtnLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },

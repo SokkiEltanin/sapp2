@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, useWindowDimensions } from 'react-native';
 import { Check, ChevronLeft, Plus, X } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import LayerTabs from '@/components/wellbeing/LayerTabs';
 import Body3D, { SOFT } from '@/components/wellbeing/Body3D';
@@ -294,11 +295,6 @@ function PlaceSheet(props: {
         <Text style={s.title} numberOfLines={2}>{props.title}</Text>
         <Text style={s.sub}>{edit ? [SENSE_BY_ID[sense].label, painSpanDays(edit) > 1 ? `${painSpanDays(edit)} dni` : null].filter(Boolean).join(' · ') : 'co czujesz w tym miejscu?'}</Text>
       </View>
-      {!edit && (
-        <TouchableOpacity hitSlop={10} onPress={() => { haptic.tap(); props.onClose(false); }} accessibilityRole="button" accessibilityLabel="Anuluj">
-          <Text style={s.cancel}>Anuluj</Text>
-        </TouchableOpacity>
-      )}
     </View>
   );
   const footer = edit ? (
@@ -307,10 +303,7 @@ function PlaceSheet(props: {
       <Text style={s.doneTxt}>Gotowe</Text>
     </TouchableOpacity>
   ) : (
-    <TouchableOpacity style={[s.done, !props.canAdd && { opacity: 0.45 }]} disabled={!props.canAdd} onPress={props.onSave} accessibilityRole="button">
-      <Check size={16} color={s.doneTxt.color} />
-      <Text style={s.doneTxt}>{props.canAdd ? 'Zapisz' : 'Wybierz stronę'}</Text>
-    </TouchableOpacity>
+    <FormFooter onCancel={() => props.onClose(false)} onSave={props.onSave} ok={props.canAdd} miss="Wybierz stronę" />
   );
   return (
     <AppBottomSheet visible={props.visible} onClose={() => props.onClose(true)} header={header} footer={footer} maxHeightRatio={0.85}>
@@ -508,7 +501,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   oDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
   oBtn: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in2 },
   oBtnTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  cancel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, paddingTop: 4 },
   done: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   doneTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

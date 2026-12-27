@@ -1,12 +1,14 @@
 // Uzupełnienia z audytu wersji angielskiej (2026-12-27): słowa wstawiane w zdania, pojedyncze podpisy i gramatyka.
 // Dołączone JAKO OSTATNIE w index.ts — wygrywa z wcześniejszymi słownikami.
 export const FIXES: Record<string, string> = {
-  // — bankomat, „Własny”, opłaty razem (2026-12-27)
+  // — bankomat, „Własny”, opłaty razem, stopki formularzy (2026-12-27)
+  'Uzupełnij dane': 'Fill in the details', 'Usunięto humor: {0}': 'Deleted mood: {0}',
+  'Wpisz limit': 'Enter a limit', 'Wpisz liczbę': 'Enter a number', 'Wpisz dobrą rzecz': 'Write a good thing', 'Zaznacz nastrój': 'Mark your mood',
   'Bankomat to nie wydatek': 'Cash withdrawal is not spending', 'Bankomat': 'ATM', 'Bankomat {0}': 'ATM {0}',
   'wypłata gotówki zmienia tylko saldo; wydatkiem są zakupy wpisane za gotówkę': 'taking out cash only changes the balance; what you buy with cash is the spending',
   'Opłaty razem': 'Bills together', 'kilka opłat tego samego dnia w jednym powiadomieniu': 'several bills on the same day in one notification',
   'Przelew własny: zmienia tylko saldo, nie liczy się do {0}.': 'Own transfer: only changes the balance, does not count as {0}.',
-  'przychodów': 'income', 'wydatków': 'spending', 'własny, do zatwierdzenia': 'own transfer, to approve',
+  'przychodów': 'income', 'wydatków': 'spending', 'własny': 'own transfer',
   'przelew na Twoje inne konto — „Własny” nie liczy się do wydatków': 'transfer to your other account — “Own” does not count as spending',
   '{0} opłaty — {1}': '{0} bills — {1}', '{0} opłat — {1}': '{0} bills — {1}',
   '{0} opłaty — {1} · {2}': '{0} bills — {1} · {2}', '{0} opłat — {1} · {2}': '{0} bills — {1} · {2}',

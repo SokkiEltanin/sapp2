@@ -137,6 +137,8 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   `NumPadSheet.tsx` (gotowy arkusz „wpisz jedną liczbę”). Używają: FuelSheet, licznik (`app/vehicles.tsx`), saldo
   (Finanse), waga (stopka WeightSheet), kwota w nowym wydatku i stałej opłacie (hook
   `useSheetPad`: wejście w pole tekstowe chowa klawiaturę arkusza), limity (BudgetSheet, stopka). 
+  **Stopka formularza** = `design/FormFooter.tsx` („Anuluj” + „Zapisz”; `miss` = czego brakuje, `left` = kosz przy edycji,
+  `above` = klawiatura). Każdy nowy formularz jej używa; własny przycisk obok tylko `CancelButton` (FuelSheet, AddExpenseModal).
   **Kilka liczb między polami tekstowymi** = `usePadForm.tsx` (`usePadForm(visible, pola)` + `PadFooter`): stuknięta
   `PadPill` otwiera klawiaturę w stopce, nad klawiszami widać nazwę, liczbę i podpowiedzi (10/15/20 tys.). Używają:
   WorkSheet, DeadlineSheet, PartSheet, ustawienia pracy (`app/work.tsx`). Przebieg: `odoField` + `OdoPill` z `Pills.tsx`.

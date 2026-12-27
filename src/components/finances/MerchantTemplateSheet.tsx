@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
-import { Zap, X, Check } from 'lucide-react-native';
+import { Zap, X, Trash2 } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useExpensesStore } from '@/store/expensesStore';
 import { saveMerchant, setMerchantAuto, guessTags } from '@/utils/merchantMemory';
@@ -80,21 +81,10 @@ export default function MerchantTemplateSheet({ target, onClose, onSaved }: {
   };
 
   const footer = (
-    <View style={s.actions}>
-      {target?.existing ? (
-        <TouchableOpacity style={s.ghostBtn} onPress={remove} activeOpacity={0.8}>
-          <Text style={[s.ghostLabel, { color: colors.accent.red }]}>Usuń szablon</Text>
-        </TouchableOpacity>
-      ) : (
-        <TouchableOpacity style={s.ghostBtn} onPress={() => { haptic.tap(); onClose?.(); }} activeOpacity={0.8}>
-          <Text style={s.ghostLabel}>Anuluj</Text>
-        </TouchableOpacity>
-      )}
-      <TouchableOpacity style={[s.saveBtn, busy && { opacity: 0.5 }]} onPress={() => { haptic.tap(); save(); }} activeOpacity={0.8} disabled={busy}>
-        <Check size={15} color={colors.bg.primary} />
-        <Text style={s.saveLabel}>{target?.existing ? 'Zapisz zmiany' : 'Zapisz szablon'}</Text>
-      </TouchableOpacity>
-    </View>
+    <FormFooter onCancel={onClose} onSave={() => { haptic.tap(); save(); }} busy={busy}
+      left={target?.existing && (
+        <TouchableOpacity style={s.delBtn} onPress={remove} activeOpacity={0.8} accessibilityLabel="Usuń szablon"><Trash2 size={16} color={colors.accent.red} /></TouchableOpacity>
+      )} />
   );
 
   return (
@@ -157,9 +147,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
     marginTop: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
     paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary,
   },
-  actions: { flexDirection: 'row', gap: spacing[2] },
-  ghostBtn: { paddingHorizontal: spacing[4], paddingVertical: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, justifyContent: 'center' },
-  ghostLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  saveBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
-  saveLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  delBtn: { width: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
 }));

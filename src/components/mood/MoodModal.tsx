@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput } from 'react-native';
-import { X, Check, BookOpen, SquarePen } from 'lucide-react-native';
+import { X, Trash2, BookOpen, SquarePen } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { type MoodEntry, MOOD_COLORS, MOOD_LABELS, ENERGY_LABELS, roundLevel } from '@/types/mood';
+import { removeWithUndo } from '@/services/undo';
 import { useMoodStore } from '@/store/moodStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { goodExample, goodMemory } from '@/utils/goodThings';
 import { PRESET_TAGS, sortMoodTags, levelSignal } from '@/utils/moodTags';
 import MoodPad from '@/components/design/MoodPad';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { Scale } from '@/components/wellbeing/PainSheet';
 import { useWellbeingStore } from '@/store/wellbeingStore';
@@ -114,8 +116,10 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
 
   const canSave = !!mood && !!energy;
   const memory = mood != null && mood < 2.6 && !good.trim() ? goodMemory(goodItems, todayStr) : null;
+  // Sama dobra rzecz, bez nastroju, też da się zapisać.
+  const goodChanged = !!good.trim() && good.trim() !== (goodItems.find((g) => g.date === (editingEntry?.date ?? todayStr))?.text ?? '');
   const handleSave = () => {
-    if (!canSave) return;
+    if (!canSave) { if (goodChanged) handleClose(); return; }
     haptic.success();
     const now = new Date().toISOString();
     const goodDate = editingEntry?.date ?? todayStr;
@@ -127,6 +131,15 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
     }
     resetForm();
     onClose();
+  };
+
+  // Usunięcie wpisu (2026-12-27; dotąd dało się go tylko poprawić). „Cofnij” jak wszędzie; dobra rzecz dnia zostaje.
+  const handleDelete = () => {
+    if (!editingEntry) return;
+    haptic.medium();
+    removeWithUndo(useMoodStore, 'entries', editingEntry, `Usunięto humor: ${ddmm(editingEntry.date)}`);
+    resetForm();
+    setView('diary');
   };
 
   // Kropki historii (DESIGN.md §Komponenty "MoodPad – ... kropki historii 7 dni")
@@ -185,17 +198,19 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
       >
         {view === 'checkin' ? <BookOpen size={17} color={colors.text.secondary} /> : <SquarePen size={17} color={colors.text.secondary} />}
       </TouchableOpacity>
-      <TouchableOpacity onPress={handleClose} style={s.iconBtn} hitSlop={8} accessibilityLabel="Zamknij">
-        <X size={18} color={colors.text.secondary} />
-      </TouchableOpacity>
+      {view === 'diary' && (
+        <TouchableOpacity onPress={handleClose} style={s.iconBtn} hitSlop={8} accessibilityLabel="Zamknij">
+          <X size={18} color={colors.text.secondary} />
+        </TouchableOpacity>
+      )}
     </View>
   );
 
   const footer = view === 'checkin' ? (
-    <TouchableOpacity style={[s.saveBtn, !canSave && s.btnDisabled]} onPress={handleSave} disabled={!canSave} activeOpacity={0.7}>
-      <Check size={16} color={colors.bg.primary} />
-      <Text style={s.saveLabel}>{!canSave ? 'Zaznacz nastrój na siatce' : editingEntry ? 'Zapisz zmiany' : 'Zapisz'}</Text>
-    </TouchableOpacity>
+    <FormFooter onCancel={() => { resetForm(); onClose(); }} onSave={handleSave} ok={canSave || goodChanged} miss="Zaznacz nastrój"
+      left={editingEntry && (
+        <TouchableOpacity style={s.delBtn} onPress={handleDelete} activeOpacity={0.8} accessibilityLabel="Usuń wpis"><Trash2 size={16} color={colors.accent.red} /></TouchableOpacity>
+      )} />
   ) : undefined;
 
   return (
@@ -366,12 +381,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     padding: spacing[3], minHeight: 100,
   },
 
-  saveBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3],
-  },
-  btnDisabled: { opacity: 0.6 },
-  saveLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  delBtn: { width: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
 
   empty: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[6] },
   daySection: { marginBottom: spacing[5] },

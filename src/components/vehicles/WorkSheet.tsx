@@ -130,7 +130,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
     km: { label: 'Przypomnij co', unit: 'km', text: kmText, set: setKmText, hints: KM_HINTS },
     mo: { label: 'Przypomnij co', unit: 'mies.', text: moText, set: setMoText, maxInt: 3, hints: MONTH_HINTS },
   });
-  const footer = <PadFooter pad={pad} valid={valid} onSave={save} label={!valid ? 'Wpisz, co zrobione' : editEntry ? 'Zapisz poprawkę' : 'Zapisz serwis'} />;
+  const footer = <PadFooter pad={pad} valid={valid} onSave={save} miss="Wpisz, co zrobione" onCancel={onClose} />;
 
   const showNames = labelFocus || !label;
   return (

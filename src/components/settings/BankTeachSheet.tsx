@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { tokenize, buildPattern, applyTemplate, guessAmount, type BankTemplate, type Range, type TemplateMethod } from '@/utils/bankTemplates';
@@ -133,9 +134,7 @@ export default function BankTeachSheet({ input, onClose, onSaved }: { input: Tea
               ))}
             </>
           )}
-          <TouchableOpacity onPress={onSave} disabled={!built.ok || !preview} style={[s.btn, (!built.ok || !preview) && { opacity: 0.4 }]} activeOpacity={0.8}>
-            <Text style={s.btnTxt}>{input?.edit ? 'Zapisz zmiany' : 'Zapisz wzór'}</Text>
-          </TouchableOpacity>
+          <View style={{ marginTop: spacing[3] }}><FormFooter onCancel={onClose} onSave={onSave} ok={built.ok && !!preview} /></View>
         </>
       )}
     </AppBottomSheet>

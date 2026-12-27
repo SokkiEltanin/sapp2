@@ -7,6 +7,7 @@ import { openPicker } from '@/services/picker';
 import { Fuel, Check, Trash2, ChevronDown, ChevronRight, CalendarDays, Link2 } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import { CancelButton } from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { deleteFuelLogEntry, logFuelFillUp, logFuelForExistingExpense, updateFuelLogEntry } from '@/services/vehicleFuelLog';
 import { fuelSegments, findLinkableExpense, linkedVehicleExpenseIds, unlinkedFuelExpenses, mainCarId } from '@/utils/vehicleMatch';
@@ -167,13 +168,16 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   const footer = (
     <View style={{ gap: spacing[2] }}>
       {padOpen && <NumPad onHide={() => setPadOpen(false)} onKey={press} onClear={() => setText((t) => ({ ...t, [active]: '' }))} onEnter={goOn} comma={SPEC[active].decimals > 0} />}
-      <TouchableOpacity style={[s.saveBtn, (!canSave || warn) && s.nextBtn, !canSave && !next && { opacity: 0.5 }]} onPress={goOn} disabled={!canSave && !next} activeOpacity={0.8}>
+      <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+      <CancelButton onPress={onClose} />
+      <TouchableOpacity style={[s.saveBtn, { flex: 1 }, (!canSave || warn) && s.nextBtn, !canSave && !next && { opacity: 0.5 }]} onPress={goOn} disabled={!canSave && !next} activeOpacity={0.8}>
         {canSave && <Check size={16} color={warn ? colors.text.primary : colors.bg.primary} />}
         <Text style={[s.saveLabel, (!canSave || warn) && s.nextLabel]}>
-          {canSave ? (warn ? 'Zapisz mimo to' : entry ? 'Zapisz poprawkę' : pre?.expenseId || link ? 'Uzupełnij tankowanie' : 'Zapisz tankowanie') : next ? SPEC[next].next : problem && active === 'km' ? 'Popraw przebieg' : SPEC[active].miss}
+          {canSave ? (warn ? 'Zapisz mimo to' : 'Zapisz') : next ? SPEC[next].next : problem && active === 'km' ? 'Popraw przebieg' : SPEC[active].miss}
         </Text>
         {!canSave && !!next && <ChevronRight size={16} color={colors.text.primary} />}
       </TouchableOpacity>
+      </View>
     </View>
   );
   const dm = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}`;

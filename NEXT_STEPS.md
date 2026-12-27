@@ -97,6 +97,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Paragon ze zdjęcia (OCR): sprawdzone, da się, czeka na decyzję usera** (2026-12-27). Darmowy PaddleOCR na telefonie (ONNX Runtime, licencja Apache 2.0, bez internetu), modele poza repo. Próba: 36 sztucznych zdjęć polskich paragonów (cień, zagniecenia, wyblakły druk; układ Lidl, Kaufland, Biedronka, Orlen) + 40 prawdziwych zdjęć z publicznego zbioru CORD (paragony indonezyjskie). Wyniki na zdjęciach łatwych i zwykłych (24): PP-OCRv5 latin 13 MB = ceny pozycji 140/140, suma wydrukowana obecna w tekście 24/24; PP-OCRv6 small 31 MB = na zwykłych 18 zdjęciach ceny 102/105, suma przez nasz parser 17/18 (v5: 12/18 bez poprawek w parserze); Tesseract = ceny 14/105 (odpada). Złe zdjęcia (rozmazane, wyblakłe, 12) = nic pewnego w żadnym modelu. CORD: suma 33–34/37, ceny 88–92/96. **Bramka: suma pozycji = wydrukowana suma → 0 pomyłek na 36 zdjęciach w każdym z 3 modeli, przepuszcza 10–18 z 24**; drugi, niezależny dowód to kwota z banku. Długie paragony (20–60 pozycji, 12 Mpx): 216–218 z 220 cen, wszystkie sumy dobre. Pamięć: ok. 300 MB przy boku 1600 px → osobny proces Androida, żeby brak pamięci nie zabił appki. Do APK: ok. +32 MB (biblioteka 19 MB + modele 13 MB). Do zrobienia przy budowie: parser bez polskich znaków („Platnosc”), „Biedronka” i stacje w wydruku kasowym. ML Kit (poprzednia próba) nie był tu mierzony, bo działa tylko na telefonie. Prawdziwych polskich zdjęć nie było skąd wziąć: przed budową próba na 10–20 paragonach usera.
+- **Alternatywa bez zdjęć:** appka Biedronki oddaje e-paragon jako plik JSON z danymi z kasy (trzeba włączyć w ich appce; nie wszystkie sklepy i kasy), więc „Udostępnij → Sapp” obyłoby się bez czytania zdjęcia. Prawdziwego pliku jeszcze nie widziałem. Lidl: jak dziś, tekst z Lidl Plus.
+- **Drobiazgi — ZROBIONE** (2026-12-27): ekran alarmu „Wycisz” + klawisze głośności wyciszają (APK), kosz przy wpisie humoru z „Cofnij”, jedna stopka formularzy „Anuluj” + „Zapisz” (`design/FormFooter.tsx`).
 - **Pieniądze: bankomat, „Własny”, opłaty razem — ZROBIONE** (2026-12-27): wypłata z bankomatu nie jest wydatkiem (wyłącznik w Finansach), „Własny” wybiera się na karcie płatności, kilka opłat z tej samej pory = jedno powiadomienie z sumą (wyłącznik „Opłaty razem”). Wpłata gotówki we wpłatomacie dalej jest przychodem, „Własny” stuka się ręcznie.
 
 - **Kolekcja: album miesięcy i karta miesiąca (2026-12-27)** — zbudowane według obrazka zatwierdzonego przez usera (ARCHITECTURE
@@ -110,7 +113,6 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - Filtr „Jedzenie” w Transakcjach sumuje całe paragony, nie samo jedzenie.
 - Znana luka: praca płacąca 1. dnia miesiąca, a przelew przyszedł 31. (święto) → liczy się za miesiąc wcześniej;
   poprawia się ręcznie w Pracy (stuknięcie wypłaty → miesiąc).
-- „Gotowe” na ekranie alarmu tylko wycisza (zadanie zostaje) — zmienić na „Wycisz”?
 - Wymiana licznika w aucie (przebieg spada) i auto sprzedane (data sprzedaży) — nie ma gdzie wpisać.
 - Zmiana kwoty stałego potrącenia (LuxMed) kasuje wpisy z poprzednich miesięcy i tworzy je z nową kwotą.
 - Ciemny motyw: jaśniejsza czerwień (#F87171) dla drobnych napisów — kontrast 4,2 → 5,7.
@@ -120,13 +122,11 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - Zadania powtarzalne: typ ma pole `recurring`, ale nic z nim nie robi — dorobić czy usunąć?
 - Edycja powtarzającego się wydarzenia Google zmienia tylko to jedno wystąpienie — dodać dopisek albo wybór „cała seria”?
 - Wydarzenia całodniowe nie wchodzą do „Najbliższych”; odrzucone zaproszenia Google nadal widać.
-- Wpisu humoru nie da się usunąć (tylko poprawić). Ból zamknięty automatycznie nie ma „Cofnij”.
+- Ból zamknięty automatycznie nie ma „Cofnij”.
 - Wzorce: zostawiony próg „do 10% przypadkowych”. Ostrzejszy (5%) pokaże mniej fałszywych, ale i mniej prawdziwych.
 - Po zwykłym wylogowaniu przypomnienia z treścią zadań i opłat dalej przychodzą (po usunięciu konta już nie) — zostawić?
 - Wyłączony bank: natywny nasłuch i tak trzyma lokalnie ostatnie 50 płatności, żeby pokazać je po włączeniu. Kasować?
-- Ekran alarmu nie reaguje na klawisze głośności (w budziku telefonu wyciszają).
 - Przychód wpisany dzień wcześniej pod inną nazwą („Od mamy”, a bank podaje nazwisko) daje dwa wpisy. Pytać na karcie „to samo?”
-- Stopki formularzy: raz „Dodaj”, raz „Zapisz”; „Anuluj”, X albo nic. Ujednolicić na „Anuluj” + „Zapisz”?
 - Komputer: kółko myszy nad poziomą listą najpierw przewija ją w bok; okna bez „X” (działa Esc i klik obok); brak
   podświetlenia pod myszą; szerokość notatki ok. 120 znaków w wierszu.
 
