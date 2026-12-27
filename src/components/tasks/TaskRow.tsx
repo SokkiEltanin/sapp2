@@ -10,6 +10,7 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import { deadlineLabel } from '@/utils/taskDeadline';
+import { splitTag } from '@/ui/layout';
 import type { Task } from '@/types/calendar';
 
 // Wiersz zadania — kosz z LEWEJ (tap = ZAPYTAJ o potwierdzenie, patrz
@@ -59,6 +60,9 @@ export default function TaskRow({
   // Postęp kroków = pierścień wokół kółka odhaczania (droga do ukończenia).
   const hasAccent = !!task.edgeColor || task.tags.length > 0;
   const hasMeta = !!due || task.tags.length > 0 || p.total > 0; // bez chipów pod spodem tytuł ma dwie linie
+  // „[DOM] Wymienić filtr”: tag jest już plakietką pod spodem, w tytule tylko zabierał miejsce (2026-12-27).
+  const cut = splitTag(task.title);
+  const shown = cut.tag && cut.title && task.tags.some((t) => t.toLowerCase() === cut.tag!.toLowerCase()) ? cut.title : task.title;
   return (
     <View style={[s.outer, done && { opacity: 0.5 }]}>
     <View style={[s.card, hasAccent && [s.cardAccent, { borderLeftColor: accent }]]}>
@@ -67,7 +71,7 @@ export default function TaskRow({
       )}
       <TouchableOpacity style={s.content} onPress={() => { haptic.tap(); onEdit(task); }} activeOpacity={0.7}
         onLongPress={() => { haptic.tap(); onRequestDelete(task); }} accessibilityHint="Przytrzymaj, aby usunąć">
-        <Text style={[s.title, !!task.textColor && { color: task.textColor }, done && s.titleDone]} numberOfLines={hasMeta ? 1 : 2}>{task.title}</Text>
+        <Text style={[s.title, !!task.textColor && { color: task.textColor }, done && s.titleDone]} numberOfLines={hasMeta ? 1 : 2}>{shown}</Text>
         {hasMeta && (
           <View style={s.meta}>
             {due && (

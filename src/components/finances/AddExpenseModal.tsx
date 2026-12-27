@@ -650,7 +650,7 @@ export default function AddExpenseModal({
           <Text style={s.footerAmount}>{zl(amount)}</Text>
         </View>
         <TouchableOpacity style={[s.saveBtn, !canSave && s.btnDisabled]} onPress={() => handleSave()} disabled={!canSave} activeOpacity={0.7}>
-          <Text style={s.saveLabel}>Zapisz</Text>
+          <Text style={s.saveLabel}>{canSave ? 'Zapisz' : 'Wpisz kwotę'}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -673,7 +673,8 @@ export default function AddExpenseModal({
   };
   return (
     <>
-    <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer} maxHeightRatio={0.95}>
+    <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer} maxHeightRatio={0.95}
+      guard={editingExpense ? [type, storeName, description, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat, own, fvChoice, linkTo, refundIds] : undefined}>
       {draft && draftOn && (
         <View style={s.draftRow}>
           <Text style={s.draftTxt} numberOfLines={1}>Niezapisany: {[draft.data.storeName, draft.data.amountInput && `${draft.data.amountInput} zł`].filter(Boolean).join(' · ') || draftTime(draft.savedAt)}</Text>
@@ -809,6 +810,8 @@ export default function AddExpenseModal({
           </View>
         </View>
       )}
+
+      {date.slice(0, 10) > todayISO() && <Text style={s.futureNote}>Data z przyszłości. Saldo zmieni się od razu po zapisaniu.</Text>}
 
       {editingExpense?.originalCurrency && (
         <View style={[s.section, s.clipboardBanner]}>

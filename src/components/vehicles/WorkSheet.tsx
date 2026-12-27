@@ -134,7 +134,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
 
   const showNames = labelFocus || !label;
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
+    <AppBottomSheet visible={visible} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[label, date, odo, cost, shop, note, parts, newPart, kmText, moText, items.length, payer]}>
       <View style={s.head}>
         <Wrench size={16} color={colors.text.secondary} />
         <Text style={s.title} numberOfLines={1}>{editEntry ? 'Serwis' : 'Nowy serwis'} · {v?.name}</Text>
@@ -149,7 +149,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
       )}
 
       <View style={s.row}>
-        <DatePill label="Kiedy" value={date} onChange={(d) => { setDate(d); if (!editEntry && v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
+        <DatePill past label="Kiedy" value={date} onChange={(d) => { setDate(d); if (!editEntry && v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
         {km && v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
       </View>
       <View style={s.row}>

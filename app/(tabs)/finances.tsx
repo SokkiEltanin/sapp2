@@ -420,9 +420,9 @@ export default function FinancesScreen() {
               <Text style={s.workSub} numberOfLines={1}>{nextDue.kind === 'bill' ? '~ ' : ''}{nextDue.dueDate.slice(8, 10)}.{nextDue.dueDate.slice(5, 7)}</Text>
               <View style={s.workBottom}>
                 <Text style={s.workHoursText} numberOfLines={1}>{nextDue.name}</Text>
-                <Text style={[s.dueAmt, nextDue.fx && { color: C.warn }]} numberOfLines={1}>
+                <FitText style={[s.dueAmt, nextDue.fx && { color: C.warn }]} minimumFontScale={0.75}>
                   {nextDue.fx ? formatFx(nextDue.fx) : `${fmtAmount(nextDue.amount)} zł`}
-                </Text>
+                </FitText>
               </View>
             </>
           )}

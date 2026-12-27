@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState, useContext } from 'react';
 import { NavigationContext } from '@react-navigation/native';
 import {
-  Modal, View, StyleSheet, ScrollView, TouchableWithoutFeedback,
+  Modal, View, Text, StyleSheet, ScrollView, TouchableWithoutFeedback,
   Platform, Animated, Easing, Dimensions, Keyboard, useWindowDimensions, type TextInput,
 } from 'react-native';
 import { DESKTOP_MIN_W } from '@/utils/desktopColumns';
@@ -11,6 +11,7 @@ import { nextSheetId, sheetOpened, sheetClosed } from '@/services/undo';
 import { SheetIdCtx, seeTouch } from '@/services/rest';
 import { UndoToast } from '@/components/UndoToast';
 import { TextScaleCtx, SHEET_TEXT_SCALE } from '@/i18n/rn';
+import { haptic } from '@/utils/haptics';
 import { isLight } from '@/theme/mode';
 import { spacing, radius, themedStyles } from '@/theme';
 
@@ -81,6 +82,7 @@ export default function AppBottomSheet({
   initialFocusRef,
   onClosed,
   onBack,
+  guard,
   children,
 }: {
   visible: boolean;
@@ -115,6 +117,9 @@ export default function AppBottomSheet({
   // się skończy, ekran-rodzic przestaje być aktywny, a puste okno `Modal`a
   // zostaje na wierzchu (znika dopiero po powrocie).
   onClosed?: () => void;
+  // Treść formularza (2026-12-27: stuknięcie obok gubiło wpisane tankowanie bez słowa). Gdy różni się od tej z otwarcia,
+  // pierwsze stuknięcie w tło / „wstecz” tylko ostrzega, drugie zamyka. „Anuluj” i X zamykają od razu.
+  guard?: unknown;
   children: React.ReactNode;
 }) {
   const s = makeS();
@@ -237,6 +242,26 @@ export default function AppBottomSheet({
     return () => { showSub.remove(); hideSub.remove(); };
   }, [keyboardOffset]);
 
+  const guardNow = guard === undefined ? null : JSON.stringify(guard);
+  const guardRef = useRef<string | null>(null);
+  guardRef.current = guardNow;
+  const opened = useRef<string | null>(null);
+  const [warned, setWarned] = useState(false);
+  useEffect(() => {
+    opened.current = null; setWarned(false);
+    if (!visible) return;
+    const t = setTimeout(() => { opened.current = guardRef.current; }, 250); // pola wypełniają się po otwarciu
+    return () => clearTimeout(t);
+  }, [visible]);
+  useEffect(() => {
+    if (!warned) return;
+    const t = setTimeout(() => setWarned(false), 4000);
+    return () => clearTimeout(t);
+  }, [warned]);
+  const leave = () => {
+    if (!warned && opened.current != null && guardRef.current != null && opened.current !== guardRef.current) { haptic.warn(); setWarned(true); return; }
+    onClose();
+  };
   const Body = scrollable ? ScrollView : View;
   const bodyProps = scrollable
     // `style` (NIE tylko `contentContainerStyle`) z `flexShrink:1` — bez tego
@@ -253,7 +278,7 @@ export default function AppBottomSheet({
     : { style: [s.body, !!footer && s.bodyWithFooter, s.bodyShrink] };
 
   return (
-    <Modal visible={modalVisible} transparent animationType="none" onRequestClose={() => { if (!onBack?.()) onClose(); }} onShow={focusInitial} statusBarTranslucent>
+    <Modal visible={modalVisible} transparent animationType="none" onRequestClose={() => { if (!onBack?.()) leave(); }} onShow={focusInitial} statusBarTranslucent>
       {/* `GestureHandlerRootView` WŁASNY, drugi w appce (2026-11-04, user: w
           Humorze "nie mogę kliknąć" MoodPada) — `Modal` z 'react-native'
           renderuje swoją treść w OSOBNYM natywnym oknie (Android:
@@ -268,7 +293,7 @@ export default function AppBottomSheet({
           problem, ten `GestureHandlerRootView` go naprawia ponownie. */}
       <SheetIdCtx.Provider value={sheetId.current}>
       <GestureHandlerRootView style={s.root} onStartShouldSetResponderCapture={seeTouch}>
-        <TouchableWithoutFeedback onPress={onClose}>
+        <TouchableWithoutFeedback onPress={leave}>
           <Animated.View style={[s.backdrop, { opacity: backdropOpacity }]}>
             {/* `experimentalBlurMethod="dimezisBlurView"` (2026-11-04, user:
                 "nie ma blur z tyłu") — `expo-blur`'s domyślny tryb na Androidzie
@@ -313,6 +338,11 @@ export default function AppBottomSheet({
           </Animated.View>
         </Animated.View>
         <UndoToast sheet={sheetId.current} />
+        {warned && (
+          <View pointerEvents="none" style={s.warnWrap} accessibilityLiveRegion="polite">
+            <Text style={s.warn}>Nie zapisano. Stuknij jeszcze raz, żeby zamknąć.</Text>
+          </View>
+        )}
       </GestureHandlerRootView>
       </SheetIdCtx.Provider>
     </Modal>
@@ -322,6 +352,8 @@ export default function AppBottomSheet({
 // Raz na motyw, nie przy każdym renderze każdego arkusza (2026-12-26); wysokość z okna idzie w `sheetH`.
 const makeS = themedStyles((colors) => StyleSheet.create({
   root: { flex: 1 },
+  warnWrap: { position: 'absolute', left: spacing[3], right: spacing[3], bottom: 156, alignItems: 'center', zIndex: 61 },
+  warn: { fontSize: 13, fontFamily: 'Inter_700Bold', color: colors.bg.primary, backgroundColor: colors.text.bright, borderRadius: radius.lg, paddingHorizontal: spacing[4], paddingVertical: spacing[3], overflow: 'hidden', textAlign: 'center' },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: isLight ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.6)' },
   sheetOuter: {
     flex: 1, justifyContent: 'flex-end',

@@ -169,7 +169,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
   const footer = <PadFooter pad={pad} valid={valid} onSave={save} label={target ? 'Zapisz poprawkę' : kind === 'oc' ? 'Zapisz polisę' : kind === 'olej' ? 'Zapisz wymianę' : 'Zapisz przegląd'} />;
 
   return (
-    <AppBottomSheet visible={open} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
+    <AppBottomSheet visible={open} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[date, due, odo, kmText, monthsText, oil, filter, parts, newPart, cost, items.length, payer]}>
       <View style={s.head}>
         <Icon size={16} color={colors.text.secondary} />
         <Text style={s.title} numberOfLines={1}>{kind ? MAINT_KIND_LABEL[kind] : ''} · {v?.name}</Text>
@@ -205,7 +205,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
       {kind === 'przeglad' && (
         <>
           <View style={s.row}>
-            <DatePill label="Zrobiony" pre="dnia" value={date} onChange={setStart} flex />
+            <DatePill past label="Zrobiony" pre="dnia" value={date} onChange={setStart} flex />
             <DatePill label="Ważny do" pre="do" value={due} onChange={setEnd} flex />
           </View>
           <Hints options={[{ v: 12, l: 'na rok' }, { v: 24, l: '2 lata' }, { v: 36, l: '3 lata' }]}
@@ -221,7 +221,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
       {kind === 'olej' && (
         <>
           <View style={s.row}>
-            <DatePill label="Wymieniony" pre="kiedy" value={date} onChange={(d) => { setDate(d); if (!target && v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
+            <DatePill past label="Wymieniony" pre="kiedy" value={date} onChange={(d) => { setDate(d); if (!target && v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
             {v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
           </View>
           <View style={s.row}>

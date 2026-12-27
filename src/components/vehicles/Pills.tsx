@@ -24,15 +24,15 @@ export const plusMonths = (ymd: string, months: number, minusDay = false) => {
   return ymdLocal(d);
 };
 
-/** Kapsułka z datą: "od 11.12.2025" — stuknięcie otwiera kalendarz. `pre` = krótszy napis w kapsułce;
+/** `past` = rzecz już zrobiona, kalendarz nie daje daty z przyszłości. Kapsułka z datą: "od 11.12.2025" — stuknięcie otwiera kalendarz. `pre` = krótszy napis w kapsułce;
  *  dwie obok siebie (`flex`) bez ikonki, żeby na wąskim telefonie nic się nie łamało. */
-export function DatePill({ label, value, onChange, flex, pre }: { label: string; value: string; onChange: (v: string) => void; flex?: boolean; pre?: string }) {
+export function DatePill({ label, value, onChange, flex, pre, past }: { label: string; value: string; onChange: (v: string) => void; flex?: boolean; pre?: string; past?: boolean }) {
   const s = makeS();
   return (
     <TouchableOpacity style={[s.pill, flex && { flex: 1 }]} activeOpacity={0.7} accessibilityLabel={label}
       onPress={() => {
         haptic.tap();
-        openPicker({ value: parseYmd(value), mode: 'date', title: label, onChange: (ev, sel) => { if (ev.type === 'set' && sel) onChange(ymdLocal(sel)); } });
+        openPicker({ value: parseYmd(value), mode: 'date', title: label, ...(past ? { maximumDate: new Date() } : {}), onChange: (ev, sel) => { if (ev.type === 'set' && sel) onChange(ymdLocal(sel)); } });
       }}>
       {!flex && <CalendarDays size={13} color={colors.text.muted} />}
       <Text style={s.pillPre} numberOfLines={1}>{(pre ?? label).toLowerCase()}</Text>

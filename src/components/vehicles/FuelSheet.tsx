@@ -155,7 +155,7 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   const openDayPicker = () => {
     haptic.tap();
     openPicker({
-      value: new Date(`${date}T12:00:00`), mode: 'date',
+      value: new Date(`${date}T12:00:00`), mode: 'date', maximumDate: new Date(),
       onChange: (ev, sel) => { if (ev.type === 'set' && sel) setDate(ymd(sel)); },
     });
   };
@@ -177,20 +177,22 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
     </View>
   );
   const dm = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}`;
+  // „1000” przy 152 480 albo „0” litrów: przycisk krążył między polami bez słowa dlaczego (2026-12-27).
+  const badKm = !!text.km && odo.km == null && !!lo, zeroL = !!text.liters && !(lV > 0) && active !== 'liters', zeroA = !!text.amount && !(aV > 0) && active !== 'amount';
   // Linijka pod nazwą pola: co wiemy, a gdy coś nie gra — dlaczego.
   const note: Record<Field, string | null> = {
-    km: problem ? (problem.kind === 'low' ? `licznik się nie cofa: ${dm(problem.than.date)} było ${pl(problem.than.km)}` : `za dużo: ${dm(problem.than.date)} było ${pl(problem.than.km)}`)
+    km: badKm ? `nie pasuje do ${pl(lo!.km)}, wpisz całą liczbę` : problem ? (problem.kind === 'low' ? `licznik się nie cofa: ${dm(problem.than.date)} było ${pl(problem.than.km)}` : `za dużo: ${dm(problem.than.date)} było ${pl(problem.than.km)}`)
       : jump != null ? `+${pl(jump)} km od ostatniego? sprawdź`
       : lo && kmV > lo.km ? `+${pl(kmV - lo.km)} km od ostatniego`
       : lo ? `ostatnio ${pl(lo.km)} · wystarczy końcówka` : 'cała liczba z licznika',
-    liters: oddCons && preview?.cons != null ? `wychodzi ${pl(preview.cons, 1)} na 100 km? sprawdź` : lastSame ? `ostatnio ${pl(lastSame.liters, 2)}` : null,
-    amount: lV > 0 && aV > 0 ? (oddPrice ? `${pl(aV / lV, 2)} zł/l? sprawdź litry i kwotę` : `${pl(aV / lV, 2)} zł/l${refPrice ? ` · ostatnio ${pl(refPrice, 2)}` : ''}`)
+    liters: zeroL ? 'wpisz więcej niż 0' : oddCons && preview?.cons != null ? `wychodzi ${pl(preview.cons, 1)} na 100 km? sprawdź` : lastSame ? `ostatnio ${pl(lastSame.liters, 2)}` : null,
+    amount: zeroA ? 'wpisz więcej niż 0' : lV > 0 && aV > 0 ? (oddPrice ? `${pl(aV / lV, 2)} zł/l? sprawdź litry i kwotę` : `${pl(aV / lV, 2)} zł/l${refPrice ? ` · ostatnio ${pl(refPrice, 2)}` : ''}`)
       : pre?.expenseId && aV > 0 ? 'z banku' : null,
   };
-  const bad: Record<Field, boolean> = { km: !!problem || jump != null, liters: oddCons, amount: oddPrice };
+  const bad: Record<Field, boolean> = { km: badKm || !!problem || jump != null, liters: zeroL || oddCons, amount: zeroA || oddPrice };
 
   return (
-    <AppBottomSheet visible={!!vehicle} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
+    <AppBottomSheet visible={!!vehicle} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[text, date, full]}>
       <TouchableOpacity style={s.head} disabled={!!entry || fuelVehicles.length < 2} onPress={() => { haptic.tap(); setPickOpen((o) => !o); }}
         activeOpacity={0.7} accessibilityLabel="Zmień pojazd">
         <Fuel size={16} color={colors.text.secondary} />

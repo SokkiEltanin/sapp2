@@ -100,6 +100,7 @@ export const makeS = themedStyles((c) => StyleSheet.create({
   refRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6, marginTop: spacing[1] },
   refMain: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   refSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary },
+  futureNote: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: -4, marginBottom: spacing[2] },
   mismatchText: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.accent.red, marginTop: spacing[1] },
 
   tagInputRow: { flexDirection: 'row', gap: spacing[2], marginBottom: spacing[2] },

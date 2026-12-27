@@ -627,7 +627,7 @@ export default function WorkScreen() {
                 ))}
               </View>
               <View style={[s.twoCol, { alignItems: 'center' }]}>
-                <TextInput value={senderDraft} onChangeText={setSenderDraft} style={[s.input, { flex: 1 }]} placeholder="nadawca przelewu" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
+                <TextInput value={senderDraft} onChangeText={setSenderDraft} onBlur={() => { const k = senderKey({ note: senderDraft }); if (k) { setSender(k, true); setSenderDraft(''); } }} style={[s.input, { flex: 1 }]} placeholder="nadawca przelewu" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
                 <TouchableOpacity style={[s.addMini, !senderKey({ note: senderDraft }) && { opacity: 0.4 }]} disabled={!senderKey({ note: senderDraft })} accessibilityLabel="Dodaj szablon wypłaty"
                   onPress={() => { setSender(senderKey({ note: senderDraft }), true); setSenderDraft(''); }}>
                   <Plus size={16} color={colors.bg.primary} />

@@ -111,7 +111,8 @@ export function DashboardScreen(d: DashData) {
   const order = useDashboardLayoutStore((st) => st.order);
   const hidden = useDashboardLayoutStore((st) => st.hidden);
   // Nazwa auta tylko, gdy kafel jest szeroki — na wąskim telefonie nachodziła na przebieg (2026-11-29).
-  const wideCar = useWindowDimensions().width >= 400;
+  const winW = useWindowDimensions().width;
+  const wideCar = winW >= 400, tinyCar = winW < 345; // 320 px: podpisy w rogach nachodziły na siebie
   const mods = useModulesStore((st) => st.on);
   // Moduły (2026-12-12): wyłączony „Czas z telefonem” chowa cały rząd; auto/zegarek — tylko swój kafel.
   const shown = visibleSections(order, hidden).filter((id) => !(id === 'screen' && mods.screenTime === false));
@@ -188,11 +189,11 @@ export function DashboardScreen(d: DashData) {
                       prawym górnym rogu jak księżyc. */}
                   {nextTag ? (
                     <View style={st.nextTagCorner}>
-                      <Tag label={nextTag} kind={isHl(nextTag) ? 'ur' : 'default'} />
+                      <Tag label={nextTag} kind={isHl(nextTag) ? 'ur' : 'default'} max={72} />
                     </View>
                   ) : null}
                   <View>
-                    <FitText style={[T.num, st.nextNum, { marginRight: nextTag ? Math.min(110, 14 + 7 * nextTag.length) : 0 }, during && { color: C.hi }]} numberOfLines={1} minimumFontScale={0.4}>{nextCountdown}</FitText>
+                    <FitText style={[T.num, st.nextNum, { marginRight: nextTag ? Math.min(80, 14 + 7 * nextTag.length) : 0 }, during && { color: C.hi }]} numberOfLines={1} minimumFontScale={0.4}>{nextCountdown}</FitText>
                     <Text style={[T.unit, st.nextWhen, during && { color: C.mut }]} numberOfLines={1}>
                       {during ? `● trwa · do ${nextEnd!.toDateString() !== now.toDateString() && nextEnd!.getTime() - now.getTime() > 86400000 ? `${nextEnd!.getDate()}.${String(nextEnd!.getMonth() + 1).padStart(2, '0')} ` : ''}${nextEnd!.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
                     </Text>
@@ -240,8 +241,8 @@ export function DashboardScreen(d: DashData) {
                   <WeatherScene scene={d.weather.scene} wind={d.weather.wind} intensity={d.weather.intensity} />
                   <LinearGradient
                     // jasny motyw (2026-12-13): dół rozjaśniony pod ciemny tekst zamiast przyciemniony
-                    colors={isLight ? ['rgba(255,255,255,0)', 'rgba(255,255,255,0.88)'] : ['transparent', 'rgba(8,8,8,0.68)']}
-                    start={{ x: 0, y: 0.5 }}
+                    colors={isLight ? ['rgba(255,255,255,0)', 'rgba(255,255,255,0.88)'] : ['transparent', 'rgba(8,8,8,0.8)']}
+                    start={{ x: 0, y: 0.38 }}
                     end={{ x: 0, y: 1 }}
                     style={StyleSheet.absoluteFill}
                     pointerEvents="none"
@@ -338,11 +339,11 @@ export function DashboardScreen(d: DashData) {
                   </View>
                   <View style={[st.carCorner, st.carBL]} pointerEvents="none">
                     <Text style={st.carBig} numberOfLines={1}>{d.car.kmMonth != null ? `+${fmtInt(d.car.kmMonth)}` : '—'}<Text style={st.carUnit}> km</Text></Text>
-                    <Text style={T.unit} numberOfLines={1}>w tym miesiącu</Text>
+                    <Text style={T.unit} numberOfLines={1}>{tinyCar ? 'miesiąc' : 'w tym miesiącu'}</Text>
                   </View>
                   <View style={[st.carCorner, st.carBR]} pointerEvents="none">
                     <Text style={[st.carBig, st.carRight]} numberOfLines={1}>{fmtL(d.car.consMonth)}<Text style={st.carUnit}> l/100</Text></Text>
-                    <Text style={[T.unit, st.carRight]} numberOfLines={1}>ten miesiąc</Text>
+                    <Text style={[T.unit, st.carRight]} numberOfLines={1}>{tinyCar ? 'teraz' : 'ten miesiąc'}</Text>
                   </View>
                   {/* Lewa krawędź: kontrolki jak na desce (2026-11-29, user: "zamiast napisu świecą się kontrolki
                       oleju, warsztatu…"); prawa krawędź między spalaniami: tankowanie wprost do formularza. */}
@@ -381,7 +382,7 @@ export function DashboardScreen(d: DashData) {
                   return (
                     <Item onPress={() => d.onOpen(x.kind, x.id)} accent={urgent ? C.warn : undefined}>
                       <Text style={[st.when, urgent && { color: C.warnTxt }]} numberOfLines={1}>{x.when}</Text>
-                      {tag ? <Tag label={tag} kind={isHl(tag) ? 'ur' : 'default'} color={isHl(tag) ? undefined : x.color} /> : null}
+                      {tag ? <Tag label={tag} kind={isHl(tag) ? 'ur' : 'default'} color={isHl(tag) ? undefined : x.color} max={72} /> : null}
                       <Text style={[T.row, { flex: 1 }, urgent && { color: C.hi, fontFamily: F.xb }]} numberOfLines={1}>{title}</Text>
                       {x.minutes != null && x.minutes < 60 ? <Tag label={`${x.minutes} MIN`} kind="warn" /> : null}
                       {x.steps ? <Tag label={x.steps} /> : null}

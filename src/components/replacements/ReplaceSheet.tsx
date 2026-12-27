@@ -86,7 +86,9 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
 
   const everyN = Math.max(0, Math.round(Number(every.replace(',', '.')) || 0));
   const lastIso = parseDisplayDate(last);
-  const valid = name.trim().length > 0 && everyN > 0 && !!lastIso;
+  const future = !!lastIso && lastIso > todayISO();
+  const valid = name.trim().length > 0 && everyN > 0 && !!lastIso && !future;
+  const miss = !name.trim() ? 'Wpisz nazwę' : everyN <= 0 ? 'Wpisz, co ile' : !lastIso ? 'Popraw datę' : future ? 'Data z przyszłości' : null;
   const nextIso = lastIso && everyN > 0 ? addInterval(lastIso, everyN, unit) : null;
 
   const step = (d: number) => { haptic.tick(); setEvery(String(Math.max(1, everyN + d))); };
@@ -147,13 +149,13 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
         </TouchableOpacity>
       )}
       <TouchableOpacity style={[s.saveBtn, !valid && s.disabled]} onPress={save} disabled={!valid} activeOpacity={0.85}>
-        <Text style={s.saveLabel}>{editing ? 'Zapisz' : 'Dodaj'}</Text>
+        <Text style={s.saveLabel}>{miss ?? (editing ? 'Zapisz' : 'Dodaj')}</Text>
       </TouchableOpacity>
     </View>
   );
 
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} footer={footer} maxHeightRatio={0.9}
+    <AppBottomSheet visible={visible} onClose={onClose} footer={footer} maxHeightRatio={0.9} guard={[target, name, every, unit, last, remind, keywords]}
       header={<Text style={s.title}>{editing ? editing.name : 'Nowa wymiana'}</Text>}>
       {!editing && vehicles.length > 0 && (
         <View style={[s.chips, { marginTop: 0, marginBottom: spacing[3] }]}>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, Switch, Platform, ActivityIndicator } from 'react-native';
 import { openPicker } from '@/services/picker';
+import FitText from '@/ui/FitText';
 import { CalendarDays, Clock, AlignLeft, Trash2, Palette } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -170,7 +171,7 @@ export default function EventEditSheet() {
     const v = which === 'date' ? f.date : f.endDate || f.date;
     return (
       <TouchableOpacity style={s.chip} onPress={() => { haptic.tap(); pickDate(which); }}>
-        <Text style={s.chipText} numberOfLines={1}>{dateLabel(v)}</Text>
+        <FitText style={s.chipText} minimumFontScale={0.75}>{dateLabel(v)}</FitText>
       </TouchableOpacity>
     );
   };
@@ -193,7 +194,7 @@ export default function EventEditSheet() {
       <View style={{ flex: 1 }} />
       <TouchableOpacity style={s.cancel} onPress={() => { haptic.tap(); if (!editing) useFormDraftStore.getState().clear('event'); if (task) useTaskDraftStore.getState().clear('new'); closeEventEditor(); }}><Text style={s.cancelLabel}>Anuluj</Text></TouchableOpacity>
       <TouchableOpacity style={[s.saveBtn, (!ok || webGcal) && { opacity: 0.4 }]} onPress={save} disabled={!ok || busy || webGcal}>
-        {busy ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Text style={s.saveLabel}>Zapisz</Text>}
+        {busy ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Text style={s.saveLabel}>{f.title.trim() ? 'Zapisz' : 'Wpisz tytuł'}</Text>}
       </TouchableOpacity>
     </View>
   );
@@ -206,7 +207,7 @@ export default function EventEditSheet() {
   };
 
   return (
-    <AppBottomSheet visible={!!req} onClose={closeEventEditor} maxHeightRatio={0.92} footer={footer} initialFocusRef={!editing ? titleRef : undefined}
+    <AppBottomSheet visible={!!req} onClose={closeEventEditor} maxHeightRatio={0.92} footer={footer} guard={editing ? f : undefined} initialFocusRef={!editing ? titleRef : undefined}
       header={<Text style={s.sheetTitle}>{editing ? 'Wydarzenie' : 'Nowe wydarzenie'}{isGcal || (!editing && Platform.OS !== 'web') ? ' · Google' : ''}</Text>}>
       {task && <View style={s.kind}><Segmented options={NEW_KINDS} activeKey="event" onChange={(k) => { if (k === 'task') toTask(); }} /></View>}
       {draftAt && !editing && (

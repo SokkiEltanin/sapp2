@@ -84,7 +84,7 @@ function startOfDay(d: Date): Date {
 }
 
 // Od tygodnia w przód data zamiast dnia (2026-12-26: dwa różne poniedziałki wyglądały tak samo).
-const dayMonth = (d: Date) => `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+const dayMonth = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 // "Dziś 14:30" / "Jutro" / "Śr 09:15" — ten sam format co design/app-design.html's
 // `whenTxt`/timeline (sekcja "DASHBOARD: 48h", `DN=['Dziś','Jutro','Wt']`), tylko
 // uogólniony na realne daty zamiast mockowych indeksów dni.

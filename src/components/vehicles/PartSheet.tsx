@@ -86,7 +86,7 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
   };
 
   return (
-    <AppBottomSheet visible={open && !!v} onClose={onClose} footer={footer} maxHeightRatio={0.92}>
+    <AppBottomSheet visible={open && !!v} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[name, kmText, moText, date, odo]}>
       <View style={s.head}>
         <Package size={16} color={colors.text.secondary} />
         <Text style={s.title} numberOfLines={1}>{isNew ? 'Nowa część' : part} · {v?.name}</Text>
@@ -98,7 +98,7 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
           <Hints options={OIL_EXTRA_PARTS.filter((p) => p !== 'Filtr oleju').concat(['Klocki hamulcowe', 'Wycieraczki']).map((p) => ({ v: p, l: p }))} value={name || null} onPick={pickName} />
           <Text style={s.sect}>Ostatnio wymieniona</Text>
           <View style={s.row}>
-            <DatePill label="Kiedy" value={date} onChange={(d) => { setDate(d); if (v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
+            <DatePill past label="Kiedy" value={date} onChange={(d) => { setDate(d); if (v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
             {v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
           </View>
         </>

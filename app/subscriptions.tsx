@@ -240,6 +240,8 @@ export default function SubscriptionsScreen() {
     || (form.durationMode === 'months' && durMonths > 0 && durMonths <= 120)
     || (form.durationMode === 'date' && !!endIso);
   const canSave = !!form.name.trim() && !isNaN(formAmount) && formAmount > 0 && !!parseDisplayDate(form.nextBillingDate) && durationValid;
+  // Szary przycisk mówi, czego brakuje (2026-12-27), jak w serwisie auta.
+  const miss = canSave ? null : !(formAmount > 0) ? 'Wpisz kwotę' : !form.name.trim() ? 'Wpisz nazwę' : !parseDisplayDate(form.nextBillingDate) ? 'Popraw datę' : form.durationMode === 'date' ? 'Wybierz dzień końca' : 'Wpisz, ile miesięcy';
   // Podgląd końca dla "Ile miesięcy" — start = istniejący startDate (edycja) albo dziś.
   const monthsEndPreview = form.durationMode === 'months' && durMonths > 0
     ? subscriptionEndDate({ durationMonths: durMonths, startDate: editing?.startDate ?? todayISO() })
@@ -371,7 +373,7 @@ export default function SubscriptionsScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
-      <AppBottomSheet visible={formOpen} onClose={() => setFormOpen(false)} maxHeightRatio={0.92}
+      <AppBottomSheet visible={formOpen} onClose={() => setFormOpen(false)} maxHeightRatio={0.92} guard={form}
         header={<Text style={s.sheetTitle}>{editing ? 'Edytuj opłatę' : 'Nowa stała opłata'}</Text>}
         footer={(
             <View style={{ gap: spacing[2] }}>
@@ -381,8 +383,8 @@ export default function SubscriptionsScreen() {
                 <Text style={s.cancelBtnLabel}>Anuluj</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[s.addBtn, { flex: 1 }, !canSave && s.btnDisabled]} onPress={() => { haptic.tap(); save(); }} disabled={!canSave} activeOpacity={0.8}>
-                <Check size={16} color={colors.bg.primary} />
-                <Text style={s.addBtnLabel}>{editing ? 'Zapisz zmiany' : 'Dodaj'}</Text>
+                {canSave && <Check size={16} color={colors.bg.primary} />}
+                <Text style={s.addBtnLabel}>{miss ?? (editing ? 'Zapisz zmiany' : 'Dodaj')}</Text>
               </TouchableOpacity>
             </View>
             </View>
