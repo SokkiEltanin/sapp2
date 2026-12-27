@@ -3605,3 +3605,34 @@ Pełnoekranowe podsumowanie roku, jedna rzecz na stronę (przesunięcie, stukni�
 - **Etat**: święto w sobotę zmniejsza wymiar o dzień (`saturdayHolidays`). Wypłata „za bieżący miesiąc” z 1.–4. dnia
   liczy się za poprzedni.
 - **Tło**: pierwszy przebieg po północy jest pełny (`lastRun` nie z dzisiaj), reszta nocy tylko bateria.
+
+## TRZECIA TURA AUDYTU (2026-12-27)
+
+**Powiadomienia.** `services/staleNotifs.ts` `hideSettled(notifee, done)` chowa z ekranu powiadomienia o sprawach już załatwionych
+(opłacone, wymienione, odhaczone); wołają je `billReminders`, `replaceReminders`, `taskReminders`. `services/dueReminders.ts`
+`syncDueReminders` planuje opłaty i wymiany raz dziennie: z pracy w tle (`backgroundRefresh`) i po powrocie do appki
+(`useBillReminderSync`). `utils/ownerKey.ts` `OWNER_KEY` = czy na telefonie są czyjeś dane; bez nich przypomnienia nie wychodzą.
+Budżet: zmiana limitu = `resetNotified`. Ustawienia: „Powiadomienia zablokowane” (`notif-allow`) i „Wycisz wybrane” (`notif-channels`).
+
+**Zegarek i widgety.** `wearSnapshot`: `next` do 12 wydarzeń, `steps` do 40, `open` i `late` = pełne liczby (lista ma 10). `t` = kiedy
+powstał; zegarek nie bierze starszego niż ma, a po północy bez nowego nie pokazuje wczorajszych jako „dziś”. Widget zadań: `n`, `late`,
+`names` w snapshocie, `dropRow` (Kotlin) usuwa wiersz i poprawia nagłówek, 700 ms przerwy między stuknięciami w ten sam wiersz.
+
+**Bank i paragon** (`utils/bankNotification.ts`):
+- Kwota: `bankPaidOf(e)` = ile zeszło z konta, `bankPaidWith(paid, items)` = to minus pozycje odznaczone przez usera (podejrzane się nie
+  liczą). Używają: `mergeReceiptInto`, `AddExpenseModal`, `commitBankTx`. Paragon nigdy nie zmienia kwoty z banku sam z siebie.
+- `amountMatches(e, kwota, waluta?)`: obca waluta pasuje tylko do `originalAmount`; `Expense.receiptTotal` = suma z paragonu (dopasowanie,
+  gdy parser zgubił pozycję).
+- Ta sama płatność drugi raz = `sameBankMoment` (≤ 5 min, też przez północ). Wyjątek: ta sama appka podaje w treści sekundy
+  (`tx.exact` + `tx.pkg`, na wpisie `bankSrc`) i są różne = dwie płatności.
+- Kierunek liczy się z treści przed „ w SKLEP”; `isNotDone` odrzuca nieudane, anulowane, oczekujące, reklamy i podsumowania.
+- Sklep: `shopName` (`SHOP_NOISE` wycina kartę, datę, kwotę). Przelew: `storeKey` = cały odbiorca; bez odbiorcy pamięć nie działa.
+- `merchantMemory` pamięta też `fvOverride` i `expenseCategory`; `suggestedFv` / `suggestedCat` na płatności = co podpowiedziano
+  (zmiana = korekta, a przy łączeniu z istniejącym wpisem podpowiedź niczego nie nadpisuje).
+- Przychody: `findIncomeForBankTx` (karta przeglądu i `commitBankTx` pytają o to samo); gotówka i inna osoba z sąsiedniego dnia nie łączą się.
+- Powtórka = `undo: { noop: true }`, więc „Cofnij” nic nie zmienia.
+- Paragon: tysiące z odstępem, wybierany odczyt bliższy sumie; kilka „Płatność” albo „Reszta” → liczy się „SUMA PLN”.
+
+**Formularze.** `AppBottomSheet` ma `guard={[...pola]}`: gdy treść różni się od tej z otwarcia, pierwsze stuknięcie w tło albo „wstecz”
+tylko ostrzega („Nie zapisano…”), drugie zamyka. Nowy formularz bez szkicu powinien go dostać. Formularze ze szkicem (nowy wydatek,
+zadanie, wydarzenie) go nie potrzebują. Przycisk zapisu mówi, czego brakuje. `DatePill past` = bez daty z przyszłości.

@@ -118,8 +118,21 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - Wydarzenia całodniowe nie wchodzą do „Najbliższych”; odrzucone zaproszenia Google nadal widać.
 - Wpisu humoru nie da się usunąć (tylko poprawić). Ból zamknięty automatycznie nie ma „Cofnij”.
 - Wzorce: zostawiony próg „do 10% przypadkowych”. Ostrzejszy (5%) pokaże mniej fałszywych, ale i mniej prawdziwych.
+- Po zwykłym wylogowaniu przypomnienia z treścią zadań i opłat dalej przychodzą (po usunięciu konta już nie) — zostawić?
+- Kilka opłat tego samego dnia = kilka powiadomień. Połączyć w jedno?
+- Wypłata z bankomatu wchodzi jako wydatek; gdy zakupy za gotówkę też są wpisywane, liczą się dwa razy. Domyślnie „przelew własny”?
+- Przycisk „Własny” od razu na karcie płatności z banku (dziś: zatwierdź, otwórz wpis, wybierz „Własny”).
+- Wyłączony bank: natywny nasłuch i tak trzyma lokalnie ostatnie 50 płatności, żeby pokazać je po włączeniu. Kasować?
+- Ekran alarmu nie reaguje na klawisze głośności (w budziku telefonu wyciszają).
+- Stopki formularzy: raz „Dodaj”, raz „Zapisz”; „Anuluj”, X albo nic. Ujednolicić na „Anuluj” + „Zapisz”?
 - Komputer: kółko myszy nad poziomą listą najpierw przewija ją w bok; okna bez „X” (działa Esc i klik obok); brak
   podświetlenia pod myszą; szerokość notatki ok. 120 znaków w wierszu.
+
+- Trzecia tura audytu (2026-12-27): powiadomienia, zegarek i widgety, bank i paragony, regresje, formularze — poprawione (ARCHITECTURE „TRZECIA TURA AUDYTU”).
+  Zostawione: „zł” bez groszy z powiadomienia („Płatność 200 zł”) trafia tylko na „Niezłapane”; „ŻABKA 1 120,00 PLN” (numer sklepu
+  przed kwotą) czyta się jako 1120 zł; odhaczenia z zegarka zrobione bez zasięgu nie są sortowane po czasie; rzadki długi odcinek kroków
+  przykrywa gęsty z tej samej appki; telefon 320 px: przebieg w serwisie ucięty, stykające się duże kwoty w tabeli.
+  Nic z tej tury nie było sprawdzone na telefonie ani zegarku.
 
 - Znane i zostawione po drugiej turze (2026-12-27): element ukryty, bo starsza appka go nie znała, nie pojawi się sam po
   aktualizacji (dopiero po następnej zmianie); drzemka przypomnienia w nocy zmiany czasu.
