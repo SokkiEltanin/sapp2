@@ -2677,6 +2677,29 @@ PlaceholderScreen.tsx` (jego jedyny konsument) usunięte z repo, `TabBar.tsx`/
 rozważenia" — teraz oznaczony jako nieaktualny) nigdy nie wyszła poza etap pomysłu,
 więc nie ma nic do migracji/zachowania.
 
+## NOCNY PRZEGLĄD — WSPÓLNE MECHANIZMY (2026-12-27)
+
+- **Skoki między zakładkami:** `services/nav.ts` → `openTab(ścieżka, parametry)` wraca do istniejącej zakładki zamiast
+  dokładać kolejną na stos; `clearParams(...)` kasuje parametr po otwarciu arkusza (F5 na webie nie otwiera go znowu).
+  Nowy link z szukania, powiadomienia albo skrótu klawiszowego idzie tędy.
+- **Pola tekstowe zapisywane w store:** `components/design/DraftInput.tsx` trzyma szkic i zapisuje po przerwie; ekran, który
+  zamyka edycję, woła najpierw `flushDrafts()`. Nie zapisywać store po każdej literze.
+- **Wiele wydatków naraz:** `expensesStore.updateExpenses(poprawki, usunięte)` — jeden zapis i jedna synchronizacja.
+- **Praca:** `setKnownJobs` (ustawia `workStore`) podaje dopasowaniu zmian listę prac; `fullHours` = pełny etat miesiąca.
+- **Auto:** termin przebiegu ma `crossedAt` (dzień przekroczenia z prawdziwego licznika). Szacunek licznika nie robi
+  terminu „po terminie”; `guess` w wymianach znaczy to samo.
+- **Kolory jasnego motywu:** ciemniejsze akcenty (kontrast ≥ 4,5) są w `theme/colors.ts` i `ui/theme.ts`; muszą się zgadzać.
+- **Zadanie na liście:** czerwona jest tylko plakietka terminu.
+- **Notatki na webie:** pole z formatowaniem ma własną historię Ctrl+Z / Ctrl+Y; cofanie rysunku pamięta całe listy kresek.
+- **Szybkość:** `syncMerge.itemHash` pamięta skrót obiektu w WeakMap — zmieniony element MUSI być nowym obiektem.
+- **Angielski:** `translate.ts` dzieli napisy na „ · ”, „, ” i „ — ”, więc kawałek wystarczy mieć w słowniku. `en/fixes.ts`
+  jest dołączony ostatni i wygrywa. `accessibilityLabel` owija wtyczka babel (`_trLabel`), w ekranach nie wołać `tr()`.
+
+**Znane luki (świadomie zostawione):** usunięcie ponad połowy listy offline potrafi wrócić z chmury (bezpiecznik przed
+utratą danych); duży rozjazd zegarów urządzeń; ta sama pozycja usunięta na jednym i zmieniona na drugim urządzeniu; ten sam
+budżet albo wpis dodany ręcznie na dwóch urządzeniach offline = dwa wpisy; przypomnienia po zmianie strefy czasowej
+przestawiają się dopiero po otwarciu appki.
+
 ## Ogólne do appki (cross-cutting)
 
 - **Wydajność — zasady (2026-11-13, user: "wchodzę w finanse... wszystko się

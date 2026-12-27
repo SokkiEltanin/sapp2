@@ -107,7 +107,12 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - Znana luka: praca płacąca 1. dnia miesiąca, a przelew przyszedł 31. (święto) → liczy się za miesiąc wcześniej;
   poprawia się ręcznie w Pracy (stuknięcie wypłaty → miesiąc).
 - „Gotowe” na ekranie alarmu tylko wycisza (zadanie zostaje) — zmienić na „Wycisz”?
-
+- Wymiana licznika w aucie (przebieg spada) i auto sprzedane (data sprzedaży) — nie ma gdzie wpisać.
+- Zmiana kwoty stałego potrącenia (LuxMed) kasuje wpisy z poprzednich miesięcy i tworzy je z nową kwotą.
+- Ciemny motyw: jaśniejsza czerwień (#F87171) dla drobnych napisów — kontrast 4,2 → 5,7.
+- „Telefon dziś” na Dashboardzie: na wąskim telefonie nazwy appek ucięte — same ikonki?
+- Na komputerze w Ustawieniach widać „Wibracje” i „Widgety”, które działają tylko na telefonie — ukryć?
+- CLAUDE.md, zasada 1, mówi „tylko ciemny motyw”, a jasny już jest — poprawić zapis?
 
 - Symulacje UX (2026-12-26, wersja webowa 360×740, przykładowe dane): wydatek 3 stuknięcia + kwota, zakupy ze sklepem 4, zadanie na jutro 4, odhaczenie 2, tankowanie z banku 3 + cyfry, wyszukanie wydatku 1 + słowo. 5500 wydatków: ekrany otwierają się tak samo szybko, start +0,3 s. Poprawione przy okazji: kwota zmiany nad „PLN”, ucięte długie saldo (`FitText` mierzy ułamki pikseli), nagłówek „Samopoczucie” 8 px. Zrobione po symulacji (2026-12-27): siatka nastroju na górze formularza, zadanie bez kosza w wierszu (przytrzymaj albo szczegóły), najmniejszy tekst 11 zamiast 10, podpisy kafli 12.
 
