@@ -81,11 +81,14 @@ let knownJobs: PayEmp[] = [];
 export const setKnownJobs = (jobs: PayEmp[]) => { knownJobs = jobs; };
 const samePayer = (a: PayEmp, b: PayEmp) => (!!a.workPrefix?.trim() && a.workPrefix.trim().toLowerCase() === b.workPrefix?.trim().toLowerCase())
   || (a.paySenders ?? []).some((x) => x && !isGenericSender(x) && (b.paySenders ?? []).some((y) => y && (x.includes(y) || y.includes(x))));
-export function isEmployerPaycheck(e: Expense, emp: PayEmp): boolean {
-  if (e.type !== 'income' || e.fvOverride === 'transfer' || e.payroll || !(e.amount > 0)) return false;
+const isFrom = (e: Expense, emp: PayEmp): boolean => {
   const key = senderKey(e);
-  const bySender = !!key && (emp.paySenders ?? []).some((s) => s && !isGenericSender(s) && (key === s || key.includes(s)));
-  if (!bySender && !isPaycheck(e, emp.workPrefix)) return false;
+  return (!!key && (emp.paySenders ?? []).some((s) => s && !isGenericSender(s) && (key === s || key.includes(s)))) || isPaycheck(e, emp.workPrefix);
+};
+// `all` = wszystkie wydatki: potrzebne tylko, gdy przelew pasuje do dwóch umów tej samej firmy naraz.
+export function isEmployerPaycheck(e: Expense, emp: PayEmp, all?: Expense[]): boolean {
+  if (e.type !== 'income' || e.fvOverride === 'transfer' || e.payroll || !(e.amount > 0)) return false;
+  if (!isFrom(e, emp)) return false;
   const d = (e.date ?? '').slice(0, 10);
   // Pierwsza pensja przychodzi zwykle w następnym miesiącu — okres liczy się od miesiąca przed startem.
   if (emp.startDate && d < `${emp.startDate.slice(0, 7)}-01`) return false;
@@ -94,16 +97,24 @@ export function isEmployerPaycheck(e: Expense, emp: PayEmp): boolean {
   // inaczej liczył się w obu, a potrącenie z wypłaty tworzyło się podwójnie (2026-12-27).
   for (const o of knownJobs) {
     if (o === emp || (o.id && o.id === emp.id) || !samePayer(o, emp)) continue;
-    const month = paycheckTargetMonth(e, emp);
-    if (emp.endDate && o.startDate && o.startDate > emp.endDate && month > emp.endDate.slice(0, 7)) return false;
-    if (emp.startDate && o.endDate && o.endDate < emp.startDate && month < emp.startDate.slice(0, 7)) return false;
+    const older = emp.endDate && o.startDate && o.startDate > emp.endDate ? emp : emp.startDate && o.endDate && o.endDate < emp.startDate ? o : null;
+    if (!older) continue;
+    const newer = older === emp ? o : emp;
+    const last = older.endDate!.slice(0, 7), first = newer.startDate!.slice(0, 7);
+    const fitsOld = paycheckTargetMonth(e, older) <= last, fitsNew = paycheckTargetMonth(e, newer) >= first;
+    if (!(older === emp ? fitsOld : fitsNew)) return false;
+    if (!fitsOld || !fitsNew) continue;
+    // Pasuje do obu (zmiana umowy w środku miesiąca albo nowa płaci „za ten sam”): pierwszy taki przelew domyka starą, reszta to nowa.
+    const closed = !!all?.some((x) => x !== e && (x.date < e.date || (x.date === e.date && x.id < e.id)) && x.type === 'income' && !x.payroll
+      && isFrom(x, older) && paycheckTargetMonth(x, older) === last);
+    if ((older === emp) === closed) return false;
   }
   return true;
 }
 
 export interface EtatPay { id: string; date: string; amount: number; month: string; sender: string }
 export function employerPaychecks(expenses: Expense[], emp: PayEmp): EtatPay[] {
-  return expenses.filter((e) => isEmployerPaycheck(e, emp))
+  return expenses.filter((e) => isEmployerPaycheck(e, emp, expenses))
     .map((e) => ({ id: e.id, date: e.date.slice(0, 10), amount: e.amount, month: paycheckTargetMonth(e, emp), sender: e.storeName || e.note || '' }))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -189,7 +200,7 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
   // Wypłata za miesiąc przepracowany w części — proporcjonalna.
   if (nextPay) { const f = fullHours(emp, nextPay.month), n = normHours(emp, nextPay.month); if (f > 0 && n > 0 && n < f) nextPay = { ...nextPay, amount: Math.round((nextPay.amount * n / f) * 100) / 100 }; }
   return {
-    ym, daysTotal: days.length, daysDone, hoursTotal, hoursDone,
+    ym, daysTotal: Math.max(daysDone, days.length - saturdayHolidays(ym).filter(inJob).length), daysDone, hoursTotal, hoursDone,
     salary: sal.amount, salarySource: sal.source, earned,
     deducted: (emp.deductions ?? []).filter((d) => d.since <= ym && (!d.until || d.until >= ym)).reduce((a, d) => a + d.amount, 0),
     rate: fullMonth > 0 && sal.amount > 0 ? Math.round((sal.amount / fullMonth) * 100) / 100 : null,
@@ -235,7 +246,7 @@ export function templateTagPatches(expenses: Expense[], emp: PayEmp, key: string
   const single = { ...emp, paySenders: [key], workPrefix: undefined };
   const out: { id: string; tags: string[] }[] = [];
   for (const e of expenses) {
-    if (!isEmployerPaycheck(e, single)) continue;
+    if (!isEmployerPaycheck(e, single, expenses)) continue;
     const tags = e.tags ?? [];
     const has = (t: string) => tags.some((x) => x.toLowerCase() === t);
     if (on && !want.every(has)) out.push({ id: e.id, tags: [...tags, ...payTagsOf(emp).filter((t) => !has(t.toLowerCase()))] });

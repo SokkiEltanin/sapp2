@@ -49,7 +49,7 @@ export default function PayMonthSheet({ pay, employer, onClose, counted, onCount
     const now = new Date().toISOString();
     if (all) {
       // cała praca: reguła + zdjęcie ręcznych wyjątków z jej wypłat (żeby reguła je objęła)
-      const pays = ex.expenses.filter((e) => isEmployerPaycheck(e, employer));
+      const pays = ex.expenses.filter((e) => isEmployerPaycheck(e, employer, ex.expenses));
       const before = { timing: employer.payTiming, months: pays.filter((e) => e.payMonth).map((e) => [e.id, e.payMonth] as const) };
       updateEmployer(employer.id, { payTiming: timing });
       ex.updateExpenses(before.months.map(([id]) => ({ id, patch: { payMonth: undefined } })));

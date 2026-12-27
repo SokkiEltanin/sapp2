@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useExpensesStore } from '@/store/expensesStore';
-import { paidInCycle } from '@/utils/recurringBills';
+import { nextUnpaidDue } from '@/utils/recurringBills';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { syncBillReminders } from '@/services/billReminders';
 import { useThresholdsStore } from '@/store/thresholdsStore';
@@ -26,7 +26,7 @@ export function useBillReminderSync() {
   const expenses = useExpensesStore((st) => st.expenses);
   const paidKey = useMemo(() => {
     const now = new Date();
-    return subscriptions.map((s) => (paidInCycle(expenses, s.nextBillingDate, now, s) ? '1' : '0')).join('');
+    return subscriptions.map((s) => nextUnpaidDue(expenses, s, now, subscriptions).due).join();
   }, [subscriptions, expenses]);
   useEffect(() => {
     if (!hydrated) return;

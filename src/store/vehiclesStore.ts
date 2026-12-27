@@ -1,3 +1,4 @@
+import { setKnownVehicles } from '@/utils/vehicleMatch';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -121,3 +122,7 @@ export const useVehiclesStore = create<VehiclesState>()(
     },
   ),
 );
+
+// Pojazdy dla podziału kosztów (utils/vehicleMatch.ts): zużyte części i tagi.
+useVehiclesStore.subscribe((s, p) => { if (s.vehicles !== p.vehicles) setKnownVehicles(s.vehicles); });
+setKnownVehicles(useVehiclesStore.getState().vehicles); // odczyt na webie bywa natychmiastowy, przed subskrypcją

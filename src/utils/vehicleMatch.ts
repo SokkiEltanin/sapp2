@@ -53,6 +53,21 @@ export function looksLikeFuel(
 // decyzje (przypięty do innego pojazdu / odpięty) wygrywają.
 export const PARTS_CATEGORY = 'części';
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+// Lista pojazdów (ustawia store/vehiclesStore.ts): które części z paragonu zużyto przy którym pojeździe i jakie są tagi
+// pozostałych (2026-12-27). Liczone z wpisów serwisu, więc usunięcie albo zmiana wpisu od razu oddaje kwotę.
+let partUses = new Map<string, { vehicleId: string; name: string; cost: number }[]>();
+let vehicleTags: { id: string; tag: string }[] = [];
+export function setKnownVehicles(vehicles: Vehicle[]): void {
+  partUses = new Map();
+  vehicleTags = vehicles.map((v) => ({ id: v.id, tag: (v.tag ?? '').toLowerCase().trim() })).filter((x) => x.tag);
+  for (const v of vehicles) for (const m of v.maintenance ?? []) for (const it of m.items ?? []) {
+    const list = partUses.get(it.expenseId) ?? [];
+    list.push({ vehicleId: v.id, name: it.name, cost: r2(it.qty * it.unitPrice) });
+    partUses.set(it.expenseId, list);
+  }
+}
+const otherTagged = (e: Expense, v: Pick<Vehicle, 'id'>) => vehicleTags.some((x) => x.id !== v.id && (e.tags ?? []).some((t) => t.toLowerCase() === x.tag));
 /** Suma pozycji „Części i motoryzacja” (po rabatach pozycji, bez wykluczonych). */
 export function partsItemsAmount(e: Pick<Expense, 'receiptItems'>): number {
   return r2((e.receiptItems ?? []).reduce((s, it) => s + (!it.excluded && it.nonFoodCategory === PARTS_CATEGORY ? it.price : 0), 0));
@@ -76,6 +91,7 @@ export function expenseMatchesVehicle(e: Expense, v: Pick<Vehicle, 'id' | 'kind'
     const txt = `${e.note ?? ''} ${e.storeName ?? ''}`.toLowerCase();
     if (txt.includes(`#${tag}`) || txt.includes(`[${tag[0]}]`)) return true;
   }
+  if (otherTagged(e, v)) return false; // „Orlen #moto” to nie paliwo głównego auta
   if (v.id === mainCarId && v.kind === 'car' && looksLikeFuel(e)) return true;
   if (partsEligible(e, v, mainCarId) && e.expenseCategory === PARTS_CATEGORY) return true;
   return false;
@@ -84,17 +100,22 @@ export function expenseMatchesVehicle(e: Expense, v: Pick<Vehicle, 'id' | 'kind'
 /** Ile z wydatku przypada na pojazd: cały (pasuje) albo tylko pozycje części (główne auto); 0 = nic. */
 export function vehicleShare(e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, mainId?: string): number {
   if (e.type === 'income' || e.fvOverride === 'transfer') return 0;
-  // Części zużyte przy konkretnym pojeździe (`vehicleId` na pozycji) liczą się tylko do niego.
-  const used = (own: boolean) => r2((e.receiptItems ?? []).reduce((s, it) => s + (!it.excluded && it.vehicleId && (it.vehicleId === v.id) === own ? it.price : 0), 0));
+  // Części zużyte przy konkretnym pojeździe (wpisy serwisu) liczą się tylko do niego — sztukami.
+  const uses = partUses.get(e.id) ?? [];
+  const used = (own: boolean) => r2(uses.reduce((s, u) => s + ((u.vehicleId === v.id) === own ? u.cost : 0), 0));
   if (expenseMatchesVehicle(e, v, mainId)) return Math.max(0, r2(netSpent(e) - used(false)));
   if (e.vehicleOff?.includes(v.id)) return 0;
-  const parts = r2(used(true) + (partsEligible(e, v, mainId) ? partsItemsAmount({ receiptItems: e.receiptItems?.filter((it) => !it.vehicleId) }) : 0));
-  return parts > 0 ? Math.min(netSpent(e), parts) : 0;
+  // Nieużyta reszta części na paragonie → główne auto.
+  const usedParts = r2(uses.reduce((s, u) => s + (e.receiptItems?.some((it) => it.name === u.name && !it.excluded && it.nonFoodCategory === PARTS_CATEGORY) ? u.cost : 0), 0));
+  const rest = partsEligible(e, v, mainId) ? Math.max(0, r2(partsItemsAmount(e) - usedParts)) : 0;
+  const parts = r2(used(true) + rest);
+  return parts > 0 ? Math.max(0, Math.min(r2(netSpent(e) - used(false)), parts)) : 0;
 }
 /** Ile z kosztu auta to paliwo: na paragonie ze stacji samo paliwo, kawa i hot dog idą do „inne” (jak w Finansach). */
 function fuelPart(e: Expense, amt: number): number {
   const fuel = r2((e.receiptItems ?? []).reduce((s, it) => s + (!it.excluded && isFuelItemName(it.name) ? it.price : 0), 0));
-  return fuel > 0 ? Math.min(amt, fuel) : amt;
+  const other = r2((e.receiptItems ?? []).reduce((s, it) => s + (!it.excluded && !isFuelItemName(it.name) && (it.foodSubcat || it.nonFoodCategory) ? it.price : 0), 0));
+  return fuel > 0 ? Math.max(0, r2(amt - other)) : amt; // pozycja bez kategorii zostaje w paliwie, jak w Finansach
 }
 /** Wydatek liczy się do pojazdu w całości albo częścią (pozycje części). */
 export const expenseTouchesVehicle = (e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, mainId?: string): boolean =>

@@ -47,7 +47,7 @@ export function computeWorkRate(emp: Employer, events: CalendarEvent[], expenses
   const monthStart = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
   const monthWorkHours = workEvents.filter((e) => (e.date ?? '').slice(0, 10) >= monthStart).reduce((s, e) => s + (editedShiftHours(e, emp.shiftEdits) ?? 0), 0);
 
-  const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp)).sort((a, b) => b.date.localeCompare(a.date));
+  const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp, expenses)).sort((a, b) => b.date.localeCompare(a.date));
   const sums = new Map<string, number>(); // kilka przelewów za jeden miesiąc = suma
   for (const p of paychecks) { const m = paycheckTargetMonth(p, emp); sums.set(m, (sums.get(m) ?? 0) + p.amount); }
   const salaryUsed = paychecks[0] ? sums.get(paycheckTargetMonth(paychecks[0], emp))! : 0;

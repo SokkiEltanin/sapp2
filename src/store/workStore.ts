@@ -60,3 +60,4 @@ export const useWorkStore = create<WorkState>()(
 
 // Lista prac dla rozpoznawania wypłat (utils/etat.ts): jeden nadawca, dwie umowy.
 useWorkStore.subscribe((s, p) => { if (s.employers !== p.employers) setKnownJobs(s.employers); });
+setKnownJobs(useWorkStore.getState().employers); // odczyt na webie bywa natychmiastowy, przed subskrypcją

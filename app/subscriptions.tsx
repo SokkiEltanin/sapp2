@@ -17,7 +17,7 @@ import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import type { Expense } from '@/types/finances';
 import { CYCLE_LABEL, type BillingCycle, type Subscription } from '@/types/subscriptions';
-import { advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, nextUnpaidDue, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
+import { advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, nextUnpaidDue, billingDayOf, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
 import { todayISO, ymd } from '@/utils/date';
 import { parseNumberInput } from '@/utils/numberInput';
 import AmountCol from '@/components/finances/AmountCol';
@@ -140,8 +140,9 @@ export default function SubscriptionsScreen() {
     const list = upcomingPayments(expenses, subscriptions, now, dismissedBills).filter((p) => p.dueDate.startsWith(ym));
     let sum = 0, count = 0;
     for (const p of list) {
-      const weekly = p.kind === 'subscription' && subscriptions.find((x) => x.id === p.id)?.billingCycle === 'weekly';
-      for (let d = p.dueDate; d.startsWith(ym); d = advanceNextBillingDate(d, 'weekly')) { sum += p.amount; count++; if (!weekly) break; }
+      const sub = p.kind === 'subscription' ? subscriptions.find((x) => x.id === p.id) : undefined;
+      const weekly = sub?.billingCycle === 'weekly', end = sub && subscriptionEndDate(sub);
+      for (let d = p.dueDate; d.startsWith(ym) && !(end && d > end); d = advanceNextBillingDate(d, 'weekly')) { sum += p.amount; count++; if (!weekly) break; }
     }
     return { sum, count };
   }, [expenses, subscriptions, dismissedBills]);
@@ -261,6 +262,7 @@ export default function SubscriptionsScreen() {
       const paidDue = amt !== editing.amount && dateIso === editing.nextBillingDate ? nextUnpaidDue(expenses, editing, new Date(`${todayISO()}T00:00:00`), subscriptions).due : dateIso;
       updateSubscription(editing.id, {
         name: form.name.trim(), amount: amt, billingCycle: form.billingCycle, nextBillingDate: paidDue,
+        ...(paidDue !== dateIso && billingDayOf(editing) > 28 ? { billingDay: billingDayOf(editing) } : {}),
         ...duration, reminderDaysBefore: form.reminderDaysBefore,
         // Zmiana końca na przyszły → opłata wraca do aktywnych.
         ...(editing.active === false && !isDurationExpired({ ...editing, ...duration }) ? { active: true } : {}),

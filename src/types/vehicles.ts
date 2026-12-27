@@ -115,6 +115,8 @@ export interface VehicleMaintenance {
   // Części z paragonu (2026-12-22, user: „kupiłem oleje i filtry wcześniej — żeby nie naliczyło drugi raz; podpiąć
   // cenę oleju jako jednostkowy produkt z paragonu”): koszt = suma pozycji, bez nowego wydatku (paragon już jest).
   items?: MaintItem[];
+  /** Kwota wpisana ręcznie, inna niż płatność z banku — synchronizacja kosztów jej nie nadpisuje. */
+  ownAmount?: boolean;
 }
 
 /** Pozycja paragonu zużyta przy wpisie: `qty` sztuk po `unitPrice` (część zakupu — np. 1 z 2 butelek oleju). */

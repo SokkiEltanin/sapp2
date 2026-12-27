@@ -51,7 +51,7 @@ export function computeWydatkiData(expenses: Expense[], today: Date): WydatkiDat
   const [prevMonth, thisMonth] = fixedVariableMonths(expenses, 2, today);
 
   const categories = foodByCategory(expenses, thisKey);
-  const foodTotal = round2(categories.reduce((a, c) => a + c.amount, 0));
+  const foodTotal = round2(thisMonth.food);
   const prevFoodTotal = round2(foodByCategory(expenses, prevKey).reduce((a, c) => a + c.amount, 0));
 
   return {

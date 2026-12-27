@@ -97,9 +97,9 @@ export function buildYearStory(year: number, d: YearStoryInput, now: Date = new 
   const p0 = [...prods.values()].sort((a, b) => b.times - a.times || b.spent - a.spent)[0];
 
   // Praca: wypłaty, które przyszły w tym roku (jak „w 2026 roku” w Pracy); godziny tylko, gdy znane prawie dla wszystkich.
-  // Po pojedynczych wpłatach: pensja 30.12 i premia 4.01 to dwa lata (2026-12-27); godziny miesiąca idą z większą częścią.
+  // Po pojedynczych wpłatach: pensja 30.12 i premia 4.01 to dwa lata (2026-12-27); godziny miesiąca dzielą się jak kwota.
   const pays = computePayMonthsForEmployers(d.expenses, d.events, d.employers).filter((r) => !r.employerHidden)
-    .map((r) => { const amount = round2(r.parts.reduce((a, x) => a + (inY(x.date) ? x.amount : 0), 0)); return { amount, hours: amount * 2 >= r.amount ? r.hours : 0 }; })
+    .map((r) => { const amount = round2(r.parts.reduce((a, x) => a + (inY(x.date) ? x.amount : 0), 0)); return { amount, hours: r.amount > 0 ? r.hours * amount / r.amount : 0 }; })
     .filter((r) => r.amount > 0);
   const earned = round2(pays.reduce((a, r) => a + r.amount, 0));
   const withH = pays.filter((r) => r.hours > 0);

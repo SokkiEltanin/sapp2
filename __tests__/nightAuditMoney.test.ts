@@ -121,3 +121,44 @@ test('szukanie w Ustawieniach: każde słowo osobno, z nazwą sekcji', () => {
   expect(f('eksport')).toEqual(['Kopia do pliku']);
   expect(f('drukarka')).toEqual([]);
 });
+
+describe('druga tura nocnego audytu (2026-12-27)', () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const pay = (id: string, date: string, amount: number, extra: object = {}) => ({ id, type: 'income', amount, date, note: 'wynagrodzenie', tags: ['wypłata', 'ABC'], createdAt: '', updatedAt: '', ...extra }) as never;
+  test('jedna firma, dwie umowy: przelew liczy się raz', () => {
+    const { setKnownJobs, employerPaychecks } = require('@/utils/etat');
+    const old = { id: 'zlec', workPrefix: 'ABC', endDate: '2026-11-30' }, next = { id: 'etat', workPrefix: 'ABC', startDate: '2026-12-01', payTiming: 'same' };
+    const all = [pay('a', '2026-11-10', 3000), pay('b', '2026-12-10', 3000), pay('c', '2026-12-28', 5000)];
+    setKnownJobs([old, next]);
+    const ids = (j: object) => employerPaychecks(all, j).map((p: { id: string }) => p.id).sort();
+    expect([ids(old), ids(next)]).toEqual([['a', 'b'], ['c']]);
+    // zmiana umowy w środku miesiąca
+    const o2 = { ...old, endDate: '2026-11-15' }, n2 = { id: 'etat', workPrefix: 'ABC', startDate: '2026-11-16' };
+    setKnownJobs([o2, n2]);
+    expect([ids(o2), ids(n2)]).toEqual([['a', 'b'], ['c']]);
+    setKnownJobs([]);
+  });
+  test('części z jednego paragonu: każdy pojazd płaci za swoje sztuki, reszta idzie na główne auto', () => {
+    const { setKnownVehicles, vehicleShare } = require('@/utils/vehicleMatch');
+    const auto = { id: 'auto', kind: 'car', isMainCar: true, tag: 'auto', maintenance: [] as object[] }, moto = { id: 'moto', kind: 'motorcycle', tag: 'moto', maintenance: [{ items: [{ expenseId: 'e', name: 'Olej', unitPrice: 40, qty: 1 }] }] };
+    const e = { id: 'e', type: 'expense', amount: 80, date: '2026-12-01', receiptItems: [{ name: 'Olej', price: 80, quantity: 2, unitPrice: 40, nonFoodCategory: 'części' }] };
+    const both = () => [vehicleShare(e, auto, 'auto'), vehicleShare(e, moto, 'auto')];
+    setKnownVehicles([auto, moto]); expect(both()).toEqual([40, 40]);
+    setKnownVehicles([auto, { ...moto, maintenance: [] }]); expect(both()).toEqual([80, 0]);
+    const orlen = { id: 'o', type: 'expense', amount: 200, date: '2026-12-01', storeName: 'Orlen', tags: ['moto'] };
+    expect([vehicleShare(orlen, auto, 'auto'), vehicleShare(orlen, moto, 'auto')]).toEqual([0, 200]);
+    setKnownVehicles([]);
+  });
+  test('opłata płacona z wyprzedzeniem nie wraca jako zaległa; dwie równe opłaty = dwie płatności', () => {
+    const { nextUnpaidDue } = require('@/utils/recurringBills');
+    const sub = { id: 'a', name: 'Czynsz', amount: 2000, billingCycle: 'monthly', nextBillingDate: '2027-01-10', active: true, missedCycles: 2, tags: ['czynsz'] };
+    const ex = (id: string, date: string, amount: number, note: string) => ({ id, type: 'expense', amount, date, note, tags: [], createdAt: '', updatedAt: '' });
+    const paid = [ex('1', '2026-10-25', 2000, 'Czynsz'), ex('2', '2026-11-25', 2000, 'Czynsz'), ex('3', '2026-12-25', 2000, 'Czynsz')];
+    expect(nextUnpaidDue(paid, sub, new Date(2027, 0, 15), [sub]).due).toBe('2027-02-10');
+    const p = (id: string, name: string) => ({ id, name, amount: 50, billingCycle: 'monthly', nextBillingDate: '2026-12-28', active: true, tags: [] });
+    const two = [p('a', 'Play internet'), p('b', 'Play telefon')];
+    const dues = (l: object[]) => two.map((s) => nextUnpaidDue(l, s, new Date(2026, 11, 28), two).due);
+    expect(dues([ex('1', '2026-12-28', 50, 'Play')])).toEqual(['2027-01-28', '2026-12-28']);
+    expect(dues([ex('1', '2026-12-28', 50, 'Play'), ex('2', '2026-12-28', 50, 'Play')])).toEqual(['2027-01-28', '2027-01-28']);
+  });
+});

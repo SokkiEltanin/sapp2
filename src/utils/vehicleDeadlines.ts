@@ -1,3 +1,4 @@
+import { isOthersMoney } from './payer';
 import { MAINT_KIND_LABEL, OIL_EXTRA_PARTS, maintKindsFor, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from './dateMath';
 
@@ -416,7 +417,7 @@ export function careStats(v: Pick<Vehicle, 'maintenance'>, now: Date = new Date(
   for (const m of v.maintenance ?? []) {
     if (/łańcuch|lancuch/i.test(m.label) && (!chainLast || m.date.slice(0, 10) > chainLast.date.slice(0, 10))) chainLast = m;
     const payer = m.expenseId ? payerOf?.(m.expenseId) : undefined;
-    const cost = payer && payer !== 'me' ? 0 : m.cost ?? 0; // zapłacił ktoś inny (jak w książce serwisowej)
+    const cost = isOthersMoney({ payer }) ? 0 : m.cost ?? 0; // zapłacił ktoś inny (jak w książce serwisowej)
     totalCost += cost;
     if (m.date.slice(0, 4) === y) { yearCost += cost; count++; }
   }

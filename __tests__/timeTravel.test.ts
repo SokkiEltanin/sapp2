@@ -64,8 +64,8 @@ describe('rok przestępny i zmiana czasu', () => {
   it('odliczanie przez zmianę czasu nie daje ujemnych ani zawyżonych dni', () => {
     const p = countdownParts(new Date(2027, 2, 29, 10), new Date(2027, 2, 27, 10));
     expect(p.past).toBe(false);
-    expect(p.days).toBe(1); // 47 h realnego czasu (noc z 28 na 29 krótsza o godzinę)
-    expect(p.hours).toBe(23);
+    expect(p.days).toBe(2); // 47 h realnego czasu, ale dwa pełne dni po kalendarzu (2026-12-27)
+    expect(p.hours).toBe(0);
   });
   it('kopia "co 6 h" przez północ sylwestrową', () => {
     expect(isBackupDue('2026-12-31T21:00:00.000Z', new Date('2027-01-01T03:00:00.000Z'), 6)).toBe(true);

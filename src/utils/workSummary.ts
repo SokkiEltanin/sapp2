@@ -37,7 +37,7 @@ export function computePayMonths(expenses: Expense[], events: CalendarEvent[], e
     .reduce((s, e) => s + (editedShiftHours(e, emp.shiftEdits) ?? 0), 0);
   const excluded = new Set(emp.excludedPayMonths ?? []);
   const paychecks = expenses
-    .filter((e) => isEmployerPaycheck(e, emp))
+    .filter((e) => isEmployerPaycheck(e, emp, expenses))
     .sort((a, b) => b.date.localeCompare(a.date));
   // Dwa przelewy za jeden miesiąc (np. pensja + premia) to suma, nie sam późniejszy (2026-12-26).
   const countByMonth: Record<string, number> = {}, sumByMonth: Record<string, number> = {}, parts: Record<string, PayMonthRow['parts']> = {};

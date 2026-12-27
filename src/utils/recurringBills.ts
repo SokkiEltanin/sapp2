@@ -244,6 +244,14 @@ const everyOf = (months: Set<string>): number => {
   const gaps = idx.slice(1).map((x, i) => x - idx[i]).sort((a, b) => a - b);
   return gaps.length ? gaps[Math.floor((gaps.length - 1) / 2)] : 1;
 };
+/** Znany serwis (Netflix): przerwa w płaceniu to nie rzadszy cykl — rok z jednego odstępu, inny dopiero z dwóch równych. */
+const everyOfService = (months: Set<string>): number => {
+  const idx = [...months].sort().map((m) => +m.slice(0, 4) * 12 + +m.slice(5, 7));
+  const gaps = idx.slice(1).map((x, i) => x - idx[i]);
+  if (gaps.length === 1) return gaps[0] >= 11 && gaps[0] <= 13 ? 12 : 1;
+  const every = everyOf(months);
+  return gaps.filter((g) => g === every).length >= 2 ? every : 1;
+};
 export function detectRecurringBills(expenses: Expense[], subs: Subscription[], dismissed: readonly string[] = [], now: Date = new Date()): BillCandidate[] {
   const byTag: Record<string, { months: Set<string>; lastDate: string; lastAmount: number }> = {};
   const raw: Record<string, { date: string; amount: number }[]> = {};
@@ -315,15 +323,16 @@ function detectRecurringSubscriptions(expenses: Expense[], subs: Subscription[],
     if (date > g.lastDate) { g.lastDate = date; g.lastAmount = e.amount; }
   }
   const out: BillCandidate[] = [];
-  const push = (tag: string, g: G) => out.push({
-    tag, name: g.name, icon: g.icon, lastAmount: g.lastAmount, months: g.months.size, lastDate: g.lastDate, ...(everyOf(g.months) > 1 ? { everyMonths: everyOf(g.months) } : {}),
+  const push = (tag: string, g: G, every = everyOf(g.months)) => out.push({
+    tag, name: g.name, icon: g.icon, lastAmount: g.lastAmount, months: g.months.size, lastDate: g.lastDate, ...(every > 1 ? { everyMonths: every } : {}),
     dayOfMonth: Math.min(28, Math.max(1, parseInt(g.lastDate.slice(8, 10), 10) || 10)), kind: 'subscription',
   });
   for (const [tag, g] of Object.entries(known)) {
     // Serwis płacony raz w roku (2026-12-27: Amazon Prime przewidywany co miesiąc) — świeżość liczona od jego odstępu.
-    const cut = everyOf(g.months) > 1 ? new Date(now.getTime() - (everyOf(g.months) + 1) * 31 * DAY_MS).toISOString().slice(0, 10) : recentCut;
+    const every = everyOfService(g.months);
+    const cut = every > 1 ? new Date(now.getTime() - (every + 1) * 31 * DAY_MS).toISOString().slice(0, 10) : recentCut;
     if (g.lastDate < cut || dismissed.includes(tag) || covered(tag, g.name)) continue;
-    push(tag, g);
+    push(tag, g, every);
   }
   for (const [tag, g] of Object.entries(generic)) {
     if (g.months.size < 3 || g.count > g.months.size * 1.34 || g.lastDate < recentCut) continue;
@@ -379,7 +388,7 @@ const CYCLE_MONTHS: Partial<Record<BillingCycle, number>> = { monthly: 1, bimont
 // Ile dni przed terminem można zapłacić: polisę roczną kupuje się nawet półtora miesiąca wcześniej.
 const windowOf = (c?: BillingCycle) => (c === 'weekly' ? PAID_WINDOW_WEEKLY : c === 'yearly' ? 45 : c === 'quarterly' || c === 'halfyearly' ? 30 : PAID_WINDOW_DAYS);
 export const tokensOf = (name: string) => name.toLowerCase().split(/[^a-z0-9ąćęłńóśźż]+/).filter((w) => w.length >= 4);
-export interface PayMatch { name: string; tags?: string[]; amount: number; billTag?: string; billingCycle?: BillingCycle }
+export interface PayMatch { id?: string; nextBillingDate?: string; name: string; tags?: string[]; amount: number; billTag?: string; billingCycle?: BillingCycle }
 export function paidInCycle(
   expenses: Expense[], due: string, today: Date,
   m: PayMatch,
@@ -400,8 +409,10 @@ export function paidBy(
   const words = tokensOf(m.name).filter((w) => !GENERIC_WORDS.has(w));
   const service = subServiceFor({ note: m.name, tags: m.tags })?.tag;
   // Inne opłaty, które mogą brać te same płatności (Play internet 60 zł i Play telefon 40 zł): płatność idzie do tej o bliższej kwocie.
-  const near = rivals.map((x) => ({ amount: x.amount, tag: x.billTag ?? billTypeOf(`${x.name} ${(x.tags ?? []).join(' ')}`)?.tag, words: tokensOf(x.name).filter((w) => !GENERIC_WORDS.has(w)) }))
+  const near = rivals.map((x) => ({ id: x.id, next: x.nextBillingDate, amount: x.amount, tag: x.billTag ?? billTypeOf(`${x.name} ${(x.tags ?? []).join(' ')}`)?.tag, words: tokensOf(x.name).filter((w) => !GENERIC_WORDS.has(w)) }))
     .filter((x) => x.amount > 0 && ((tag && x.tag === tag) || x.words.some((w) => words.includes(w))));
+  // Dwie opłaty o tej samej kwocie i terminie: pierwsza płatność zamyka tę o mniejszym id, druga — następną (2026-12-27).
+  const ahead = near.filter((x) => x.id && m.id && x.id < m.id && x.next === m.nextBillingDate && Math.abs(x.amount - m.amount) < 0.005).length;
   // Najwcześniejsza pasująca: przy kilku płatnościach każda idzie na swój termin (`used` = już policzone).
   return expenses.filter((e) => {
     if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll || used?.has(e.id)) return false;
@@ -428,7 +439,7 @@ export function paidBy(
     }
     const hay = `${e.note ?? ''} ${e.storeName ?? ''} ${(e.tags ?? []).join(' ')}`.toLowerCase();
     return words.some((w) => hay.includes(w));
-  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[0] ?? null;
+  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[ahead] ?? null;
 }
 
 /** Najbliższy NIEopłacony termin subskrypcji i ostatnia płatność, która opłaciła poprzedni (2026-12-26). */
@@ -444,7 +455,7 @@ export function nextUnpaidDue(expenses: Expense[], sub: Subscription, today: Dat
     if (i === 0 && sub.missedCycles && !['weekly', 'yearly'].includes(sub.billingCycle)) {
       const prev = ymdLocal(addMonthsClipped(new Date(`${due}T00:00:00`), -CYCLE_MONTHS[sub.billingCycle]!));
       const gap = (a: string) => Math.abs(new Date(`${a}T12:00:00`).getTime() - new Date(`${e.date.slice(0, 10)}T12:00:00`).getTime());
-      if (gap(prev) < gap(due)) { used.add(e.id); if (!paidBy(expenses, due, today, sub, used, rivals)) return { due, paid: null }; i--; continue; }
+      if (gap(prev) < gap(due) && !paidBy(expenses, prev, today, sub, new Set([e.id]), rivals)) { used.add(e.id); if (!paidBy(expenses, due, today, sub, used, rivals)) return { due, paid: null }; i--; continue; }
     }
     used.add(e.id); paid = e;
     due = advanceNextBillingDate(due, sub.billingCycle, day);

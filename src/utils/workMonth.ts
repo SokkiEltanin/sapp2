@@ -104,7 +104,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
   if ((rate != null && rate > 0) || salary != null) {
     const r = rate ?? 0; // stała pensja: kwota nie zależy od godzin, także gdy grafik jeszcze nie wpisany
     const planned = (h: number) => h > 0 || (salary != null && !(emp.endDate && emp.endDate.slice(0, 7) < ym));
-    const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp));
+    const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp, expenses));
     const paidMonths = new Set(paychecks.map((p) => paycheckTargetMonth(p, emp)));
     const prevYm = ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
     const prevHours = shiftsForEmployerInMonth(events, emp, prevYm).reduce((s, x) => s + x.hours, 0);
