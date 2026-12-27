@@ -15,7 +15,9 @@
 export type EventPriority = 'high' | 'normal' | 'low';
 // 'deleted' (2026-11-16) = w koszu: Historia zadań → Przywróć; po 30 dniach usuwane na stałe.
 export type TaskStatus = 'pending' | 'done' | 'snoozed' | 'deleted';
-export type TaskRecurring = 'none' | 'daily' | 'weekly' | 'monthly';
+/** Powtarzanie zadania (utils/taskRepeat.ts). `days` = dni tygodnia 1–7 (pn–nd), `dom` = dzień miesiąca (31. → 28.02 → 31.03);
+ *  `series`/`seq` nadaje appka przy pierwszym odhaczeniu. */
+export interface TaskRepeat { unit: 'day' | 'week' | 'month'; every: number; days?: number[]; dom?: number; series?: string; seq?: number }
 
 export interface CalendarEvent {
   id: string;
@@ -68,7 +70,7 @@ export interface Task {
   completedPomodoros?: number;
   tags: string[];
   snoozedUntil?: string;
-  recurring?: TaskRecurring;
+  repeat?: TaskRepeat;
   subtasks?: Subtask[];     // kamienie milowe / kroki (2026-11-16, utils/taskProgress.ts)
   completedAt?: string;     // kiedy odhaczone (licznik dziś / seria) — ustawia calendarStore.updateTask
   deletedAt?: string;       // kiedy trafiło do kosza (status 'deleted')

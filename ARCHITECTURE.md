@@ -3653,3 +3653,19 @@ powstał; zegarek nie bierze starszego niż ma, a po północy bez nowego nie po
 **Formularze.** `AppBottomSheet` ma `guard={[...pola]}`: gdy treść różni się od tej z otwarcia, pierwsze stuknięcie w tło albo „wstecz”
 tylko ostrzega (pasek u góry „Nie zapisano…”), drugie albo stuknięcie w pasek zamyka; `guardKey` = formularz wczytał inną rzecz. Nowy formularz bez szkicu powinien go dostać. Formularze ze szkicem (nowy wydatek,
 zadanie, wydarzenie) go nie potrzebują. Przycisk zapisu mówi, czego brakuje. `DatePill past` = bez daty z przyszłości.
+
+## KWOTY I POWTARZANIE (2026-12-27)
+
+**Kwoty.**
+- `TxHit.part` (`utils/txFilter.ts`) = część wydatku należąca do filtra rodzaju; sumy, grupy i wiersz liczą `hitSpent(h)`, nie `netSpent(e)`.
+- `accountOut(e)` (`utils/balance.ts`) = ile zeszło z konta (`bankPaidOf`), gdy pozycja jest odznaczona. Koszt (`amount`) zostaje mniejszy.
+  Działa od `FULL_PAID_FROM`; starsze wpisy liczą się po staremu, bo saldo było już wyrównane ręcznie.
+- „+/−” pod Saldem pomija `payroll` (LuxMed z wypłaty); w Stałych dalej jest.
+- `changeDeduction` (`utils/payroll.ts`): nowa kwota potrącenia od najbliższej wypłaty, stare dostaje `until`. UI: Praca → Edytuj → kwota.
+- Ten sam przychód pod inną nazwą (±3 dni): `incomeTwin` / `unansweredTwin` (karta banku pyta, automat czeka, `PendingBankTx.sameIncome`),
+  w drugą stronę `findIncomeDuplicate` + `mergeIncomeInto` (formularz pyta; nadawca z banku zostaje, nazwa usera idzie do opisu).
+
+**Zadania powtarzalne** (`utils/taskRepeat.ts`, `Task.repeat`). Zawsze jedno otwarte wystąpienie; następne tworzy `calendarStore.updateTask` przy
+`status: 'done'`, więc działa z listy, powiadomienia, widgetu i zegarka. Nie odhaczaj zadań z pominięciem `updateTask`. Id `<seria>_r<numer>` jest
+stałe, żeby dwa urządzenia nie zrobiły dubla. Tygodnie i miesiące trzymają się kalendarza, „co N dni” liczy się od zrobienia. Cofnięcie
+odhaczenia usuwa następne, o ile nikt go nie ruszył. Usunięcie otwartego = koniec serii.

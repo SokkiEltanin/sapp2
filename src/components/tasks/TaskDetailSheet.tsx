@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Keyboard } from 'react-native';
-import { Check, Pencil, Trash2, Clock, AlertCircle, Flag, RotateCcw } from 'lucide-react-native';
+import { Check, Pencil, Trash2, Clock, AlertCircle, Flag, RotateCcw, Repeat } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -9,6 +9,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { deadlineLabel } from '@/utils/taskDeadline';
 import { taskProgress, progressLine } from '@/utils/taskProgress';
 import { tagColor } from '@/utils/taskTags';
+import { repeatLabel } from '@/utils/taskRepeat';
 import { haptic } from '@/utils/haptics';
 import type { Task } from '@/types/calendar';
 import { tagInk } from '@/ui/layout';
@@ -80,6 +81,12 @@ export default function TaskDetailSheet({ taskId, onClose, onClosed, onEdit, onD
             <View style={[s.pill, due.overdue ? s.pillOver : today ? s.pillToday : null]}>
               {due.overdue ? <AlertCircle size={12} color={colors.accent.red} /> : <Clock size={12} color={today ? colors.accent.orange : colors.text.secondary} />}
               <Text style={[s.pillTxt, due.overdue ? { color: colors.accent.red } : today ? { color: colors.accent.orange } : null]}>{due.text}{task.deadline?.includes('T') ? (task.alarm === 'alarm' ? ' · alarm' : task.alarm === 'off' ? ' · bez przypomnienia' : '') : ''}</Text>
+            </View>
+          )}
+          {!!task.repeat && (
+            <View style={s.pill}>
+              <Repeat size={12} color={colors.text.secondary} />
+              <Text style={s.pillTxt}>{repeatLabel(task.repeat, task.deadline)}</Text>
             </View>
           )}
           {task.tags.map((tag) => {

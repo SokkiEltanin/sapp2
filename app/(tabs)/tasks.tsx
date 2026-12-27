@@ -27,7 +27,8 @@ import TaskDetailSheet from '@/components/tasks/TaskDetailSheet';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
 import { doneStats, cheer } from '@/utils/taskProgress';
 import type { Subtask, TaskAlarm } from '@/types/calendar';
-import { deadlineHasTime } from '@/utils/taskDeadline';
+import { deadlineHasTime, deadlineLabel } from '@/utils/taskDeadline';
+import { nextId } from '@/utils/taskRepeat';
 import { openNewEvent } from '@/services/eventEditor';
 import AddTaskCard, { type TaskSaveInput, type TaskFormHandle } from '@/components/tasks/AddTaskCard';
 import { useQuickAdd, takeQuickAdd } from '@/services/quickAdd';
@@ -177,7 +178,7 @@ export default function TasksScreen() {
       // Zmieniony termin kasuje stare "Za godzinę" (reminderDate/Time miały pierwszeństwo nad nową godziną).
       const moved = (input.deadline ?? '') !== (editingTask.deadline ?? '');
       updateTask(editingTask.id, {
-        title: input.title, tags: input.tags, deadline: input.deadline, subtasks: input.subtasks, alarm: input.alarm,
+        title: input.title, tags: input.tags, deadline: input.deadline, subtasks: input.subtasks, alarm: input.alarm, repeat: input.repeat,
         textColor: input.textColor, edgeColor: input.edgeColor, edgeGlow: input.edgeGlow,
         ...(moved ? { reminderDate: undefined, reminderTime: undefined } : {}),
         updatedAt: now,
@@ -190,6 +191,7 @@ export default function TasksScreen() {
         deadline: input.deadline,
         subtasks: input.subtasks,
         alarm: input.alarm,
+        repeat: input.repeat,
         textColor: input.textColor, edgeColor: input.edgeColor, edgeGlow: input.edgeGlow,
         status: 'pending',
         priority: 'normal',
@@ -215,7 +217,10 @@ export default function TasksScreen() {
   const handleToggleDone = (id: string) => {
     const task = tasks.find((t) => t.id === id);
     updateTask(id, { status: 'done', updatedAt: new Date().toISOString() });
-    if (task) { setJustDone(task); setCheerText(cheer(doneStats(useCalendarStore.getState().tasks))); }
+    if (task) { setJustDone(task); {
+      const now = useCalendarStore.getState().tasks, nx = task.repeat ? now.find((t) => t.id === nextId(task)) : undefined;
+      setCheerText(nx?.deadline ? `następne: ${deadlineLabel(nx.deadline).text}` : cheer(doneStats(now)));
+    } }
   };
   const undoDone = () => {
     if (!justDone) return;
@@ -348,6 +353,7 @@ export default function TasksScreen() {
           <View style={s.confirmBody}>
             <Text style={s.confirmTitle}>Usunąć zadanie?</Text>
             <Text style={s.confirmText} numberOfLines={2}>{deletingTask.title}</Text>
+            {!!deletingTask.repeat && <Text style={s.confirmText}>Nie pojawi się też następnym razem.</Text>}
             <View style={s.confirmActions}>
               <TouchableOpacity style={s.confirmCancel} onPress={() => { haptic.tap(); setDeletingTask(null); }} activeOpacity={0.7}>
                 <Text style={s.confirmCancelLabel}>Anuluj</Text>

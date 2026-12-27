@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { Subtask, TaskAlarm } from '@/types/calendar';
+import type { Subtask, TaskAlarm, TaskRepeat } from '@/types/calendar';
 import { safeStorage } from '@/services/safeStorage';
 
 // Kopia robocza formularza zadania (2026-11-16, user: "jak piszę zadanie i nie kliknę
@@ -17,6 +17,7 @@ export interface TaskDraft {
   deadline?: string;          // policzony termin — „Jutro” ze szkicu otwartego następnego dnia to dalej ten sam dzień
   quickTime?: { h: number; m: number } | null;   // godzina przy Dziś/Jutro/Za tydzień
   alarm?: TaskAlarm;
+  repeat?: TaskRepeat;
   textColor?: string;
   edgeColor?: string;
   edgeGlow?: boolean;

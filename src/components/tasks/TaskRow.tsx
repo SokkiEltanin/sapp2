@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Check, Clock, AlertCircle, Flag } from 'lucide-react-native';
+import { Check, Clock, AlertCircle, Flag, Repeat } from 'lucide-react-native';
 import { tagColor } from '@/utils/taskTags';
 import { tagInk } from '@/ui/layout';
 import { isLight } from '@/theme/mode';
@@ -78,6 +78,7 @@ export default function TaskRow({
               <View style={[s.due, due.overdue ? s.dueOver : today ? s.dueToday : null]}>
                 {due.overdue ? <AlertCircle size={10} color={colors.accent.red} /> : <Clock size={10} color={today ? colors.accent.orange : colors.text.secondary} />}
                 <Text style={[s.dueTxt, due.overdue ? { color: colors.accent.red } : today ? { color: colors.accent.orange } : null]} numberOfLines={1}>{due.text}</Text>
+                {!!task.repeat && <Repeat size={10} color={due.overdue ? colors.accent.red : today ? colors.accent.orange : colors.text.secondary} accessibilityLabel="Powtarza się" />}
               </View>
             )}
             {p.total > 0 && (

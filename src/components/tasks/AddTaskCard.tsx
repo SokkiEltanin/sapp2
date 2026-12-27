@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { removeTaskTag } from '@/services/taskTags';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { openPicker } from '@/services/picker';
-import { X, Check, Trash2, CalendarClock } from 'lucide-react-native';
+import { X, Check, Trash2, CalendarClock, Minus, Plus } from 'lucide-react-native';
 import StepsEditor from './StepsEditor';
 import { newStep } from '@/utils/taskProgress';
 import ColorPicker from '@/components/notes/ColorPicker';
@@ -15,7 +15,8 @@ import { ymd, todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { deadlineHasTime, parseDeadline } from '@/utils/taskDeadline';
 import { parseTaskWhen, taskWhenDeadline } from '@/utils/taskWhen';
-import type { Task, Subtask, TaskAlarm } from '@/types/calendar';
+import { firstDue, nextDue, repeatLabel, weekdayOf, WEEKDAY_CHIPS } from '@/utils/taskRepeat';
+import type { Task, Subtask, TaskAlarm, TaskRepeat } from '@/types/calendar';
 import { DATE_LOCALE } from '@/i18n';
 
 // Dodawanie zadania (2026-10-30, user: "może od razu z... działające zadania"). Jedno
@@ -82,11 +83,16 @@ function formatCustomLabel(d: Date, hasTime: boolean): string {
 }
 
 export interface TaskSaveInput {
-  title: string; tags: string[]; deadline?: string; subtasks?: Subtask[]; alarm?: TaskAlarm;
+  title: string; tags: string[]; deadline?: string; subtasks?: Subtask[]; alarm?: TaskAlarm; repeat?: TaskRepeat;
   textColor?: string; edgeColor?: string; edgeGlow?: boolean;
 }
 // Kolory zadania (2026-12-06): mniejszy zestaw niż w notatkach + "Moja paleta" i kreator z ColorPicker.
 const TASK_COLORS = ['#F87171', '#FB923C', '#FBBF24', '#A3E635', '#4ADE80', '#2DD4BF', '#38BDF8', '#60A5FA', '#A78BFA', '#F472B6'];
+
+const REPEAT_OPTIONS: { unit: TaskRepeat['unit'] | null; label: string }[] = [
+  { unit: null, label: 'Nie' }, { unit: 'day', label: 'Co dzień' }, { unit: 'week', label: 'Co tydzień' }, { unit: 'month', label: 'Co miesiąc' },
+];
+const dayLabel = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
 
 export interface TaskFormHandle { save: () => void; cancel: () => void }
 
@@ -133,6 +139,8 @@ export default function AddTaskCard({
   const [customHasTime, setCustomHasTime] = useState(false);
   const [quickTime, setQuickTime] = useState<HM | null>(null);   // godzina dla Dziś/Jutro/Za tydzień
   const [alarm, setAlarm] = useState<TaskAlarm>('notify');
+  // Powtarzanie (2026-12-27, utils/taskRepeat.ts): bez terminu startuje dziś; dni tygodnia bez wyboru = dzień terminu.
+  const [repeat, setRepeat] = useState<TaskRepeat | undefined>(undefined);
   // Kroki / kamienie milowe (2026-11-16) — też edytowalne w szczegółach zadania.
   const [steps, setSteps] = useState<Subtask[]>([]);
   // Kolor tytułu / krawędzi kafelka (+ gradient od krawędzi). `colorFor` = która paleta jest otwarta.
@@ -165,6 +173,7 @@ export default function AddTaskCard({
     setCustomHasTime(false);
     setQuickTime(null);
     setAlarm(editingTask?.alarm ?? 'notify');
+    setRepeat(editingTask?.repeat);
     setTextColor(editingTask?.textColor); setEdgeColor(editingTask?.edgeColor); setEdgeGlow(!!editingTask?.edgeGlow); setColorFor(null);
     if (!dl) { if (!editingTask && newDay) pickDay(newDay); else setDeadlineChoice('none'); return; }
     // Dziś/jutro (z godziną albo bez) wraca na swój szybki chip, reszta = "Dokładny termin".
@@ -201,6 +210,7 @@ export default function AddTaskCard({
         setDeadlineChoice('custom'); setCustomDeadline(parseDeadline(d.deadline)); setCustomHasTime(deadlineHasTime(d.deadline));
       }
       setAlarm(d.alarm ?? 'notify');
+      setRepeat(d.repeat);
       setTextColor(d.textColor); setEdgeColor(d.edgeColor); setEdgeGlow(!!d.edgeGlow);
       setRestoredAt(d.savedAt);
       if (newDay && !editingTask) { setQuickTime(null); pickDay(newDay); }
@@ -238,11 +248,12 @@ export default function AddTaskCard({
         && JSON.stringify(allSteps) === JSON.stringify(editingTask.subtasks ?? [])
         && (computeDeadline() ?? '') === (editingTask.deadline ?? '')
         && alarm === (editingTask.alarm ?? 'notify')
+        && JSON.stringify(repeat ?? null) === JSON.stringify(editingTask.repeat ?? null)
         && textColor === editingTask.textColor && edgeColor === editingTask.edgeColor && edgeGlow === !!editingTask.edgeGlow;
       if (unchanged) { st.clear(draftKey); return; }
     }
-    st.save(draftKey, { title, tag, deadlineChoice, custom: customDeadline ? customDeadline.toISOString() : null, customHasTime, quickTime, alarm, textColor, edgeColor, edgeGlow, steps: allSteps, deadline: computeDeadline() });
-  }, [ready, title, tag, deadlineChoice, customDeadline, customHasTime, quickTime, alarm, textColor, edgeColor, edgeGlow, allSteps]); // eslint-disable-line react-hooks/exhaustive-deps
+    st.save(draftKey, { title, tag, deadlineChoice, custom: customDeadline ? customDeadline.toISOString() : null, customHasTime, quickTime, alarm, repeat, textColor, edgeColor, edgeGlow, steps: allSteps, deadline: computeDeadline() });
+  }, [ready, title, tag, deadlineChoice, customDeadline, customHasTime, quickTime, alarm, repeat, textColor, edgeColor, edgeGlow, allSteps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const discardDraft = () => {
     haptic.tap();
@@ -258,6 +269,39 @@ export default function AddTaskCard({
     [editingTask, deadlineChoice, ignoreWhen, title]);
   // Też dla terminu wpisanego w tytule („jutro 15:00”) — wtedy da się wybrać alarm (2026-12-26).
   const timedDeadline = (() => { const dl = when ? taskWhenDeadline(when) : computeDeadline(); return dl && deadlineHasTime(dl) ? parseDeadline(dl) : null; })();
+  const baseDeadline = when ? taskWhenDeadline(when) : computeDeadline();
+  /** Termin i powtarzanie do zapisu: pierwszy pasujący dzień, dzień miesiąca zapamiętany (31. nie zjeżdża na 28.). */
+  const planned = (() => {
+    if (!repeat) return { deadline: baseDeadline, repeat: undefined };
+    const base = baseDeadline ?? todayISO();
+    // Edycja: przesunięty termin zadania „co wtorek” przestawia też dzień tygodnia, o ile user nie ruszył dni sam.
+    const was = editingTask?.repeat;
+    const follow = repeat.unit === 'week' && was?.days?.length === 1 && repeat.days?.length === 1 && was.days[0] === repeat.days[0] && base.slice(0, 10) !== editingTask?.deadline?.slice(0, 10);
+    const days = follow ? undefined : repeat.days;
+    const day = firstDue(base, { ...repeat, days });
+    const dom = Number(day.slice(8, 10));
+    // Edycja bez zmiany dnia zostawia zapamiętany dzień miesiąca (termin 28.02 z serii „31.”).
+    const keep = editingTask?.repeat?.dom && editingTask.deadline?.slice(0, 10) === day ? editingTask.repeat.dom : dom;
+    const { days: _d, dom: _m, ...rest } = repeat;
+    const plan: TaskRepeat = repeat.unit === 'week' ? { ...rest, days: days?.length ? days : [weekdayOf(day)] } : repeat.unit === 'month' ? { ...rest, dom: keep } : rest;
+    return { deadline: day + base.slice(10), repeat: plan };
+  })();
+  const pickRepeat = (unit: TaskRepeat['unit'] | null) => {
+    haptic.select();
+    const { series, seq } = repeat ?? editingTask?.repeat ?? {};
+    if (unit && deadlineChoice === 'none' && !when) setDeadlineChoice('today'); // powtarzanie potrzebuje dnia
+    setRepeat(unit ? { unit, every: 1, ...(series ? { series, seq } : {}) } : undefined);
+  };
+  const stepRepeat = (d: number) => { haptic.tick(); setRepeat((r) => (r ? { ...r, every: Math.min(99, Math.max(1, r.every + d)) } : r)); };
+  const toggleDay = (day: number) => {
+    if (!planned.repeat) return;
+    haptic.select();
+    // Dopóki dni nie wybrano, zaznaczony jest dzień terminu: pierwsze stuknięcie go zastępuje („co czwartek” jednym ruchem).
+    if (!repeat?.days?.length) { setRepeat((r) => (r ? { ...r, days: [day] } : r)); return; }
+    const cur = planned.repeat.days ?? [];
+    const days = cur.includes(day) ? cur.filter((x) => x !== day) : [...cur, day].sort((a, b) => a - b);
+    if (days.length) setRepeat((r) => (r ? { ...r, days } : r));
+  };
   const canSave = title.trim().length > 0;
   useEffect(() => { onCanSave?.(canSave); }, [canSave]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -272,6 +316,7 @@ export default function AddTaskCard({
     setCustomHasTime(false);
     setQuickTime(null);
     setAlarm('notify');
+    setRepeat(undefined);
     setTextColor(undefined); setEdgeColor(undefined); setEdgeGlow(false); setColorFor(null);
     setSteps([]); setPending(''); setStepsKey((k) => k + 1);
     onClose();
@@ -332,9 +377,9 @@ export default function AddTaskCard({
     const trimmedTitle = when ? when.cleaned : title.trim();
     if (!trimmedTitle) return;
     haptic.success();
-    const deadline = when ? taskWhenDeadline(when) : computeDeadline();
+    const deadline = planned.deadline;
     const trimmedTag = tag.trim();
-    onSave({ title: trimmedTitle, tags: trimmedTag ? [trimmedTag] : [], deadline, subtasks: allSteps.length ? allSteps : undefined, alarm: deadline && deadlineHasTime(deadline) ? alarm : undefined, textColor, edgeColor, edgeGlow: edgeColor ? edgeGlow : undefined });
+    onSave({ title: trimmedTitle, tags: trimmedTag ? [trimmedTag] : [], deadline, repeat: planned.repeat, subtasks: allSteps.length ? allSteps : undefined, alarm: deadline && deadlineHasTime(deadline) ? alarm : undefined, textColor, edgeColor, edgeGlow: edgeColor ? edgeGlow : undefined });
     reset();
   };
 
@@ -416,7 +461,7 @@ export default function AddTaskCard({
           <TouchableOpacity
             key={opt.key}
             style={[s.chip, !when && deadlineChoice === opt.key && s.chipActive]}
-            onPress={() => { haptic.tap(); setDeadlineChoice(opt.key); }}
+            onPress={() => { haptic.tap(); setDeadlineChoice(opt.key); if (opt.key === 'none') setRepeat(undefined); }}
             activeOpacity={0.7}
           >
             <Text style={[s.chipLabel, !when && deadlineChoice === opt.key && s.chipLabelActive]}>{opt.label}</Text>
@@ -440,6 +485,42 @@ export default function AddTaskCard({
           <TouchableOpacity style={[s.chip, !!quickTime && s.chipActive]} onPress={pickQuickTime} activeOpacity={0.7} accessibilityLabel="Wybierz godzinę">
             <Text style={[s.chipLabel, !!quickTime && s.chipLabelActive]}>{quickTime ? `o ${fmtHM(quickTime)}` : 'O godzinie…'}</Text>
           </TouchableOpacity>
+        </View>
+      )}
+      <Text style={s.sectionLabel}>Powtarzanie</Text>
+      <View style={s.repeatOpts}>
+        {REPEAT_OPTIONS.map((o) => {
+          const on = (repeat?.unit ?? null) === o.unit;
+          return (
+            <TouchableOpacity key={o.label} style={[s.chip, s.repeatOpt, on && s.chipActive]} onPress={() => pickRepeat(o.unit)} activeOpacity={0.7} accessibilityState={{ selected: on }}>
+              <Text style={[s.chipLabel, on && s.chipLabelActive]} numberOfLines={1}>{o.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      {planned.repeat && planned.deadline && (
+        <View style={s.repeatBox}>
+          <View style={s.repeatRow}>
+            <Text style={s.repeatTxt}>{repeatLabel(planned.repeat, planned.deadline)}</Text>
+            <TouchableOpacity style={s.stepBtn} onPress={() => stepRepeat(-1)} hitSlop={6} accessibilityLabel="Mniej"><Minus size={16} color={colors.text.primary} /></TouchableOpacity>
+            <Text style={s.stepNum}>{planned.repeat.every}</Text>
+            <TouchableOpacity style={s.stepBtn} onPress={() => stepRepeat(1)} hitSlop={6} accessibilityLabel="Więcej"><Plus size={16} color={colors.text.primary} /></TouchableOpacity>
+          </View>
+          {planned.repeat.unit === 'week' && (
+            <View style={s.dayRow}>
+              {WEEKDAY_CHIPS.map((d) => {
+                const on = !!planned.repeat?.days?.includes(d.day);
+                return (
+                  <TouchableOpacity key={d.day} style={[s.dayChip, on && s.chipActive]} onPress={() => toggleDay(d.day)} activeOpacity={0.7} accessibilityState={{ selected: on }}>
+                    <Text style={[s.chipLabel, on && s.chipLabelActive]}>{d.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+          <Text style={s.hint}>{planned.repeat.unit === 'day' && planned.repeat.every > 1
+            ? `Pierwsze ${dayLabel(planned.deadline)}. Kolejne liczę od dnia, w którym je zrobisz.`
+            : `Pierwsze ${dayLabel(planned.deadline)}, potem ${dayLabel(nextDue(planned.deadline, planned.repeat, planned.deadline.slice(0, 10)))}. Nowe pojawia się po odhaczeniu.`}</Text>
         </View>
       )}
       {timedDeadline && (
@@ -529,6 +610,15 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sectionLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
   chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   chipActive: { backgroundColor: c.text.bright },
+  repeatOpts: { flexDirection: 'row', gap: 6 },
+  repeatOpt: { flexGrow: 1, flexShrink: 1, alignItems: 'center', paddingHorizontal: spacing[2] },
+  repeatBox: { gap: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  repeatRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  repeatTxt: { flex: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  stepBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in2 },
+  stepNum: { minWidth: 22, textAlign: 'center', fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
+  dayRow: { flexDirection: 'row', gap: 4 },
+  dayChip: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in2 },
   colorChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   colorDot: { width: 10, height: 10, borderRadius: 5 },
   colorDotNone: { borderWidth: 1, borderColor: c.text.muted },

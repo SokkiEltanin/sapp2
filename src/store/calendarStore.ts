@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { CalendarEvent, Task } from '@/types/calendar';
-import { todayISO } from '@/utils/date';
+import { todayISO, ymd } from '@/utils/date';
+import { nextId, nextTask } from '@/utils/taskRepeat';
 import { safeStorage } from '@/services/safeStorage';
 
 // Port z sapp (src/store/calendarStore.ts), logika 1:1 — JEDNA świadoma różnica:
@@ -75,10 +76,21 @@ export const useCalendarStore = create<CalendarState>()(
       setTasks: (tasks) => set({ tasks }),
       addTask: (task) => set((state) => ({ tasks: [...state.tasks, task] })),
       updateTask: (id, updates) =>
-        set((state) => ({
-          tasks: state.tasks.map((t) => {
+        set((state) => {
+          const now = new Date().toISOString();
+          const was = state.tasks.find((t) => t.id === id);
+          const follow = was ? nextId({ ...was, ...updates }) : null;
+          let list = state.tasks, dropRepeat = false;
+          // Cofnięte odhaczenie zadania powtarzalnego: następne wystąpienie znika, o ile nikt go nie ruszył;
+          // ruszone zostaje, a cofnięte przestaje się powtarzać (inaczej szłyby dwie serie).
+          if (was?.status === 'done' && updates.status === 'pending' && follow) {
+            const nx = list.find((t) => t.id === follow);
+            if (nx && nx.status === 'pending' && nx.updatedAt === nx.createdAt) list = list.filter((t) => t.id !== follow);
+            else if (nx) dropRepeat = true;
+          }
+          let added: Task | null = null;
+          const tasks = list.map((t) => {
             if (t.id !== id) return t;
-            const now = new Date().toISOString();
             const next: Task = { ...t, ...updates, updatedAt: now };
             // Kiedy odhaczone (2026-11-16): licznik "dziś" i seria w Zadaniach.
             if (updates.status === 'done' && t.status !== 'done') next.completedAt = updates.completedAt ?? (t.status === 'deleted' ? t.completedAt : undefined) ?? now;
@@ -86,9 +98,14 @@ export const useCalendarStore = create<CalendarState>()(
             else if (t.status === 'done' && next.status === 'done' && !next.completedAt) next.completedAt = t.updatedAt;
             if (updates.status === 'deleted' && t.status !== 'deleted') next.deletedAt = now;
             if (updates.status === 'pending') { delete next.completedAt; delete next.deletedAt; }
+            if (dropRepeat) delete next.repeat;
+            if (updates.status === 'done' && t.status !== 'done' && t.status !== 'deleted' && !list.some((x) => x.id === follow)) {
+              added = nextTask(next, ymd(new Date(next.completedAt ?? now)), now);
+            }
             return next;
-          }),
-        })),
+          });
+          return { tasks: added ? [...tasks, added] : tasks };
+        }),
       // Kosz starszy niż 30 dni → usunięcie na stałe (Historia zadań, 2026-11-16).
       purgeDeleted: (days = 30) => set((state) => {
         const cut = Date.now() - days * 86400000;
