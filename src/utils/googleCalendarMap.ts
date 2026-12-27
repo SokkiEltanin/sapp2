@@ -131,5 +131,5 @@ export function eventRangeOk(e: Pick<EventInput, 'date' | 'endDate' | 'startTime
   const last = e.endDate || e.date;
   if (last < e.date) return false;
   if (e.allDay || !e.startTime || !e.endTime) return true;
-  return `${last}T${e.endTime}` > `${e.date}T${e.startTime}`;
+  return `${last}T${e.endTime}` >= `${e.date}T${e.startTime}`; // równe = wydarzenie bez długości, Google takie ma
 }

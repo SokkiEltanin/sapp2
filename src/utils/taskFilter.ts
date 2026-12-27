@@ -44,14 +44,14 @@ export function filterTasks(tasks: Task[], f: TaskFilter, today: string): Task[]
       if (!d || (f.from && d < f.from) || (f.to && d > f.to)) return false;
     }
     if (f.color && t.edgeColor?.toUpperCase() !== f.color.toUpperCase() && t.textColor?.toUpperCase() !== f.color.toUpperCase()) return false;
-    if (q && !normText(`${t.title} ${t.description ?? ''} ${t.tags.join(' ')}`).includes(q)) return false;
+    if (q && !normText(`${t.title} ${t.description ?? ''} ${t.tags.join(' ')} ${(t.subtasks ?? []).map((x) => x.title).join(' ')}`).includes(q)) return false;
     return true;
   });
   // Ukończone: najświeższe na górze; do zrobienia: najbliższy termin, potem bez terminu.
   return out.sort((a, b) => {
     if ((a.status === 'done') !== (b.status === 'done')) return a.status === 'done' ? 1 : -1;
-    if (a.status === 'done') return b.updatedAt.localeCompare(a.updatedAt);
-    const da = a.deadline?.slice(0, 10), db = b.deadline?.slice(0, 10);
+    if (a.status === 'done') return (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt);
+    const da = a.deadline, db = b.deadline;   // z godziną — bez godziny idzie pierwsze, jak na widgecie
     if (da && db) return da.localeCompare(db);
     if (da) return -1;
     if (db) return 1;

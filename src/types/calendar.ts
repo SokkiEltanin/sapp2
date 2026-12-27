@@ -38,6 +38,8 @@ export function eventCoversDay(e: CalendarEvent, dayYMD: string): boolean {
   const start = (e.date || '').slice(0, 10);
   if (!start) return false;
   const end = (e.endDate || start).slice(0, 10);
+  // Koniec o 0:00 (kino 22:00–00:00) nie zajmuje następnego dnia (2026-12-27).
+  if (dayYMD === end && end > start && e.startTime && e.endTime === '00:00') return false;
   return dayYMD >= start && dayYMD <= end;
 }
 // Wielodniowy? (endDate po dacie startu)

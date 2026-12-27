@@ -188,7 +188,7 @@ export const googleCalendarService = {
       if (!fresh) return false;
       resp = await apiFetch(fresh, id, 'DELETE');
     }
-    return resp.ok || resp.status === 204;
+    return resp.ok || resp.status === 404 || resp.status === 410; // już skasowane w Google = też gotowe
   },
 
   // Domyślnie ~2 lata wstecz + 1 rok w przód, z paginacją (identycznie jak w sapp —

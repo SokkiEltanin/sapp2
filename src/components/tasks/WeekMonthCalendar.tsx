@@ -1,3 +1,4 @@
+import { byDayStart } from '@/utils/calChip';
 import { useMemo, useRef, useState } from 'react';
 import { bgForWhiteText } from '@/utils/readableColor';
 import { View, Text, StyleSheet, TouchableOpacity, PanResponder } from 'react-native';
@@ -82,7 +83,7 @@ export default function WeekMonthCalendar({
       const key = ymd(d);
       const dayEvents = events
         .filter((e) => eventCoversDay(e, key))
-        .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''));
+        .sort(byDayStart(key));
       map.set(key, dayEvents);
     }
     return map;

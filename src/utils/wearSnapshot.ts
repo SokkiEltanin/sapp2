@@ -1,4 +1,5 @@
 import { eventEnd } from './countdown';
+import { byDayStart, eventDayTimes } from './calChip';
 import type { Task, CalendarEvent } from '@/types/calendar';
 import { eventCoversDay } from '@/types/calendar';
 import { buildWidgetSnapshot } from './widgetTasks';
@@ -57,11 +58,12 @@ export function wearEvents(events: CalendarEvent[], now: Date = new Date(), limi
       .filter((e) => eventCoversDay(e, key))
       // Dziś: bez tych, które już się skończyły.
       .filter((e) => day !== 'dziś' || e.allDay || !(e.endTime ?? e.startTime) || !eventOver(e, now))
-      .sort((a, b) => Number(!a.allDay) - Number(!b.allDay) || (a.startTime ?? '').localeCompare(b.startTime ?? ''));
+      .sort((a, b) => Number(!a.allDay) - Number(!b.allDay) || byDayStart(key)(a, b));
     for (const e of list) {
+      const t = eventDayTimes(e, key);   // przez północ: „od 22:00” / „do 06:00”, nie dwa razy te same godziny
       out.push({
         day,
-        time: e.allDay || !e.startTime ? tr('cały dzień') : `${e.startTime}${e.endTime ? `–${e.endTime}` : ''}`,
+        time: e.allDay || t.allDay || !e.startTime ? tr('cały dzień') : t.from && t.to ? `${t.from}–${t.to}` : t.to ? tr(`do ${t.to}`) : e.endDate && e.endDate > e.date ? tr(`od ${t.from}`) : `${t.from}`,
         title: e.title,
         color: e.color || '#A3A3A3',
       });
@@ -119,7 +121,7 @@ export function wearNext(events: CalendarEvent[], now: Date = new Date()): WearN
     const [sh, sm] = e.startTime.split(':').map(Number);
     const s = new Date(y, m - 1, d, sh, sm).getTime();
     let end = s;
-    if (e.endTime) { const [eh, em] = e.endTime.split(':').map(Number); end = new Date(y, m - 1, d, eh, em).getTime(); if (end < s) end += 86400000; }
+    if (e.endTime || (e.endDate && e.endDate.slice(0, 10) > e.date.slice(0, 10))) end = eventEnd(e, new Date(s)).getTime();
     if (end <= now.getTime() && s <= now.getTime()) continue;
     if (s > horizon) continue;
     const tm = /^\s*\[([^\]]+)\]\s*/.exec(e.title ?? '');

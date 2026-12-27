@@ -127,7 +127,7 @@ export default function EventEditSheet() {
       } else if (editing) {
         const before = editing;
         st.updateEvent(editing.id, local);
-        const res = await googleCalendarService.saveEvent(f, editing.id);
+        const res = await googleCalendarService.saveEvent(f.color === editing.color ? { ...f, color: undefined } : f, editing.id);
         if (!res) { st.updateEvent(editing.id, before); throw new Error('Nie udało się zapisać w Kalendarzu Google (sieć albo logowanie). Zmiana cofnięta.'); }
       } else if (Platform.OS !== 'web') {
         const gid = await googleCalendarService.saveEvent(f);
@@ -157,6 +157,7 @@ export default function EventEditSheet() {
       if (!okDel) { setBusy(false); setErr('Nie udało się usunąć z Kalendarza Google.'); return; }
     }
     st.deleteEvent(editing.id);
+    if (isGcal) refreshGoogleCalendarNow();
     haptic.success();
     setBusy(false);
     closeEventEditor();

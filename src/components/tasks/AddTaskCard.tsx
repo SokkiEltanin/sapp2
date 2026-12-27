@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-nativ
 import { openPicker } from '@/services/picker';
 import { X, Check, Trash2, CalendarClock } from 'lucide-react-native';
 import StepsEditor from './StepsEditor';
+import { newStep } from '@/utils/taskProgress';
 import ColorPicker from '@/components/notes/ColorPicker';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
 import Segmented from '@/components/design/Segmented';
@@ -195,6 +196,10 @@ export default function AddTaskCard({
       setCustomDeadline(d.custom ? new Date(d.custom) : null);
       setCustomHasTime(d.customHasTime);
       setQuickTime(d.quickTime ?? null);
+      const quick = d.deadlineChoice === 'today' || d.deadlineChoice === 'tomorrow' || d.deadlineChoice === 'week';
+      if (quick && d.deadline && ymd(new Date(d.savedAt)) !== todayISO()) {
+        setDeadlineChoice('custom'); setCustomDeadline(parseDeadline(d.deadline)); setCustomHasTime(deadlineHasTime(d.deadline));
+      }
       setAlarm(d.alarm ?? 'notify');
       setTextColor(d.textColor); setEdgeColor(d.edgeColor); setEdgeGlow(!!d.edgeGlow);
       setRestoredAt(d.savedAt);
@@ -203,6 +208,11 @@ export default function AddTaskCard({
     if (newTitle != null && !editingTask) { if (newTitle) setTitle(newTitle); setRestoredAt(null); }
     setReady(true);
   }, [editingTask, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Krok wpisany bez „+” liczy się przy zapisie i w szkicu (2026-12-27).
+  const [pending, setPending] = useState('');
+  const [stepsKey, setStepsKey] = useState(0);
+  const allSteps = useMemo(() => (pending.trim() ? [...steps, newStep(pending.trim())] : steps), [steps, pending]);
 
   const computeDeadline = (): string | undefined => {
     if (deadlineChoice === 'custom' && customDeadline) {
@@ -225,14 +235,14 @@ export default function AddTaskCard({
     const st = useTaskDraftStore.getState();
     if (editingTask) {
       const unchanged = title === editingTask.title && tag === (editingTask.tags[0] ?? '')
-        && JSON.stringify(steps) === JSON.stringify(editingTask.subtasks ?? [])
+        && JSON.stringify(allSteps) === JSON.stringify(editingTask.subtasks ?? [])
         && (computeDeadline() ?? '') === (editingTask.deadline ?? '')
         && alarm === (editingTask.alarm ?? 'notify')
         && textColor === editingTask.textColor && edgeColor === editingTask.edgeColor && edgeGlow === !!editingTask.edgeGlow;
       if (unchanged) { st.clear(draftKey); return; }
     }
-    st.save(draftKey, { title, tag, deadlineChoice, custom: customDeadline ? customDeadline.toISOString() : null, customHasTime, quickTime, alarm, textColor, edgeColor, edgeGlow, steps });
-  }, [ready, title, tag, deadlineChoice, customDeadline, customHasTime, quickTime, alarm, textColor, edgeColor, edgeGlow, steps]); // eslint-disable-line react-hooks/exhaustive-deps
+    st.save(draftKey, { title, tag, deadlineChoice, custom: customDeadline ? customDeadline.toISOString() : null, customHasTime, quickTime, alarm, textColor, edgeColor, edgeGlow, steps: allSteps, deadline: computeDeadline() });
+  }, [ready, title, tag, deadlineChoice, customDeadline, customHasTime, quickTime, alarm, textColor, edgeColor, edgeGlow, allSteps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const discardDraft = () => {
     haptic.tap();
@@ -263,7 +273,7 @@ export default function AddTaskCard({
     setQuickTime(null);
     setAlarm('notify');
     setTextColor(undefined); setEdgeColor(undefined); setEdgeGlow(false); setColorFor(null);
-    setSteps([]);
+    setSteps([]); setPending(''); setStepsKey((k) => k + 1);
     onClose();
   };
 
@@ -280,6 +290,11 @@ export default function AddTaskCard({
       mode: 'date',
       onChange: (dateEvent, selectedDate) => {
         if (dateEvent.type !== 'set' || !selectedDate) return;
+        // Sam dzień już się liczy; „Anuluj” na godzinie nie kasuje daty (2026-12-27).
+        const day = new Date(selectedDate);
+        const keep = deadlineChoice === 'custom' && customHasTime && customDeadline;
+        if (keep) day.setHours(keep.getHours(), keep.getMinutes(), 0, 0); else day.setHours(0, 0, 0, 0);
+        setCustomDeadline(day); setCustomHasTime(!!keep); setDeadlineChoice('custom');
         openPicker({
           value: selectedDate,
           mode: 'time',
@@ -319,7 +334,7 @@ export default function AddTaskCard({
     haptic.success();
     const deadline = when ? taskWhenDeadline(when) : computeDeadline();
     const trimmedTag = tag.trim();
-    onSave({ title: trimmedTitle, tags: trimmedTag ? [trimmedTag] : [], deadline, subtasks: steps.length ? steps : undefined, alarm: deadline && deadlineHasTime(deadline) ? alarm : undefined, textColor, edgeColor, edgeGlow: edgeColor ? edgeGlow : undefined });
+    onSave({ title: trimmedTitle, tags: trimmedTag ? [trimmedTag] : [], deadline, subtasks: allSteps.length ? allSteps : undefined, alarm: deadline && deadlineHasTime(deadline) ? alarm : undefined, textColor, edgeColor, edgeGlow: edgeColor ? edgeGlow : undefined });
     reset();
   };
 
@@ -482,7 +497,7 @@ export default function AddTaskCard({
         </View>
       )}
       <Text style={s.sectionLabel}>Kroki do celu (opcjonalnie)</Text>
-      <StepsEditor steps={steps} onChange={setSteps} placeholder="Np. „Zebrać źródła”" />
+      <StepsEditor key={stepsKey} steps={steps} onChange={setSteps} onPending={setPending} placeholder="Np. „Zebrać źródła”" />
     </View>
   );
 }

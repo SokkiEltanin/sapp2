@@ -29,7 +29,7 @@ export function deadlineLabel(deadline: string, now: Date = new Date()): { text:
   else if (dayDiff === 1) day = 'Jutro';
   else if (dayDiff === -1) day = 'Wczoraj';
   else if (dayDiff > 1 && dayDiff < 7) day = WEEKDAYS[d.getDay()];
-  else day = `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  else day = `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : ''}`;
 
   return { text: overdue && dayDiff < 0 ? `Zaległe · ${day}${time}` : `${day}${time}`, overdue };
 }

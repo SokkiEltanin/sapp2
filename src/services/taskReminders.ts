@@ -38,7 +38,9 @@ async function doSync(tasks: Task[]): Promise<void> {
   }
   // Już pokazane przypomnienie zadania odhaczonego gdzie indziej (widget, zegarek, komputer) — schowaj.
   const closed = new Set(tasks.filter((t) => t.status === 'done' || t.status === 'deleted').map((t) => `${TASK_REMINDER_PREFIX}${t.id}`));
-  for (const d of await notifee.getDisplayedNotifications().catch(() => [])) if (d.id && closed.has(d.id)) await notifee.cancelDisplayedNotification(d.id);
+  // …i zadania przesuniętego na później (alarm z 15:00 wisiał po zmianie terminu na jutro).
+  const moved = new Set(planned.filter((p) => p.fireAt > Date.now() + 60_000).map((p) => p.id));
+  for (const d of await notifee.getDisplayedNotifications().catch(() => [])) if (d.id && (closed.has(d.id) || moved.has(d.id))) await notifee.cancelDisplayedNotification(d.id);
   if (planned.length === 0) return;
   const settings = await notifee.requestPermission();
   if (settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) return;

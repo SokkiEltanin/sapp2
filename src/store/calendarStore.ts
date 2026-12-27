@@ -81,7 +81,9 @@ export const useCalendarStore = create<CalendarState>()(
             const now = new Date().toISOString();
             const next: Task = { ...t, ...updates, updatedAt: now };
             // Kiedy odhaczone (2026-11-16): licznik "dziś" i seria w Zadaniach.
-            if (updates.status === 'done' && t.status !== 'done') next.completedAt = updates.completedAt ?? now;
+            if (updates.status === 'done' && t.status !== 'done') next.completedAt = updates.completedAt ?? (t.status === 'deleted' ? t.completedAt : undefined) ?? now;
+            // Stare zadania bez daty ukończenia liczą ją z `updatedAt` — utrwal, zanim zmiana (np. tagu) ją przesunie.
+            else if (t.status === 'done' && next.status === 'done' && !next.completedAt) next.completedAt = t.updatedAt;
             if (updates.status === 'deleted' && t.status !== 'deleted') next.deletedAt = now;
             if (updates.status === 'pending') { delete next.completedAt; delete next.deletedAt; }
             return next;

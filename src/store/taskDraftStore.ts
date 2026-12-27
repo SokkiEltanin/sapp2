@@ -14,6 +14,7 @@ export interface TaskDraft {
   deadlineChoice: string;
   custom: string | null;      // ISO dokładnego terminu
   customHasTime: boolean;
+  deadline?: string;          // policzony termin — „Jutro” ze szkicu otwartego następnego dnia to dalej ten sam dzień
   quickTime?: { h: number; m: number } | null;   // godzina przy Dziś/Jutro/Za tydzień
   alarm?: TaskAlarm;
   textColor?: string;

@@ -16,10 +16,14 @@ import type { Subtask } from '@/types/calendar';
 // też przy wyjściu z pola).
 // 2026-11-22, user: "edycja kamieni milowych i X po lewej, a odznaczanie po prawej": × i
 // przyciski edycji (✓ ↑ ↓) po lewej, kółko "zrobione" po prawej — pod kciukiem.
-export default function StepsEditor({ steps, onChange, accent, placeholder = 'Dodaj krok, np. „Napisać wstęp”', editable = true }: {
+export default function StepsEditor({ steps, onChange, accent, onPending, placeholder = 'Dodaj krok, np. „Napisać wstęp”', editable = true }: {
   steps: Subtask[]; onChange: (steps: Subtask[]) => void; accent?: string; placeholder?: string; editable?: boolean;
+  /** Tekst wpisany w pole, ale jeszcze niedodany — formularz dolicza go przy zapisie. Bez tego edytor sam dodaje go przy zamknięciu. */
+  onPending?: (text: string) => void;
 }) {
   const s = makeS();
+  const latest = useRef(steps);
+  latest.current = steps;
   const [text, setText] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -28,6 +32,11 @@ export default function StepsEditor({ steps, onChange, accent, placeholder = 'Do
     return editId && t ? list.map((x) => (x.id === editId && x.title !== t ? { ...x, title: t } : x)) : list;
   };
   const commit = () => { const next = withDraft(steps); if (next !== steps && next.some((x, i) => x !== steps[i])) onChange(next); };
+  // Zamknięcie: razem z krokiem wpisanym bez „+” (2026-12-27 — ginął bez śladu).
+  const flush = () => {
+    const next = withDraft(steps), t = onPending ? '' : text.trim();
+    if (t || next.some((x, i) => x !== steps[i])) onChange(t ? [...next, newStep(t)] : next);
+  };
   const startEdit = (st: Subtask) => {
     if (!editable) return;
     haptic.tap();
@@ -45,7 +54,10 @@ export default function StepsEditor({ steps, onChange, accent, placeholder = 'Do
     const t = setTimeout(() => commitRef.current(), 300);
     return () => clearTimeout(t);
   }, [draft, editId]);
-  useEffect(() => () => commitRef.current(), []);
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
+  useEffect(() => () => flushRef.current(), []);
+  useEffect(() => { onPending?.(text); }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
   const move = (id: string, dir: -1 | 1) => {
     haptic.select();
     const list = withDraft(steps);
@@ -75,9 +87,14 @@ export default function StepsEditor({ steps, onChange, accent, placeholder = 'Do
   };
   const remove = (id: string) => {
     haptic.tap();
-    const before = steps, gone = steps.find((x) => x.id === id);
+    const at = steps.findIndex((x) => x.id === id), gone = steps[at];
+    if (!gone) return;
     onChange(steps.filter((x) => x.id !== id));
-    offerUndo(`Usunięto krok: ${gone?.title ?? ''}`, () => onChange(before));
+    offerUndo(`Usunięto krok: ${gone.title}`, () => {
+      // Tylko usunięty krok wraca na swoje miejsce — dodane w międzyczasie zostają.
+      const cur = latest.current;
+      if (!cur.some((x) => x.id === id)) onChange([...cur.slice(0, at), gone, ...cur.slice(at)]);
+    });
   };
   const firstOpen = steps.find((x) => !x.done)?.id;
 

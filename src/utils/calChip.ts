@@ -27,3 +27,9 @@ export function eventDayTimes(e: CalendarEvent, day?: string): { from?: string; 
   if (day >= end) return { to: e.endTime };
   return { allDay: true };
 }
+
+/** Kolejność wydarzeń w dniu: nocka z wczoraj („do 06:00”) stoi pierwsza, nie pod wydarzeniem o 9:00. */
+export const byDayStart = (day: string) => (a: CalendarEvent, b: CalendarEvent) => {
+  const at = (e: CalendarEvent) => (e.date.slice(0, 10) < day ? '' : e.startTime ?? '');
+  return at(a).localeCompare(at(b));
+};

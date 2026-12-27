@@ -194,7 +194,7 @@ export function DashboardScreen(d: DashData) {
                   <View>
                     <FitText style={[T.num, st.nextNum, { marginRight: nextTag ? Math.min(110, 14 + 7 * nextTag.length) : 0 }, during && { color: C.hi }]} numberOfLines={1} minimumFontScale={0.4}>{nextCountdown}</FitText>
                     <Text style={[T.unit, st.nextWhen, during && { color: C.mut }]} numberOfLines={1}>
-                      {during ? `● trwa · do ${nextEnd!.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
+                      {during ? `● trwa · do ${nextEnd!.toDateString() !== now.toDateString() && nextEnd!.getTime() - now.getTime() > 86400000 ? `${nextEnd!.getDate()}.${String(nextEnd!.getMonth() + 1).padStart(2, '0')} ` : ''}${nextEnd!.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
                     </Text>
                   </View>
                   <View style={st.nextFoot}>

@@ -46,7 +46,7 @@ import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useDeviceBatteries } from '@/hooks/useDeviceBatteries';
 import { useThresholdsStore } from '@/store/thresholdsStore';
 import { openNote, openNewNote } from '@/services/notesNav';
-import { openEventEditor } from '@/services/eventEditor';
+import { openEventEditor, isReadOnlyEvent } from '@/services/eventEditor';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Expense } from '@/types/finances';
 import { haptic } from '@/utils/haptics';
@@ -166,7 +166,9 @@ export default function Dashboard() {
       })
       .filter((x): x is { e: CalendarEvent; start: Date; end: Date } => !!x && x.end.getTime() > now.getTime())
       .sort((a, b) => a.start.getTime() - b.start.getTime());
-    return list[0] ?? null;
+    // Trwa kilka naraz (delegacja 20–31.12 i dzisiejsza zmiana) → to, które zaczęło się ostatnie.
+    const running = list.filter((x) => x.start.getTime() <= now.getTime());
+    return running[running.length - 1] ?? list[0] ?? null;
   }, [allEvents, now]);
 
   // "Odliczanie" (2026-11-09, user: "ten kafelek po prawej finansów ostatnich na
@@ -269,16 +271,18 @@ export default function Dashboard() {
       if (!start || start < now) continue;
       out.push({ key: `e_${e.id}`, at: start, title: e.title, color: e.color || '', kind: 'event', minutes: Math.round((start.getTime() - now.getTime()) / 60000) });
     }
+    const overdue: TimelineEntry[] = [];   // zaległe też widać (2026-12-27), najwyżej 3 najnowsze
     for (const t of calendarTasks) {
       if (t.status !== 'pending' || !t.deadline) continue;
       // Termin bez godziny (2026-11-13 fix): ważny CAŁY dzień — był liczony od
       // północy, więc dzisiejszy znikał z listy, a reszta pokazywała "śr. 00:00".
       const timed = deadlineHasTime(t.deadline);
       const at = parseDeadline(t.deadline);
-      if (timed ? at < now : at.getTime() + 86400000 <= now.getTime()) continue;
+      const late = timed ? at < now : at.getTime() + 86400000 <= now.getTime();
       const st = t.subtasks ?? [];
-      out.push({ key: `t_${t.id}`, at, title: t.title, color: colors.accent.red, kind: 'deadline', dayOnly: !timed, steps: st.length ? `${st.filter((x) => x.done).length}/${st.length}` : undefined });
+      (late ? overdue : out).push({ key: `t_${t.id}`, at, title: t.title, color: colors.accent.red, kind: 'deadline', dayOnly: !timed, steps: st.length ? `${st.filter((x) => x.done).length}/${st.length}` : undefined });
     }
+    out.push(...overdue.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 3));
     // `upcomingPayments` (nie samo `upcomingSubscriptions`) — 2026-11-09, user:
     // "ta ostatnia platnosc najbliższą ma być automatyczna po stałych i
     // subskrypcjach łapać" — dolicza też PRZEWIDYWANE terminy rachunków stałych
@@ -444,7 +448,8 @@ export default function Dashboard() {
       // Wydarzenie z "Najbliższe eventy" → formularz (edycja, 2026-11-15).
       else if (what === 'event' && id) {
         const ev = allEvents.find((e) => `e_${e.id}` === id);
-        if (ev) openEventEditor(ev);
+        if (ev && isReadOnlyEvent(ev)) setDetailId(ev.id);   // kalendarz telefonu = tylko podgląd
+        else if (ev) openEventEditor(ev);
         else router.push('/tasks');
       }
       // Termin zadania z "Najbliższe eventy" → szczegóły zadania w Zadaniach.

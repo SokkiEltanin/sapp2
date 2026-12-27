@@ -1,3 +1,4 @@
+import { byDayStart } from '@/utils/calChip';
 import { router, useLocalSearchParams } from 'expo-router';
 import { clearParams } from '@/services/nav';
 import { offerUndo } from '@/services/undo';
@@ -82,12 +83,19 @@ export default function TasksScreen() {
   }, [dayParam]);
   useEffect(() => {
     if (!taskParam) return;
-    const t = useCalendarStore.getState().tasks.find((x) => x.id === taskParam);
-    if (t) setDetailId(t.id);
-    clearParams('task');
+    // Widget przy zamkniętej appce: lista zadań może się jeszcze wczytywać — poczekaj na nią.
+    const open = () => {
+      const t = useCalendarStore.getState().tasks.find((x) => x.id === taskParam);
+      if (t) setDetailId(t.id);
+      clearParams('task');
+    };
+    if (useCalendarStore.persist.hasHydrated()) { open(); return; }
+    return useCalendarStore.persist.onFinishHydration(open);
   }, [taskParam]);
   const [detailDate, setDetailDate] = useState<string | null>(null);
-  const [taskFilter, setTaskFilter] = useState<TaskFilter>(EMPTY_TASK_FILTER);
+  const [rawFilter, setTaskFilter] = useState<TaskFilter>(EMPTY_TASK_FILTER);
+  // Tag usunięty ze wszystkich zadań nie ma już chipa w filtrach — nie może dalej ukrywać listy.
+  const taskFilter = useMemo(() => (rawFilter.tag && !tasks.some((t) => t.tags.includes(rawFilter.tag!)) ? { ...rawFilter, tag: null } : rawFilter), [rawFilter, tasks]);
   const [filterOpen, setFilterOpen] = useState(false);
   const titleRef = useRef<TextInput>(null);
   const formRef = useRef<TaskFormHandle | null>(null);
@@ -145,7 +153,7 @@ export default function TasksScreen() {
     () => (detailDate
       ? allEvents
         .filter((e) => eventCoversDay(e, detailDate))
-        .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''))
+        .sort(byDayStart(detailDate))
       : []),
     [allEvents, detailDate],
   );

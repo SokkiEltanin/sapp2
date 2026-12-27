@@ -55,7 +55,9 @@ async function syncNow(): Promise<void> {
 }
 
 /** Pobierz kalendarz od razu, z pominięciem 5-min przerwy (po zapisie w formularzu). */
-export function refreshGoogleCalendarNow(): Promise<void> {
+export async function refreshGoogleCalendarNow(): Promise<void> {
+  // Trwające pobieranie zaczęło się PRZED zmianą i przyniesie starą wersję — poczekaj na nie i pobierz jeszcze raz.
+  if (inFlight) await inFlight.catch(() => {});
   lastSyncedAt = 0;
   return syncNow().catch(() => {});
 }

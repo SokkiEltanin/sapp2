@@ -1,3 +1,4 @@
+import { byDayStart } from '@/utils/calChip';
 import { useEffect, useMemo, useState } from 'react';
 import { bgForWhiteText } from '@/utils/readableColor';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
@@ -98,7 +99,7 @@ export default function MonthViewModal({
         const key = ymd(d);
         map.set(key, events
           .filter((e) => eventCoversDay(e, key))
-          .sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? '')));
+          .sort(byDayStart(key)));
       }
     }
     return map;

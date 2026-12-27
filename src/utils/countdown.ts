@@ -16,10 +16,15 @@ export interface CountdownParts {
 export function countdownParts(target: Date, now: Date = new Date()): CountdownParts {
   const totalMs = target.getTime() - now.getTime();
   const past = totalMs <= 0;
-  const abs = Math.abs(totalMs);
-  const days = Math.floor(abs / 86400000);
-  const hours = Math.floor((abs % 86400000) / 3600000);
-  const minutes = Math.floor((abs % 3600000) / 60000);
+  // Dni liczone po kalendarzu — przez zmianę czasu sobota 10:00 → niedziela 10:00 dawało „23h” albo „1 dzień 1h”.
+  const from = past ? target : now, to = past ? now : target;
+  const plus = (n: number) => { const x = new Date(from); x.setDate(x.getDate() + n); return x.getTime(); };
+  let days = Math.max(0, Math.floor(Math.abs(totalMs) / 86400000));
+  if (plus(days + 1) <= to.getTime()) days++;
+  else if (days > 0 && plus(days) > to.getTime()) days--;
+  const left = Math.max(0, to.getTime() - plus(days));
+  const hours = Math.floor(left / 3600000);
+  const minutes = Math.floor((left % 3600000) / 60000);
   return { days, hours, minutes, totalMs, past };
 }
 

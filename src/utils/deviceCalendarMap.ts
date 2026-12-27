@@ -55,7 +55,7 @@ export function autoPickCalendars(list: { id: string; title: string; owner?: str
   return list.filter((k) => !skip.test(`${k.title} ${k.owner ?? ''} ${k.id}`)).map((k) => k.id);
 }
 
-const dupKey = (e: CalendarEvent) => `${e.date}|${e.endDate ?? ''}|${e.startTime ?? ''}|${e.endTime ?? ''}|${(e.title ?? '').trim().toLowerCase().replace(/\s+/g, ' ')}`;
+const dupKey = (e: CalendarEvent) => `${e.date}|${e.endDate ?? ''}|${e.startTime ?? ''}|${e.endTime ?? e.startTime ?? ''}|${(e.title ?? '').trim().toLowerCase().replace(/\s+/g, ' ')}`;
 
 /** Bez wydarzeń, które już przyszły z Google (ten sam kalendarz Google bywa też na liście telefonu) i bez dubli między kalendarzami. */
 export function withoutDuplicates(device: CalendarEvent[], google: CalendarEvent[]): CalendarEvent[] {

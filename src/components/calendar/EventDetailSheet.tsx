@@ -1,3 +1,4 @@
+import { isReadOnlyEvent } from '@/services/eventEditor';
 import { useIsHighlightTag } from '@/store/tagPrefsStore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
@@ -185,9 +186,9 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
                 <Timer size={14} color={colors.text.primary} /><Text style={s.actTxt}>Odliczaj do tego</Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={s.act} onPress={() => closeThen(() => onEdit(ev))} accessibilityLabel="Edytuj wydarzenie">
+            {!isReadOnlyEvent(ev) && <TouchableOpacity style={s.act} onPress={() => closeThen(() => onEdit(ev))} accessibilityLabel="Edytuj wydarzenie">
               <Pencil size={14} color={colors.text.primary} /><Text style={s.actTxt}>Edytuj</Text>
-            </TouchableOpacity>
+            </TouchableOpacity>}
             <TouchableOpacity style={s.act} onPress={() => closeThen(() => onOpenCalendar(ev))} accessibilityLabel="Pokaż w kalendarzu">
               <CalendarDays size={14} color={colors.text.primary} /><Text style={s.actTxt}>W kalendarzu</Text>
             </TouchableOpacity>
