@@ -205,7 +205,10 @@ export function currentWeather(w: WeatherData | null, now = Date.now()): (Weathe
   const daily = w.daily.filter((d) => d.date >= at.slice(0, 10));
   if (!hourly.length || !daily.length) return null;
   if (age < 3 * 3600_000) return { ...w, hourly, daily };
-  return { ...w, hourly, daily, current: { ...w.current, temp: hourly[0].temp, feels: hourly[0].temp, code: hourly[0].code }, stale: true };
+  // Pora dnia też z prognozy — inaczej o 20:00 świeciło słońce z odczytu o 8:15.
+  const { sunrise, sunset } = daily[0], t = at.slice(0, 16);
+  const isDay = daily[0].date === at.slice(0, 10) && sunrise && sunset ? t >= sunrise.slice(0, 16) && t < sunset.slice(0, 16) : w.current.isDay;
+  return { ...w, hourly, daily, current: { ...w.current, temp: hourly[0].temp, feels: hourly[0].temp, code: hourly[0].code, isDay }, stale: true };
 }
 export const staleLabel = (w: WeatherData): string => { const d = new Date(w.fetchedAt); return `dane z ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 

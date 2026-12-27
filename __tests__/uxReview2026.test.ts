@@ -20,7 +20,7 @@ const contrast = (a: string, b: string) => {
 
 test('kafelek kalendarza: długi zakres w dwóch liniach, krótki w jednej', () => {
   expect(chipLines('06:30-14:30', true)).toEqual(['06:30', '–14:30']);
-  expect(chipLines('06:30-14:30', false)).toEqual(['od 06:30']);
+  expect(chipLines('06:30-14:30', false)).toEqual(['06:30–']);
   expect(chipLines('8:00 - 16:00', true)).toEqual(['8–16']);
   expect(chipLines('Dentysta', true)).toEqual(['Dentysta']);
   expect(shortChipTitle('15:00 - 21:00')).toBe('15–21');

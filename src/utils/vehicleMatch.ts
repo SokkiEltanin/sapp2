@@ -112,10 +112,12 @@ export function vehicleShare(e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>
   return parts > 0 ? Math.max(0, Math.min(r2(netSpent(e) - used(false)), parts)) : 0;
 }
 /** Ile z kosztu auta to paliwo: na paragonie ze stacji samo paliwo, kawa i hot dog idą do „inne” (jak w Finansach). */
-function fuelPart(e: Expense, amt: number): number {
+function fuelPart(e: Expense, amt: number, v: Pick<Vehicle, 'id'>): number {
   const fuel = r2((e.receiptItems ?? []).reduce((s, it) => s + (!it.excluded && isFuelItemName(it.name) ? it.price : 0), 0));
   const other = r2((e.receiptItems ?? []).reduce((s, it) => s + (!it.excluded && !isFuelItemName(it.name) && (it.foodSubcat || it.nonFoodCategory) ? it.price : 0), 0));
-  return fuel > 0 ? Math.max(0, r2(amt - other)) : amt; // pozycja bez kategorii zostaje w paliwie, jak w Finansach
+  // Olej z tego paragonu zużyty przy innym pojeździe jest już odjęty w `amt` — nie odejmuj drugi raz (2026-12-27).
+  const gone = r2((partUses.get(e.id) ?? []).reduce((s, u) => s + (u.vehicleId !== v.id ? u.cost : 0), 0));
+  return fuel > 0 ? Math.max(0, r2(amt - Math.max(0, other - gone))) : amt; // pozycja bez kategorii zostaje w paliwie, jak w Finansach
 }
 /** Wydatek liczy się do pojazdu w całości albo częścią (pozycje części). */
 export const expenseTouchesVehicle = (e: Expense, v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, mainId?: string): boolean =>
@@ -173,7 +175,7 @@ export function summarizeVehicle(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expens
     if (isOthersMoney(e)) continue; // podarowane / zapłacił ktoś inny — widać na liście, nie w kosztach
     const amt = share[e.id]; // same części — tylko ich kwota
     total += amt;
-    const f = expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e) ? fuelPart(e, amt) : 0;
+    const f = expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e) ? fuelPart(e, amt, v) : 0;
     fuel += f; other += amt - f;
     if ((e.date ?? '').slice(0, 7) === ym) thisMonth += amt;
   }
@@ -205,7 +207,7 @@ export function vehicleYearSummary(v: Pick<Vehicle, 'id' | 'kind' | 'tag'>, expe
     if (d && d < oldest) oldest = d;
     if (d >= curStartStr && d <= nowStr) {
       total += amt; count++;
-      const f = expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e) ? fuelPart(e, amt) : 0;
+      const f = expenseMatchesVehicle(e, v, mainId) && looksLikeFuel(e) ? fuelPart(e, amt, v) : 0;
     fuel += f; other += amt - f;
     } else if (d >= prevStartStr && d < curStartStr) {
       prevTotal += amt; hasPrevData = true;

@@ -412,10 +412,17 @@ export function paidBy(
   const near = rivals.map((x) => ({ id: x.id, next: x.nextBillingDate, amount: x.amount, tag: x.billTag ?? billTypeOf(`${x.name} ${(x.tags ?? []).join(' ')}`)?.tag, words: tokensOf(x.name).filter((w) => !GENERIC_WORDS.has(w)) }))
     .filter((x) => x.amount > 0 && ((tag && x.tag === tag) || x.words.some((w) => words.includes(w))));
   // Dwie opłaty o tej samej kwocie i terminie: pierwsza płatność zamyka tę o mniejszym id, druga — następną (2026-12-27).
-  const ahead = near.filter((x) => x.id && m.id && x.id < m.id && x.next === m.nextBillingDate && Math.abs(x.amount - m.amount) < 0.005).length;
+  const twins = near.filter((x) => x.next === m.nextBillingDate && Math.abs(x.amount - m.amount) < 0.005);
+  const ahead = twins.filter((x) => x.id && m.id && x.id < m.id).length;
+  // „Play Ania” i „Play Bartek”: płatność z imieniem zamyka TĘ opłatę, kolejność jest tylko dla niepodpisanych.
+  const textOf = (e: Expense) => `${e.note ?? ''} ${e.storeName ?? ''} ${(e.tags ?? []).join(' ')}`.toLowerCase();
+  const signed = (e: Expense, mineOnly: boolean) => twins.length > 0 && (mineOnly
+    ? words.some((w) => textOf(e).includes(w) && !twins.some((x) => x.words.includes(w)))
+    : twins.some((x) => x.words.some((w) => !words.includes(w) && textOf(e).includes(w))));
   // Najwcześniejsza pasująca: przy kilku płatnościach każda idzie na swój termin (`used` = już policzone).
-  return expenses.filter((e) => {
+  const fits = expenses.filter((e) => {
     if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll || used?.has(e.id)) return false;
+    if (signed(e, false) && !signed(e, true)) return false;
     const d = (e.date ?? '').slice(0, 10);
     if (d < fromS || d > toS) return false;
     // 2026-12-09 (user: „nie opłaciłem prądu, a zniknął”): płatność za INNY rachunek (np. czynsz z „prąd” w opisie)
@@ -437,9 +444,10 @@ export function paidBy(
         || !!e.receiptItems?.length || e.fvOverride === 'food' || NOT_RECURRING.test(store);
       if (!foreign) return true;
     }
-    const hay = `${e.note ?? ''} ${e.storeName ?? ''} ${(e.tags ?? []).join(' ')}`.toLowerCase();
+    const hay = textOf(e);
     return words.some((w) => hay.includes(w));
-  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))[ahead] ?? null;
+  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return fits.find((e) => signed(e, true)) ?? fits[ahead] ?? null;
 }
 
 /** Najbliższy NIEopłacony termin subskrypcji i ostatnia płatność, która opłaciła poprzedni (2026-12-26). */

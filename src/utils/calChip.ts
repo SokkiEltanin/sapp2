@@ -13,7 +13,7 @@ export function shortChipTitle(t: string): string {
 export function chipLines(title: string, room: boolean): string[] {
   const t = shortChipTitle(title);
   const m = /^(\d{1,2}(?::\d{2})?)–(\d{1,2}(?::\d{2})?)$/.exec(t);
-  if (m && t.length > 7) return room ? [m[1], `–${m[2]}`] : [`od ${m[1]}`]; // bez miejsca sam początek, zamiast 7 px z „…”
+  if (m && t.length > 7) return room ? [m[1], `–${m[2]}`] : [`${m[1]}–`]; // bez miejsca sam początek; bez spacji, bo wtedy kafel ściska tekst (FitText) zamiast go uciąć
   return [t || title];
 }
 

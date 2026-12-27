@@ -48,20 +48,25 @@ function OwnPad({ onKey, onClear, onEnter, comma = true, onHide }: Props) {
   cb.current = { onKey, onEnter };
   useEffect(() => {
     if (Platform.OS !== 'web') return;
+    // Fokus z myszy (klik w pole „Kwota”) nie zabiera Entera — tylko ten z Taba (2026-12-27).
+    let tabbed = false;
+    const pointer = () => { tabbed = false; };
     const down = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') tabbed = true;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key === 'Backspace' ? 'back' : e.key === '.' ? ',' : e.key;
       if (k === 'Enter') {
         // Tab doszedł do przycisku w arkuszu („Zapisz”) → Enter go naciska; klawisze samej klawiatury i tło arkusza nie.
         const el = document.activeElement as HTMLElement | null;
         const pad = grid.current as unknown as HTMLElement | null;
-        if (el && el.tabIndex === 0 && el.closest('[aria-modal="true"]') && !pad?.contains(el) && (el.textContent || el.getAttribute('aria-label'))) return;
+        if (tabbed && el && el.tabIndex === 0 && el.closest('[aria-modal="true"]') && !pad?.contains(el) && (el.textContent || el.getAttribute('aria-label'))) return;
         e.preventDefault(); e.stopPropagation(); cb.current.onEnter?.(); return; }
       if ((KEYS as string[]).includes(k)) { e.preventDefault(); e.stopPropagation(); cb.current.onKey(k as PadKey); }
     };
     // capture: tło arkusza ma fokus i Enter zamykał okno bez zapisu
     window.addEventListener('keydown', down, true);
-    return () => window.removeEventListener('keydown', down, true);
+    window.addEventListener('pointerdown', pointer, true);
+    return () => { window.removeEventListener('keydown', down, true); window.removeEventListener('pointerdown', pointer, true); };
   }, []);
   return (
     <View ref={grid} style={s.grid}>

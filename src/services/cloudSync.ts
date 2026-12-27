@@ -599,6 +599,8 @@ class CollectionSync<T extends SyncItem> {
       }
       if (!mine) continue;
       const rh = itemHash(remote);
+      // Zapis doszedł po limicie czasu (słaby zasięg): zdejmij z kolejki, inaczej ta sama paczka idzie w kółko (2026-12-27).
+      if (q && rh === q.hash) { this.queue.delete(c.id); this.committed.set(c.id, rh); }
       if (rh === this.inflight.get(c.id) || rh === this.committed.get(c.id) || rh === itemHash(mine)) { this.setBase(c.id, remote); continue; }
       if (this.b.sub) {
         const base = this.subs.get(c.id);
@@ -849,7 +851,12 @@ class DocSync {
         return;
       }
       if (!data || remoteHash === docHashes[this.b.name]) return;
-      if (this.sent && remoteHash === this.sent.hash) { this.agree(this.sent); return; } // echo naszego zapisu; nowsza zmiana tutaj pójdzie sama
+      if (this.sent && remoteHash === this.sent.hash) {
+        this.agree(this.sent); // echo naszego zapisu; nowsza zmiana tutaj pójdzie sama…
+        // …chyba że odpowiedź zginęła, a user wrócił do starej wartości: nic już nie czeka, a w chmurze zostałaby nowa
+        if (!this.timer && this.localHash() !== remoteHash) this.push(false).catch(() => {});
+        return;
+      }
       const mine = this.localHash();
       if (remoteHash === mine) return;
       // Zmienione tu, a jeszcze niewysłane → połącz, zamiast nadpisać świeżą zmianę usera.

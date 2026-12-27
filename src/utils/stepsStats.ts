@@ -70,8 +70,9 @@ const srcOf = (r: any): string => (typeof r?.metadata?.dataOrigin === 'string' ?
 /** Rekord dłuższy niż 2 h to suma (np. „cały dzień”), nie przebieg — nie da się z niego wziąć godzin. */
 const FINE_MAX_MS = 2 * 3600_000;
 // Wersja odczytu dnia z Health Connect: inna = dzień czytany ponownie (useHealthSync). 2 = godziny tylko z drobnych
-// rekordów; 3 (2026-12-02) = też data pomiaru wagi (`weightDate`); 4 (2026-12-17) = sen bez nakładek (utils/sleepMerge.ts).
-export const STEPS_HOURLY_V = 4;
+// rekordów; 3 (2026-12-02) = też data pomiaru wagi (`weightDate`); 4 (2026-12-17) = sen bez nakładek (utils/sleepMerge.ts);
+// 5 (2026-12-27) = nakładające się odcinki jednej appki liczą się raz, też w godzinach.
+export const STEPS_HOURLY_V = 5;
 
 /**
  * Kroki na godziny (lokalnie) z rekordów Steps Health Connect. Tylko rekordy krótsze niż 2 h (2026-11-30, user:
@@ -93,12 +94,23 @@ export function stepsHourlyOf(recs: { count?: number; startTime?: string; endTim
   if (!fine.length) return null;
   const bySrc = new Map<string, typeof recs>();
   for (const r of fine) { const k = srcOf(r); bySrc.set(k, [...(bySrc.get(k) ?? []), r]); }
-  let pick: typeof recs = [], max = -1;
-  for (const list of bySrc.values()) { const sum = list.reduce((a, r) => a + (r.count ?? 0), 0); if (sum > max) { max = sum; pick = list; } }
+  // Nakładki przycięte tak samo jak w sumie dnia (healthConnectService stepsBySourceMax).
+  const clip = (list: typeof recs) => {
+    const xs = list.map((r) => { const [a, b] = span(r); return { a, b, n: r.count ?? 0 }; }).sort((x, y) => x.a - y.a || y.b - x.b);
+    const out: { a: number; b: number; n: number }[] = [];
+    let end = -Infinity;
+    for (const x of xs) {
+      if (x.b <= x.a) { if (x.a >= end) { out.push(x); end = x.a + 1; } continue; }
+      const a = Math.max(x.a, end);
+      if (x.b > a) out.push({ a, b: x.b, n: (x.n * (x.b - a)) / (x.b - x.a) });
+      end = Math.max(end, x.b);
+    }
+    return out;
+  };
+  let pick: { a: number; b: number; n: number }[] = [], max = -1;
+  for (const list of bySrc.values()) { const c = clip(list); const sum = c.reduce((s, r) => s + r.n, 0); if (sum > max) { max = sum; pick = c; } }
   const out = new Array(24).fill(0);
-  for (const r of pick) {
-    const n = r.count ?? 0;
-    const [a, b] = span(r);
+  for (const { a, b, n } of pick) {
     if (b - a < 1000) { out[new Date(a).getHours()] += n; continue; }
     let t = a;
     while (t < b) {

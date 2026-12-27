@@ -68,16 +68,18 @@ export const useWellbeingStore = create<WellbeingState>()(
           return same.id;
         }
         // Dopisany dzień w środku bólu, który już minął → do tamtego wpisu, nie drugi, otwarty ból (2026-12-27).
-        const past = get().pains.find((x) => samePlace(x, p) && x.endedAt && painFirst(x) <= date && date <= x.endedAt);
+        // Stare dni wpisywane jeden po drugim (21, 22, 23) to jeden ból, więc liczy się też dzień sąsiedni.
+        const old = date < shiftDate(todayISO(), -1);
+        const edge = old ? 1 : 0;
+        const past = get().pains.find((x) => samePlace(x, p) && x.endedAt && shiftDate(painFirst(x), -edge) <= date && date <= shiftDate(x.endedAt, edge));
         if (past) {
           const kinds = [...new Set([...past.kinds, ...p.kinds])];
-          set((st) => ({ pains: st.pains.map((x) => (x.id === past.id ? { ...extendPain(x, date, level), endedAt: date < x.endedAt! ? x.endedAt : null, kinds, note: p.note || x.note } : x)) }));
+          set((st) => ({ pains: st.pains.map((x) => (x.id === past.id ? { ...extendPain(x, date, level), endedAt: date < x.endedAt! ? x.endedAt : old ? date : null, kinds, note: p.note || x.note } : x)) }));
           return past.id;
         }
         const t = now();
         const id = newId();
         // Dzień sprzed przedwczoraj wpisany wstecz = już po wszystkim; „nadal boli?” tylko o świeże.
-        const old = date < shiftDate(todayISO(), -1);
         set((st) => ({ pains: [...st.pains, { id, area: p.area, part: p.part ?? null, ...(p.side ? { side: p.side } : {}), ...(p.detail ? { detail: p.detail } : {}),
           ...(p.teeth?.length ? { teeth: p.teeth } : {}), ...(p.sense && p.sense !== 'pain' ? { sense: p.sense } : {}), ...(p.since && p.since < date ? { since: p.since } : {}), kinds: p.kinds, days: { [date]: level }, endedAt: old ? date : null, ...(p.note ? { note: p.note } : {}), createdAt: t, updatedAt: t }] }));
         return id;
