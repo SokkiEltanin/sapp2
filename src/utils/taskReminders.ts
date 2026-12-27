@@ -1,5 +1,6 @@
 import type { Task } from '@/types/calendar';
 import { deadlineHasTime, parseDeadline } from './taskDeadline';
+import { ymd } from './date';
 
 // Przypomnienia o zadaniach (2026-11-14) — zadanie z DOKŁADNĄ godziną ("Dokładny
 // termin" w formularzu) dostaje powiadomienie o tej godzinie z przyciskiem
@@ -39,7 +40,10 @@ export function planTaskReminders(tasks: Task[], now: Date = new Date()): Planne
     if (!at || isNaN(at.getTime())) continue;
     const ms = at.getTime();
     if (ms <= now.getTime() || ms > limit) continue;
-    const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+    // Po „Za godzinę” treść mówi o godzinie zadania, nie o godzinie przypomnienia.
+    const when = t.deadline && deadlineHasTime(t.deadline) ? parseDeadline(t.deadline) : null;
+    const said = when && ymd(when) === ymd(at) ? when : at;
+    const hhmm = `${String(said.getHours()).padStart(2, '0')}:${String(said.getMinutes()).padStart(2, '0')}`;
     const tags = t.tags.length ? ` · #${t.tags.join(' #')}` : '';
     out.push({ id: `${TASK_REMINDER_PREFIX}${t.id}`, taskId: t.id, fireAt: ms, title: t.title, body: t.reminderMessage || `Zadanie na ${hhmm}${tags}`, alarm: t.alarm === 'alarm' });
   }

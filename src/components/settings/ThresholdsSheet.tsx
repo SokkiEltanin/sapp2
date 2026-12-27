@@ -5,6 +5,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useThresholdsStore } from '@/store/thresholdsStore';
 import { DEFAULT_THRESHOLDS, type Thresholds } from '@/utils/thresholds';
+import { useModule } from '@/store/modulesStore';
 import { haptic } from '@/utils/haptics';
 
 // Progi i przypomnienia (2026-11-14) — liczby, które wcześniej były zaszyte w kodzie.
@@ -20,11 +21,12 @@ export default function ThresholdsSheet({ visible, onClose }: { visible: boolean
   const s = makeS();
   const t = useThresholdsStore((st) => st.t);
   const set = useThresholdsStore((st) => st.set);
+  const watchOn = useModule('watch'); // bez modułu Zegarek próg nic nie robi
   const changed = ROWS.some((r) => t[r.key] !== DEFAULT_THRESHOLDS[r.key]);
 
   return (
     <AppBottomSheet visible={visible} onClose={onClose} header={<Text style={s.title}>Progi i przypomnienia</Text>}>
-      {ROWS.map((r) => (
+      {ROWS.filter((r) => r.key !== 'watchBatteryPct' || watchOn).map((r) => (
         <View key={r.key} style={s.row}>
           <View style={s.rowHead}>
             <Text style={s.label}>{r.label}</Text>

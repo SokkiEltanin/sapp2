@@ -53,6 +53,7 @@ export async function runBackgroundRefresh(): Promise<boolean> {
     await (await import('./widgetSync')).syncTasksWidget(tasks);
   });
   await step('humor i zadania wieczorem', async () => (await import('./moodReminders')).syncMoodReminders());
+  await step('opłaty i wymiany', async () => (await import('./dueReminders')).syncDueReminders());
   await step('czas z telefonem', async () => (await import('./screenTime')).refreshScreenTime(true));
   await step('bateria', async () => {
     const Battery = await import('expo-battery');

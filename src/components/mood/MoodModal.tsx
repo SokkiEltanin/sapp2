@@ -20,6 +20,8 @@ import { wellDayId } from '@/utils/wellbeing';
 import { fmtMin } from '@/utils/insights';
 import { DATE_LOCALE } from '@/i18n';
 
+const ddmm = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}`;
+
 // Port z sapp (MoodCheckInModal.tsx) + NOWA sekcja "Pamiętnik" w JEDNYM modalu (user,
 // 2026-10-31: "humor... z taką siatką jak w sapp i opcjonalnym tekstem, zapisywanym tym
 // razem w formie pamiętnika DZIEŃ DATA"). Zamiast dwóch osobnych modali (check-in +
@@ -37,7 +39,7 @@ import { DATE_LOCALE } from '@/i18n';
 // per-wpisem notatką; widok "Pamiętnik" grupuje wpisy po `date` pod nagłówkiem
 // "DZIEŃ · {data}" i renderuje notatki jak akapity dziennika. "Dopisać więcej o dniu"
 // = zrobić kolejny check-in tego dnia z własną notatką — nie osobny rekord do pilnowania.
-export default function MoodModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export default function MoodModal({ visible, onClose, date }: { visible: boolean; onClose: () => void; /** inny dzień niż dziś (z powiadomienia) */ date?: string | null }) {
   const s = makeS();
   const entries = useMoodStore((st) => st.entries);
   const addEntry = useMoodStore((st) => st.addEntry);
@@ -55,7 +57,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
   const setGoodFor = useGoodThingsStore((st) => st.setForDate);
   const [good, setGood] = useState('');
 
-  const todayStr = todayISO();
+  const todayStr = date ?? todayISO();
   const sleepDate = (editingId ? entries.find((e) => e.id === editingId)?.date : null) ?? todayStr;
   const sleepQ = useWellbeingStore((st) => st.days.find((d) => d.id === wellDayId(sleepDate))?.sleepQ ?? null);
   const sleepMin = useHealthStore((st) => st.history[sleepDate]?.sleepMinutes ?? null);
@@ -166,12 +168,12 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
     <View style={s.header}>
       <View style={s.flex1}>
         <Text style={s.title}>
-          {view === 'diary' ? 'Pamiętnik' : editingEntry ? 'Edytuj check-in' : ordinal === 1 ? 'Jak się czujesz?' : `Humor ${ordinal}. raz dziś`}
+          {view === 'diary' ? 'Pamiętnik' : editingEntry ? 'Edytuj check-in' : date ? `Humor: ${ddmm(date)}` : ordinal === 1 ? 'Jak się czujesz?' : `Humor ${ordinal}. raz dziś`}
         </Text>
         {view === 'checkin' && (
           <Text style={s.subtitle}>
             {new Date().toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })}
-            {!editingEntry && todayCount > 0 ? ` · masz już ${todayCount} dziś` : ''}
+            {!editingEntry && todayCount > 0 ? ` · masz już ${todayCount} ${date ? 'tego dnia' : 'dziś'}` : ''}
           </Text>
         )}
       </View>
@@ -255,7 +257,7 @@ export default function MoodModal({ visible, onClose }: { visible: boolean; onCl
               notatki"). Stare notatki wpisów zostają w pamiętniku. W gorszy dzień (humor < Tak sobie)
               pod polem "Pamiętasz?" ze starą dobrą rzeczą. */}
           <View style={s.section}>
-            <Text style={s.sectionLabel}>Jedna dobra rzecz {editingEntry && editingEntry.date !== todayStr ? 'tego dnia' : 'dziś'} (opcjonalnie)</Text>
+            <Text style={s.sectionLabel}>Jedna dobra rzecz {date || (editingEntry && editingEntry.date !== todayStr) ? 'tego dnia' : 'dziś'} (opcjonalnie)</Text>
             <TextInput
               value={good}
               onChangeText={setGood}

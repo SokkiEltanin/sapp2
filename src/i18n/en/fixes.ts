@@ -76,5 +76,10 @@ export const FIXES: Record<string, string> = {
   'Dodaj pierwsze zadanie': 'Add your first task', 'Nie ma takiej strony': 'Page not found', 'Wróć na Dashboard': 'Back to Dashboard',
   'Wzorzec pokazuje się dopiero, gdy to raczej nie przypadek: min. 14 dni danych i wyraźna różnica. Zwykle po 2–4 tygodniach.': 'A pattern appears only when it is unlikely to be chance: at least 14 days of data and a clear difference. Usually after 2–4 weeks.',
   'dane z {0}:{1}': 'data from {0}:{1}', '{0} dzień z wpisem': '{0} day with an entry', '{0} dni z wpisem': '{0} days with an entry', '{0} {1} z wpisem': '{0} {1} with an entry', '● trwa · do {0}{1}': '● now · until {0}{1}',
+  // — trzecia tura (2026-12-27)
+  'paliwo od {0} zł · budżet {1}% · przypomnienia {2}:00{3}': 'fuel from {0} zł · budget {1}% · reminders {2}:00{3}', ' · zegarek {0}%': ' · watch {0}%', ' · masz już {0} {1}': ' · {0} already {1}', 'Humor: {0}': 'Mood: {0}',
+  'Powiadomienia zablokowane': 'Notifications blocked', 'żadne przypomnienie nie przyjdzie; stuknij, żeby zezwolić': 'no reminders will arrive; tap to allow',
+  'Wycisz wybrane': 'Mute selected', 'w ustawieniach Androida: budżety, opłaty, wymiany, zegarek, stan appki osobno': 'in Android settings: budgets, bills, replacements, watch and app status separately',
+  'Powiadomienie o': 'Notification at', ':00. Godzina: Ustawienia → Powiadomienia → Progi i przypomnienia.': ':00. Change the time in Settings → Notifications → Thresholds and reminders.',
 };
 export const FIX_WORDS: Record<string, string> = { 'pn': 'Mon', 'cz': 'Thu', 'sb': 'Sat', 'niedz': 'Sun', 'Pn': 'Mon', 'Cz': 'Thu', 'So': 'Sat', 'tygodnie': 'weeks', 'tygodni': 'weeks' };

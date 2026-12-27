@@ -3,6 +3,8 @@
 // dane zbiera app/settings.tsx, widok components/settings/AppHealthSheet.tsx.
 export type HealthLevel = 'ok' | 'warn' | 'bad';
 export interface HealthRow { key: string; label: string; level: HealthLevel; detail: string; fix?: string;
+  /** wyłączone świadomie w Ustawieniach — strażnik o tym nie przypomina */
+  off?: boolean;
   /** dokąd prowadzi stuknięcie: sekcja Ustawień albo ekran (2026-12-26) */
   section?: string; route?: string }
 
@@ -55,9 +57,9 @@ export function appHealth(i: HealthInput, now: number = Date.now()): HealthRow[]
   const cb = i.cloudBackup;
   const cbAge = cb.lastAt ? now - Date.parse(cb.lastAt) : null;
   rows.push(cbAge == null
-    ? { key: 'cloud', label: 'Kopia w chmurze', level: 'bad', detail: 'jeszcze nie było', fix: 'zrób kopię', section: 'dane' }
+    ? { key: 'cloud', label: 'Kopia w chmurze', level: 'bad', detail: 'jeszcze nie było', off: !cb.auto, fix: 'zrób kopię', section: 'dane' }
     : { key: 'cloud', label: 'Kopia w chmurze', level: !cb.auto || cbAge > 2 * DAY ? 'warn' : 'ok',
-        detail: `${ago(cbAge)}${cb.auto ? '' : ' · automat wyłączony'}`, fix: !cb.auto ? 'włącz automat' : cbAge > 2 * DAY ? 'zrób kopię' : undefined, section: 'dane' });
+        detail: `${ago(cbAge)}${cb.auto ? '' : ' · automat wyłączony'}`, off: !cb.auto, fix: !cb.auto ? 'włącz automat' : cbAge > 2 * DAY ? 'zrób kopię' : undefined, section: 'dane' });
 
   if (!i.web) {
     const fb = i.fileBackup;

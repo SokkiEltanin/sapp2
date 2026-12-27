@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { openTab } from '@/services/nav';
 import { useReplacementsStore } from '@/store/replacementsStore';
-import { REPLACED_ACTION } from '@/utils/replaceReminders';
+import { REPLACED_ACTION, replaceSettled } from '@/utils/replaceReminders';
 import { TASK_DONE_ACTION } from '@/utils/taskReminders';
 import { useCalendarStore } from '@/store/calendarStore';
 import { todayISO } from '@/utils/date';
@@ -57,7 +57,11 @@ export function useNotifeeAlertLaunch() {
           // strażnik (2026-11-25) → Ustawienia z otwartym Stanem appki
           else if (data.route === 'health' && pressed) router.push({ pathname: '/settings', params: { health: '1' } } as any);
           // przypomnienie o humorze (2026-11-18) → Daily z otwartym wpisem humoru
-          else if (data.route === 'daily' && pressed) openTab('/daily', { mood: String(Date.now()) });
+          else if (data.route === 'daily' && pressed) {
+            const day = typeof data.moodDate === 'string' ? data.moodDate : '';
+            // „Jak się spało?” → formularz samopoczucia; wczorajsze pytanie stuknięte rano dotyczy wczoraj (2026-12-27).
+            openTab('/daily', { [data.ask === 'sleep' ? 'wellbeing' : 'mood']: `${Date.now()}_${day}` });
+          }
           else if (data.route === 'tasks' && pressed) openTab('/tasks', typeof data.taskId === 'string' ? { task: data.taskId } : undefined);
         };
 
@@ -84,7 +88,7 @@ export function useNotifeeAlertLaunch() {
           const item = st.getState().items.find((x) => x.id === itemId);
           if (n.id) notifee.cancelNotification(n.id).catch(() => {});
           router.push('/replacements' as any);
-          if (!item || item.lastDate === todayISO()) return true; // już zaznaczone (np. drugie zdarzenie)
+          if (!item || item.lastDate === todayISO() || (typeof n.data.due === 'string' && replaceSettled([item], itemId, n.data.due))) return true; // już zaznaczone (np. drugie zdarzenie)
           st.getState().replaced(itemId, todayISO());
           offerUndo(`Wymienione: ${item.name}`, () => st.getState().undo(itemId));
           return true;

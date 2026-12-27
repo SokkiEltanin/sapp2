@@ -15,6 +15,8 @@ interface BudgetsState {
   setBudget: (scope: BudgetScope, limit: number) => void; // dodaj albo zmień limit zakresu
   remove: (id: string) => void;
   markNotified: (id: string, month: string, level: 'warn' | 'over') => void;
+  /** zmieniony limit: zapomnij zgłoszone, `now` = stan, który już widać */
+  resetNotified: (ids: string[], now: { id: string; month: string; level: 'warn' | 'over' }[]) => void;
 }
 
 export const useBudgetsStore = create<BudgetsState>()(
@@ -30,6 +32,9 @@ export const useBudgetsStore = create<BudgetsState>()(
       }),
       remove: (id) => set((st) => ({ budgets: st.budgets.filter((b) => b.id !== id) })),
       markNotified: (id, month, level) => set((st) => ({ notified: { ...st.notified, [id]: { month, level } } })),
+      resetNotified: (ids, now) => set((st) => ({
+        notified: { ...Object.fromEntries(Object.entries(st.notified).filter(([k]) => !ids.includes(k))), ...Object.fromEntries(now.map((n) => [n.id, { month: n.month, level: n.level }])) },
+      })),
     }),
     { name: 'budgets-v1', storage: createJSONStorage(() => safeStorage) },
   ),

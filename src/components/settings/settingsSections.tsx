@@ -12,6 +12,7 @@ import {
   Stethoscope,
   Clock,
   Bell,
+  BellOff,
   Copy,
   LogIn,
   LogOut,
@@ -157,6 +158,7 @@ export function buildSections(
   calLinked: boolean | null,
   holidays: HolidayMode,
   exactAlarm: boolean | null,
+  notifAllowed: boolean | null,
   deviceCals: number,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
@@ -323,6 +325,9 @@ export function buildSections(
       // w kolorach, po JEDNYM powiadomieniu (stare odpalały się podwójnie), zgody na górze.
       // Dokładne przypomnienia (2026-12-19, audyt kompatybilności): bez zgody „Alarmy i przypomnienia” (Android 14+
       // nie daje jej nowym instalacjom) przypomnienia idą trybem zapasowym i mogą się spóźniać (services/alarmTrigger.ts).
+      // Bez zgody systemu włączone przełączniki niżej milczały (2026-12-27).
+      ...(notifAllowed === false ? [{ kind: 'action' as const, key: 'notif-allow', label: 'Powiadomienia zablokowane', permission: true,
+        description: 'żadne przypomnienie nie przyjdzie; stuknij, żeby zezwolić', icon: AlertTriangle }] : []),
       ...(exactAlarm === false ? [{ kind: 'action' as const, key: 'exact-alarm', label: 'Dokładne przypomnienia', permission: true,
         description: 'wyłączone — przypomnienia mogą przychodzić z opóźnieniem; stuknij i włącz „Alarmy i przypomnienia”', icon: AlertTriangle }] : []),
       { kind: 'action', key: 'thresholds', label: 'Progi i przypomnienia', description: thresholds, icon: Clock },
@@ -337,6 +342,8 @@ export function buildSections(
         time: taskNudge.enabled && !eveningTogether(moodRem, taskNudge, on('mood')) ? hhmm(taskNudge.hour, taskNudge.minute) : undefined },
       // Humor i zadania w jednym (2026-12-25) — tylko gdy oba włączone; wyłączone = osobno, każde o swojej godzinie.
       ...(on('mood') && moodRem.enabled && taskNudge.enabled ? [{ kind: 'switch' as const, key: 'evening-together', label: 'Humor i zadania razem', description: 'jedno powiadomienie wieczorem zamiast dwóch', icon: Bell, value: moodRem.together }] : []),
+      // Budżet, bateria zegarka, OC i stan appki nie mają własnych przełączników — wycisza je Android, każde osobno.
+      ...(Platform.OS === 'android' ? [{ kind: 'action' as const, key: 'notif-channels', label: 'Wycisz wybrane', description: 'w ustawieniach Androida: budżety, opłaty, wymiany, zegarek, stan appki osobno', icon: BellOff }] : []),
       ...(dev ? [{ kind: 'action' as const, key: 'notify-test', label: 'Testy powiadomień', description: 'zwykłe, TAK/NIE, pełny ekran, wybudzenie + zgody systemowe', icon: Bell }] : []),
     ],
   },

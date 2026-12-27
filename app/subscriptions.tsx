@@ -1,3 +1,4 @@
+import { THRESHOLDS } from '@/utils/thresholds';
 import { plural } from '@/utils/plural';
 import { goBack, clearParams } from '@/services/nav';
 import EmptyState from '@/components/design/EmptyState';
@@ -421,7 +422,7 @@ export default function SubscriptionsScreen() {
               ))}
             </View>
             {form.reminderDaysBefore > 0 && (
-              <Text style={s.reminderHint}>Powiadomienie o 9:00 rano. Jeśli nie przychodzi, wyłącz optymalizację baterii dla appki (Ustawienia → Alerty).</Text>
+              <Text style={s.reminderHint}>Powiadomienie o {THRESHOLDS.reminderHour}:00. Godzina: Ustawienia → Powiadomienia → Progi i przypomnienia.</Text>
             )}
 
             <MoreToggle open={showMore} onToggle={() => setMoreOpen((o) => !o)} hint="czas trwania, tagi, notatka" />

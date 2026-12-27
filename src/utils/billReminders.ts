@@ -37,6 +37,13 @@ function whenLabel(daysBefore: number): string {
   return `za ${daysBefore} dni`;
 }
 
+/** Opłata z powiadomienia: usunięta, wyłączona albo ten termin już zapłacony → powiadomienie do schowania. */
+export function billSettled(subs: Subscription[], expenses: Expense[], subId: string, due: string, now: Date = new Date()): boolean {
+  const sub = subs.find((x) => x.id === subId);
+  if (!sub?.active) return true;
+  return !!paidBy(expenses, due, now, sub, new Set<string>(), rivalsOf(sub, subs));
+}
+
 export function planBillReminders(subs: Subscription[], now: Date = new Date(), expenses: Expense[] = []): PlannedBillReminder[] {
   const today = ymdLocal(now);
   const out: PlannedBillReminder[] = [];

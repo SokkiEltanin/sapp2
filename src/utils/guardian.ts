@@ -18,6 +18,7 @@ export function guardianDecide(rows: HealthRow[], st: GuardianState, now: number
     // "wyłączona" synchronizacja / brak folderu kopii to świadomy wybór — nie zgłaszamy.
     if (r.key === 'sync' && r.detail === 'wyłączona') continue;
     if (r.key === 'file' && r.detail === 'nie ustawiona') continue;
+    if (r.off) continue; // kopia w chmurze wyłączona przez usera (2026-12-27: namawiał co 3 dni)
     since[r.key] = st.since[r.key] ?? now;
     const longEnough = now - since[r.key] >= 2 * DAY || r.level === 'bad' && r.key === 'storage';
     const quiet = !notified[r.key] || now - notified[r.key] >= 3 * DAY;

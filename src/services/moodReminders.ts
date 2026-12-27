@@ -9,6 +9,9 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { useTaskNudgeStore } from '@/store/taskNudgeStore';
 import { eveningPlans } from '@/utils/eveningPlan';
 import { makeTimestampTrigger } from './alarmTrigger';
+import { hideSettled } from './staleNotifs';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { OWNER_KEY } from '@/utils/ownerKey';
 
 // Wieczorne przypomnienie o humorze (2026-11-18, user: "zachęcić do wpisu, jak nie został
 // wpisany danego dnia"). Na 7 dni do przodu, tylko dni bez wpisu — wpis kasuje dzisiejsze
@@ -35,11 +38,15 @@ async function doSync(): Promise<void> {
   const cfg = useMoodReminderStore.getState();
   // moduł Humor wyłączony (2026-12-12) → żadnych przypomnień (istniejące kasowane niżej)
   const planned = (await loadEvening()).mood;
-  const sleepPlan = moduleOn('mood') ? planSleepReminders(useWellbeingStore.getState().days, new Date(), { enabled: cfg.sleepOn, hour: cfg.sleepHour, minute: cfg.sleepMinute }) : [];
+  const sleepPlan = moduleOn('mood') && (await hasOwner()) ? planSleepReminders(useWellbeingStore.getState().days, new Date(), { enabled: cfg.sleepOn, hour: cfg.sleepHour, minute: cfg.sleepMinute }) : [];
   const wanted = new Set([...planned, ...sleepPlan].map((p) => p.id));
   for (const id of await notifee.getTriggerNotificationIds()) {
     if ((id.startsWith(MOOD_REMINDER_PREFIX) || id.startsWith(SLEEP_REMINDER_PREFIX)) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
   }
+  const slept = new Set(useWellbeingStore.getState().days.filter((d) => d.sleepQ != null).map((d) => d.date));
+  const logged = new Set(useMoodStore.getState().entries.map((e) => e.date));
+  await hideSettled(notifee, (id) => (id.startsWith(SLEEP_REMINDER_PREFIX) && slept.has(id.slice(SLEEP_REMINDER_PREFIX.length)))
+    || (id.startsWith(MOOD_REMINDER_PREFIX) && logged.has(id.slice(MOOD_REMINDER_PREFIX.length))));
   if (!planned.length && !sleepPlan.length) return;
   const st = await notifee.getNotificationSettings();
   if (st.authorizationStatus < AuthorizationStatus.AUTHORIZED) return;
@@ -48,7 +55,7 @@ async function doSync(): Promise<void> {
     await notifee.createTriggerNotification(
       {
         id: p.id, title: 'Jak się spało?', body: p.body,
-        data: { route: 'daily', moodDate: p.date },
+        data: { route: 'daily', ask: 'sleep', moodDate: p.date },
         android: {
           channelId: SLEEP_CHANNEL_ID,
           color: '#A3E635',
@@ -122,9 +129,15 @@ async function hydrateForSync(): Promise<void> {
   if (!useMoodReminderStore.persist.hasHydrated()) await useMoodReminderStore.persist.rehydrate();
 }
 
+/** Konto usunięte = pusta appka na ekranie logowania: nie pyta co wieczór „Jak minął dzień?” (2026-12-27). */
+async function hasOwner(): Promise<boolean> {
+  try { return (await AsyncStorage.getItem(OWNER_KEY)) != null; } catch { return true; }
+}
+
 /** Wieczorne przypomnienia o humorze i zadaniach, połączone albo osobne (Ustawienia → Powiadomienia). */
 export async function loadEvening() {
   await hydrateForSync();
+  if (!(await hasOwner())) return { mood: [], tasks: [] };
   return eveningPlans({
     entries: useMoodStore.getState().entries, tasks: useCalendarStore.getState().tasks, now: new Date(),
     mood: useMoodReminderStore.getState(), nudge: useTaskNudgeStore.getState(), moodModule: moduleOn('mood'),

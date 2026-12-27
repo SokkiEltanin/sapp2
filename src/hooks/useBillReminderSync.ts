@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AppState, Platform } from 'react-native';
+import { syncDueReminders } from '@/services/dueReminders';
 import { useExpensesStore } from '@/store/expensesStore';
 import { nextUnpaidDue } from '@/utils/recurringBills';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
@@ -32,4 +34,11 @@ export function useBillReminderSync() {
     if (!hydrated) return;
     syncBillReminders(subscriptions, useExpensesStore.getState().expenses);
   }, [hydrated, subscriptions, reminderHour, paidKey]);
+
+  // Powrót do appki, która żyje od dawna: plan na nowy dzień (opłaty i wymiany).
+  useEffect(() => {
+    if (!hydrated || Platform.OS !== 'android') return;
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') syncDueReminders().catch(() => {}); });
+    return () => sub.remove();
+  }, [hydrated]);
 }

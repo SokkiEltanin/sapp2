@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
 import type { ReplaceItem } from '@/types/replacements';
-import { planReplaceReminders, REPLACE_REMINDER_PREFIX, REPLACED_ACTION } from '@/utils/replaceReminders';
+import { planReplaceReminders, replaceSettled, REPLACE_REMINDER_PREFIX, REPLACED_ACTION } from '@/utils/replaceReminders';
 import { makeTimestampTrigger } from './alarmTrigger';
+import { hideSettled } from './staleNotifs';
 
 // Przypomnienia o wymianach (2026-11-13) — plan z utils/replaceReminders.ts →
 // natywne triggery notifee (ten sam mechanizm co services/billReminders.ts).
@@ -27,6 +28,8 @@ async function doSync(items: ReplaceItem[]): Promise<void> {
   for (const id of await notifee.getTriggerNotificationIds()) {
     if (id.startsWith(REPLACE_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
   }
+  await hideSettled(notifee, (id, data) => id.startsWith(REPLACE_REMINDER_PREFIX) && typeof data.due === 'string'
+    && replaceSettled(items, id.slice(REPLACE_REMINDER_PREFIX.length).replace(/__\d+$/, ''), data.due));
   if (planned.length === 0) return;
   const settings = await notifee.requestPermission();
   if (settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) return;
@@ -35,7 +38,7 @@ async function doSync(items: ReplaceItem[]): Promise<void> {
     await notifee.createTriggerNotification(
       {
         id: p.id, title: p.title, body: p.body,
-        data: p.vehicleId ? { route: 'vehicles', vehicleId: p.vehicleId } : { route: 'replacements', itemId: p.itemId },
+        data: p.vehicleId ? { route: 'vehicles', vehicleId: p.vehicleId, due: p.due } : { route: 'replacements', itemId: p.itemId, due: p.due },
         android: {
           channelId: CHANNEL_ID,
           pressAction: { id: 'default', launchActivity: 'default' },

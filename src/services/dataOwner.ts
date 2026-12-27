@@ -1,3 +1,4 @@
+import { OWNER_KEY } from '@/utils/ownerKey';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as Updates from 'expo-updates';
@@ -8,7 +9,7 @@ import { freezeStores } from './safeStorage';
 // zaloguje się INNE konto, synchronizacja wypchnęłaby dane poprzedniej osoby do jego chmury — więc przed startem
 // synchronizacji porównujemy właściciela: inny → czyścimy pamięć appki i restart; dane nowego konta przyjdą z chmury.
 // Pierwsze uruchomienie tej wersji (brak zapisu) = obecne dane należą do zalogowanego.
-const KEY = 'data-owner-uid';
+const KEY = OWNER_KEY;
 const KEEP = new Set([KEY, 'theme-pref']); // web: motyw siedzi w tym samym localStorage
 
 /** Pliki appki poza AsyncStorage (2026-12-27): kopia sprzed przywrócenia, złapane powiadomienia banku, dane widgetów

@@ -1,3 +1,4 @@
+import { todayISO } from '@/utils/date';
 import FitText from '@/ui/FitText';
 import { useEffect, useMemo, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
@@ -73,6 +74,9 @@ function energyText(e: number): string {
   return l === 1 || l === 5 ? ENERGY_LABELS[l].toLowerCase() : `energia ${ENERGY_LABELS[l].toLowerCase()}`;
 }
 
+/** Dzień z parametru „znacznik_RRRR-MM-DD”; dziś albo brak = null. */
+const dayParam = (v: string): string | null => { const d = v.split('_')[1]; return d && /^\d{4}-\d\d-\d\d$/.test(d) && d !== todayISO() ? d : null; };
+
 export default function DailyScreen() {
   const entries = useMoodStore((st) => st.entries);
   const health = useHealthStore((st) => st.today);
@@ -80,6 +84,7 @@ export default function DailyScreen() {
   const connected = useHealthStore((st) => st.connected);
   useHealthSync();
   const [moodOpen, setMoodOpen] = useState(false);
+  const [moodDate, setMoodDate] = useState<string | null>(null); // wczorajsze powiadomienie stuknięte dziś
   // Ile linijek zajawki zmieści się pod tematem (2026-12-13, mały telefon: tekst wychodził poza kafel).
   const [factBox, setFactBox] = useState({ body: 0, head: 0 });
   // 0 = nie mieści się ani jedna cała linijka — sam temat (2026-12-26: linijka wychodziła przycięta w pół).
@@ -89,7 +94,7 @@ export default function DailyScreen() {
   const moodOn = useModule('mood');
   // Stuknięcie w przypomnienie o humorze → Daily z otwartym wpisem (hooks/useNotifeeAlertLaunch.ts).
   const { mood: moodParam, good: goodParam } = useLocalSearchParams<{ mood?: string; good?: string }>();
-  useEffect(() => { if (moodParam) { setMoodOpen(true); clearParams('mood'); } }, [moodParam]);
+  useEffect(() => { if (moodParam) { setMoodDate(dayParam(moodParam)); setMoodOpen(true); clearParams('mood'); } }, [moodParam]);
   // Jedna dobra rzecz z dnia (2026-11-22): wpis w MoodModal; `good` z wyszukiwarki / statystyk
   // humoru = edycja wpisu z tego dnia (GoodThingSheet).
   const [good, setGood] = useState<{ open: boolean; date: string | null }>({ open: false, date: null });
@@ -101,7 +106,7 @@ export default function DailyScreen() {
   const [wb, setWb] = useState<{ open: boolean; date: string | null }>({ open: false, date: null });
   const [wbHistOpen, setWbHistOpen] = useState(false);
   const { wellbeing: wbParam } = useLocalSearchParams<{ wellbeing?: string }>();
-  useEffect(() => { if (wbParam) { setWb({ open: true, date: null }); clearParams('wellbeing'); } }, [wbParam]);
+  useEffect(() => { if (wbParam) { setWb({ open: true, date: dayParam(wbParam) }); clearParams('wellbeing'); } }, [wbParam]);
   // Wynik z wyszukiwarki (2026-12-26): `body=RRRR-MM-DD` → historia ciała na tym dniu, `moodDay` → statystyki humoru.
   const [histDay, setHistDay] = useState<string | null>(null);
   const [moodDay, setMoodDay] = useState<string | null>(null);
@@ -492,7 +497,7 @@ export default function DailyScreen() {
           onEdit={(date) => { setWbHistOpen(false); setHistDay(null); setTimeout(() => setWb({ open: true, date }), 280); }} />
       </LazyMount>
       <LazyMount visible={moodOpen}>
-        <MoodModal visible={moodOpen} onClose={() => setMoodOpen(false)} />
+        <MoodModal visible={moodOpen} date={moodDate} onClose={() => { setMoodOpen(false); setMoodDate(null); }} />
       </LazyMount>
     </Screen>
   );

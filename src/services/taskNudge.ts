@@ -2,6 +2,8 @@ import { Platform } from 'react-native';
 import { TASK_NUDGE_PREFIX } from '@/utils/taskNudge';
 import { useCalendarStore } from '@/store/calendarStore';
 import { makeTimestampTrigger } from './alarmTrigger';
+import { hideSettled } from './staleNotifs';
+import { completedDay } from '@/utils/taskProgress';
 
 // Wieczorna zachęta do zadań (2026-11-29): "Seria N dni — zrób jedno zadanie" tylko w dni bez odhaczonego zadania.
 // Odhaczenie kasuje dzisiejsze (hooks/useTaskNudgeSync.ts przelicza po każdej zmianie zadań). Stuknięcie otwiera
@@ -26,6 +28,8 @@ async function doSync(): Promise<void> {
   for (const id of await notifee.getTriggerNotificationIds()) {
     if (id.startsWith(TASK_NUDGE_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
   }
+  const doneDays = new Set(useCalendarStore.getState().tasks.map((t) => completedDay(t)));
+  await hideSettled(notifee, (id) => id.startsWith(TASK_NUDGE_PREFIX) && doneDays.has(id.slice(TASK_NUDGE_PREFIX.length)));
   if (!planned.length) return;
   const st = await notifee.getNotificationSettings();
   if (st.authorizationStatus < AuthorizationStatus.AUTHORIZED) return;
@@ -47,7 +51,6 @@ export async function dropTaskNudgeIfDone(notificationId: string): Promise<void>
   const st = useCalendarStore;
   if (!st.persist.hasHydrated()) await st.persist.rehydrate();
   try { await (await import('./widgetToggleDrain')).drainWidgetToggleQueue(); } catch { /* kolejka opcjonalna */ }
-  const { completedDay } = await import('@/utils/taskProgress');
   const d = new Date();
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   if (!st.getState().tasks.some((t) => completedDay(t) === today)) return;

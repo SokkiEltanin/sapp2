@@ -9,7 +9,7 @@ import { useBankListenerAccess, openBankListenerSettings } from '@/services/bank
 import BankMissedSheet from '@/components/settings/BankMissedSheet';
 import BgActivitySheet from '@/components/settings/BgActivitySheet';
 import PeopleSheet from '@/components/settings/PeopleSheet';
-import { useModulesStore, MODULES, moduleOn } from '@/store/modulesStore';
+import { useModulesStore, MODULES, moduleOn, useModule } from '@/store/modulesStore';
 import HighlightTagsSheet from '@/components/settings/HighlightTagsSheet';
 import DeviceCalendarsSheet from '@/components/settings/DeviceCalendarsSheet';
 import { useDeviceCalendarStore } from '@/store/deviceCalendarStore';
@@ -123,6 +123,9 @@ import { DATE_LOCALE } from '@/i18n';
 const PRIVACY_URL = 'https://sokkieltanin.github.io/sapp2/privacy.html';
 const TERMS_URL = 'https://sokkieltanin.github.io/sapp2/terms.html';
 
+/** Włączony przełącznik powiadomienia bez zgody systemu nic nie dawał — pytamy od razu (2026-12-27). */
+const askNotif = (on: boolean) => { if (on && Platform.OS === 'android') import('@notifee/react-native').then((m) => m.default.requestPermission()).catch(() => {}); };
+
 export default function SettingsScreen() {
   const s = makeS();
   const { user } = useAuthUser();
@@ -227,7 +230,8 @@ export default function SettingsScreen() {
   const th = useThresholdsStore((st) => st.t);
   const pwaState = usePwaInstall();
   const pwaLabel = pwaInstallLabel(pwaState);
-  const thresholdsText = `paliwo od ${th.fuelMin} zł · budżet ${th.budgetWarnPct}% · przypomnienia ${th.reminderHour}:00`;
+  const watchMod = useModule('watch');
+  const thresholdsText = `paliwo od ${th.fuelMin} zł · budżet ${th.budgetWarnPct}% · przypomnienia ${th.reminderHour}:00${watchMod ? ` · zegarek ${th.watchBatteryPct}%` : ''}`;
   const healthRows = useMemo(() => appHealth({
     sync: { state: syncState, lastAt: syncLastAt, error: syncError },
     cloudBackup: { auto: backupAuto, lastAt: backupLastAt },
@@ -300,8 +304,10 @@ export default function SettingsScreen() {
   const deviceCals = useDeviceCalendarStore((st) => st.ids.length);
   // Zgoda na dokładne przypomnienia — sprawdzana przy wejściu i po powrocie z ustawień systemu.
   const [exactAlarm, setExactAlarm] = useState<boolean | null>(null);
+  const [notifAllowed, setNotifAllowed] = useState<boolean | null>(null);
   useEffect(() => {
-    const check = () => { exactAlarmsAllowed().then(setExactAlarm).catch(() => {}); };
+    const check = () => { exactAlarmsAllowed().then(setExactAlarm).catch(() => {});
+      import('@/services/notifyTests').then((m) => m.notifyStatus()).then((x) => setNotifAllowed(x.permission)).catch(() => {}); };
     check();
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); });
     return () => sub.remove();
@@ -340,9 +346,10 @@ export default function SettingsScreen() {
       calLinked,
       holidayMode,
       exactAlarm,
+      notifAllowed,
       deviceCals,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [deviceCals, exactAlarm, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -685,7 +692,9 @@ export default function SettingsScreen() {
     'anim-rest': () => { haptic.select(); useAnimStore.getState().setRest(!animRest); },
     // Moduły (2026-12-12): przełączniki `mod-<klucz>`
     ...Object.fromEntries(MODULES.map((m) => [`mod-${m.key}`, () => { const v = !moduleOn(m.key); haptic.toggle(v); useModulesStore.getState().set(m.key, v); }])),
-    'mood-reminder': () => { haptic.toggle(!useMoodReminderStore.getState().enabled); useMoodReminderStore.getState().set({ enabled: !useMoodReminderStore.getState().enabled }); },
+    'notif-allow': () => { haptic.tap(); import('@/services/notifyTests').then((m) => m.fixStatus('permission')).catch(() => {}); },
+    'notif-channels': () => { haptic.tap(); import('@notifee/react-native').then((m) => m.default.openNotificationSettings()).catch(() => {}); },
+    'mood-reminder': () => { haptic.toggle(!useMoodReminderStore.getState().enabled); useMoodReminderStore.getState().set({ enabled: !useMoodReminderStore.getState().enabled }); askNotif(useMoodReminderStore.getState().enabled); },
     'mood-reminder-time': () => {
       const st = useMoodReminderStore.getState();
       openPicker({
@@ -694,7 +703,7 @@ export default function SettingsScreen() {
       });
     },
     'evening-together': () => { const v = !useMoodReminderStore.getState().together; haptic.toggle(v); useMoodReminderStore.getState().set({ together: v }); },
-    'sleep-reminder': () => { const v = !useMoodReminderStore.getState().sleepOn; haptic.toggle(v); useMoodReminderStore.getState().set({ sleepOn: v }); },
+    'sleep-reminder': () => { const v = !useMoodReminderStore.getState().sleepOn; haptic.toggle(v); useMoodReminderStore.getState().set({ sleepOn: v }); askNotif(v); },
     'sleep-reminder-time': () => {
       const st = useMoodReminderStore.getState();
       openPicker({
@@ -702,7 +711,7 @@ export default function SettingsScreen() {
         onChange: (ev, d) => { if (ev.type === 'set' && d) useMoodReminderStore.getState().set({ sleepHour: d.getHours(), sleepMinute: d.getMinutes() }); },
       });
     },
-    'task-nudge': () => { haptic.toggle(!useTaskNudgeStore.getState().enabled); useTaskNudgeStore.getState().set({ enabled: !useTaskNudgeStore.getState().enabled }); },
+    'task-nudge': () => { haptic.toggle(!useTaskNudgeStore.getState().enabled); useTaskNudgeStore.getState().set({ enabled: !useTaskNudgeStore.getState().enabled }); askNotif(useTaskNudgeStore.getState().enabled); },
     'task-nudge-time': () => {
       const st = useTaskNudgeStore.getState();
       openPicker({
