@@ -2,8 +2,9 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeStorage } from '@/services/safeStorage';
 import { PAIN_KINDS, customKindId, type Pain, type WellDay } from '@/types/wellbeing';
-import { wellDayId, painFirst, shiftDate, extendPain, endPain, samePlace, isPainActive, cleanWellDays, cleanPains, closeUnconfirmed, revertPains, changedPainIds } from '@/utils/wellbeing';
+import { wellDayId, painFirst, shiftDate, extendPain, endPain, samePlace, isPainActive, cleanWellDays, cleanPains, closeUnconfirmed, revertPains, changedPainIds, painLabel } from '@/utils/wellbeing';
 import { todayISO } from '@/utils/date';
+import { plural } from '@/utils/plural';
 import { offerUndo } from '@/services/undo';
 
 // Samopoczucie (2026-12-21) — dni (sen, samopoczucie, objawy) i epizody bólu. Sync: services/cloudSync.ts
@@ -18,7 +19,7 @@ interface WellbeingState {
   setDay: (date: string, patch: Partial<Omit<WellDay, 'id' | 'date' | 'createdAt' | 'updatedAt'>>) => void;
   /** Nowy ból albo — gdy to samo miejsce dalej trwa — wpis „nadal boli” na dziś. Zwraca id. */
   addPain: (p: Pick<Pain, 'area' | 'part' | 'side' | 'detail' | 'teeth' | 'since' | 'kinds' | 'note' | 'sense'>, date: string, level: number) => string;
-  /** Zamknięcie formularza dziś: otwarte bóle bez „nadal boli” = przeszły (z datą ostatniego dnia z bólem). */
+  /** Zamknięcie formularza dziś: otwarte bóle bez „nadal boli” = przeszły (z datą ostatniego dnia z bólem), z „Cofnij”. */
   closeUnconfirmed: (date: string) => void;
   updatePain: (id: string, patch: Partial<Pain>) => void;
   stillHurts: (id: string, date: string, level?: number) => void;
@@ -85,10 +86,14 @@ export const useWellbeingStore = create<WellbeingState>()(
           ...(p.teeth?.length ? { teeth: p.teeth } : {}), ...(p.sense && p.sense !== 'pain' ? { sense: p.sense } : {}), ...(p.since && p.since < date ? { since: p.since } : {}), kinds: p.kinds, days: { [date]: level }, endedAt: old ? date : null, ...(p.note ? { note: p.note } : {}), createdAt: t, updatedAt: t }] }));
         return id;
       },
-      closeUnconfirmed: (date) => set((st) => {
-        const next = closeUnconfirmed(st.pains, date);
-        return next.some((p, i) => p !== st.pains[i]) ? { pains: next } : {};
-      }),
+      // Zamyka się samo, więc z „Cofnij” (2026-12-28): ból wraca jako trwający i przy następnym wpisie pyta znowu.
+      closeUnconfirmed: (date) => {
+        const cur = get().pains, next = closeUnconfirmed(cur, date);
+        const gone = cur.filter((p, i) => p !== next[i]);
+        if (!gone.length) return;
+        const n = gone.length;
+        get().withUndo(n === 1 ? `Przeszło: ${painLabel(gone[0])}` : `Przeszło: ${n} ${plural(n, 'miejsce', 'miejsca', 'miejsc')}`, () => set({ pains: next }));
+      },
       updatePain: (id, patch) => set((st) => ({ pains: st.pains.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now() } : p)) })),
       stillHurts: (id, date, level) => set((st) => ({ pains: st.pains.map((p) => (p.id === id ? extendPain(p, date, level) : p)) })),
       painGone: (id, date) => set((st) => ({ pains: st.pains.map((p) => (p.id === id ? endPain(p, date) : p)) })),

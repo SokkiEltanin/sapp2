@@ -84,6 +84,28 @@ describe('samopoczucie: własne rodzaje bólu', () => {
     st().removeKind('ćmiący');
     expect(st().customKinds).toEqual([]);
   });
+  it('ból zamknięty przy wyjściu z formularza: „Cofnij” otwiera go znowu', () => {
+    const { useWellbeingStore } = require('@/store/wellbeingStore');
+    const { useUndoStore, runUndo, dismissUndo } = require('@/services/undo');
+    const st = () => useWellbeingStore.getState();
+    const T = '2026-12-10T08:00:00.000Z';
+    const p = (id: string, area: string, day: string): Pain => ({ id, area, part: null, kinds: [], days: { [day]: 3 }, endedAt: null, createdAt: T, updatedAt: T } as Pain);
+    dismissUndo();
+    useWellbeingStore.setState({ pains: [p('a', 'head', '2026-12-10'), p('b', 'belly', '2026-12-12')] });
+    st().closeUnconfirmed('2026-12-12');
+    expect(st().pains.map((x: Pain) => x.endedAt)).toEqual(['2026-12-10', null]);
+    expect(useUndoStore.getState().label).toMatch(/^Przeszło: gło/);
+    runUndo();
+    const back = st().pains.find((x: Pain) => x.id === 'a');
+    expect(back.endedAt).toBeNull();
+    expect(back.updatedAt > T).toBe(true); // synchronizacja też cofnie
+    st().closeUnconfirmed('2026-12-13');
+    expect(useUndoStore.getState().label).toBe('Przeszło: 2 miejsca');
+    dismissUndo();
+    st().closeUnconfirmed('2026-12-13'); // nic do zamknięcia = bez paska
+    expect(useUndoStore.getState().label).toBeNull();
+    useWellbeingStore.setState({ pains: [] });
+  });
   it('czyszczenie z chmury: tylko niepuste napisy, bez powtórek', () => {
     const { cleanKinds } = require('@/store/wellbeingStore');
     expect(cleanKinds(['a', ' a ', 3, '', null, 'b'])).toEqual(['a', 'b']);
