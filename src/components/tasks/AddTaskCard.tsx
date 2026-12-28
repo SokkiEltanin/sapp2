@@ -271,7 +271,9 @@ export default function AddTaskCard({
   const timedDeadline = (() => { const dl = when ? taskWhenDeadline(when) : computeDeadline(); return dl && deadlineHasTime(dl) ? parseDeadline(dl) : null; })();
   const baseDeadline = when ? taskWhenDeadline(when) : computeDeadline();
   /** Termin i powtarzanie do zapisu: pierwszy pasujący dzień, dzień miesiąca zapamiętany (31. nie zjeżdża na 28.). */
+  const plannedRepeat = repeat ?? when?.repeat; // wybór w formularzu wygrywa z „co wtorek” z tytułu
   const planned = (() => {
+    const repeat = plannedRepeat;
     if (!repeat) return { deadline: baseDeadline, repeat: undefined };
     const base = baseDeadline ?? todayISO();
     // Edycja: przesunięty termin zadania „co wtorek” przestawia też dzień tygodnia, o ile user nie ruszył dni sam.
@@ -281,7 +283,7 @@ export default function AddTaskCard({
     const day = firstDue(base, { ...repeat, days });
     const dom = Number(day.slice(8, 10));
     // Edycja bez zmiany dnia zostawia zapamiętany dzień miesiąca (termin 28.02 z serii „31.”).
-    const keep = editingTask?.repeat?.dom && editingTask.deadline?.slice(0, 10) === day ? editingTask.repeat.dom : dom;
+    const keep = repeat === when?.repeat && repeat.dom ? repeat.dom : editingTask?.repeat?.dom && editingTask.deadline?.slice(0, 10) === day ? editingTask.repeat.dom : dom;
     const { days: _d, dom: _m, ...rest } = repeat;
     const plan: TaskRepeat = repeat.unit === 'week' ? { ...rest, days: days?.length ? days : [weekdayOf(day)] } : repeat.unit === 'month' ? { ...rest, dom: keep } : rest;
     return { deadline: day + base.slice(10), repeat: plan };
@@ -290,17 +292,18 @@ export default function AddTaskCard({
     haptic.select();
     const { series, seq } = repeat ?? editingTask?.repeat ?? {};
     if (unit && deadlineChoice === 'none' && !when) setDeadlineChoice('today'); // powtarzanie potrzebuje dnia
+    if (!unit && when?.repeat) setIgnoreWhen(true); // „Nie” przy „co wtorek” w tytule = nie czytaj terminu z tytułu
     setRepeat(unit ? { unit, every: 1, ...(series ? { series, seq } : {}) } : undefined);
   };
-  const stepRepeat = (d: number) => { haptic.tick(); setRepeat((r) => (r ? { ...r, every: Math.min(99, Math.max(1, r.every + d)) } : r)); };
+  const stepRepeat = (d: number) => { haptic.tick(); setRepeat((x) => { const r = x ?? when?.repeat; return r ? { ...r, every: Math.min(99, Math.max(1, r.every + d)) } : r; }); };
   const toggleDay = (day: number) => {
     if (!planned.repeat) return;
     haptic.select();
     // Dopóki dni nie wybrano, zaznaczony jest dzień terminu: pierwsze stuknięcie go zastępuje („co czwartek” jednym ruchem).
-    if (!repeat?.days?.length) { setRepeat((r) => (r ? { ...r, days: [day] } : r)); return; }
+    if (!plannedRepeat?.days?.length) { setRepeat((x) => { const r = x ?? when?.repeat; return r ? { ...r, days: [day] } : r; }); return; }
     const cur = planned.repeat.days ?? [];
     const days = cur.includes(day) ? cur.filter((x) => x !== day) : [...cur, day].sort((a, b) => a - b);
-    if (days.length) setRepeat((r) => (r ? { ...r, days } : r));
+    if (days.length) setRepeat((x) => { const r = x ?? when?.repeat; return r ? { ...r, days } : r; });
   };
   const canSave = title.trim().length > 0;
   useEffect(() => { onCanSave?.(canSave); }, [canSave]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -490,7 +493,7 @@ export default function AddTaskCard({
       <Text style={s.sectionLabel}>Powtarzanie</Text>
       <View style={s.repeatOpts}>
         {REPEAT_OPTIONS.map((o) => {
-          const on = (repeat?.unit ?? null) === o.unit;
+          const on = (plannedRepeat?.unit ?? null) === o.unit;
           return (
             <TouchableOpacity key={o.label} style={[s.chip, s.repeatOpt, on && s.chipActive]} onPress={() => pickRepeat(o.unit)} activeOpacity={0.7} accessibilityState={{ selected: on }}>
               <Text style={[s.chipLabel, on && s.chipLabelActive]} numberOfLines={1}>{o.label}</Text>

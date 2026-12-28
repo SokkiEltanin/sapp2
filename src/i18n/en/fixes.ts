@@ -6,6 +6,17 @@ export const FIXES: Record<string, string> = {
   'Odrzucone zaproszenia': 'Declined invitations',
   'Trwa': 'Ongoing',
   'pokazuj też wydarzenia Google, na które odpowiedziano „Nie”': 'also show Google events you answered “No” to',
+// — powtarzanie zadań i serie Google (2026-12-28)
+  'Cała seria': 'Whole series',
+  'Całą serię?': 'Whole series?',
+  'Dzień można przesunąć tylko w jednym wydarzeniu. W całej serii zmienisz tytuł, godzinę, kolor i opis.': 'You can move the day only for a single event. For the whole series you can change the title, time, colour and notes.',
+  'Powtórzenia': 'Repeats',
+  'Tylko jeden dzień': 'One day only',
+  'Tylko to': 'Only this one',
+  'Zapis i usunięcie obejmą też minione wydarzenia z serii.': 'Saving and deleting will also affect past events in the series.',
+  'Zmieni też minione wydarzenia. Zmiana godziny może przywrócić dni wcześniej usunięte albo przesunięte.': 'This also changes past events. Changing the time may bring back days you deleted or moved earlier.',
+  'co miesiąc, {0}.': 'monthly, day {0}',
+  'Nie udało się zapisać serii w Kalendarzu Google (sieć albo logowanie). Zmiana cofnięta.': 'Could not save the series in Google Calendar (network or sign-in). Change undone.',
   // — wymiana licznika i sprzedaż pojazdu (2026-12-28)
   'Data sprzedaży jest przed datą zakupu.': 'The sale date is before the purchase date.',
   'Data sprzedaży': 'Sale date',

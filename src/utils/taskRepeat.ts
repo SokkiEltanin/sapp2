@@ -44,6 +44,15 @@ export function nextDue(due: string, r: TaskRepeat, doneDay: string): string {
   for (let k = n; ; k += n) { const d = monthDay(base.getFullYear(), base.getMonth() + k, dom); if (d > after) return d; }
 }
 
+/** Dni kolejnych powtórzeń w zakresie [from, to], bez bieżącego terminu. Zakłada odhaczanie w terminie; zaległe liczy od dziś. */
+export function futureDues(t: Pick<Task, 'status' | 'deadline' | 'repeat'>, from: string, to: string, today: string): string[] {
+  if (t.status !== 'pending' || !t.repeat || !t.deadline) return [];
+  const due = t.deadline.slice(0, 10), out: string[] = [];
+  let d = nextDue(due, t.repeat, today > due ? today : due);
+  for (let i = 0; i < 1500 && d <= to; i++) { if (d >= from) out.push(d); d = nextDue(d, t.repeat, d); }
+  return out;
+}
+
 /** Następne wystąpienie po odhaczeniu; null = zadanie się nie powtarza. */
 export function nextTask(t: Task, doneDay: string, now: string): Task | null {
   if (!t.repeat || !t.deadline) return null;

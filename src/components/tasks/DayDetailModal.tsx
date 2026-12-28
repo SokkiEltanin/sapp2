@@ -1,11 +1,13 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { X, Plus } from 'lucide-react-native';
+import { X, Plus, Repeat } from 'lucide-react-native';
 import { openEventEditor, openNewEvent, isReadOnlyEvent } from '@/services/eventEditor';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import type { CalendarEvent, Task } from '@/types/calendar';
 import { haptic } from '@/utils/haptics';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
+import { repeatLabel } from '@/utils/taskRepeat';
+import { deadlineHasTime } from '@/utils/taskDeadline';
 import EventCard from './EventCard';
 import TaskRow from './TaskRow';
 
@@ -28,6 +30,7 @@ export default function DayDetailModal({
   dateYMD,
   events,
   tasks,
+  repeats,
   tagColors,
   onTask,
   onTaskDone,
@@ -40,6 +43,8 @@ export default function DayDetailModal({
   events: CalendarEvent[];
   // Zadania z terminem tego dnia (2026-12-26) — bez nich dzień z samymi zadaniami mówił „Brak wydarzeń”.
   tasks: Task[];
+  /** Przyszłe powtórzenia zadań wypadające tego dnia (2026-12-28): podgląd, odhacza się bieżące. */
+  repeats: Task[];
   tagColors?: Map<string, string>;
   onTask: (t: Task) => void;
   onTaskDone: (id: string) => void;
@@ -61,7 +66,7 @@ export default function DayDetailModal({
 
   return (
     <AppBottomSheet visible={visible} onClose={onClose} header={header}>
-      {events.length === 0 && tasks.length === 0 ? (
+      {events.length === 0 && tasks.length === 0 && repeats.length === 0 ? (
         <Text style={s.empty}>Nic zaplanowanego na ten dzień.</Text>
       ) : (
         // Stuknięcie = formularz wydarzenia (edycja, też Google — 2026-11-15).
@@ -73,6 +78,20 @@ export default function DayDetailModal({
           <View style={{ gap: spacing[2] }}>
             {tasks.map((t) => (
               <View key={t.id} style={s.taskRow}><TaskRow task={t} tagColors={tagColors} onEdit={onTask} onToggleDone={onTaskDone} onRequestDelete={onTaskDelete} /></View>
+            ))}
+          </View>
+        </>
+      )}
+      {repeats.length > 0 && (
+        <>
+          <Text style={s.section}>Powtórzenia</Text>
+          <View style={s.repeats}>
+            {repeats.map((t) => (
+              <TouchableOpacity key={t.id} style={s.repeatRow} onPress={() => { haptic.tap(); onTask(t); }} activeOpacity={0.7}>
+                <Repeat size={14} color={colors.text.muted} />
+                <Text style={s.repeatTitle} numberOfLines={1}>{t.title}</Text>
+                <Text style={s.repeatWhen} numberOfLines={1}>{`${repeatLabel(t.repeat!, t.deadline)}${deadlineHasTime(t.deadline!) ? ` · ${t.deadline!.slice(11, 16)}` : ''}`}</Text>
+              </TouchableOpacity>
             ))}
           </View>
         </>
@@ -98,6 +117,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   headerTitle: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
   taskRow: { height: 64 },
+  repeats: { gap: 6 },
+  repeatRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 44, paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  repeatTitle: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  repeatWhen: { flexShrink: 0, maxWidth: '55%', fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   addRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
   section: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[2], marginBottom: spacing[2] },
   addBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 46, borderRadius: radius.md, backgroundColor: c.ui.in },

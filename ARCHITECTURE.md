@@ -2047,6 +2047,8 @@ dnia w Zadaniach (karta wydarzenia + „Dodaj wydarzenie”) i z „Najbliższe 
 Dashboardzie. Google: `googleCalendarService.saveEvent` (treść `utils/googleCalendarMap.ts`
 buildEventBody — wielodniowe, kolor, strefa Warszawa; testy), zmiana od razu lokalnie,
 przy błędzie cofnięta; potem `refreshGoogleCalendarNow()`. Lokalne → calendarStore.
+Seria (2026-12-28): `CalendarEvent.seriesId` = `recurringEventId`; w arkuszu „Tylko to / Cała seria”. Seria: `saveSeries` wysyła tylko ruszone pola
+(`seriesPatch`), godzinę liczy od pierwszego wydarzenia serii, dnia nie przesuwa (`seriesDayMoved` blokuje zapis); usunięcie = `deleteEvent(seriesId)`.
 Komputer: wydarzeń Google nie zapisze (brak tokenu) — tylko podgląd; lokalne tak.
 **Kalendarz Google na komputerze**: kopia z telefonu (`utils/gcalMirror.ts`, docBinding
 `gcal` w cloudSync — `readOnly` na web, `keepWhenEmpty`).
@@ -3672,6 +3674,9 @@ zadanie, wydarzenie) go nie potrzebują. Przycisk zapisu mówi, czego brakuje. `
 `status: 'done'`, więc działa z listy, powiadomienia, widgetu i zegarka. Nie odhaczaj zadań z pominięciem `updateTask`. Id `<seria>_r<numer>` jest
 stałe, żeby dwa urządzenia nie zrobiły dubla. Tygodnie i miesiące trzymają się kalendarza, „co N dni” liczy się od zrobienia. Cofnięcie
 odhaczenia usuwa następne, o ile nikt go nie ruszył. Usunięcie otwartego = koniec serii.
+Kolejne powtórzenia (2026-12-28) nie są zadaniami, tylko podglądem: `futureDues(t, od, do, dziś)` → „Powtórzenia” w `DayDetailModal` i kropka przy dniu
+z zadaniem w `WeekMonthCalendar`/`MonthViewModal` (`taskDaysIn`). Z tytułu: `parseTaskWhen` oddaje też `repeat` („co wtorek i czwartek”, „codziennie”,
+„co 2 tygodnie”, „w soboty”, „10. każdego miesiąca”; samo „w niedziele” = jeden dzień). Wybór w formularzu wygrywa z tytułem (`plannedRepeat`).
 
 ## WYMIANA LICZNIKA I SPRZEDAŻ (2026-12-28)
 

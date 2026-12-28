@@ -56,11 +56,14 @@ export default function WeekMonthCalendar({
   selectedDate,
   onSelectDate,
   onOpenDay,
+  taskDaysIn,
 }: {
   events: CalendarEvent[];
   selectedDate: string;
   onSelectDate: (dateYMD: string) => void;
   onOpenDay: (dateYMD: string) => void;
+  /** Dni z terminem zadania albo jego powtórzeniem → kropka przy numerze. */
+  taskDaysIn: (from: string, to: string) => Set<string>;
 }) {
   const s = makeS();
   const [monthOpen, setMonthOpen] = useState(false);
@@ -88,6 +91,8 @@ export default function WeekMonthCalendar({
     }
     return map;
   }, [weekDays, events]);
+
+  const taskDays = useMemo(() => taskDaysIn(ymd(weekDays[0]), ymd(weekDays[6])), [taskDaysIn, weekDays]);
 
   const selectDay = (dateYMD: string) => {
     haptic.tap();
@@ -128,6 +133,7 @@ export default function WeekMonthCalendar({
               <Text style={s.dayLabel}>{DAY_LABELS[(d.getDay() + 6) % 7]}</Text>
               <View style={[s.dayNumWrap, isToday && s.cellToday, isSelected && s.cellSelected]}>
                 <Text style={[s.dayNum, s.weekDayNum, !isToday && dayEvents.some(isDayOffHoliday) && { color: HOLIDAY_COLOR_OFF }, isToday && s.dayNumToday]}>{d.getDate()}</Text>
+                {taskDays.has(dateYMD) && <View style={s.dot} accessibilityLabel="Zadanie" />}
               </View>
               <View style={s.chips}>
                 {dayEvents.slice(0, MAX_CHIPS_PER_DAY).map((ev) => (
@@ -148,6 +154,7 @@ export default function WeekMonthCalendar({
         selectedDate={selectedDate}
         onSelectDate={onSelectDate}
         onOpenDay={onOpenDay}
+        taskDaysIn={taskDaysIn}
         onClose={() => setMonthOpen(false)}
       />
     </View>
@@ -171,6 +178,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dayCol: { flex: 1, alignItems: 'center', gap: 3 },
   dayLabel: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, textTransform: 'uppercase' },
   dayNumWrap: { width: 24, height: 24, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', right: -7, top: 10, width: 5, height: 5, borderRadius: 3, backgroundColor: c.text.secondary },
   weekDayNum: { fontSize: 12 },
   chips: { width: '100%', gap: 2 },
   chip: { borderRadius: 4, paddingHorizontal: 3, paddingVertical: 3, minHeight: 26, justifyContent: 'center' },

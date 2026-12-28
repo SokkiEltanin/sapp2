@@ -10,8 +10,9 @@ const NOW = new Date(2026, 11, 27, 10, 0);
 test('godzina w tytule: „za prąd o 18:00” to dziś, „w przyszły piątek 18:00” zostaje w tytule', () => {
   for (const t of ['Zapłacić za prąd o 18:00', 'Rata za auto 18:00', 'Sprawdzić co słychać o 18:00', 'Spotkanie z tym gościem 18:00', 'Film o Franco Baresi 20:00'])
     expect([t, !!parseTaskWhen(t, NOW)]).toEqual([t, true]);
-  for (const t of ['Dentysta w przyszły piątek 18:00', 'Raport za miesiąc 18:00', 'Basen co środę 18:00', 'Wyjazd za pół roku 18:00'])
+  for (const t of ['Dentysta w przyszły piątek 18:00', 'Raport za miesiąc 18:00', 'Wyjazd za pół roku 18:00'])
     expect([t, !!parseTaskWhen(t, NOW)]).toEqual([t, false]);
+  expect(parseTaskWhen('Basen co środę 18:00', NOW)).toMatchObject({ cleaned: 'Basen', repeat: { unit: 'week', every: 1, days: [3] } }); // od 28.12: powtarzanie
 });
 test('ból dopisany wstecz dzień po dniu to jeden wpis', () => {
   for (const order of [[-6, -5, -4, -3], [-3, -4, -5, -6]]) {

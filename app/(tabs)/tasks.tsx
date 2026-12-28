@@ -2,7 +2,7 @@ import { byDayStart } from '@/utils/calChip';
 import { router, useLocalSearchParams } from 'expo-router';
 import { clearParams } from '@/services/nav';
 import { offerUndo } from '@/services/undo';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, TouchableOpacity, type TextInput } from 'react-native';
 import { CheckCheck, Flame, History, SlidersHorizontal, X } from 'lucide-react-native';
@@ -28,7 +28,7 @@ import { useTaskDraftStore } from '@/store/taskDraftStore';
 import { doneStats, cheer } from '@/utils/taskProgress';
 import type { Subtask, TaskAlarm } from '@/types/calendar';
 import { deadlineHasTime, deadlineLabel } from '@/utils/taskDeadline';
-import { nextId } from '@/utils/taskRepeat';
+import { futureDues, nextId } from '@/utils/taskRepeat';
 import { openNewEvent } from '@/services/eventEditor';
 import AddTaskCard, { type TaskSaveInput, type TaskFormHandle } from '@/components/tasks/AddTaskCard';
 import { useQuickAdd, takeQuickAdd } from '@/services/quickAdd';
@@ -166,6 +166,21 @@ export default function TasksScreen() {
     [tasks, detailDate],
   );
 
+  // Kolejne powtórzenia (2026-12-28): w szczegółach dnia i jako kropka przy numerze dnia, razem ze zwykłymi terminami.
+  const detailDateRepeats = useMemo(
+    () => (detailDate ? tasks.filter((t) => futureDues(t, detailDate, detailDate, today).length > 0) : []),
+    [tasks, detailDate, today],
+  );
+  const taskDaysIn = useCallback((from: string, to: string) => {
+    const days = new Set<string>();
+    for (const t of tasks) {
+      if (t.status !== 'pending' || !t.deadline) continue;
+      days.add(t.deadline.slice(0, 10));
+      for (const d of futureDues(t, from, to, today)) days.add(d);
+    }
+    return days;
+  }, [tasks, today]);
+
   // Filtry zamiast zakładek Wszystkie/Teraz/Bez terminu (2026-12-06, user: "wywalamy, zamiast tego przycisk
   // filtry jak w finansach — po tagu, dacie itd."): lista = zadania do zrobienia po `taskFilter`
   // (najbliższy termin pierwszy, potem bez terminu, najnowsze najpierw). "Teraz" = filtr terminu.
@@ -251,6 +266,7 @@ export default function TasksScreen() {
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
             onOpenDay={setDetailDate}
+            taskDaysIn={taskDaysIn}
           />
         </Tile>
       </Row>
@@ -400,6 +416,7 @@ export default function TasksScreen() {
           dateYMD={detailDate ?? today}
           events={detailDateEvents}
           tasks={detailDateTasks}
+          repeats={detailDateRepeats}
           tagColors={tagColors}
           onTask={(t) => { setDetailDate(null); setTimeout(() => setDetailId(t.id), 250); }}
           onTaskDone={(id) => {

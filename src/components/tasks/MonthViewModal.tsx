@@ -68,13 +68,14 @@ function getMonthGrid(monthCursor: Date): (Date | null)[][] {
 }
 
 export default function MonthViewModal({
-  visible, events, selectedDate, onSelectDate, onOpenDay, onClose,
+  visible, events, selectedDate, onSelectDate, onOpenDay, taskDaysIn, onClose,
 }: {
   visible: boolean;
   events: CalendarEvent[];
   selectedDate: string;
   onSelectDate: (dateYMD: string) => void;
   onOpenDay: (dateYMD: string) => void;
+  taskDaysIn: (from: string, to: string) => Set<string>;
   onClose: () => void;
 }) {
   const s = makeS();
@@ -104,6 +105,11 @@ export default function MonthViewModal({
     }
     return map;
   }, [monthWeeks, events]);
+
+  const taskDays = useMemo(() => {
+    const days = monthWeeks.flat().filter((d): d is Date => !!d);
+    return visible && days.length ? taskDaysIn(ymd(days[0]), ymd(days[days.length - 1])) : new Set<string>();
+  }, [visible, monthWeeks, taskDaysIn]);
 
   const shiftMonth = (delta: number) => { haptic.tap(); setMonthCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1)); };
   const jumpToToday = () => { haptic.tap(); setMonthCursor(new Date()); onSelectDate(today); };
@@ -163,6 +169,7 @@ export default function MonthViewModal({
                     <View style={[s.dayNumWrap, isToday && s.dayNumToday]}>
                       <Text style={[s.dayNum, !isToday && dayEvents.some(isDayOffHoliday) && { color: HOLIDAY_COLOR_OFF }, isToday && s.dayNumTextToday]}>{d.getDate()}</Text>
                     </View>
+                    {taskDays.has(dateYMD) && <View style={s.dot} accessibilityLabel="Zadanie" />}
                     {overflow > 0 && <Text style={s.moreLabel}>+{overflow}</Text>}
                   </View>
                   <View style={s.chips}>
@@ -205,6 +212,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // czystej czerni, ten sam zabieg co `cellToday`/akcentowe chipy niżej.
   weekLabel: { flex: 1, textAlign: 'center', fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary, textTransform: 'uppercase' },
 
+  dot: { marginLeft: 2, marginRight: 'auto', width: 5, height: 5, borderRadius: 3, backgroundColor: c.text.secondary },
   weekRow: { flexDirection: 'row' },
   cellSlot: { flex: 1, padding: 1.5 },
   cell: { flex: 1, borderRadius: radius.md, padding: 3, gap: 2, overflow: 'hidden' },
