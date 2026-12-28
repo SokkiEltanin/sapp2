@@ -446,6 +446,7 @@ describe('getFoodTags/foodSubcat — 8 kategorii spiżarniowych + "sosy"', () =>
     expect(subcatFor('Mąka pszenna typ 500')).toBe('mąka i produkty sypkie');
     expect(subcatFor('Olej rzepakowy')).toBe('oleje i tłuszcze');
     expect(subcatFor('Oliwa z oliwek extra virgin')).toBe('oleje i tłuszcze');
+    expect(subcatFor('Oliwki bez pestek')).toBe('konserwy i przetwory');
     expect(subcatFor('Pieprz czarny mielony')).toBe('przyprawy');
   });
 
