@@ -98,7 +98,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 - **Tankowanie z paragonu, cisza po wylogowaniu, „To i następne” w Google — ZROBIONE** (2026-12-28): ARCHITECTURE pod tymi nazwami. Zapis serii w Google nie sprawdzony na telefonie (testy na udawanym Google). Zostawione: widgety i zegarek po wylogowaniu dalej pokazują dane (dane zostają w telefonie).
-- **Paragon ze zdjęcia — ZBUDOWANE** (2026-12-28, nowy APK): ARCHITECTURE „PARAGON ZE ZDJĘCIA”. Mierzone na komputerze tym samym kodem; na telefonie jeszcze nieuruchomione (aparat, galeria, „Udostępnij”, czas i pamięć). 5 prawdziwych zdjęć usera (3× stacja, Action, sklep rowerowy z dwoma wydrukami; poza repo): 5/5 suma, data, pozycje, też po obróceniu o 90/180/270°. Sztuczne: zwykłe 27/27 zdjęć i 162/162 pozycji (parser poprawiany na tych samych zdjęciach), długie 20–60 pozycji 219/220, bardzo złe 0/12, ale żadne nie przeszło jako pewne. Nadal potrzeba prawdziwych: Lidl, Biedronka (układ wydruku z kasy odtworzony z pamięci), Kaufland. Zostawione: literówki w nazwach („Koto”), CLAUDE.md zasada 5 („Brak OCR”) jest już nieaktualna, zmiana czeka na zgodę usera.
+- **Paragon ze zdjęcia — ZBUDOWANE** (2026-12-28, nowy APK): ARCHITECTURE „PARAGON ZE ZDJĘCIA”. Mierzone na komputerze tym samym kodem; na telefonie jeszcze nieuruchomione (aparat, galeria, „Udostępnij”, czas i pamięć). 5 prawdziwych zdjęć usera (3× stacja, Action, sklep rowerowy z dwoma wydrukami; poza repo): 5/5 suma, data, pozycje, też po obróceniu o 90/180/270°. Sztuczne: zwykłe 27/27 zdjęć i 162/162 pozycji (parser poprawiany na tych samych zdjęciach), długie 20–60 pozycji 219/220, bardzo złe 0/12, ale żadne nie przeszło jako pewne. Nadal potrzeba prawdziwych: Lidl, Biedronka (układ wydruku z kasy odtworzony z pamięci), Kaufland. Zostawione: literówki w nazwach („Koto”).
 - **Powtórzenia w kalendarzu, „co wtorek” z tytułu, cała seria Google — ZROBIONE** (2026-12-28): ARCHITECTURE „KWOTY I POWTARZANIE” i „Formularz wydarzenia”. Zapis serii w Google nie sprawdzony na telefonie. Zostawione: przesuwanie dnia całej serii.
 - **Stare zadanie po aktualizacji i drobiazgi kalendarza — ZROBIONE** (2026-12-28): ARCHITECTURE „STARY START APPKI”. Okno odtworzone przez Androida: `plugins/withFreshIntent.js` (nowy APK). Odrzucone zaproszenie z drugiego kalendarza Google w telefonie dalej widać (expo-calendar nie podaje odpowiedzi).
 - **Auto: wymiana licznika i sprzedaż — ZROBIONE** (2026-12-28): ARCHITECTURE „WYMIANA LICZNIKA I SPRZEDAŻ”. Zostawione: poprawić i usunąć da się tylko ostatnią wymianę; kwoty ze sprzedaży nie ma gdzie wpisać (przychód dodaje się zwyczajnie w Finansach).
@@ -118,7 +118,6 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   poprawia się ręcznie w Pracy (stuknięcie wypłaty → miesiąc).
 - Ciemny motyw: jaśniejsza czerwień (#F87171) dla drobnych napisów — kontrast 4,2 → 5,7.
 - „Telefon dziś” na Dashboardzie: na wąskim telefonie nazwy appek ucięte — same ikonki?
-- CLAUDE.md, zasada 1, mówi „tylko ciemny motyw”, a jasny już jest — poprawić zapis?
 - Ból zamknięty automatycznie nie ma „Cofnij”.
 - Wzorce: zostawiony próg „do 10% przypadkowych”. Ostrzejszy (5%) pokaże mniej fałszywych, ale i mniej prawdziwych.
 - Wyłączony bank: natywny nasłuch i tak trzyma lokalnie ostatnie 50 płatności, żeby pokazać je po włączeniu. Kasować?

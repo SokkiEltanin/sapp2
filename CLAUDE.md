@@ -16,8 +16,9 @@ bieżąco i sam zgłasza, co nie działa (2026-12-06).
 
 ## Zasady, których nie łamać
 
-1. **Tylko ciemny motyw, na zawsze.** Nie ma trybu jasnego, nie projektujemy pod
-   dwa motywy. Jeśli coś wygląda jak przełącznik jasny/ciemny — to pomyłka.
+1. **Dwa motywy: ciemny (główny) i jasny** (zmienione 2026-12-28; wcześniej „tylko ciemny”).
+   Wybór: Ustawienia → Motyw. Kolory tylko z tokenów motywu, nigdy wpisane na sztywno;
+   każdy nowy ekran sprawdzaj w obu motywach.
 2. **Nawigacja w zasięgu kciuka.** Najważniejsze akcje/ekrany muszą być wygodne do
    kliknięcia jedną ręką, bez przerzucania telefonu — thumb zone, nie górny róg.
 3. **Jeden spójny system stylu, bez ad-hoc wariantów.** Jak tylko ustalimy wygląd
@@ -35,8 +36,10 @@ bieżąco i sam zgłasza, co nie działa (2026-12-06).
 4. **Styl tylko przez `themedStyles((c) => StyleSheet.create(...))`** — ten sam
    powód co w `sapp`: per-komponentowy `StyleSheet.create` w renderze = realne ryzyko
    zwiechy/ANR, już raz złapane w `sapp`.
-5. **Brak OCR paragonów.** Tylko parser tekstu (share-intent z Lidl+: Select All →
-   Share), tak jak w `sapp`. Nie dodawać skanowania zdjęć/Vision API.
+5. **Paragon ze zdjęcia czytamy tylko w telefonie** (zmienione 2026-12-28; wcześniej „brak OCR”).
+   Bez Vision API i innych usług w chmurze: zdjęcie nie wychodzi z telefonu i znika po odczycie.
+   Zdjęcie i tekst (wklejka, share-intent z Lidl+) idą przez ten sam parser. Zdjęć paragonów i
+   modeli nie wkładać do repo (ARCHITECTURE „PARAGON ZE ZDJĘCIA”).
 6. **`sapp` zostaje nietknięte.** To osobny, działający projekt-referencja — sapp2
    nie modyfikuje, nie usuwa, nie zależy od niczego w `sapp`.
 7. **Firestore: `experimentalForceLongPolling` jest wymagane** (patrz `src/firebase.ts`)
@@ -76,4 +79,4 @@ bieżąco i sam zgłasza, co nie działa (2026-12-06).
 ## Stack (skrót)
 
 Expo SDK 54 · RN 0.81 New Arch · expo-router v6 · Zustand · Firebase (Firestore) ·
-TypeScript · UI po polsku, tylko ciemny motyw · `com.sokki.sapp2` · APK z GitHub Actions.
+TypeScript · UI po polsku, motyw ciemny i jasny · `com.sokki.sapp2` · APK z GitHub Actions.
