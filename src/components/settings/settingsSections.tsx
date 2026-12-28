@@ -45,7 +45,7 @@ import { screenTimeAvailable } from '@/services/screenTime';
 import { colors } from '@/theme/colors';
 import { THEME_PREF } from '@/theme/mode';
 import { LANG_PREF } from '@/i18n/lang';
-import { Briefcase, Car, Smile, SunMoon } from 'lucide-react-native';
+import { Briefcase, Fuel, Car, Smile, SunMoon } from 'lucide-react-native';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { HAPTIC_STRENGTH_LABEL, type HapticStrength } from '@/utils/haptics';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -163,6 +163,7 @@ export function buildSections(
   deviceCals: number,
   billsTogether = true,
   declined = false,
+  fuelPopup = true,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   const all: SettingsSection[] = [
@@ -292,6 +293,7 @@ export function buildSections(
       {
         kind: 'action', key: 'people', label: 'Osoby (kto płacił)', description: 'dodaj, zmień nazwę, usuń; wspólny budżet albo cudze pieniądze', icon: Users,
       },
+      ...(on('vehicles') ? [{ kind: 'switch' as const, key: 'fuel-from-receipt', label: 'Tankowanie z paragonu', description: 'po zapisie paragonu ze stacji otwiera formularz z litrami', icon: Fuel, value: fuelPopup }] : []),
       {
         kind: 'switch', key: 'bank-enabled', label: 'Powiadomienia z banku',
         description: 'płatności kartą i przelewy z aplikacji banku same trafiają do wydatków',

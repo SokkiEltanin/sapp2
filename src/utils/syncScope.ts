@@ -3,7 +3,7 @@
 // pilnuje __tests__/syncCoverage.test.ts. Nowy store → zdecyduj i dopisz.
 export const LOCAL_ONLY_STORES: Record<string, string> = {
   useBillReminderStore: 'opłaty w jednym powiadomieniu: wybór dla tego telefonu',
-  usePopupStore: 'czy podsumowania wyskakują same: wybór dla tego telefonu',
+  usePopupStore: 'czy podsumowania i tankowanie z paragonu otwierają się same: wybór dla tego telefonu',
   useNumPadStore: 'klawiatura do liczb: wybór dla tego telefonu',
   useAnimStore: 'animacje zależą od urządzenia (oszczędzanie baterii na telefonie)',
   useAppIconsStore: 'ikony aplikacji z telefonu — duże obrazki, odtwarzalne',

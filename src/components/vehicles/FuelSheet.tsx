@@ -14,6 +14,7 @@ import { fuelSegments, findLinkableExpense, linkedVehicleExpenseIds, unlinkedFue
 import { FUEL_TYPE_LABEL, vehicleUsesFuel, type FuelLog, type FuelType, type Vehicle } from '@/types/vehicles';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
+import { receiptFuel } from '@/utils/receiptFuel';
 import { toDash, toTotal } from '@/utils/odoSwap';
 import { oddConsumption, dashAt, lastDash, odometerBounds, odometerJump, odometerProblem, padPress, padText, padValue, resolveOdometer, type PadKey } from '@/utils/padEntry';
 import { zl } from '@/utils/money';
@@ -76,9 +77,16 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   const [fuelType, setFuelType] = useState<FuelType | null>(null);
   const [full, setFull] = useState(true); // do pełna (domyślnie) albo dolewka
 
+  // Paragon ze stacji wpisuje litry i kwotę samego paliwa (2026-12-28); bez paragonu zostaje kwota płatności.
+  const filled = (p?: FuelPrefill | null) => {
+    const rf = p?.expenseId ? receiptFuel(useExpensesStore.getState().expenses.find((e) => e.id === p.expenseId)) : null;
+    return { liters: padText(rf?.liters, 2), amount: padText(rf?.amount ?? p?.amount, 2) };
+  };
+  const receipt = useMemo(() => (pre?.expenseId ? receiptFuel(expenses.find((e) => e.id === pre.expenseId)) : null), [pre?.expenseId, expenses]);
+
   useEffect(() => {
     if (!vehicle) return;
-    setText(entry ? { km: padText(toDash(vehicle, entry.date, entry.odometerKm), 0), liters: padText(entry.liters, 2), amount: padText(entry.amount, 2) } : { km: '', liters: '', amount: padText(prefill?.amount, 2) });
+    setText(entry ? { km: padText(toDash(vehicle, entry.date, entry.odometerKm), 0), liters: padText(entry.liters, 2), amount: padText(entry.amount, 2) } : { km: '', ...filled(prefill) });
     setActive('km'); setFresh(true); setPadOpen(!entry);
     setDate((entry?.date ?? prefill?.date)?.slice(0, 10) ?? todayISO());
     setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null); setFull(!entry?.partial);
@@ -91,9 +99,10 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   useEffect(() => {
     if (!cur) return;
     if (entry) { setFuelType(entry.fuelType); return; }
+    if (receipt?.type && (!cur.fuelTypes?.length || cur.fuelTypes.includes(receipt.type))) { setFuelType(receipt.type); return; }
     const lastFill = [...cur.fuelLog].sort((a, b) => b.date.localeCompare(a.date) || b.odometerKm - a.odometerKm)[0];
     setFuelType(lastFill?.fuelType ?? cur.fuelTypes?.[0] ?? null);
-  }, [curId, entry]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [curId, entry, receipt?.type]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fuelOptions = cur?.fuelTypes?.length ? cur.fuelTypes : ALL_FUELS;
   const effFuel = fuelType ?? fuelOptions[0];
@@ -193,7 +202,7 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
       : jump != null ? `+${pl(jump)} km od ostatniego? sprawdź`
       : lo && kmV > lo.km ? `+${pl(kmV - lo.km)} km od ostatniego`
       : lo ? `ostatnio ${pl(loDash!)} · wystarczy końcówka` : 'cała liczba z licznika',
-    liters: zeroL ? 'wpisz więcej niż 0' : oddCons && preview?.cons != null ? `wychodzi ${pl(preview.cons, 1)} na 100 km? sprawdź` : lastSame ? `ostatnio ${pl(lastSame.liters, 2)}` : null,
+    liters: zeroL ? 'wpisz więcej niż 0' : oddCons && preview?.cons != null ? `wychodzi ${pl(preview.cons, 1)} na 100 km? sprawdź` : receipt && lV === receipt.liters ? 'z paragonu' : lastSame ? `ostatnio ${pl(lastSame.liters, 2)}` : null,
     amount: zeroA ? 'wpisz więcej niż 0' : lV > 0 && aV > 0 ? (oddPrice ? `${pl(aV / lV, 2)} zł/l? sprawdź litry i kwotę` : `${pl(aV / lV, 2)} zł/l${refPrice ? ` · ostatnio ${pl(refPrice, 2)}` : ''}`)
       : pre?.expenseId && aV > 0 ? 'z banku' : null,
   };
@@ -222,7 +231,7 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
           onPress={() => {
             haptic.tap();
             setFromBank({ expenseId: e.id, amount: e.amount, date: e.date, label: `Uzupełniasz: ${e.storeName || e.note || 'płatność'} · ${zl(e.amount)} · ${e.date.slice(8, 10)}.${e.date.slice(5, 7)}` });
-            setText((t) => ({ ...t, amount: padText(e.amount, 2) })); setDate(e.date.slice(0, 10));
+            setText((t) => ({ ...t, ...filled({ expenseId: e.id, amount: e.amount }) })); setDate(e.date.slice(0, 10));
           }}>
           <Link2 size={13} color={colors.accent.orange} />
           <Text style={s.bankTxt} numberOfLines={1}>Z banku: {e.storeName || e.note || 'płatność'} · {zl(e.amount)} · {e.date.slice(8, 10)}.{e.date.slice(5, 7)}</Text>

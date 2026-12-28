@@ -60,8 +60,10 @@ import { useReceiptPhoto, PhotoPanel, PhotoStatus } from './ReceiptPhoto';
 import { receiptPhotoAvailable } from '@/services/receiptPhoto';
 import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
-import { looksLikeFuel, expenseMatchesVehicle, mainCarId } from '@/utils/vehicleMatch';
-import { vehicleUsesFuel, type Vehicle } from '@/types/vehicles';
+import { looksLikeFuel } from '@/utils/vehicleMatch';
+import { receiptFuelVehicle } from '@/utils/receiptFuel';
+import { fuelFromReceipt } from '@/services/fuelEditor';
+import type { Vehicle } from '@/types/vehicles';
 import { zl, money } from '@/utils/money';
 
 import { makeS } from './addExpenseStyles';
@@ -487,11 +489,11 @@ export default function AddExpenseModal({
   const liveEditing = useExpensesStore((st) => (editingExpense ? st.expenses.find((x) => x.id === editingExpense.id) : undefined));
   const fuelVehicle = useMemo(() => {
     if (!editingExpense || editingExpense.type !== 'expense' || !looksLikeFuel(liveEditing ?? editingExpense)) return null;
-    const mainId = mainCarId(vehicles);
-    return vehicles.find((v) => vehicleUsesFuel(v)
-      && expenseMatchesVehicle(editingExpense, v, mainId)
-      && !v.fuelLog.some((f) => f.expenseId === editingExpense.id)) ?? null;
+    return receiptFuelVehicle(editingExpense, vehicles);
   }, [editingExpense, liveEditing, vehicles]);
+
+  // Stały obiekt: nowy przy każdym renderze zerował w tankowaniu wpisany już przebieg.
+  const fuelPrefill = useMemo(() => (editingExpense ? { expenseId: editingExpense.id, amount: editingExpense.amount, date: editingExpense.date, label: `${editingExpense.storeName || editingExpense.note || 'Wydatek'} · ${zl(editingExpense.amount)}` } : null), [editingExpense]);
 
   // Baner dotyczy konkretnej kwoty i dnia: po zmianie pytanie zaczyna się od nowa (inaczej „Połącz” trafiałoby w stary wpis).
   useEffect(() => { setDuplicateOf(null); }, [type, amount, date]);
@@ -580,6 +582,8 @@ export default function AddExpenseModal({
         else if (!want && editingExpense && x.linkedTo === savedId) st.updateExpense(x.id, { linkedTo: undefined });
       }
     }
+    // Świeży paragon ze stacji → od razu tankowanie z litrami (2026-12-28), wyłącznik w Ustawieniach → Finanse.
+    if (type === 'expense' && !own && items.length > 0 && !editingExpense?.receiptItems?.length) fuelFromReceipt(savedId);
     // Zapis = moment nauki (było całkowicie brakujące w Fazie 2.2 — pamięć
     // istniała, ale nic jej nigdy nie zasilało). Tylko pozycje z realną nazwą/
     // ceną, kaucje pominięte (nie są "produktem" o typowej cenie).
@@ -1038,7 +1042,7 @@ export default function AddExpenseModal({
     </AppBottomSheet>
     <FuelSheet
       vehicle={fuelSheetFor}
-      prefill={editingExpense ? { expenseId: editingExpense.id, amount: editingExpense.amount, date: editingExpense.date, label: `${editingExpense.storeName || editingExpense.note || 'Wydatek'} · ${zl(editingExpense.amount)}` } : null}
+      prefill={fuelPrefill}
       onClose={() => setFuelSheetFor(null)}
       onSaved={handleClose}
     />

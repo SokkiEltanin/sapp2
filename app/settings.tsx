@@ -290,6 +290,7 @@ export default function SettingsScreen() {
   const animMode = useAnimStore((st) => st.mode);
   const animRest = useAnimStore((st) => st.rest);
   const autoSummaries = usePopupStore((st) => st.summaries);
+  const fuelPopup = usePopupStore((st) => st.fuel);
   const numPad = useNumPadStore((st) => st.mode);
   const numPadClip = useNumPadStore((st) => st.clip);
   const mods = useModulesStore((st) => st.on);
@@ -362,8 +363,9 @@ export default function SettingsScreen() {
       deviceCals,
       billsTogether,
       declinedOn,
+      fuelPopup,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -703,6 +705,7 @@ export default function SettingsScreen() {
     'bank-templates': leave(() => router.push('/bank-templates' as any)),
     'import-sapp': leave(() => router.push('/import-sapp' as any)),
     'haptics-enabled': toggleHaptics,
+    'fuel-from-receipt': () => { haptic.toggle(!fuelPopup); usePopupStore.getState().setFuel(!fuelPopup); },
     'auto-summaries': () => { haptic.select(); usePopupStore.getState().setSummaries(!autoSummaries); },
     'numpad-clip': () => { haptic.select(); useNumPadStore.getState().setClip(!numPadClip); },
     'anim-rest': () => { haptic.select(); useAnimStore.getState().setRest(!animRest); },
@@ -972,7 +975,7 @@ export default function SettingsScreen() {
       <AppBottomSheet visible={logoutOpen} onClose={() => setLogoutOpen(false)} scrollable={false}>
         <View style={s.restoreBody}>
           <Text style={s.restoreTitle}>Wylogować?</Text>
-          <Text style={s.restoreText}>Dane zostają w telefonie. Do czasu ponownego zalogowania appka nie zapisuje zmian w chmurze.</Text>
+          <Text style={s.restoreText}>Dane zostają w telefonie. Do czasu ponownego zalogowania appka nie zapisuje zmian w chmurze i nie przysyła przypomnień.</Text>
           {logoutErr && <Text style={s.restoreError}>Nie udało się: {logoutErr}</Text>}
           <View style={s.restoreActions}>
             <TouchableOpacity style={s.restoreCancel} onPress={() => { haptic.tap(); setLogoutOpen(false); }} activeOpacity={0.7}>

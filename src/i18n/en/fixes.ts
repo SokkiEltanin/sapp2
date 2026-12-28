@@ -6,7 +6,18 @@ export const FIXES: Record<string, string> = {
   'Odrzucone zaproszenia': 'Declined invitations',
   'Trwa': 'Ongoing',
   'pokazuj też wydarzenia Google, na które odpowiedziano „Nie”': 'also show Google events you answered “No” to',
-// — paragon ze zdjęcia (2026-12-28)
+// — tankowanie z paragonu, wylogowanie, seria od tego dnia (2026-12-28)
+  'To i następne': 'This and following',
+  'I następne?': 'And following?',
+  '„Cały dzień” zmienisz tylko w jednym wydarzeniu.': '"All day" can only be changed for a single event.',
+  'Minione wydarzenia zostaną bez zmian. Późniejsze dni zmienione albo usunięte osobno wrócą do planu serii.': 'Past events stay as they are. Later days you changed or deleted separately go back to the series plan.',
+  'Nie udało się w Kalendarzu Google (sieć albo logowanie). Nic się nie zmieniło.': 'Google Calendar did not accept it (network or sign-in). Nothing has changed.',
+  'Tej serii nie da się podzielić: prowadzi ją ktoś inny albo ma nietypowe powtarzanie.': 'This series cannot be split: someone else runs it or it repeats in an unusual way.',
+  'Tej serii nie da się przesunąć na inny dzień, bo powtarza się w kilka dni albo według dnia miesiąca. Zmień ją w Kalendarzu Google.': 'This series cannot be moved to another day because it repeats on several days or by day of the month. Change it in Google Calendar.',
+  'Tankowanie z paragonu': 'Refuel from receipt',
+  'po zapisie paragonu ze stacji otwiera formularz z litrami': 'after saving a petrol station receipt, opens the form with litres',
+  'Dane zostają w telefonie. Do czasu ponownego zalogowania appka nie zapisuje zmian w chmurze i nie przysyła przypomnień.': 'Your data stays on the phone. Until you sign in again, changes are not saved to the cloud and no reminders are sent.',
+  // — paragon ze zdjęcia (2026-12-28)
   'Zdjęcie': 'Photo',
   'Zrób zdjęcie': 'Take a photo',
   'Z galerii': 'From gallery',
