@@ -97,7 +97,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
-- **Stare zadanie po aktualizacji i drobiazgi kalendarza — ZROBIONE** (2026-12-28): ARCHITECTURE „STARY START APPKI”. Zostawione: gdy Android sam ubije appkę w tle, okno wraca ze starym intentem i NIEzrobione zadanie z widgetu może się jeszcze raz otworzyć; naprawa jest natywna (MainActivity: czyścić intent przy odtworzeniu, `setIntent` w `onNewIntent`), więc wymaga nowego APK. Odrzucone zaproszenie z drugiego kalendarza Google w telefonie dalej widać (expo-calendar nie podaje odpowiedzi).
+- **Stare zadanie po aktualizacji i drobiazgi kalendarza — ZROBIONE** (2026-12-28): ARCHITECTURE „STARY START APPKI”. Okno odtworzone przez Androida: `plugins/withFreshIntent.js` (nowy APK). Odrzucone zaproszenie z drugiego kalendarza Google w telefonie dalej widać (expo-calendar nie podaje odpowiedzi).
 - **Auto: wymiana licznika i sprzedaż — ZROBIONE** (2026-12-28): ARCHITECTURE „WYMIANA LICZNIKA I SPRZEDAŻ”. Zostawione: poprawić i usunąć da się tylko ostatnią wymianę; kwoty ze sprzedaży nie ma gdzie wpisać (przychód dodaje się zwyczajnie w Finansach).
 - **Kwota ze schowka nad klawiaturą — ZROBIONE** (2026-12-27): ARCHITECTURE „Schowek nad klawiaturą”. Na telefonie jeszcze nie oglądane; Android może raz na skopiowany tekst pokazać dymek, że appka czyta schowek.
 - **Kwoty w Finansach i zadania powtarzalne — ZROBIONE** (2026-12-27): ARCHITECTURE „KWOTY I POWTARZANIE”. Zostawione: pełna kwota z banku rusza saldo tylko dla wydatków dodanych od 28.12.2026 (starsze saldo user wyrównał już sam); przyszłych powtórzeń nie widać w kalendarzu (jest tylko najbliższe); „co wtorek” wpisane w tytule zadania nie ustawia powtarzania.

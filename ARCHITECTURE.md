@@ -3692,6 +3692,7 @@ Android trzyma intent okna także po przeładowaniu JS, więc `getInitialURL` i 
 z widgetu albo stare powiadomienie drugi raz (po aktualizacji OTA otwierało się ostatnio odhaczone zadanie). `services/launchGuard.ts`:
 `markReload()` przed KAŻDYM `Updates.reloadAsync`, `startLink` w `app/+native-intent.tsx`, `staleLaunch` w `useNotifeeAlertLaunch`.
 Świeże stuknięcie w powiadomienie ma `pressAction`, to przepisane z intentu nie ma. Alarm pełnoekranowy zawsze przechodzi.
+Okno odtworzone po ubiciu appki przez Androida: `plugins/withFreshIntent.js` czyści intent w `MainActivity.onCreate`, a w `onNewIntent` zapamiętuje najnowszy.
 
 **Kalendarz:** całodniowe w „Najbliższych” (`utils/upcomingAllDay.ts`; trwające od wcześniej = „Trwa”). Odrzucone zaproszenia Google:
 `CalendarEvent.declined`, ukrywane w `useGoogleCalendarSync` po szukaniu dubli, przełącznik `tagPrefsStore.declined` (Ustawienia → Kalendarz).

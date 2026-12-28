@@ -64,6 +64,7 @@
       "./plugins/withNoteWidget.js",
       "./plugins/withWearSync.js",
       "./plugins/withStylus.js",
+      "./plugins/withFreshIntent.js",
       "./plugins/withUsageStats.js",
       "./plugins/withAsyncStorageSize.js",
       [
