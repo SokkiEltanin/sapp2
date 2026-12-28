@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import type { ReplaceItem } from '@/types/replacements';
 import { planReplaceReminders, replaceSettled, REPLACE_REMINDER_PREFIX, REPLACED_ACTION } from '@/utils/replaceReminders';
 import { makeTimestampTrigger } from './alarmTrigger';
+import { isSignedOut } from './signedOut';
 import { hideSettled } from './staleNotifs';
 
 // Przypomnienia o wymianach (2026-11-13) — plan z utils/replaceReminders.ts →
@@ -23,7 +24,7 @@ async function doSync(items: ReplaceItem[]): Promise<void> {
   const { AndroidImportance, AuthorizationStatus } = mod;
   const trig = await makeTimestampTrigger(mod);
 
-  const planned = planReplaceReminders(items);
+  const planned = (await isSignedOut()) ? [] : planReplaceReminders(items);
   const wanted = new Set(planned.map((p) => p.id));
   for (const id of await notifee.getTriggerNotificationIds()) {
     if (id.startsWith(REPLACE_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);

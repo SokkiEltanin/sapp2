@@ -3,6 +3,7 @@ import { useBudgetsStore } from '@/store/budgetsStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { budgetStatuses, newBudgetAlerts, monthKey } from '@/utils/budgets';
 import { useThresholdsStore } from '@/store/thresholdsStore';
+import { isSignedOut } from './signedOut';
 
 // Ostrzeżenia budżetowe (2026-11-13): po każdej zmianie wydatków (np. nowy
 // paragon albo płatność z banku) sprawdzamy progi 80% i 100% — każdy zgłaszany
@@ -40,6 +41,7 @@ async function run(): Promise<void> {
   if (!alerts.length) return;
   const mark = () => { for (const a of alerts) markNotified(a.budgetId, a.month, a.level); };
   if (Platform.OS !== 'android') { mark(); return; }
+  if (await isSignedOut()) return;
   let mod: typeof import('@notifee/react-native');
   try { mod = await import('@notifee/react-native'); } catch { return; }
   const notifee = mod.default;

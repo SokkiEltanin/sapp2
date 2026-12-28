@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { GoogleAuthProvider, browserPopupRedirectResolver, signInWithCredential, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from '@/firebase';
+import { silenceAfterSignOut } from './signedOut';
 
 // Ten sam client ID co test Diagnostyki w app/settings.tsx — jedna stała, żeby obie
 // strony nie mogły się rozjechać (wcześniej był ten sam string wklepany dwa razy).
@@ -45,6 +46,7 @@ export async function signOutGoogle() {
     // Expo Go / moduł niedostępny — Firebase i tak wyloguje, to drugorzędne.
   }
   await firebaseSignOut(auth);
+  await silenceAfterSignOut();
 }
 
 // ── Kalendarz Google osobno od logowania (2026-12-13) ──────────────────────────────────────────────────────

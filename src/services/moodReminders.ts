@@ -9,6 +9,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { useTaskNudgeStore } from '@/store/taskNudgeStore';
 import { eveningPlans } from '@/utils/eveningPlan';
 import { makeTimestampTrigger } from './alarmTrigger';
+import { isSignedOut } from './signedOut';
 import { hideSettled } from './staleNotifs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { OWNER_KEY } from '@/utils/ownerKey';
@@ -129,9 +130,9 @@ async function hydrateForSync(): Promise<void> {
   if (!useMoodReminderStore.persist.hasHydrated()) await useMoodReminderStore.persist.rehydrate();
 }
 
-/** Konto usunięte = pusta appka na ekranie logowania: nie pyta co wieczór „Jak minął dzień?” (2026-12-27). */
+/** Konto usunięte albo wylogowane: nie pyta co wieczór „Jak minął dzień?” (2026-12-27). */
 async function hasOwner(): Promise<boolean> {
-  try { return (await AsyncStorage.getItem(OWNER_KEY)) != null; } catch { return true; }
+  try { return (await AsyncStorage.getItem(OWNER_KEY)) != null && !(await isSignedOut()); } catch { return true; }
 }
 
 /** Wieczorne przypomnienia o humorze i zadaniach, połączone albo osobne (Ustawienia → Powiadomienia). */

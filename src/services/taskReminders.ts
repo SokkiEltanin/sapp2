@@ -4,6 +4,7 @@ import { planTaskReminders, snoozeFields, TASK_REMINDER_PREFIX, TASK_DONE_ACTION
 import { useCalendarStore } from '@/store/calendarStore';
 import { tr } from '@/i18n';
 import { makeTimestampTrigger } from './alarmTrigger';
+import { isSignedOut } from './signedOut';
 
 // Przypomnienia o zadaniach z godziną (2026-11-14) — plan z utils/taskReminders.ts →
 // natywne triggery notifee (ten sam mechanizm co services/replaceReminders.ts).
@@ -31,7 +32,7 @@ async function doSync(tasks: Task[]): Promise<void> {
   const { AndroidImportance, AndroidCategory, AndroidVisibility, AuthorizationStatus } = mod;
   const trig = await makeTimestampTrigger(mod);
 
-  const planned = planTaskReminders(tasks);
+  const planned = (await isSignedOut()) ? [] : planTaskReminders(tasks);
   const wanted = new Set(planned.map((p) => p.id));
   for (const id of await notifee.getTriggerNotificationIds()) {
     if (id.startsWith(TASK_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);

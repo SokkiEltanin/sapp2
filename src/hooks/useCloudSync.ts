@@ -3,6 +3,7 @@ import { AppState, InteractionManager, Platform } from 'react-native';
 import { startCloudSync, stopCloudSync, pauseCloudSync, pushPendingNow, reloadSyncedStores } from '@/services/cloudSync';
 import { bgLog } from '@/services/bgActivity';
 import { ensureDataOwner, restartApp } from '@/services/dataOwner';
+import { resumeAfterSignIn } from '@/services/signedOut';
 
 // Synchronizacja włączona, dopóki ktoś jest zalogowany (2026-11-13) — patrz
 // services/cloudSync.ts. Wylogowanie zatrzymuje nasłuch.
@@ -43,7 +44,7 @@ export function useCloudSync(uid: string | null | undefined): void {
     const owner: Promise<boolean> = ensureDataOwner(uid).then((r) => {
       if (r === 'wiped') { restartApp(); return false; }
       // Plan wieczorny liczony na ekranie logowania nie widział jeszcze właściciela danych (2026-12-27).
-      import('@/services/moodReminders').then((m) => m.syncMoodReminders()).catch(() => {});
+      resumeAfterSignIn().then(() => import('@/services/moodReminders')).then((m) => m.syncMoodReminders()).catch(() => {});
       return true;
     }).catch(() => true);
     const start = (delay: number) => {

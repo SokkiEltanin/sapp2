@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { appHealth, type HealthInput } from '@/utils/appHealth';
 import { guardianDecide, guardianText } from '@/utils/guardian';
+import { isSignedOut } from './signedOut';
 import { useGuardianStore } from '@/store/guardianStore';
 import { useSyncStatus } from './cloudSync';
 import { getLastBackupAt, isAutoBackupEnabled } from './cloudBackup';
@@ -52,7 +53,7 @@ export async function runGuardian(force = false): Promise<void> {
     const rows = appHealth(await collectHealthInput(), now);
     const { notify, next } = guardianDecide(rows, st, now);
     useGuardianStore.getState().set({ ...next, lastCheck: now });
-    if (!notify.length || Platform.OS !== 'android') return;
+    if (!notify.length || Platform.OS !== 'android' || (await isSignedOut())) return;
     const mod = await import('@notifee/react-native');
     const notifee = mod.default;
     const perm = await notifee.getNotificationSettings();

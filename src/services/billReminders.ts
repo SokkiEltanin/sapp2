@@ -4,6 +4,7 @@ import type { Subscription } from '@/types/subscriptions';
 import { useBillReminderStore } from '@/store/billReminderStore';
 import { planBillReminders, mergeBillReminders, billNotifSettled, BILL_REMINDER_PREFIX } from '@/utils/billReminders';
 import { makeTimestampTrigger } from './alarmTrigger';
+import { isSignedOut } from './signedOut';
 import { hideSettled } from './staleNotifs';
 
 // Realne przypomnienia o Stałych opłatach (2026-11-11) — plan z
@@ -39,7 +40,7 @@ async function doSync(subs: Subscription[], expenses: Expense[]): Promise<void> 
   const { AndroidImportance, AndroidStyle, AuthorizationStatus } = notifeeModule;
   const trig = await makeTimestampTrigger(notifeeModule);
 
-  const each = planBillReminders(subs, new Date(), expenses);
+  const each = (await isSignedOut()) ? [] : planBillReminders(subs, new Date(), expenses);
   if (!useBillReminderStore.persist.hasHydrated()) await useBillReminderStore.persist.rehydrate();
   const planned = useBillReminderStore.getState().together ? mergeBillReminders(each) : each;
   const wanted = new Set(planned.map((p) => p.id));
