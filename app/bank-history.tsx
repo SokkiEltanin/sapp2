@@ -229,7 +229,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   top: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
   store: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  amount: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.accent.red },
+  amount: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.accent.redTxt },
   amountIncome: { color: c.accent.green },
   time: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 2 },
 

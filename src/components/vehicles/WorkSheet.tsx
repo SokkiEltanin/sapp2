@@ -182,7 +182,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
 
       {editEntry && v && (
         <TouchableOpacity style={s.delBtn} onPress={() => { haptic.medium(); deleteMaintenanceEntry(v.id, editEntry.id); onClose(); }} hitSlop={6} accessibilityLabel="Usuń ten wpis">
-          <Trash2 size={13} color={colors.accent.red} />
+          <Trash2 size={13} color={colors.accent.redTxt} />
           <Text style={s.delTxt}>Usuń ten wpis ({fmtDate(editEntry.date.slice(0, 10))})</Text>
         </TouchableOpacity>
       )}
@@ -197,5 +197,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sect: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
   note: { fontSize: 12, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: spacing[3], paddingVertical: 4 },
-  delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt },
 }));

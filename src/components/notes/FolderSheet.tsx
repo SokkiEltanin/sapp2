@@ -104,7 +104,7 @@ export default function FolderSheet({ mode, onClose }: { mode: FolderSheetMode |
       <View style={s.actions}>
         {mode?.kind === 'edit' && (
           <TouchableOpacity style={[s.delBtn, confirmDel && s.delOn]} onPress={del}>
-            <Trash2 size={15} color={confirmDel ? colors.bg.primary : colors.accent.red} />
+            <Trash2 size={15} color={confirmDel ? colors.bg.primary : colors.accent.redTxt} />
             <Text style={[s.delLabel, confirmDel && { color: colors.bg.primary }]}>{confirmDel ? 'Na pewno? Notatki zostaną' : 'Usuń'}</Text>
           </TouchableOpacity>
         )}
@@ -128,5 +128,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 11, borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '66' },
   delOn: { backgroundColor: c.accent.red, borderColor: c.accent.red },
-  delLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.accent.red },
+  delLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.accent.redTxt },
 }));

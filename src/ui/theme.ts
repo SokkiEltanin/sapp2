@@ -16,6 +16,7 @@ const C_DARK = {
   ok: '#22C55E',
   okLine: '#1E4D2E',
   warn: '#EF4444',
+  warnInk: '#F87171', // = accent.redTxt: napisy i ikony; `warn` = tła, obwódki, kropki
   warnBg: '#3A1414',
   warnTxt: '#FCA5A5',
   ur: '#1E3A8A',
@@ -31,7 +32,7 @@ const C_DARK = {
 // Jasny motyw (2026-12-13) — patrz theme/mode.ts i theme/colors.ts.
 const C_LIGHT: typeof C_DARK = {
   bg: '#EEEEF0', tile: '#FFFFFF', tilePressed: '#F4F4F6', in: '#F1F1F3', in2: '#E7E7EA', ghost: '#F6F6F7', line: '#E3E3E6',
-  txt: '#26262A', hi: '#0B0B0C', mut: '#68686F', dim: '#C4C4C9', ok: '#14713A', okLine: '#BBF7D0', warn: '#C81E1E',
+  txt: '#26262A', hi: '#0B0B0C', mut: '#68686F', dim: '#C4C4C9', ok: '#14713A', okLine: '#BBF7D0', warn: '#C81E1E', warnInk: '#C81E1E',
   warnBg: '#FEE2E2', warnTxt: '#B91C1C', ur: '#DCE5FF', urTxt: '#1E3A8A', deep: '#26262A', rem: '#6E6E75', light: '#B5B5BB',
   awake: '#DC2626',
   inv: '#FFFFFF', invMut: 'rgba(255,255,255,.62)',

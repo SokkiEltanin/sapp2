@@ -102,7 +102,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   uid: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, textAlign: 'center' },
   row: { backgroundColor: c.ui.in, borderRadius: radius.inner, padding: spacing[3], marginBottom: spacing[2] },
   rowHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
-  where: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.accent.red, textTransform: 'uppercase', letterSpacing: 0.5 },
+  where: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.accent.redTxt, textTransform: 'uppercase', letterSpacing: 0.5 },
   time: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   msg: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.primary, lineHeight: 17 },
   stack: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },

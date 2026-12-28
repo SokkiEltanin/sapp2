@@ -53,7 +53,8 @@ const DARK = {
     green: '#22C55E',  // Finanse
     // `red` BYŁ oznaczony jako "Pupil" — zakładka usunięta (Faza 3.1, 2026-11-01),
     // kolor zostaje jako ogólny błąd/alarm/usuń (bank-review/alert-test/AddExpenseModal).
-    red: '#EF4444',
+    red: '#EF4444',    // tła, obwódki, kropki, wykresy
+    redTxt: '#F87171', // napisy i ikony (2026-12-28): #EF4444 na `ui.in2` ma kontrast 4,2, ten 5,7
     purple: '#A78BFA',
   },
   // Kolory kategorii — UŻYWANE TYLKO jako małe, funkcjonalne akcenty (np. tagi
@@ -112,7 +113,7 @@ const LIGHT: typeof DARK = {
   bg: { primary: '#EEEEF0', elevated: '#F1F1F3', card: '#FFFFFF' },
   border: { default: '#DCDCE0', subtle: '#E7E7EA' },
   text: { primary: '#26262A', secondary: '#4E4E55', muted: '#68686F', bright: '#0B0B0C', inverse: '#FFFFFF' },
-  accent: { blue: '#2257CC', orange: '#AD4A08', green: '#14713A', red: '#C81E1E', purple: '#7C5CE0' },
+  accent: { blue: '#2257CC', orange: '#AD4A08', green: '#14713A', red: '#C81E1E', redTxt: '#C81E1E', purple: '#7C5CE0' },
   stat: { woda: '#2B8AE0', slodycze: '#C43A3D', event: '#B9861F', sen: '#6A5BE0', finanse: '#2E8F7A', cwiczenia: '#3E9E33' },
   chart: { muted: '#A0A0A6', barBg: '#F0F0F2' },
   ui: { in: '#F1F1F3', in2: '#E7E7EA', line: '#E3E3E6', dim: '#C4C4C9', key: '#FFFFFF', ur: '#DCE5FF', urTxt: '#1E3A8A' },

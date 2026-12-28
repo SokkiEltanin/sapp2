@@ -174,7 +174,7 @@ export default function ImportSappScreen() {
 
         {error && (
           <View style={[s.card, s.errorCard]}>
-            <AlertTriangle size={16} color={colors.accent.red} />
+            <AlertTriangle size={16} color={colors.accent.redTxt} />
             <Text style={s.errorText}>{error}</Text>
           </View>
         )}
@@ -233,7 +233,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   importBtnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
   errorCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[2] },
-  errorText: { flex: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.accent.red, lineHeight: 17 },
+  errorText: { flex: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.accent.redTxt, lineHeight: 17 },
 
   resultCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3] },
   resultTitle: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: 4 },

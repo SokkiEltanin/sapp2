@@ -41,7 +41,7 @@ export default function DeleteAccountSheet({ visible, onClose, onExport }: { vis
         {step ? (
           <View style={s.row}><ActivityIndicator color="#fff" /><Text style={s.btnTxt}>{step}</Text></View>
         ) : (
-          <Text style={[s.btnTxt, !armed && { color: colors.accent.red }]}>{armed ? 'Na pewno? Stuknij jeszcze raz' : 'Usuń konto i dane'}</Text>
+          <Text style={[s.btnTxt, !armed && { color: colors.accent.redTxt }]}>{armed ? 'Na pewno? Stuknij jeszcze raz' : 'Usuń konto i dane'}</Text>
         )}
       </TouchableOpacity>
     </AppBottomSheet>
@@ -58,5 +58,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   btnArmed: { backgroundColor: c.accent.red },
   btnTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: '#fff' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  err: { marginTop: spacing[3], fontSize: 13, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  err: { marginTop: spacing[3], fontSize: 13, fontFamily: 'Inter_700Bold', color: c.accent.redTxt },
 }));

@@ -114,7 +114,7 @@ export const BUCKET_COLOR = { fixed: '#60A5FA', food: '#FBBF24', variable: '#C08
 // i przychodzi, minimalistycznie; rodzaj kategorii to biały pin z podpisem, kolory dopiero w środku").
 // `other` (2026-12-11, user: „jak ktoś inny płacił, niech się lekko wyróżnia”) — wydatek z innym płatnikiem.
 // Kolory z motywu (2026-12-26) — zieleń z ciemnego miała na białym 2,3:1.
-export const FLOW_COLOR = { out: colors.accent.red, in: colors.accent.green, own: colors.text.muted, other: colors.accent.purple };
+export const FLOW_COLOR = { out: colors.accent.redTxt, in: colors.accent.green, own: colors.text.muted, other: colors.accent.purple };
 
 /** Pasek/kropka przy wierszu: wydatek czerwony, przychód zielony, przelew własny szary. */
 export function txFlow(e: Expense): keyof typeof FLOW_COLOR {

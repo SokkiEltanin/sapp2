@@ -52,7 +52,7 @@ export default function BackupContentsSheet({ visible, onClose, onBackupNow, bus
       {meta && !cloud && <Text style={[s.sub, { color: colors.accent.orange }]}>Ta kopia jest ze starszej wersji (bez liczb części) — zrób kopię teraz, żeby porównać.</Text>}
       {missing.length > 0 && (
         <View style={s.warn}>
-          <AlertTriangle size={13} color={colors.accent.red} />
+          <AlertTriangle size={13} color={colors.accent.redTxt} />
           <Text style={s.warnTxt}>Brak w kopii: {missing.map((m) => m.label).join(', ')}. Zrób kopię teraz.</Text>
         </View>
       )}
@@ -100,7 +100,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   sub: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 4 },
   warn: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', marginTop: spacing[2], padding: spacing[2], borderRadius: radius.md, backgroundColor: 'rgba(239,68,68,0.12)' },
-  warnTxt: { flex: 1, fontSize: 12, lineHeight: 16, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  warnTxt: { flex: 1, fontSize: 12, lineHeight: 16, fontFamily: 'Inter_700Bold', color: c.accent.redTxt },
   headRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing[3], paddingLeft: 20, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: c.ui.in2 },
   hCell: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   hNum: { width: 64, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },

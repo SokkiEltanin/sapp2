@@ -265,7 +265,7 @@ export default function Dashboard() {
   // Rachunki liczone raz na dzień (wykrywanie z historii wydatków jest cięższe).
   const billEntries = useMemo<TimelineEntry[]>(() => upcomingPayments(expenses, subscriptions, dayNow, dismissedBills)
     .filter((p) => p.daysUntil <= BILL_WINDOW_DAYS)
-    .map((p) => ({ key: `b_${p.id}`, at: new Date(`${p.dueDate}T00:00:00`), title: p.name, color: colors.accent.red, kind: 'bill' as const, amount: p.amount, fx: p.fx })),
+    .map((p) => ({ key: `b_${p.id}`, at: new Date(`${p.dueDate}T00:00:00`), title: p.name, color: colors.accent.redTxt, kind: 'bill' as const, amount: p.amount, fx: p.fx })),
   [expenses, subscriptions, dayNow, dismissedBills]);
   const upcomingTimeline = useMemo<TimelineEntry[]>(() => {
     const out: TimelineEntry[] = [];
@@ -286,7 +286,7 @@ export default function Dashboard() {
       const at = parseDeadline(t.deadline);
       const late = timed ? at < now : at.getTime() + 86400000 <= now.getTime();
       const st = t.subtasks ?? [];
-      (late ? overdue : out).push({ key: `t_${t.id}`, at, title: t.title, color: colors.accent.red, kind: 'deadline', dayOnly: !timed, steps: st.length ? `${st.filter((x) => x.done).length}/${st.length}` : undefined });
+      (late ? overdue : out).push({ key: `t_${t.id}`, at, title: t.title, color: colors.accent.redTxt, kind: 'deadline', dayOnly: !timed, steps: st.length ? `${st.filter((x) => x.done).length}/${st.length}` : undefined });
     }
     out.push(...overdue.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 3));
     // `upcomingPayments` (nie samo `upcomingSubscriptions`) — 2026-11-09, user:
@@ -593,7 +593,7 @@ const ns = StyleSheet.create({
   btn: { marginTop: S.gap, height: 48, borderRadius: R.btn, backgroundColor: C.hi, alignItems: 'center', justifyContent: 'center' },
   btnLabel: { fontFamily: F.xb, fontSize: 13, color: C.inv },
   countdownClearBtn: { marginBottom: S.gap, paddingVertical: 6 },
-  countdownClearLabel: { fontFamily: F.b, fontSize: 13, color: C.warn },
+  countdownClearLabel: { fontFamily: F.b, fontSize: 13, color: C.warnInk },
   cdDay: { marginTop: S.gap * 2 },
   cdDayHead: { fontFamily: F.xb, fontSize: 12, color: C.txt, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 },
   cdDayRel: { fontFamily: F.b, color: C.mut, textTransform: 'none', letterSpacing: 0 },

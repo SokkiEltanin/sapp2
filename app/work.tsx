@@ -816,7 +816,7 @@ export default function WorkScreen() {
             {/* Usunąć można tylko pracę bez wypłat. */}
             {allPays.length === 0 && (
               <TouchableOpacity style={[s.deleteBtn, s.spaced]} onPress={deleteViewing} activeOpacity={0.8}>
-                <Trash2 size={14} color={colors.accent.red} />
+                <Trash2 size={14} color={colors.accent.redTxt} />
                 <Text style={s.deleteTxt}>Usuń pracę</Text>
               </TouchableOpacity>
             )}
@@ -854,7 +854,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   empDotOn: { backgroundColor: c.bg.primary },
   empAdd: { paddingHorizontal: 10, backgroundColor: 'transparent', borderStyle: 'dashed' },
   deleteBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '55' },
-  deleteTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.accent.red },
+  deleteTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.accent.redTxt },
   empChipLabelOn: { color: c.bg.primary },
 
 

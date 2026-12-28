@@ -1028,7 +1028,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   keptRow: { backgroundColor: c.ui.in2, borderRadius: 14, padding: spacing[3], gap: 2 },
   keptTxt: { fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
   keptSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary },
-  restoreError: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  restoreError: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt },
   restoreActions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   restoreCancel: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
   restoreCancelLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },

@@ -448,7 +448,7 @@ export default function AddTaskCard({
               accessibilityHint="Przytrzymaj, by usunąć tag ze wszystkich zadań"
             >
               <Text style={[s.chipLabel, tag.trim() === t && s.chipLabelActive]}>#{t}</Text>
-              {tagEdit && <X size={11} color={tag.trim() === t ? colors.bg.primary : colors.accent.red} />}
+              {tagEdit && <X size={11} color={tag.trim() === t ? colors.bg.primary : colors.accent.redTxt} />}
             </TouchableOpacity>
           ))}
           <TouchableOpacity style={[s.tagChip, s.tagEditChip, tagEdit && s.tagEditOn]} onPress={() => { haptic.tap(); setTagEdit((x) => !x); }}

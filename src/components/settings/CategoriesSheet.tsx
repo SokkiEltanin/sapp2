@@ -98,7 +98,7 @@ export default function CategoriesSheet({ visible, onClose }: { visible: boolean
                     <TouchableOpacity style={s.okBtn} onPress={() => saveEdit(c)} accessibilityLabel="Zapisz"><Check size={16} color={colors.bg.primary} /></TouchableOpacity>
                     {kind !== 'fixed' && (
                       <TouchableOpacity style={s.delBtn} onPress={() => { haptic.tap(); if (n === 0) finishDelete(c, null); else setDeleting(c.tag); }} accessibilityLabel="Usuń">
-                        <Trash2 size={15} color={colors.accent.red} />
+                        <Trash2 size={15} color={colors.accent.redTxt} />
                       </TouchableOpacity>
                     )}
                   </View>

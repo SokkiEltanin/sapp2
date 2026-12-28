@@ -59,7 +59,7 @@ function daysUntil(isoDate: string, now = new Date()): number {
   return Math.round((new Date(`${isoDate}T00:00:00`).getTime() - today.getTime()) / 86400000);
 }
 function urgencyColor(days: number): string {
-  if (days <= 3) return colors.accent.red;
+  if (days <= 3) return colors.accent.redTxt;
   if (days <= 7) return colors.accent.orange;
   return colors.accent.green;
 }
@@ -469,8 +469,8 @@ export default function SubscriptionsScreen() {
                   <Text style={s.manageTxt}>{editing.active ? 'Wstrzymaj' : 'Włącz znowu'}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={s.manageBtn} onPress={() => { haptic.medium(); deleteSubscription(editing.id); setFormOpen(false); }} activeOpacity={0.8}>
-                  <Trash2 size={15} color={colors.accent.red} />
-                  <Text style={[s.manageTxt, { color: colors.accent.red }]}>Usuń</Text>
+                  <Trash2 size={15} color={colors.accent.redTxt} />
+                  <Text style={[s.manageTxt, { color: colors.accent.redTxt }]}>Usuń</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -594,8 +594,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[3] },
   itemInactive: { opacity: 0.75 },
   itemFx: { borderColor: c.accent.red },
-  fxBanner: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2], lineHeight: 16 },
-  fxSummary: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: 2 },
+  fxBanner: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt, marginTop: spacing[2], lineHeight: 16 },
+  fxSummary: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.redTxt, marginTop: 2 },
   itemBody: { flex: 1, gap: 2 },
   itemName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   itemSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },

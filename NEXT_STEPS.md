@@ -117,8 +117,6 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - Historia gita w publicznym repo zawiera stare przykłady z nazwiskiem nadawcy przelewu — przepisać historię czy zostawić.
 - Znana luka: praca płacąca 1. dnia miesiąca, a przelew przyszedł 31. (święto) → liczy się za miesiąc wcześniej;
   poprawia się ręcznie w Pracy (stuknięcie wypłaty → miesiąc).
-- Ciemny motyw: jaśniejsza czerwień (#F87171) dla drobnych napisów — kontrast 4,2 → 5,7.
-- Ból zamknięty automatycznie nie ma „Cofnij”.
 - Wzorce: zostawiony próg „do 10% przypadkowych”. Ostrzejszy (5%) pokaże mniej fałszywych, ale i mniej prawdziwych.
 - Wyłączony bank: natywny nasłuch i tak trzyma lokalnie ostatnie 50 płatności, żeby pokazać je po włączeniu. Kasować?
 - Komputer: kółko myszy nad poziomą listą najpierw przewija ją w bok; okna bez „X” (działa Esc i klik obok); brak

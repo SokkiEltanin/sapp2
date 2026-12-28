@@ -69,7 +69,7 @@ export default function OdoSwapSheet({ vehicle, open, edit, onClose }: { vehicle
   return (
     <AppBottomSheet visible={open && !!vehicle} onClose={onClose} maxHeightRatio={0.92} guard={[date, oldText, newText]}
       footer={<FormFooter onCancel={onClose} onSave={save} ok={!miss} miss={miss} above={pad.bar} left={cur && (
-        <TouchableOpacity style={s.del} onPress={remove} accessibilityLabel="Usuń wymianę licznika"><Trash2 size={18} color={colors.accent.red} /></TouchableOpacity>
+        <TouchableOpacity style={s.del} onPress={remove} accessibilityLabel="Usuń wymianę licznika"><Trash2 size={18} color={colors.accent.redTxt} /></TouchableOpacity>
       )} />}>
       <Text style={s.title}>Wymiana licznika</Text>
       <Text style={s.txt}>Wpisuj dalej to, co widzisz na nowym liczniku. Spalanie, koszty i terminy policzę z całego przebiegu auta.</Text>
@@ -92,5 +92,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   txt: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: spacing[2] },
   col: { gap: spacing[2], marginTop: spacing[4] },
   del: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
-  warn: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.accent.red, marginTop: spacing[2] },
+  warn: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.accent.redTxt, marginTop: spacing[2] },
 }));

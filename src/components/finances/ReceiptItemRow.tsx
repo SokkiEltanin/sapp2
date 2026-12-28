@@ -124,7 +124,7 @@ export default function ReceiptItemRow({
         <Text style={[s.lineName, !included && s.textMuted, !item.name && { color: colors.text.muted }]} numberOfLines={1}>
           {item.name || 'bez nazwy'}
         </Text>
-        {priceFlag && <TriangleAlert size={12} color={colors.accent.red} />}
+        {priceFlag && <TriangleAlert size={12} color={colors.accent.redTxt} />}
         {item.quantity !== 1 && <Text style={s.lineQty}>{String(round(item.quantity, 3)).replace('.', ',')}×</Text>}
         {hasDiscount && <Text style={s.lineDisc}>−{item.discount!.toFixed(2).replace('.', ',')}</Text>}
         <Text style={[s.linePrice, !included && s.textMuted]}>{item.price.toFixed(2).replace('.', ',')}</Text>
@@ -167,7 +167,7 @@ export default function ReceiptItemRow({
 
       {priceFlag && (
         <View style={s.anomalyRow}>
-          <TriangleAlert size={11} color={colors.accent.red} />
+          <TriangleAlert size={11} color={colors.accent.redTxt} />
           <Text style={s.anomalyText}>Zwykle ~{zl(priceFlag.typical)} — sprawdź cenę</Text>
         </View>
       )}
@@ -308,7 +308,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   suggestionText: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
   suggestionName: { fontFamily: 'Inter_900Black', color: c.text.bright },
   anomalyRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: spacing[5], paddingBottom: 2 },
-  anomalyText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  anomalyText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt },
   numLine: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], paddingLeft: spacing[5] },
   numInput: {
     fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary,

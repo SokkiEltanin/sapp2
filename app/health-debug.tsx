@@ -116,7 +116,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   type: { fontSize: 13.5, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   count: { fontSize: 13.5, fontFamily: 'Inter_900Black', color: c.accent.green },
   sub: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
-  err: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: 2 },
+  err: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.redTxt, marginTop: 2 },
   list: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, lineHeight: 18 },
   copyBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, paddingVertical: spacing[3], marginTop: spacing[4] },
   copyLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },

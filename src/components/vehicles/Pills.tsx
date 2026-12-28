@@ -169,7 +169,7 @@ export function LinkRow({ expense, linked, onToggle, verb = 'podepnę ją' }: { 
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  odoBad: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.accent.red, marginTop: 3, marginLeft: 4 },
+  odoBad: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.accent.redTxt, marginTop: 3, marginLeft: 4 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 44, borderRadius: radius.md, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: c.ui.in },
   pillOn: { backgroundColor: c.ui.in2, borderColor: c.ui.dim },
   pillMulti: { alignItems: 'flex-start', paddingTop: 13 },

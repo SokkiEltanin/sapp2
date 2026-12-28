@@ -52,5 +52,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   txt: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: spacing[2] },
   col: { gap: spacing[2], marginTop: spacing[4] },
-  warn: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.accent.red, marginTop: spacing[2] },
+  warn: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.accent.redTxt, marginTop: spacing[2] },
 }));

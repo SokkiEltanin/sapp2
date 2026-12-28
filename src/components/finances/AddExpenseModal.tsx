@@ -639,7 +639,7 @@ export default function AddExpenseModal({
       <View style={s.headerActions}>
         {editingExpense && (
           <TouchableOpacity onPress={() => { haptic.medium(); handleDelete(); }} hitSlop={8} style={s.closeBtn} accessibilityLabel="Usuń wydatek">
-            <Trash2 size={16} color={colors.accent.red} />
+            <Trash2 size={16} color={colors.accent.redTxt} />
           </TouchableOpacity>
         )}
       </View>

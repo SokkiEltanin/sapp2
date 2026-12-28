@@ -25,7 +25,7 @@ type Now = { level: number; charging: boolean; t?: number; temp?: number } | nul
 type Range = 'charge' | 'd1' | 'd7' | 'd30';
 const RANGES: [Range, string, number][] = [['charge', 'ładowanie', 0], ['d1', '24 h', 1], ['d7', '7 dni', 7], ['d30', '30 dni', 30]];
 
-const TONE = { ok: colors.text.primary, warm: colors.accent.orange, hot: colors.accent.red };
+const TONE = { ok: colors.text.primary, warm: colors.accent.orange, hot: colors.accent.redTxt };
 const fmtH = (h: number) => (h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} dni`);
 const hm = (t: number) => new Date(t).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
 const dayHm = (t: number) => {

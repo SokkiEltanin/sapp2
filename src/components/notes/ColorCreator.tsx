@@ -136,7 +136,7 @@ export default function ColorCreator({ visible, initial, onClose, onPick }: {
           <View style={s.actions}>
             {editing ? (
               <>
-                <TouchableOpacity style={s.iconBtn} onPress={del} accessibilityLabel="Usuń z palety"><Trash2 size={15} color={colors.accent.red} /></TouchableOpacity>
+                <TouchableOpacity style={s.iconBtn} onPress={del} accessibilityLabel="Usuń z palety"><Trash2 size={15} color={colors.accent.redTxt} /></TouchableOpacity>
                 <TouchableOpacity style={[s.ghostBtn, editing === hex && { opacity: 0.4 }]} disabled={editing === hex} onPress={saveEdit}>
                   <Text style={s.ghostTxt}>Zapisz zmianę</Text>
                 </TouchableOpacity>

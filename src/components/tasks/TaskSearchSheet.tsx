@@ -106,6 +106,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rowTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   rowDone: { color: c.text.muted, textDecorationLine: 'line-through' },
   rowMeta: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
-  overdue: { color: c.accent.red },
+  overdue: { color: c.accent.redTxt },
   restore: { padding: 4 },
 }));

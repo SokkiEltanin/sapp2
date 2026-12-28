@@ -35,7 +35,7 @@ function scopeGroups(): { title: string; scopes: BudgetScope[] }[] {
 }
 
 export function levelColor(s: BudgetStatus): string {
-  return s.level === 'over' ? colors.accent.red : s.level === 'warn' ? colors.accent.orange : s.level === 'pace' ? colors.accent.orange : colors.text.secondary;
+  return s.level === 'over' ? colors.accent.redTxt : s.level === 'warn' ? colors.accent.orange : s.level === 'pace' ? colors.accent.orange : colors.text.secondary;
 }
 
 // Pasek budżetu (2026-11-22, user: "130/50 nie wygląda ani na przekroczony, ani nijak"):
@@ -163,7 +163,7 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
             )}
             {/* Jedyny czerwony w karcie (2026-12-25, user: „czerwony zbyt się rzuca, jest go za dużo, nie podkreśla, tylko
                 wprowadza chaos”): ile ponad limit. Paski i miesiące pokazują nadwyżkę jaśniejszym szarym. */}
-            <Text style={[s.line, st.left < 0 && { color: colors.accent.red }]}>{budgetLine(st)}</Text>
+            <Text style={[s.line, st.left < 0 && { color: colors.accent.redTxt }]}>{budgetLine(st)}</Text>
 
             {knownN > 0 && (
               <>

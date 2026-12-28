@@ -102,3 +102,11 @@ test('szukanie w Ustawieniach: nazwa sekcji, opcje, bez polskich znaków', () =>
   expect(searchSettings(secs, 'placil').map((i) => i.label)).toEqual(['Osoby']);
   expect(searchSettings(secs, '  ')).toEqual([]);
 });
+
+test('czerwone napisy i ikony mają jaśniejszy kolor (`redTxt` / `warnInk`), tła zostają przy `red`', () => {
+  for (const bg of [colors.bg.card, colors.ui.in, colors.ui.in2]) expect(contrast(colors.accent.redTxt, bg)).toBeGreaterThanOrEqual(4.5);
+  expect(fs.readFileSync('src/ui/theme.ts', 'utf8')).toContain(`warnInk: '${colors.accent.redTxt}'`);
+  const files = ['src', 'app'].flatMap((d) => (fs.readdirSync(d, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f)).map((f) => `${d}/${f}`));
+  const bad = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter((l) => /(?<![A-Za-z])color(:|=\{) ?((colors|c)\.accent\.red|C\.warn)\b/.test(l)).map((l) => `${f}: ${l.trim().slice(0, 80)}`));
+  expect(bad).toEqual([]);
+});

@@ -209,7 +209,7 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
   const footer = view === 'checkin' ? (
     <FormFooter onCancel={() => { resetForm(); onClose(); }} onSave={handleSave} ok={canSave || goodChanged} miss="Zaznacz nastrój"
       left={editingEntry && (
-        <TouchableOpacity style={s.delBtn} onPress={handleDelete} activeOpacity={0.8} accessibilityLabel="Usuń wpis"><Trash2 size={16} color={colors.accent.red} /></TouchableOpacity>
+        <TouchableOpacity style={s.delBtn} onPress={handleDelete} activeOpacity={0.8} accessibilityLabel="Usuń wpis"><Trash2 size={16} color={colors.accent.redTxt} /></TouchableOpacity>
       )} />
   ) : undefined;
 

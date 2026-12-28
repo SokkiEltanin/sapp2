@@ -88,7 +88,7 @@ export default function TrendCard({ bucket }: { bucket: TrendBucket }) {
         <View style={s.stats}>
           <View style={s.stat}><Text style={s.statV}>{zl(st.avg)}</Text><Text style={s.statL}>średnio / mies.</Text></View>
           <View style={s.stat}>
-            <Text style={[s.statV, st.delta != null && { color: st.delta > 10 ? colors.accent.red : st.delta < -10 ? colors.accent.green : colors.text.primary }]}>
+            <Text style={[s.statV, st.delta != null && { color: st.delta > 10 ? colors.accent.redTxt : st.delta < -10 ? colors.accent.green : colors.text.primary }]}>
               {st.delta == null ? '—' : `${st.delta > 0 ? '+' : ''}${st.delta}%`}
             </Text>
             <Text style={s.statL}>ten miesiąc vs średnia</Text>

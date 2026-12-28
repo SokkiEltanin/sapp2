@@ -15,7 +15,7 @@ import { todayISO } from '@/utils/date';
 // Termin (przegląd/OC/olej) → DeadlineSheet, część → PartSheet, praca z interwałem (rozrząd, klocki…) → WorkDueSheet
 // niżej. Więcej kontrolek niż mieści się przy aucie → „+N” → LampListSheet. Logika: utils/vehicleDeadlines.ts vehicleLamps.
 
-export const LAMP_COLOR = { late: colors.accent.red, soon: colors.accent.orange } as const;
+export const LAMP_COLOR = { late: colors.accent.redTxt, soon: colors.accent.orange } as const;
 
 /** Ikona kontrolki z nazwy pracy/części (rozrząd = zębatka, filtr = lejek, klocki = tarcza…). */
 export function LampGlyph({ lamp, size, color }: { lamp: VehicleLamp; size: number; color: string }) {
@@ -67,7 +67,7 @@ export function WorkDueSheet({ vehicle, lamp, onClose, onEdit }: {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.title}>{m.label}</Text>
-              <Text style={[s.status, { color: lamp.tone === 'late' ? colors.accent.red : colors.accent.orange }]}>{lamp.tone === 'late' ? 'Po terminie' : 'Niedługo'} · {lamp.text}</Text>
+              <Text style={[s.status, { color: lamp.tone === 'late' ? colors.accent.redTxt : colors.accent.orange }]}>{lamp.tone === 'late' ? 'Po terminie' : 'Niedługo'} · {lamp.text}</Text>
             </View>
           </View>
           <Text style={s.sect}>Co zrobić</Text>

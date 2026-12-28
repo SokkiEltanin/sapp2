@@ -7,7 +7,7 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { healthSummary, type HealthRow } from '@/utils/appHealth';
 
 // Stan appki (2026-11-14) — kropka (zielona / pomarańczowa / czerwona), co i co zrobić.
-const DOT = { ok: colors.accent.green, warn: colors.accent.orange, bad: colors.accent.red };
+const DOT = { ok: colors.accent.green, warn: colors.accent.orange, bad: colors.accent.redTxt };
 
 export default function AppHealthSheet({ visible, onClose, rows, onFix }: { visible: boolean; onClose: () => void; rows: HealthRow[]; onFix: (r: HealthRow) => void }) {
   const s = makeS();

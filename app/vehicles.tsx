@@ -760,7 +760,7 @@ export default function VehiclesScreen() {
                 }}
                 activeOpacity={0.8}
               >
-                <Trash2 size={14} color={colors.accent.red} />
+                <Trash2 size={14} color={colors.accent.redTxt} />
                 <Text style={s.deleteLabel}>Usuń pojazd</Text>
               </TouchableOpacity>
             </View>
@@ -788,7 +788,7 @@ function OdoDigits({ km }: { km: number | null }) {
 }
 
 const DL_ICON: Record<MaintKind, typeof ShieldCheck> = { przeglad: ClipboardCheck, oc: ShieldCheck, olej: Droplet };
-const toneColor = (t: DeadlineTone) => (t === 'late' ? colors.accent.red : t === 'soon' ? colors.accent.orange : t === 'ok' ? colors.accent.green : colors.text.muted);
+const toneColor = (t: DeadlineTone) => (t === 'late' ? colors.accent.redTxt : t === 'soon' ? colors.accent.orange : t === 'ok' ? colors.accent.green : colors.text.muted);
 
 /** Jedna karta terminu: ikona + nazwa, ile zostało, data, pasek zużycia okresu. */
 function DeadlineCell({ d, offset, onPress }: { d: VehicleDeadline; offset: number; onPress: () => void }) {
@@ -960,7 +960,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   pillLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   pillLabelOn: { color: c.bg.primary },
   deleteBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 8 },
-  deleteLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  deleteLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt },
 
   logRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: c.border.default, paddingTop: spacing[2], marginTop: spacing[2] },
   logMain: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },

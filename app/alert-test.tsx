@@ -20,7 +20,7 @@ const VIBRATION_PATTERN = [0, 600, 400];
 export default function AlertTestScreen() {
   const s = makeS();
   const { test } = useLocalSearchParams<{ test?: string }>();
-  const meta = testMeta(test ?? '') ?? { label: 'Alarm', desc: '', color: colors.accent.red };
+  const meta = testMeta(test ?? '') ?? { label: 'Alarm', desc: '', color: colors.accent.redTxt };
 
   useEffect(() => {
     setShowOverLockScreen(true);

@@ -292,7 +292,7 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
       )}
       {entry && cur && (
         <TouchableOpacity style={s.delBtn} onPress={() => { haptic.medium(); deleteFuelLogEntry(cur.id, entry.id); onClose(); }} hitSlop={6} accessibilityLabel="Usuń tankowanie">
-          <Trash2 size={13} color={colors.accent.red} />
+          <Trash2 size={13} color={colors.accent.redTxt} />
           <Text style={s.delTxt}>Usuń tankowanie</Text>
         </TouchableOpacity>
       )}
@@ -320,7 +320,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   linkBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border.default },
   linkBtnTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: spacing[2], marginTop: spacing[2] },
-  delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt },
   saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3] },
   nextBtn: { backgroundColor: c.ui.in2 },
   nextLabel: { color: c.text.primary },

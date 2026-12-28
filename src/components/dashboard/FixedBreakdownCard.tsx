@@ -97,7 +97,7 @@ export default function FixedBreakdownCard({
                 <Text style={s.itemAmount}>{zl(it.amount)}</Text>
                 {dev && (
                   <View style={[s.deviationBadge, dev.deltaPct > 0 ? s.deviationUp : s.deviationDown]}>
-                    {dev.deltaPct > 0 ? <TrendingUp size={10} color={colors.accent.red} /> : <TrendingDown size={10} color={colors.accent.green} />}
+                    {dev.deltaPct > 0 ? <TrendingUp size={10} color={colors.accent.redTxt} /> : <TrendingDown size={10} color={colors.accent.green} />}
                     <Text style={[s.deviationLabel, dev.deltaPct > 0 ? s.deviationLabelUp : s.deviationLabelDown]}>
                       {dev.deltaPct > 0 ? '+' : ''}{Math.round(dev.deltaPct * 100)}%
                     </Text>
@@ -166,7 +166,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   deviationUp: { backgroundColor: `${colors.accent.red}1A` },
   deviationDown: { backgroundColor: `${colors.accent.green}1A` },
   deviationLabel: { fontSize: 11, fontFamily: 'Inter_700Bold' },
-  deviationLabelUp: { color: colors.accent.red },
+  deviationLabelUp: { color: colors.accent.redTxt },
   deviationLabelDown: { color: colors.accent.green },
 
   txList: { gap: spacing[1], marginTop: spacing[1], paddingLeft: spacing[3] },

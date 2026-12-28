@@ -75,7 +75,7 @@ export default function BodyTile({ span, today, onOpen, onHistory, tall }: {
           <History size={12} color={C.txt} />
         </Pressable>
       </View>
-      <FitText style={[T.rowHi, warn && { color: C.warn }, !warn && day?.feel != null && { color: moodTextColor(day.feel) }]} minimumFontScale={0.7}>{head}</FitText>
+      <FitText style={[T.rowHi, warn && { color: C.warnInk }, !warn && day?.feel != null && { color: moodTextColor(day.feel) }]} minimumFontScale={0.7}>{head}</FitText>
       <Text style={T.small} numberOfLines={tall ? 2 : 1}>{sub}</Text>
       {tall && (
         <View style={s.fig} onLayout={(e) => setFigH(Math.floor(e.nativeEvent.layout.height))} pointerEvents="none">

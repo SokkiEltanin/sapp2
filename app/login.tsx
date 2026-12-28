@@ -86,5 +86,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   buttonLabel: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.bg.primary },
   lang: { alignSelf: 'center', padding: spacing[3], marginBottom: spacing[4] },
   langLabel: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  error: { fontSize: 12, fontFamily: 'Inter_400Regular', color: colors.accent.red, textAlign: 'center', marginTop: spacing[2] },
+  error: { fontSize: 12, fontFamily: 'Inter_400Regular', color: colors.accent.redTxt, textAlign: 'center', marginTop: spacing[2] },
 }));

@@ -210,12 +210,12 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
                   {AIR_NORMS.filter((n) => air[n.key] != null).map((n) => {
                     const v = air[n.key] as number;
                     const ratio = v / n.norm;
-                    const col = ratio > 1 ? colors.accent.red : ratio > 0.7 ? colors.accent.orange : colors.accent.green;
+                    const col = ratio > 1 ? colors.accent.redTxt : ratio > 0.7 ? colors.accent.orange : colors.accent.green;
                     return (
                       <View key={n.key} style={s.polRow}>
                         <Text style={s.polName}>{n.label}</Text>
                         <View style={s.polTrack}><View style={[s.polFill, { width: `${Math.min(100, ratio * 100)}%`, backgroundColor: col }]} /></View>
-                        <Text style={[s.polVal, ratio > 1 && { color: colors.accent.red }]}>{Math.round(v)}<Text style={s.polNorm}> / {n.norm}</Text></Text>
+                        <Text style={[s.polVal, ratio > 1 && { color: colors.accent.redTxt }]}>{Math.round(v)}<Text style={s.polNorm}> / {n.norm}</Text></Text>
                       </View>
                     );
                   })}
@@ -291,7 +291,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingBottom: spacing[2] },
   place: { flexShrink: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   headBtn: { marginLeft: 'auto', width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  error: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red, marginBottom: spacing[2] },
+  error: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt, marginBottom: spacing[2] },
 
   nowRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   nowTemp: { fontSize: 46, lineHeight: 48, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1.5 },

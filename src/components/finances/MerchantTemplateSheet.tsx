@@ -83,7 +83,7 @@ export default function MerchantTemplateSheet({ target, onClose, onSaved }: {
   const footer = (
     <FormFooter onCancel={onClose} onSave={() => { haptic.tap(); save(); }} busy={busy}
       left={target?.existing && (
-        <TouchableOpacity style={s.delBtn} onPress={remove} activeOpacity={0.8} accessibilityLabel="Usuń szablon"><Trash2 size={16} color={colors.accent.red} /></TouchableOpacity>
+        <TouchableOpacity style={s.delBtn} onPress={remove} activeOpacity={0.8} accessibilityLabel="Usuń szablon"><Trash2 size={16} color={colors.accent.redTxt} /></TouchableOpacity>
       )} />
   );
 

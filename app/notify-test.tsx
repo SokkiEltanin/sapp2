@@ -56,7 +56,7 @@ export default function NotifyTestScreen() {
             const good = v == null ? null : r.ok(v);
             return (
               <View key={r.k} style={s.stRow}>
-                {good == null ? <Bell size={16} color={colors.text.muted} /> : good ? <Check size={16} color={colors.accent.green} /> : <AlertCircle size={16} color={colors.accent.red} />}
+                {good == null ? <Bell size={16} color={colors.text.muted} /> : good ? <Check size={16} color={colors.accent.green} /> : <AlertCircle size={16} color={colors.accent.redTxt} />}
                 <View style={{ flex: 1 }}>
                   <Text style={s.stLabel}>{r.l}</Text>
                   <Text style={s.stHint}>{good == null ? 'nie da się sprawdzić (stara wersja APK albo komputer)' : r.hint}</Text>

@@ -50,7 +50,7 @@ export default function TaskDetailSheet({ taskId, onClose, onClosed, onEdit, onD
   const footer = (
     <View style={s.footer}>
       <TouchableOpacity style={s.iconBtn} onPress={() => { haptic.tap(); onDelete(task); }} accessibilityLabel="Usuń zadanie">
-        <Trash2 size={16} color={colors.accent.red} />
+        <Trash2 size={16} color={colors.accent.redTxt} />
       </TouchableOpacity>
       {/* Zrobione (też z lupy): edycja nic nie dawała, a drogi powrotu nie było (2026-12-26). */}
       {done ? (
@@ -79,8 +79,8 @@ export default function TaskDetailSheet({ taskId, onClose, onClosed, onEdit, onD
         <View style={s.meta}>
           {due && (
             <View style={[s.pill, due.overdue ? s.pillOver : today ? s.pillToday : null]}>
-              {due.overdue ? <AlertCircle size={12} color={colors.accent.red} /> : <Clock size={12} color={today ? colors.accent.orange : colors.text.secondary} />}
-              <Text style={[s.pillTxt, due.overdue ? { color: colors.accent.red } : today ? { color: colors.accent.orange } : null]}>{due.text}{task.deadline?.includes('T') ? (task.alarm === 'alarm' ? ' · alarm' : task.alarm === 'off' ? ' · bez przypomnienia' : '') : ''}</Text>
+              {due.overdue ? <AlertCircle size={12} color={colors.accent.redTxt} /> : <Clock size={12} color={today ? colors.accent.orange : colors.text.secondary} />}
+              <Text style={[s.pillTxt, due.overdue ? { color: colors.accent.redTxt } : today ? { color: colors.accent.orange } : null]}>{due.text}{task.deadline?.includes('T') ? (task.alarm === 'alarm' ? ' · alarm' : task.alarm === 'off' ? ' · bez przypomnienia' : '') : ''}</Text>
             </View>
           )}
           {!!task.repeat && (

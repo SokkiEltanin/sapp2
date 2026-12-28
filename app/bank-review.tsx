@@ -320,8 +320,8 @@ export default function BankReview() {
 
               <View style={s.actions}>
                 <TouchableOpacity style={[s.actBtn, s.rejectBtn]} onPress={() => reject(p)} activeOpacity={0.85} disabled={submitting}>
-                  <X size={16} color={colors.accent.red} />
-                  <Text style={[s.actText, { color: colors.accent.red }]}>Odrzuć</Text>
+                  <X size={16} color={colors.accent.redTxt} />
+                  <Text style={[s.actText, { color: colors.accent.redTxt }]}>Odrzuć</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[s.actBtn, s.acceptBtn, (submitting || ask) && s.acceptBtnDisabled]} onPress={() => accept(p)} activeOpacity={0.85} disabled={submitting || ask}>
                   {submitting ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Check size={16} color={colors.bg.primary} />}
@@ -387,7 +387,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   fxHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
 
   cardTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  amount: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.accent.red, letterSpacing: -0.5 },
+  amount: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.accent.redTxt, letterSpacing: -0.5 },
   amountIncome: { color: c.accent.green },
   time: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
 

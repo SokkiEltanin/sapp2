@@ -101,7 +101,7 @@ export default function ReplacementsScreen() {
         ) : (
           <View style={s.stats}>
             <View style={s.stat}>
-              <Text style={[s.statNum, overdue > 0 && { color: colors.accent.red }]}>{overdue}</Text>
+              <Text style={[s.statNum, overdue > 0 && { color: colors.accent.redTxt }]}>{overdue}</Text>
               <Text style={s.statKey}>po terminie</Text>
             </View>
             <View style={s.stat}>
@@ -133,7 +133,7 @@ export default function ReplacementsScreen() {
 
         {rows.map((r) => {
           const { due } = r;
-          const color = due.daysLeft < 0 ? colors.accent.red : isSoon(r) ? colors.accent.orange : colors.text.secondary;
+          const color = due.daysLeft < 0 ? colors.accent.redTxt : isSoon(r) ? colors.accent.orange : colors.text.secondary;
           const isCar = r.kind === 'car';
           const lastDate = isCar ? r.car.lastDate : r.item.lastDate;
           const doneToday = lastDate === today;

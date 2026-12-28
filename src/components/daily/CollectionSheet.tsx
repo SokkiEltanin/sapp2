@@ -387,7 +387,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   input: { borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 8, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   dateBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 38, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   dateTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  edDel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  edDel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt },
   saveBtn: { paddingHorizontal: spacing[4], height: 34, borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
   saveTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

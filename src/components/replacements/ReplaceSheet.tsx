@@ -145,7 +145,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
           if (!confirmDel) { setConfirmDel(true); return; }
           removeWithUndo(useReplacementsStore, 'items', editing, `Usunięto: ${editing.name}`); onClose();
         }} activeOpacity={0.8}>
-          <Trash2 size={15} color={confirmDel ? colors.bg.primary : colors.accent.red} />
+          <Trash2 size={15} color={confirmDel ? colors.bg.primary : colors.accent.redTxt} />
           {confirmDel && <Text style={s.delLabel}>Usuń</Text>}
         </TouchableOpacity>
       )} />
@@ -231,7 +231,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
         <TextInput value={last} onChangeText={(v) => setLast(maskDateDigits(v))} style={[s.input, { flex: 1, marginTop: 0 }]} keyboardType="number-pad" placeholder="DD.MM.RRRR" placeholderTextColor={colors.text.muted} />
         <TouchableOpacity style={s.stepBtn} onPress={openDayPicker} accessibilityLabel="Wybierz z kalendarza"><CalendarDays size={16} color={colors.text.secondary} /></TouchableOpacity>
       </View>
-      <Text style={[s.hint, !lastIso && last.length === 10 && { color: colors.accent.red }]}>
+      <Text style={[s.hint, !lastIso && last.length === 10 && { color: colors.accent.redTxt }]}>
         {nextIso ? `${everyLabel(everyN, unit)} · następna ${toDisplayDate(nextIso)}` : !lastIso && last.length === 10 ? 'Niepoprawna data' : ' '}
       </Text>
 

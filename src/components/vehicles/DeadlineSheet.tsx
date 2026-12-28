@@ -190,7 +190,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
       )}
 
       {latestTone && editing && canSwitch && (latestTone === 'late' || latestTone === 'soon') && (
-        <Text style={[s.status, { color: latestTone === 'late' ? colors.accent.red : colors.accent.orange }]}>
+        <Text style={[s.status, { color: latestTone === 'late' ? colors.accent.redTxt : colors.accent.orange }]}>
           {latestTone === 'late' ? 'Termin minął' : 'Termin się zbliża'}{latestDue?.dueDate ? ` (${fmt(latestDue.dueDate)})` : ''}.
           {' '}Jeśli już {kind === 'oc' ? 'masz nową polisę' : 'zrobione'}, stuknij „{kind === 'oc' ? 'Nowa polisa' : kind === 'olej' ? 'Nowa wymiana' : 'Nowy przegląd'}”.
         </Text>
@@ -258,7 +258,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
           wtedy obecny staje się poprzedni wpis. */}
       {target && v && (
         <TouchableOpacity style={s.delBtn} onPress={() => { haptic.medium(); deleteMaintenanceEntry(v.id, target.id); onClose(); }} hitSlop={6} accessibilityLabel="Usuń ten wpis">
-          <Trash2 size={13} color={colors.accent.red} />
+          <Trash2 size={13} color={colors.accent.redTxt} />
           <Text style={s.delTxt}>Usuń ten wpis ({fmt(target.date.slice(0, 10))})</Text>
         </TouchableOpacity>
       )}
@@ -279,8 +279,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // kapsułki jak data w formularzu wydatku (addExpenseStyles.ts datePill)
   sect: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: spacing[3], paddingVertical: 4 },
-  delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red },
+  delTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt },
   status: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_700Bold', marginTop: spacing[2] },
   note: { fontSize: 12, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
-  warn: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.red, marginTop: spacing[2] },
+  warn: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt, marginTop: spacing[2] },
 }));

@@ -76,9 +76,9 @@ export default function TaskRow({
           <View style={s.meta}>
             {due && (
               <View style={[s.due, due.overdue ? s.dueOver : today ? s.dueToday : null]}>
-                {due.overdue ? <AlertCircle size={10} color={colors.accent.red} /> : <Clock size={10} color={today ? colors.accent.orange : colors.text.secondary} />}
-                <Text style={[s.dueTxt, due.overdue ? { color: colors.accent.red } : today ? { color: colors.accent.orange } : null]} numberOfLines={1}>{due.text}</Text>
-                {!!task.repeat && <Repeat size={10} color={due.overdue ? colors.accent.red : today ? colors.accent.orange : colors.text.secondary} accessibilityLabel="Powtarza się" />}
+                {due.overdue ? <AlertCircle size={10} color={colors.accent.redTxt} /> : <Clock size={10} color={today ? colors.accent.orange : colors.text.secondary} />}
+                <Text style={[s.dueTxt, due.overdue ? { color: colors.accent.redTxt } : today ? { color: colors.accent.orange } : null]} numberOfLines={1}>{due.text}</Text>
+                {!!task.repeat && <Repeat size={10} color={due.overdue ? colors.accent.redTxt : today ? colors.accent.orange : colors.text.secondary} accessibilityLabel="Powtarza się" />}
               </View>
             )}
             {p.total > 0 && (

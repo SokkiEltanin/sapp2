@@ -424,7 +424,7 @@ export default function FinancesScreen() {
               <Text style={s.workSub} numberOfLines={1}>{nextDue.kind === 'bill' ? '~ ' : ''}{nextDue.dueDate.slice(8, 10)}.{nextDue.dueDate.slice(5, 7)}</Text>
               <View style={s.workBottom}>
                 <Text style={s.workHoursText} numberOfLines={1}>{nextDue.name}</Text>
-                <FitText style={[s.dueAmt, nextDue.fx && { color: C.warn }]} minimumFontScale={0.75}>
+                <FitText style={[s.dueAmt, nextDue.fx && { color: C.warnInk }]} minimumFontScale={0.75}>
                   {nextDue.fx ? formatFx(nextDue.fx) : `${fmtAmount(nextDue.amount)} zł`}
                 </FitText>
               </View>
@@ -610,12 +610,12 @@ const makeS = themedStyles((c) => StyleSheet.create({
   capRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   seeAllRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   fxBadge: { flexShrink: 1, marginHorizontal: 8, borderWidth: 1, borderColor: C.warn, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  fxBadgeText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.warn },
+  fxBadgeText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.warnInk },
 
   balanceCur: { fontSize: 13, fontFamily: 'Inter_700Bold', color: C.mut },
   balanceSumRow: { flexDirection: 'row', alignSelf: 'flex-start', gap: spacing[4], marginTop: spacing[2] },
   balanceIn: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.ok },
-  balanceOut: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.warn },
+  balanceOut: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.warnInk },
   balanceZero: { color: C.mut },
 
   sideCol: { gap: S.gap },

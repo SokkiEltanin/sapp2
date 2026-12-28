@@ -306,7 +306,7 @@ export function Price({ amount, fx }: { amount: number; fx?: { amount: number; c
   if (fx) {
     return (
       <View style={[st.price, { backgroundColor: 'transparent', borderWidth: 1, borderColor: C.warn }]}>
-        <Text style={[st.priceT, { color: C.warn }]}>{fx.amount.toFixed(2).replace('.', ',')} {fx.currency}</Text>
+        <Text style={[st.priceT, { color: C.warnInk }]}>{fx.amount.toFixed(2).replace('.', ',')} {fx.currency}</Text>
       </View>
     );
   }

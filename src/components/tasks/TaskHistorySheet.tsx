@@ -75,7 +75,7 @@ export default function TaskHistorySheet({ visible, onClose }: { visible: boolea
             </View>
             {tab === 'deleted' && (
               <TouchableOpacity onPress={() => forever(t)} style={[s.iconBtn, confirm === t.id && s.iconBtnDanger]} accessibilityLabel="Usuń na zawsze">
-                <Trash2 size={14} color={confirm === t.id ? colors.bg.primary : colors.accent.red} />
+                <Trash2 size={14} color={confirm === t.id ? colors.bg.primary : colors.accent.redTxt} />
               </TouchableOpacity>
             )}
             <TouchableOpacity onPress={() => restore(t)} style={s.restore} accessibilityLabel={`Przywróć: ${t.title}`}>

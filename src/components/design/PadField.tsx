@@ -24,7 +24,7 @@ export default function PadField({ label, note, bad, text, prefix = '', unit, on
       accessibilityLabel={`${label}: ${full || 'puste'}`} accessibilityState={{ selected: on }}>
       <View style={s.left}>
         <Text style={[s.label, on && { color: colors.text.primary }]}>{label}</Text>
-        {note ? <Text style={[s.note, bad && { color: colors.accent.red }]} numberOfLines={2}>{note}</Text> : null}
+        {note ? <Text style={[s.note, bad && { color: colors.accent.redTxt }]} numberOfLines={2}>{note}</Text> : null}
       </View>
       <View style={s.right}>
         <Text style={[s.val, on && selected && !!text && s.sel]} numberOfLines={1}>

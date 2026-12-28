@@ -34,7 +34,7 @@ const BMI_SEGS = [
   { from: 15, to: 18.5, color: colors.text.muted, label: 'niedowaga' },
   { from: 18.5, to: 25, color: colors.accent.green, label: 'norma' },
   { from: 25, to: 30, color: colors.accent.orange, label: 'nadwaga' },
-  { from: 30, to: 35, color: colors.accent.red, label: 'otyłość' },
+  { from: 30, to: 35, color: colors.accent.redTxt, label: 'otyłość' },
 ];
 
 export default function WeightSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -179,7 +179,7 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
           <>
             <View style={s.bmiRow}>
               <Text style={s.bmiBig}>{pl(bmiVal)}</Text>
-              <Text style={[s.bmiLbl, { color: BMI_SEGS.find((g) => bmiVal >= g.from && bmiVal < g.to)?.color ?? colors.accent.red }]}>{bmiLabel(bmiVal)}</Text>
+              <Text style={[s.bmiLbl, { color: BMI_SEGS.find((g) => bmiVal >= g.from && bmiVal < g.to)?.color ?? colors.accent.redTxt }]}>{bmiLabel(bmiVal)}</Text>
             </View>
             <View style={s.scale}>
               {BMI_SEGS.map((g) => <View key={g.label} style={{ flex: g.to - g.from, height: 8, backgroundColor: g.color, opacity: 0.55 }} />)}

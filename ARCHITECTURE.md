@@ -2728,6 +2728,8 @@ więc nie ma nic do migracji/zachowania.
 - **Komputer:** pod otwartym panelem kolumny mają `inert`. Nowy ekran pełnoekranowy → dopisać w `FULL_PATHS` i `_layout`.
 - **Auto:** termin przebiegu ma `crossedAt` (dzień przekroczenia z prawdziwego licznika). Szacunek licznika nie robi
   terminu „po terminie”; `guess` w wymianach znaczy to samo.
+- **Czerwień (2026-12-28):** napisy i ikony = `accent.redTxt` / `C.warnInk` (#F87171 w ciemnym, kontrast ≥ 4,5 na `ui.in2`); tła, obwódki,
+  kropki i wykresy = `accent.red` / `C.warn`. Pilnuje tego `__tests__/uxReview2026.test.ts`.
 - **Kolory jasnego motywu:** ciemniejsze akcenty (kontrast ≥ 4,5) są w `theme/colors.ts` i `ui/theme.ts`; muszą się zgadzać.
 - **Zadanie na liście:** czerwona jest tylko plakietka terminu.
 - **Notatki na webie:** pole z formatowaniem ma własną historię Ctrl+Z / Ctrl+Y; cofanie rysunku pamięta całe listy kresek.
@@ -3553,6 +3555,10 @@ Testy: `__tests__/uxReview2026.test.ts` (też kontrast obu motywów).
 - **„+” w Zadaniach:** `Segmented` Zadanie | Wydarzenie (`tasks/newKinds.ts`). `openNewEvent(dzień, task)` przenosi tytuł,
   dzień i godzinę, `task.back` wraca; szkic zadania zostaje do zapisu albo Anuluj.
 - **Tydzień w Zadaniach:** `WeekMonthCalendar` `offset` (palcem i strzałkami, „Dziś” wraca), podpis `utils/weekLabel.ts`.
+
+### Ból zamknięty sam ma „Cofnij” (2026-12-28)
+Wyjście z formularza Ciało zamyka niepotwierdzone bóle (`wellbeingStore.closeUnconfirmed`) i pokazuje pasek „Przeszło: …” z „Cofnij”.
+Cofnięty ból dalej trwa, bez wpisu na dziś, więc następny wpis pyta o niego znowu.
 
 ## SAMOPOCZUCIE: MAPA, OŚ, STRONA HUMORU, SZUKANIE (2026-12-26)
 
