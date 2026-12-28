@@ -275,17 +275,19 @@ const docBindings: DocBinding[] = [
       dashHidden: useDashboardLayoutStore.getState().hidden,
       highlightTags: useTagPrefsStore.getState().highlight,
       holidays: useTagPrefsStore.getState().holidays,
+      declined: useTagPrefsStore.getState().declined,
     }),
     set: (v) => {
       if (v.modules && typeof v.modules === 'object') useModulesStore.getState().setAll(v.modules);
       if (Array.isArray(v.dashOrder) && Array.isArray(v.dashHidden)) useDashboardLayoutStore.setState({ order: v.dashOrder, hidden: v.dashHidden });
       if (Array.isArray(v.highlightTags)) useTagPrefsStore.setState({ highlight: v.highlightTags.filter((t: unknown) => typeof t === 'string'), seeded: true });
       if (v.holidays === 'off' || v.holidays === 'free' || v.holidays === 'all') useTagPrefsStore.setState({ holidays: v.holidays });
+      if (typeof v.declined === 'boolean') useTagPrefsStore.setState({ declined: v.declined });
     },
     isEmpty: (v) => Object.values(v.modules ?? {}).every((x) => x !== false)
       && JSON.stringify(v.dashOrder ?? DEFAULT_ORDER) === JSON.stringify(DEFAULT_ORDER)
       && JSON.stringify(v.dashHidden ?? DEFAULT_HIDDEN) === JSON.stringify(DEFAULT_HIDDEN)
-      && !(v.highlightTags ?? []).length && (v.holidays ?? 'free') === 'free',
+      && !(v.highlightTags ?? []).length && (v.holidays ?? 'free') === 'free' && !v.declined,
     stamp: () => 0,
   },
   {

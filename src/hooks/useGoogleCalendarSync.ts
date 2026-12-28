@@ -6,6 +6,7 @@ import { googleCalendarService } from '@/services/googleCalendarService';
 import { fetchDeviceEvents, listDeviceCalendars, deviceCalendarsSupported } from '@/services/deviceCalendar';
 import { useDeviceCalendarStore } from '@/store/deviceCalendarStore';
 import { loadGcalCache, saveGcalCache } from '@/services/gcalCache';
+import { useTagPrefsStore } from '@/store/tagPrefsStore';
 import { withoutDuplicates, autoPickCalendars } from '@/utils/deviceCalendarMap';
 
 // Wzorzec 1:1 z `useHealthSync.ts` (dedup `inFlight` + throttle) — wydzielone z
@@ -20,6 +21,7 @@ import { withoutDuplicates, autoPickCalendars } from '@/utils/deviceCalendarMap'
 // "rozsądnie bez lagów": każde wejście na Dashboard/Zadania odświeża, ale nie
 // częściej niż raz na 5 min nawet przy szybkim przełączaniu zakładek.
 const THROTTLE_MS = 2 * 60_000; // 2026-12-08: 5 → 2 min (świeższe eventy po powrocie do appki)
+let lastGoogle: Awaited<ReturnType<typeof googleCalendarService.fetchEvents>> | null = null; // ostatnie udane pobranie, razem z odrzuconymi
 let lastSyncedAt = 0;
 let inFlight: Promise<void> | null = null;
 
@@ -44,9 +46,12 @@ async function syncNow(): Promise<void> {
     ]);
     // Źródło z błędem zostaje przy poprzednich wydarzeniach (2026-12-26).
     const prev = useCalendarStore.getState().gcalEvents;
-    const fetched = g ?? prev.filter((e) => e.id.startsWith('gcal-'));
+    if (g) lastGoogle = g;
+    const fetched = g ?? lastGoogle ?? prev.filter((e) => e.id.startsWith('gcal-'));
     const device = d ?? prev.filter((e) => e.id.startsWith('dev-'));
-    const all = device.length ? [...fetched, ...withoutDuplicates(device, fetched)] : fetched;
+    // Odrzucone zaproszenia wypadają DOPIERO po szukaniu dubli, inaczej wróciłaby ich kopia z kalendarza telefonu.
+    const both = device.length ? [...fetched, ...withoutDuplicates(device, fetched)] : fetched;
+    const all = useTagPrefsStore.getState().declined ? both : both.filter((e) => !e.declined);
     useCalendarStore.getState().setGcalEvents(all);
     if (g && d) { lastSyncedAt = Date.now(); saveGcalCache(all).catch(() => {}); }
     else lastSyncedAt = Date.now() - THROTTLE_MS + 20_000; // błąd → ponów po 20 s przy następnej okazji

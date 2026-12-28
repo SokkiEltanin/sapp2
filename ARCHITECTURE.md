@@ -3685,3 +3685,14 @@ i wyjściu: `toTotal` przy zapisie, `toDash` / `dashOf` / `lastDash` przy wyświ
 (`vehicleDeadlines`, `vehicleLamps`, `carMaintItems`), bez kafla na Dashboardzie i poza wyborem w tankowaniu i Wymianach (`activeVehicles`).
 Wydatki dzieli data: `mainFor` i `notHis` w `vehicleMatch.ts` zostawiają paliwo i tag do dnia sprzedaży staremu autu, potem idą do
 następnego głównego; ręczne przypięcie wygrywa. Sprzedany trzyma `isMainCar` (był główny za swoich czasów), `mainCarId` go pomija.
+
+## STARY START APPKI (2026-12-28)
+
+Android trzyma intent okna także po przeładowaniu JS, więc `getInitialURL` i `notifee.getInitialNotification` oddają stary link
+z widgetu albo stare powiadomienie drugi raz (po aktualizacji OTA otwierało się ostatnio odhaczone zadanie). `services/launchGuard.ts`:
+`markReload()` przed KAŻDYM `Updates.reloadAsync`, `startLink` w `app/+native-intent.tsx`, `staleLaunch` w `useNotifeeAlertLaunch`.
+Świeże stuknięcie w powiadomienie ma `pressAction`, to przepisane z intentu nie ma. Alarm pełnoekranowy zawsze przechodzi.
+
+**Kalendarz:** całodniowe w „Najbliższych” (`utils/upcomingAllDay.ts`; trwające od wcześniej = „Trwa”). Odrzucone zaproszenia Google:
+`CalendarEvent.declined`, ukrywane w `useGoogleCalendarSync` po szukaniu dubli, przełącznik `tagPrefsStore.declined` (Ustawienia → Kalendarz).
+Na komputerze sekcje „Widgety” i „Wibracje i bateria” są ukryte (koniec `buildSections`).

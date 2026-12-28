@@ -15,6 +15,8 @@ interface TagPrefsState {
   // Święta w kalendarzu (2026-12-18, utils/holidays.ts): ukryte / dni wolne / wszystkie z okazjami.
   holidays: HolidayMode;
   setHolidays: (m: HolidayMode) => void;
+  // Odrzucone zaproszenia Google (2026-12-28): domyślnie ukryte.
+  declined: boolean;
 }
 
 export const useTagPrefsStore = create<TagPrefsState>()(
@@ -23,6 +25,7 @@ export const useTagPrefsStore = create<TagPrefsState>()(
       highlight: [],
       seeded: false,
       holidays: 'free',
+      declined: false,
       setHolidays: (holidays) => set({ holidays }),
       toggle: (tag) => {
         const t = normTag(tag);

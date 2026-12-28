@@ -15,6 +15,7 @@ export interface GCalEvent {
   end: { dateTime?: string; date?: string };
   colorId?: string;
   status?: string;
+  attendees?: { self?: boolean; responseStatus?: string }[];
 }
 
 export const GCAL_COLORS: Record<string, string> = {
@@ -85,6 +86,7 @@ export function mapEvent(e: GCalEvent): CalendarEvent {
     startTime: allDay ? undefined : startIso.slice(11, 16),
     endTime: allDay ? undefined : endIso.slice(11, 16),
     allDay,
+    ...(e.attendees?.some((a) => a.self && a.responseStatus === 'declined') ? { declined: true } : {}),
     priority: 'normal',
     color: e.colorId ? GCAL_COLORS[e.colorId] : '#039BE5',
     createdAt: e.start.dateTime ?? startIso, // stałe — „teraz” robiło z każdego pobrania inną listę (przerysowania i zapisy do chmury)

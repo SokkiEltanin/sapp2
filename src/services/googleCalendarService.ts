@@ -220,6 +220,7 @@ export const googleCalendarService = {
         singleEvents: 'true',
         orderBy: 'startTime',
         maxResults: '2500',
+        maxAttendees: '1', // tylko moja odpowiedź na zaproszenie, bez listy gości
       });
       if (pageToken) params.set('pageToken', pageToken);
 

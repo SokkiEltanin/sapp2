@@ -38,6 +38,7 @@ import { REPORT_OFF_KEY, setErrorReports } from '@/services/errorReports';
 import { useTagPrefsStore } from '@/store/tagPrefsStore';
 import { exactAlarmsAllowed } from '@/services/alarmTrigger';
 import type { HolidayMode } from '@/utils/holidays';
+import { refreshGoogleCalendarNow } from '@/hooks/useGoogleCalendarSync';
 import { useCalendarLink, refreshCalendarLink, linkGoogleCalendar, unlinkGoogleCalendar } from '@/hooks/useCalendarLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -305,6 +306,7 @@ export default function SettingsScreen() {
   const bankAccess = useBankListenerAccess(bankEnabled);
   const calLinked = useCalendarLink((st) => st.connected);
   const holidayMode = useTagPrefsStore((st) => st.holidays);
+  const declinedOn = useTagPrefsStore((st) => st.declined);
   const deviceCals = useDeviceCalendarStore((st) => st.ids.length);
   // Zgoda na dokładne przypomnienia — sprawdzana przy wejściu i po powrocie z ustawień systemu.
   const [exactAlarm, setExactAlarm] = useState<boolean | null>(null);
@@ -359,8 +361,9 @@ export default function SettingsScreen() {
       notifAllowed,
       deviceCals,
       billsTogether,
+      declinedOn,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -715,6 +718,7 @@ export default function SettingsScreen() {
         onChange: (ev, d) => { if (ev.type === 'set' && d) useMoodReminderStore.getState().set({ hour: d.getHours(), minute: d.getMinutes() }); },
       });
     },
+    'declined-events': () => { const v = !useTagPrefsStore.getState().declined; haptic.toggle(v); useTagPrefsStore.setState({ declined: v }); refreshGoogleCalendarNow().catch(() => {}); },
     'bills-together': () => { const v = !useBillReminderStore.getState().together; haptic.toggle(v); useBillReminderStore.getState().setTogether(v); },
     'evening-together': () => { const v = !useMoodReminderStore.getState().together; haptic.toggle(v); useMoodReminderStore.getState().set({ together: v }); },
     'sleep-reminder': () => { const v = !useMoodReminderStore.getState().sleepOn; haptic.toggle(v); useMoodReminderStore.getState().set({ sleepOn: v }); askNotif(v); },

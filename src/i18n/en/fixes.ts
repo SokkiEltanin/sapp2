@@ -2,6 +2,10 @@
 // Dołączone JAKO OSTATNIE w index.ts — wygrywa z wcześniejszymi słownikami.
 export const FIXES: Record<string, string> = {
   // — bankomat, „Własny”, opłaty razem, stopki formularzy (2026-12-27)
+  // — odrzucone zaproszenia (2026-12-28)
+  'Odrzucone zaproszenia': 'Declined invitations',
+  'Trwa': 'Ongoing',
+  'pokazuj też wydarzenia Google, na które odpowiedziano „Nie”': 'also show Google events you answered “No” to',
   // — wymiana licznika i sprzedaż pojazdu (2026-12-28)
   'Data sprzedaży jest przed datą zakupu.': 'The sale date is before the purchase date.',
   'Data sprzedaży': 'Sale date',

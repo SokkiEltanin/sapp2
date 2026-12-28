@@ -40,6 +40,7 @@ import { upcomingPayments } from '@/utils/recurringBills';
 import type { PendingFx } from '@/utils/fx';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { vehicleStats, mainCarId, summarizeVehicle } from '@/utils/vehicleMatch';
+import { upcomingAllDay } from '@/utils/upcomingAllDay';
 import { dashOf, vehicleDeadlines, deadlineText, MAINT_KIND_SHORT, careStats } from '@/utils/vehicleDeadlines';
 import { activeVehicles, bodyOf, vehicleUsesFuel, vehicleHasOdometer, type Vehicle } from '@/types/vehicles';
 import FuelSheet from '@/components/vehicles/FuelSheet';
@@ -260,7 +261,7 @@ export default function Dashboard() {
   // wypadku subskrypcja płatna raz w roku zaśmiecałaby listę miesiącami z
   // wyprzedzeniem, czego lista eventów (z natury bliskich w czasie) nie robi.
   const BILL_WINDOW_DAYS = 14;
-  type TimelineEntry = { key: string; at: Date; title: string; color: string; kind: 'event' | 'deadline' | 'bill'; minutes?: number; amount?: number; fx?: PendingFx; dayOnly?: boolean; steps?: string };
+  type TimelineEntry = { key: string; at: Date; title: string; color: string; kind: 'event' | 'deadline' | 'bill'; minutes?: number; amount?: number; fx?: PendingFx; dayOnly?: boolean; running?: boolean; steps?: string };
   // Rachunki liczone raz na dzień (wykrywanie z historii wydatków jest cięższe).
   const billEntries = useMemo<TimelineEntry[]>(() => upcomingPayments(expenses, subscriptions, dayNow, dismissedBills)
     .filter((p) => p.daysUntil <= BILL_WINDOW_DAYS)
@@ -268,7 +269,10 @@ export default function Dashboard() {
   [expenses, subscriptions, dayNow, dismissedBills]);
   const upcomingTimeline = useMemo<TimelineEntry[]>(() => {
     const out: TimelineEntry[] = [];
+    const today = screenYmd(now);
     for (const e of allEvents) {
+      const all = upcomingAllDay(e, today);
+      if (all) { out.push({ key: `e_${e.id}`, at: new Date(`${all.day}T00:00:00`), title: e.title, color: e.color || '', kind: 'event', dayOnly: true, running: all.running }); continue; }
       const start = eventStart(e);
       if (!start || start < now) continue;
       out.push({ key: `e_${e.id}`, at: start, title: e.title, color: e.color || '', kind: 'event', minutes: Math.round((start.getTime() - now.getTime()) / 60000) });
@@ -405,7 +409,7 @@ export default function Dashboard() {
   // Najbliższe 30 i tylko przy zmianie (2026-12-26): rok wydarzeń rysował się w całości co minutę.
   const upcomingRows = useMemo<DashData['upcoming']>(() => upcomingTimeline.slice(0, 30).map((x) => ({
     id: x.key,
-    when: x.kind === 'bill' || x.dayOnly ? whenLabelDayOnly(x.at, now) : whenLabel(x.at, now),
+    when: x.running ? 'Trwa' : x.kind === 'bill' || x.dayOnly ? whenLabelDayOnly(x.at, now) : whenLabel(x.at, now),
     title: x.title,
     kind: x.kind,
     color: x.color,

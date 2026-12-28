@@ -34,7 +34,7 @@ import {
   PenLine,
   Eraser,
 } from 'lucide-react-native';
-import { Smartphone as SmartphoneIcon, RefreshCw, Users, Languages } from 'lucide-react-native';
+import { CalendarX, Smartphone as SmartphoneIcon, RefreshCw, Users, Languages } from 'lucide-react-native';
 import type { SyncInfo } from '@/utils/syncInfo';
 import { WATCH_BRANDS, watchBrand, watchHowTo } from '@/utils/watchBrands';
 import { MODULES, type ModuleKey } from '@/store/modulesStore';
@@ -162,9 +162,10 @@ export function buildSections(
   notifAllowed: boolean | null,
   deviceCals: number,
   billsTogether = true,
+  declined = false,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
-  return [
+  const all: SettingsSection[] = [
   // Zakładki (2026-11-17, user: "popraw ustawienia, zrób lepsze zakładki — czemu w
   // diagnostyce jest aktualizacja aplikacji; dodaj profil: imię, data urodzenia"):
   // Profil i konto → Połączenia → Finanse → Dane → Powiadomienia → Widgety → Wygląd i
@@ -229,6 +230,7 @@ export function buildSections(
       { kind: 'choice' as const, key: 'holidays', label: 'Święta w kalendarzu', icon: CalendarDays, value: holidays,
         options: (['off', 'free', 'all'] as const).map((k) => ({ key: k, label: HOLIDAY_SHORT[k] })),
         description: holidays === 'all' ? 'dni wolne na czerwono + okazje (Walentynki, Dzień Matki…)' : holidays === 'free' ? 'tylko dni wolne od pracy, na czerwono' : 'święta nie są pokazywane' },
+      { kind: 'switch', key: 'declined-events', label: 'Odrzucone zaproszenia', description: 'pokazuj też wydarzenia Google, na które odpowiedziano „Nie”', icon: CalendarX, value: declined },
       { kind: 'action', key: 'highlight-tags', label: 'Wyróżnione tagi', description: 'które tagi wydarzeń mają kolorowy chip', icon: Tags },
     ],
   },
@@ -479,6 +481,8 @@ export function buildSections(
     ],
   },
   ];
+  // Komputer: widgetów pulpitu, wibracji i pracy w tle tam nie ma (2026-12-28).
+  return Platform.OS === 'web' ? all.filter((x) => x.id !== 'widget' && x.id !== 'telefon') : all;
 }
 
 // Ekran Ustawień — kategorie + wyszukiwarka w naszym systemie wizualnym (Inter,

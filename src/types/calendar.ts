@@ -32,6 +32,7 @@ export interface CalendarEvent {
   color?: string;
   createdAt: string;
   updatedAt?: string;  // stemplowany przez calendarStore (synchronizacja, 2026-11-13)
+  declined?: boolean;  // zaproszenie Google, które odrzuciłem (hooks/useGoogleCalendarSync.ts)
 }
 
 // Czy event OBEJMUJE dany dzień (YYYY-MM-DD) — jednodniowy: tylko swój dzień;
