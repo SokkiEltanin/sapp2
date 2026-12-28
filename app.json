@@ -65,6 +65,7 @@
       "./plugins/withWearSync.js",
       "./plugins/withStylus.js",
       "./plugins/withFreshIntent.js",
+      "./plugins/withReceiptOcr.js",
       "./plugins/withUsageStats.js",
       "./plugins/withAsyncStorageSize.js",
       [

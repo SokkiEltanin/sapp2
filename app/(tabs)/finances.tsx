@@ -152,9 +152,10 @@ export default function FinancesScreen() {
     if (takeQuickAdd('expense')) { setEditingExpense(null); setAddOpen(true); }
   }, [quickAdd]);
   const pendingShareText = useShareReceiptStore((st) => st.pendingText);
+  const pendingShareImage = useShareReceiptStore((st) => st.pendingImage);
   useEffect(() => {
-    if (pendingShareText) { setEditingExpense(null); setAddOpen(true); }
-  }, [pendingShareText]);
+    if (pendingShareText || pendingShareImage) { setEditingExpense(null); setAddOpen(true); }
+  }, [pendingShareText, pendingShareImage]);
 
   // "Praca" (2026-11-09, user: "lecimy z zakładką Praca") — kafelek pokazuje realną
   // stawkę zł/h aktywnego pracodawcy (`app/work.tsx` po pełny ekran). `null` zamiast 0
@@ -560,6 +561,7 @@ export default function FinancesScreen() {
           onClose={() => { setAddOpen(false); setEditingExpense(null); }}
           editingExpense={editingExpense}
           initialPasteText={pendingShareText}
+          initialPhoto={pendingShareImage}
           onInitialPasteTextConsumed={() => useShareReceiptStore.getState().clear()}
         />
       </LazyMount>

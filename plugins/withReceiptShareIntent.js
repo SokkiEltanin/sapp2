@@ -40,6 +40,17 @@ class ${CLASS} : Activity() {
           File(filesDir, "${FILE_NAME}").writeText(obj.toString())
         }
       }
+      // Zdjęcie paragonu (2026-12-28): kopia do cache/ocr, bo dostęp do oryginału znika razem z tym oknem.
+      if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
+        @Suppress("DEPRECATION")
+        val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        if (uri != null) {
+          val obj = JSONObject()
+          obj.put("image", ReceiptOcrModule.copy(this, uri).path)
+          obj.put("time", System.currentTimeMillis())
+          File(filesDir, "${FILE_NAME}").writeText(obj.toString())
+        }
+      }
     } catch (e: Exception) {}
     try {
       val open = Intent(Intent.ACTION_VIEW, Uri.parse("sapp2://finances")).apply {
@@ -84,7 +95,7 @@ function withManifest(config) {
         {
           action: [{ $: { 'android:name': 'android.intent.action.SEND' } }],
           category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
-          data: [{ $: { 'android:mimeType': 'text/plain' } }],
+          data: [{ $: { 'android:mimeType': 'text/plain' } }, { $: { 'android:mimeType': 'image/*' } }],
         },
       ],
     });

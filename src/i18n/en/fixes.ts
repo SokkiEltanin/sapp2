@@ -6,7 +6,22 @@ export const FIXES: Record<string, string> = {
   'Odrzucone zaproszenia': 'Declined invitations',
   'Trwa': 'Ongoing',
   'pokazuj też wydarzenia Google, na które odpowiedziano „Nie”': 'also show Google events you answered “No” to',
-// — powtarzanie zadań i serie Google (2026-12-28)
+// — paragon ze zdjęcia (2026-12-28)
+  'Zdjęcie': 'Photo',
+  'Zrób zdjęcie': 'Take a photo',
+  'Z galerii': 'From gallery',
+  'Paragon ze zdjęcia': 'Receipt from a photo',
+  'Cały paragon w kadrze, na płasko. Zdjęcie nie wychodzi z telefonu i znika po odczycie.': 'Whole receipt in frame, laid flat. The photo stays on your phone and is deleted after reading.',
+  'Czytam paragon, to potrwa kilka sekund…': 'Reading the receipt, this takes a few seconds…',
+  'Nie widać paragonu. Zrób zdjęcie z bliska, na płasko i przy dobrym świetle.': 'No receipt found. Take the photo up close, flat and in good light.',
+  'Zabrakło pamięci w telefonie. Zamknij inne aplikacje i spróbuj jeszcze raz.': 'Your phone ran out of memory. Close other apps and try again.',
+  'Nie udało się odczytać zdjęcia. Spróbuj jeszcze raz.': 'Could not read the photo. Try again.',
+  'Nie udało się otworzyć aparatu.': 'Could not open the camera.',
+  'Nie udało się otworzyć galerii.': 'Could not open the gallery.',
+  'Nie widać sumy na zdjęciu, sprawdź kwotę.': 'The total is not visible in the photo, check the amount.',
+  'Pozycje zgadzają się z sumą na paragonie.': 'Items match the receipt total.',
+  'Paragon {0}': 'Receipt {0}',
+  // — powtarzanie zadań i serie Google (2026-12-28)
   'Cała seria': 'Whole series',
   'Całą serię?': 'Whole series?',
   'Dzień można przesunąć tylko w jednym wydarzeniu. W całej serii zmienisz tytuł, godzinę, kolor i opis.': 'You can move the day only for a single event. For the whole series you can change the title, time, colour and notes.',

@@ -9,12 +9,17 @@ import { create } from 'zustand';
 // powiadomień banku), tylko dla jednej wartości zamiast całej kolejki.
 interface ShareReceiptState {
   pendingText: string | null;
+  /** Ścieżka zdjęcia paragonu (udostępnione z galerii albo zrobione, zanim Android zamknął appkę). */
+  pendingImage: string | null;
   setPendingText: (text: string) => void;
+  setPendingImage: (path: string) => void;
   clear: () => void;
 }
 
 export const useShareReceiptStore = create<ShareReceiptState>((set) => ({
   pendingText: null,
+  pendingImage: null,
+  setPendingImage: (path) => set({ pendingImage: path }),
   setPendingText: (text) => set({ pendingText: text }),
-  clear: () => set({ pendingText: null }),
+  clear: () => set({ pendingText: null, pendingImage: null }),
 }));

@@ -446,6 +446,11 @@ function detectTotal(text: string): number {
   return detectPaymentTotal(text, true);
 }
 
+/** Suma wydrukowana na paragonie; 0 = nie widać (`ParsedReceipt.total` daje wtedy sumę pozycji, która zawsze „się zgadza”). */
+export function printedTotal(rawText: string): number {
+  return detectTotal(normalizeTotals(rawText));
+}
+
 function isDepositName(s: string): boolean {
   return /butelka\s*pet|kaucja|opłat[ay]?\s*depoz|depozyt|\bpet\b/i.test(s);
 }
@@ -466,11 +471,13 @@ function parseByStore(text: string): ParsedReceipt {
   }
 }
 
+const normalizeTotals = (t: string) => stripPrintMarkup(t).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?/gi, 'DO ZAPŁATY').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ');
+
 export function parseReceiptText(rawText: string): ParsedReceipt {
   // Tysiące z odstępem (2026-12-27: „SUMA PLN 1 249,00” czytało się jako 249). Suma bez wątpliwości, przy pozycjach
   // „Woda 1 249,00” może znaczyć 1 szt. — bierzemy odczyt bliższy sumie z paragonu.
   // „SUMA: PLN 16.98”, „DO ZAPŁATY: 16.98” (kasy Orlen, Action, 2026-12-28): dwukropek psuł sumę, a linia wchodziła jako produkt.
-  const text = stripPrintMarkup(rawText).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?/gi, 'DO ZAPŁATY').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ').replace(/((?:SUMA|RAZEM|ZAP[ŁL]ATY|P[ŁL]ATNO[ŚS][ĆC]|TOTAL)[^\d\n]*)(\d{1,3}) (\d{3}[.,]\d{2})(?!\d)/gi, '$1$2$3');
+  const text = normalizeTotals(rawText).replace(/((?:SUMA|RAZEM|ZAP[ŁL]ATY|P[ŁL]ATNO[ŚS][ĆC]|TOTAL)[^\d\n]*)(\d{1,3}) (\d{3}[.,]\d{2})(?!\d)/gi, '$1$2$3');
   let r = parseByStore(text);
   const off = (x: ParsedReceipt) => Math.abs(x.items.reduce((a, it) => a + it.price, 0) - x.total);
   if (r.total >= 1000 && off(r) > 0.011) {
@@ -722,6 +729,31 @@ function parseBiedronkaScrambledOcr(text: string, lines: string[]): ReceiptItem[
   return items;
 }
 
+// Wydruk z kasy: „Mleko UHT 3,2%  C 2 x  3,49  6,98”, pod spodem czasem „Rabat -1,00” i cena po rabacie (2026-12-28, ze zdjęcia).
+const BIE_PRINTED_RE = /^(.{2,}?)\s+([A-D])\s*(\d+(?:[.,]\d{1,3})?)\s*[x×*]\s*(\d+[.,]\d{2})\s+(\d+[.,]\d{2})(?:\s*[A-D])?$/i;
+function parseBiedronkaPrinted(lines: string[]): ReceiptItem[] {
+  const items: ReceiptItem[] = [];
+  let any = false;
+  for (const l of lines) {
+    if (/^(?:suma|sprzeda[żz]\s+op|razem)/i.test(l)) break;
+    const m = l.match(BIE_PRINTED_RE);
+    if (m) {
+      const quantity = parseFloat(m[3].replace(',', '.')), unitPrice = parsePrice(m[4]), price = parsePrice(m[5]), name = cleanName(m[1]);
+      if (Math.abs(quantity * unitPrice - price) < 0.02) any = true;
+      if (name.length >= 2 && price > 0) items.push({ name, quantity, unitPrice, price, foodSubcat: categorizeFoodSubcat(name) });
+      continue;
+    }
+    const d = l.match(/^(?:rabat|opust|upust|zni[żz]k)\D*(\d+[.,]\d{2})/i), li = items[items.length - 1];
+    if (d && li) {
+      const disc = Math.min(li.price, parsePrice(d[1]));
+      li.discount = Math.round(((li.discount ?? 0) + disc) * 100) / 100;
+      li.price = Math.round((li.price - disc) * 100) / 100;
+      li.promotion = `−${li.discount.toFixed(2).replace('.', ',')} zł`;
+    }
+  }
+  return any ? items : [];
+}
+
 function parseBiedronka(text: string): ParsedReceipt {
   const flat = text.replace(/\r/g, '');
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
@@ -729,8 +761,12 @@ function parseBiedronka(text: string): ParsedReceipt {
   let items: ReceiptItem[] = [];
   let totalDiscount = 0;
 
-  const ocrItems = parseBiedronkaScrambledOcr(flat, lines);
-  if (ocrItems.length > 0) {
+  const printed = parseBiedronkaPrinted(lines);
+  const ocrItems = printed.length > 0 ? [] : parseBiedronkaScrambledOcr(flat, lines);
+  if (printed.length > 0) {
+    items = printed;
+    totalDiscount = items.reduce((s, it) => s + (it.discount ?? 0), 0);
+  } else if (ocrItems.length > 0) {
     items = ocrItems;
     totalDiscount = items.reduce((s, it) => s + (it.discount ?? 0), 0);
   } else {
@@ -824,7 +860,7 @@ function parseGeneric(text: string): ParsedReceipt {
       const qty = parseFloat(q[2].replace(',', '.')), u = parseFloat(q[3].replace(',', '.'));
       if (Math.abs(qty * u - it.price) < 0.011) { it.name = q[1]; it.quantity = qty; it.unitPrice = u; }
     }
-    it.name = it.name.replace(/\s*\bCN\s?\d{8}\b.*$/, '').replace(/(\d)CN\d{8}.*$/, '$1').trim(); // kod celny paliwa
+    it.name = it.name.replace(/\s*\bCN\s?\d{8}\b.*$/, '').replace(/(\d)CN\d{8}.*$/, '$1').replace(/\s*\([A-E]\)$/, '').trim(); // kod celny paliwa, litera VAT
     if (it.name.length < 2 || it.name.endsWith(':')) return; // „Gotówka: 50,00” z literówką to nie produkt
     if (it.price > 5000) return;
     items.push(it);

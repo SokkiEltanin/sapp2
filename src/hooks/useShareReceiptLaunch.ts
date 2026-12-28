@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState, Linking } from 'react-native';
 import { drainSharedReceiptText } from '@/services/shareTextDrain';
+import { pendingReceiptPhoto } from '@/services/receiptPhoto';
 import { useShareReceiptStore } from '@/store/shareReceiptStore';
 
 // Zamontowany raz w `app/_layout.tsx`, ten sam potrójny-trigger wzorzec co
@@ -13,9 +14,14 @@ import { useShareReceiptStore } from '@/store/shareReceiptStore';
 // ACTION_VIEW, niezależnie od tego czy appka była w tle czy nie.
 export function useShareReceiptLaunch() {
   useEffect(() => {
-    const drain = () => drainSharedReceiptText().then((text) => {
-      if (text) useShareReceiptStore.getState().setPendingText(text);
-    }).catch(() => {});
+    const drain = async () => {
+      try {
+        const got = await drainSharedReceiptText(), st = useShareReceiptStore.getState();
+        if (got?.text) { st.setPendingText(got.text); return; }
+        const image = got?.image ?? (await pendingReceiptPhoto());
+        if (image) st.setPendingImage(image);
+      } catch { /* następna próba przy powrocie do appki */ }
+    };
 
     const t = setTimeout(drain, 1500);
     const appStateSub = AppState.addEventListener('change', (state) => { if (state === 'active') drain(); });

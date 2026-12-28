@@ -3702,3 +3702,16 @@ Okno odtworzone po ubiciu appki przez Androida: `plugins/withFreshIntent.js` czy
 **Kalendarz:** całodniowe w „Najbliższych” (`utils/upcomingAllDay.ts`; trwające od wcześniej = „Trwa”). Odrzucone zaproszenia Google:
 `CalendarEvent.declined`, ukrywane w `useGoogleCalendarSync` po szukaniu dubli, przełącznik `tagPrefsStore.declined` (Ustawienia → Kalendarz).
 Na komputerze sekcje „Widgety” i „Wibracje i bateria” są ukryte (koniec `buildSections`).
+
+## PARAGON ZE ZDJĘCIA (2026-12-28)
+Formularz wydatku → „Zdjęcie” → aparat albo galeria; też „Udostępnij” zdjęcie do sapp2. Wszystko w telefonie, bez internetu, zdjęcie znika po odczycie.
+- **Natywne:** `plugins/withReceiptOcr.js` kopiuje `plugins/ocr/*.java`. `ReceiptOcr` = rdzeń w czystej Javie (linie tekstu → obrót zdjęcia → znaki →
+  rozdzielenie kilku paragonów → wiersze). `OcrService` działa w procesie `:ocr` i po odczycie kończy go, więc brak pamięci nie zabija appki;
+  `MainApplication.onCreate` wychodzi tam wcześniej (`OcrService.inOcrProcess()`). `ReceiptOcrModule`: `available`, `pick`, `pending`, `read`.
+- **Modele** PP-OCRv6 small (31 MB, Apache 2.0) nie są w repo: prebuild pobiera je (PyPI, zapasowo ModelScope) i sprawdza SHA-256. Znaki modelu
+  są wpisane w `CHARS`/`CLASSES`, zmiana modelu = nowa tabela. Biblioteka ONNX Runtime 1.22 tylko dla arm64. Appka bez x86 (emulatory).
+- **`fingerprint.config.js`** dolicza `plugins/ocr`: bez tego zmiana w Javie poszłaby jako OTA i telefon by jej nie dostał.
+- **JS:** `services/receiptPhoto.ts` → `utils/receiptPhotoText.ts` (`cleanPhotoText` literówki odczytu; `photoReceipts` wybór paragonu, wydruk
+  niefiskalny odpada, `sure` = pozycje równe sumie WYDRUKOWANEJ, `printedTotal`) → ta sama `runParse` co wklejka. UI: `components/finances/ReceiptPhoto.tsx`.
+- **Appka zamknięta pod aparatem:** zdjęcie czeka w `cache/ocr/camera.jpg`, oddaje je `pending()` w `useShareReceiptLaunch`.
+- **Pomiar na komputerze:** `scripts/ocr-test/README.md`. Zdjęć paragonów nie wkładać do repo.

@@ -2,7 +2,7 @@ import { receiptSavings, applyReceiptDiscount, parseDiscountInput } from '@/util
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { X, Receipt, Banknote, ArrowLeftRight, ClipboardPaste, Plus, Trash2, CalendarDays, Fuel } from 'lucide-react-native';
+import { Camera, X, Receipt, Banknote, ArrowLeftRight, ClipboardPaste, Plus, Trash2, CalendarDays, Fuel } from 'lucide-react-native';
 import { openPicker } from '@/services/picker';
 import { colors } from '@/theme/colors';
 import { todayISO, ymd } from '@/utils/date';
@@ -56,6 +56,8 @@ const legacyNote = (e: Expense): string =>
 import { CancelButton } from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import ReceiptItemRow from './ReceiptItemRow';
+import { useReceiptPhoto, PhotoPanel, PhotoStatus } from './ReceiptPhoto';
+import { receiptPhotoAvailable } from '@/services/receiptPhoto';
 import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { looksLikeFuel, expenseMatchesVehicle, mainCarId } from '@/utils/vehicleMatch';
@@ -87,7 +89,7 @@ const stripParsedName = ({ parsedName, catCleared: _c, ...it }: ReceiptItem): Re
   parsedName && normalizeProductName(parsedName) !== normalizeProductName(it.name) ? { ...it, parsedName } : it;
 
 export default function AddExpenseModal({
-  visible, onClose, editingExpense: editingExpenseProp, initialPasteText, onInitialPasteTextConsumed,
+  visible, onClose, editingExpense: editingExpenseProp, initialPasteText, initialPhoto, onInitialPasteTextConsumed,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -103,6 +105,8 @@ export default function AddExpenseModal({
   // skonsumowaniu, żeby nie sparsować tego samego tekstu drugi raz przy
   // następnym otwarciu modala.
   initialPasteText?: string | null;
+  /** Zdjęcie paragonu z „Udostępnij” albo zrobione, zanim Android zamknął appkę: czyta się od razu. */
+  initialPhoto?: string | null;
   onInitialPasteTextConsumed?: () => void;
 }) {
   const s = makeS();
@@ -120,7 +124,7 @@ export default function AddExpenseModal({
   // Kwota z klawiatury w arkuszu (2026-12-25, user o tankowaniu: „klawiatura zarąbista, bo nie musi się wysuwać”).
   // Nowy wydatek otwiera się na kwocie; wejście w dowolne pole tekstowe chowa ją na rzecz systemowej.
   // Płatność w obcej walucie też otwiera się na kwocie: brakuje w niej właśnie złotówek.
-  const pad = useSheetPad({ visible, start: !initialPasteText && (!editingExpense || !!pendingFxOf(editingExpense)), setText: (fn) => setAmountInput(fn) });
+  const pad = useSheetPad({ visible, start: !initialPasteText && !initialPhoto && (!editingExpense || !!pendingFxOf(editingExpense)), setText: (fn) => setAmountInput(fn) });
   const toAmount = () => { if (items.length === 0) pad.open(); else nameRef.current?.blur(); };
   const expenses = useExpensesStore((st) => st.expenses);
   const addExpense = useExpensesStore((st) => st.addExpense);
@@ -222,7 +226,7 @@ export default function AddExpenseModal({
     setPayer('me'); setPanel(null); setOpenItem(null); setLinkTo(undefined); setRefundIds([]);
     setFvChoice('auto'); setExpenseCategory(undefined); setIncomeCategory(undefined);
     setFoodSubcat(undefined);
-    setTags([]); setTagInput(''); setClipboardSuggestion(null); setDuplicateOf(null);
+    setTags([]); setTagInput(''); setClipboardSuggestion(null); setDuplicateOf(null); photo.reset();
   };
 
   // Wypełnienie formularza przy otwarciu w trybie edycji — `editingExpense` jest
@@ -346,7 +350,9 @@ export default function AddExpenseModal({
     setUsedPaste(true);
     setOpenItem(null);
   };
-  const handleParse = () => { runParse(pasteText); setPanel(null); };
+  const photo = useReceiptPhoto((text) => { setPasteText(text); runParse(text); });
+  const takePhoto = (from: 'camera' | 'gallery') => { setPanel(null); photo.take(from); };
+  const handleParse = () => { photo.reset(); runParse(pasteText); setPanel(null); };
 
   // Wklejenie do pola = od razu rozpoznanie i zwinięcie pola (2026-11-22, user: "po wklejeniu
   // zakładka niech się zwija, teraz muszę scrollować w dół, żeby zaakceptować"). Wklejka =
@@ -356,7 +362,7 @@ export default function AddExpenseModal({
   const onPasteTextChange = (t: string) => {
     const pasted = t.length - pasteText.length >= 30 && t.includes('\n');
     setPasteText(t);
-    if (pasted) { runParse(t); setPanel(null); haptic.success(); }
+    if (pasted) { photo.reset(); runParse(t); setPanel(null); haptic.success(); }
   };
   const parsedCount = usedPaste ? items.length : 0;
 
@@ -380,6 +386,12 @@ export default function AddExpenseModal({
     runParse(initialPasteText);
     onInitialPasteTextConsumed?.();
   }, [visible, editingExpense, initialPasteText]);
+
+  useEffect(() => {
+    if (!visible || editingExpense || !initialPhoto) return;
+    photo.read(initialPhoto);
+    onInitialPasteTextConsumed?.();
+  }, [visible, editingExpense, initialPhoto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Podpowiedzi tagów (2026-11-11) — tagi napędzają dopasowanie do pojazdu
   // ("rower"), rachunku ("prąd"), pracy (prefiks) — literówka po cichu
@@ -886,19 +898,27 @@ export default function AddExpenseModal({
           stuknięcie rozwija pełną edycję (jedna naraz). */}
       {type === 'expense' && !own && (
         <View style={[s.section, items.length === 0 && { marginBottom: 8 }]}>
-          <View style={[s.itemsHeader, (items.length > 0 || panel === 'paste') && s.itemsHeaderGap]}>
+          <View style={[s.itemsHeader, (items.length > 0 || panel === 'paste' || panel === 'photo' || photo.state.kind !== 'idle') && s.itemsHeaderGap]}>
             <Text style={[s.label, { marginBottom: 0, flex: 1 }]} numberOfLines={1}>
-              {items.length === 0 ? 'Paragon' : `${parsedCount > 0 ? 'Paragon' : 'Pozycje'} · ${items.length} poz.`}
+              {items.length === 0 ? 'Paragon' : `${parsedCount > 0 ? 'Paragon' : 'Pozycje'} · ${items.length}${receiptPhotoAvailable ? '' : ' poz.'}`}
             </Text>
+            {receiptPhotoAvailable && (
+              <TouchableOpacity style={[s.addItemBtn, panel === 'photo' && s.addItemBtnOn, photo.state.kind === 'reading' && s.btnDisabled]} onPress={() => togglePanel('photo')} disabled={photo.state.kind === 'reading'} activeOpacity={0.7} accessibilityLabel="Paragon ze zdjęcia">
+                <Camera size={13} color={panel === 'photo' ? colors.bg.primary : colors.text.bright} />
+                <Text style={[s.addItemLabel, panel === 'photo' && { color: colors.bg.primary }]}>Zdjęcie</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity style={[s.addItemBtn, panel === 'paste' && s.addItemBtnOn]} onPress={() => togglePanel('paste')} activeOpacity={0.7}>
               <ClipboardPaste size={13} color={panel === 'paste' ? colors.bg.primary : colors.text.bright} />
-              <Text style={[s.addItemLabel, panel === 'paste' && { color: colors.bg.primary }]}>{parsedCount > 0 ? 'Wklej inny' : 'Wklej'}</Text>
+              <Text style={[s.addItemLabel, panel === 'paste' && { color: colors.bg.primary }]}>{parsedCount > 0 && !receiptPhotoAvailable ? 'Wklej inny' : 'Wklej'}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={s.addItemBtn} onPress={addBlankItem} activeOpacity={0.7}>
+            <TouchableOpacity style={s.addItemBtn} onPress={addBlankItem} activeOpacity={0.7} accessibilityLabel="Dodaj pozycję">
               <Plus size={13} color={colors.text.bright} />
-              <Text style={s.addItemLabel}>Pozycja</Text>
+              {!receiptPhotoAvailable && <Text style={s.addItemLabel}>Pozycja</Text>}
             </TouchableOpacity>
           </View>
+          {panel === 'photo' && <PhotoPanel take={takePhoto} />}
+          <PhotoStatus state={photo.state} choose={photo.choose} mismatch={mismatch} />
           {panel === 'paste' && (
             <View style={s.panel}>
               <TextInput

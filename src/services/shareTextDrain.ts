@@ -13,7 +13,7 @@ import { Platform } from 'react-native';
 // na pierwszym planie, inna zakładka").
 const FILE = `${FileSystem.documentDirectory ?? ''}shared_receipt_text.json`;
 
-export async function drainSharedReceiptText(): Promise<string | null> {
+export async function drainSharedReceiptText(): Promise<{ text?: string; image?: string } | null> {
   if (Platform.OS !== 'android' || !FileSystem.documentDirectory) return null;
   try {
     const info = await FileSystem.getInfoAsync(FILE);
@@ -22,7 +22,8 @@ export async function drainSharedReceiptText(): Promise<string | null> {
     await FileSystem.deleteAsync(FILE, { idempotent: true }).catch(() => {});
     const obj = JSON.parse(raw);
     const text = typeof obj?.text === 'string' ? obj.text.trim() : '';
-    return text.length > 0 ? text : null;
+    if (text.length > 0) return { text };
+    return typeof obj?.image === 'string' && obj.image ? { image: obj.image } : null; // zdjęcie paragonu (2026-12-28)
   } catch {
     return null;
   }
