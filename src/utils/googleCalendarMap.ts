@@ -159,7 +159,7 @@ export function seriesPatch(before: CalendarEvent, e: EventInput, masterStart?: 
 // Godziny i dni w formularzu (2026-12-26): zmiana 22:00–06:00 i 23:00–00:00 kończą się następnego dnia, a przesunięcie
 // początku przez zmianę czasu (marzec/październik) nie gubi dnia (zaokrąglenie dni, nie dzielenie ms).
 type Span = Pick<EventInput, 'date' | 'endDate' | 'startTime' | 'endTime'>;
-const dayDiff = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86400000);
+export const dayDiff = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86400000);
 const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const hm = (x: number) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
 const endOf = (date: string, days: number) => (days > 0 ? addDay(date, days) : undefined);

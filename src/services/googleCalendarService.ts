@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { CalendarEvent } from '@/types/calendar';
 import { calendarConnected, configureGoogle } from './googleAuth';
+import { canSplit, endBefore, followingBody, hasCount, isFirst, type GMaster } from '@/utils/seriesSplit';
 import { seriesPatch, seriesTimeMoved, mapEvent, localTz, buildEventBody, type GCalEvent, type EventInput } from '@/utils/googleCalendarMap';
 
 // Port z sapp (src/services/googleCalendarService.ts), logika 1:1 — JEDNA świadoma
@@ -23,12 +24,15 @@ async function doFetch(token: string, params: URLSearchParams): Promise<Response
 }
 
 async function apiFetch(token: string, path: string, method: string, body?: object): Promise<Response> {
-  return fetch(`${BASE}/${path}`, {
+  return fetch(path ? `${BASE}/${path}` : BASE, {
     method,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
 }
+
+/** `foreign` = serii nie da się podzielić (cudza, nietypowa), `rule` = nowy dzień nie pasuje do reguły powtarzania. */
+export type SplitResult = 'ok' | 'fail' | 'foreign' | 'rule';
 
 export const googleCalendarService = {
   async storeToken(token: string): Promise<void> {
@@ -199,6 +203,49 @@ export const googleCalendarService = {
     }
     const body = seriesPatch(before, input, start);
     return !Object.keys(body).length || !!(await this.call(id, 'PATCH', body))?.ok;
+  },
+
+  /** Dane do podziału serii: cała seria i miejsce tego wydarzenia w regule. */
+  async loadSplit(before: CalendarEvent): Promise<{ m: GMaster; original: GMaster['start'] } | SplitResult> {
+    const [a, b] = await Promise.all([this.call(before.seriesId!, 'GET'), this.call(realId(before.id), 'GET')]);
+    if (!a?.ok || !b?.ok) return 'fail';
+    const m = (await a.json()) as GMaster, one = (await b.json()) as GMaster;
+    const original = one.originalStartTime as GMaster['start'] | undefined;
+    if (!original) return 'fail';
+    return canSplit(m) ? { m, original } : 'foreign';
+  },
+
+  /** „To i następne” (utils/seriesSplit.ts): najpierw nowa seria, potem koniec starej; gdy to drugie padnie, nowa znika. */
+  async saveFollowing(before: CalendarEvent, input: EventInput): Promise<SplitResult> {
+    const x = await this.loadSplit(before);
+    if (typeof x === 'string') return x;
+    const { m, original } = x, id = before.seriesId!;
+    let past = 0;
+    if (hasCount(m) && !isFirst(m, original)) {
+      const at = original.dateTime ?? `${original.date}T00:00:00Z`;
+      const q = new URLSearchParams({ showDeleted: 'true', maxResults: '2500', timeMax: new Date(new Date(at).getTime() + 86400000).toISOString(), fields: 'items(originalStartTime)' });
+      const list = await this.call(`${id}/instances?${q}`, 'GET');
+      if (!list?.ok) return 'fail';
+      const ms = (w?: GMaster['start']) => new Date(w?.dateTime ?? `${w?.date}T00:00:00Z`).getTime();
+      past = (((await list.json()).items ?? []) as GMaster[]).filter((e) => ms(e.originalStartTime as GMaster['start']) < ms(original)).length;
+    }
+    const body = followingBody(before, input, m, original, past);
+    if (!body) return 'rule';
+    if (isFirst(m, original)) return (await this.call(id, 'PATCH', body))?.ok ? 'ok' : 'fail'; // pierwsze = cała seria
+    const made = await this.call('', 'POST', body);
+    if (!made?.ok) return 'fail';
+    const cut = await this.call(id, 'PATCH', { recurrence: endBefore(m, original) }).catch(() => null);
+    if (cut?.ok) return 'ok';
+    const newId = (await made.json().catch(() => ({}))).id;
+    if (newId) await this.call(newId, 'DELETE').catch(() => null);
+    return 'fail';
+  },
+
+  async deleteFollowing(before: CalendarEvent): Promise<SplitResult> {
+    const x = await this.loadSplit(before);
+    if (typeof x === 'string') return x;
+    if (isFirst(x.m, x.original)) return (await this.deleteEvent(before.seriesId!)) ? 'ok' : 'fail';
+    return (await this.call(before.seriesId!, 'PATCH', { recurrence: endBefore(x.m, x.original) }))?.ok ? 'ok' : 'fail';
   },
 
   async deleteEvent(appId: string): Promise<boolean> {

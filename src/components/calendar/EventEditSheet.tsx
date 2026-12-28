@@ -15,8 +15,9 @@ import { useEventEditor, closeEventEditor } from '@/services/eventEditor';
 import { useCalendarStore } from '@/store/calendarStore';
 import { googleCalendarService } from '@/services/googleCalendarService';
 import { refreshGoogleCalendarNow } from '@/hooks/useGoogleCalendarSync';
-import { GCAL_COLORS, seriesDayMoved, seriesTimeMoved, eventRangeOk, moveDate, moveEnd, moveStart, nextHourSpan, type EventInput } from '@/utils/googleCalendarMap';
+import { GCAL_COLORS, dayDiff, seriesDayMoved, seriesTimeMoved, eventRangeOk, moveDate, moveEnd, moveStart, nextHourSpan, type EventInput } from '@/utils/googleCalendarMap';
 import { ymd } from '@/utils/date';
+import { addDaysISO } from '@/utils/etat';
 import { haptic } from '@/utils/haptics';
 import { useConfirmTap } from '@/hooks/useConfirmTap';
 import type { CalendarEvent } from '@/types/calendar';
@@ -27,7 +28,12 @@ import type { CalendarEvent } from '@/types/calendar';
 // Wydarzenie Google → zapis w Kalendarzu Google (googleCalendarService.saveEvent), od
 // razu też lokalnie (bez czekania na pobranie). Lokalne → calendarStore (synchronizacja).
 // Komputer: wydarzeń Google nie da się tam zapisać (brak logowania z Androida).
-const SERIES = [{ key: 'one', label: 'Tylko to' }, { key: 'all', label: 'Cała seria' }];
+const SERIES = [{ key: 'one', label: 'Tylko to' }, { key: 'next', label: 'To i następne' }, { key: 'all', label: 'Cała seria' }];
+const SPLIT_ERR = {
+  fail: 'Nie udało się w Kalendarzu Google (sieć albo logowanie). Nic się nie zmieniło.',
+  foreign: 'Tej serii nie da się podzielić: prowadzi ją ktoś inny albo ma nietypowe powtarzanie.',
+  rule: 'Tej serii nie da się przesunąć na inny dzień, bo powtarza się w kilka dni albo według dnia miesiąca. Zmień ją w Kalendarzu Google.',
+};
 const COLORS = Object.values(GCAL_COLORS);
 const DAYS = ['niedz', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'];
 const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
@@ -45,7 +51,8 @@ export default function EventEditSheet() {
   const isGcal = !!editing?.id.startsWith('gcal-');
   const [f, setF] = useState<EventInput>({ title: '', date: ymd(new Date()), allDay: false });
   // Powtarzające się wydarzenie Google (2026-12-28): zapis i usunięcie jednego dnia albo całej serii.
-  const [scope, setScope] = useState<'one' | 'all'>('one');
+  const [scope, setScope] = useState<'one' | 'next' | 'all'>('one');
+  const nextOnes = scope === 'next' && !!editing?.seriesId;
   const all = scope === 'all' && !!editing?.seriesId;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -89,7 +96,9 @@ export default function EventEditSheet() {
 
   const set = (p: Partial<EventInput>) => setF((x) => ({ ...x, ...p }));
   const webGcal = Platform.OS === 'web' && isGcal;
-  const dayMoved = all && seriesDayMoved(editing!, f);
+  // „To i następne” może zmienić dzień, ale nie „cały dzień” (reguła ma inny zapis końca).
+  const kindMoved = nextOnes && !!f.allDay !== (editing!.allDay || !editing!.startTime);
+  const dayMoved = (all && seriesDayMoved(editing!, f)) || kindMoved;
   const ok = !dayMoved && f.title.trim().length > 0 && eventRangeOk(f) && DATE_RE.test(f.date) && (f.allDay || (TIME_RE.test(f.startTime ?? '') && TIME_RE.test(f.endTime ?? '')));
 
   const pickDate = (which: 'date' | 'endDate') => {
@@ -141,6 +150,17 @@ export default function EventEditSheet() {
           ...(color !== editing.color ? { color } : {}), ...(time ? { startTime, endTime } : {}),
         })));
         if (!(await googleCalendarService.saveSeries(editing, f))) { st.setGcalEvents(prev); throw new Error('Nie udało się zapisać serii w Kalendarzu Google (sieć albo logowanie). Zmiana cofnięta.'); }
+      } else if (editing && nextOnes) {
+        const prev = st.gcalEvents, by = dayDiff(editing.date.slice(0, 10), f.date), from = editing.date.slice(0, 10);
+        const { title, description, color, startTime, endTime } = local;
+        const time = by !== 0 || seriesTimeMoved(editing, f);
+        st.setGcalEvents(prev.map((e) => (e.seriesId !== editing.seriesId || e.date.slice(0, 10) < from ? e : {
+          ...e, ...(title !== editing.title ? { title: title! } : {}), ...(description !== (editing.description || undefined) ? { description } : {}),
+          ...(color !== editing.color ? { color } : {}), ...(time && !f.allDay ? { startTime, endTime } : {}),
+          ...(by ? { date: addDaysISO(e.date.slice(0, 10), by), ...(e.endDate ? { endDate: addDaysISO(e.endDate, by) } : {}) } : {}),
+        })));
+        const res = await googleCalendarService.saveFollowing(editing, f).catch(() => 'fail' as const);
+        if (res !== 'ok') { st.setGcalEvents(prev); throw new Error(SPLIT_ERR[res]); }
       } else if (editing) {
         const before = editing;
         st.updateEvent(editing.id, local);
@@ -173,10 +193,14 @@ export default function EventEditSheet() {
     setBusy(true); setErr(null);
     const st = useCalendarStore.getState();
     if (isGcal) {
-      const okDel = await googleCalendarService.deleteEvent(all ? editing.seriesId! : editing.id);
+      if (nextOnes) {
+        const res = await googleCalendarService.deleteFollowing(editing).catch(() => 'fail' as const);
+        if (res !== 'ok') { setBusy(false); setErr(SPLIT_ERR[res]); return; }
+      }
+      const okDel = nextOnes || await googleCalendarService.deleteEvent(all ? editing.seriesId! : editing.id);
       if (!okDel) { setBusy(false); setErr('Nie udało się usunąć z Kalendarza Google.'); return; }
     }
-    if (all) st.deleteEvents(useCalendarStore.getState().gcalEvents.filter((e) => e.seriesId === editing.seriesId).map((e) => e.id));
+    if (all || nextOnes) st.deleteEvents(useCalendarStore.getState().gcalEvents.filter((e) => e.seriesId === editing.seriesId && (all || e.date.slice(0, 10) >= editing.date.slice(0, 10))).map((e) => e.id));
     else st.deleteEvent(editing.id);
     if (isGcal) refreshGoogleCalendarNow();
     haptic.success();
@@ -206,7 +230,7 @@ export default function EventEditSheet() {
       left={editing && (
         <TouchableOpacity style={[s.delBtn, confirmDel && s.delOn]} onPress={() => { if (!confirmDel) haptic.warn(); tapDel(remove); }} disabled={busy || webGcal} accessibilityLabel="Usuń wydarzenie">
           <Trash2 size={16} color={confirmDel ? colors.bg.primary : colors.text.secondary} />
-          {confirmDel && <Text style={s.delLabel}>{all ? 'Całą serię?' : 'Na pewno?'}</Text>}
+          {confirmDel && <Text style={s.delLabel}>{all ? 'Całą serię?' : nextOnes ? 'I następne?' : 'Na pewno?'}</Text>}
         </TouchableOpacity>
       )} />
   );
@@ -225,7 +249,11 @@ export default function EventEditSheet() {
       {!!editing?.seriesId && !webGcal && (
         <View style={s.kind}>
           <View style={s.series}>
-            <View style={s.kindRow}><Segmented options={SERIES} activeKey={scope} onChange={(k) => setScope(k as 'one' | 'all')} /></View>
+            <View style={s.kindRow}><Segmented options={SERIES} activeKey={scope} onChange={(k) => setScope(k as 'one' | 'next' | 'all')} /></View>
+            {nextOnes && (
+              <Text style={[s.info, kindMoved && s.warn]}>{kindMoved ? '„Cały dzień” zmienisz tylko w jednym wydarzeniu.'
+                : 'Minione wydarzenia zostaną bez zmian. Późniejsze dni zmienione albo usunięte osobno wrócą do planu serii.'}</Text>
+            )}
             {all && (
               <Text style={[s.info, dayMoved && s.warn]}>{dayMoved ? 'Dzień można przesunąć tylko w jednym wydarzeniu. W całej serii zmienisz tytuł, godzinę, kolor i opis.'
                 : seriesTimeMoved(editing, f) ? 'Zmieni też minione wydarzenia. Zmiana godziny może przywrócić dni wcześniej usunięte albo przesunięte.'

@@ -2049,6 +2049,9 @@ buildEventBody — wielodniowe, kolor, strefa Warszawa; testy), zmiana od razu l
 przy błędzie cofnięta; potem `refreshGoogleCalendarNow()`. Lokalne → calendarStore.
 Seria (2026-12-28): `CalendarEvent.seriesId` = `recurringEventId`; w arkuszu „Tylko to / Cała seria”. Seria: `saveSeries` wysyła tylko ruszone pola
 (`seriesPatch`), godzinę liczy od pierwszego wydarzenia serii, dnia nie przesuwa (`seriesDayMoved` blokuje zapis); usunięcie = `deleteEvent(seriesId)`.
+**„To i następne”** (2026-12-28): `utils/seriesSplit.ts` (treść, testy) + `saveFollowing`/`deleteFollowing`. Najpierw nowa seria od tego dnia (reguła z serii,
+`COUNT` pomniejszony o minione), potem `UNTIL` w starej; gdy drugie padnie, nowa jest kasowana. Pierwsze wydarzenie = PATCH całej serii. Dzień da się
+przesunąć przy jednym dniu tygodnia/miesiąca. Cudze i nietypowe serie: `canSplit` odmawia. Wyjątki po tej dacie wracają do planu (jak w Google).
 Komputer: wydarzeń Google nie zapisze (brak tokenu) — tylko podgląd; lokalne tak.
 **Kalendarz Google na komputerze**: kopia z telefonu (`utils/gcalMirror.ts`, docBinding
 `gcal` w cloudSync — `readOnly` na web, `keepWhenEmpty`).
@@ -3715,3 +3718,14 @@ Formularz wydatku → „Zdjęcie” → aparat albo galeria; też „Udostępni
   niefiskalny odpada, `sure` = pozycje równe sumie WYDRUKOWANEJ, `printedTotal`) → ta sama `runParse` co wklejka. UI: `components/finances/ReceiptPhoto.tsx`.
 - **Appka zamknięta pod aparatem:** zdjęcie czeka w `cache/ocr/camera.jpg`, oddaje je `pending()` w `useShareReceiptLaunch`.
 - **Pomiar na komputerze:** `scripts/ocr-test/README.md`. Zdjęć paragonów nie wkładać do repo.
+
+## TANKOWANIE Z PARAGONU (2026-12-28)
+`utils/receiptFuel.ts`: `receiptFuel(wydatek)` = litry, kwota samego paliwa i rodzaj z pozycji paragonu; `receiptFuelVehicle` = pojazd (jak w kosztach, a gdy
+główne auto nie jeździ na tym paliwie, jedyny pasujący). Zapis paragonu w `AddExpenseModal` → `services/fuelEditor.ts fuelFromReceipt` → globalny
+`components/vehicles/FuelFromReceipt.tsx` (w `_layout`, bo formularz wydatku znika po zapisie). `FuelSheet` sam bierze litry z paragonu wszędzie, gdzie dostaje
+`prefill.expenseId` (też „Do uzupełnienia” w Pojazdach). Wyłącznik: Ustawienia → Finanse → „Tankowanie z paragonu” (`popupStore.fuel`).
+
+## CISZA PO WYLOGOWANIU (2026-12-28)
+`services/signedOut.ts`: „Wyloguj” kasuje zaplanowane i wiszące powiadomienia, a każdy plan pyta `isSignedOut()` (pilnuje `__tests__/signedOut.test.ts`, także
+dla nowych serwisów). Wraca w `useCloudSync` po `ensureDataOwner`, więc inne konto nie dostanie cudzych przypomnień. Wygasła sesja nie wycisza.
+
