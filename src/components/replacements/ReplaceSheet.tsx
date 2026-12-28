@@ -10,6 +10,7 @@ import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import MoreToggle from '@/components/design/MoreToggle';
 import { useReplacementsStore } from '@/store/replacementsStore';
+import { activeVehicles } from '@/types/vehicles';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { maintenancePresets } from '@/utils/vehicleMatch';
 import type { ReplaceItem, ReplaceUnit } from '@/types/replacements';
@@ -153,9 +154,9 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
   return (
     <AppBottomSheet visible={visible} onClose={onClose} footer={footer} maxHeightRatio={0.9} guard={[target, name, every, unit, last, remind, keywords]}
       header={<Text style={s.title}>{editing ? editing.name : 'Nowa wymiana'}</Text>}>
-      {!editing && vehicles.length > 0 && (
+      {!editing && activeVehicles(vehicles).length > 0 && (
         <View style={[s.chips, { marginTop: 0, marginBottom: spacing[3] }]}>
-          {[{ id: 'home', name: 'Dom' }, ...vehicles.map((v) => ({ id: v.id, name: v.name }))].map((t) => {
+          {[{ id: 'home', name: 'Dom' }, ...activeVehicles(vehicles).map((v) => ({ id: v.id, name: v.name }))].map((t) => {
             const on = target === t.id;
             const Ico = t.id === 'home' ? Home : Car;
             return (

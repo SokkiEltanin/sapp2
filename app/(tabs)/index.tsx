@@ -40,8 +40,8 @@ import { upcomingPayments } from '@/utils/recurringBills';
 import type { PendingFx } from '@/utils/fx';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { vehicleStats, mainCarId, summarizeVehicle } from '@/utils/vehicleMatch';
-import { vehicleDeadlines, deadlineText, MAINT_KIND_SHORT, careStats } from '@/utils/vehicleDeadlines';
-import { bodyOf, vehicleUsesFuel, vehicleHasOdometer, type Vehicle } from '@/types/vehicles';
+import { dashOf, vehicleDeadlines, deadlineText, MAINT_KIND_SHORT, careStats } from '@/utils/vehicleDeadlines';
+import { activeVehicles, bodyOf, vehicleUsesFuel, vehicleHasOdometer, type Vehicle } from '@/types/vehicles';
 import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useDeviceBatteries } from '@/hooks/useDeviceBatteries';
 import { useThresholdsStore } from '@/store/thresholdsStore';
@@ -329,7 +329,8 @@ export default function Dashboard() {
   // końcówki szczoteczki…) — wygrywa bliższy termin.
   // Auto zamiast przypiętej notatki (2026-11-29; notatka jest teraz na kaflu Ciekawostki w Daily):
   // główny samochód (albo pierwszy), przebieg i spalanie z utils/vehicleMatch.ts vehicleStats.
-  const vehicles = useVehiclesStore((st) => st.vehicles);
+  const allVehicles = useVehiclesStore((st) => st.vehicles);
+  const vehicles = useMemo(() => activeVehicles(allVehicles), [allVehicles]); // sprzedany znika z kafla
   const car = useMemo(() => {
     const cars = vehicles.filter((v) => v.kind === 'car');
     const mainId = mainCarId(vehicles);
@@ -349,12 +350,12 @@ export default function Dashboard() {
       const month = summarizeVehicle(v, expenses, mainId).thisMonth;
       const c = careStats(v, dayNow, (id) => expenses.find((e) => e.id === id)?.payer);
       alt = vehicleHasOdometer(v)
-        ? [{ v: s.odometer != null ? int(s.odometer) : '—', u: 'km', l: 'przebieg' }, { v: int(month), u: 'zł', l: 'ten miesiąc' },
+        ? [{ v: s.odometer != null ? int(dashOf(v)!) : '—', u: 'km', l: 'przebieg' }, { v: int(month), u: 'zł', l: 'ten miesiąc' },
           { v: s.kmThisMonth != null ? `+${int(s.kmThisMonth)}` : '—', u: 'km', l: 'w tym miesiącu' }, { v: int(c.yearCost), u: 'zł', l: 'części w tym roku' }]
         : [{ v: c.chainDays != null ? int(c.chainDays) : '—', u: 'dni', l: 'od łańcucha' }, { v: int(month), u: 'zł', l: 'ten miesiąc' },
           { v: int(c.yearCost), u: 'zł', l: 'części w tym roku' }, { v: String(c.count), u: c.count === 1 ? 'wpis' : 'wpisów', l: 'serwis w tym roku' }];
     }
-    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, alt, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker, body: bodyOf(v) ?? undefined, urgent: dl.some((x) => x.tone === 'late') }, hasFuel: vehicleUsesFuel(v), odometer: s.odometer, cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
+    return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, alt, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker, body: bodyOf(v) ?? undefined, urgent: dl.some((x) => x.tone === 'late') }, hasFuel: vehicleUsesFuel(v), odometer: dashOf(v), cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
   }, [vehicles, expenses, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tankowanie wprost z kafla auta (2026-11-29, user: "przycisk tankowania na kaflu do formularza").
   const [fuelVehicle, setFuelVehicle] = useState<Vehicle | null>(null);

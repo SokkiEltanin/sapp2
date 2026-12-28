@@ -9,7 +9,7 @@ import CarSpin from '@/components/vehicles/CarSpin';
 import YearPixels from '@/components/mood/YearPixels';
 import { CALM_COLORS } from '@/types/mood';
 import { DEFAULT_CAR_PAINT, bodyOf, type Vehicle } from '@/types/vehicles';
-import { mainCarId } from '@/utils/vehicleMatch';
+import { mainCarIn } from '@/utils/vehicleMatch';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useCollectionStore } from '@/store/collectionStore';
@@ -275,7 +275,7 @@ const NOOP = () => {};
 function CarPage({ y }: { y: Story }) {
   const s = makeS();
   const vehicles = useVehiclesStore((st) => st.vehicles);
-  const v = vehicles.find((x) => x.id === mainCarId(vehicles)) as Vehicle | undefined;
+  const v = vehicles.find((x) => x.id === mainCarIn(vehicles, String(y.card.year))) as Vehicle | undefined;
   const car = y.card.car!;
   const round = car.km != null ? car.km / EARTH_KM : 0;
   return (

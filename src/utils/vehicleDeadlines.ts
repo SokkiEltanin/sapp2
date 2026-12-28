@@ -1,6 +1,7 @@
 import { isOthersMoney } from './payer';
 import { MAINT_KIND_LABEL, OIL_EXTRA_PARTS, maintKindsFor, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from './dateMath';
+import { toDash } from './odoSwap';
 
 // Terminy auta (2026-11-29, user: "dodać w pojazdach do kiedy jest przegląd (kiedy był robiony i do
 // kiedy), tak samo OC z przypomnieniami, i wymiany oleju"). Czysta logika: termin wpisu serwisu
@@ -33,7 +34,7 @@ const days = (a: Date, b: Date) => Math.round((a.getTime() - b.getTime()) / 8640
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
-type OdoSource = Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'maintenance' | 'ownedSince' | 'ownedKm'>>;
+type OdoSource = Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'maintenance' | 'ownedSince' | 'ownedKm' | 'odoSwaps'>>;
 /**
  * Wszystkie odczyty licznika pojazdu, od najstarszych: ręczne, z tankowań i z wpisów serwisu z przebiegiem
  * (przegląd, olej, praca przy aucie — 2026-11-29, user: "przy przeglądzie licznik, ile na nim było").
@@ -42,7 +43,7 @@ type OdoSource = Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'maintenance'
 export interface OdoReading {
   date: string; km: number;
   /** skąd odczyt (okno "Skąd te liczby" w Pojazdach): ręczny licznik, tankowanie albo wpis serwisu */
-  source: 'odo' | 'fuel' | 'maint' | 'buy';
+  source: 'odo' | 'fuel' | 'maint' | 'buy' | 'swap';
   label: string; id: string;
 }
 export function odometerReadings(v: OdoSource): OdoReading[] {
@@ -52,6 +53,7 @@ export function odometerReadings(v: OdoSource): OdoReading[] {
     ...(v.maintenance ?? []).filter((m) => m.odometerKm != null && m.odometerKm > 0)
       .map((m) => ({ date: m.date.slice(0, 10), km: m.odometerKm as number, source: 'maint' as const, label: m.label, id: m.id })),
     ...(v.ownedSince && v.ownedKm ? [{ date: v.ownedSince.slice(0, 10), km: v.ownedKm, source: 'buy' as const, label: 'Przebieg przy zakupie', id: 'buy' }] : []),
+    ...(v.odoSwaps ?? []).map((x) => ({ date: x.date.slice(0, 10), km: x.totalKm, source: 'swap' as const, label: 'Wymiana licznika', id: x.id })),
   ].filter((r) => r.km > 0).sort((a, b) => a.date.localeCompare(b.date) || a.km - b.km);
 }
 const readings = odometerReadings;
@@ -64,6 +66,11 @@ export function ownReadings(v: OdoSource): OdoReading[] {
 export function odometerOf(v: OdoSource): number | null {
   const r = readings(v);
   return r.length ? Math.max(...r.map((x) => x.km)) : null;
+}
+/** To, co dziś pokazuje zegar w aucie (po wymianie licznika mniej niż przebieg łączny). */
+export function dashOf(v: OdoSource): number | null {
+  const km = odometerOf(v);
+  return km == null ? null : Math.max(0, toDash(v, ymdLocal(new Date()), km));
 }
 /** Dzień ostatniego odczytu licznika — od niego liczy się szacunek „kiedy dojdzie do limitu km”. */
 export function odometerDateOf(v: OdoSource): string | null {
@@ -148,11 +155,11 @@ export function latestOfKind(v: Pick<Vehicle, 'maintenance'>, kind: MaintKind): 
   return best;
 }
 
-type KindSource = Partial<Pick<Vehicle, 'kind' | 'body' | 'fuelTypes'>>;
+type KindSource = Partial<Pick<Vehicle, 'kind' | 'body' | 'fuelTypes' | 'soldOn'>>;
 /** Kluczowe terminy pojazdu (przegląd, OC, olej — wg rodzaju, `maintKindsFor`) — także puste ("dodaj"). */
 export function vehicleDeadlines(v: Pick<Vehicle, 'maintenance'> & OdoSource & KindSource, now: Date = new Date()): VehicleDeadline[] {
   const ctx = dueCtx(v);
-  const kinds = maintKindsFor(v);
+  const kinds = v.soldOn ? [] : maintKindsFor(v); // sprzedany: nic już nie pilnujemy
   return MAINT_KINDS.filter((k) => kinds.includes(k)).map((kind) => {
     const entry = latestOfKind(v, kind);
     const due = entry ? maintenanceDue(entry, ctx, now) : null;
@@ -311,7 +318,7 @@ export interface PartStatus {
 }
 const PART_SKIP = new Set(['Filtr oleju']);
 
-export function partStatuses(v: Pick<Vehicle, 'maintenance'> & OdoSource & Partial<Pick<Vehicle, 'partIntervals'>>, now: Date = new Date()): PartStatus[] {
+export function partStatuses(v: Pick<Vehicle, 'maintenance'> & OdoSource & Partial<Pick<Vehicle, 'partIntervals' | 'soldOn'>>, now: Date = new Date()): PartStatus[] {
   const last = new Map<string, VehicleMaintenance>();
   for (const m of v.maintenance ?? []) {
     for (const p of m.parts ?? []) {
@@ -330,7 +337,7 @@ export function partStatuses(v: Pick<Vehicle, 'maintenance'> & OdoSource & Parti
   const out: PartStatus[] = [];
   for (const [name, m] of last) {
     const iv = v.partIntervals?.[name] ?? null;
-    const has = !!iv && ((iv.months ?? 0) > 0 || (iv.km ?? 0) > 0);
+    const has = !v.soldOn && (!!iv && ((iv.months ?? 0) > 0 || (iv.km ?? 0) > 0));
     const due = has ? maintenanceDue({ date: m.date, intervalMonths: iv?.months, intervalKm: iv?.km, odometerKm: m.odometerKm }, ctx, now) : null;
     out.push({ name, last: m, interval: has ? iv : null, due, tone: toneOf(due) });
   }
@@ -374,6 +381,7 @@ export function vehicleLamps(
   v: Pick<Vehicle, 'maintenance'> & OdoSource & Partial<Pick<Vehicle, 'partIntervals'>> & KindSource,
   now: Date = new Date(),
 ): VehicleLamp[] {
+  if (v.soldOn) return [];
   const out: VehicleLamp[] = [];
   for (const d of vehicleDeadlines(v, now)) {
     if (!d.entry) { out.push({ key: `dl:${d.kind}`, label: MAINT_KIND_SHORT[d.kind], tone: 'missing', text: 'brak wpisu — stuknij i wpisz', due: null, target: { type: 'deadline', kind: d.kind } }); continue; }

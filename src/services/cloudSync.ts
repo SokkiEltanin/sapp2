@@ -147,7 +147,7 @@ const bindings: Binding<any>[] = [
   listBinding('sync_subscriptions', S(useSubscriptionsStore), 'subscriptions'),
   { ...listBinding('sync_replacements', S(useReplacementsStore), 'items', undefined, ['*', 'history']), tidy: tidyReplacement as never },
   // Bez zdublowanych wpisów serwisu (store/vehiclesStore.ts cleanVehicles, 2026-11-29).
-  listBinding('sync_vehicles', S(useVehiclesStore), 'vehicles', (xs) => cleanVehicles(xs as never) as never, ['fuelLog', 'maintenance', 'odometerLog', 'partIntervals']),
+  listBinding('sync_vehicles', S(useVehiclesStore), 'vehicles', (xs) => cleanVehicles(xs as never) as never, ['fuelLog', 'maintenance', 'odometerLog', 'partIntervals', 'odoSwaps']),
   listBinding('sync_employers', S(useWorkStore), 'employers', undefined, ['shiftEdits', 'confirmedMonths']),
   listBinding('sync_budgets', S(useBudgetsStore), 'budgets'),
   listBinding('sync_notes', S(useNotesStore), 'notes', undefined, ['*', 'items']),

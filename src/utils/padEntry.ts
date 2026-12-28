@@ -1,4 +1,5 @@
 import { odometerReadings, type OdoReading } from '@/utils/vehicleDeadlines';
+import { odoOffset, toDash, toTotal } from '@/utils/odoSwap';
 
 // Wpisywanie liczb klawiaturą w arkuszu (2026-12-25, FuelSheet) — czyste funkcje, testy: __tests__/padEntry.test.ts.
 export type PadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | 'back';
@@ -38,12 +39,19 @@ export function resolveOdometer(digits: string, last: number | null): { km: numb
   return { km, prefix: String(km).slice(0, -digits.length) };
 }
 
-/** Przebieg z pola tekstowego (prace, terminy, części): końcówka jak wyżej, cała liczba bez zmian. 0 = nie wpisano. */
+/** Ostatni odczyt do dnia `date` w liczbach zegara, który był wtedy w aucie — od niego dopisuje się końcówka. */
+export const lastDash = (v: Parameters<typeof odometerReadings>[0], date: string): number | null => {
+  const lo = odometerBounds(v, date).lo;
+  return lo ? Math.max(0, lo.km - odoOffset(v, date)) : null;
+};
+/** Odczyt w liczbach zegara z tamtego dnia (podpowiedzi „ostatnio…”, „było…”). */
+export const dashAt = (v: Parameters<typeof odometerReadings>[0], r: { date: string; km: number }): number => toDash(v, r.date, r.km);
+/** Przebieg ŁĄCZNY z pola tekstowego (prace, terminy, części): wpisana jest liczba z zegara, końcówka jak wyżej. 0 = nie wpisano. */
 export function odometerFromText(v: Parameters<typeof odometerReadings>[0], date: string, text: string): number {
   const t = text.replace(/\s/g, '');
   const raw = Math.round(parseFloat(t.replace(',', '.'))) || 0;
-  if (!/^\d+$/.test(t)) return raw;
-  return resolveOdometer(t, odometerBounds(v, date).lo?.km ?? null).km ?? raw;
+  const dash = /^\d+$/.test(t) ? resolveOdometer(t, lastDash(v, date)).km ?? raw : raw;
+  return dash > 0 ? toTotal(v, date, dash) : dash;
 }
 export const groupDigits = (t: string): string => t.replace(/^\d+/, (int) => int.replace(/\B(?=(\d{3})+(?!\d))/g, ' '));
 

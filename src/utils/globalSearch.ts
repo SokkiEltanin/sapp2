@@ -97,7 +97,7 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
     .map((r) => ({ kind: 'replacement', id: r.id, title: r.name, sub: `ostatnio ${shortDate(r.lastDate)}` }));
 
   out.vehicle = d.vehicles.filter((v) => matches(`${v.name} ${v.tag}`, ws)).slice(0, perKind)
-    .map((v) => ({ kind: 'vehicle', id: v.id, title: v.name, sub: 'pojazd' }));
+    .map((v) => ({ kind: 'vehicle', id: v.id, title: v.name, sub: v.soldOn ? 'pojazd · sprzedany' : 'pojazd' }));
 
   out.good = (d.good ?? []).filter((g) => g.text.trim() && matches(g.text, ws)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, perKind)
     .map((g) => ({ kind: 'good', id: g.date, date: g.date, title: g.text, sub: 'dobra rzecz dnia' }));

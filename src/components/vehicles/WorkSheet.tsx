@@ -8,8 +8,9 @@ import { logMaintenance, editMaintenance, deleteMaintenanceEntry } from '@/servi
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { isKickScooter, vehicleHasOdometer, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
-import { maintKindOf, odometerOf, lastPartDate } from '@/utils/vehicleDeadlines';
+import { maintKindOf, dashOf, lastPartDate } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds, maintenancePresets } from '@/utils/vehicleMatch';
+import { toDash } from '@/utils/odoSwap';
 import { odoForDate, odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
@@ -60,7 +61,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
     const e = editEntry;
     setLabel(e?.label ?? '');
     setDate(e?.date.slice(0, 10) ?? todayISO());
-    const o = e ? e.odometerKm : odometerOf(v);
+    const o = e ? (e.odometerKm != null ? toDash(v!, e.date, e.odometerKm) : undefined) : dashOf(v!);
     setOdo(o != null ? String(o) : '');
     // przy częściach z paragonu pole kosztu = dopłata ponad nie (robocizna)
     const extra0 = e?.cost ? Math.round((e.cost - itemsCost(e.items ?? [])) * 100) / 100 : 0;
@@ -149,7 +150,7 @@ export default function WorkSheet({ vehicle, editEntry, open, onClose, onDeadlin
       )}
 
       <View style={s.row}>
-        <DatePill past label="Kiedy" value={date} onChange={(d) => { setDate(d); if (!editEntry && v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
+        <DatePill past label="Kiedy" value={date} onChange={(d) => { setDate(d); if (!editEntry && v) setOdo((o) => odoForDate(o, dashOf(v), d, todayISO())); }} />
         {km && v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
       </View>
       <View style={s.row}>

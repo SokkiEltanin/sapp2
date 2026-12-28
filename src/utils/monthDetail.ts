@@ -149,7 +149,7 @@ export function buildMonthDetail(key: string, cards: MonthCard[], d: MonthDetail
     for (const v of d.vehicles.filter((x) => vehicleHasFuel(x.kind))) {
       const upTo = <T extends { date: string }>(xs?: T[]) => (xs ?? []).filter((x) => x.date.slice(0, 10) <= end);
       // Stan z końca tamtego miesiąca: te same liczby, które wtedy pokazywał ekran Pojazdy.
-      const st = vehicleStats({ ...v, fuelLog: upTo(v.fuelLog), odometerLog: upTo(v.odometerLog), maintenance: upTo(v.maintenance) }, [], main, new Date(`${end}T12:00:00`));
+      const st = vehicleStats({ ...v, fuelLog: upTo(v.fuelLog), odometerLog: upTo(v.odometerLog), maintenance: upTo(v.maintenance), odoSwaps: upTo(v.odoSwaps) }, [], main, new Date(`${end}T12:00:00`));
       if (st.kmThisMonth) km = (km ?? 0) + st.kmThisMonth;
       if (st.consumptionThisMonth != null && (cons == null || v.id === main)) cons = st.consumptionThisMonth;
     }

@@ -166,13 +166,14 @@ export type ReplaceRow =
   | { key: string; kind: 'home'; item: ReplaceItem; due: ReplaceDue }
   | { key: string; kind: 'car'; car: CarMaint; due: ReplaceDue };
 
-type CarSource = Pick<Vehicle, 'id' | 'name' | 'color' | 'maintenance'> & Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'ownedSince' | 'ownedKm' | 'partIntervals'>>;
+type CarSource = Pick<Vehicle, 'id' | 'name' | 'color' | 'maintenance'> & Partial<Pick<Vehicle, 'fuelLog' | 'odometerLog' | 'ownedSince' | 'ownedKm' | 'partIntervals' | 'odoSwaps' | 'soldOn'>>;
 
 // Najnowszy wpis per pozycja, z terminem z utils/vehicleDeadlines.ts (2026-11-29: jawne "do kiedy"
 // dla OC/przeglądu, olej także po km) — wpis bez żadnego terminu = bez przypomnienia.
 export function carMaintItems(vehicles: CarSource[], now: Date = new Date()): CarMaint[] {
   const out: CarMaint[] = [];
   for (const v of vehicles) {
+    if (v.soldOn) continue; // sprzedany pojazd niczego nie przypomina
     const ctx = dueCtx(v);
     const latest = new Map<string, VehicleMaintenance>();
     for (const m of v.maintenance) {

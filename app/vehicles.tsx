@@ -6,7 +6,7 @@ import { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Car as CarIcon, Plus, Fuel, Gauge, Wrench, Trash2, Star, Pencil, AlertCircle, Link2, X, ShieldCheck, ClipboardCheck, Droplet } from 'lucide-react-native';
+import { Banknote, Car as CarIcon, Plus, Fuel, Gauge, Wrench, Trash2, Star, Pencil, AlertCircle, Link2, X, ShieldCheck, ClipboardCheck, Droplet } from 'lucide-react-native';
 import AttachExpenseSheet from '@/components/vehicles/AttachExpenseSheet';
 import VehicleExpenseSheet from '@/components/vehicles/VehicleExpenseSheet';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
@@ -26,7 +26,7 @@ import { DatePill, InputPill } from '@/components/vehicles/Pills';
 import { serviceBook, filterBook, bookGap, type BookFilter } from '@/utils/serviceBook';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel, isOthersMoney } from '@/utils/payer';
-import { vehicleLamps, careStats, urgentDeadline, type VehicleLamp } from '@/utils/vehicleDeadlines';
+import { dashOf, vehicleLamps, careStats, urgentDeadline, type VehicleLamp } from '@/utils/vehicleDeadlines';
 import { vehicleDeadlines, deadlineText, maintKindOf, MAINT_KIND_SHORT, partStatuses, partText, type VehicleDeadline, type DeadlineTone } from '@/utils/vehicleDeadlines';
 import PartSheet from '@/components/vehicles/PartSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
@@ -41,7 +41,10 @@ import { LampGlyph, LAMP_COLOR, WorkDueSheet, LampListSheet } from '@/components
 import CarLookEditor from '@/components/vehicles/CarLookEditor';
 import AmountCol from '@/components/finances/AmountCol';
 import NumPadSheet from '@/components/design/NumPadSheet';
-import { odometerJump, odometerProblem } from '@/utils/padEntry';
+import { dashAt, lastDash, odometerJump, odometerProblem } from '@/utils/padEntry';
+import { lastSwap, toDash, toTotal } from '@/utils/odoSwap';
+import OdoSwapSheet from '@/components/vehicles/OdoSwapSheet';
+import SoldSheet from '@/components/vehicles/SoldSheet';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 import { zl, money } from '@/utils/money';
@@ -94,7 +97,7 @@ export default function VehiclesScreen() {
   // Kolejność (2026-11-29, user: "auto pierwsze domyślnie, inne pojazdy dalej"): główne auto, inne samochody,
   // potem reszta — i to auto jest otwarte na starcie.
   const ordered = useMemo(() => {
-    const rank = (v: Vehicle) => (v.id === mainId ? 0 : v.kind === 'car' ? 1 : 2);
+    const rank = (v: Vehicle) => (v.soldOn ? 3 : v.id === mainId ? 0 : v.kind === 'car' ? 1 : 2);
     return [...vehicles].sort((a, b) => rank(a) - rank(b));
   }, [vehicles, mainId]);
   const [viewingId, setViewingId] = useState<string | null>((paramId && vehicles.some((v) => v.id === paramId) ? paramId : null) ?? ordered[0]?.id ?? null);
@@ -103,6 +106,8 @@ export default function VehiclesScreen() {
   const [editOpen, setEditOpen] = useState(false);
   const [fuelFor, setFuelFor] = useState<{ vehicle: Vehicle; prefill?: FuelPrefill; entry?: FuelLog } | null>(null);
   const [odoOpen, setOdoOpen] = useState(false);
+  const [swapOpen, setSwapOpen] = useState<'new' | 'edit' | null>(null); // wymiana licznika (2026-12-28)
+  const [soldOpen, setSoldOpen] = useState(false);
   const [maintOpen, setMaintOpen] = useState(false);               // "Praca przy aucie" (WorkSheet)
   const [workEdit, setWorkEdit] = useState<VehicleMaintenance | null>(null);
   const [bookFilter, setBookFilter] = useState<BookFilter>('all'); // oś czasu: wszystko / serwis / paliwo (2026-12-02)
@@ -153,7 +158,7 @@ export default function VehiclesScreen() {
     if (!viewing || !stats || !summary) return [];
     const t: { k: string; v: string; u: string; sub?: string }[] = [];
     if (showMileage) {
-      t.push({ k: 'odo', v: stats.odometer != null ? pl(stats.odometer) : '—', u: 'km przebiegu', sub: stats.kmThisMonth != null ? `+${pl(stats.kmThisMonth)} km w tym mies.` : undefined });
+      t.push({ k: 'odo', v: stats.odometer != null ? pl(dashOf(viewing) ?? 0) : '—', u: 'km przebiegu', sub: stats.kmThisMonth != null ? `+${pl(stats.kmThisMonth)} km w tym mies.` : undefined });
       t.push({ k: 'kmm', v: stats.kmPerMonth != null ? pl(stats.kmPerMonth) : '—', u: 'km / miesiąc', sub: stats.kmPerMonth == null ? 'potrzeba 2 odczytów' : 'średnio' });
     }
     if (hasFuel) {
@@ -173,6 +178,7 @@ export default function VehiclesScreen() {
 
   // Terminy: przegląd, OC, olej — tylko te, które pasują do rodzaju (maintKindsFor; rower/hulajnoga żadnych).
   const deadlines = useMemo(() => (viewing ? vehicleDeadlines(viewing) : []), [viewing]);
+  const dash = useMemo(() => (viewing ? dashOf(viewing) : null), [viewing]); // to, co widać w aucie
   const isCar = viewing?.kind === 'car';
   // Kontrolki przy aucie (2026-12-13): wszystko, co wymaga uwagi — terminy, prace z interwałem, części.
   const lamps = useMemo(() => (viewing ? vehicleLamps(viewing) : []), [viewing]);
@@ -232,14 +238,15 @@ export default function VehiclesScreen() {
   const openFill = (id: string) => { const entry = viewing?.fuelLog.find((f) => f.id === id); if (!viewing || !entry) return; haptic.tap(); setFuelFor({ vehicle: viewing, entry }); };
 
   // ── Licznik ──
-  const submitOdo = (km: number) => {
-    if (!viewing || !(km > 0)) return;
+  const submitOdo = (dash: number) => {
+    if (!viewing || !(dash > 0)) return;
+    const km = toTotal(viewing, todayISO(), dash);
     haptic.success();
     const id = viewing.id;
     addOdometerReading(id, { date: todayISO(), km });
     setOdoOpen(false);
     const added = useVehiclesStore.getState().vehicles.find((x) => x.id === id)?.odometerLog[0];
-    if (added) offerUndo(`Licznik: ${pl(km)} km`, () => useVehiclesStore.getState().deleteOdometerReading(id, added.id));
+    if (added) offerUndo(`Licznik: ${pl(dash)} km`, () => useVehiclesStore.getState().deleteOdometerReading(id, added.id));
   };
 
   // ── Książka serwisowa (2026-11-29) ──
@@ -283,7 +290,7 @@ export default function VehiclesScreen() {
               activeOpacity={0.8}
             >
               <View style={[s.vehDot, { backgroundColor: v.color }]} />
-              <Text style={[s.vehChipLabel, v.id === viewingId && s.vehChipLabelOn]} numberOfLines={1}>{v.name}</Text>
+              <Text style={[s.vehChipLabel, v.id === viewingId && s.vehChipLabelOn]} numberOfLines={1}>{v.soldOn ? `${v.name} · sprzedany` : v.name}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -309,8 +316,9 @@ export default function VehiclesScreen() {
                     </Text>
                     <Text style={s.hLab} numberOfLines={1}>{stats.consumption != null ? <>na <Text style={s.hLabB}>100</Text> km</> : 'po 2 tankowaniach'}</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={s.hRight} activeOpacity={0.7} onPress={() => { haptic.tap(); setOdoOpen(true); }} accessibilityLabel={`Licznik: ${stats.odometer != null ? pl(stats.odometer) : 'brak'} km — stuknij, żeby wpisać`}>
-                    <OdoDigits km={stats.odometer} />
+                  <TouchableOpacity style={s.hRight} activeOpacity={0.7} onPress={() => { haptic.tap(); if (viewing.soldOn) setInfoOpen(true); else setOdoOpen(true); }} accessibilityLabel={`Licznik: ${stats.odometer != null ? pl(stats.odometer) : 'brak'} km — stuknij, żeby wpisać`}>
+                    <OdoDigits km={dash} />
+                    {!!viewing.odoSwaps?.length && stats.odometer != null && <Text style={[s.hLab, s.tRight]} numberOfLines={1}>razem <Text style={s.hLabB}>{pl(stats.odometer)}</Text> km</Text>}
                     <Text style={[s.hLab, s.tRight]} numberOfLines={1}>
                       {MONTH_NOM[new Date().getMonth()]} · <Text style={s.hLabB}>{stats.kmThisMonth != null ? pl(stats.kmThisMonth) : '—'}</Text> km
                     </Text>
@@ -364,7 +372,7 @@ export default function VehiclesScreen() {
             <View style={s.card}>
               <Text style={s.label}>Terminy</Text>
               <View style={s.dlRow}>
-                {deadlines.map((d) => <DeadlineCell key={d.kind} d={d} onPress={() => { haptic.tap(); setDeadlineFor({ kind: d.kind }); }} />)}
+                {deadlines.map((d) => <DeadlineCell key={d.kind} d={d} offset={(stats?.odometer ?? 0) - (dash ?? 0)} onPress={() => { haptic.tap(); setDeadlineFor({ kind: d.kind }); }} />)}
               </View>
             </View>
           )}
@@ -434,7 +442,7 @@ export default function VehiclesScreen() {
                       </Text>
                     </View>
                     {items.map((it, i) => {
-                      const Icon = it.type === 'fuel' ? Fuel : it.kind ? DL_ICON[it.kind] : Wrench;
+                      const Icon = it.type === 'fuel' ? Fuel : it.type === 'swap' ? Gauge : it.type === 'sold' ? Banknote : it.kind ? DL_ICON[it.kind] : Wrench;
                       // następny (starszy) wpis — w tym roku albo pierwszy z kolejnego
                       const older = bookFlat[bookFlat.indexOf(it) + 1];
                       const gap = older ? bookGap(it, older) : null;
@@ -443,7 +451,8 @@ export default function VehiclesScreen() {
                       return (
                         <View key={it.id}>
                           <TouchableOpacity style={s.tlRow} activeOpacity={0.7}
-                            onPress={() => (it.entry ? openEntry(it.entry) : openFill(it.id))} accessibilityLabel={`${it.title} ${ddmm(it.date)}`}>
+                            disabled={it.type === 'swap' && it.id !== lastSwap(viewing)?.id}
+                            onPress={() => { if (it.type === 'swap') { haptic.tap(); setSwapOpen('edit'); } else if (it.type === 'sold') { haptic.tap(); setSoldOpen(true); } else if (it.entry) openEntry(it.entry); else openFill(it.id); }} accessibilityLabel={`${it.title} ${ddmm(it.date)}`}>
                             <View style={s.tlDate}>
                               <Text style={s.tlDay}>{it.date.slice(8, 10)}.{it.date.slice(5, 7)}</Text>
                             </View>
@@ -458,9 +467,9 @@ export default function VehiclesScreen() {
                                 <Text style={[s.logMain, { flex: 1 }, it.type === 'fuel' && { color: colors.text.secondary }]} numberOfLines={1}>{it.title}</Text>
                                 {it.cost ? <Text style={s.bookCost}>{zl(it.cost)}</Text> : null}
                               </View>
-                              <Text style={s.logSub} numberOfLines={2}>
-                                {[it.odometerKm != null ? `${pl(it.odometerKm)} km` : null, ...it.lines, cons != null ? `${pl(cons, 1)} l/100` : null].filter(Boolean).join(' · ')}
-                              </Text>
+                              {it.type !== 'sold' && <Text style={s.logSub} numberOfLines={2}>
+                                {[it.dashKm != null ? `${pl(it.dashKm)} km` : null, ...it.lines, cons != null ? `${pl(cons, 1)} l/100` : null].filter(Boolean).join(' · ')}
+                              </Text>}
                               {it.beforeOwned && <Text style={s.bookBefore}>przed zakupem · poprzedni właściciel (poza sumami)</Text>}
                               {it.payer && it.payer !== 'me' && <Text style={s.bookPayer} numberOfLines={2}>zapłacił: {payerLabel(it.payer, people)}{isOthersMoney({ payer: it.payer }) ? ' (poza Twoimi wydatkami)' : ''}</Text>}
                             </View>
@@ -566,7 +575,7 @@ export default function VehiclesScreen() {
       )}
 
       {/* Akcje przypięte na dole (2026-12-13, szkic usera): zawsze pod kciukiem, niezależnie od przewinięcia. */}
-      {viewing && (
+      {viewing && !viewing.soldOn && (
         <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, spacing[3]) }]}>
             <View style={s.actions}>
               {hasFuel && (
@@ -607,16 +616,22 @@ export default function VehiclesScreen() {
       <VehicleInfoSheet vehicle={viewing} stats={stats} summary={summary} open={infoOpen} onClose={() => setInfoOpen(false)} />
       <DeadlineSheet vehicle={deadlineFor ? viewing : null} kind={deadlineFor?.kind ?? null} editEntry={deadlineFor?.entry ?? null} startNew={deadlineFor?.startNew} onClose={() => setDeadlineFor(null)} />
 
-      <NumPadSheet visible={odoOpen && !!viewing} onClose={() => setOdoOpen(false)} title="Odczyt licznika" label="Przebieg" unit="km" lastKm={stats?.odometer ?? null}
-        check={(km) => {
-          const last = stats?.odometer ?? null;
+      <NumPadSheet visible={odoOpen && !!viewing} onClose={() => setOdoOpen(false)} title="Odczyt licznika" label="Przebieg" unit="km" lastKm={viewing ? lastDash(viewing, todayISO()) : null}
+        check={(typed) => {
+          const last = viewing ? lastDash(viewing, todayISO()) : null, km = viewing && typed ? toTotal(viewing, todayISO(), typed) : null;
           const bad = viewing && km ? odometerProblem(viewing, todayISO(), km) : null;
           const jump = viewing && km && !bad ? odometerJump(viewing, todayISO(), km) : null;
           if (jump != null) return { text: `+${pl(jump)} km od ostatniego? sprawdź`, warn: true };
-          return bad ? { text: `licznik się nie cofa: ${ddmm(bad.than.date)} było ${pl(bad.than.km)}`, block: true }
-            : { text: last == null ? 'cała liczba z licznika' : km && km > last ? `+${pl(km - last)} km od ostatniego` : `ostatnio ${pl(last)} · wystarczy końcówka` };
+          return bad ? { text: `licznik się nie cofa: ${ddmm(bad.than.date)} było ${pl(dashAt(viewing!, bad.than))}`, block: true }
+            : { text: last == null ? 'cała liczba z licznika' : typed && typed > last ? `+${pl(typed - last)} km od ostatniego` : `ostatnio ${pl(last)} · wystarczy końcówka` };
         }}
-        onSave={submitOdo} />
+        onSave={submitOdo}>
+        <TouchableOpacity style={s.swapLink} onPress={() => { haptic.tap(); setOdoOpen(false); setTimeout(() => setSwapOpen('new'), 280); }} accessibilityRole="button">
+          <Text style={s.moreLink}>Licznik wymieniony na inny?</Text>
+        </TouchableOpacity>
+      </NumPadSheet>
+      <OdoSwapSheet vehicle={viewing} open={!!swapOpen && !!viewing} edit={swapOpen === 'edit'} onClose={() => setSwapOpen(null)} />
+      <SoldSheet vehicle={viewing} isMain={!!viewing && viewing.id === mainId} open={soldOpen && !!viewing} onClose={() => setSoldOpen(false)} />
 
       <WorkSheet vehicle={viewing} open={maintOpen} editEntry={workEdit} onClose={() => { setMaintOpen(false); setWorkEdit(null); }}
         onDeadline={(k) => setDeadlineFor({ kind: k, startNew: true })} />
@@ -661,8 +676,8 @@ export default function VehiclesScreen() {
                       <Text style={s.ownAddTxt}>data zakupu</Text>
                     </TouchableOpacity>
                   )}
-                  <InputPill pre="przy" suf="km" value={viewing.ownedKm ? String(viewing.ownedKm) : ''} numeric flex label="Przebieg przy zakupie" placeholder="przebieg"
-                    onChange={(t) => { const n = Math.round(parseFloat(t.replace(/\s/g, '').replace(',', '.'))); updateVehicle(viewing.id, { ownedKm: n > 0 ? n : undefined, ...(n > 0 && !viewing.ownedSince ? { ownedSince: todayISO() } : {}) }); }} />
+                  <InputPill pre="przy" suf="km" value={viewing.ownedKm ? String(toDash(viewing, viewing.ownedSince ?? todayISO(), viewing.ownedKm)) : ''} numeric flex label="Przebieg przy zakupie" placeholder="przebieg"
+                    onChange={(t) => { const n = Math.round(parseFloat(t.replace(/\s/g, '').replace(',', '.'))); updateVehicle(viewing.id, { ownedKm: n > 0 ? toTotal(viewing, viewing.ownedSince ?? todayISO(), n) : undefined, ...(n > 0 && !viewing.ownedSince ? { ownedSince: todayISO() } : {}) }); }} />
                 </View>
                 <Text style={s.hint}>Średnie km/mies. i koszty liczę od tej daty. Wpisy serwisu sprzed niej zostają w książce jako historia poprzedniego właściciela.</Text>
                 {viewing.ownedSince && (
@@ -671,6 +686,20 @@ export default function VehiclesScreen() {
                   </TouchableOpacity>
                 )}
               </>
+            )}
+
+            {/* Sprzedaż (2026-12-28) — components/vehicles/SoldSheet.tsx */}
+            <Text style={[s.label, s.spaced]}>Sprzedaż</Text>
+            <View style={s.ownRow}>
+              <TouchableOpacity style={s.ownAdd} accessibilityLabel="Data sprzedaży" onPress={() => { haptic.tap(); closeEdit(); setTimeout(() => setSoldOpen(true), 280); }}>
+                {!viewing.soldOn && <Plus size={13} color={colors.text.secondary} />}
+                <Text style={s.ownAddTxt}>{viewing.soldOn ? `sprzedany ${ddmm(viewing.soldOn)}.${viewing.soldOn.slice(0, 4)}` : 'data sprzedaży'}</Text>
+              </TouchableOpacity>
+            </View>
+            {viewing.soldOn && (
+              <TouchableOpacity onPress={() => { haptic.tap(); updateVehicle(viewing.id, { soldOn: undefined, isMainCar: !!viewing.isMainCar && !mainId }); }} style={{ marginTop: spacing[1] }}>
+                <Text style={s.moreLink}>Jednak nie sprzedany</Text>
+              </TouchableOpacity>
             )}
 
             <Text style={[s.label, s.spaced]}>Rodzaj</Text>
@@ -714,7 +743,7 @@ export default function VehiclesScreen() {
             <Text style={s.hint}>Wydatki z tym tagiem liczą się do tego pojazdu.</Text>
 
             <View style={[s.rowBetween, s.spaced]}>
-              {viewing.kind === 'car' ? (
+              {viewing.kind === 'car' && !viewing.soldOn ? (
                 <TouchableOpacity style={[s.pillBtn, viewing.id === mainId && s.pillBtnOn]} onPress={() => { haptic.tap(); setMainCar(viewing.id); }} activeOpacity={0.8} disabled={viewing.id === mainId}>
                   <Star size={13} color={viewing.id === mainId ? colors.bg.primary : colors.text.secondary} />
                   <Text style={[s.pillLabel, viewing.id === mainId && s.pillLabelOn]}>{viewing.id === mainId ? 'Główny (łapie paliwo)' : 'Ustaw jako główny'}</Text>
@@ -762,13 +791,13 @@ const DL_ICON: Record<MaintKind, typeof ShieldCheck> = { przeglad: ClipboardChec
 const toneColor = (t: DeadlineTone) => (t === 'late' ? colors.accent.red : t === 'soon' ? colors.accent.orange : t === 'ok' ? colors.accent.green : colors.text.muted);
 
 /** Jedna karta terminu: ikona + nazwa, ile zostało, data, pasek zużycia okresu. */
-function DeadlineCell({ d, onPress }: { d: VehicleDeadline; onPress: () => void }) {
+function DeadlineCell({ d, offset, onPress }: { d: VehicleDeadline; offset: number; onPress: () => void }) {
   const s = makeS();
   const Icon = DL_ICON[d.kind];
   const col = toneColor(d.tone);
   const due = d.due?.dueDate;
   const sub = !d.entry ? 'stuknij i wpisz'
-    : d.kind === 'olej' && d.entry.odometerKm != null && d.entry.intervalKm ? `do ${pl(d.entry.odometerKm + d.entry.intervalKm)} km`
+    : d.kind === 'olej' && d.entry.odometerKm != null && d.entry.intervalKm ? `do ${pl(d.entry.odometerKm + d.entry.intervalKm - offset)} km`
     : due ? `${d.kind === 'olej' ? 'ok.' : 'do'} ${ddmm(due)}.${due.slice(2, 4)}` : '';
   return (
     <TouchableOpacity style={[s.dlCell, d.tone === 'late' && s.dlCellLate]} onPress={() => { haptic.tap(); onPress?.(); }} activeOpacity={0.8} accessibilityLabel={`${MAINT_KIND_SHORT[d.kind]}: ${deadlineText(d)}`}>
@@ -830,6 +859,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dlSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   dlBar: { height: 3, borderRadius: 2, backgroundColor: c.border.default, overflow: 'hidden', marginTop: 4 },
   dlFill: { height: 3, borderRadius: 2 },
+  swapLink: { alignSelf: 'flex-start', paddingVertical: spacing[2], marginTop: spacing[2] },
   ownRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   ownAdd: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default },
   ownAddTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },

@@ -1,14 +1,14 @@
 import AmountCol from '@/components/finances/AmountCol';
 import { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Gauge, Fuel, Wrench, Trash2, Key } from 'lucide-react-native';
+import { Gauge, Fuel, Wrench, Trash2, Key, RefreshCw } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { offerUndo } from '@/services/undo';
-import { odometerReadings, ownReadings, type OdoReading } from '@/utils/vehicleDeadlines';
+import { dashOf, odometerReadings, ownReadings, type OdoReading } from '@/utils/vehicleDeadlines';
 import { kmThisMonthInfo, COST_MIN_KM, CONS_MIN_KM, type VehicleStats, type VehicleSummary } from '@/utils/vehicleMatch';
 import { isOthersMoney, payerLabel } from '@/utils/payer';
 import { FUEL_TYPE_LABEL, type FuelType, type Vehicle } from '@/types/vehicles';
@@ -24,7 +24,7 @@ import { todayISO } from '@/utils/date';
 
 const dmy = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}`;
 const km = (n: number) => `${Math.round(n).toLocaleString('pl-PL')} km`;
-const ICON = { odo: Gauge, fuel: Fuel, maint: Wrench, buy: Key } as const;
+const ICON = { odo: Gauge, fuel: Fuel, maint: Wrench, buy: Key, swap: RefreshCw } as const;
 
 export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClose }: {
   vehicle: Vehicle | null; stats: VehicleStats | null; summary: VehicleSummary | null; open: boolean; onClose: () => void;
@@ -56,6 +56,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
 
       {since ? <Text style={s.hint}>Twoje od {dmy(since)}{vehicle?.ownedKm ? ` (przebieg przy zakupie ${km(vehicle.ownedKm)})` : ''}. Średnie i km w miesiącu liczę od tej daty.</Text> : null}
       <Text style={s.h}>Przebieg</Text>
+      {!!vehicle?.odoSwaps?.length && top && <Text style={s.p}>{`Licznik pokazuje ${km(dashOf(vehicle) ?? 0)}, a auto przejechało razem ${km(top.km)}. Niżej wszystko w km łącznie.`}</Text>}
       <Text style={s.p}>{top ? `${km(top.km)} — najwyższy odczyt: ${dmy(top.date)}, ${top.label.toLowerCase()}.` : 'Brak odczytów licznika. Wpisz przez „Licznik”, tankowanie albo przy pracy przy aucie.'}</Text>
 
       <Text style={s.h}>W tym miesiącu</Text>

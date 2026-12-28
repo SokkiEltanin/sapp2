@@ -2,6 +2,36 @@
 // Dołączone JAKO OSTATNIE w index.ts — wygrywa z wcześniejszymi słownikami.
 export const FIXES: Record<string, string> = {
   // — bankomat, „Własny”, opłaty razem, stopki formularzy (2026-12-27)
+  // — wymiana licznika i sprzedaż pojazdu (2026-12-28)
+  'Data sprzedaży jest przed datą zakupu.': 'The sale date is before the purchase date.',
+  'Data sprzedaży': 'Sale date',
+  'Dzień sprzedaży': 'Sale date',
+  'dzień sprzedaży': 'sale date',
+  'data sprzedaży': 'sale date',
+  'Historia i koszty zostają. Znikną przypomnienia i auto na Dashboardzie, a nowe wydatki nie będą się do niego dopisywać.': 'History and costs stay. Reminders and the Dashboard car go away, and new expenses will not be added to it.',
+  'Jednak nie sprzedany': 'Not sold after all',
+  'Licznik pokazuje {0}, a auto przejechało razem {1}. Niżej wszystko w km łącznie.': 'The odometer shows {0}, the car has done {1} in total. Everything below is total km.',
+  'Licznik wymieniony na inny?': 'Odometer replaced?',
+  'Nowy pokazuje': 'New one shows',
+  'nowy pokazuje': 'new one shows',
+  'Stary pokazywał': 'Old one showed',
+  'stary pokazywał': 'old one showed',
+  'Popraw stary przebieg': 'Fix the old reading',
+  'Wpisz stary przebieg': 'Enter the old reading',
+  'Poprzednia wymiana była {0}. Ta musi być później.': 'The previous replacement was on {0}. This one must be later.',
+  'Przebieg przy sprzedaży': 'Mileage at sale',
+  'Sprzedany': 'Sold',
+  'Sprzedany: {0}': 'Sold: {0}',
+  'Usunięto wymianę licznika': 'Odometer replacement deleted',
+  'Usuń wymianę licznika': 'Delete odometer replacement',
+  'Wymiana licznika': 'Odometer replacement',
+  'Zapisano wymianę licznika': 'Odometer replacement saved',
+  'Wpisuj dalej to, co widzisz na nowym liczniku. Spalanie, koszty i terminy policzę z całego przebiegu auta.': 'Keep entering what the new odometer shows. Consumption, costs and due dates use the total mileage.',
+  'pojazd · sprzedany': 'vehicle · sold',
+  'przebieg, jeśli pamiętasz': 'mileage, if you remember',
+  'sprzedany {0}.{1}': 'sold {0}.{1}',
+  '{0} było już {1} km': 'it was already {1} km on {0}',
+  '{0} · sprzedany': '{0} · sold',
   // — schowek nad klawiaturą (2026-12-27)
   'Wklej {0}': 'Paste {0}', 'Ukryj schowek': 'Hide clipboard', 'Kwota ze schowka': 'Amount from clipboard', 'skopiowana liczba nad klawiszami, stuknij, żeby wkleić': 'a copied number above the keys, tap to paste',
   // — zadania powtarzalne (2026-12-27)

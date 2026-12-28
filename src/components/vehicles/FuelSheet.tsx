@@ -14,7 +14,8 @@ import { fuelSegments, findLinkableExpense, linkedVehicleExpenseIds, unlinkedFue
 import { FUEL_TYPE_LABEL, vehicleUsesFuel, type FuelLog, type FuelType, type Vehicle } from '@/types/vehicles';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
-import { oddConsumption, odometerBounds, odometerJump, odometerProblem, padPress, padText, padValue, resolveOdometer, type PadKey } from '@/utils/padEntry';
+import { toDash, toTotal } from '@/utils/odoSwap';
+import { oddConsumption, dashAt, lastDash, odometerBounds, odometerJump, odometerProblem, padPress, padText, padValue, resolveOdometer, type PadKey } from '@/utils/padEntry';
 import { zl } from '@/utils/money';
 import { haptic } from '@/utils/haptics';
 import { todayISO, yesterdayISO, ymd } from '@/utils/date';
@@ -57,7 +58,7 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   const s = makeS();
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const expenses = useExpensesStore((st) => st.expenses);
-  const fuelVehicles = useMemo(() => vehicles.filter((v) => vehicleUsesFuel(v)), [vehicles]);
+  const fuelVehicles = useMemo(() => vehicles.filter((v) => vehicleUsesFuel(v) && !v.soldOn), [vehicles]);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [pickOpen, setPickOpen] = useState(false);
   const [linkOff, setLinkOff] = useState(false);
@@ -77,7 +78,7 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
 
   useEffect(() => {
     if (!vehicle) return;
-    setText(entry ? { km: padText(entry.odometerKm, 0), liters: padText(entry.liters, 2), amount: padText(entry.amount, 2) } : { km: '', liters: '', amount: padText(prefill?.amount, 2) });
+    setText(entry ? { km: padText(toDash(vehicle, entry.date, entry.odometerKm), 0), liters: padText(entry.liters, 2), amount: padText(entry.amount, 2) } : { km: '', liters: '', amount: padText(prefill?.amount, 2) });
     setActive('km'); setFresh(true); setPadOpen(!entry);
     setDate((entry?.date ?? prefill?.date)?.slice(0, 10) ?? todayISO());
     setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null); setFull(!entry?.partial);
@@ -101,8 +102,10 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   const lastSame = useMemo(() => (base ? [...base.fuelLog].filter((f) => f.fuelType === effFuel)
     .sort((a, b) => b.date.localeCompare(a.date) || b.odometerKm - a.odometerKm)[0] : undefined), [base, effFuel]);
   const refPrice = lastSame && lastSame.liters > 0 ? lastSame.amount / lastSame.liters : null;
-  const odo = resolveOdometer(text.km, lo?.km ?? null);
-  const kmV = odo.km ?? 0, lV = padValue(text.liters) ?? 0, aV = padValue(text.amount) ?? 0;
+  // Pole i podpowiedzi mówią liczbami z zegara, `kmV` to przebieg łączny (po wymianie licznika różne).
+  const loDash = base ? lastDash(base, date) : null;
+  const odo = resolveOdometer(text.km, loDash);
+  const kmV = odo.km != null && base ? toTotal(base, date, odo.km) : 0, lV = padValue(text.liters) ?? 0, aV = padValue(text.amount) ?? 0;
   const problem = useMemo(() => (base && kmV > 0 ? odometerProblem(base, date, kmV) : null), [base, date, kmV]);
   const jump = useMemo(() => (base && kmV > 0 ? odometerJump(base, date, kmV) : null), [base, date, kmV]);
   const done: Record<Field, boolean> = { km: kmV > 0 && !problem, liters: lV > 0, amount: aV > 0 };
@@ -186,10 +189,10 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   const badKm = !!text.km && odo.km == null && !!lo, zeroL = !!text.liters && !(lV > 0) && active !== 'liters', zeroA = !!text.amount && !(aV > 0) && active !== 'amount';
   // Linijka pod nazwą pola: co wiemy, a gdy coś nie gra — dlaczego.
   const note: Record<Field, string | null> = {
-    km: badKm ? `nie pasuje do ${pl(lo!.km)}, wpisz całą liczbę` : problem ? (problem.kind === 'low' ? `licznik się nie cofa: ${dm(problem.than.date)} było ${pl(problem.than.km)}` : `za dużo: ${dm(problem.than.date)} było ${pl(problem.than.km)}`)
+    km: badKm ? `nie pasuje do ${pl(loDash!)}, wpisz całą liczbę` : problem ? (problem.kind === 'low' ? `licznik się nie cofa: ${dm(problem.than.date)} było ${pl(dashAt(base!, problem.than))}` : `za dużo: ${dm(problem.than.date)} było ${pl(dashAt(base!, problem.than))}`)
       : jump != null ? `+${pl(jump)} km od ostatniego? sprawdź`
       : lo && kmV > lo.km ? `+${pl(kmV - lo.km)} km od ostatniego`
-      : lo ? `ostatnio ${pl(lo.km)} · wystarczy końcówka` : 'cała liczba z licznika',
+      : lo ? `ostatnio ${pl(loDash!)} · wystarczy końcówka` : 'cała liczba z licznika',
     liters: zeroL ? 'wpisz więcej niż 0' : oddCons && preview?.cons != null ? `wychodzi ${pl(preview.cons, 1)} na 100 km? sprawdź` : lastSame ? `ostatnio ${pl(lastSame.liters, 2)}` : null,
     amount: zeroA ? 'wpisz więcej niż 0' : lV > 0 && aV > 0 ? (oddPrice ? `${pl(aV / lV, 2)} zł/l? sprawdź litry i kwotę` : `${pl(aV / lV, 2)} zł/l${refPrice ? ` · ostatnio ${pl(refPrice, 2)}` : ''}`)
       : pre?.expenseId && aV > 0 ? 'z banku' : null,

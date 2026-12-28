@@ -167,6 +167,9 @@ export interface OdometerReading {
   km: number;
 }
 
+/** Wymiana licznika (utils/odoSwap.ts): `totalKm` = przebieg łączny auta w dniu wymiany, `newKm` = co pokazywał wtedy nowy zegar. */
+export interface OdoSwap { id: string; date: string; totalKm: number; newKm: number }
+
 export interface Vehicle {
   id: string;
   name: string;               // "Octavia", "Mój rower"
@@ -190,6 +193,10 @@ export interface Vehicle {
   // w książce serwisowej jako "przed zakupem" (poza sumami). `ownedKm` = przebieg przy zakupie (odczyt licznika).
   ownedSince?: string;
   ownedKm?: number;
+  /** wymiany licznika; wszystkie przebiegi w danych są łączne, nie z zegara (utils/odoSwap.ts) */
+  odoSwaps?: OdoSwap[];
+  /** dzień sprzedaży (2026-12-28): historia i koszty zostają, znikają przypomnienia, Dashboard i łapanie wydatków po tym dniu */
+  soldOn?: string;
   // Przypomnienia dla części (2026-11-29, user: "przypomnienia dla części, np. filtr kabinowy co rok"):
   // nazwa części (jak w `VehicleMaintenance.parts`) → co ile miesięcy / km. Termin od ostatniej wymiany tej części.
   partIntervals?: Record<string, { months?: number; km?: number }>;
@@ -202,6 +209,8 @@ export interface Vehicle {
   createdAt: number;
   updatedAt: number;
 }
+
+export const activeVehicles = <T extends Partial<Pick<Vehicle, 'soldOn'>>>(vs: T[]): T[] => vs.filter((v) => !v.soldOn);
 
 export type CarRims = 'hub' | 'alu';
 export type CarRimColor = 'silver' | 'graphite' | 'black';

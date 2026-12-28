@@ -1,6 +1,6 @@
 import { THRESHOLDS } from './thresholds';
 import type { Expense } from '@/types/finances';
-import type { Vehicle, VehicleMaintenance, VehicleKind, OdometerReading } from '@/types/vehicles';
+import { activeVehicles, type Vehicle, type VehicleMaintenance, type VehicleKind, type OdometerReading } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from '@/utils/dateMath';
 import { odometerReadings, ownReadings } from '@/utils/vehicleDeadlines';
 import { isOthersMoney } from '@/utils/payer';
@@ -58,7 +58,22 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 // pozostałych (2026-12-27). Liczone z wpisów serwisu, więc usunięcie albo zmiana wpisu od razu oddaje kwotę.
 let partUses = new Map<string, { vehicleId: string; name: string; cost: number }[]>();
 let vehicleTags: { id: string; tag: string }[] = [];
+// Sprzedane (2026-12-28): do dnia sprzedaży paliwo i części bez tagu są auta, które było wtedy główne, także gdy dziś
+// główne jest inne. Po tym dniu sprzedany pojazd sam niczego nie łapie; ręczne przypięcie dalej działa.
+let sold: { id: string; tag: string; main: boolean; from: string; to: string }[] = [];
+const dayOf = (e: Pick<Expense, 'date'>) => (e.date ?? '').slice(0, 10);
+const mainFor = (e: Expense, mainId?: string): string | undefined =>
+  sold.find((x) => x.main && x.from <= dayOf(e) && dayOf(e) <= x.to)?.id ?? mainId;
+/** Pojazd był już sprzedany, albo tag należał wtedy do sprzedanego (to samo „#auto” przeszło na następne). */
+function notHis(e: Expense, v: Pick<Vehicle, 'id' | 'tag'> & Partial<Pick<Vehicle, 'ownedSince'>>): boolean {
+  const d = dayOf(e), own = sold.find((x) => x.id === v.id);
+  if (own) return d > own.to;
+  const tag = (v.tag ?? '').toLowerCase().trim();
+  return !!tag && !(v.ownedSince && v.ownedSince.slice(0, 10) <= d) && sold.some((x) => x.tag === tag && x.from <= d && d <= x.to);
+}
 export function setKnownVehicles(vehicles: Vehicle[]): void {
+  sold = vehicles.filter((v) => v.soldOn).map((v) => ({ id: v.id, tag: (v.tag ?? '').toLowerCase().trim(), main: v.kind === 'car' && !!v.isMainCar, from: v.ownedSince?.slice(0, 10) ?? '', to: v.soldOn!.slice(0, 10) }))
+    .sort((a, b) => a.to.localeCompare(b.to));
   partUses = new Map();
   vehicleTags = vehicles.map((v) => ({ id: v.id, tag: (v.tag ?? '').toLowerCase().trim() })).filter((x) => x.tag);
   for (const v of vehicles) for (const m of v.maintenance ?? []) for (const it of m.items ?? []) {
@@ -73,7 +88,7 @@ export function partsItemsAmount(e: Pick<Expense, 'receiptItems'>): number {
   return r2((e.receiptItems ?? []).reduce((s, it) => s + (!it.excluded && it.nonFoodCategory === PARTS_CATEGORY ? it.price : 0), 0));
 }
 function partsEligible(e: Expense, v: Pick<Vehicle, 'id' | 'kind'>, mainId?: string): boolean {
-  return e.type === 'expense' && v.id === mainId && v.kind === 'car' && !e.vehicleId && !e.vehicleOff?.includes(v.id);
+  return e.type === 'expense' && v.id === mainFor(e, mainId) && v.kind === 'car' && !e.vehicleId && !e.vehicleOff?.includes(v.id);
 }
 
 // Czy wydatek pasuje do pojazdu? Najpierw ręczne decyzje (vehicleOff / vehicleId,
@@ -85,6 +100,7 @@ export function expenseMatchesVehicle(e: Expense, v: Pick<Vehicle, 'id' | 'kind'
   // Ręczne decyzje wygrywają: odpięty od tego pojazdu / przypięty (do tego albo innego).
   if (e.vehicleOff?.includes(v.id)) return false;
   if (e.vehicleId) return e.vehicleId === v.id;
+  if (notHis(e, v)) return false;
   const tag = (v.tag ?? '').toLowerCase().trim();
   if (tag) {
     if ((e.tags ?? []).some((t) => t.toLowerCase() === tag)) return true;
@@ -92,7 +108,7 @@ export function expenseMatchesVehicle(e: Expense, v: Pick<Vehicle, 'id' | 'kind'
     if (txt.includes(`#${tag}`) || txt.includes(`[${tag[0]}]`)) return true;
   }
   if (otherTagged(e, v)) return false; // „Orlen #moto” to nie paliwo głównego auta
-  if (v.id === mainCarId && v.kind === 'car' && looksLikeFuel(e)) return true;
+  if (v.id === mainFor(e, mainCarId) && v.kind === 'car' && looksLikeFuel(e)) return true;
   if (partsEligible(e, v, mainCarId) && e.expenseCategory === PARTS_CATEGORY) return true;
   return false;
 }
@@ -125,10 +141,15 @@ export const expenseTouchesVehicle = (e: Expense, v: Pick<Vehicle, 'id' | 'kind'
 
 // Samochód który łapie generyczne "wygląda jak paliwo" wydatki — oflagowany
 // `isMainCar`, inaczej: dokładnie jeden samochód w ogóle.
-export function mainCarId(vehicles: Pick<Vehicle, 'id' | 'kind' | 'isMainCar'>[]): string | undefined {
-  const flagged = vehicles.find((v) => v.isMainCar && v.kind === 'car');
+type MainPick = Pick<Vehicle, 'id' | 'kind' | 'isMainCar'> & Partial<Pick<Vehicle, 'soldOn'>>;
+/** Główne auto w danym roku (podsumowania): sprzedane w tym roku albo później, inaczej dzisiejsze. */
+export const mainCarIn = (vehicles: MainPick[], year: string): string | undefined =>
+  [...vehicles].filter((v) => v.isMainCar && v.kind === 'car' && v.soldOn && v.soldOn.slice(0, 4) >= year).sort((a, b) => a.soldOn!.localeCompare(b.soldOn!))[0]?.id ?? mainCarId(vehicles);
+export function mainCarId(vehicles: MainPick[]): string | undefined {
+  const active = activeVehicles(vehicles);
+  const flagged = active.find((v) => v.isMainCar && v.kind === 'car');
   if (flagged) return flagged.id;
-  const cars = vehicles.filter((v) => v.kind === 'car');
+  const cars = active.filter((v) => v.kind === 'car');
   return cars.length === 1 ? cars[0].id : undefined;
 }
 
@@ -311,7 +332,7 @@ export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[], kick
 // się dopiero od pierwszego śledzonego wydatku auta (wcześniej i tak nie ma kosztów),
 // i musi mieć ≥ COST_MIN_KM km — inaczej jedna naprawa rozwala wynik → null ("—").
 export const COST_MIN_KM = 1000;
-export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'ownedKm' | 'maintenance'>>, expenses: Expense[], mainId?: string): CostPerKm | null {
+export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'ownedKm' | 'maintenance' | 'odoSwaps'>>, expenses: Expense[], mainId?: string): CostPerKm | null {
   const mine = expenses.filter((e) => e.type !== 'income' && expenseTouchesVehicle(e, v, mainId) && !isOthersMoney(e));
   if (!mine.length) return null;
   const trackFrom = mine.reduce((m, e) => (e.date.slice(0, 10) < m ? e.date.slice(0, 10) : m), mine[0].date.slice(0, 10));
@@ -420,7 +441,7 @@ export interface VehicleStats {
 const dayDiff = (a: string, b: string) => Math.round((new Date(`${b.slice(0, 10)}T12:00:00`).getTime() - new Date(`${a.slice(0, 10)}T12:00:00`).getTime()) / 86400000);
 
 export function vehicleStats(
-  v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'maintenance' | 'ownedSince' | 'ownedKm'>>,
+  v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'maintenance' | 'ownedSince' | 'ownedKm' | 'odoSwaps'>>,
   expenses: Expense[],
   mainId?: string,
   now: Date = new Date(),

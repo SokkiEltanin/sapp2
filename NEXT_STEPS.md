@@ -97,6 +97,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Auto: wymiana licznika i sprzedaż — ZROBIONE** (2026-12-28): ARCHITECTURE „WYMIANA LICZNIKA I SPRZEDAŻ”. Zostawione: poprawić i usunąć da się tylko ostatnią wymianę; kwoty ze sprzedaży nie ma gdzie wpisać (przychód dodaje się zwyczajnie w Finansach).
 - **Kwota ze schowka nad klawiaturą — ZROBIONE** (2026-12-27): ARCHITECTURE „Schowek nad klawiaturą”. Na telefonie jeszcze nie oglądane; Android może raz na skopiowany tekst pokazać dymek, że appka czyta schowek.
 - **Kwoty w Finansach i zadania powtarzalne — ZROBIONE** (2026-12-27): ARCHITECTURE „KWOTY I POWTARZANIE”. Zostawione: pełna kwota z banku rusza saldo tylko dla wydatków dodanych od 28.12.2026 (starsze saldo user wyrównał już sam); przyszłych powtórzeń nie widać w kalendarzu (jest tylko najbliższe); „co wtorek” wpisane w tytule zadania nie ustawia powtarzania.
 - **Paragon ze zdjęcia (OCR): sprawdzone, da się, czeka na decyzję usera** (2026-12-27). Darmowy PaddleOCR na telefonie (ONNX Runtime, licencja Apache 2.0, bez internetu), modele poza repo. Próba: 36 sztucznych zdjęć polskich paragonów (cień, zagniecenia, wyblakły druk; układ Lidl, Kaufland, Biedronka, Orlen) + 40 prawdziwych zdjęć z publicznego zbioru CORD (paragony indonezyjskie). Wyniki na zdjęciach łatwych i zwykłych (24): PP-OCRv5 latin 13 MB = ceny pozycji 140/140, suma wydrukowana obecna w tekście 24/24; PP-OCRv6 small 31 MB = na zwykłych 18 zdjęciach ceny 102/105, suma przez nasz parser 17/18 (v5: 12/18 bez poprawek w parserze); Tesseract = ceny 14/105 (odpada). Złe zdjęcia (rozmazane, wyblakłe, 12) = nic pewnego w żadnym modelu. CORD: suma 33–34/37, ceny 88–92/96. **Bramka: suma pozycji = wydrukowana suma → 0 pomyłek na 36 zdjęciach w każdym z 3 modeli, przepuszcza 10–18 z 24**; drugi, niezależny dowód to kwota z banku. Długie paragony (20–60 pozycji, 12 Mpx): 216–218 z 220 cen, wszystkie sumy dobre. Pamięć: ok. 300 MB przy boku 1600 px → osobny proces Androida, żeby brak pamięci nie zabił appki. Do APK: ok. +32 MB (biblioteka 19 MB + modele 13 MB). Do zrobienia przy budowie: parser bez polskich znaków („Platnosc”), „Biedronka” i stacje w wydruku kasowym. ML Kit (poprzednia próba) nie był tu mierzony, bo działa tylko na telefonie. Prawdziwych polskich zdjęć nie było skąd wziąć: przed budową próba na 10–20 paragonach usera.
@@ -112,7 +113,6 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - Historia gita w publicznym repo zawiera stare przykłady z nazwiskiem nadawcy przelewu — przepisać historię czy zostawić.
 - Znana luka: praca płacąca 1. dnia miesiąca, a przelew przyszedł 31. (święto) → liczy się za miesiąc wcześniej;
   poprawia się ręcznie w Pracy (stuknięcie wypłaty → miesiąc).
-- Wymiana licznika w aucie (przebieg spada) i auto sprzedane (data sprzedaży) — nie ma gdzie wpisać.
 - Ciemny motyw: jaśniejsza czerwień (#F87171) dla drobnych napisów — kontrast 4,2 → 5,7.
 - „Telefon dziś” na Dashboardzie: na wąskim telefonie nazwy appek ucięte — same ikonki?
 - Na komputerze w Ustawieniach widać „Wibracje” i „Widgety”, które działają tylko na telefonie — ukryć?

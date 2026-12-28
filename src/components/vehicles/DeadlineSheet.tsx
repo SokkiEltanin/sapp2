@@ -16,9 +16,10 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { MAINT_KIND_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import {
-  latestOfKind, renewMaintenance, odometerOf, dueCtx, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
+  latestOfKind, renewMaintenance, odometerOf, dashOf, dueCtx, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
 } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds } from '@/utils/vehicleMatch';
+import { toDash } from '@/utils/odoSwap';
 import { odoForDate, odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
@@ -84,7 +85,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
     setDate(d0);
     setDue(base.dueDate?.slice(0, 10) ?? (kind === 'oc' ? plusMonths(d0, 12, true) : plusMonths(d0, 12)));
     // przegląd: stan licznika z zaświadczenia — tylko zapisany (stary przebieg z dziś byłby błędny dla przeszłej daty)
-    setOdo(base.odometerKm != null ? String(base.odometerKm) : kind === 'olej' && odometer != null ? String(odometer) : '');
+    setOdo(base.odometerKm != null ? String(toDash(v, d0, base.odometerKm)) : kind === 'olej' && odometer != null ? String(dashOf(v)) : '');
     setKmText(String(base.intervalKm ?? OIL_DEFAULT_KM));
     setMonthsText(String(base.intervalMonths ?? OIL_DEFAULT_MONTHS));
     setDueTouched(false);
@@ -221,7 +222,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
       {kind === 'olej' && (
         <>
           <View style={s.row}>
-            <DatePill past label="Wymieniony" pre="kiedy" value={date} onChange={(d) => { setDate(d); if (!target && v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
+            <DatePill past label="Wymieniony" pre="kiedy" value={date} onChange={(d) => { setDate(d); if (!target && v) setOdo((o) => odoForDate(o, dashOf(v), d, todayISO())); }} />
             {v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
           </View>
           <View style={s.row}>

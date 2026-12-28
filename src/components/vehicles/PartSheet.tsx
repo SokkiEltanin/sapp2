@@ -7,7 +7,8 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { logMaintenance } from '@/services/vehicleFuelLog';
 import { PART_INTERVAL_DEFAULTS, OIL_EXTRA_PARTS, type Vehicle } from '@/types/vehicles';
-import { partStatuses, partText, odometerOf } from '@/utils/vehicleDeadlines';
+import { partStatuses, partText, odometerOf, dashOf } from '@/utils/vehicleDeadlines';
+import { toDash } from '@/utils/odoSwap';
 import { odoForDate, odometerFromText } from '@/utils/padEntry';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
@@ -37,7 +38,7 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
     setName(part ?? '');
     setKmText(iv?.km ? String(iv.km) : ''); setMoText(iv?.months ? String(iv.months) : '');
     setDate(todayISO());
-    const o = odometerOf(v); setOdo(o != null ? String(o) : '');
+    const o = dashOf(v); setOdo(o != null ? String(o) : '');
   }, [open, part, v?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nm = (part ?? name).trim();
@@ -98,12 +99,12 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
           <Hints options={OIL_EXTRA_PARTS.filter((p) => p !== 'Filtr oleju').concat(['Klocki hamulcowe', 'Wycieraczki']).map((p) => ({ v: p, l: p }))} value={name || null} onPick={pickName} />
           <Text style={s.sect}>Ostatnio wymieniona</Text>
           <View style={s.row}>
-            <DatePill past label="Kiedy" value={date} onChange={(d) => { setDate(d); if (v) setOdo((o) => odoForDate(o, odometerOf(v), d, todayISO())); }} />
+            <DatePill past label="Kiedy" value={date} onChange={(d) => { setDate(d); if (v) setOdo((o) => odoForDate(o, dashOf(v), d, todayISO())); }} />
             {v && <OdoPill field={odoField(v, date, odo, setOdo)} vehicle={v} date={date} on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}
           </View>
         </>
       ) : status ? (
-        <Text style={s.info}>Ostatnio: {fmtDate(status.last.date.slice(0, 10))}{status.last.odometerKm ? ` przy ${status.last.odometerKm.toLocaleString('pl-PL')} km` : ''} ({status.last.label}). {status.interval ? `Teraz: ${partText(status)}.` : ''}</Text>
+        <Text style={s.info}>Ostatnio: {fmtDate(status.last.date.slice(0, 10))}{status.last.odometerKm ? ` przy ${toDash(v!, status.last.date, status.last.odometerKm).toLocaleString('pl-PL')} km` : ''} ({status.last.label}). {status.interval ? `Teraz: ${partText(status)}.` : ''}</Text>
       ) : null}
 
       <Text style={s.sect}>Przypomnij</Text>

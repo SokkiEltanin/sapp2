@@ -7,6 +7,7 @@ import { LampIcon } from './CarLamps';
 import { logMaintenance } from '@/services/vehicleFuelLog';
 import { renewMaintenance, odometerOf, type VehicleLamp } from '@/utils/vehicleDeadlines';
 import type { Vehicle, VehicleMaintenance } from '@/types/vehicles';
+import { toDash } from '@/utils/odoSwap';
 import { haptic } from '@/utils/haptics';
 import { todayISO } from '@/utils/date';
 
@@ -72,7 +73,7 @@ export function WorkDueSheet({ vehicle, lamp, onClose, onEdit }: {
           <Text style={s.sect}>Co zrobić</Text>
           <Text style={s.info}>{m.label}{every ? ` — zalecane co ${every} (co pierwsze).` : '.'} Po wykonaniu stuknij „Zrobione dziś” — licznik przypomnienia zacznie się od nowa.</Text>
           <Text style={s.sect}>Ostatnio</Text>
-          <Text style={s.info}>{fmt(m.date.slice(0, 10))}{m.odometerKm != null ? ` · ${pl(m.odometerKm)} km` : ''}{lamp.due?.dueDate ? `\nTermin: ${fmt(lamp.due.dueDate)}${lamp.due.byKm ? ' (z przebiegu)' : ''}` : ''}</Text>
+          <Text style={s.info}>{fmt(m.date.slice(0, 10))}{m.odometerKm != null ? ` · ${pl(toDash(vehicle!, m.date, m.odometerKm))} km` : ''}{lamp.due?.dueDate ? `\nTermin: ${fmt(lamp.due.dueDate)}${lamp.due.byKm ? ' (z przebiegu)' : ''}` : ''}</Text>
           <TouchableOpacity style={s.act} onPress={() => { haptic.tap(); onEdit(m); }} activeOpacity={0.8}>
             <Pencil size={13} color={colors.text.primary} />
             <Text style={s.actTxt}>Szczegóły / zmień interwał</Text>

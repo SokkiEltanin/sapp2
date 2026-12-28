@@ -3672,3 +3672,16 @@ zadanie, wydarzenie) go nie potrzebują. Przycisk zapisu mówi, czego brakuje. `
 `status: 'done'`, więc działa z listy, powiadomienia, widgetu i zegarka. Nie odhaczaj zadań z pominięciem `updateTask`. Id `<seria>_r<numer>` jest
 stałe, żeby dwa urządzenia nie zrobiły dubla. Tygodnie i miesiące trzymają się kalendarza, „co N dni” liczy się od zrobienia. Cofnięcie
 odhaczenia usuwa następne, o ile nikt go nie ruszył. Usunięcie otwartego = koniec serii.
+
+## WYMIANA LICZNIKA I SPRZEDAŻ (2026-12-28)
+
+**Licznik** (`utils/odoSwap.ts`, `Vehicle.odoSwaps`, okno `components/vehicles/OdoSwapSheet.tsx`). Każdy przebieg zapisany w danych
+(tankowanie, serwis, odczyt, zakup) jest ŁĄCZNY, więc statystyki i terminy o wymianie nie wiedzą. Liczby z zegara są tylko na wejściu
+i wyjściu: `toTotal` przy zapisie, `toDash` / `dashOf` / `lastDash` przy wyświetlaniu. Nowe pole przebiegu: tekst = zegar,
+`odometerFromText` oddaje już łączny. Nowy napis z `odometerKm` = przez `toDash`, inaczej po wymianie pokaże inną liczbę niż auto.
+`addSwap` przesuwa odczyty wpisane już z nowego zegara, `dropLastSwap` je cofa.
+
+**Sprzedaż** (`Vehicle.soldOn`, okno `SoldSheet.tsx`, wejście: Edytuj pojazd). Sprzedany pojazd: bez terminów, kontrolek i przypomnień
+(`vehicleDeadlines`, `vehicleLamps`, `carMaintItems`), bez kafla na Dashboardzie i poza wyborem w tankowaniu i Wymianach (`activeVehicles`).
+Wydatki dzieli data: `mainFor` i `notHis` w `vehicleMatch.ts` zostawiają paliwo i tag do dnia sprzedaży staremu autu, potem idą do
+następnego głównego; ręczne przypięcie wygrywa. Sprzedany trzyma `isMainCar` (był główny za swoich czasów), `mainCarId` go pomija.

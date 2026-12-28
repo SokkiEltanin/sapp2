@@ -7,7 +7,8 @@ import { addMonthsClipped, ymdLocal } from '@/utils/dateMath';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
 import type { Vehicle } from '@/types/vehicles';
-import { groupDigits, odometerBounds, odometerFromText, odometerProblem } from '@/utils/padEntry';
+import { dashAt, groupDigits, lastDash, odometerBounds, odometerFromText, odometerProblem } from '@/utils/padEntry';
+import { toDash } from '@/utils/odoSwap';
 import type { PadFormField } from '@/components/design/usePadForm';
 import type { Expense } from '@/types/finances';
 
@@ -86,15 +87,15 @@ export function odoField(v: Vehicle | null, date: string, text: string, set: Pad
   const km = v ? odometerFromText(v, date, text) : 0;
   const bad = v && km > 0 ? odometerProblem(v, date, km) : null;
   return {
-    label, unit: 'km', text, set, maxInt: 7, lastKm: lo?.km ?? null, bad: !!bad,
-    note: bad ? `${ddmm(bad.than.date)} było ${bad.than.km.toLocaleString('pl-PL')} km` : lo ? `${ddmm(lo.date)} było ${lo.km.toLocaleString('pl-PL')} km` : null,
+    label, unit: 'km', text, set, maxInt: 7, lastKm: v ? lastDash(v, date) : null, bad: !!bad,
+    note: bad ? `${ddmm(bad.than.date)} było ${dashAt(v!, bad.than).toLocaleString('pl-PL')} km` : lo ? `${ddmm(lo.date)} było ${dashAt(v!, lo).toLocaleString('pl-PL')} km` : null,
   };
 }
 /** Kapsułka do `odoField`: pokazuje cały przebieg, także gdy wpisano samą końcówkę. */
 export function OdoPill({ field, vehicle, date, pre = 'przy', on, onPress, placeholder = 'przebieg' }: {
   field: PadFormField; vehicle: Vehicle; date: string; pre?: string; on: boolean; onPress: () => void; placeholder?: string;
 }) {
-  const km = odometerFromText(vehicle, date, field.text);
+  const total = odometerFromText(vehicle, date, field.text), km = total > 0 ? toDash(vehicle, date, total) : 0;
   return <PadPill flex pre={pre} suf="km" text={km > 0 ? String(km) : ''} placeholder={placeholder} label={field.label} on={on} onPress={onPress} bad={field.bad && !on ? field.note : null} />;
 }
 

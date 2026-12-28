@@ -1,6 +1,7 @@
 import { isOthersMoney } from './payer';
 import { FUEL_TYPE_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { maintKindOf } from './vehicleDeadlines';
+import { swapsOf, toDash } from './odoSwap';
 
 // Książka serwisowa (2026-11-29, user: "wszystko co będę robił przy aucie zapisywał i miał taką księgę
 // elektroniczną z kafelkami po kolei datami wymian i prac"). Oś czasu wpisów serwisu (przegląd, OC, olej,
@@ -8,11 +9,12 @@ import { maintKindOf } from './vehicleDeadlines';
 
 export interface BookItem {
   id: string;
-  type: 'maint' | 'fuel';
+  type: 'maint' | 'fuel' | 'swap' | 'sold';
   date: string;              // YYYY-MM-DD
   title: string;
   kind: MaintKind | null;    // przegląd / OC / olej; null = praca przy aucie albo tankowanie
-  odometerKm?: number;
+  odometerKm?: number;       // łączny (do odstępów)
+  dashKm?: number;           // to samo tak, jak pokazywał zegar
   cost?: number;
   lines: string[];           // szczegóły (krótkie frazy)
   payer?: string;            // kto zapłacił (z wydatku), gdy nie ja — utils/payer.ts
@@ -42,10 +44,10 @@ export function maintLines(m: VehicleMaintenance): string[] {
 }
 
 /** `payerOf` = płatnik wydatku po id (podarowane / inna osoba nie wchodzą do sum roku, ale zostają w książce). */
-export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'> & Partial<Pick<Vehicle, 'ownedSince'>>, opts: { withFuel?: boolean; payerOf?: (expenseId: string) => string | undefined } = {}): BookYear[] {
+export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'odoSwaps' | 'soldOn'>>, opts: { withFuel?: boolean; payerOf?: (expenseId: string) => string | undefined } = {}): BookYear[] {
   const items: BookItem[] = (v.maintenance ?? []).map((m) => ({
     id: m.id, type: 'maint' as const, date: m.date.slice(0, 10), title: m.label, kind: maintKindOf(m),
-    odometerKm: m.odometerKm, cost: m.cost, lines: maintLines(m), entry: m,
+    odometerKm: m.odometerKm, dashKm: m.odometerKm != null ? toDash(v, m.date, m.odometerKm) : undefined, cost: m.cost, lines: maintLines(m), entry: m,
     payer: m.expenseId ? opts.payerOf?.(m.expenseId) : undefined,
     beforeOwned: !!v.ownedSince && m.date.slice(0, 10) < v.ownedSince.slice(0, 10),
   }));
@@ -54,11 +56,16 @@ export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'> & Partia
       const ppl = f.liters > 0 ? f.amount / f.liters : null;
       items.push({
         id: f.id, type: 'fuel', date: f.date.slice(0, 10), title: `Tankowanie · ${FUEL_TYPE_LABEL[f.fuelType] ?? f.fuelType}`, kind: null,
-        odometerKm: f.odometerKm, cost: f.amount, payer: f.expenseId ? opts.payerOf?.(f.expenseId) : undefined,
+        odometerKm: f.odometerKm, dashKm: toDash(v, f.date, f.odometerKm), cost: f.amount, payer: f.expenseId ? opts.payerOf?.(f.expenseId) : undefined,
         lines: [`${f.liters.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} l${f.partial ? ' · dolewka' : ''}${ppl != null ? ` · ${ppl.toFixed(2).replace('.', ',')} zł/l` : ''}`],
       });
     }
   }
+  for (const x of swapsOf(v)) items.push({
+    id: x.id, type: 'swap', date: x.date.slice(0, 10), title: 'Wymiana licznika', kind: null, odometerKm: x.totalKm,
+    lines: [`${km(toDash({ odoSwaps: swapsOf(v).filter((y) => y.id !== x.id && y.date <= x.date) }, x.date, x.totalKm))} → ${km(x.newKm)}`],
+  });
+  if (v.soldOn) items.push({ id: 'sold', type: 'sold', date: v.soldOn.slice(0, 10), title: 'Sprzedany', kind: null, lines: [] });
   items.sort((a, b) => b.date.localeCompare(a.date) || (b.odometerKm ?? 0) - (a.odometerKm ?? 0));
   const years: BookYear[] = [];
   for (const it of items) {
@@ -84,6 +91,6 @@ export type BookFilter = 'all' | 'service' | 'fuel';
 export function filterBook(years: BookYear[], f: BookFilter): BookYear[] {
   if (f === 'all') return years;
   return years
-    .map((y) => ({ ...y, items: y.items.filter((it) => (f === 'fuel' ? it.type === 'fuel' : it.type === 'maint')) }))
+    .map((y) => ({ ...y, items: y.items.filter((it) => (f === 'fuel' ? it.type === 'fuel' : it.type !== 'fuel')) }))
     .filter((y) => y.items.length > 0);
 }
