@@ -1,9 +1,10 @@
 import type { Note } from '@/types/notes';
-import { buildNoteWidgetSnapshot } from '@/utils/widgetNote';
+import { isSignedOut } from './signedOut';
+import { buildNoteWidgetSnapshot, signedOutNote } from '@/utils/widgetNote';
 import { NativeModules, Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { Task } from '@/types/calendar';
-import { buildWidgetSnapshot } from '@/utils/widgetTasks';
+import { buildWidgetSnapshot, signedOutTasks } from '@/utils/widgetTasks';
 import { buildWeatherWidgetSnapshot } from '@/utils/widgetWeather';
 import type { WeatherData } from '@/utils/weather';
 
@@ -16,7 +17,7 @@ let lastWritten = '';
 
 export async function syncTasksWidget(tasks: Task[]): Promise<void> {
   if (Platform.OS !== 'android' || !FileSystem.documentDirectory) return;
-  const json = JSON.stringify(buildWidgetSnapshot(tasks, new Date(), 30)); // zapas: po odhaczeniu na widgecie wchodzą następne
+  const json = JSON.stringify((await isSignedOut()) ? signedOutTasks() : buildWidgetSnapshot(tasks, new Date(), 30)); // zapas: po odhaczeniu na widgecie wchodzą następne
   if (json === lastWritten) return;
   lastWritten = json;
   try {
@@ -50,7 +51,7 @@ const NOTE_FILE = `${FileSystem.documentDirectory ?? ''}widget_note.json`;
 let lastNote = '';
 export async function syncNoteWidget(note: Note | null | undefined): Promise<void> {
   if (Platform.OS !== 'android' || !FileSystem.documentDirectory) return;
-  const json = JSON.stringify(buildNoteWidgetSnapshot(note));
+  const json = JSON.stringify((await isSignedOut()) ? signedOutNote() : buildNoteWidgetSnapshot(note));
   if (json === lastNote) return;
   lastNote = json;
   try {

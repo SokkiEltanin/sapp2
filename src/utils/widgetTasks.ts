@@ -10,7 +10,10 @@ import { tr } from '@/i18n';
 // `next` (2026-11-16): następny kamień milowy pod tytułem; `sub` zaczyna się od "2/5".
 export interface WidgetTaskRow { id: string; title: string; sub: string; color: string; overdue: boolean; next: string }
 /** `n`, `late`, `names`: widget sam składa nagłówek po odhaczeniu, gdy appka śpi (2026-12-27). */
-export interface WidgetSnapshot { header: string; rows: WidgetTaskRow[]; n: number; late: number; names: [string, string] }
+export interface WidgetSnapshot { header: string; rows: WidgetTaskRow[]; n: number; late: number; names: [string, string]; /** zamiast „Brak zadań do zrobienia” */ empty?: string }
+
+/** Po wylogowaniu: bez zadań. Starszy APK nie zna `empty`, dlatego wylogowanie jest też w nagłówku. */
+export const signedOutTasks = (): WidgetSnapshot => ({ header: tr('WYLOGOWANO'), rows: [], n: 0, late: 0, names: [tr('ZADANIA'), tr('ZALEGŁE')], empty: tr('Zaloguj się, żeby zobaczyć zadania') });
 
 export function buildWidgetSnapshot(tasks: Task[], now: Date = new Date(), limit = 6): WidgetSnapshot {
   const pending = tasks.filter((t) => t.status === 'pending');

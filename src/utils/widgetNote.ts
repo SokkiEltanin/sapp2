@@ -114,6 +114,8 @@ export function widgetText(text: string, runs: TextRun[] | undefined, max = 600)
   return { text: out, spans };
 }
 
+export const signedOutNote = (): NoteWidgetSnapshot => ({ id: '', title: tr('WYLOGOWANO'), kind: 'none', text: tr('Zaloguj się, żeby zobaczyć notatkę'), rows: [], more: 0 });
+
 export function buildNoteWidgetSnapshot(note: Note | null | undefined): NoteWidgetSnapshot {
   if (!note) return { id: '', // nie null: Android czyta go jako napis "null" i otwierał nieistniejącą notatkę
      title: tr('NOTATKA'), kind: 'none', text: tr('Przypnij notatkę pinezką w appce — pojawi się tutaj.'), rows: [], more: 0 };

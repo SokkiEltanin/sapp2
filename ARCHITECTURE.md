@@ -3725,6 +3725,10 @@ Formularz wydatku → „Zdjęcie” → aparat albo galeria; też „Udostępni
 - **Appka zamknięta pod aparatem:** zdjęcie czeka w `cache/ocr/camera.jpg`, oddaje je `pending()` w `useShareReceiptLaunch`.
 - **Pomiar na komputerze:** `scripts/ocr-test/README.md`. Zdjęć paragonów nie wkładać do repo.
 
+## IKONY APPEK NA KOMPUTERZE (2026-12-28)
+Dokument `screenIcons` w `cloudSync` (`utils/appIcons.ts`): telefon wysyła ikony 8 najczęstszych appek z każdego z 7 dni (do 500 kB), tylko gdy dojdzie nowa ikona.
+Komputer tylko czyta. Kafel „Telefon dziś”: ikona i czas, bez nazwy; zanim ikona dojdzie, pierwsza litera.
+
 ## TANKOWANIE Z PARAGONU (2026-12-28)
 `utils/receiptFuel.ts`: `receiptFuel(wydatek)` = litry, kwota samego paliwa i rodzaj z pozycji paragonu; `receiptFuelVehicle` = pojazd (jak w kosztach, a gdy
 główne auto nie jeździ na tym paliwie, jedyny pasujący). Zapis paragonu w `AddExpenseModal` → `services/fuelEditor.ts fuelFromReceipt` → globalny
@@ -3733,5 +3737,7 @@ główne auto nie jeździ na tym paliwie, jedyny pasujący). Zapis paragonu w `A
 
 ## CISZA PO WYLOGOWANIU (2026-12-28)
 `services/signedOut.ts`: „Wyloguj” kasuje zaplanowane i wiszące powiadomienia, a każdy plan pyta `isSignedOut()` (pilnuje `__tests__/signedOut.test.ts`, także
-dla nowych serwisów). Wraca w `useCloudSync` po `ensureDataOwner`, więc inne konto nie dostanie cudzych przypomnień. Wygasła sesja nie wycisza.
+dla nowych serwisów). **Widgety i zegarek:** `services/surfaces.ts` (`refreshSurfaces`, `pushWear`, jedyna droga danych na zegarek) wysyła po wylogowaniu puste dane
+z „Zaloguj się” (`signedOutTasks`, `signedOutNote`, `signedOutWear` z `out: true`); pogoda zostaje. Nowy widget z danymi konta dopisz w `surfaces.ts`.
+Wraca w `useCloudSync` po `ensureDataOwner`, więc inne konto nie dostanie cudzych przypomnień. Wygasła sesja nie wycisza.
 

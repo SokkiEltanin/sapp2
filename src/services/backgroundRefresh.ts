@@ -67,12 +67,8 @@ export async function runBackgroundRefresh(): Promise<boolean> {
   });
   const { moduleOn } = await import('@/store/modulesStore');
   await step('zegarek', async () => {
-    if (!moduleOn('watch')) return; // moduł wyłączony (2026-12-12)
-    await (await import('./gcalCache')).loadGcalCache();
-    const c = useCalendarStore.getState();
-    (await import('./wearSync')).syncWear(c.tasks, [...c.events, ...c.gcalEvents], {
-      employers: moduleOn('work') ? useWorkStore.getState().employers : [], expenses: useExpensesStore.getState().expenses, mood: moduleOn('mood') ? useMoodStore.getState().entries : [],
-    });
+    if (moduleOn('watch')) await (await import('./gcalCache')).loadGcalCache(); // moduł wyłączony (2026-12-12)
+    await (await import('./surfaces')).pushWear();
   });
   // Chmury w tle NIE ruszamy (2026-12-12, rejestr baterii): krok włączał sieć Firestore i czekał setTimeoutem,
   // a zegary JS w tle stoją — sieć zostawała włączona do następnego wybudzenia (minuty long-pollingu, ~80 tys.

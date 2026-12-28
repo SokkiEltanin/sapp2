@@ -264,6 +264,13 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
             list.addView(text(tr("Otwórz Sapp na telefonie — dane pojawią się tutaj.", "Open Sapp on your phone — your data will show up here."), 14f, "#F2F2F2", center = true, maxLines = 3).apply { setPadding(0, dp(10), 0, 0) })
             return
         }
+        if (snap.optBoolean("out")) { // wylogowano na telefonie (2026-12-28): bez zadań, wydarzeń i zarobków
+            heroEv = null; heroCount = null; heroSub = null; heroClock = null
+            arcView?.let { it.s = 0; it.e = 0; it.invalidate() }
+            list.addView(text("Sapp", 11f, "#A3A3A3", bold = true, center = true))
+            list.addView(text(tr("Zaloguj się na telefonie, żeby zobaczyć dane.", "Sign in on your phone to see your data."), 14f, "#F2F2F2", center = true, maxLines = 3).apply { setPadding(0, dp(10), 0, 0) })
+            return
+        }
         // Zadania (bez wydatków — 2026-11-16)
         val tasks = snap.optJSONArray("tasks")
         var open = 0

@@ -14,10 +14,13 @@ export async function isSignedOut(): Promise<boolean> {
 
 const replan = async () => { try { await (await import('./dueReminders')).replanAll(); } catch { /* następna próba przy starcie appki */ } };
 
-/** Wylogowano: zaplanowane i wiszące powiadomienia znikają, nowe się nie planują. */
+const surfaces = async () => { try { await (await import('./surfaces')).refreshSurfaces(); } catch { /* następna próba przy starcie appki */ } };
+
+/** Wylogowano: zaplanowane i wiszące powiadomienia znikają, nowe się nie planują, widgety i zegarek pokazują „Zaloguj się”. */
 export async function silenceAfterSignOut(): Promise<void> {
   known = true;
   await AsyncStorage.setItem(KEY, '1').catch(() => {});
+  await surfaces();
   try { await (await import('@notifee/react-native')).default.cancelAllNotifications(); } catch { /* bez powiadomień */ }
   await replan(); // plan liczony w tej samej chwili mógł coś dołożyć
 }
@@ -27,5 +30,6 @@ export async function resumeAfterSignIn(): Promise<void> {
   if (!(await isSignedOut())) return;
   known = false;
   await AsyncStorage.removeItem(KEY).catch(() => {});
+  await surfaces();
   await replan();
 }

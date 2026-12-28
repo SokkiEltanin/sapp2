@@ -36,7 +36,11 @@ export interface WearSnapshot {
   // co telefon; stare snapshoty bez pola → język systemu zegarka. Teksty z telefonu (sub, „cały dzień”)
   // przychodzą już przetłumaczone; klucze `day` zostają polskie (zegarek po nich grupuje).
   lang?: 'pl' | 'en';
+  out?: true; // wylogowano na telefonie: zegarek pokazuje tylko „Zaloguj się na telefonie”
 }
+
+/** Pusty snapshot po wylogowaniu; starsza appka na zegarku pokaże po prostu brak zadań i wydarzeń. */
+export const signedOutWear = (now: Date = new Date()): WearSnapshot => ({ t: now.getTime(), day: ymd(now), open: 0, late: 0, tasks: [], events: [], work: [], next: [], lang: LANG, out: true });
 export interface WearNext { title: string; tag: string | null; s: number; e: number; color: string }
 export interface WearShift { name: string; color: string; s: number; e: number; rate: number }
 

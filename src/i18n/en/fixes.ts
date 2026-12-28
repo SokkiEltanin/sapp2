@@ -6,6 +6,8 @@ export const FIXES: Record<string, string> = {
   'Odrzucone zaproszenia': 'Declined invitations',
   'Trwa': 'Ongoing',
   'pokazuj też wydarzenia Google, na które odpowiedziano „Nie”': 'also show Google events you answered “No” to',
+// — widgety po wylogowaniu (2026-12-28)
+'WYLOGOWANO': 'SIGNED OUT', 'Zaloguj się, żeby zobaczyć zadania': 'Sign in to see your tasks', 'Zaloguj się, żeby zobaczyć notatkę': 'Sign in to see your note',
 // — tankowanie z paragonu, wylogowanie, seria od tego dnia (2026-12-28)
   'To i następne': 'This and following',
   'I następne?': 'And following?',
