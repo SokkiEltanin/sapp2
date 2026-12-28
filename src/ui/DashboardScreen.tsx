@@ -475,9 +475,8 @@ function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
         <View style={st.scApps}>
           {sc.top.map((a) => (
             <View key={a.p} style={st.scApp} accessible accessibilityLabel={`${a.l}, ${fmtDur(a.m)}`}>
-              {a.icon ? <Image source={{ uri: a.icon }} style={st.scIcon} /> : <View style={[st.scIcon, { backgroundColor: a.color + '55' }]} />}
-              {/* ikona mówi, co to — nazwa ucinała się do „Inst…” (2026-12-26) */}
-              {a.icon ? null : <Text style={[T.small, { color: C.txt, flexShrink: 1 }]} numberOfLines={1}>{a.l}</Text>}
+              {a.icon ? <Image source={{ uri: a.icon }} style={st.scIcon} /> : <View style={[st.scIcon, st.scInitial, { backgroundColor: a.color + '55' }]}><Text style={st.scInitialT} allowFontScaling={false}>{(a.l || a.p).slice(0, 1).toUpperCase()}</Text></View>}
+              {/* bez nazwy: ucinała się do „Inst…” (2026-12-26); zanim dojdzie ikona, pierwsza litera, pełne nazwy po stuknięciu */}
               <Text style={[T.small, st.scAppT]} numberOfLines={1}>{fmtDur(a.m).replace(' min', 'm').replace(' h', 'h')}</Text>
             </View>
           ))}
@@ -652,6 +651,8 @@ const st = StyleSheet.create({
   scWeek: { flex: 1.15 },
   scApps: { flexDirection: 'row', gap: 6, marginTop: 8 },
   scApp: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: C.in, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 4 },
-  scIcon: { width: 14, height: 14, borderRadius: 4 },
+  scIcon: { width: 16, height: 16, borderRadius: 4 },
+  scInitial: { alignItems: 'center', justifyContent: 'center' },
+  scInitialT: { color: C.txt, fontSize: 11, lineHeight: 14, fontFamily: F.b },
   scAppT: { color: C.mut, fontVariant: ['tabular-nums'], flexShrink: 0 },
 });

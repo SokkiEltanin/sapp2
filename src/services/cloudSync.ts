@@ -21,7 +21,8 @@ import { DEFAULT_ORDER, DEFAULT_HIDDEN } from '@/utils/dashboardLayout';
 import { useWorkStore } from '@/store/workStore';
 import { useHealthStore } from '@/store/healthStore';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
-import { useScreenTimeStore } from '@/store/screenTimeStore';
+import { useScreenTimeStore, useAppIconsStore } from '@/store/screenTimeStore';
+import { iconsToSend, iconsFrom } from '@/utils/appIcons';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { useWellbeingStore, cleanKinds } from '@/store/wellbeingStore';
@@ -357,7 +358,7 @@ const docBindings: DocBinding[] = [
   },
   {
     // Czas z telefonem (2026-11-22): telefon pisze, komputer czyta (kafel na Dashboardzie).
-    // Ostatnie 35 dni, bez ikon (te zostają na telefonie).
+    // Ostatnie 35 dni; ikony osobno niżej, bo prawie się nie zmieniają.
     name: 'screen',
     stores: [S(useScreenTimeStore)],
     get: () => { const d = useScreenTimeStore.getState().days; const keys = Object.keys(d).sort().slice(-35); return { days: Object.fromEntries(keys.map((k) => [k, d[k]])) }; },
@@ -367,6 +368,18 @@ const docBindings: DocBinding[] = [
     isEmpty: (v) => !Object.keys(v.days ?? {}).length,
     mergeFirst: true,
     stamp: () => useScreenTimeStore.getState().t,
+    readOnly: () => Platform.OS === 'web',
+    keepWhenEmpty: true,
+  },
+  {
+    // Ikony najczęstszych appek dla komputera (2026-12-28). Wysyłane tylko, gdy dojdzie nowa ikona, nie co odczyt czasu.
+    name: 'screenIcons',
+    stores: [S(useAppIconsStore)],
+    get: () => ({ list: iconsToSend(useScreenTimeStore.getState().days, useAppIconsStore.getState().icons) }),
+    set: (v) => { const m = iconsFrom(v.list); if (Object.keys(m).length) useAppIconsStore.getState().addIcons(m); },
+    isEmpty: (v) => !v.list?.length,
+    mergeFirst: true,
+    stamp: () => 0,
     readOnly: () => Platform.OS === 'web',
     keepWhenEmpty: true,
   },

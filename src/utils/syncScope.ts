@@ -6,7 +6,6 @@ export const LOCAL_ONLY_STORES: Record<string, string> = {
   usePopupStore: 'czy podsumowania i tankowanie z paragonu otwierają się same: wybór dla tego telefonu',
   useNumPadStore: 'klawiatura do liczb: wybór dla tego telefonu',
   useAnimStore: 'animacje zależą od urządzenia (oszczędzanie baterii na telefonie)',
-  useAppIconsStore: 'ikony aplikacji z telefonu — duże obrazki, odtwarzalne',
   useBackgroundStore: 'odświeżanie w tle tylko na telefonie',
   useFactTileStore: 'który kafel ciekawostki pokazuje ekran — per urządzenie',
   useFormDraftStore: 'szkic formularza na tym urządzeniu',
