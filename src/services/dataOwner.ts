@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as Updates from 'expo-updates';
 import { freezeStores } from './safeStorage';
+import { markReload } from './launchGuard';
 
 // Czyje dane leżą w telefonie (2026-12-13, NEXT_STEPS pkt 10). Wylogowanie zostawia dane lokalne (to samo konto
 // po ponownym logowaniu ma wszystko od razu, także to, co nie zdążyło do chmury). Ale gdy na tym samym telefonie
@@ -42,6 +43,7 @@ export async function ensureDataOwner(uid: string): Promise<OwnerCheck> {
 /** Restart appki po wyczyszczeniu, żeby store'y w pamięci nie zapisały starych danych z powrotem. */
 export async function restartApp(): Promise<void> {
   if (Platform.OS === 'web') { window.location.reload(); return; }
+  await markReload();
   try { await Updates.reloadAsync(); } catch {
     // Restart się nie udał: wyzeruj store'y w pamięci (stare dane nie mogą trafić do nowego konta) i pozwól znów zapisywać.
     const { ALL_PERSISTED_STORES } = await import('@/store/allStores');

@@ -1,6 +1,7 @@
 import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
 import * as Updates from 'expo-updates';
+import { markReload } from '@/services/launchGuard';
 import { apkFromRelease, type ApkInfo } from '@/utils/appVersion';
 
 // Aktualizacje (2026-11-14, user: "możemy zrobić szybkie update przez tego OTA??" +
@@ -69,7 +70,7 @@ export async function checkForAppUpdate(force = false): Promise<void> {
 }
 
 export function applyOtaUpdate(): void {
-  Updates.reloadAsync().catch(() => {});
+  markReload().then(() => Updates.reloadAsync()).catch(() => {});
 }
 
 /** Skrót runtimeVersion zainstalowanego APK (2026-11-18: OTA trafia tylko do APK z tym

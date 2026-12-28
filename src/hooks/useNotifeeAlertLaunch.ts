@@ -6,6 +6,7 @@ import { REPLACED_ACTION, replaceSettled } from '@/utils/replaceReminders';
 import { TASK_DONE_ACTION } from '@/utils/taskReminders';
 import { useCalendarStore } from '@/store/calendarStore';
 import { todayISO } from '@/utils/date';
+import { staleLaunch } from '@/services/launchGuard';
 import { offerUndo } from '@/services/undo';
 import { handleBackgroundAction, handleDelivered } from '@/services/notifeeBackground';
 
@@ -95,7 +96,7 @@ export function useNotifeeAlertLaunch() {
         };
 
         const initial = await notifee.getInitialNotification();
-        if (initial && !(await action(initial.pressAction?.id, initial.notification))) route(initial.notification.data, true);
+        if (initial && !(await staleLaunch(initial)) && !(await action(initial.pressAction?.id, initial.notification))) route(initial.notification.data, true);
 
         unsubscribeForeground = notifee.onForegroundEvent(({ type, detail }) => {
           if (type === EventType.ACTION_PRESS) {
