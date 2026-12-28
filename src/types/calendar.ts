@@ -32,6 +32,7 @@ export interface CalendarEvent {
   color?: string;
   createdAt: string;
   updatedAt?: string;  // stemplowany przez calendarStore (synchronizacja, 2026-11-13)
+  seriesId?: string;   // powtarzające się wydarzenie Google: id całej serii (bez „gcal-”)
   declined?: boolean;  // zaproszenie Google, które odrzuciłem (hooks/useGoogleCalendarSync.ts)
 }
 

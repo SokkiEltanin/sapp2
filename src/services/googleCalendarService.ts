@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type { CalendarEvent } from '@/types/calendar';
 import { calendarConnected, configureGoogle } from './googleAuth';
-import { mapEvent, localTz, buildEventBody, type GCalEvent, type EventInput } from '@/utils/googleCalendarMap';
+import { seriesPatch, seriesTimeMoved, mapEvent, localTz, buildEventBody, type GCalEvent, type EventInput } from '@/utils/googleCalendarMap';
 
 // Port z sapp (src/services/googleCalendarService.ts), logika 1:1 — JEDNA świadoma
 // różnica: sapp importuje `GoogleSignin` STATYCZNIE na górze pliku, co jest u NAS
@@ -175,6 +175,30 @@ export const googleCalendarService = {
     if (!resp.ok) return null;
     const data = await resp.json().catch(() => ({}));
     return data.id ?? (appId ? realId(appId) : null);
+  },
+
+  /** Zapytanie z odświeżeniem tokenu przy 401. null = brak dostępu. */
+  async call(path: string, method: string, body?: object): Promise<Response | null> {
+    const token = await this.getToken();
+    if (!token) return null;
+    const resp = await apiFetch(token, path, method, body);
+    if (resp.status !== 401) return resp;
+    const fresh = await this.refreshToken(token);
+    return fresh ? apiFetch(fresh, path, method, body) : null;
+  },
+
+  /** Cała seria powtarzającego się wydarzenia (utils/googleCalendarMap.ts seriesPatch). Usunięcie serii = deleteEvent(seriesId). */
+  async saveSeries(before: CalendarEvent, input: EventInput): Promise<boolean> {
+    const id = before.seriesId;
+    if (!id) return false;
+    let start: string | undefined;
+    if (seriesTimeMoved(before, input)) {
+      const m = await this.call(id, 'GET');
+      start = m?.ok ? ((await m.json()) as GCalEvent).start?.dateTime : undefined;
+      if (!start) return false;
+    }
+    const body = seriesPatch(before, input, start);
+    return !Object.keys(body).length || !!(await this.call(id, 'PATCH', body))?.ok;
   },
 
   async deleteEvent(appId: string): Promise<boolean> {

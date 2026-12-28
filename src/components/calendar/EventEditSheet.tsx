@@ -15,7 +15,7 @@ import { useEventEditor, closeEventEditor } from '@/services/eventEditor';
 import { useCalendarStore } from '@/store/calendarStore';
 import { googleCalendarService } from '@/services/googleCalendarService';
 import { refreshGoogleCalendarNow } from '@/hooks/useGoogleCalendarSync';
-import { GCAL_COLORS, eventRangeOk, moveDate, moveEnd, moveStart, nextHourSpan, type EventInput } from '@/utils/googleCalendarMap';
+import { GCAL_COLORS, seriesDayMoved, seriesTimeMoved, eventRangeOk, moveDate, moveEnd, moveStart, nextHourSpan, type EventInput } from '@/utils/googleCalendarMap';
 import { ymd } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
 import { useConfirmTap } from '@/hooks/useConfirmTap';
@@ -27,6 +27,7 @@ import type { CalendarEvent } from '@/types/calendar';
 // Wydarzenie Google → zapis w Kalendarzu Google (googleCalendarService.saveEvent), od
 // razu też lokalnie (bez czekania na pobranie). Lokalne → calendarStore (synchronizacja).
 // Komputer: wydarzeń Google nie da się tam zapisać (brak logowania z Androida).
+const SERIES = [{ key: 'one', label: 'Tylko to' }, { key: 'all', label: 'Cała seria' }];
 const COLORS = Object.values(GCAL_COLORS);
 const DAYS = ['niedz', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'];
 const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
@@ -43,13 +44,16 @@ export default function EventEditSheet() {
   const titleRef = useRef<TextInput>(null);
   const isGcal = !!editing?.id.startsWith('gcal-');
   const [f, setF] = useState<EventInput>({ title: '', date: ymd(new Date()), allDay: false });
+  // Powtarzające się wydarzenie Google (2026-12-28): zapis i usunięcie jednego dnia albo całej serii.
+  const [scope, setScope] = useState<'one' | 'all'>('one');
+  const all = scope === 'all' && !!editing?.seriesId;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [confirmDel, tapDel] = useConfirmTap();
 
   useEffect(() => {
     if (!req) return;
-    setErr(null); setBusy(false);
+    setErr(null); setBusy(false); setScope('one');
     if ('event' in req) {
       const e = req.event;
       setF({ title: e.title, description: e.description ?? '', date: e.date.slice(0, 10), endDate: e.endDate, startTime: e.startTime, endTime: e.endTime, allDay: e.allDay || !e.startTime, color: e.color });
@@ -85,7 +89,8 @@ export default function EventEditSheet() {
 
   const set = (p: Partial<EventInput>) => setF((x) => ({ ...x, ...p }));
   const webGcal = Platform.OS === 'web' && isGcal;
-  const ok = f.title.trim().length > 0 && eventRangeOk(f) && DATE_RE.test(f.date) && (f.allDay || (TIME_RE.test(f.startTime ?? '') && TIME_RE.test(f.endTime ?? '')));
+  const dayMoved = all && seriesDayMoved(editing!, f);
+  const ok = !dayMoved && f.title.trim().length > 0 && eventRangeOk(f) && DATE_RE.test(f.date) && (f.allDay || (TIME_RE.test(f.startTime ?? '') && TIME_RE.test(f.endTime ?? '')));
 
   const pickDate = (which: 'date' | 'endDate') => {
     const cur = (which === 'date' ? f.date : f.endDate || f.date);
@@ -126,6 +131,16 @@ export default function EventEditSheet() {
     try {
       if (editing && !isGcal) {
         st.updateEvent(editing.id, local);
+      } else if (editing && all) {
+        const prev = st.gcalEvents;
+        const { title, description, color, startTime, endTime } = local;
+        const time = seriesTimeMoved(editing, f);
+        // Od razu w całej appce; dokładny stan (dni zmienione osobno) przyniesie pobranie zaraz po zapisie.
+        st.setGcalEvents(prev.map((e) => (e.seriesId !== editing.seriesId ? e : {
+          ...e, ...(title !== editing.title ? { title: title! } : {}), ...(description !== (editing.description || undefined) ? { description } : {}),
+          ...(color !== editing.color ? { color } : {}), ...(time ? { startTime, endTime } : {}),
+        })));
+        if (!(await googleCalendarService.saveSeries(editing, f))) { st.setGcalEvents(prev); throw new Error('Nie udało się zapisać serii w Kalendarzu Google (sieć albo logowanie). Zmiana cofnięta.'); }
       } else if (editing) {
         const before = editing;
         st.updateEvent(editing.id, local);
@@ -158,10 +173,11 @@ export default function EventEditSheet() {
     setBusy(true); setErr(null);
     const st = useCalendarStore.getState();
     if (isGcal) {
-      const okDel = await googleCalendarService.deleteEvent(editing.id);
+      const okDel = await googleCalendarService.deleteEvent(all ? editing.seriesId! : editing.id);
       if (!okDel) { setBusy(false); setErr('Nie udało się usunąć z Kalendarza Google.'); return; }
     }
-    st.deleteEvent(editing.id);
+    if (all) st.deleteEvents(useCalendarStore.getState().gcalEvents.filter((e) => e.seriesId === editing.seriesId).map((e) => e.id));
+    else st.deleteEvent(editing.id);
     if (isGcal) refreshGoogleCalendarNow();
     haptic.success();
     setBusy(false);
@@ -185,12 +201,12 @@ export default function EventEditSheet() {
   };
 
   const footer = (
-    <FormFooter ok={ok && !webGcal} miss={f.title.trim() ? null : 'Wpisz tytuł'} busy={busy} onSave={save}
+    <FormFooter ok={ok && !webGcal} miss={dayMoved ? 'Tylko jeden dzień' : f.title.trim() ? null : 'Wpisz tytuł'} busy={busy} onSave={save}
       onCancel={() => { if (!editing) useFormDraftStore.getState().clear('event'); if (task) useTaskDraftStore.getState().clear('new'); closeEventEditor(); }}
       left={editing && (
         <TouchableOpacity style={[s.delBtn, confirmDel && s.delOn]} onPress={() => { if (!confirmDel) haptic.warn(); tapDel(remove); }} disabled={busy || webGcal} accessibilityLabel="Usuń wydarzenie">
           <Trash2 size={16} color={confirmDel ? colors.bg.primary : colors.text.secondary} />
-          {confirmDel && <Text style={s.delLabel}>Na pewno?</Text>}
+          {confirmDel && <Text style={s.delLabel}>{all ? 'Całą serię?' : 'Na pewno?'}</Text>}
         </TouchableOpacity>
       )} />
   );
@@ -206,6 +222,18 @@ export default function EventEditSheet() {
     <AppBottomSheet visible={!!req} onClose={closeEventEditor} maxHeightRatio={0.92} footer={footer} guard={editing ? f : undefined} initialFocusRef={!editing ? titleRef : undefined}
       header={<Text style={s.sheetTitle}>{editing ? 'Wydarzenie' : 'Nowe wydarzenie'}{isGcal || (!editing && Platform.OS !== 'web') ? ' · Google' : ''}</Text>}>
       {task && <View style={s.kind}><Segmented options={NEW_KINDS} activeKey="event" onChange={(k) => { if (k === 'task') toTask(); }} /></View>}
+      {!!editing?.seriesId && !webGcal && (
+        <View style={s.kind}>
+          <View style={s.series}>
+            <View style={s.kindRow}><Segmented options={SERIES} activeKey={scope} onChange={(k) => setScope(k as 'one' | 'all')} /></View>
+            {all && (
+              <Text style={[s.info, dayMoved && s.warn]}>{dayMoved ? 'Dzień można przesunąć tylko w jednym wydarzeniu. W całej serii zmienisz tytuł, godzinę, kolor i opis.'
+                : seriesTimeMoved(editing, f) ? 'Zmieni też minione wydarzenia. Zmiana godziny może przywrócić dni wcześniej usunięte albo przesunięte.'
+                : 'Zapis i usunięcie obejmą też minione wydarzenia z serii.'}</Text>
+            )}
+          </View>
+        </View>
+      )}
       {draftAt && !editing && (
         <View style={s.draftRow}>
           <Text style={s.draftTxt} numberOfLines={1}>Przywrócono szkic z {draftTime(draftAt)}</Text>
@@ -267,6 +295,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   draftTxt: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   draftBtn: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   kind: { flexDirection: 'row', marginBottom: spacing[3] },
+  series: { flex: 1, gap: spacing[2] },
+  kindRow: { flexDirection: 'row' },
+  warn: { color: c.accent.red },
   sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   title: { fontSize: 20, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, borderLeftWidth: 4, paddingLeft: spacing[3], paddingVertical: spacing[2], marginBottom: spacing[3] },
   card: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[3], gap: spacing[2] },

@@ -15,6 +15,7 @@ export interface GCalEvent {
   end: { dateTime?: string; date?: string };
   colorId?: string;
   status?: string;
+  recurringEventId?: string;
   attendees?: { self?: boolean; responseStatus?: string }[];
 }
 
@@ -86,6 +87,7 @@ export function mapEvent(e: GCalEvent): CalendarEvent {
     startTime: allDay ? undefined : startIso.slice(11, 16),
     endTime: allDay ? undefined : endIso.slice(11, 16),
     allDay,
+    ...(e.recurringEventId ? { seriesId: e.recurringEventId } : {}),
     ...(e.attendees?.some((a) => a.self && a.responseStatus === 'declined') ? { declined: true } : {}),
     priority: 'normal',
     color: e.colorId ? GCAL_COLORS[e.colorId] : '#039BE5',
@@ -124,6 +126,33 @@ export function buildEventBody(e: EventInput, tz = localTz(), patch = false): Re
   if (patch) for (const k of ['start', 'end']) body[k] = { date: null, dateTime: null, timeZone: null, ...(body[k] as object) };
   const colorId = e.color ? Object.keys(GCAL_COLORS).find((k) => GCAL_COLORS[k].toLowerCase() === e.color!.toLowerCase()) : undefined;
   if (colorId) body.colorId = colorId;
+  return body;
+}
+
+/** Dzień albo „cały dzień” zmienione — w całej serii się nie da (reguła powtarzania zostałaby przy starym dniu). */
+export const seriesDayMoved = (before: CalendarEvent, e: EventInput): boolean =>
+  e.date !== before.date.slice(0, 10) || !!e.allDay !== (before.allDay || !before.startTime)
+  || (e.allDay && (e.endDate ?? e.date) !== (before.endDate ?? before.date.slice(0, 10)));
+export const seriesTimeMoved = (before: CalendarEvent, e: EventInput): boolean =>
+  !e.allDay && (e.startTime !== before.startTime || e.endTime !== (before.endTime ?? before.startTime) || (e.endDate ?? e.date) !== (before.endDate ?? before.date.slice(0, 10)));
+
+/**
+ * Zmiana całej serii (2026-12-28): tylko pola ruszone w formularzu, bo reszta serii może mieć inne. `masterStart` = początek
+ * pierwszego wydarzenia serii (dateTime), potrzebny przy zmianie godziny: dzień zostaje jego, godzina z formularza.
+ */
+export function seriesPatch(before: CalendarEvent, e: EventInput, masterStart?: string, tz = localTz()): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  if (e.title.trim() !== before.title) body.summary = e.title.trim();
+  if ((e.description ?? '') !== (before.description ?? '')) body.description = e.description ?? '';
+  if (e.color && e.color.toLowerCase() !== before.color?.toLowerCase()) {
+    const id = Object.keys(GCAL_COLORS).find((k) => GCAL_COLORS[k].toLowerCase() === e.color!.toLowerCase());
+    if (id) body.colorId = id;
+  }
+  if (masterStart && seriesTimeMoved(before, e)) {
+    const day = localIso(masterStart).slice(0, 10), days = e.endDate && e.endDate > e.date ? dayDiff(e.date, e.endDate) : 0;
+    body.start = { dateTime: `${day}T${e.startTime}:00`, timeZone: tz };
+    body.end = { dateTime: `${addDay(day, days)}T${e.endTime || e.startTime}:00`, timeZone: tz };
+  }
   return body;
 }
 
