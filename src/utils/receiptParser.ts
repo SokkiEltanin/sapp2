@@ -54,6 +54,8 @@ const STORE_BRANDS: { pattern: RegExp; name: string }[] = [
   { pattern: /intermarche\b/i,        name: 'Intermarché' },
   { pattern: /\bpolomarket\b/i,       name: 'Polomarket' },
   { pattern: /\borlen\b/i,            name: 'Orlen' },
+  { pattern: /\baction\s+poland\b/i,  name: 'Action' },
+  { pattern: /centru[mn]\s*rowerowe/i, name: 'Centrum Rowerowe' },
   { pattern: /\bbp\b/i,               name: 'BP' },
   { pattern: /\bshell\b/i,            name: 'Shell' },
   { pattern: /mcdonald/i,             name: "McDonald's" },
@@ -402,7 +404,7 @@ function storeKeyFromText(text: string): StoreKey {
 function detectStoreName(text: string, lines: string[]): string | undefined {
   const headerText = lines.slice(0, 12).join(' ');
   for (const brand of STORE_BRANDS) if (brand.pattern.test(headerText)) return brand.name;
-  for (const brand of STORE_BRANDS) if (brand.pattern.test(text)) return brand.name;
+  for (const brand of STORE_BRANDS) if (brand.name !== 'BP' && brand.pattern.test(text)) return brand.name;
   return undefined;
 }
 
@@ -467,7 +469,8 @@ function parseByStore(text: string): ParsedReceipt {
 export function parseReceiptText(rawText: string): ParsedReceipt {
   // Tysiące z odstępem (2026-12-27: „SUMA PLN 1 249,00” czytało się jako 249). Suma bez wątpliwości, przy pozycjach
   // „Woda 1 249,00” może znaczyć 1 szt. — bierzemy odczyt bliższy sumie z paragonu.
-  const text = stripPrintMarkup(rawText).replace(/((?:SUMA|RAZEM|ZAP[ŁL]ATY|P[ŁL]ATNO[ŚS][ĆC]|TOTAL)[^\d\n]*)(\d{1,3}) (\d{3}[.,]\d{2})(?!\d)/gi, '$1$2$3');
+  // „SUMA: PLN 16.98”, „DO ZAPŁATY: 16.98” (kasy Orlen, Action, 2026-12-28): dwukropek psuł sumę, a linia wchodziła jako produkt.
+  const text = stripPrintMarkup(rawText).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?/gi, 'DO ZAPŁATY').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ').replace(/((?:SUMA|RAZEM|ZAP[ŁL]ATY|P[ŁL]ATNO[ŚS][ĆC]|TOTAL)[^\d\n]*)(\d{1,3}) (\d{3}[.,]\d{2})(?!\d)/gi, '$1$2$3');
   let r = parseByStore(text);
   const off = (x: ParsedReceipt) => Math.abs(x.items.reduce((a, it) => a + it.price, 0) - x.total);
   if (r.total >= 1000 && off(r) > 0.011) {
@@ -798,8 +801,8 @@ function parseGeneric(text: string): ParsedReceipt {
     if (brand.pattern.test(headerText)) { storeName = brand.name; break; }
   }
   if (!storeName) {
-    for (const brand of STORE_BRANDS) {
-      if (brand.pattern.test(text)) { storeName = brand.name; break; }
+    for (const brand of STORE_BRANDS) { // „BP” tylko w nagłówku: niżej bywają to inicjały kasjera
+      if (brand.name !== 'BP' && brand.pattern.test(text)) { storeName = brand.name; break; }
     }
   }
 
@@ -815,7 +818,14 @@ function parseGeneric(text: string): ParsedReceipt {
   const total = detectTotal(text);
 
   const addItem = (it: ReceiptItem) => {
-    if (it.name.length < 2) return;
+    // Ilość i cena w nazwie („EFECTA 95 CN27101245 (B)D(1) 23.5*5.93”), gdy iloczyn zgadza się z kwotą.
+    const q = it.quantity === 1 && it.name.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(?:szt\.?\s*)?[x×*]\s*(\d+[.,]\d{2})$/i);
+    if (q) {
+      const qty = parseFloat(q[2].replace(',', '.')), u = parseFloat(q[3].replace(',', '.'));
+      if (Math.abs(qty * u - it.price) < 0.011) { it.name = q[1]; it.quantity = qty; it.unitPrice = u; }
+    }
+    it.name = it.name.replace(/\s*\bCN\s?\d{8}\b.*$/, '').replace(/(\d)CN\d{8}.*$/, '$1').trim(); // kod celny paliwa
+    if (it.name.length < 2 || it.name.endsWith(':')) return; // „Gotówka: 50,00” z literówką to nie produkt
     if (it.price > 5000) return;
     items.push(it);
     lastItem = it;
@@ -857,7 +867,7 @@ function parseGeneric(text: string): ParsedReceipt {
 
     const line = stripVatCode(raw);
 
-    if (SKIP_RE.test(line)) continue;
+    if (SKIP_RE.test(line) || /\bPTU\s+[A-E]\s+\d+\s*%/i.test(line)) continue;
     if (/^\d{8,}$/.test(line)) continue;
     if (/^\d{2}:\d{2}(:\d{2})?$/.test(line)) continue;
     if (/^\d+\s+\d+\s+nr:/i.test(line)) continue;
