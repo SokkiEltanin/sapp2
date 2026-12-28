@@ -40,6 +40,14 @@ test('jedna zgubiona liczba wychodzi z pozostałych, dwie już nie', () => {
   expect(two('Bułka z dynią  F  4 ×2,50 10,00C\nOPUST Butka z dynią  F').sure).toBe(false);
   expect(two('Bułka z dynią  F  4 ×2,50 10,00C\nOPUST Butka z dynią  F  -2,00\n7,00C').sure).toBe(true); // opust pewny z sumy
 });
+// Zrzut z telefonu (2026-12-28): druk z tyłu papieru prześwitywał przez paragon.
+test('śmieci z tyłu papieru: litera w nazwie zostaje, śmieć znika', () => {
+  const t = (mid: string) => read(`${HEAD}Przysnacki Chipsy A  3 ×5,00 15,00C\nOPUST Przysnacki Chipsy A  F  -1,00\n${mid}14,00C\nCamembert 120g FV6M6S  4 ×2,00 8,00C\nOPUST Camembert 120g  F  -2,00\n6,00C\nSUMA PLN  20,00`);
+  const want = { sure: true, items: [['Przysnacki Chipsy A', 3, 5, 14, 1], ['Camembert 120g', 4, 2, 6, 2]] };
+  expect(t('')).toMatchObject(want);
+  expect(t('warsztat.\n')).toMatchObject(want);
+  expect(t('dom 1,2\n').items.map((i) => i[0])).toContain('Przysnacki Chipsy A'); // blok niepewny, nazwa i tak cała
+});
 test('ten sam produkt dwa razy = jedna nazwa, „I” przeczytane jako 1 znika', () => {
   expect(read(`${HEAD}F80 Ciasteczko  F  1 ×2,00 2,00C\nF&0 Ciasteczko  F  1 ×2,00 2,00C\nKotlin Ketchup 950g1  1 ×4,00 4,00B\nSUMA PLN  8,00`).items.map((i) => i[0]))
     .toEqual(['F&O Ciasteczko', 'F&O Ciasteczko', 'Kotlin Ketchup 950g']);

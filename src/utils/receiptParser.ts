@@ -191,7 +191,7 @@ const FOOD_TAG_MAP: [string, string[]][] = [
     'mieszanka studencka',
   ]],
   ['konserwy i przetwory', [
-    'konserw','przetw','dżem','powidł','kompot','marynat','kiszon','passata',
+    'konserw','przetw','dżem','powidł','kompot','marynat','kiszon','oliwki','oliwek','passata',
     'koncentrat pomidor',
   ]],
   ['sosy',       [

@@ -42,12 +42,12 @@ function lidlBlocks(text: string, known?: KnownNames): string {
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(ITEM);
     if (!m || /^(opust|kaucja|opakow)/i.test(m[1])) { out.push(lines[i]); continue; }
-    let j = i + 1, minus: number | null = null, after: number | null = null, name2: string | undefined, coupons = 0, odd = false;
+    let j = i + 1, minus: number | null = null, after: number | null = null, name2: string | undefined, coupons = 0, odd = false, noise = false;
     for (; j < lines.length && !ITEM.test(lines[j]) && !END.test(lines[j]); j++) {
       const l = lines[j].trim();
       const o = l.match(/^OPUST\s+(.*)$/i), rest = o ? o[1] : l;
       const neg = rest.match(new RegExp(String.raw`(?:^|\s)[-–]\s?(${P})$`)), pos = neg ? null : rest.match(new RegExp(String.raw`(?:^|\s{2,})(${P})\s?[A-E8]?$`));
-      if (o) { coupons++; name2 = rest.slice(0, neg?.index ?? pos?.index ?? rest.length).trim(); } else if (!neg && !pos) { odd = true; break; }
+      if (o) { coupons++; name2 = rest.slice(0, neg?.index ?? pos?.index ?? rest.length).trim(); } else if (!neg && !pos) { if (/\d[.,]\s?\d/.test(l)) { odd = true; break; } noise = true; } // reklama prześwitująca z tyłu papieru
       if (neg) { if (minus !== null) odd = true; minus = num(neg[1]); }
       if (pos) { if (after !== null) odd = true; after = num(pos[1]); }
     }
@@ -55,11 +55,13 @@ function lidlBlocks(text: string, known?: KnownNames): string {
     const total = read !== null && Math.abs(read - count) <= 1 ? read : after !== null && minus !== null && Math.abs(cents(after) + cents(minus) - count) <= 1 ? cents(after) + cents(minus) : read === null ? count : null;
     let off = minus !== null ? cents(minus) : 0;
     if (coupons && minus === null && after !== null && total !== null) off = total - cents(after);
-    if (odd || coupons > 1 || total === null || off < 0 || (after !== null && total - off !== cents(after)) || (coupons === 1 && !off)) { out.push(lines[i]); continue; }
+    const two = name2 && bare(name2); // „Chipsy AF”, „120g FV6M6S” = nazwa z „OPUST” + F i śmieć
+    const one = two && m[1].startsWith(two) && /^\s*[FI][A-Z0-9|]{0,8}$/.test(m[1].slice(two.length)) ? two : bare(m[1]);
+    const name = fixPhotoName(betterName(one, two), known), label = `${name}${/\s[A-E]$/.test(name) ? ' C' : ''}`; // litera VAT, żeby parser nie wziął „A” za nią
+    if (noise && (read === null || minus === null || after === null)) odd = true; // przy śmieciach tylko pełny, zgodny rachunek
+    if (odd || coupons > 1 || total === null || off < 0 || (after !== null && total - off !== cents(after)) || (coupons === 1 && !off)) { out.push(m[4] ? `${label}  ${m[2]} × ${m[3]}  ${m[4]}` : lines[i]); continue; }
     const zl = (c: number) => (c / 100).toFixed(2).replace('.', ',');
-    const two = name2 && bare(name2), one = two && m[1] === `${two}F` ? two : bare(m[1]); // „Chipsy AF” = „Chipsy A” + F
-    const name = fixPhotoName(betterName(one, two), known);
-    out.push(`${name}${/\s[A-E]$/.test(name) ? ' C' : ''}  ${m[2]} × ${m[3]}  ${zl(total)}`);
+    out.push(`${label}  ${m[2]} × ${m[3]}  ${zl(total)}`);
     if (off) out.push(`OPUST  -${zl(off)}`);
     i = j - 1;
   }
