@@ -21,6 +21,8 @@ import java.util.regex.Pattern;
 public final class ReceiptOcr {
   /** Bok obrazu do szukania linii: większy = więcej pamięci (1600 → ok. 300 MB), mniejszy gubi drobny druk. */
   private static final int DET_SIDE = 1600;
+  /** Wysokość linii (w obrazie do szukania), przy której nic nie ginie. Mniejsza = druga próba na wyciętym paragonie. */
+  private static final float LINE_OK = 22, LINE_WANT = 30;
   private static final float BIN = 0.3f, BOX_MIN = 0.5f, UNCLIP = 1.6f, TEXT_MIN = 0.5f;
   private static final int REC_H = 48, REC_MIN_W = 320, REC_MAX_W = 2400;
   /**
@@ -57,6 +59,8 @@ public final class ReceiptOcr {
     float w() { return (float) Math.hypot(x[1] - x[0], y[1] - y[0]); }
     float cy() { return (y[0] + y[1] + y[2] + y[3]) / 4; }
     float minX() { return Math.min(Math.min(x[0], x[1]), Math.min(x[2], x[3])); }
+    float minY() { return Math.min(Math.min(y[0], y[1]), Math.min(y[2], y[3])); }
+    float maxY() { return Math.max(Math.max(y[0], y[1]), Math.max(y[2], y[3])); }
     float maxX() { return Math.max(Math.max(x[0], x[1]), Math.max(x[2], x[3])); }
   }
 
@@ -80,6 +84,7 @@ public final class ReceiptOcr {
         img = rotate(img, turn);
         try (OrtSession det = env.createSession(detModel, options())) { boxes = detect(env, det, img); }
       }
+      boxes = closer(env, img, boxes);
       List<Box> ok = new ArrayList<>();
       for (Box b : boxes) { r.run(img, b); if (b.conf >= TEXT_MIN && !b.text.trim().isEmpty()) ok.add(b); }
       List<String> out = new ArrayList<>();
@@ -105,9 +110,60 @@ public final class ReceiptOcr {
 
   // ─── Szukanie linii tekstu ──────────────────────────────────────────────────
 
-  private static List<Box> detect(OrtEnvironment env, OrtSession det, Img img) throws OrtException {
+  private static float scale(Img img) {
     float k = Math.min(1f, DET_SIDE / (float) Math.max(img.w, img.h));
-    if (Math.min(img.w, img.h) * k < 736) k = Math.min(736f / Math.min(img.w, img.h), DET_SIDE / (float) Math.max(img.w, img.h));
+    return Math.min(img.w, img.h) * k < 736 ? Math.min(736f / Math.min(img.w, img.h), DET_SIDE / (float) Math.max(img.w, img.h)) : k;
+  }
+
+  /**
+   * Długi paragon sfotografowany w całości (Lidl, 2026-12-28): po zmniejszeniu do DET_SIDE linie są tak niskie, że giną kwoty.
+   * Drugi raz szukamy tylko na wycinku z tekstem, w powiększeniu, w kawałkach nie większych niż pierwszy obraz (ta sama pamięć).
+   */
+  private List<Box> closer(OrtEnvironment env, Img img, List<Box> boxes) throws OrtException {
+    if (boxes.size() < 8) return boxes;
+    List<Float> hs = new ArrayList<>(), xs = new ArrayList<>(), xe = new ArrayList<>(), ys = new ArrayList<>();
+    for (Box b : boxes) { hs.add(b.h()); xs.add(b.minX()); xe.add(b.maxX()); ys.add(b.cy()); }
+    float h = median(hs), k = scale(img);
+    if (h * k >= LINE_OK) return boxes;
+    float m = 3 * h;
+    int x0 = (int) clamp(Collections.min(xs) - m, img.w), x1 = (int) clamp(Collections.max(xe) + m, img.w);
+    int y0 = (int) clamp(Collections.min(ys) - m, img.h), y1 = (int) clamp(Collections.max(ys) + m, img.h);
+    int cw = x1 - x0;
+    float want = Math.min(LINE_WANT / h, DET_SIDE / (float) cw);
+    if (want < k * 1.2f) return boxes;
+    int tile = (int) Math.min(y1 - y0, DET_SIDE / want), lap = (int) (4 * h);
+    List<Box> out = new ArrayList<>();
+    try (OrtSession det = env.createSession(detModel, options())) {
+      for (int y = y0; ; y += tile - lap) {
+        boolean last = y + tile >= y1;
+        if (last) y = Math.max(y0, y1 - tile);
+        for (Box b : detect(env, det, crop(img, x0, y, cw, tile), want)) {
+          boolean cut = b.minY() < h * .3f && y > y0 || b.maxY() > tile - h * .3f && !last; // przecięta linia jest cała w sąsiednim kawałku
+          for (int i = 0; i < 4; i++) { b.x[i] += x0; b.y[i] += y; }
+          if (!cut && !seen(out, b)) out.add(b);
+        }
+        if (last) break;
+      }
+    }
+    return out.size() >= boxes.size() * .8f ? out : boxes;
+  }
+  private static boolean seen(List<Box> out, Box b) {
+    float bx = (b.minX() + b.maxX()) / 2;
+    for (Box q : out) {
+      if (Math.abs(q.cy() - b.cy()) > .5f * Math.min(q.h(), b.h())) continue;
+      if (bx > q.minX() && bx < q.maxX() || (q.minX() + q.maxX()) / 2 > b.minX() && (q.minX() + q.maxX()) / 2 < b.maxX()) return true;
+    }
+    return false;
+  }
+  private static Img crop(Img im, int x, int y, int w, int h) {
+    int[] o = new int[w * h];
+    for (int j = 0; j < h; j++) System.arraycopy(im.px, (y + j) * im.w + x, o, j * w, w);
+    return new Img(w, h, o);
+  }
+
+  private static List<Box> detect(OrtEnvironment env, OrtSession det, Img img) throws OrtException { return detect(env, det, img, scale(img)); }
+
+  private static List<Box> detect(OrtEnvironment env, OrtSession det, Img img, float k) throws OrtException {
     int w = Math.max(32, Math.round(img.w * k / 32) * 32), h = Math.max(32, Math.round(img.h * k / 32) * 32);
     float sx = img.w / (float) w, sy = img.h / (float) h;
     FloatBuffer in = floats(3 * w * h);

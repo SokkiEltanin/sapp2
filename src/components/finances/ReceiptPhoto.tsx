@@ -7,9 +7,14 @@ import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
 import { pickReceiptPhoto, readReceiptPhoto } from '@/services/receiptPhoto';
 import { logError } from '@/services/errorLog';
+import { useExpensesStore } from '@/store/expensesStore';
+import { knownNames } from '@/utils/receiptNames';
 import { photoReceipts, type PhotoReceipt } from '@/utils/receiptPhotoText';
 
 export type PhotoState = { kind: 'idle' } | { kind: 'reading' } | { kind: 'error'; text: string } | { kind: 'done'; all: PhotoReceipt[]; at: number };
+
+/** Nazwy z zapisanych paragonów: „Koto” ze zdjęcia dostaje znaną pisownię, zamiast zakładać drugi produkt. */
+const boughtNames = () => knownNames(useExpensesStore.getState().expenses.flatMap((e) => (e.receiptItems ?? []).filter((i) => i.kind !== 'deposit').map((i) => i.name)));
 
 /** Paragon ze zdjęcia w formularzu wydatku (2026-12-28). `onText` dostaje tekst i idzie tą samą drogą co wklejka. */
 export function useReceiptPhoto(onText: (text: string) => void) {
@@ -21,7 +26,7 @@ export function useReceiptPhoto(onText: (text: string) => void) {
     const me = ++run.current;
     setState({ kind: 'reading' });
     try {
-      const all = photoReceipts(await readReceiptPhoto(path));
+      const all = photoReceipts(await readReceiptPhoto(path), boughtNames());
       if (me !== run.current) return;
       if (!all.length) { setState({ kind: 'error', text: 'Nie widać paragonu. Zrób zdjęcie z bliska, na płasko i przy dobrym świetle.' }); haptic.warn(); return; }
       setState({ kind: 'done', all, at: 0 });

@@ -3716,6 +3716,12 @@ Formularz wydatku → „Zdjęcie” → aparat albo galeria; też „Udostępni
 - **`fingerprint.config.js`** dolicza `plugins/ocr`: bez tego zmiana w Javie poszłaby jako OTA i telefon by jej nie dostał.
 - **JS:** `services/receiptPhoto.ts` → `utils/receiptPhotoText.ts` (`cleanPhotoText` literówki odczytu; `photoReceipts` wybór paragonu, wydruk
   niefiskalny odpada, `sure` = pozycje równe sumie WYDRUKOWANEJ, `printedTotal`) → ta sama `runParse` co wklejka. UI: `components/finances/ReceiptPhoto.tsx`.
+- **Długi paragon z daleka:** gdy linie po zmniejszeniu mają < 22 px (`LINE_OK`), `closer()` szuka drugi raz na wycinku z tekstem, w powiększeniu
+  i w kawałkach z zakładką (kawałek ≤ pierwszy obraz, więc pamięć podobna).
+- **Lidl z kasy:** `lidlBlocks` składa „pozycja / OPUST / cena po” w jeden produkt z rabatem. Ilość × cena, opust i cena po sprawdzają się nawzajem:
+  jedną zgubioną liczbę liczymy, przy niezgodzie blok zostaje jak był. Suma = „DO ZAPŁATY” (z kaucją), nie „SUMA PLN”.
+- **Nazwy:** `utils/receiptNames.ts` poprawia tylko litery o tym samym kształcie (w/u, m/n, ł/t, &/8): najpierw produkt z zapisanych paragonów
+  (`knownNames`), potem słowa ze słownika (`FOOD_WORDS` + lista). Inna cyfra albo litera na końcu = inny produkt. Tylko zdjęcia, nie wklejka.
 - **Appka zamknięta pod aparatem:** zdjęcie czeka w `cache/ocr/camera.jpg`, oddaje je `pending()` w `useShareReceiptLaunch`.
 - **Pomiar na komputerze:** `scripts/ocr-test/README.md`. Zdjęć paragonów nie wkładać do repo.
 

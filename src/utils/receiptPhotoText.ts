@@ -1,3 +1,4 @@
+import { betterName, fixPhotoName, knownNames, type KnownNames } from './receiptNames';
 import { parseReceiptText, printedTotal, type ParsedReceipt } from './receiptParser';
 
 // Tekst paragonu odczytany ze zdjęcia (2026-12-28, plugins/ocr/ReceiptOcr.java). Model myli zawsze te same rzeczy: gubi ogonki
@@ -22,14 +23,72 @@ export function cleanPhotoText(text: string): string {
   }).join('\n');
 }
 
+const cents = (n: number) => Math.round(n * 100);
+const num = (s: string) => parseFloat(s.replace(',', '.'));
+const P = String.raw`\d{1,4}[.,]\d{2}`;
+const ITEM = new RegExp(String.raw`^(.+?)(?:\s+[FI]|\s{2,}[1l|])?\s+(\d+(?:[.,]\d{1,3})?)\s?[x×]\s?(${P})(?:\s*(${P})\s?[A-E8]?)?$`);
+const END = /^(podsu|suma|sprzeda|ptu|razem|do zap)/i;
+/** Litera „F”/„I” za nazwą (Lidl), też doklejona: „kiszone700gF”. */
+const bare = (s: string) => s.replace(/\s+[FI]$/, '').replace(/(?<=[a-ząćęłńóśżź0-9])[FI]$/, '').replace(/(\d(?:g|kg|ml|l))\s?[1l|]$/, '$1').trim();
+
+/**
+ * Lidl z kasy (2026-12-28): „Nazwa F 2 ×8,99 17,98B”, „OPUST Nazwa F −2,24”, „15,74B”. Nazwa jest wydrukowana dwa razy, a kwoty
+ * sprawdzają się nawzajem (ilość × cena, cena po rabacie), więc jedną zgubioną liczbę da się policzyć, nie zgadywać.
+ * Blok, w którym jest coś jeszcze albo rachunek się nie zgadza, zostaje bez zmian.
+ */
+function lidlBlocks(text: string, known?: KnownNames): string {
+  if (!/\blidl\b/i.test(text) && (text.match(/^OPUST\s/gim) ?? []).length < 2) return text; // nagłówek bywa nieczytelny
+  const lines = text.split('\n'), out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(ITEM);
+    if (!m || /^(opust|kaucja|opakow)/i.test(m[1])) { out.push(lines[i]); continue; }
+    let j = i + 1, minus: number | null = null, after: number | null = null, name2: string | undefined, coupons = 0, odd = false;
+    for (; j < lines.length && !ITEM.test(lines[j]) && !END.test(lines[j]); j++) {
+      const l = lines[j].trim();
+      const o = l.match(/^OPUST\s+(.*)$/i), rest = o ? o[1] : l;
+      const neg = rest.match(new RegExp(String.raw`(?:^|\s)[-–]\s?(${P})$`)), pos = neg ? null : rest.match(new RegExp(String.raw`(?:^|\s{2,})(${P})\s?[A-E8]?$`));
+      if (o) { coupons++; name2 = rest.slice(0, neg?.index ?? pos?.index ?? rest.length).trim(); } else if (!neg && !pos) { odd = true; break; }
+      if (neg) { if (minus !== null) odd = true; minus = num(neg[1]); }
+      if (pos) { if (after !== null) odd = true; after = num(pos[1]); }
+    }
+    const count = cents(num(m[2]) * num(m[3])), read = m[4] ? cents(num(m[4])) : null;
+    const total = read !== null && Math.abs(read - count) <= 1 ? read : after !== null && minus !== null && Math.abs(cents(after) + cents(minus) - count) <= 1 ? cents(after) + cents(minus) : read === null ? count : null;
+    let off = minus !== null ? cents(minus) : 0;
+    if (coupons && minus === null && after !== null && total !== null) off = total - cents(after);
+    if (odd || coupons > 1 || total === null || off < 0 || (after !== null && total - off !== cents(after)) || (coupons === 1 && !off)) { out.push(lines[i]); continue; }
+    const zl = (c: number) => (c / 100).toFixed(2).replace('.', ',');
+    const two = name2 && bare(name2), one = two && m[1] === `${two}F` ? two : bare(m[1]); // „Chipsy AF” = „Chipsy A” + F
+    const name = fixPhotoName(betterName(one, two), known);
+    out.push(`${name}${/\s[A-E]$/.test(name) ? ' C' : ''}  ${m[2]} × ${m[3]}  ${zl(total)}`);
+    if (off) out.push(`OPUST  -${zl(off)}`);
+    i = j - 1;
+  }
+  return out.join('\n');
+}
+
+/** Nazwy w każdym sklepie: poprawka wchodzi do tekstu, a gdy po niej wyjdą inne kwoty, tekst zostaje jak był. */
+function namesFixed(text: string, known?: KnownNames): string {
+  const before = parseReceiptText(text);
+  const mine = before.items.filter((i) => i.kind !== 'deposit');
+  const same = knownNames(mine.map((i) => fixPhotoName(i.name, known))); // ten sam produkt dwa razy na paragonie = jedna pisownia
+  let t = text;
+  for (const it of mine) {
+    const good = fixPhotoName(fixPhotoName(it.name, known), same);
+    if (good === it.name) continue;
+    if (t.includes(it.name)) { t = t.replace(it.name, () => good); continue; }
+    const a = it.name.match(/\p{L}{4,}/gu) ?? [], b = good.match(/\p{L}{4,}/gu) ?? []; // parser przestawił nazwę (Action: kod z przodu)
+    if (a.length === b.length) a.forEach((w, i) => { if (w !== b[i]) t = t.replace(new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, 'u'), () => b[i]); });
+  }
+  const key = (r: ParsedReceipt) => r.items.map((i) => `${i.quantity}|${cents(i.price)}`).join();
+  return t === text || key(parseReceiptText(t)) === key(before) ? t : text;
+}
+
 export interface PhotoReceipt { text: string; storeName?: string; total: number; items: number; /** pozycje = suma wydrukowana */ sure: boolean }
 
-const cents = (n: number) => Math.round(n * 100);
-
 /** Paragony ze zdjęcia, najlepszy pierwszy. Wydruk „NIEFISKALNY” (zamówienie, potwierdzenie z terminala) tylko, gdy nie ma innego. */
-export function photoReceipts(texts: string[]): PhotoReceipt[] {
+export function photoReceipts(texts: string[], known?: KnownNames): PhotoReceipt[] {
   const all = texts.map((raw) => {
-    const text = cleanPhotoText(raw), r: ParsedReceipt = parseReceiptText(text), printed = printedTotal(text);
+    const text = namesFixed(lidlBlocks(cleanPhotoText(raw), known), known), r: ParsedReceipt = parseReceiptText(text), printed = printedTotal(text);
     const sum = r.items.reduce((a, i) => a + i.price, 0);
     return {
       text, storeName: r.storeName, total: printed, items: r.items.length, sure: printed > 0 && cents(sum) === cents(printed),

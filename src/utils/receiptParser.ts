@@ -205,6 +205,9 @@ const FOOD_TAG_MAP: [string, string[]][] = [
   ['mrożonki',   ['mrożon']],
 ];
 
+/** Słowa ze słownika kategorii — do poprawiania liter w nazwach ze zdjęcia (receiptNames.ts). */
+export const FOOD_WORDS: string[] = FOOD_TAG_MAP.flatMap(([, w]) => w);
+
 const KW_LETTER = 'a-z0-9ąćęłńóśźż';
 
 // getFoodTags celowo łapie SUBSTRING (bez ochrony granic) dla dłuższych trzonów, bo część
@@ -430,6 +433,9 @@ function detectPaymentTotal(text: string, any = false): number {
 function detectTotal(text: string): number {
   const paymentTotal = detectPaymentTotal(text);
   if (paymentTotal > 0) return paymentTotal;
+  // Kaucja za butelki (Lidl, wydruk z kasy 2026-12-28): „SUMA PLN” jest bez niej, zapłacone jest niższe „DO ZAPŁATY”.
+  const paid = /opakowania?\s*zwrotn/i.test(text) ? text.match(/DO\s+ZAP[ŁL]ATY\s+(?:PLN\s+)?(\d+\s*[.,]\s*\d{2})/i) : null;
+  if (paid) return parsePrice(paid[1]);
   const totalPatterns = [
     /SUMA\s+PLN\s+(\d+\s*[.,]\s*\d{2})/i,
     /DO\s+ZAP[ŁL]ATY\s+(?:PLN\s+)?(\d+\s*[.,]\s*\d{2})/i,
@@ -471,7 +477,7 @@ function parseByStore(text: string): ParsedReceipt {
   }
 }
 
-const normalizeTotals = (t: string) => stripPrintMarkup(t).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?/gi, 'DO ZAPŁATY').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ');
+const normalizeTotals = (t: string) => stripPrintMarkup(t).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?\s*/gi, 'DO ZAPŁATY ').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ');
 
 export function parseReceiptText(rawText: string): ParsedReceipt {
   // Tysiące z odstępem (2026-12-27: „SUMA PLN 1 249,00” czytało się jako 249). Suma bez wątpliwości, przy pozycjach
@@ -948,7 +954,7 @@ function parseGeneric(text: string): ParsedReceipt {
       const disc = parseFloat((dkmVal ?? (dlm ?? dnm ?? dim)![1]).replace(',', '.'));
       if (disc > 0) {
         li.discount   = (li.discount ?? 0) + disc;
-        li.price      = Math.max(0, li.price - disc);
+        li.price      = Math.max(0, Math.round((li.price - disc) * 100) / 100);
         li.promotion  = li.promotion ?? detectPromotion(raw) ?? `−${disc.toFixed(2).replace(".", ",")} zł`;
         subtotal      -= disc;
         totalDiscount += disc;
