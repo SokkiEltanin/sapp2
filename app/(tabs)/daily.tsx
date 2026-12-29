@@ -277,7 +277,7 @@ export default function DailyScreen() {
           Od 2026-11-29 ten sam kafel pokazuje też przypiętą notatkę (z Dashboardu przeszło tam auto):
           przełącznik w nagłówku; po "Przeczytane" w oknie ciekawostki domyślnie notatka, aż przyjdzie nowa. */}
       <Row flex={1}>
-        <Tile span={4} onPress={onFactTilePress} style={st.factTile}
+        <Tile spot="daily-fact" span={4} onPress={onFactTilePress} style={st.factTile}
           accessibilityLabel={tileMode === 'note' ? (pinnedNote ? `Notatka ${noteTitle(pinnedNote)}` : 'Nowa notatka') : 'Ciekawostka'}>
           <View style={st.factCap}>
             <Text style={[T.cap, { flex: 1 }]} numberOfLines={1}>
@@ -342,7 +342,7 @@ export default function DailyScreen() {
       {moodOn ? (
         <Row>
           <View style={{ gap: S.gap }}>
-        <Tile span={2.5} onPress={() => setPaceOpen(true)}>
+        <Tile span={2.5} spot="daily-month" onPress={() => setPaceOpen(true)}>
           <Cap l={`Miesiąc · 1–${paceNow.getDate()}`} r={`karty${cardCount != null ? ` ${cardCount}` : ''} ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
           <MonthPaceRows expenses={expenses} now={paceNow} compact />
         </Tile>
@@ -364,7 +364,7 @@ export default function DailyScreen() {
             wieczoru i podmieniała się cała zawartość, a kafel ma natywną animację wciśnięcia — Android (Fabric)
             gubił wtedy zawartość. Ramka ma teraz zawsze ten sam kształt (zmienia się tylko kolor), a przejście
             "bez wpisu → z wpisem" buduje kafel od nowa (`key`). */}
-        {moodOn && <Tile key={lastToday ? 'mood-logged' : moodLocked ? (sleepQ != null ? 'mood-slept' : 'mood-locked') : 'mood-empty'} span={watchOn ? 1.5 : 2.5} onPress={() => setMoodOpen(true)} style={[st.moodFrame, (moodEvening || (moodLocked && sleepQ == null)) && st.moodEvening]}>
+        {moodOn && <Tile spot="daily-mood" key={lastToday ? 'mood-logged' : moodLocked ? (sleepQ != null ? 'mood-slept' : 'mood-locked') : 'mood-empty'} span={watchOn ? 1.5 : 2.5} onPress={() => setMoodOpen(true)} style={[st.moodFrame, (moodEvening || (moodLocked && sleepQ == null)) && st.moodEvening]}>
           {/* Mini przycisk → zakładka humoru (2026-11-18): średnia, rok w pikselach, zależności.
               Reszta kafla dalej = zapisz humor. */}
           <View style={st.moodCap}>
@@ -432,7 +432,7 @@ export default function DailyScreen() {
       ) : (
         <>
       <Row>
-        <Tile span={4} onPress={() => setPaceOpen(true)}>
+        <Tile span={4} spot="daily-month" onPress={() => setPaceOpen(true)}>
           <Cap l={`Miesiąc · ${windowLabel(paceNow)}`} r={`karty${cardCount != null ? ` ${cardCount}` : ''} · rekordy ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
           <MonthPaceRows expenses={expenses} now={paceNow} />
         </Tile>

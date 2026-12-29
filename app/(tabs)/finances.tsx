@@ -7,6 +7,7 @@ import { View, Text, StyleSheet, TouchableOpacity, TextInput, useWindowDimension
 import GlassAddButton from '@/ui/GlassAddButton';
 import { router, useLocalSearchParams } from 'expo-router';
 import { clearParams } from '@/services/nav';
+import { spot } from '@/services/spots';
 import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X, SlidersHorizontal } from 'lucide-react-native';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { useBankListenerAccess, openBankListenerSettings } from '@/services/bankListener';
@@ -305,7 +306,7 @@ export default function FinancesScreen() {
           ją wyznaczają, `alignItems:'stretch'` Row'a daje jej wysokość Salda.
           2026-12-25 (user: „mniejsze, bo to tylko buttony”): kolumna ma stałe 48, resztę szerokości bierze Saldo. */}
       <Row>
-        <Tile style={s.balanceTile} onPress={openEditBalance}>
+        <Tile spot="fin-balance" style={s.balanceTile} onPress={openEditBalance}>
           {/* Stosiki monet (2026-11-24) — za kwotą, w prawym dolnym rogu kafla. */}
           <MoneyScene react={moneyReact} textRight={sumRight} />
           <Cap l="Saldo" r={moneyReact.ev ? undefined : 'stuknij, by ustawić'} />
@@ -316,19 +317,19 @@ export default function FinancesScreen() {
             <Text style={[s.balanceOut, !monthExpense && s.balanceZero]}>−{fmtAmount(monthExpense)}</Text>
           </View>
         </Tile>
-        <View style={s.sideCol}>
+        <View style={s.sideCol} ref={spot('fin-side')} collapsable={false}>
           <Tile span={1} center style={s.sideBtn} onPress={() => setProductsOpen(true)} accessibilityLabel="Produkty">
-            <Package size={17} color={C.txt} />
+            <Package size={15} color={C.txt} /><Text style={s.sideTxt} numberOfLines={1} allowFontScaling={false}>Produkty</Text>
           </Tile>
           {carOn && (
             <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/vehicles')} accessibilityLabel="Pojazdy">
-              <Car size={17} color={C.txt} />
+              <Car size={15} color={C.txt} /><Text style={s.sideTxt} numberOfLines={1} allowFontScaling={false}>Pojazdy</Text>
             </Tile>
           )}
           {/* Wymiany domowe (2026-11-13): filtry, końcówki szczoteczki… — zakupy z
               paragonów podpowiadają wymianę, stąd przy Finansach (jak Pojazdy). */}
           <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/replacements' as any)} accessibilityLabel="Wymiany">
-            <RefreshCw size={17} color={C.txt} />
+            <RefreshCw size={15} color={C.txt} /><Text style={s.sideTxt} numberOfLines={1} allowFontScaling={false}>Wymiany</Text>
           </Tile>
         </View>
       </Row>
@@ -338,13 +339,14 @@ export default function FinancesScreen() {
           + 3 kolumny (kwota i udział). Stuknięcie kolumny = okno Wydatki na tej grupie, reszta
           kafla = okno na Jedzeniu (gdy jest co pokazać); 🎯 = limity. */}
       <Row>
-        <Tile span={4} onPress={() => { setWydatkiTab(parseZl(wydatkiData.food.total) > 0 ? 'food' : parseZl(wydatkiData.variable.total) > 0 ? 'variable' : 'fixed'); setWydatkiOpen(true); }} accessibilityLabel="Wydatki — szczegóły">
+        <Tile spot="fin-spend" span={4} onPress={() => { setWydatkiTab(parseZl(wydatkiData.food.total) > 0 ? 'food' : parseZl(wydatkiData.variable.total) > 0 ? 'variable' : 'fixed'); setWydatkiOpen(true); }} accessibilityLabel="Wydatki — szczegóły">
           <View style={s.wxHead}>
             <Text style={T.cap}>Wydatki · {wydatkiData.month}</Text>
             <View style={{ flex: 1 }} />
             <FitText style={s.wxTotal} minimumFontScale={0.7}>{money(splitTotal)} zł</FitText>
             <TouchableOpacity onPress={() => { haptic.tap(); setBudgetOpen(true); }} hitSlop={8} style={s.wxIcon} accessibilityLabel={budOver ? 'Limity (budżety), limit przekroczony' : 'Limity (budżety)'}>
-              <Target size={15} color={C.mut} />
+              <Target size={14} color={C.mut} />
+              {winW >= 345 && <Text style={s.wxIconTxt} numberOfLines={1}>Budżety</Text>}
               {budOver && <View style={s.budDot} />}
             </TouchableOpacity>
           </View>
@@ -414,11 +416,11 @@ export default function FinancesScreen() {
         )}
         <Tile span={workOn ? 1.5 : 4} onPress={() => { haptic.tap(); router.push('/subscriptions'); }}>
           {!nextDue ? (
-            <><Cap l="Najbliższa opłata" /><Text style={[T.small, s.workEmpty]}>Brak stałych opłat</Text></>
+            <><Cap l="Stałe opłaty" /><Text style={[T.small, s.workEmpty]}>Dodaj pierwszą</Text></>
           ) : (
             <>
               <FitText style={s.cornerNum} minimumFontScale={0.6}>
-                {nextDue.daysUntil < 0 ? 'zaległe' : nextDue.daysUntil === 0 ? 'dziś' : nextDue.daysUntil === 1 ? 'jutro' : nextDue.daysUntil}
+                {nextDue.daysUntil < 0 ? 'zaległe' : nextDue.daysUntil === 0 ? 'dziś' : nextDue.daysUntil === 1 ? 'jutro' : `za ${nextDue.daysUntil}`}
                 {nextDue.daysUntil > 1 && <Text style={s.cornerUnit}> dni</Text>}
               </FitText>
               {/* „~” = przewidywana z historii wydatków, nie wpisana ręcznie */}
@@ -546,7 +548,7 @@ export default function FinancesScreen() {
               <Text style={s.txFootTxt} numberOfLines={1}>Szukaj i filtry</Text>
             </TouchableOpacity>
             <View style={{ flex: 1 }} />
-            <GlassAddButton onPress={() => { haptic.tap(); setEditingExpense(null); setAddOpen(true); }} accessibilityLabel="Nowy wydatek lub przychód" />
+            <GlassAddButton spot="fin-add" onPress={() => { haptic.tap(); setEditingExpense(null); setAddOpen(true); }} accessibilityLabel="Nowy wydatek lub przychód" />
           </View>
         </Tile>
       </Row>
@@ -621,7 +623,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   sideCol: { gap: S.gap },
   budgetOf: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
-  sideBtn: { flex: 1, width: 48, padding: 4, gap: 2 },
+  sideBtn: { flex: 1, width: 62, padding: 4, gap: 2 },
   balanceTile: { flex: 1, width: undefined, minWidth: 0 },
 
   workEmpty: { marginTop: spacing[3] },
@@ -661,7 +663,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   minusTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   wxHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   wxTotal: { fontSize: 13, fontFamily: 'Inter_900Black', color: C.hi, fontVariant: ['tabular-nums'] },
-  wxIcon: { padding: 2 },
+  // Podpisy przy ikonach (2026-12-29, user: „czytelne”): sam celownik i trzy ikony obok salda nic nowej osobie nie mówiły.
+  wxIcon: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 9, borderRadius: 13, backgroundColor: C.in },
+  wxIconTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
+  sideTxt: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: C.mut, letterSpacing: -0.2 },
   grpRow: { flexDirection: 'row', gap: 6, marginTop: 8 },
   grp: { flex: 1, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 10, backgroundColor: C.in },
   grpTop: { flexDirection: 'row', alignItems: 'center', gap: 5 },

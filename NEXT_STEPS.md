@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Przewodnik dla nowych osób — ZROBIONE** (2026-12-29, OTA): podpowiedzi na czterech ekranach, ekran „Przewodnik”, podpisy pod ikonami. ARCHITECTURE
+  „PRZEWODNIK”. Sprawdzone w wersji webowej (360 i 320 px, oba motywy); na telefonie nie. Podstrony (Praca, Pojazdy, Wymiany) podpowiedzi nie mają.
 - **Dzwoneczek: ostatnie 24 godziny — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „DZWONECZEK”. Cofanie po przeładowaniu sprawdzone w wersji webowej; wpisy
   z powiadomień przy zamkniętej appce tylko w testach, na telefonie nie. Płatności z banku mają własny wiersz ze stanem na żywo; pojawiają się przy otwarciu appki (tak działa odbiór z banku).
 - **„Dom” rozbity** (2026-12-29, OTA): doszły „Remont i narzędzia” i „Ogród i rośliny”. Stare wydatki zostały w „Dom”.

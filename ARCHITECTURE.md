@@ -3789,3 +3789,14 @@ User: „żeby można było wrócić do powiadomienia, cofnąć akcję do 24 h�
 - **Bank:** nowy wiersz historii kolejki → wpis o godzinie płatności; stan („czeka”, „zapisane”, „cofnięte”) liczy na żywo `utils/bankEntry.ts` i tam prowadzi stuknięcie.
   Nierozpoznane też (→ „Wzory powiadomień”). Poza dzwoneczkiem: bateria zegarka (natywne powiadomienie, bez JS) i testy alarmów.
 Testy: `undoPatch`, `history`.
+
+## PRZEWODNIK (2026-12-29)
+User: „starting guide dla ludzi, żeby wiedzieli, co jest”, i czytelniej bez zabierania funkcji.
+- **Podpowiedzi na ekranach:** treść `utils/tours.ts` (`TOURS`, max 4 na zakładkę, 1–2 zdania), rysuje `components/TourOverlay.tsx` (jedno, `app/_layout.tsx`).
+  Podświetla prawdziwe kafelki: `<Tile spot="id">`, `<GlassAddButton spot>` albo `ref={spot('id')} collapsable={false}` (`services/spots.ts`). Miejsce niewidoczne = krok odpada.
+  Kiedy: `onboardingStore.tours` = zakładki, na których pokażą się same. Ustawia je koniec `app/onboarding.tsx`; istniejące instalacje nie dostają. „Pomiń” wyłącza też resztę.
+  Wyłącznik (i ponowne pokazanie): Ustawienia → Ekrany i moduły → „Podpowiedzi na ekranach”.
+- **Ekran** `app/guide.tsx` (Ustawienia → Przewodnik, Szukaj → Przejdź do): pierwsze kroki odhaczane z prawdziwego stanu, „Pokaż mi ekran” (`useTour.ask`), „Chcę…” = od potrzeby do miejsca.
+  Nowa funkcja, której ktoś mógłby szukać → dopisz do `WANTS`.
+- **Podpisy:** dolny pasek („Start”, „Daily”, „Finanse”, „Zadania”; od 345 px, wyłącznik `popupStore.navLabels`), „Produkty / Pojazdy / Wymiany” i „Budżety” w Finansach.
+Test: `tours` (każde miejsce istnieje w kodzie, dymek mieści się w oknie).

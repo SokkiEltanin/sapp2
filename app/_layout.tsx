@@ -90,6 +90,7 @@ installErrorLog();
 installErrorReports();
 import { UpdateBanner } from '@/components/UpdateBanner';
 import HistorySheet from '@/components/HistorySheet';
+import TourOverlay from '@/components/TourOverlay';
 import { startHistory } from '@/services/history';
 import { UndoToast } from '@/components/UndoToast';
 import { haptic } from '@/utils/haptics';
@@ -435,6 +436,8 @@ export default function RootLayout() {
         <PickerHost />
         {/* Dzwoneczek: ostatnie 24 h (services/history.ts). */}
         <HistorySheet />
+        {/* Podpowiedzi „co gdzie jest” przy pierwszym wejściu na zakładkę (utils/tours.ts). */}
+        {user ? <TourOverlay /> : null}
         <UndoToast />
         {intro}
       </SafeAreaProvider>

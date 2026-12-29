@@ -68,7 +68,7 @@ export default function BodyTile({ span, today, onOpen, onHistory, tall }: {
           : ['Coś boli?', 'zaznacz na ludziku', false];
 
   return (
-    <Tile span={span} onPress={onOpen}>
+    <Tile span={span} spot="daily-body" onPress={onOpen}>
       <View style={s.cap}>
         <FitText style={[T.cap, { flexShrink: 1 }]} minimumFontScale={0.75}>Ciało</FitText>
         <Pressable style={s.btn} hitSlop={10} onPress={() => { haptic.tap(); onHistory(); }} accessibilityLabel="Historia ciała">

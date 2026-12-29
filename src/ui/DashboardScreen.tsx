@@ -164,7 +164,7 @@ export function DashboardScreen(d: DashData) {
                 </>
               )}
             </Tile>
-            <Tile span={2} hot={!!d.next && !during} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen(!d.next && d.calLink ? 'calLink' : 'next')}>
+            <Tile spot="dash-next" span={2} hot={!!d.next && !during} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen(!d.next && d.calLink ? 'calLink' : 'next')}>
               {d.next ? (
                 <>
                   {/* Trwający event = delikatna zielona poświata (2026-12-17, user: "soft green gradient
@@ -367,7 +367,7 @@ export function DashboardScreen(d: DashData) {
     </>,
     upcoming: <>
           <Row flex={1.3}>
-            <Tile span={4}>
+            <Tile span={4} spot="dash-upcoming">
               <Cap l="Najbliższe eventy" r={`${d.upcoming.filter((x) => x.urgent).length} pilne · ${d.upcomingTotal ?? d.upcoming.length} razem`} />
               <FitList
                 data={d.upcoming}

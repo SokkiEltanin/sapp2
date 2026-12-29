@@ -72,7 +72,7 @@ export default function OnboardingScreen() {
     haptic.tap();
     leaving.current = true;
     if (name.trim()) useProfileStore.getState().setProfile({ name: name.trim() }); // „Pomiń” gubiło wpisane imię
-    useOnboardingStore.getState().finish();
+    useOnboardingStore.getState().finish(true);
     router.replace((to ? { pathname: to, params: { add: '1' } } : '/') as any);
   };
   const back = useCallback(() => setStep((n) => Math.max(0, n === 3 && !android ? 1 : n - 1)), [android]);
@@ -174,7 +174,7 @@ export default function OnboardingScreen() {
           <>
             <View style={s.logoWrap}><Check size={32} color={colors.accent.green} /></View>
             <Text style={s.title}>Gotowe{name.trim() ? `, ${name.trim()}` : ''}</Text>
-            <Text style={s.sub}>Dodaj pierwszą rzecz albo rozejrzyj się po appce.</Text>
+            <Text style={s.sub}>Na każdym ekranie krótko pokażę, co gdzie jest. Do przewodnika wrócisz w Ustawieniach.</Text>
           </>
         )}
       </ScrollView>
@@ -191,7 +191,7 @@ export default function OnboardingScreen() {
               <TouchableOpacity style={[s.btn, s.btnHalf]} onPress={() => finish('/finances')} activeOpacity={0.8}><Text style={s.btnTxt}>Dodaj wydatek</Text></TouchableOpacity>
               <TouchableOpacity style={[s.btn, s.btnHalf]} onPress={() => finish('/tasks')} activeOpacity={0.8}><Text style={s.btnTxt}>Dodaj zadanie</Text></TouchableOpacity>
             </View>
-            <TouchableOpacity style={s.later} onPress={() => finish()} activeOpacity={0.8}><Text style={s.skip}>Na razie nie</Text></TouchableOpacity>
+            <TouchableOpacity style={s.later} onPress={() => finish()} activeOpacity={0.8}><Text style={s.skip}>Rozejrzę się</Text></TouchableOpacity>
           </View>
         )}
       </View>

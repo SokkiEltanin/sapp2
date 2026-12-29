@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Settings, LayoutGrid, Activity, CreditCard, CalendarDays, Search, Bell, LucideIcon } from 'lucide-react-native';
@@ -7,6 +7,8 @@ import { router } from 'expo-router';
 import { haptic } from '@/utils/haptics';
 import { C, R } from './theme';
 import { useBell } from '@/hooks/useBell';
+import { spot } from '@/services/spots';
+import { usePopupStore } from '@/store/popupStore';
 
 /**
  * Dolny pasek: po lewej kafel Ustawienia + Szukaj, po prawej (pod kciukiem) grupa 4 zakładek.
@@ -31,7 +33,8 @@ const ICONS: Record<string, LucideIcon> = {
 // piąta zakładka w tym Tabs navigatorze, więc `navigation.navigate('settings')` w
 // obrębie tego navigatora nie miałoby dokąd trafić. Reszta kitu (grid, ikony,
 // podświetlenie) zostaje 1:1.
-const TAB_LABEL: Record<string, string> = { index: 'Dashboard', daily: 'Daily', finances: 'Finanse', tasks: 'Zadania' };
+// Podpisy (2026-12-29, user: „czytelne dla nowych”): „Start”, bo „Dashboard” nie mieści się w 46 px.
+const TAB_LABEL: Record<string, string> = { index: 'Start', daily: 'Daily', finances: 'Finanse', tasks: 'Zadania' };
 
 export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps & { onSettingsPress: () => void }) {
   const insets = useSafeAreaInsets();
@@ -43,14 +46,15 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
   const { width } = useWindowDimensions();
   const bell = useBell();
   // Trzy ikony po lewej: węższe, żeby zakładki pod kciukiem nie zmalały poniżej 44 px (telefon 360).
-  const side = [st.sideBtn, bell.on && { width: width < 345 ? 34 : 38 }];
+  const side = [st.sideBtn, bell.on && { width: width < 345 ? 34 : 36 }];
+  const labels = usePopupStore((x) => x.navLabels) && width >= 345;
   const main = state.routes.filter((r) => r.name !== SETTINGS);
 
   return (
     <View style={[st.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       {/* Rzadko używane po LEWEJ (2026-12-17, user: „wyszukiwarka i ustawienia niech będą po
           lewej… reszta na prawo, żeby zakładki były pod kciukiem”). */}
-      <View style={st.side}>
+      <View style={st.side} ref={spot('nav-side')} collapsable={false}>
         <Pressable onPress={() => { haptic.tap(); onSettingsPress(); }} style={side} accessibilityLabel="Ustawienia">
           <Settings size={19} strokeWidth={2} color={C.mut} />
         </Pressable>
@@ -65,14 +69,15 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
           </Pressable>
         )}
       </View>
-      <View style={st.group}>
+      <View style={st.group} ref={spot('nav-tabs')} collapsable={false}>
         {main.map((r) => {
           const Icon = ICONS[r.name] ?? LayoutGrid;
           const on = r.name === active;
           return (
             <Pressable key={r.key} onPress={() => go(r.name)} style={[st.btn, on && st.on]}
               accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={TAB_LABEL[r.name] ?? r.name}>
-              <Icon size={20} strokeWidth={2.2} color={on ? C.inv : C.mut} />
+              <Icon size={labels ? 19 : 20} strokeWidth={2.2} color={on ? C.inv : C.mut} />
+              {labels && <Text style={[st.lab, on && { color: C.inv }]} numberOfLines={1} allowFontScaling={false}>{TAB_LABEL[r.name] ?? r.name}</Text>}
             </Pressable>
           );
         })}
@@ -86,7 +91,8 @@ const st = StyleSheet.create({
   side: { height: 62, flexDirection: 'row', gap: 2, padding: 5, borderRadius: R.tile, backgroundColor: C.tile },
   sideBtn: { width: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 14, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: C.txt },
-  group: { flex: 1, height: 62, flexDirection: 'row', gap: 4, padding: 5, borderRadius: R.tile, backgroundColor: C.tile },
-  btn: { flex: 1, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  group: { flex: 1, height: 62, flexDirection: 'row', gap: 2, padding: 5, borderRadius: R.tile, backgroundColor: C.tile },
+  btn: { flex: 1, borderRadius: 13, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  lab: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: C.mut, letterSpacing: -0.3 },
   on: { backgroundColor: C.txt },
 });

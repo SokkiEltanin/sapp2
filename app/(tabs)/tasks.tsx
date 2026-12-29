@@ -1,6 +1,7 @@
 import { byDayStart } from '@/utils/calChip';
 import { router, useLocalSearchParams } from 'expo-router';
 import { clearParams } from '@/services/nav';
+import { spot } from '@/services/spots';
 import { offerUndo } from '@/services/undo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
@@ -248,7 +249,7 @@ export default function TasksScreen() {
     <Screen title="Zadania" right={
       // Motywacja (2026-11-16): ile dziś odhaczone + seria dni z rzędu.
       <View style={s.stats}>
-        <TouchableOpacity onPress={() => { haptic.tap(); setHistoryOpen(true); }} hitSlop={8} style={s.histBtn} accessibilityLabel="Historia zadań (zrobione i kosz)">
+        <TouchableOpacity ref={spot('task-history')} onPress={() => { haptic.tap(); setHistoryOpen(true); }} hitSlop={8} style={s.histBtn} accessibilityLabel="Historia zadań (zrobione i kosz)">
           <History size={15} color={C.txt} />
         </TouchableOpacity>
         <CheckCheck size={13} color={stats.today ? C.hi : C.mut} />
@@ -260,7 +261,7 @@ export default function TasksScreen() {
       </View>
     }>
       <Row>
-        <Tile span={4} style={s.weekTile}>
+        <Tile span={4} style={s.weekTile} spot="task-week">
           <WeekMonthCalendar
             events={allEvents}
             selectedDate={selectedDate}
@@ -272,7 +273,7 @@ export default function TasksScreen() {
       </Row>
 
       <Row flex={1}>
-        <Tile span={4} style={s.listTile}>
+        <Tile span={4} style={s.listTile} spot="task-list">
           <FitList
             data={activeList}
             scroll
@@ -321,7 +322,7 @@ export default function TasksScreen() {
               </TouchableOpacity>
             )}
             <View style={{ flex: 1 }} />
-            <GlassAddButton onPress={() => { haptic.tap(); setComposerOpen(true); }}
+            <GlassAddButton spot="task-add" onPress={() => { haptic.tap(); setComposerOpen(true); }}
               accessibilityLabel={hasDraft ? 'Dokończ szkic zadania' : 'Nowe zadanie'}>
               {/* Niedokończony szkic (store/taskDraftStore.ts) — kropka na "+". */}
               {hasDraft && <View style={s.draftDot} />}

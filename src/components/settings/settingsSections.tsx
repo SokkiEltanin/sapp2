@@ -45,7 +45,7 @@ import { screenTimeAvailable } from '@/services/screenTime';
 import { colors } from '@/theme/colors';
 import { THEME_PREF } from '@/theme/mode';
 import { LANG_PREF } from '@/i18n/lang';
-import { Briefcase, Fuel, Car, ReceiptText, Smile, SunMoon } from 'lucide-react-native';
+import { Briefcase, Compass, Fuel, Car, ReceiptText, Smile, SunMoon } from 'lucide-react-native';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { HAPTIC_STRENGTH_LABEL, type HapticStrength } from '@/utils/haptics';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -108,6 +108,8 @@ export const SETTINGS_GROUPS: { id: SettingsGroup; caption: string }[] = [
 ];
 export type SettingsSection = {
   id: string; title: string; icon: Icon; summary: string; group: SettingsGroup; items: SettingsItem[];
+  /** Zamiast okna z pozycjami otwiera ekran (Przewodnik). */
+  route?: string;
 };
 
 // Sekcje Ustawień (2026-10-28, user: "ustawienia jak w sap musimy podzielić żeby mieć
@@ -167,6 +169,8 @@ export function buildSections(
   receiptMemory = true,
   itemCats = true,
   history = true,
+  navLabels = true,
+  tours = false,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   const all: SettingsSection[] = [
@@ -184,6 +188,11 @@ export function buildSections(
       // RODO (2026-12-13, pkt 9): dane z chmury + konto Firebase + telefon (DeleteAccountSheet, services/accountDelete.ts).
       { kind: 'action', key: 'account-delete', label: 'Usuń konto i dane', description: 'wszystko z chmury i z telefonu, na zawsze', icon: Trash2 },
     ],
+  },
+  // Przewodnik (2026-12-29, app/guide.tsx): stuknięcie otwiera ekran, `items` tylko dla szukania w Ustawieniach.
+  {
+    id: 'przewodnik', title: 'Przewodnik', icon: Compass, group: 'ty', route: '/guide', summary: 'pierwsze kroki i co gdzie jest',
+    items: [{ kind: 'action', key: 'guide', label: 'Przewodnik', description: 'pierwsze kroki i co gdzie jest', icon: Compass }],
   },
   {
     id: 'wyglad', title: 'Wygląd i język', icon: SunMoon, group: 'wyglad',
@@ -219,6 +228,8 @@ export function buildSections(
       { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
       { kind: 'switch', key: 'auto-summaries', label: 'Okno z podsumowaniem', description: 'otwiera się samo: karta miesiąca 1. dnia, rok 31 grudnia; zawsze w Daily → Miesiąc → karty', icon: CalendarDays, value: autoSummaries },
       { kind: 'switch', key: 'history', label: 'Dzwoneczek', description: 'powiadomienia i cofanie zmian z ostatnich 24 godzin', icon: Bell, value: history },
+      { kind: 'switch', key: 'nav-labels', label: 'Podpisy na dolnym pasku', description: 'nazwy ekranów pod ikonami', icon: LayoutGrid, value: navLabels },
+      { kind: 'switch', key: 'tours', label: 'Podpowiedzi na ekranach', description: 'przy najbliższym wejściu na każdy ekran pokażą, co gdzie jest', icon: Compass, value: tours },
     ],
   },
   // Kalendarz (2026-12-18, user: „dodać święta … w ustawieniach kalendarza zrobić im widoczność”): święta

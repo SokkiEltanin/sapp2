@@ -16,7 +16,7 @@ import { DESKTOP_GAP, DESKTOP_RAIL_W, visibleTabs, tabFromPath, isDesktopPanelPa
 // ustawienia, zakładki (podświetlone = widoczne; niewidoczna wskakuje w ostatnią
 // kolumnę), notatki, szukaj. Matematyka: utils/desktopColumns.ts.
 const TABS: { name: DesktopTab; href: '/' | '/finances' | '/tasks' | '/daily'; Icon: LucideIcon; label: string }[] = [
-  { name: 'index', href: '/', Icon: LayoutGrid, label: 'Dashboard' },
+  { name: 'index', href: '/', Icon: LayoutGrid, label: 'Start' },
   { name: 'finances', href: '/finances', Icon: CreditCard, label: 'Finanse' },
   { name: 'tasks', href: '/tasks', Icon: CalendarDays, label: 'Zadania' },
   { name: 'daily', href: '/daily', Icon: Activity, label: 'Daily' },

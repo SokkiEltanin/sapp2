@@ -56,6 +56,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useOnboardingStore } from '@/store/onboardingStore';
+import { TOUR_TABS } from '@/utils/tours';
 import { ChevronRight, Search, X, Copy } from 'lucide-react-native';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { useBackgroundStore, type BgInterval } from '@/store/backgroundStore';
@@ -259,7 +261,7 @@ export default function SettingsScreen() {
     : upd.apk ? `nowy APK #${upd.apk.build} — stuknij, żeby pobrać`
     : upd.lastError ? `błąd: ${upd.lastError.slice(0, 60)}`
     : upd.lastCheck ? `aktualna · sprawdzono ${new Date(upd.lastCheck).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}`
-    : 'OTA (szybka, sam JS) albo nowy APK z GitHuba';
+    : 'stuknij, żeby sprawdzić';
   const updateCheck = () => {
     if (upd.otaReady) { applyOtaUpdate(); return; }
     if (upd.apk) { Linking.openURL(upd.apk.url).catch(() => {}); return; }
@@ -295,6 +297,8 @@ export default function SettingsScreen() {
   const receiptMemory = usePopupStore((st) => st.receipts);
   const itemCats = usePopupStore((st) => st.itemCats);
   const bellOn = usePopupStore((st) => st.history);
+  const navLabels = usePopupStore((st) => st.navLabels);
+  const toursOn = useOnboardingStore((st) => st.tours.length > 0);
   const numPad = useNumPadStore((st) => st.mode);
   const numPadClip = useNumPadStore((st) => st.clip);
   const mods = useModulesStore((st) => st.on);
@@ -372,8 +376,10 @@ export default function SettingsScreen() {
       receiptMemory,
       itemCats,
       bellOn,
+      navLabels,
+      toursOn,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [bellOn, itemCats, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [toursOn, navLabels, bellOn, itemCats, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -714,6 +720,9 @@ export default function SettingsScreen() {
     'import-sapp': leave(() => router.push('/import-sapp' as any)),
     'haptics-enabled': toggleHaptics,
     'fuel-from-receipt': () => { haptic.toggle(!fuelPopup); usePopupStore.getState().setFuel(!fuelPopup); },
+    'guide': leave(() => router.push('/guide' as any)),
+    'nav-labels': () => { haptic.toggle(!navLabels); usePopupStore.getState().setNavLabels(!navLabels); },
+    'tours': () => { haptic.toggle(!toursOn); useOnboardingStore.getState().setTours(toursOn ? [] : [...TOUR_TABS]); },
     'history': () => { haptic.toggle(!bellOn); if (bellOn) clearHistory(); usePopupStore.getState().setHistory(!bellOn); },
     'item-cats': () => { haptic.toggle(!itemCats); usePopupStore.getState().setItemCats(!itemCats); },
     'receipt-memory': () => { haptic.toggle(!receiptMemory); usePopupStore.getState().setReceipts(!receiptMemory); },
@@ -921,7 +930,7 @@ export default function SettingsScreen() {
                     <TouchableOpacity
                       key={sec.id}
                       style={[s.item, i < arr.length - 1 && s.itemDivider]}
-                      onPress={() => { haptic.tap(); setOpenSectionId(sec.id); }}
+                      onPress={() => { haptic.tap(); if (sec.route) router.push(sec.route as any); else setOpenSectionId(sec.id); }}
                       activeOpacity={0.7}
                     >
                       <View style={s.itemIcon}><SecIcon size={16} color={colors.text.secondary} /></View>

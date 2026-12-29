@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings, Briefcase, PersonStanding, Smile } from 'lucide-react-native';
+import { Compass, ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings, Briefcase, PersonStanding, Smile } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -114,7 +114,7 @@ export default function SearchScreen() {
             )}
             <View style={s.group}>
               <View style={s.groupHead}><Text style={s.groupLabel}>Przejdź do</Text></View>
-              {([['Notatki', StickyNote, '/notes'], ['Stałe opłaty', Repeat, '/subscriptions'], ['Wymiany', RefreshCw, '/replacements'], ['Pojazdy', Car, '/vehicles'], ['Praca', Briefcase, '/work']] as const).filter(([, , to]) => (to !== '/vehicles' || carOn) && (to !== '/work' || workOn)).map(([label, Icon, to]) => (
+              {([['Przewodnik', Compass, '/guide'], ['Notatki', StickyNote, '/notes'], ['Stałe opłaty', Repeat, '/subscriptions'], ['Wymiany', RefreshCw, '/replacements'], ['Pojazdy', Car, '/vehicles'], ['Praca', Briefcase, '/work']] as const).filter(([, , to]) => (to !== '/vehicles' || carOn) && (to !== '/work' || workOn)).map(([label, Icon, to]) => (
                 <TouchableOpacity key={to} style={s.goRow} onPress={() => { haptic.tap(); router.push(to as any); }} activeOpacity={0.7}>
                   <Icon size={16} color={colors.text.secondary} />
                   <Text style={s.goTxt}>{label}</Text>

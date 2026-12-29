@@ -2,6 +2,7 @@ import FitText from './FitText';
 import React, { createContext, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { View, Text, Pressable, Animated, Easing, useWindowDimensions, StyleSheet, StyleProp, ViewStyle, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { spot } from '@/services/spots';
 import { haptic } from '@/utils/haptics';
 import { C, R, S, T, F } from './theme';
 import { isLight } from '@/theme/mode';
@@ -95,10 +96,11 @@ type TileProps = {
   center?: boolean;
   style?: StyleProp<ViewStyle>;
   children?: React.ReactNode;
+  spot?: string; // miejsce dla przewodnika (services/spots.ts)
   accessibilityLabel?: string; // kafel z samą ikoną (np. Finanse → Produkty)
 };
 
-export function Tile({ span = 1, onPress, hot, center, style, children, accessibilityLabel }: TileProps) {
+export function Tile({ span = 1, onPress, hot, center, style, children, accessibilityLabel, spot: spotId }: TileProps) {
   const col = useContext(ColCtx);
   const width = span * col + (span - 1) * S.gap;
   // Wciśnięcie kafla płynnie (2026-11-24, user: "płynniejsze"): sprężyna skali zamiast skoku,
@@ -114,10 +116,11 @@ export function Tile({ span = 1, onPress, hot, center, style, children, accessib
     style,
   ];
   const inner = <HotCtx.Provider value={!!hot}>{children}</HotCtx.Provider>;
-  if (!onPress) return <View style={look}>{inner}</View>;
+  if (!onPress) return <View ref={spotId ? spot(spotId) : undefined} style={look}>{inner}</View>;
   const to = (v: number, bounce: number) => Animated.spring(scale, { toValue: v, speed: 40, bounciness: bounce, useNativeDriver: Platform.OS !== 'web' }).start();
   return (
     <AnimatedPressable
+      ref={spotId ? spot(spotId) : undefined}
       onPress={() => { haptic.tap(); onPress(); }}
       onPressIn={() => { setPressed(true); to(0.97, 0); }}
       onPressOut={() => { setPressed(false); to(1, 6); }}
