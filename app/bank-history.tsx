@@ -4,7 +4,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 
 import { filterBankHistory, BANK_HIST_STATUSES, type BankHistStatus } from '@/utils/bankHistoryFilter';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Undo2, BookmarkPlus, Trash2, Landmark, AlertTriangle, Zap, ChevronRight, Search, MessageSquareText, Copy } from 'lucide-react-native';
+import { Undo2, BookmarkPlus, Trash2, Landmark, AlertTriangle, Zap, ChevronDown, ChevronRight, ChevronUp, Search, Copy } from 'lucide-react-native';
 import * as Clipboard from 'expo-clipboard';
 import EmptyState from '@/components/design/EmptyState';
 import { isLight } from '@/theme/mode';
@@ -17,7 +17,9 @@ import { learnableKey, loadMerchantMemory, merchantFor, type MerchantMemory } fr
 import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finances/MerchantTemplateSheet';
 import { haptic } from '@/utils/haptics';
 import { money } from '@/utils/money';
-import { DATE_LOCALE } from '@/i18n';
+import { DATE_LOCALE, tr } from '@/i18n';
+
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
 const WARN = isLight ? '#B45309' : '#FBBF24'; // żółty na białym nieczytelny
 
@@ -36,8 +38,8 @@ export default function BankHistory() {
   const s = makeS();
   const { history, updateHistoryEntry } = useBankQueue();
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
-  // Treść powiadomienia (2026-12-17): rozwijana per pozycja, zamaskowana już przy złapaniu (bankMissed.ts maskNotif).
-  const [openText, setOpenText] = useState<string | null>(null);
+  // Rozwinięta pozycja: uwaga, treść powiadomienia (zamaskowana już przy złapaniu, bankMissed.ts maskNotif), Cofnij i Szablon.
+  const [openId, setOpenId] = useState<string | null>(null);
   // Szablony = sklepy na automacie w merchantMemory (patrz MerchantTemplateSheet).
   // Stan z PAMIĘCI, nie z lokalnego Seta sesji — po powrocie na ekran widać
   // które już są szablonami.
@@ -45,10 +47,7 @@ export default function BankHistory() {
   const reloadMem = useCallback(() => { loadMerchantMemory().then(setMem).catch(() => {}); }, []);
   useEffect(() => { reloadMem(); }, [reloadMem]);
   const [templateTarget, setTemplateTarget] = useState<TemplateTarget | null>(null);
-  const templates = useMemo(
-    () => Object.entries(mem).filter(([, v]) => v.auto).map(([k, v]) => ({ key: k, name: v.name || k, tags: v.tags ?? [] })),
-    [mem],
-  );
+  const autoCount = useMemo(() => Object.values(mem).filter((v) => v.auto).length, [mem]);
 
   const setBusy = (id: string, v: boolean) => setBusyIds((prev) => {
     const next = new Set(prev);
@@ -80,6 +79,21 @@ export default function BankHistory() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<BankHistStatus>('all');
   const rows = useMemo(() => filterBankHistory(history, q, status), [history, q, status]);
+  // Dniami (2026-12-29), jak transakcje w Finansach.
+  const days = useMemo(() => {
+    const out: { key: string; at: number; rows: BankIngestHistoryEntry[] }[] = [];
+    for (const h of rows) {
+      const key = dayKey(new Date(h.at)), last = out[out.length - 1];
+      if (last?.key === key) last.rows.push(h); else out.push({ key, at: h.at, rows: [h] });
+    }
+    return out;
+  }, [rows]);
+  const dayName = (key: string, at: number) => {
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    if (key === dayKey()) return tr('Dziś');
+    if (key === dayKey(y)) return tr('Wczoraj');
+    return new Date(at).toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+  };
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -90,46 +104,20 @@ export default function BankHistory() {
       </ScreenHeader>
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-        <View style={s.tplCard}>
-          {/* Zasada 10 (2026-11-13): objaśnienie w 1 linii, lista na wierzchu. */}
-          <View style={s.tplHead}>
-            <Zap size={15} color={colors.accent.green} />
-            <Text style={s.tplTitle}>Szablony sklepów</Text>
-            <Text style={s.tplCount}>{templates.length || 'brak'}</Text>
-          </View>
-          <Text style={s.tplSub} numberOfLines={1}>
-            {templates.length ? 'Dodawane same, bez pytania, z tagami.' : 'Dodasz przyciskiem „Szablon” przy pozycji niżej.'}
-          </Text>
-          {templates.map((t) => (
-            <TouchableOpacity
-              key={t.key}
-              style={s.tplRow}
-              activeOpacity={0.7}
-              onPress={() => { haptic.tap(); setTemplateTarget({ storeKey: t.key, store: t.name, tags: t.tags, existing: true }); }}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={s.tplName} numberOfLines={1}>{t.name}</Text>
-                <Text style={s.tplTags} numberOfLines={1}>{t.tags.length ? t.tags.join(', ') : 'bez tagów'}</Text>
-              </View>
-              <ChevronRight size={16} color={colors.text.muted} />
-            </TouchableOpacity>
-          ))}
-        </View>
-
         {history.length > 0 && (
           <View style={s.filterBox}>
             <View style={s.searchRow}>
               <Search size={14} color={colors.text.muted} />
               <TextInput value={q} onChangeText={setQ} placeholder="Sklep, tag albo kwota…" placeholderTextColor={colors.text.muted} style={s.searchInput} autoCorrect={false} />
             </View>
-            <View style={s.fChips}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.fChips} keyboardShouldPersistTaps="handled">
               {BANK_HIST_STATUSES.map(([k, label]) => (
-                <TouchableOpacity key={k} style={[s.fChip, status === k && s.fChipOn]} onPress={() => { haptic.tap(); setStatus(k); }}>
+                <TouchableOpacity key={k} style={[s.fChip, status === k && s.fChipOn]} onPress={() => { haptic.tap(); setStatus(k); }} accessibilityRole="button" accessibilityState={{ selected: status === k }}>
                   <Text style={[s.fChipLabel, status === k && s.fChipLabelOn]}>{label}</Text>
                 </TouchableOpacity>
               ))}
-            </View>
-            <Text style={s.fCount}>{rows.length} z {history.length}</Text>
+            </ScrollView>
+            {rows.length > 0 && rows.length < history.length && <Text style={s.fCount}>{rows.length} z {history.length}</Text>}
           </View>
         )}
 
@@ -142,75 +130,79 @@ export default function BankHistory() {
             secondary={{ label: 'Otwórz ustawienia banku ›', onPress: () => router.push({ pathname: '/settings', params: { section: 'finanse' } } as any) }} />
         ))}
 
-        {rows.map((h) => {
-          const d = new Date(h.at);
-          const isIn = h.direction === 'in';
-          const canUndo = !!h.expenseId && !h.undone;
-          const isTemplated = !!merchantFor(h.storeKey, mem)?.auto;
-          return (
-            <View key={h.id} style={[s.card, h.undone && s.cardUndone]}>
-              {h.flagReason && (
-                <View style={s.flagRow}>
-                  <AlertTriangle size={12} color={WARN} />
-                  <Text style={s.flagText} numberOfLines={1}>{h.flagReason}</Text>
-                </View>
-              )}
-              <View style={s.top}>
-                <Text style={[s.amount, isIn && s.amountIncome]}>
-                  {money(h.amount)} {curLabel(h.currency)}
-                </Text>
-                <Text style={s.store} numberOfLines={1}>{h.store || (isIn ? 'Przychód' : 'Płatność')}</Text>
-              </View>
-              <Text style={s.time}>
-                {d.toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: 'short' })} · {d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}
-                {h.auto ? ' · automat' : ''}
-                {h.undone ? ' · cofnięte' : ''}
-              </Text>
-              {h.tags.length > 0 && (
-                <View style={s.chips}>
-                  {h.tags.map((t) => (
-                    <View key={t} style={s.chip}><Text style={s.chipLabel}>{t}</Text></View>
-                  ))}
-                </View>
-              )}
-
-              {openText === h.id && !!h.notifText && (
-                <View style={s.notif}>
-                  <Text style={s.notifTxt} selectable>{h.notifText}</Text>
-                  <TouchableOpacity style={s.notifCopy} onPress={() => { haptic.tap(); Clipboard.setStringAsync(h.notifText ?? '').catch(() => {}); }} hitSlop={8}>
-                    <Copy size={12} color={colors.text.muted} />
-                    <Text style={s.notifCopyTxt}>Kopiuj</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-
-              {(!h.undone || !!h.notifText) && (
-                <View style={s.actions}>
-                  {!!h.notifText && (
-                    <TouchableOpacity style={s.actBtn} onPress={() => { haptic.tap(); setOpenText((v) => (v === h.id ? null : h.id)); }} activeOpacity={0.8}>
-                      <MessageSquareText size={13} color={colors.text.secondary} />
-                      <Text style={s.actText}>{openText === h.id ? 'Ukryj treść' : 'Treść'}</Text>
+        {days.map((g) => (
+          <View key={`${g.key}_${g.rows[0].id}`}>
+            <Text style={s.day}>{dayName(g.key, g.at)}</Text>
+            <View style={s.card}>
+              {g.rows.map((h, i) => {
+                const isIn = h.direction === 'in';
+                const canUndo = !!h.expenseId && !h.undone;
+                const isTemplated = !!merchantFor(h.storeKey, mem)?.auto;
+                const canTemplate = !h.undone && !isIn && learnableKey(h.storeKey ?? '');
+                const open = openId === h.id;
+                const canOpen = !!h.flagReason || !!h.notifText || canUndo || canTemplate;
+                const sub = [
+                  new Date(h.at).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' }),
+                  h.undone ? tr('cofnięte') : h.auto ? tr('automat') : '', ...h.tags,
+                ].filter(Boolean).join(' · ');
+                return (
+                  <View key={h.id} style={i > 0 && s.sep}>
+                    <TouchableOpacity style={s.row} activeOpacity={0.7} disabled={!canOpen} onPress={() => { haptic.tap(); setOpenId(open ? null : h.id); }}
+                      accessibilityRole="button" accessibilityState={{ expanded: open }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[s.store, h.undone && s.undone]} numberOfLines={1}>{h.store || (isIn ? 'Przychód' : 'Płatność')}</Text>
+                        <View style={s.subRow}>
+                          {!!h.flagReason && <AlertTriangle size={12} color={WARN} />}
+                          <Text style={s.time} numberOfLines={1}>{sub}</Text>
+                        </View>
+                      </View>
+                      <Text style={[s.amount, isIn && s.amountIncome, h.undone && s.undone]}>{money(h.amount)} {curLabel(h.currency)}</Text>
+                      {canOpen && (open ? <ChevronUp size={16} color={colors.text.muted} /> : <ChevronDown size={16} color={colors.text.muted} />)}
                     </TouchableOpacity>
-                  )}
-                  {canUndo && (
-                    <TouchableOpacity style={s.actBtn} onPress={() => undo(h)} activeOpacity={0.8} disabled={busyIds.has(h.id)}>
-                      <Undo2 size={13} color={colors.text.secondary} />
-                      <Text style={s.actText}>Cofnij</Text>
-                    </TouchableOpacity>
-                  )}
-                  {!h.undone && !isIn && learnableKey(h.storeKey ?? '') && (
-                    <TouchableOpacity style={s.actBtn} onPress={() => openTemplate(h)} activeOpacity={0.8}>
-                      <BookmarkPlus size={13} color={isTemplated ? colors.accent.green : colors.text.secondary} />
-                      <Text style={[s.actText, isTemplated && { color: colors.accent.green }]}>
-                        {isTemplated ? 'Szablon · edytuj' : 'Szablon'}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-              )}
+                    {open && (
+                      <View style={s.more}>
+                        {!!h.flagReason && <Text style={s.flagText}>{h.flagReason}</Text>}
+                        {!!h.notifText && (
+                          <View style={s.notif}>
+                            <Text style={s.notifTxt} selectable>{h.notifText}</Text>
+                            <TouchableOpacity style={s.notifCopy} onPress={() => { haptic.tap(); Clipboard.setStringAsync(h.notifText ?? '').catch(() => {}); }} hitSlop={12}>
+                              <Copy size={13} color={colors.text.secondary} />
+                              <Text style={s.notifCopyTxt}>Kopiuj</Text>
+                            </TouchableOpacity>
+                          </View>
+                        )}
+                        {(canUndo || canTemplate) && (
+                          <View style={s.actions}>
+                            {canUndo && (
+                              <TouchableOpacity style={s.actBtn} onPress={() => undo(h)} activeOpacity={0.8} disabled={busyIds.has(h.id)}>
+                                <Undo2 size={15} color={colors.text.primary} />
+                                <Text style={s.actText}>Cofnij</Text>
+                              </TouchableOpacity>
+                            )}
+                            {canTemplate && (
+                              <TouchableOpacity style={s.actBtn} onPress={() => openTemplate(h)} activeOpacity={0.8}>
+                                <BookmarkPlus size={15} color={isTemplated ? colors.accent.green : colors.text.primary} />
+                                <Text style={s.actText}>{isTemplated ? 'Edytuj szablon' : 'Szablon'}</Text>
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        )}
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
             </View>
-          );
-        })}
+          </View>
+        ))}
+        <TouchableOpacity style={s.tplLink} onPress={() => { haptic.tap(); router.push('/bank-templates' as any); }} activeOpacity={0.7} accessibilityRole="button">
+          <Zap size={16} color={autoCount ? colors.accent.green : colors.text.muted} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.tplTitle}>Szablony płatności</Text>
+            <Text style={s.tplSub}>{autoCount ? `sklepy, które zapisują się same: ${autoCount}` : 'sklepy, które mają zapisywać się same'}</Text>
+          </View>
+          <ChevronRight size={16} color={colors.text.muted} />
+        </TouchableOpacity>
         <View style={{ height: 40 }} />
       </ScrollView>
       <MerchantTemplateSheet target={templateTarget} onClose={() => setTemplateTarget(null)} onSaved={reloadMem} />
@@ -222,46 +214,38 @@ const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
 
-  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
-  cardUndone: { opacity: 0.55 },
-  flagRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FBBF2414', borderRadius: radius.md, paddingHorizontal: 8, paddingVertical: 5, marginBottom: spacing[2] },
-  flagText: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: WARN },
-
-  top: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
-  store: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  amount: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.accent.redTxt },
-  amountIncome: { color: c.accent.green },
-  time: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 2 },
-
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
-  chip: { backgroundColor: c.bg.elevated, borderRadius: radius.full, paddingHorizontal: spacing[2], paddingVertical: 4, borderWidth: 1, borderColor: c.border.default },
-  chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
-  actBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: spacing[3],
-    borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated,
-  },
-  tplCard: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[4], gap: spacing[2] },
-  tplHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  tplCount: { marginLeft: 'auto', fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  tplTitle: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary },
-  tplSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 16 },
-  tplRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default },
-  tplName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  tplTags: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
-  actText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  notif: { marginTop: spacing[2], backgroundColor: c.bg.elevated, borderRadius: radius.md, padding: spacing[3], gap: spacing[2] },
-  notifTxt: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 17 },
-  notifCopy: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' },
-  notifCopyTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  filterBox: { gap: spacing[2], marginBottom: spacing[3] },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3] },
-  searchInput: { flex: 1, minWidth: 0, paddingVertical: 9, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  fChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  fChip: { paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
-  fChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  fChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  filterBox: { gap: spacing[2], marginBottom: spacing[1] },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], height: 46, borderRadius: radius.lg, paddingHorizontal: spacing[3], backgroundColor: c.bg.card },
+  searchInput: { flex: 1, minWidth: 0, paddingVertical: 0, fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
+  fChips: { gap: 6 },
+  fChip: { height: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: c.bg.card },
+  fChipOn: { backgroundColor: c.text.bright },
+  fChipLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   fChipLabelOn: { color: c.bg.primary },
   fCount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
+
+  day: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: spacing[3], marginBottom: spacing[2], marginLeft: spacing[1] },
+  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, paddingHorizontal: spacing[4] },
+  sep: { borderTopWidth: 1, borderTopColor: c.ui.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 60, paddingVertical: spacing[2] },
+  store: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  subRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  time: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary },
+  amount: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary },
+  amountIncome: { color: c.accent.green },
+  undone: { color: c.text.muted, textDecorationLine: 'line-through' },
+
+  more: { gap: spacing[2], paddingBottom: spacing[3] },
+  flagText: { fontSize: 13, lineHeight: 17, fontFamily: 'Inter_700Bold', color: WARN },
+  notif: { backgroundColor: c.ui.in, borderRadius: radius.md, padding: spacing[3], gap: spacing[2] },
+  notifTxt: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 17 },
+  notifCopy: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-end' },
+  notifCopyTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  actions: { flexDirection: 'row', gap: spacing[2] },
+  actBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: radius.md, backgroundColor: c.ui.in },
+  actText: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+
+  tplLink: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], minHeight: 60, marginTop: spacing[4], paddingHorizontal: spacing[4], borderRadius: radius.lg, backgroundColor: c.bg.card },
+  tplTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  tplSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 1 },
 }));

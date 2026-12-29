@@ -3811,9 +3811,15 @@ Testy: `undoPatch`, `history`.
 „Do zapłaty” (ten miesiąc albo najbliższe 7 dni), „Opłacone”, „Później”; przy sortowaniu po koszcie i nazwie jedna lista. „Dodaj opłatę” na dole. Czerwone tylko dziś i zaległe,
 pomarańczowe do 7 dni.
 
+## BANK I NOTATKI — UKŁAD (2026-12-29)
+- **Płatności z banku** (`app/bank-review.tsx`): karta = kwota, nazwa, kategorie (podpowiedziana pierwsza), Odrzuć i Zatwierdź. Tagi, „Zapisuj ten sklep sam” i „Popraw odczyt”
+  w rozwijanym rzędzie (`more`). Lista sklepów zapisywanych samych jest tylko w `app/bank-templates.tsx`; karta i Historia mają do niej link.
+- **Historia** (`app/bank-history.tsx`): dniami; stuknięcie pozycji pokazuje uwagę, treść powiadomienia, Cofnij i Szablon.
+- **Notatki** (`app/notes.tsx`): dodawanie na dole; `NotePreview roomy` = wyższe wiersze listy (Daily zostaje gęste).
+
 ## PRZEWODNIK (2026-12-29)
 User: „starting guide dla ludzi, żeby wiedzieli, co jest”, i czytelniej bez zabierania funkcji.
-- **Podpowiedzi na ekranach:** treść `utils/tours.ts` (`TOURS`, max 4 na ekran, 1–2 zdania; zakładki oraz Praca, Wymiany, Pojazdy, Stałe opłaty — `tourFromPath`), rysuje `components/TourOverlay.tsx` (jedno, `app/_layout.tsx`).
+- **Podpowiedzi na ekranach:** treść `utils/tours.ts` (`TOURS`, max 4 na ekran, 1–2 zdania; zakładki oraz Praca, Wymiany, Pojazdy, Stałe opłaty, Notatki, bank — `tourFromPath`), rysuje `components/TourOverlay.tsx` (jedno, `app/_layout.tsx`).
   Podświetla prawdziwe kafelki: `<Tile spot="id">`, `<GlassAddButton spot>` albo `ref={spot('id')} collapsable={false}` (`services/spots.ts`). Miejsce niewidoczne = krok odpada.
   Kiedy: `onboardingStore.tours` = zakładki, na których pokażą się same. Ustawia je koniec `app/onboarding.tsx`; istniejące instalacje nie dostają. „Pomiń” wyłącza też resztę.
   Wyłącznik (i ponowne pokazanie): Ustawienia → Ekrany i moduły → „Podpowiedzi na ekranach”.

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
   Activity, Bell, Briefcase, CalendarDays, Car, Check, ChevronRight, CloudUpload, CreditCard, LayoutGrid, PersonStanding, ReceiptText, RefreshCw, Repeat, Smile, StickyNote, Target, type LucideIcon,
+  Landmark,
 } from 'lucide-react-native';
 import ScreenHeader from '@/components/design/ScreenHeader';
 import { useTour } from '@/components/TourOverlay';
@@ -36,6 +37,8 @@ const SCREENS: { tab: TourKey; path: string; icon: LucideIcon; name: string; wha
   { tab: 'vehicles', path: '/vehicles', icon: Car, name: 'Pojazdy', what: 'tankowania, serwis, terminy', module: 'vehicles' },
   { tab: 'subscriptions', path: '/subscriptions', icon: Repeat, name: 'Stałe opłaty', what: 'terminy i przypomnienia' },
   { tab: 'replacements', path: '/replacements', icon: RefreshCw, name: 'Wymiany', what: 'filtry i inne rzeczy na zmianę' },
+  { tab: 'notes', path: '/notes', icon: StickyNote, name: 'Notatki', what: 'teksty, listy i rysunki' },
+  { tab: 'bank', path: '/bank-review', icon: Landmark, name: 'Bank', what: 'płatności do zatwierdzenia' },
 ];
 
 // „Chcę…” (2026-12-29): od potrzeby do miejsca, bo nazwy ekranów nic jeszcze nowej osobie nie mówią.

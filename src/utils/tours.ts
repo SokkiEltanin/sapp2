@@ -3,13 +3,14 @@ import { tabFromPath, type DesktopTab } from './desktopColumns';
 // Podpowiedzi na ekranach (2026-12-29, user: „starting guide, żeby ludzie wiedzieli, co jest co”). Jedno, dwa zdania na
 // krok; `spot` = miejsce z services/spots.ts. Kroku bez widocznego miejsca (moduł wyłączony, kafel ukryty) po prostu nie ma.
 export interface TourStep { spot: string; title: string; text: string }
-/** Zakładki i ekrany otwierane z nich (Praca, Wymiany, Pojazdy, Stałe opłaty). */
-export type TourKey = DesktopTab | 'subscriptions' | 'work' | 'replacements' | 'vehicles';
-export const TOUR_TABS: TourKey[] = ['index', 'daily', 'finances', 'tasks', 'work', 'replacements', 'vehicles', 'subscriptions'];
+/** Zakładki i ekrany otwierane z nich (Praca, Wymiany, Pojazdy, Stałe opłaty, Notatki, bank). */
+export type TourKey = DesktopTab | 'bank' | 'notes' | 'subscriptions' | 'work' | 'replacements' | 'vehicles';
+export const TOUR_TABS: TourKey[] = ['index', 'daily', 'finances', 'tasks', 'work', 'replacements', 'vehicles', 'subscriptions', 'notes', 'bank'];
 /** Ścieżka → podpowiedzi tego ekranu. */
 export function tourFromPath(path: string): TourKey | null {
   const seg = path.replace(/^\/+/, '').split(/[/?#]/)[0];
-  return seg === 'work' || seg === 'replacements' || seg === 'vehicles' || seg === 'subscriptions' ? seg : tabFromPath(path);
+  if (seg === 'bank-review') return 'bank';
+  return seg === 'notes' || seg === 'work' || seg === 'replacements' || seg === 'vehicles' || seg === 'subscriptions' ? seg : tabFromPath(path);
 }
 
 export const TOURS: Record<TourKey, TourStep[]> = {
@@ -46,6 +47,15 @@ export const TOURS: Record<TourKey, TourStep[]> = {
     { spot: 'subs-sum', title: 'Ile zostało', text: 'Tyle jeszcze zapłacisz w tym miesiącu. Obok koszt na miesiąc i na rok.' },
     { spot: 'subs-list', title: 'Twoje opłaty', text: 'Gdy wpadnie pasujący wydatek, opłata sama przejdzie do „Opłacone”. Stuknij, żeby ją zmienić.' },
     { spot: 'subs-add', title: 'Nowa opłata', text: 'Kwota, nazwa i termin. Appka przypomni przed płatnością.' },
+  ],
+  notes: [
+    { spot: 'note-dirs', title: 'Katalogi', text: 'Stuknij, żeby zobaczyć jeden katalog. Drugie stuknięcie zmienia jego nazwę i kolor.' },
+    { spot: 'note-card', title: 'Notatka', text: 'Pozycje listy odhaczysz bez otwierania. Pinezka w środku przypina notatkę w Daily.' },
+    { spot: 'note-new', title: 'Nowa notatka', text: 'Tekst, lista do odhaczania albo rysunek. W tekście też możesz rysować.' },
+  ],
+  bank: [
+    { spot: 'bank-card', title: 'Płatność z banku', text: 'Wybierz kategorię i zatwierdź. Pod spodem tagi, szablon i poprawa odczytu.' },
+    { spot: 'bank-hist', title: 'Historia', text: 'Wszystko, co przyszło z banku. Stamtąd też cofniesz zatwierdzenie.' },
   ],
   replacements: [
     { spot: 'rep-stats', title: 'W skrócie', text: 'Ile rzeczy jest po terminie i ile wypada w ciągu 30 dni.' },

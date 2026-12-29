@@ -19,8 +19,8 @@ test('każde miejsce z podpowiedzi istnieje na ekranie', () => {
 });
 
 test('podpowiedzi są na każdej zakładce i krótkie', () => {
-  expect([...TOUR_TABS].sort()).toEqual([...DESKTOP_ORDER, 'replacements', 'subscriptions', 'vehicles', 'work'].sort());
-  expect(['/', '/daily', '/work', '/vehicles', '/settings'].map(tourFromPath)).toEqual(['index', 'daily', 'work', 'vehicles', null]);
+  expect([...TOUR_TABS].sort()).toEqual([...DESKTOP_ORDER, 'bank', 'notes', 'replacements', 'subscriptions', 'vehicles', 'work'].sort());
+  expect(['/', '/daily', '/work', '/vehicles', '/bank-review', '/settings'].map(tourFromPath)).toEqual(['index', 'daily', 'work', 'vehicles', 'bank', null]);
   for (const tab of TOUR_TABS) {
     expect(TOURS[tab].length).toBeLessThanOrEqual(4);
     for (const s of TOURS[tab]) expect(s.text.length).toBeLessThanOrEqual(105);

@@ -1,7 +1,7 @@
 import { goBack } from '@/services/nav';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronRight, Plus, Search, Zap } from 'lucide-react-native';
 import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
@@ -26,6 +26,7 @@ const keyOf = (store: string) => (store.trim().split(/\s+/)[0] ?? '').toLowerCas
 
 export default function BankTemplates() {
   const s = makeS();
+  const insets = useSafeAreaInsets();
   const history = useBankQueue((st) => st.history);
   const [mem, setMem] = useState<MerchantMemory>({});
   const reloadMem = useCallback(() => { loadMerchantMemory().then(setMem).catch(() => {}); }, []);
@@ -74,20 +75,15 @@ export default function BankTemplates() {
       <ScreenHeader title="Szablony płatności" onBack={goBack} />
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={s.lead}>Płatność ze sklepu z szablonem księguje się sama, z jego tagami. Przelew przychodzący z szablonem = wypłata wybranej pracy.</Text>
-
-        <TouchableOpacity style={s.newBtn} activeOpacity={0.85} onPress={() => { haptic.tap(); setPickOpen(true); }}>
-          <Plus size={16} color={colors.bg.primary} />
-          <Text style={s.newTxt}>Nowy szablon</Text>
-        </TouchableOpacity>
+        <Text style={s.lead}>Płatności z tych sklepów zapisują się same, bez pytania. Przelewy od pracodawcy od razu liczą się jako wypłata.</Text>
 
         <View style={s.card}>
           <View style={s.cardHead}>
             <Zap size={15} color={colors.accent.green} />
-            <Text style={s.cardTitle}>Twoje szablony</Text>
+            <Text style={s.cardTitle}>Sklepy</Text>
             <Text style={s.count}>{templates.length || 'brak'}</Text>
           </View>
-          {templates.length === 0 && <Text style={s.muted}>Jeszcze żadnego — stuknij „Nowy szablon”.</Text>}
+          {templates.length === 0 && <Text style={s.muted}>Jeszcze żadnego. Dodaj sklep, w którym często płacisz.</Text>}
           {templates.map((t) => (
             <TouchableOpacity key={t.key} style={s.row} activeOpacity={0.7}
               onPress={() => { haptic.tap(); setTarget({ storeKey: t.key, store: t.name, tags: t.tags, existing: true }); }}>
@@ -104,10 +100,10 @@ export default function BankTemplates() {
         <View style={s.card}>
           <View style={s.cardHead}>
             <Zap size={15} color={colors.accent.green} />
-            <Text style={s.cardTitle}>Wypłaty (przelewy od)</Text>
+            <Text style={s.cardTitle}>Wypłaty</Text>
             <Text style={s.count}>{payTemplates.length || 'brak'}</Text>
           </View>
-          {payTemplates.length === 0 && <Text style={s.muted}>„Nowy szablon” → wybierz przelew przychodzący → praca.</Text>}
+          {payTemplates.length === 0 && <Text style={s.muted}>Wybierz przelew od pracodawcy i pracę, do której należy.</Text>}
           {payTemplates.map((t) => (
             <TouchableOpacity key={`${t.emp.id}_${t.key}`} style={s.row} activeOpacity={0.7} onPress={() => { haptic.tap(); setPaySender(t.key); }}>
               <View style={{ flex: 1 }}>
@@ -119,6 +115,12 @@ export default function BankTemplates() {
           ))}
         </View>
       </ScrollView>
+      <View style={[s.bar, { paddingBottom: insets.bottom + spacing[2] }]}>
+        <TouchableOpacity style={s.newBtn} activeOpacity={0.85} onPress={() => { haptic.tap(); setPickOpen(true); }} accessibilityRole="button">
+          <Plus size={16} color={colors.bg.primary} />
+          <Text style={s.newTxt}>Nowy szablon</Text>
+        </TouchableOpacity>
+      </View>
 
       <AppBottomSheet visible={pickOpen} onClose={() => { setPickOpen(false); setQ(''); }} maxHeightRatio={0.85}>
         <Text style={s.sheetTitle}>Nowy szablon</Text>
@@ -167,17 +169,18 @@ const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
   scroll: { padding: spacing[4], paddingTop: spacing[2], gap: spacing[3] },
   lead: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.text.muted },
-  newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.lg, paddingVertical: 12 },
+  newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.lg, minHeight: 50 },
+  bar: { paddingHorizontal: spacing[4], paddingTop: spacing[2] },
   newTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
-  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], gap: spacing[2] },
+  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[4], gap: spacing[2] },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   cardTitle: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary },
   count: { marginLeft: 'auto', fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   muted: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_500Medium', color: c.text.muted },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: spacing[2] + 2, borderTopWidth: 1, borderTopColor: c.border.default },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: spacing[2] + 2, minHeight: 52, borderTopWidth: 1, borderTopColor: c.ui.line },
   name: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   sub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
   sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright, marginBottom: 4 },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], marginVertical: spacing[3] },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], marginVertical: spacing[3] },
   searchInput: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
 }));

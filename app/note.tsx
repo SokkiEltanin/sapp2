@@ -517,9 +517,10 @@ export default function NoteScreen() {
               </>
             )}
             <View style={{ flex: 1 }} />
-            <TouchableOpacity onPress={() => { haptic.tap(); toggleGuide(); }} style={[s.iconBtn, guide && s.guideBtnOn]}
+            <TouchableOpacity onPress={() => { haptic.tap(); toggleGuide(); }} style={[s.iconBtn, mode === 'text' && s.guideWide, guide && s.guideBtnOn]}
               accessibilityLabel={guide ? 'Ukryj linię kafelka Dashboardu' : 'Pokaż linię kafelka Dashboardu'}>
               {guide ? <Eye size={15} color={colors.text.primary} /> : <EyeOff size={15} color={colors.text.muted} />}
+              {mode === 'text' && <Text style={s.guideTxt}>linia kafelka</Text>}
             </TouchableOpacity>
           </View>
         </View>
@@ -664,6 +665,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   guide: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.text.muted, opacity: 0.45 },
   guideLabel: { position: 'absolute', right: spacing[3], top: -16, fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   guideBtn: { width: 40, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
+  guideWide: { width: 'auto', flexDirection: 'row', gap: 6, paddingHorizontal: 10 },
+  guideTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   guideBtnOn: { borderColor: c.text.muted },
   modeSwitch: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.ui.line },
   seg: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },

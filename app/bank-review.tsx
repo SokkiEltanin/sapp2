@@ -1,12 +1,13 @@
 import Segmented from '@/components/design/Segmented';
 import { EXPENSE_CATEGORIES } from '@/utils/expenseCategory';
 import { goBack } from '@/services/nav';
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useRef, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
-import { Check, X, Landmark, Zap, Sparkles, AlertTriangle, BookmarkPlus, History } from 'lucide-react-native';
+import { Check, X, Landmark, Zap, AlertTriangle, BookmarkPlus, ChevronDown, ChevronRight, ChevronUp, History, Wand2 } from 'lucide-react-native';
 import { isLight } from '@/theme/mode';
+import { spot } from '@/services/spots';
 import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
 import { plural } from '@/utils/plural';
 import { colors } from '@/theme/colors';
@@ -17,7 +18,7 @@ import { useWorkStore } from '@/store/workStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { findExpenseForBankTx, findIncomeForBankTx, incomeTwin, unansweredTwin, twinName } from '@/utils/bankNotification';
 import { acceptPendingBankTx, rejectPendingBankTx, acceptAllPendingBankTx } from '@/services/bankCommit';
-import { loadMerchantMemory, setMerchantAuto, merchantFor, learnableKey, AUTO_THRESHOLD, type MerchantMemory } from '@/utils/merchantMemory';
+import { loadMerchantMemory, merchantFor, learnableKey, AUTO_THRESHOLD, type MerchantMemory } from '@/utils/merchantMemory';
 import { haptic } from '@/utils/haptics';
 import MerchantTemplateSheet, { type TemplateTarget } from '@/components/finances/MerchantTemplateSheet';
 import { zl, money } from '@/utils/money';
@@ -46,6 +47,8 @@ const curLabel = (cur?: string) => (!cur || cur === 'PLN') ? 'zł' : cur;
 const CARD_CATS: { label: string; fv?: 'food' | 'fixed' | 'transfer'; cat?: string }[] = [
   { label: 'Jedzenie', fv: 'food' }, { label: 'Stałe', fv: 'fixed' }, { label: 'Własny', fv: 'transfer' }, ...EXPENSE_CATEGORIES.map((c) => ({ label: c.label, cat: c.tag })),
 ];
+
+const catOn = (p: PendingBankTx, c: (typeof CARD_CATS)[number]) => (c.fv ? p.fvOverride === c.fv : !p.fvOverride && !!p.expenseCategory && p.expenseCategory === c.cat);
 
 export default function BankReview() {
   const s = makeS();
@@ -115,7 +118,6 @@ export default function BankReview() {
   };
 
   const reject = (p: PendingBankTx) => { haptic.tap(); rejectPendingBankTx(p); };
-  const revoke = (storeKey: string) => { haptic.tap(); setMerchantAuto(storeKey, false).then(reloadMem).catch(() => {}); };
 
   // "Stwórz szablon z tego" (2026-11-01, user: "stworzyć szablon z wyłapanych") —
   // zamiast budować DRUGI, równoległy mechanizm dopasowywania (sapp miał tu osobny
@@ -132,18 +134,22 @@ export default function BankReview() {
     setTemplateTarget({ storeKey: p.storeKey, store: p.store, tags: p.tags });
   };
 
-  // Sklepy, które awansowały na autopilota — pokazane żeby user mógł cofnąć zaufanie.
-  const autoMerchants = useMemo(
-    () => Object.entries(mem).filter(([, v]) => v.auto).map(([k, v]) => ({ key: k, name: v.name || k })),
-    [mem],
-  );
+  // Sklepy zapisywane same: lista i wyłączanie w „Szablony płatności” (jedno miejsce, 2026-12-29).
+  const autoCount = useMemo(() => Object.values(mem).filter((v) => v.auto).length, [mem]);
+  // Rzadsze rzeczy karty (tagi, szablon, poprawa odczytu) pod „Więcej” (2026-12-29).
+  const [more, setMore] = useState<string | null>(null);
+  // Podpowiedziana kategoria pierwsza w rzędzie; kolejność ustalona raz, żeby chipy nie skakały po stuknięciu.
+  const catOrder = useRef<Record<string, typeof CARD_CATS>>({});
+  const catsFor = (p: PendingBankTx) => (catOrder.current[p.id] ??= [...CARD_CATS].sort((a, b) => Number(catOn(p, b)) - Number(catOn(p, a))));
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
       <ScreenHeader title="Płatności z banku" onBack={goBack}>
-        <HeaderButton onPress={() => { haptic.tap(); router.push('/bank-history' as any); }} label="Historia">
-          <History size={20} color={colors.text.primary} />
-        </HeaderButton>
+        <View ref={spot('bank-hist')} collapsable={false}>
+          <HeaderButton onPress={() => { haptic.tap(); router.push('/bank-history' as any); }} label="Historia">
+            <History size={20} color={colors.text.primary} />
+          </HeaderButton>
+        </View>
       </ScreenHeader>
 
       <ScrollView ref={ks.ref} onScroll={ks.onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.scroll, ks.kb > 0 && { paddingBottom: spacing[4] + ks.kb }]} showsVerticalScrollIndicator={false}>
@@ -156,7 +162,7 @@ export default function BankReview() {
           )
         )}
 
-        {pending.map((p) => {
+        {pending.map((p, pi) => {
           const d = new Date(p.dateISO);
           const info = merchantFor(p.storeKey, mem);
           const accepts = info?.cleanAccepts ?? 0;
@@ -168,8 +174,9 @@ export default function BankReview() {
           const linked = isIn ? findIncomeForBankTx(p, expenses) ?? (twin && p.sameIncome === twin.id ? twin : null) : findExpenseForBankTx(p, expenses);
           const foreign = !!p.currency && p.currency !== 'PLN';
           const submitting = submittingIds.has(p.id);
+          const open = more === p.id;
           return (
-            <View key={p.id} style={[s.card, p.flagReason && s.cardFlagged]}>
+            <View key={p.id} style={s.card} ref={pi ? undefined : spot('bank-card')} collapsable={false}>
               {p.flagReason && (
                 <View style={s.flagRow}>
                   <AlertTriangle size={13} color={WARN} />
@@ -189,7 +196,7 @@ export default function BankReview() {
                   zatwierdzenie TEŻ idzie przez `commitBankTx`'s `isForeign` ścieżkę
                   (bankCommit.ts), więc ten tekst musi mówić to samo co dzieje się
                   naprawdę: kwota=0 dopóki user nie wpisze PLN w edycji wydatku. */}
-              {foreign && <Text style={s.fxHint}>Waluta obca — zostanie dodana z kwotą 0 zł, otwórz ją potem w Finansach i wpisz realną kwotę w PLN.</Text>}
+              {foreign && <Text style={s.fxHint}>Obca waluta: zapisze się z kwotą 0 zł. Kwotę w złotówkach wpiszesz potem w Finansach.</Text>}
 
               {/* 2026-11-12 (CLAUDE.md zasada 10): nazwa = edytowalny nagłówek bez
                   etykiety/ramki, tagi = chipy + mały input w jednym rzędzie,
@@ -241,8 +248,8 @@ export default function BankReview() {
                 <>
                   {/* Kategoria od razu przy zatwierdzaniu (2026-12-26): wcześniej dopiero w edycji wydatku, a tag nic nie zmieniał. */}
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.catRow} keyboardShouldPersistTaps="handled">
-                    {CARD_CATS.map((c) => {
-                      const on = c.fv ? p.fvOverride === c.fv : p.expenseCategory === c.cat;
+                    {catsFor(p).map((c) => {
+                      const on = catOn(p, c);
                       return (
                         <TouchableOpacity key={c.label} style={[s.catChip, on && s.catChipOn]} activeOpacity={0.7} accessibilityRole="button" accessibilityState={{ selected: on }}
                           onPress={() => { haptic.select(); update(p.id, on ? { fvOverride: undefined, expenseCategory: undefined } : { fvOverride: c.fv, expenseCategory: c.cat }); }}>
@@ -251,54 +258,9 @@ export default function BankReview() {
                       );
                     })}
                   </ScrollView>
-                  <View style={s.chips}>
-                    {p.tags.map((t) => (
-                      <TouchableOpacity key={t} style={s.tagChip} onPress={() => removeTag(p, t)} activeOpacity={0.7}>
-                        <Text style={s.tagChipLabel}>{t}</Text>
-                        <X size={10} color={colors.bg.primary} />
-                      </TouchableOpacity>
-                    ))}
-                    <TextInput
-                      value={tagDrafts[p.id] ?? ''}
-                      onChangeText={(v) => setTagDrafts((d2) => ({ ...d2, [p.id]: v }))}
-                      placeholder="+ tag"
-                      placeholderTextColor={colors.text.muted}
-                      style={s.tagInline}
-                      onSubmitEditing={() => addTag(p)}
-                      onBlur={() => { if ((tagDrafts[p.id] ?? '').trim()) addTag(p); }}
-                      returnKeyType="done"
-                    />
-                  </View>
-                  {(info?.auto || learnableKey(p.storeKey)) && <View style={s.trustRow}>
-                    {info?.auto ? (
-                      <>
-                        <Zap size={12} color={colors.accent.green} />
-                        <Text style={s.trustAuto}>Sklep na automacie</Text>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles size={12} color={colors.text.muted} />
-                        {/* „Zaufanie 0/5” nic nie mówiło (2026-12-26) — ile zatwierdzeń i po co. */}
-                        <Text style={s.trustText} numberOfLines={1}>{`automat za ${AUTO_THRESHOLD - accepts} ${plural(AUTO_THRESHOLD - accepts, 'zatwierdzenie', 'zatwierdzenia', 'zatwierdzeń')}`}</Text>
-                        <View style={s.trustBar}>
-                          <View style={[s.trustFill, { width: `${Math.min(100, (accepts / AUTO_THRESHOLD) * 100)}%` }]} />
-                        </View>
-                        <TouchableOpacity onPress={() => createTemplate(p)} hitSlop={8} style={s.templateLink}>
-                          <BookmarkPlus size={12} color={colors.text.secondary} />
-                          <Text style={s.templateBtnText}>Szablon</Text>
-                        </TouchableOpacity>
-                      </>
-                    )}
-                  </View>}
                 </>
               )}
               {p.fvOverride === 'transfer' && <Text style={s.ownHint}>{`Przelew własny: zmienia tylko saldo, nie liczy się do ${isIn ? 'przychodów' : 'wydatków'}.`}</Text>}
-
-              {!!p.raw && (
-                <TouchableOpacity onPress={() => { haptic.tap(); setTeachFor(p.id); setTeach({ body: p.raw, pkg: null }); }} hitSlop={8} style={s.fixLink}>
-                  <Text style={s.fixLinkTxt}>Źle odczytane? Popraw rozpoznawanie</Text>
-                </TouchableOpacity>
-              )}
 
               {twin && (
                 <View style={{ marginTop: spacing[3], gap: spacing[2] }}>
@@ -310,18 +272,75 @@ export default function BankReview() {
 
               {linked && (
                 <View style={s.linkedRow}>
-                  <Check size={13} color={colors.accent.green} />
-                  <Text style={s.linkedText} numberOfLines={2}>
-                    {isIn ? 'Już jest w przychodach:' : 'Już jest w wydatkach:'} {linked.storeName || linked.note || (isIn ? 'przychód' : 'wydatek')} · {zl(linked.amount)}
-                    {linked.receiptItems?.length ? ' (paragon)' : ''} — zatwierdzenie połączy, nie doda drugi raz.
-                  </Text>
+                  <Check size={15} color={colors.accent.green} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.linkedTitle}>{isIn ? 'Ten przychód już masz, połączę je w jeden' : 'Ten wydatek już masz, połączę je w jeden'}</Text>
+                    <Text style={s.linkedText} numberOfLines={2}>
+                      {linked.storeName || linked.note || (isIn ? 'przychód' : 'wydatek')} · {zl(linked.amount)}{linked.receiptItems?.length ? ' (paragon)' : ''}
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              {(!isIn || !!p.raw) && (
+                <TouchableOpacity style={s.moreBtn} onPress={() => { haptic.tap(); setMore(open ? null : p.id); }} activeOpacity={0.7} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+                  <Text style={s.moreTxt} numberOfLines={1}>{open ? 'Zwiń' : !isIn && p.tags.length ? `Tagi: ${p.tags.join(', ')}` : isIn ? 'Źle odczytane?' : 'Tagi, szablon, źle odczytane?'}</Text>
+                  {open ? <ChevronUp size={16} color={colors.text.muted} /> : <ChevronDown size={16} color={colors.text.muted} />}
+                </TouchableOpacity>
+              )}
+              {open && (
+                <View style={s.moreBox}>
+                  {!isIn && (
+                    <View style={s.chips}>
+                      {p.tags.map((t) => (
+                        <TouchableOpacity key={t} style={s.tagChip} onPress={() => removeTag(p, t)} activeOpacity={0.7} accessibilityLabel={`Usuń tag ${t}`}>
+                          <Text style={s.tagChipLabel}>{t}</Text>
+                          <X size={12} color={colors.text.secondary} />
+                        </TouchableOpacity>
+                      ))}
+                      <TextInput
+                        value={tagDrafts[p.id] ?? ''}
+                        onChangeText={(v) => setTagDrafts((d2) => ({ ...d2, [p.id]: v }))}
+                        placeholder="+ tag"
+                        placeholderTextColor={colors.text.muted}
+                        style={s.tagInline}
+                        onSubmitEditing={() => addTag(p)}
+                        onBlur={() => { if ((tagDrafts[p.id] ?? '').trim()) addTag(p); }}
+                        returnKeyType="done"
+                      />
+                    </View>
+                  )}
+                  {!isIn && !info?.auto && learnableKey(p.storeKey) && (
+                    <TouchableOpacity onPress={() => createTemplate(p)} style={s.moreRow} activeOpacity={0.7}>
+                      <BookmarkPlus size={16} color={colors.text.secondary} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.moreRowTxt}>Zapisuj ten sklep sam</Text>
+                        <Text style={s.moreRowSub}>{`bez pytania; i tak włączy się za ${AUTO_THRESHOLD - accepts} ${plural(AUTO_THRESHOLD - accepts, 'zatwierdzenie', 'zatwierdzenia', 'zatwierdzeń')}`}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  )}
+                  {!isIn && info?.auto && (
+                    <View style={s.moreRow}>
+                      <Zap size={16} color={colors.accent.green} />
+                      <Text style={[s.moreRowTxt, { flex: 1 }]}>Ten sklep zapisuje się sam</Text>
+                    </View>
+                  )}
+                  {!!p.raw && (
+                    <TouchableOpacity onPress={() => { haptic.tap(); setTeachFor(p.id); setTeach({ body: p.raw, pkg: null }); }} style={s.moreRow} activeOpacity={0.7}>
+                      <Wand2 size={16} color={colors.text.secondary} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.moreRowTxt}>Popraw odczyt</Text>
+                        <Text style={s.moreRowSub}>pokaż, gdzie jest kwota i nazwa</Text>
+                      </View>
+                    </TouchableOpacity>
+                  )}
                 </View>
               )}
 
               <View style={s.actions}>
                 <TouchableOpacity style={[s.actBtn, s.rejectBtn]} onPress={() => reject(p)} activeOpacity={0.85} disabled={submitting}>
-                  <X size={16} color={colors.accent.redTxt} />
-                  <Text style={[s.actText, { color: colors.accent.redTxt }]}>Odrzuć</Text>
+                  <X size={16} color={colors.text.secondary} />
+                  <Text style={[s.actText, { color: colors.text.secondary }]}>Odrzuć</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[s.actBtn, s.acceptBtn, (submitting || ask) && s.acceptBtnDisabled]} onPress={() => accept(p)} activeOpacity={0.85} disabled={submitting || ask}>
                   {submitting ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Check size={16} color={colors.bg.primary} />}
@@ -332,29 +351,19 @@ export default function BankReview() {
           );
         })}
 
-        {autoMerchants.length > 0 && (
-          <View style={s.trusted}>
-            <View style={s.trustedHead}>
-              <Zap size={16} color={colors.accent.green} />
-              <Text style={s.trustedTitle}>Zaufane sklepy (automat)</Text>
-            </View>
-            <Text style={s.trustedSub}>Płatności z tych sklepów dodaję automatycznie. Stuknij ×, by wrócić do ręcznej akceptacji.</Text>
-            {autoMerchants.map((m) => (
-              <View key={m.key} style={s.trustedRow}>
-                <Text style={s.trustedName} numberOfLines={1}>{m.name}</Text>
-                <TouchableOpacity onPress={() => revoke(m.key)} style={s.trustedRevoke} activeOpacity={0.8} hitSlop={8} accessibilityLabel="Usuń z zaufanych">
-                  <X size={15} color={colors.text.muted} />
-                </TouchableOpacity>
-              </View>
-            ))}
-          </View>
+        {autoCount > 0 && (
+          <TouchableOpacity style={s.autoRow} onPress={() => { haptic.tap(); router.push('/bank-templates' as any); }} activeOpacity={0.7} accessibilityRole="button">
+            <Zap size={16} color={colors.accent.green} />
+            <Text style={s.autoTxt} numberOfLines={1}>{`Sklepy, które zapisują się same: ${autoCount}`}</Text>
+            <ChevronRight size={16} color={colors.text.muted} />
+          </TouchableOpacity>
         )}
         <View style={{ height: 40 }} />
       </ScrollView>
       {clean.length >= 2 && (
         <View style={[s.bulkBar, { paddingBottom: insets.bottom + spacing[2] }]}>
           {clean.length < pending.length && (
-            <Text style={s.bulkHint}>{`z uwagą: ${pending.length - clean.length} — zostają do przejrzenia`}</Text>
+            <Text style={s.bulkHint}>{`${pending.length - clean.length} z uwagą zostanie do sprawdzenia`}</Text>
           )}
           <TouchableOpacity style={[s.bulkBtn, bulkBusy && s.acceptBtnDisabled]} onPress={acceptAll} disabled={bulkBusy} activeOpacity={0.85}>
             {bulkBusy ? <ActivityIndicator size="small" color={colors.bg.primary} /> : <Check size={16} color={colors.bg.primary} />}
@@ -379,12 +388,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   bulkHint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, textAlign: 'center' },
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
 
-  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
-  cardFlagged: { borderColor: '#FBBF2455' },
-  flagRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FBBF2414', borderRadius: radius.md, paddingHorizontal: 8, paddingVertical: 6, marginBottom: spacing[2] },
-  flagText: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: WARN },
   ownHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: spacing[2] },
-  fxHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
 
   cardTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   amount: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.accent.redTxt, letterSpacing: -0.5 },
@@ -393,51 +397,45 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   fieldLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: spacing[3], marginBottom: spacing[1] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
-  tagChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: c.text.bright, borderRadius: radius.full, paddingHorizontal: spacing[3], paddingVertical: 6,
-  },
-  tagChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.bg.primary },
 
   catRow: { gap: 6, paddingTop: spacing[2] },
-  catChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in2 },
   catChipOn: { backgroundColor: c.text.bright },
-  catTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   catTxtOn: { color: c.bg.primary },
   employerHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   employerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  employerChip: { paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
-  employerChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  employerChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   employerChipLabelOn: { color: c.bg.primary },
 
-  linkedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: spacing[3], backgroundColor: c.accent.green + '14', borderRadius: radius.md, padding: spacing[2] },
-  linkedText: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.green, lineHeight: 16 },
   twinTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary, lineHeight: 18 },
   storeInline: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, paddingVertical: 2, marginTop: spacing[1] },
-  tagInline: { minWidth: 70, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary, paddingHorizontal: spacing[2], paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
-  fixLink: { marginTop: spacing[2] },
-  fixLinkTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.blue },
-  templateLink: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: spacing[1] },
-  trustRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[3] },
-  trustText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  trustAuto: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.accent.green },
-  trustBar: { flex: 1, height: 5, borderRadius: 3, backgroundColor: c.border.default, overflow: 'hidden', marginLeft: 4 },
-  trustFill: { height: '100%', borderRadius: 3, backgroundColor: c.accent.green },
-  templateBtnText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 
-  trusted: { marginTop: spacing[4], backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4] },
-  trustedHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  trustedTitle: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
-  trustedSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 17, marginTop: spacing[1], marginBottom: spacing[2] },
-  trustedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, borderTopWidth: 1, borderTopColor: c.border.default },
-  trustedName: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  trustedRevoke: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: c.bg.elevated },
 
-  actions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },
-  actBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: radius.lg },
-  rejectBtn: { borderWidth: 1, borderColor: `${colors.accent.red}55`, backgroundColor: `${colors.accent.red}12` },
-  acceptBtn: { backgroundColor: c.text.bright },
+  actions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   acceptBtnDisabled: { opacity: 0.6 },
   actText: { fontSize: 14, fontFamily: 'Inter_900Black' },
+  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[4], marginBottom: spacing[3] },
+  flagRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: spacing[2] },
+  flagText: { flex: 1, fontSize: 13, lineHeight: 17, fontFamily: 'Inter_700Bold', color: WARN },
+  fxHint: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: spacing[1] },
+  catChip: { paddingHorizontal: 14, height: 40, justifyContent: 'center', borderRadius: radius.full, backgroundColor: c.ui.in },
+  catTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  employerChip: { paddingHorizontal: 14, height: 40, justifyContent: 'center', borderRadius: radius.full, backgroundColor: c.ui.in },
+  employerChipOn: { backgroundColor: c.text.bright },
+  employerChipLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  linkedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: spacing[3], backgroundColor: c.ui.in, borderRadius: radius.md, padding: spacing[3] },
+  linkedTitle: { fontSize: 13, lineHeight: 17, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  linkedText: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 1 },
+  moreBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, marginTop: spacing[1] },
+  moreTxt: { flex: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  moreBox: { gap: spacing[2], marginBottom: spacing[3] },
+  moreRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], minHeight: 48, paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radius.md, backgroundColor: c.ui.in },
+  moreRowTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  moreRowSub: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 1 },
+  tagChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: c.ui.in },
+  tagChipLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  tagInline: { width: 110, height: 40, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary, paddingHorizontal: 14, paddingVertical: 0, borderRadius: radius.full, backgroundColor: c.ui.in },
+  autoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 52, paddingHorizontal: spacing[4], borderRadius: radius.lg, backgroundColor: c.bg.card },
+  autoTxt: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  actBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: radius.lg },
+  rejectBtn: { flex: 1, backgroundColor: c.ui.in },
+  acceptBtn: { flex: 1.5, backgroundColor: c.text.bright },
 }));
