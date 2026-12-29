@@ -1,5 +1,5 @@
 import { photoReceipts } from '@/utils/receiptPhotoText';
-import { parseReceiptText } from '@/utils/receiptParser';
+import { categorizeFoodSubcat, parseReceiptText } from '@/utils/receiptParser';
 
 // E-paragon Żabki (2026-12-29): układ jak prawdziwy, dane zmyślone.
 const T = (cola: string, sok: string, when: string) => `Żabka eParagon
@@ -41,4 +41,15 @@ test('jedna puszka: „-A” po spacji, kaucja za puszkę', () => {
   const [r] = photoReceipts([`Sklep Żabka Z0000\nPARAGON FISKALNY\nNAPOJ ENERGY FREE -A  1szt. x7.10 7.10A\nSUMA PTU  1.33\nSUMA PLN  7.10\nOPAKOWANIA ZWROTNE WYDANIA\nKAUCJA ZA PUSZKE  0.50\nOPAKOWANIA ZWROTNE SUMA  0.50 PLN\nDO ZAPLATY  7.60 PLN\n00001 #z0000-1  2026-12-0511:59`]);
   expect(r).toMatchObject({ sure: true, total: 7.6 });
   expect(short(parseReceiptText(r.text))).toEqual([['NAPOJ ENERGY FREE', 1, 7.1, undefined], ['Kaucja (puszka)', 1, 0.5, undefined]]);
+});
+
+test('„11-A” to 1 l, dwie różne kaucje', () => {
+  const [r] = photoReceipts([`Sklep Żabka Z0000\nPARAGON FISKALNY\nWODA TEST 11-A  1szt. x2.40 2.40A\nROGAL TEST 98g-C  1szt. x5.00 5.00C\nSUMA PLN  7.40\nOPAKOWANIA ZWROTNE WYDANIA\nKAUCJA ZA PUSZKE  1.00\nKAUCJA ZA BUT. PLASTIKOWA  0.50\nOPAKOWANIA ZWROTNE SUMA  1.50 PLN\nDO ZAPŁATY  8.90 PLN\n00001 #z0000-1  2026-12-05 08:19`]);
+  expect(r).toMatchObject({ sure: true, total: 8.9 });
+  expect(short(parseReceiptText(r.text)).map((x: any) => x[0])).toEqual(['WODA TEST 1l', 'ROGAL TEST 98g', 'Kaucja (puszka)', 'Kaucja (butelka)']);
+});
+
+test('kategorie bez polskich znaków', () => {
+  const c = Object.fromEntries(['NAP COCACOLA SUP ZE 500ml', 'NAPOJ REDBULL PEACH 250ml', 'ROG 7D COC-VA 110g', 'MASLO EXTRA 200g', 'JABLKA LUZ', 'BULKA KAJZERKA', 'MAKARON SWIDERKI', 'ORZESZKI SOLONE', 'SERWETKI'].map((n) => [n.split(' ')[0] + ' ' + (n.split(' ')[1] ?? ''), categorizeFoodSubcat(n)]));
+  expect(c).toEqual({ 'NAP COCACOLA': 'napoje', 'NAPOJ REDBULL': 'napoje', 'ROG 7D': 'pieczywo', 'MASLO EXTRA': 'nabiał', 'JABLKA LUZ': 'owoce', 'BULKA KAJZERKA': 'pieczywo', 'MAKARON SWIDERKI': 'makarony', 'ORZESZKI SOLONE': 'przekąski', 'SERWETKI ': undefined });
 });

@@ -149,7 +149,7 @@ const FOOD_TAG_MAP: [string, string[]][] = [
     'miętówk','miętow','balconi','jelly','grylaż','grylaz',
   ]],
   ['pieczywo',   [
-    'chleb','bułk','bagietk','tost','graham','pumpernik','orkiszow','rustykalna',
+    'rog 7d','7 days','chleb','bułk','bagietk','tost','graham','pumpernik','orkiszow','rustykalna',
     'żytni','razow','brioche','focaccia','ciabatt','croissant','rogal',
     'drożdżówk','kajzerek','pączek','chałka','sucharki','pieczywo chrup',
   ]],
@@ -173,7 +173,7 @@ const FOOD_TAG_MAP: [string, string[]][] = [
     'ziele angielskie','liść laurow','kmin rzymski',
   ]],
   ['napoje',     [
-    'woda','sok','piwo','wino','cola','fanta','sprite','pepsi','energy',
+    'woda','sok','piwo','wino','cola','cocacola','redbull','fanta','sprite','pepsi','energy',
     'kawa','napój','lemoniada','kombucha','smoothie','cydr','ice tea','nestea','fuze tea',
     'gatorade','powerade','red bull','monster','tiger','wódka','whisky',
     'rum','gin','brandy','likier','szampan','prosecco','napój gazow',
@@ -225,13 +225,25 @@ const KW_LETTER = 'a-z0-9ąćęłńóśźż';
 function foodKeywordHit(lower: string, kw: string): boolean {
   // "cukier" (produkty sypkie) NIE w "cukierki"/"cukierek" (słodycze) — 2026-11-21
   if (kw === 'cukier') return /cukier(?!e?k)/.test(lower);
+  if (kw === 'ser') return new RegExp(`(^|[^${KW_LETTER}])ser(?![wui])`).test(lower); // nie „serwetki”, „serum”, „seria”
   if (kw.length > 4) return lower.includes(kw);
   const esc = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(^|[^${KW_LETTER}])${esc}`, 'i').test(lower);
 }
 
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+/**
+ * Kasa bez polskich znaków (Żabka: „NAPOJ”, „MASLO”, 2026-12-29): słowa też bez ogonków. Krótkie nie, bo „mąka” łapałaby
+ * „makaron”, a „sól” „solone”; wyjątki sprawdzone ręcznie.
+ */
+const PLAIN_TAGS: [string, string[]][] = FOOD_TAG_MAP.map(([tag, kws]) => [tag, kws.filter((k) => plain(k) !== k && (k.length >= 5 || k === 'dżem' || k === 'bułk')).map(plain)]);
+
 export function getFoodTags(name: string): string[] {
   const lower = name.toLowerCase();
+  if (plain(lower) === lower) {
+    const more = new Set(PLAIN_TAGS.filter(([, kws]) => kws.some((k) => foodKeywordHit(lower, k))).map(([t]) => t));
+    return FOOD_TAG_MAP.filter(([tag, kws]) => more.has(tag) || kws.some((k) => foodKeywordHit(lower, k))).map(([tag]) => tag);
+  }
   return FOOD_TAG_MAP
     .filter(([, kws]) => kws.some(kw => foodKeywordHit(lower, kw)))
     .map(([tag]) => tag);
