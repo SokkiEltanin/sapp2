@@ -4,6 +4,7 @@ import { dismissUndo, onUndo, useUndoStore } from './undo';
 import { usePopupStore } from '@/store/popupStore';
 import { freshEntries, HISTORY_MAX, useHistoryStore, type HistoryEntry } from '@/store/historyStore';
 import { diff, undo, type Patch } from '@/utils/undoPatch';
+import { bankTitle } from '@/utils/bankEntry';
 import { useBankQueue } from '@/store/bankQueueStore';
 import { useBudgetsStore } from '@/store/budgetsStore';
 import { useCalendarStore } from '@/store/calendarStore';
@@ -34,6 +35,7 @@ export const TRACKED: Record<string, Store> = {
   useMoodStore, useNotesStore, usePeopleStore, useReplacementsStore, useSubscriptionsStore, useTagPrefsStore, useVehiclesStore, useWellbeingStore, useWorkStore,
 } as unknown as Record<string, Store>;
 
+type BankState = ReturnType<typeof useBankQueue.getState>;
 const KEY = 'cache-undo-';
 const on = () => usePopupStore.getState().history;
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
@@ -48,6 +50,7 @@ function flush() {
   const changes = burst, off = offered;
   burst = new Map(); offered = null;
   if (!off || !on()) return;
+  if (off.open === '') return; // już widać w innym wpisie
   if (off.open) { shown.set(off.undoId, add({ kind: 'link', title: off.label, data: { route: off.open } })); return; }
   const patches: Record<string, Patch> = {};
   for (const [name, keys] of changes) {
@@ -69,8 +72,25 @@ function setEntries(next: HistoryEntry[]) {
 }
 function add(e: Omit<HistoryEntry, 'id' | 'at'>, at = Date.now()): string {
   const id = newId();
-  setEntries([{ ...e, id, at }, ...freshEntries(useHistoryStore.getState().entries, at)].slice(0, HISTORY_MAX));
+  const list = freshEntries([{ ...e, id, at }, ...useHistoryStore.getState().entries], Date.now()).sort((x, y) => y.at - x.at);
+  setEntries(list.slice(0, HISTORY_MAX));
   return id;
+}
+
+/** Złapane z banku (2026-12-29): wpis o godzinie płatności; co z nią dalej, mówi kolejka (utils/bankEntry.ts). */
+function logBank(s: BankState, p: BankState): void {
+  const now = Date.now(), old = new Set((p.history ?? []).map((h) => h.id));
+  const time = (iso: string | undefined, or: number) => { const t = Date.parse(iso ?? ''); return t > 0 && t <= now ? t : or; };
+  // Synchronizacja i „Cofnij” potrafią dołożyć stare wiersze historii: nowe = zapisane przed chwilą.
+  for (const h of s.history ?? []) {
+    if (old.has(h.id) || now - h.at > 60_000) continue;
+    add({ kind: 'notif', title: bankTitle(h), data: { route: 'bank', bankId: h.id } }, time(s.pending.find((x) => x.id === h.id)?.dateISO, h.at));
+  }
+  const was = new Set((p.missed ?? []).map((m) => m.at + m.text));
+  if ((s.missed?.length ?? 0) > (p.missed?.length ?? 0) || s.missed?.[0]?.at !== p.missed?.[0]?.at) {
+    const m = s.missed?.[0];
+    if (m && !was.has(m.at + m.text)) add({ kind: 'notif', title: 'Nie rozpoznano płatności z banku', body: m.text, data: { route: 'bank-missed' } }, time(m.at, now));
+  }
 }
 
 /** Usuwa wpisy starsze niż doba (i ich dane). */
@@ -83,6 +103,7 @@ export const clearHistory = () => setEntries([]);
 export function startHistory(): () => void {
   const subs = Object.entries(TRACKED).map(([name, st]) => st.subscribe((s, p) => {
     if (!on() || !st.persist.hasHydrated()) return;
+    if (name === 'useBankQueue' && (s.history !== p.history || s.missed !== p.missed)) logBank(s, p);
     for (const key of Object.keys(s)) {
       if (s[key] === p[key] || typeof s[key] === 'function') continue;
       const keys = burst.get(name) ?? {};
@@ -132,7 +153,7 @@ export async function undoFromHistory(id: string): Promise<HistoryEntry['done']>
   return done;
 }
 
-const NOTIF_KEYS = ['route', 'vehicleId', 'taskId', 'moodDate', 'ask'];
+const NOTIF_KEYS = ['route', 'vehicleId', 'taskId', 'moodDate', 'ask', 'budget'];
 const NOTIF_ROUTES = new Set(['subscriptions', 'replacements', 'vehicles', 'finances', 'health', 'daily', 'tasks']);
 type Notif = { id?: string; title?: string; body?: string; data?: Record<string, unknown> };
 /** Powiadomienie właśnie się pokazało (też przy zamkniętej appce). Testowe i alarm bez wpisu. */

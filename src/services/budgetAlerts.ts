@@ -54,7 +54,7 @@ async function run(): Promise<void> {
   for (const a of alerts) {
     await notifee.displayNotification({
       id: `budget_${a.budgetId}`, title: a.title, body: a.body,
-      data: { route: 'finances' },
+      data: { route: 'finances', budget: '1' },
       android: { channelId: CHANNEL_ID, pressAction: { id: 'default', launchActivity: 'default' } },
     });
   }

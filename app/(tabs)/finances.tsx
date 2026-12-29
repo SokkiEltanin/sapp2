@@ -125,7 +125,7 @@ export default function FinancesScreen() {
   const [sumRight, setSumRight] = useState(0);   // koniec „+wpływy −wydatki” — stosiki monet zaczynają się dalej
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   // Wynik wyszukiwania (app/search.tsx) → otwórz ten wydatek do podglądu/edycji.
-  const { expense: expenseParam, add: addParam } = useLocalSearchParams<{ expense?: string; add?: string }>();
+  const { expense: expenseParam, add: addParam, budget: budgetParam } = useLocalSearchParams<{ expense?: string; add?: string; budget?: string }>();
   // `add=1` — „Dodaj wydatek” z pierwszego startu.
   useEffect(() => { if (addParam === '1') { setAddOpen(true); clearParams('add'); } }, [addParam]);
   useEffect(() => {
@@ -280,6 +280,7 @@ export default function FinancesScreen() {
   const budgets = useBudgetsStore((st) => st.budgets);
   const budgetStats = useMemo(() => budgetStatuses(budgets, expenses, now), [budgets, expenses, now]);
   const [budgetOpen, setBudgetOpen] = useState(false);
+  useEffect(() => { if (budgetParam) { setBudgetOpen(true); clearParams('budget'); } }, [budgetParam]); // powiadomienie o budżecie
   // Zakładka popupu Wydatki: "Podział" → Stałe, kafel Zmienne · kategorie → Zmienne.
   const [wydatkiTab, setWydatkiTab] = useState<WydatkiTab>('fixed');
 

@@ -3786,4 +3786,6 @@ User: „żeby można było wrócić do powiadomienia, cofnąć akcję do 24 h�
   **Zmiana musi być w tym samym obiegu co `offerUndo`** (bez `await` pomiędzy); kilka kroków = trzeci argument `offerUndo(label, fn, '/ekran')` i wpis prowadzi na ekran.
   Nowy store z „Cofnij” → dopisz do `TRACKED`.
 - **Powiadomienia:** `notifeeBackground.handleDelivered` → `logNotification`; stuknięcie = `services/notifRoute.ts` (wspólne z powiadomieniem). Nowe `data.route` → dopisz tam i w `NOTIF_ROUTES`.
+- **Bank:** nowy wiersz historii kolejki → wpis o godzinie płatności; stan („czeka”, „zapisane”, „cofnięte”) liczy na żywo `utils/bankEntry.ts` i tam prowadzi stuknięcie.
+  Nierozpoznane też (→ „Wzory powiadomień”). Poza dzwoneczkiem: bateria zegarka (natywne powiadomienie, bez JS) i testy alarmów.
 Testy: `undoPatch`, `history`.

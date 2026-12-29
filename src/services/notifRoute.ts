@@ -1,5 +1,8 @@
 import { router } from 'expo-router';
 import { openTab } from '@/services/nav';
+import { useBankQueue } from '@/store/bankQueueStore';
+import { useExpensesStore } from '@/store/expensesStore';
+import { bankEntry } from '@/utils/bankEntry';
 
 /** Ekran, którego dotyczy powiadomienie: po stuknięciu w nie i z dzwoneczka (components/HistorySheet.tsx). */
 export function openNotification(data: Record<string, unknown> | undefined): void {
@@ -8,7 +11,14 @@ export function openNotification(data: Record<string, unknown> | undefined): voi
     case 'subscriptions': router.push('/subscriptions'); break;
     case 'replacements': router.push('/replacements' as any); break;
     case 'vehicles': router.push({ pathname: '/vehicles', params: str('vehicleId') ? { id: str('vehicleId') } : {} } as any); break;
-    case 'finances': openTab('/finances'); break;
+    case 'finances': openTab('/finances', str('budget') ? { budget: '1' } : undefined); break;
+    case 'bank': {
+      const b = bankEntry(str('bankId'), useBankQueue.getState(), (id) => useExpensesStore.getState().expenses.some((e) => e.id === id));
+      if (b.route === '/finances') openTab('/finances', { expense: b.expense! });
+      else router.push(b.route as any);
+      break;
+    }
+    case 'bank-missed': router.push({ pathname: '/settings', params: { missed: '1' } } as any); break;
     // strażnik (2026-11-25) → Ustawienia z otwartym Stanem appki
     case 'health': router.push({ pathname: '/settings', params: { health: '1' } } as any); break;
     // Humor → Daily z otwartym wpisem; „Jak się spało?” → formularz samopoczucia; wczorajsze pytanie dotyczy wczoraj (2026-12-27).

@@ -4,6 +4,7 @@ import { findExpenseForBankTx, findIncomeForBankTx, localDayKey, bankPaidWith } 
 import { withLock } from '@/utils/asyncLock';
 import { recordMerchantAccept, MerchantInfo } from '@/utils/merchantMemory';
 import { rememberPaycheckSender, rememberPaycheckSenderEmployer } from '@/utils/paycheckSenders';
+import { useHistoryStore } from '@/store/historyStore';
 import { PendingBankTx, useBankQueue, type BankIngestHistoryEntry, type BankUndo } from '@/store/bankQueueStore';
 import type { Expense } from '@/types/finances';
 import { senderKey, isGenericSender } from '@/utils/etat';
@@ -221,7 +222,8 @@ function offerAcceptUndo(done: PendingBankTx[], label: string): void {
       if (h && !h.undone) void undoBankHistoryEntry(h, { silent: true });
     }
     useBankQueue.setState((st) => ({ pending: [...done.filter((p) => !st.pending.some((x) => x.id === p.id)), ...st.pending] }));
-  }, '/bank-history');
+  // płatność ma już swój wiersz w dzwoneczku („zapisane w Finansach”), drugi byłby powtórką
+  }, done.every((p) => useHistoryStore.getState().entries.some((e) => e.data?.bankId === p.id)) ? '' : '/bank-history');
 }
 
 /** Odrzucenie płatności z kolejki z „Cofnij” (2026-12-20, audyt UX: × leży tuż obok ✓, pomyłka = płatność przepada). */

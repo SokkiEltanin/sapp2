@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Bell, ChevronRight, Undo2 } from 'lucide-react-native';
+import { Bell, ChevronRight, Landmark, Undo2 } from 'lucide-react-native';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import EmptyState from '@/components/design/EmptyState';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -8,6 +8,10 @@ import { colors } from '@/theme/colors';
 import { freshEntries, useHistoryOpen, useHistoryStore, type HistoryEntry } from '@/store/historyStore';
 import { pruneHistory, undoFromHistory } from '@/services/history';
 import { openNotification } from '@/services/notifRoute';
+import { useShallow } from 'zustand/react/shallow';
+import { useBankQueue } from '@/store/bankQueueStore';
+import { useExpensesStore } from '@/store/expensesStore';
+import { bankEntry } from '@/utils/bankEntry';
 import { agoLabel } from '@/utils/syncInfo';
 import { haptic } from '@/utils/haptics';
 
@@ -22,6 +26,7 @@ export default function HistorySheet() {
   const s = makeS();
   const open = useHistoryOpen((x) => x.open);
   const entries = useHistoryStore((x) => x.entries);
+  const queue = useBankQueue(useShallow((x) => ({ pending: x.pending, history: x.history })));
   const [seen, setSeen] = useState(0); // co było nowe w chwili otwarcia, zostaje z kropką do zamknięcia
   useEffect(() => {
     if (!open) return;
@@ -42,8 +47,9 @@ export default function HistorySheet() {
       ) : (
         <View style={s.card}>
           {list.map((e, i) => {
-            const body = e.done ? DONE[e.done] : e.body;
-            const Icon = e.kind === 'notif' ? Bell : Undo2;
+            const bank = e.data?.route === 'bank';
+            const body = e.done ? DONE[e.done] : bank ? bankEntry(e.data?.bankId, queue, (id) => useExpensesStore.getState().expenses.some((x) => x.id === id)).status : e.body;
+            const Icon = bank || e.data?.route === 'bank-missed' ? Landmark : e.kind === 'notif' ? Bell : Undo2;
             const inner = (
               <>
                 <Icon size={16} color={colors.text.muted} />

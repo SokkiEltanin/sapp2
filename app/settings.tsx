@@ -219,7 +219,7 @@ export default function SettingsScreen() {
   // Powiadomienie strażnika → /settings?health=1 = od razu Stan appki (2026-11-25).
   // /settings?section=<id> (2026-12-13) = od razu dana sekcja — puste stany kierują np. do Połączeń.
   // /settings?q=<fraza> (2026-12-20): z globalnego szukania („Szukaj … w Ustawieniach”) — od razu wyniki.
-  const { health: healthParam, section: sectionParam, q: qParam } = useLocalSearchParams<{ health?: string; section?: string; q?: string }>();
+  const { health: healthParam, section: sectionParam, q: qParam, missed: missedParam } = useLocalSearchParams<{ missed?: string; health?: string; section?: string; q?: string }>();
   // Fraza z globalnego szukania: „wstecz” wraca od razu do wyników tam (nie tylko czyści pole), dopóki jej nie zmienisz.
   const qFromSearch = useRef(false);
   useEffect(() => { if (qParam) { qFromSearch.current = true; setQuery(qParam); clearParams('q'); } }, [qParam]);
@@ -305,6 +305,7 @@ export default function SettingsScreen() {
   const [logoutErr, setLogoutErr] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [missedOpen, setMissedOpen] = useState(false);
+  useEffect(() => { if (missedParam) { setMissedOpen(true); clearParams('missed'); } }, [missedParam]); // dzwoneczek: nierozpoznana płatność
   const bankMissed = useBankQueue((st) => (st.missed ?? []).length);
   const bankTemplates = useBankQueue((st) => (st.templates ?? []).length);
   const bankCaught = useBankQueue((st) => (st.caught ?? []).length);

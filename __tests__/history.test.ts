@@ -12,6 +12,8 @@ jest.mock('@react-native-async-storage/async-storage', () => ({ __esModule: true
 import { TRACKED, startHistory, undoFromHistory, logNotification, pruneHistory, clearHistory } from '@/services/history';
 import { offerUndo, removeWithUndo, runUndo } from '@/services/undo';
 import { hasNews, useHistoryStore } from '@/store/historyStore';
+import { useBankQueue } from '@/store/bankQueueStore';
+import { bankEntry } from '@/utils/bankEntry';
 import { usePopupStore } from '@/store/popupStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
@@ -83,6 +85,25 @@ test('powiadomienia: raz, bez testowych, kropka do otwarcia, po dobie znikają, 
   await tick();
   expect(list()).toHaveLength(0);
   usePopupStore.getState().setHistory(true);
+});
+
+test('bank: wpis o godzinie płatności, stan na żywo, stare wiersze z synchronizacji bez wpisu', async () => {
+  await tick();
+  const at = Date.now() - 2 * 3600_000, b = useBankQueue.getState();
+  b.enqueue({ amount: 45, store: 'Lidl', storeKey: 'lidl', currency: 'PLN', direction: 'expense', dateISO: new Date(at).toISOString(), tags: [], suggestedTags: [] } as any);
+  expect(list()).toMatchObject([{ kind: 'notif', title: 'Lidl · 45,00 zł', at }]);
+  const id = list()[0].data!.bankId, st = (has = true) => bankEntry(id, useBankQueue.getState(), () => has);
+  expect(st()).toEqual({ status: 'czeka na zatwierdzenie', route: '/bank-review' });
+  useBankQueue.getState().updateHistoryEntry(id, { expenseId: 'a' });
+  useBankQueue.getState().remove(id);
+  expect(st()).toEqual({ status: 'zapisane w Finansach', route: '/finances', expense: 'a' });
+  expect(st(false).route).toBe('/bank-history');
+  useBankQueue.getState().updateHistoryEntry(id, { undone: true });
+  expect(st().status).toBe('cofnięte');
+  useBankQueue.setState((s) => ({ history: [...s.history, { ...s.history[0], id: 'stary', at }] }));
+  expect(list()).toHaveLength(1);
+  useBankQueue.getState().addMissed('Bank', 'Płatność 12,00 zł', null, Date.now());
+  expect(list()[0]).toMatchObject({ title: 'Nie rozpoznano płatności z banku', data: { route: 'bank-missed' } });
 });
 
 test('każdy store z „Cofnij” jest śledzony', () => {
