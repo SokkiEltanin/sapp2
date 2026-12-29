@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Papierowe paragony: Kaufland, Biedronka, Sinsay — ZROBIONE** (2026-12-29, OTA): po jednym prawdziwym zdjęciu z każdego sklepu, pozycje = suma co do
+  grosza. Czytane na komputerze tym samym modelem co w telefonie. Słabe zdjęcie Kauflandu (506 px szerokości) myli pojedyncze litery w nazwach, kwot nie.
 - **Przewodnik dla nowych osób — ZROBIONE** (2026-12-29, OTA): podpowiedzi na czterech ekranach, ekran „Przewodnik”, podpisy pod ikonami. ARCHITECTURE
   „PRZEWODNIK”. Sprawdzone w wersji webowej (360 i 320 px, oba motywy); na telefonie nie. Podstrony (Praca, Pojazdy, Wymiany) podpowiedzi nie mają.
 - **Dzwoneczek: ostatnie 24 godziny — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „DZWONECZEK”. Cofanie po przeładowaniu sprawdzone w wersji webowej; wpisy

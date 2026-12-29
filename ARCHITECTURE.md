@@ -3759,6 +3759,10 @@ Formularz wydatku → „Zdjęcie” → aparat albo galeria; też „Udostępni
 - **Nazwy:** `utils/receiptNames.ts` poprawia tylko litery o tym samym kształcie (w/u, m/n, ł/t, &/8): najpierw produkt z zapisanych paragonów
   (`knownNames`), potem słowa ze słownika (`FOOD_WORDS` + lista). Inna cyfra albo litera na końcu = inny produkt. Tylko zdjęcia, nie wklejka.
 - **Appka zamknięta pod aparatem:** zdjęcie czeka w `cache/ocr/camera.jpg`, oddaje je `pending()` w `useShareReceiptLaunch`.
+- **Papier z Kauflandu, Biedronki i sklepów LPP (2026-12-29):** idą przez `parseFiscal`. Kaufland: znacznik po nazwie (`KFL_MARK`: t/H/i), nazwa
+  w osobnej linii. LPP (Sinsay, Mohito, Cropp, House): kod artykułu wypada, a gdy zdjęcie zgubi samotną ilość, liczy ją dzielenie (`FISCAL_NO_QTY`).
+  Skrawek sąsiedniego paragonu przy prawej krawędzi zdejmuje `cutNeighbour` (od 6 takich wierszy). Sklejone nazwy („SerekWiejski150g”) do kategorii
+  rozdziela `splitGlued`, na liście zostają jak na wydruku. Testy: `receiptPaperShops.test.ts`.
 - **Pomiar na komputerze:** `scripts/ocr-test/README.md`. Zdjęć paragonów nie wkładać do repo.
 
 ## IKONY APPEK NA KOMPUTERZE (2026-12-28)

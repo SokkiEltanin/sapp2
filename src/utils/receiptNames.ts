@@ -19,6 +19,7 @@ const WORDS = ('oliwki oliwek ogórki ogórków bułka bułki bułeczka dżem d�
   + 'gazowana niegazowana mineralna owsiane owsiany pszenny pszenna żytni razowy pestek kapusta marchew cebula ziemniaki jabłka banany '
   + 'winogrona pomarańcze mandarynki cytryny płatki kukurydza kukurydziane kurczaka kurczak indyka wołowe wieprzowe kiełbasa kabanosy szynka '
   + 'papier toaletowy ręcznik ręczniki chusteczki worki śmieci proszek prania płukania zmywania naczyń mydło szampon żel pasta zębów '
+  + 'wołowy wołowa bagietka francuskie camembert barilla prażynki łaciaty laktozy męska męski '
   + 'reklamówka torba żarówka baterie świeca świeczka łazienek łazienka koło łańcuch dętka łożysko śruba śruby '
   + 'kubuś łaciate żywiec łowicz jeżyki grześki michałki krówki').split(' ');
 type Entry = { word: string; stem: boolean };
@@ -41,6 +42,12 @@ const like = (from: string, to: string) =>
 
 /** „napój” → „napoje”, „drób” → „drob.”: samo ó/o albo odczyt z większą liczbą ogonków („dynią”) to nie pomyłka. */
 const plainer = (read: string, word: string) => word.replace(/ó/g, 'o') === read || (accents(read) > accents(word) && bareAccents(read) === bareAccents(word));
+
+/** „SzponderWotowyLuz”: słowa sklejone na wydruku poprawiamy osobno. */
+const fixGlued = (w: string) => (/\p{Ll}\p{Lu}/u.test(w) ? w.replace(/\p{Lu}?\p{Ll}{3,}/gu, fixWord) : fixWord(w));
+/** Cyfra w środku słowa: „Podudz1e”, „Bari11a”, „01iwki”, „m1×”. Ilości i gramatury („x1szt”, „100g1”) zostają. */
+const digitsOut = (s: string) => s.replace(/(?<![\p{L}\d])0(?=[1il]\p{Ll}{2})/gu, 'O').replace(/(?<=O)1(?=\p{Ll}{2})/gu, 'l')
+  .replace(/(?<=\p{L}\p{Ll})11(?=\p{Ll})/gu, 'll').replace(/(?<=\p{L}\p{Ll})1(?=\p{Ll})(?!szt|kg|ml|g\b|l\b)/gu, 'i').replace(/(?<=\bm)1[×x](?=\s|$)/g, 'ix');
 
 function fixWord(w: string): string {
   const d = dictionary(), k = shape(w), low = w.toLowerCase();
@@ -71,9 +78,10 @@ export function knownNames(names: Iterable<string>): KnownNames {
 /** Nazwa ze zdjęcia: najpierw produkt, który już kupowałeś, potem pojedyncze słowa ze słownika. */
 export function fixPhotoName(raw: string, known?: KnownNames): string {
   const name = raw.replace(/_/g, ' ').replace(/\b100x(?=\s|$)/g, '100%').replace(/&0(?=\s|$)/g, '&O').replace(/\s+/g, ' ').trim();
+  const read = digitsOut(name);
   const mine = known?.get(nameShape(name));
   if (mine) return mine;
-  return name.replace(/\p{L}{4,}/gu, fixWord);
+  return read.replace(/\p{L}{4,}/gu, fixGlued);
 }
 
 /** Dwa odczyty tej samej nazwy (pozycja i „OPUST …” pod nią): lepszy ma więcej ogonków i mniej cyfr w środku słów. */

@@ -55,6 +55,10 @@ const STORE_BRANDS: { pattern: RegExp; name: string }[] = [
   { pattern: /\bcarrefour\b/i,        name: 'Carrefour' },
   { pattern: ZABKA,                   name: 'Żabka' },
   { pattern: /(?<!brutto\s+)\bnetto\b(?!\s+(?:vat|\d))/i, name: 'Netto' },
+  { pattern: /\bsinsay\b/i,          name: 'Sinsay' },
+  { pattern: /\bmohito\s+\d{5,}/i,    name: 'Mohito' },
+  { pattern: /\bcropp\b/i,           name: 'Cropp' },
+  { pattern: /\bhouse\s+\d{5,}/i,     name: 'House' },
   { pattern: /\bpepco\b/i,            name: 'Pepco' },
   { pattern: /\brossmann?\b/i,        name: 'Rossmann' },
   { pattern: /\bdino\b/i,             name: 'Dino' },
@@ -104,12 +108,14 @@ const STORE_BRANDS: { pattern: RegExp; name: string }[] = [
 // tych samych tagów) ────────────────────────────────────────────────────────────
 
 const FOOD_TAG_MAP: [string, string[]][] = [
+  ['mięso', ['szponder']],
   ['mięso',      [
     'polędwica','schab','szynka','boczek','kiełbas','wędlin','drób','kurczak',
     'indyk','wieprzow','wołow','mielona','pasztet','salami','kabanos','parówk',
     'mortadel','krakowsk','karkówk','golonk','udziec','łopatk','żeberk',
     'prosciutto','chorizo','kaszank','krupniok',
   ]],
+  ['nabiał', ['camembert','cheddar','bez laktoz']],
   ['nabiał',     [
     'mleko','ser','jogurt','kefir','śmietana','twaróg','masło','śmietank',
     'maślanka','mascarpone','ricotta','brie','camembert','gouda','edam',
@@ -119,7 +125,7 @@ const FOOD_TAG_MAP: [string, string[]][] = [
   ['ryby',       [
     'łosoś','tuńczyk','dorsz','makrela','śledź','anchois','krewetk','pstrąg',
     'tilapia','mintaj','karp','sardynk','halibut','flądra','morszczuk',
-    'pangasiu','kawior','małże','kalmary','szprotki','ryba',
+    'pangasiu','surimi','kawior','małże','kalmary','szprotki','ryba',
   ]],
   ['warzywa',    [
     'ogórek','pomidor','marchew','ziemniak','cebula','papryka','sałat','kapust',
@@ -164,14 +170,14 @@ const FOOD_TAG_MAP: [string, string[]][] = [
     'ryż','kasza','kuskus','kus kus','bulgur','komosa','quinoa',
   ]],
   ['mąka i produkty sypkie', [
-    'mąka','cukier','sól','otręby','płatki owsian','musli','muesli','skrobia',
+    'ciasto francus','mąka','cukier','sól','otręby','płatki owsian','musli','muesli','skrobia',
     'drożdż','proszek do piecz','żelatyn',
   ]],
   ['oleje i tłuszcze', [
-    'olej','oliwa','smalec','margaryn','tłuszcz',
+    'olej','oliwa','optima card','smalec','margaryn','tłuszcz',
   ]],
   ['przyprawy',  [
-    'przyprawa','przypraw','pieprz','cynamon','wanili','oregano','bazyli',
+    'kardamon','przyprawa','przypraw','pieprz','cynamon','wanili','oregano','bazyli',
     'tymianek','kurkuma','majeranek','zioła prowansal','gałka muszkatoł',
     'ziele angielskie','liść laurow','kmin rzymski',
   ]],
@@ -228,6 +234,7 @@ const KW_LETTER = 'a-z0-9ąćęłńóśźż';
 function foodKeywordHit(lower: string, kw: string): boolean {
   // "cukier" (produkty sypkie) NIE w "cukierki"/"cukierek" (słodycze) — 2026-11-21
   if (kw === 'cukier') return /cukier(?!e?k)/.test(lower);
+  if (kw === 'sos') return new RegExp(`(^|[^${KW_LETTER}])sos(?!er)`).test(lower); // „Hochland Soser” to ser w plastrach
   if (kw === 'ser') return new RegExp(`(^|[^${KW_LETTER}])ser(?![wui])`).test(lower); // nie „serwetki”, „serum”, „seria”
   if (kw.length > 4) return lower.includes(kw);
   const esc = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -241,7 +248,15 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
  */
 const PLAIN_TAGS: [string, string[]][] = FOOD_TAG_MAP.map(([tag, kws]) => [tag, kws.filter((k) => plain(k) !== k && (k.length >= 5 || k === 'dżem' || k === 'bułk')).map(plain)]);
 
+/** Kaufland i Biedronka drukują „WarkoczSerowyWędz95g”: krótkie słowa („ser”) widać dopiero po rozdzieleniu. */
+export const splitGlued = (name: string) => name.replace(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Ll}{3})(?=\d)|(?<=\p{Ll}\p{Lu})(?=\p{Lu}\p{Ll})/gu, ' ');
+
 export function getFoodTags(name: string): string[] {
+  const apart = splitGlued(name);
+  if (apart !== name) { const hits = new Set([...tagsOf(name), ...tagsOf(apart)]); return FOOD_TAG_MAP.map(([t]) => t).filter((t, i, all) => hits.has(t) && all.indexOf(t) === i); }
+  return tagsOf(name);
+}
+function tagsOf(name: string): string[] {
   const lower = name.toLowerCase();
   if (plain(lower) === lower) {
     const more = new Set(PLAIN_TAGS.filter(([, kws]) => kws.some((k) => foodKeywordHit(lower, k))).map(([t]) => t));
@@ -261,6 +276,8 @@ export function categorizeFoodSubcat(name: string): string | undefined {
   if (tags.length === 0) return undefined;
   // Herbata ze smakiem („Herbata owoc. malina”, „z cytryną”) to herbata, nie owoc; mrożona (ice tea) = napój.
   if (tags.includes('herbaty i napary') && !tags.includes('napoje') && FOOD_SUBCATS.some((c) => c.tag === 'herbaty i napary')) return 'herbaty i napary';
+  // Smak na paczce („Nachos Ser”, „Prażynki Sól”, „Chipsy papryka”) nie robi z chipsów nabiału ani warzyw.
+  if (tags.includes('przekąski') && /chipsy|crunchips|nachos|pra[żz]ynk|chrupk|doritos|pringles|cheetos/i.test(name)) return 'przekąski';
   for (const s of FOOD_SUBCATS) if (tags.includes(s.tag)) return s.tag;
   return undefined;
 }
@@ -298,7 +315,7 @@ const WEIGHT_INLINE_RE = /^(\d+[.,]\d+)\s*kg\s*[x×*]\s*(\d+(?:[.,]\d{1,2})?)\/k
 const DISCOUNT_KW_RE = /^(?:RABAT(?:\s+\w+)?|OPUST|ZNIZKA|ZNIZK|PROMOCJA|OBNIŻKA|OBN|UPUST|KDR|LIDL\s*PLUS|PLUS\s*KUPON|KUPON|BON|VOUCHER|APLIKACJA|APP|MOJA\s*BIEDRONKA|BIEDRONKA\s*APP|GRATIS(?:\s+ZA)?\s+[-–]?(\d+[.,]\d{2})|HAPPY\s*HOUR|OFERTA|KARTA\s*STAŁ|KARTA\s*RABAT|ZWROT)\s*[-–]?\s*(\d+[.,]\d{2})/i;
 // „Lidl Plus kupon -3,00”, „Rabat 10% -2,00”: słowo rabatowe na początku i minus z kwotą na końcu, cokolwiek pomiędzy.
 // Wiersz zbiorczy („Rabaty razem −2,00”, „Lidl Plus zaoszczędzono −2,00”) powtarza rabaty z pozycji.
-const DISCOUNT_SUM_RE = /razem|[łl][ąa]czn|suma|oszcz|udzielono/i;
+const DISCOUNT_SUM_RE = /^opusty\b|razem|[łl][ąa]czn|suma|oszcz|udzielono/i;
 const DISCOUNT_LINE_RE = /^(?:rabat|opust|upust|zni[żz]k|obni[żz]k|kupon|promocj|lidl\s*plus|moja\s*biedronka)[^\n]*?[-–]\s*(\d+[.,]\d{2})\s*$/i;
 const DISCOUNT_NEG_RE = /^[#*]?\s*[-–]\s*(\d+[.,]\d{2})\s*$/;
 const INLINE_DISC_RE = /^.+\s{2,}[-–]\s*(\d+[.,]\d{2})\s*$/;
@@ -500,15 +517,19 @@ function parseByStore(text: string): ParsedReceipt {
 
 const normalizeTotals = (t: string) => stripPrintMarkup(t).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?\s*/gi, 'DO ZAPŁATY ').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ');
 
-const FISCAL_ITEM = /^(.*?)\s*(\d+(?:[.,]\d{1,3})?)\s?(?:kg|szt|l|m2|mb|m|g|op|opak|kpl|par)?[.,]?\s?[x×*]\s?(\d+[.,]\d{2})\s?=?\s*(\d+[.,]\d{2})\s?[A-G8]?$/i;
-const FISCAL_END = /^(?:sprzed|sp\.?\s?op|suma|podsum|razem|ptu|do\s*zap|opust\S*\s+[łl][ąa]cz)/i;
+const FISCAL_ITEM = /^(.*?)\s*(\d+(?:[.,]\d{1,3})?)\s?(?:kg|szt|l|m2|mb|m|g|op|opak|kpl|par)?[.,]?\s{0,3}[x×*]\s?(\d+[.,]\d{2})\s?=?\s*(\d+[.,]\d{2})\s?[A-G8]?$/i;
+const FISCAL_END = /^(?:sprzed|sp\.?\s?op|suma|podsum|razem|ptu|do\s*zap|opusty\b|opust\S*\s+[łl][ąa]cz)/i;
+/** Zdjęcie zgubiło samotną jedynkę („1   * 19,99 19,99 A”): ilość wychodzi z dzielenia. */
+const FISCAL_NO_QTY = /^[x×*]\s?(\d+[.,]\d{2})\s+(\d+[.,]\d{2})\s?[A-G8]?$/;
+/** Kaufland drukuje po nazwie znacznik kasy („t”, „H”, „i”; ze zdjęcia też „1”), bywa sklejony z „Luz”. */
+const KFL_MARK = /(?<=Luz)t$|\*?\s+[tHiIl1]$/;
 /**
  * Zwykła kasa fiskalna (2026-12-29: mały sklep, stacja BP, sieciówka): „nazwa 2szt. x5,00 10,00A” albo nazwa w jednej linii,
  * a „1szt. x6,00 6,00A” pod nią, opust też w jednej albo w dwóch liniach. Pozycja wchodzi tylko, gdy ilość × cena = wartość.
  */
 function parseFiscal(text: string): ReceiptItem[] {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  const from = lines.findIndex((l) => /^PARAGON\s*F/i.test(l)) + 1, items: ReceiptItem[] = [];
+  const from = lines.findIndex((l) => /^PARAGON\s*F/i.test(l)) + 1, items: ReceiptItem[] = [], kaufland = /\bkaufland\b/i.test(text);
   let above = '', i = from;
   for (; i < lines.length && !FISCAL_END.test(lines[i]); i++) {
     const l = lines[i], minus = l.match(/(?:^|\s)[-–]\s?(\d+[.,]\d{2})\s?[A-G8]?$/), last = items[items.length - 1];
@@ -521,10 +542,12 @@ function parseFiscal(text: string): ReceiptItem[] {
       above = '';
       continue;
     }
-    const m = l.match(FISCAL_ITEM);
+    const lone = above ? l.match(FISCAL_NO_QTY) : null, n = lone ? parsePrice(lone[2]) / parsePrice(lone[1]) : 0;
+    const m = lone && Number.isInteger(n) && n > 0 ? [l, '', String(n), lone[1], lone[2]] : l.match(FISCAL_ITEM);
     if (!m) { above = l; continue; }
     const quantity = parseFloat(m[2].replace(',', '.')), unitPrice = parsePrice(m[3]), price = parsePrice(m[4]);
-    const name = cleanName((/\p{L}{2}/u.test(m[1]) ? m[1] : above).replace(/\s*pompa\s*(?:nr\s*)?#?\s*\d+$/i, '').replace(/^\d{6,13}\s+/, ''));
+    const raw = (/\p{L}{2}/u.test(m[1]) ? m[1] : above).trim();
+    const name = cleanName((kaufland ? raw.replace(KFL_MARK, '').replace(/\*$/, '') : raw).replace(/\s*pompa\s*(?:nr\s*)?#?\s*\d+$/i, '').replace(/^\d{6,13}\s+/, '').replace(/^(?=\S*\d)(?=\S{8})[A-Z0-9]+(?:-[A-Z0-9]+)+\s+(?=\p{L}{3})/u, '')); // „539KT-00X-S KOSZULKA” = kod artykułu
     above = '';
     if (!/\p{L}{2}/u.test(name) || Math.abs(quantity * unitPrice - price) > 0.02) return [];
     items.push({ name, quantity, unitPrice, price, foodSubcat: categorizeFoodSubcat(name) });
@@ -557,7 +580,7 @@ function markSuspects(r: ParsedReceipt) {
 function otherLayout(text: string, r: ParsedReceipt): ParsedReceipt | null {
   const total = detectTotal(text), sum = (x: ParsedReceipt) => x.items.reduce((a, i) => a + (i.suspect ? 0 : Math.round(i.price * 100)), 0);
   // Nazwa z drugiej linii („1szt. x6,00”) = suma się zgadza, ale układ był zły.
-  const halfRead = r.items.some((i) => /^\d+(?:[.,]\d+)?\s?(?:szt|kg|l)?[.,]?\s?[x×*]|\d\s?(?:szt|kg|l)?[.,]?\s?[x×*]\s?\d+[.,]\d{2}$/i.test(i.name));
+  const halfRead = r.items.some((i) => /^\d+(?:[.,]\d+)?\s?(?:szt|kg|l)?[.,]?\s{0,3}[x×*]|\d\s?(?:szt|kg|l)?[.,]?\s?[x×*]\s?\d+[.,]\d{2}$/i.test(i.name));
   if (total <= 0 || (sum(r) === Math.round(total * 100) && !halfRead)) return null;
   const fiscal = parseFiscal(text);
   if (fiscal.length && fiscal.reduce((a, i) => a + Math.round(i.price * 100), 0) === Math.round(total * 100)) {

@@ -2,6 +2,7 @@ import type { CategoryRule } from '@/types/categoryRules';
 import type { ReceiptItem } from '@/types/finances';
 import { normText, ruleForItem, ruleForStore } from './categoryRules';
 import { NON_FOOD_ITEM_TAGS } from './nonFood';
+import { splitGlued } from './receiptParser';
 
 /**
  * Kategoria rzeczy, które nie są jedzeniem, z nazwy na paragonie (2026-12-29). Wyrażenia bez polskich znaków (`normText`),
@@ -25,7 +26,7 @@ const WORDS: [string, RegExp][] = [
 
 /** Kategoria z listy użytkownika albo undefined; ukryta w Ustawieniach kategoria też nie wraca. */
 export function guessItemCategory(name: string): string | undefined {
-  const n = normText(name);
+  const n = normText(splitGlued(name));
   if (n.length < 3 || SKIP.test(n)) return undefined;
   const hit = WORDS.find(([, re]) => re.test(n))?.[0];
   return hit && NON_FOOD_ITEM_TAGS.includes(hit) ? hit : undefined;

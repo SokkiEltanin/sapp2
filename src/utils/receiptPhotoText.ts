@@ -12,9 +12,19 @@ const WORDS: [RegExp, string][] = [
   [/\bSUMA(?=P(?:LN|TU)\b)/gi, 'SUMA '],
 ];
 
+/**
+ * Skrawek paragonu leżącego obok (2026-12-29, Biedronka): „8,99C  Sz”, „7,19  01”. Dopiero gdy wiele wierszy kończy się takim
+ * strzępem, a zdejmujemy go tylko zza kwoty. Osobna litera VAT („17,98  B”) i jednostki zostają.
+ */
+function cutNeighbour(text: string): string {
+  const lines = text.split('\n');
+  if (lines.filter((l) => /\S {2,}[\p{L}\d.]{1,2}$/u.test(l)).length < 6) return text;
+  return lines.map((l) => l.replace(/(\d[.,]\d{2}(?:\s?[A-G])?|PLN) {2,}(?!z[łl]$|kg$|[A-G]$)[\p{L}\d.]{1,2}$/iu, '$1')).join('\n');
+}
+
 export function cleanPhotoText(text: string): string {
-  return text.split('\n').map((line) => {
-    let l = line.replace(/\s+$/, '');
+  return cutNeighbour(text).split('\n').map((line) => {
+    let l = line.replace(/\s+$/, '').replace(/(?<=\p{L})_(?=[x×]\d)/u, ' ');
     for (const [re, to] of WORDS) l = l.replace(re, to);
     return l
       .replace(/(\d[.,]\d{2})\s?([a-e])$/, (_, p, v) => p + v.toUpperCase())
