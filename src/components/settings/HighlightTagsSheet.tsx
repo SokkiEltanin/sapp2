@@ -22,7 +22,7 @@ export default function HighlightTagsSheet({ visible, onClose }: { visible: bool
     <AppBottomSheet visible={visible} onClose={onClose} header={
       <View>
         <Text style={s.title}>Wyróżnione tagi</Text>
-        <Text style={s.sub}>Stuknij tag, żeby na Dashboardzie i w wydarzeniach miał kolorowy chip (np. studia albo praca). Tagi biorą się z zadań i z [TAG] w tytułach wydarzeń.</Text>
+        <Text style={s.sub}>Stuknij tag, żeby na Starcie i w wydarzeniach miał kolorowy chip (np. studia albo praca). Tagi biorą się z zadań i z [TAG] w tytułach wydarzeń.</Text>
       </View>
     }>
       {list.length === 0 && <Text style={s.empty}>Brak tagów — dodaj tag w zadaniu albo zacznij tytuł wydarzenia od [TAG].</Text>}

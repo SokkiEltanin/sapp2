@@ -8,7 +8,7 @@ import { colors } from '@/theme/colors';
 export default function NotFound() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg.primary }}>
-      <EmptyState icon={Compass} title="Nie ma takiej strony" secondary={{ label: 'Wróć na Dashboard', onPress: () => router.replace('/') }} />
+      <EmptyState icon={Compass} title="Nie ma takiej strony" secondary={{ label: 'Wróć na Start', onPress: () => router.replace('/') }} />
     </SafeAreaView>
   );
 }

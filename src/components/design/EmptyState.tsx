@@ -29,7 +29,7 @@ export default function EmptyState({ icon: Icon, title, text, action, secondary,
         </TouchableOpacity>
       )}
       {secondary && (
-        <TouchableOpacity onPress={() => { haptic.tap(); secondary.onPress(); }} hitSlop={8} activeOpacity={0.7} accessibilityRole="button">
+        <TouchableOpacity onPress={() => { haptic.tap(); secondary.onPress(); }} style={s.linkBtn} activeOpacity={0.7} accessibilityRole="button">
           <Text style={s.link}>{secondary.label}</Text>
         </TouchableOpacity>
       )}
@@ -41,10 +41,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   wrap: { alignItems: 'center', paddingHorizontal: spacing[6] },
   full: { flex: 1, justifyContent: 'center', paddingBottom: spacing[8] },
   compact: { paddingVertical: spacing[6] },
-  icon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.elevated, borderWidth: 1, borderColor: c.border.default, marginBottom: spacing[3] },
+  icon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in, marginBottom: spacing[3] },
   title: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, textAlign: 'center' },
   text: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', lineHeight: 19, marginTop: 6, maxWidth: 300 },
   btn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3], marginTop: spacing[4] },
   btnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
-  link: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: spacing[3] },
+  link: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  linkBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing[4], marginTop: 4 },
 }));

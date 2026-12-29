@@ -143,7 +143,7 @@ export const DAILY: Dict = {
   'Data urodzenia': 'Date of birth', 'wybierz datę': 'choose a date', 'Płeć': 'Sex', 'Mężczyzna': 'Male', 'Kobieta': 'Female',
   'Wzrost (cm)': 'Height (cm)', 'np. 180': 'e.g. 180', 'Waga teraz (kg)': 'Weight now (kg)', 'np. 78,4': 'e.g. 78.4', 'Waga teraz': 'Weight now',
   'Waga docelowa (kg)': 'Goal weight (kg)', 'opcjonalnie': 'optional', ' · zdrowa waga {0}–{1} kg': ' · healthy weight {0}–{1} kg', 'spoczynkowo ok.': 'resting approx.',
-  'Urodziny pojawią się w „Najbliższych eventach” na Dashboardzie. Wzrost, waga, płeć i wiek liczą BMI, zdrową wagę i zapotrzebowanie w oknie Waga (Daily → Kroki → Waga). „Waga teraz” zapisuje dzisiejszy pomiar. Dane synchronizują się z komputerem.': 'Your birthday shows in “Upcoming events” on the Dashboard. Height, weight, sex and age give BMI, healthy weight and energy needs in Weight (Daily → Steps → Weight). “Weight now” saves today’s measurement. Data syncs with the computer.',
+  'Urodziny pojawią się w „Najbliższych eventach” na Starcie. Wzrost, waga, płeć i wiek liczą BMI, zdrową wagę i zapotrzebowanie w oknie Waga (Daily → Kroki → Waga). „Waga teraz” zapisuje dzisiejszy pomiar. Dane synchronizują się z komputerem.': 'Your birthday shows in “Upcoming events” on Home. Height, weight, sex and age give BMI, healthy weight and energy needs in Weight (Daily → Steps → Weight). “Weight now” saves today’s measurement. Data syncs with the computer.',
   // Nawyki
   'Trening': 'Workout', 'Wypiłeś dziś wystarczająco wody?': 'Did you drink enough water today?', 'Obyło się dziś bez słodyczy?': 'No sweets today?', 'Trenowałeś dziś?': 'Did you work out today?',
   '{0}{1} kg od ostatniego{2}': '{0}{1} kg since last{2}',

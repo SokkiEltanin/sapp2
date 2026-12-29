@@ -322,7 +322,7 @@ export default function NoteScreen() {
           placeholderTextColor={colors.text.muted}
           style={s.titleInput}
         />
-        <TouchableOpacity onPress={() => { haptic.tap(); setPinned(note.id, !note.pinned); }} style={s.headBtn} hitSlop={8} accessibilityLabel={note.pinned ? 'Odepnij z Dashboardu' : 'Przypnij na Dashboard'}>
+        <TouchableOpacity onPress={() => { haptic.tap(); setPinned(note.id, !note.pinned); }} style={s.headBtn} hitSlop={8} accessibilityLabel={note.pinned ? 'Odepnij ze Startu' : 'Przypnij na Start'}>
           {note.pinned ? <Pin size={18} color={colors.accent.orange} /> : <PinOff size={18} color={colors.text.muted} />}
         </TouchableOpacity>
         {/* Rzadsze rzeczy pod „…” (2026-12-26) — pięć ikon zostawiało na tytuł ~90 px. */}
@@ -398,7 +398,7 @@ export default function NoteScreen() {
                         {field}
                         {guide && cutY != null && (
                           <View style={[s.guide, { top: cutY }]} pointerEvents="none">
-                            <Text style={s.guideLabel}>widoczne na Dashboardzie ↑</Text>
+                            <Text style={s.guideLabel}>widoczne na Starcie ↑</Text>
                           </View>
                         )}
                         {mode === 'draw' ? (
@@ -518,7 +518,7 @@ export default function NoteScreen() {
             )}
             <View style={{ flex: 1 }} />
             <TouchableOpacity onPress={() => { haptic.tap(); toggleGuide(); }} style={[s.iconBtn, mode === 'text' && s.guideWide, guide && s.guideBtnOn]}
-              accessibilityLabel={guide ? 'Ukryj linię kafelka Dashboardu' : 'Pokaż linię kafelka Dashboardu'}>
+              accessibilityLabel={guide ? 'Ukryj linię kafelka na Starcie' : 'Pokaż linię kafelka na Starcie'}>
               {guide ? <Eye size={15} color={colors.text.primary} /> : <EyeOff size={15} color={colors.text.muted} />}
               {mode === 'text' && <Text style={s.guideTxt}>linia kafelka</Text>}
             </TouchableOpacity>

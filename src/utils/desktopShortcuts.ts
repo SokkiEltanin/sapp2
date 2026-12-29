@@ -8,7 +8,7 @@ export type ShortcutAction =
 export interface KeyInfo { key: string; ctrl: boolean; meta: boolean; alt: boolean; typing: boolean }
 
 export const SHORTCUT_HELP: [string, string][] = [
-  ['1 – 4', 'Dashboard / Finanse / Zadania / Daily'],
+  ['1 – 4', 'Start / Finanse / Zadania / Daily'],
   ['/ albo Ctrl+K', 'Szukaj'],
   ['W', 'Nowy wydatek'],
   ['Z', 'Nowe zadanie'],

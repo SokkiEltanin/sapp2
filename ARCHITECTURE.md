@@ -3811,6 +3811,13 @@ Testy: `undoPatch`, `history`.
 „Do zapłaty” (ten miesiąc albo najbliższe 7 dni), „Opłacone”, „Później”; przy sortowaniu po koszcie i nazwie jedna lista. „Dodaj opłatę” na dole. Czerwone tylko dziś i zaległe,
 pomarańczowe do 7 dni.
 
+## TABELA, LOGOWANIE, PIERWSZY START — UKŁAD (2026-12-29)
+
+- **Tabela wydatków** (`app/expense-table.tsx`): średnia stoi pod nazwą wiersza, „Razem” za ostatnim miesiącem. Szerokość kolumn
+  liczona z najdłuższej kwoty (`width`), a start przewinięcia z liczby kolumn, nie z pomiaru treści. „Zwiń” zwija wszystkie grupy.
+- **Logowanie**: przycisk na dole, pod nim co bierzemy z konta; tekst ma się zgadzać z zakresem zgód w `services/googleAuth.ts`.
+- **Nazwa zakładki w tekstach to „Start”** (EN „Home”), nie „Dashboard”; „dashboard” zostaje słowem w szukaniu i w kodzie.
+
 ## START I SZUKANIE — UKŁAD (2026-12-29)
 
 - **Miejsca** (`src/components/guide/places.ts`): jedna lista ekranów (`SCREENS`), czynności (`WANTS`) i skrótów (`SHORTCUTS`) dla

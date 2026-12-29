@@ -23,7 +23,7 @@ export default function DashboardLayoutSheet({ visible, onClose }: { visible: bo
   return (
     <AppBottomSheet visible={visible} onClose={onClose} header={
       <View>
-        <Text style={s.title}>Układ Dashboardu</Text>
+        <Text style={s.title}>Układ Startu</Text>
         <Text style={s.sub}>Kolejność rzędów od góry. Ukryty rząd oddaje miejsce autu i eventom.</Text>
       </View>
     }>

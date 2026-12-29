@@ -39,11 +39,15 @@ export default function LoginScreen() {
             z lucide był tylko tymczasowym placeholderem dopóki nie było
             realnego znaku marki. */}
         <View style={s.logoWrap}>
-          <Logo size={36} />
+          <Logo size={44} />
         </View>
         <Text style={s.title}>Sapp</Text>
-        <Text style={s.subtitle}>Zaloguj się kontem Google, żeby zacząć.</Text>
-
+        <Text style={s.subtitle}>Wydatki, zadania, kalendarz i zdrowie w jednym miejscu.</Text>
+      </View>
+      {/* Przycisk na dole (2026-12-29): w zasięgu kciuka, a pod nim od razu odpowiedź, co bierzemy z konta
+          (services/googleAuth.ts prosi tylko o imię i e-mail; kalendarz osobną zgodą). */}
+      <View style={s.foot}>
+        {error && <Text style={s.error} accessibilityRole="alert">{error}</Text>}
         <TouchableOpacity style={s.button} onPress={() => { haptic.tap(); handlePress(); }} disabled={loading} activeOpacity={0.8}>
           {loading ? (
             <ActivityIndicator color={colors.bg.primary} />
@@ -52,8 +56,7 @@ export default function LoginScreen() {
           )}
         </TouchableOpacity>
 
-        {error && <Text style={s.error}>{error}</Text>}
-      </View>
+        <Text style={s.note}>Z konta Google używamy tylko imienia i e-maila. Kalendarz podłączysz później, jeśli zechcesz.</Text>
       {/* Wybór języka już przed logowaniem (2026-12-16) — to samo co Ustawienia → Ekrany → Język. */}
       <TouchableOpacity
         style={s.lang}
@@ -65,6 +68,7 @@ export default function LoginScreen() {
       >
         <Text style={s.langLabel}>{isEn ? 'Polski' : 'English'}</Text>
       </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 }
@@ -73,18 +77,19 @@ const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], paddingHorizontal: spacing[6] },
   logoWrap: {
-    width: 84, height: 84, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',
+    width: 104, height: 104, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',
     backgroundColor: c.bg.card, marginBottom: spacing[2],
   },
-  title: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary },
-  subtitle: { fontSize: 13, fontFamily: 'Inter_400Regular', color: c.text.muted, textAlign: 'center', lineHeight: 19, marginBottom: spacing[3] },
+  title: { fontSize: 34, fontFamily: 'Inter_900Black', color: c.text.primary },
+  subtitle: { fontSize: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, textAlign: 'center', lineHeight: 22, maxWidth: 300 },
+  foot: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: spacing[5], paddingBottom: spacing[2], gap: spacing[3] },
+  note: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_600SemiBold', color: c.text.muted, textAlign: 'center' },
   button: {
     backgroundColor: c.text.primary, borderRadius: radius.lg,
-    paddingHorizontal: spacing[6], paddingVertical: spacing[3],
-    minWidth: 220, alignItems: 'center', justifyContent: 'center',
+    height: 54, alignItems: 'center', justifyContent: 'center',
   },
-  buttonLabel: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.bg.primary },
-  lang: { alignSelf: 'center', padding: spacing[3], marginBottom: spacing[4] },
-  langLabel: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  error: { fontSize: 12, fontFamily: 'Inter_400Regular', color: colors.accent.redTxt, textAlign: 'center', marginTop: spacing[2] },
+  buttonLabel: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  lang: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing[5] },
+  langLabel: { fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  error: { fontSize: 14, lineHeight: 20, fontFamily: 'Inter_700Bold', color: c.accent.redTxt, textAlign: 'center', padding: spacing[3], borderRadius: radius.lg, backgroundColor: c.bg.card },
 }));

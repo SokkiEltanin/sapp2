@@ -222,10 +222,10 @@ export function buildSections(
   // zmienia wygląd ekranów, w jednym miejscu — moduły, układ Dashboardu, tagi, animacje.
   {
     id: 'ekrany', title: 'Ekrany i moduły', icon: LayoutGrid, group: 'wyglad',
-    summary: `${MODULES.filter((m) => on(m.key)).length} z ${MODULES.length} modułów · układ Dashboardu`,
+    summary: `${MODULES.filter((m) => on(m.key)).length} z ${MODULES.length} modułów · układ Startu`,
     items: [
       ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: MODULE_ICON[m.key], value: on(m.key) })),
-      { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
+      { kind: 'action', key: 'dash-layout', label: 'Układ Startu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
       { kind: 'switch', key: 'auto-summaries', label: 'Okno z podsumowaniem', description: 'otwiera się samo: karta miesiąca 1. dnia, rok 31 grudnia; zawsze w Daily → Miesiąc → karty', icon: CalendarDays, value: autoSummaries },
       { kind: 'switch', key: 'history', label: 'Dzwoneczek', description: 'powiadomienia i cofanie zmian z ostatnich 24 godzin', icon: Bell, value: history },
       { kind: 'switch', key: 'nav-labels', label: 'Podpisy na dolnym pasku', description: 'nazwy ekranów pod ikonami', icon: LayoutGrid, value: navLabels },
@@ -282,8 +282,8 @@ export function buildSections(
       // Czas z telefonem (2026-11-22): kafel na Dashboardzie potrzebuje systemowego dostępu.
       ...(Platform.OS === 'android' && on('screenTime') ? [{
         kind: 'action' as const, key: 'usage-access', label: 'Dostęp do danych o użyciu', permission: true, granted: !!screenAccess,
-        description: !screenTimeAvailable() ? 'wymaga nowego APK — czas w appkach i odblokowania na Dashboardzie'
-          : screenAccess ? 'włączony — czas z telefonem liczy się na Dashboardzie' : 'ekran systemowy — włącz Sapp, żeby liczyć czas w appkach i odblokowania',
+        description: !screenTimeAvailable() ? 'wymaga nowego APK — czas w appkach i odblokowania na Starcie'
+          : screenAccess ? 'włączony — czas z telefonem liczy się na Starcie' : 'ekran systemowy — włącz Sapp, żeby liczyć czas w appkach i odblokowania',
         icon: SmartphoneIcon,
       }] : []),
     ],
@@ -458,7 +458,7 @@ export function buildSections(
       { kind: 'value', key: 'sync-push', label: 'Ostatnio wysłane', description: 'zmiana z tego urządzenia zapisana w chmurze', icon: CloudUpload, value: sync.push },
       { kind: 'value', key: 'sync-pull', label: 'Ostatnio odebrane', description: 'zmiana z innego urządzenia pobrana tutaj', icon: CloudDownload, value: sync.pull },
       { kind: 'action', key: 'sync-now', label: 'Synchronizuj teraz', description: sync.now, icon: RefreshCw },
-      { kind: 'value', key: 'sync-what', label: 'Co się synchronizuje', description: 'zadania, kalendarz, humor, wydatki, opłaty, budżety, wymiany, pojazdy, praca, notatki, reguły kategorii, wzory banku, sen i kroki, odliczanie, moduły i układ Dashboardu, święta, drobne ustawienia', icon: RefreshCw, value: '' },
+      { kind: 'value', key: 'sync-what', label: 'Co się synchronizuje', description: 'zadania, kalendarz, humor, wydatki, opłaty, budżety, wymiany, pojazdy, praca, notatki, reguły kategorii, wzory banku, sen i kroki, odliczanie, moduły i układ Startu, święta, drobne ustawienia', icon: RefreshCw, value: '' },
     ],
   },
   {

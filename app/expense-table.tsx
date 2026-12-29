@@ -2,9 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronDown, ChevronRight } from 'lucide-react-native';
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Table2 } from 'lucide-react-native';
 import { openTab } from '@/services/nav';
 import ScreenHeader from '@/components/design/ScreenHeader';
+import EmptyState from '@/components/design/EmptyState';
+import FitText from '@/ui/FitText';
 import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
 
@@ -28,9 +30,9 @@ import { countsAsIncome } from '@/utils/refund';
 // w bok (start na bieżącym). Kolor komórki = ile w porównaniu z najdroższym miesiącem
 // tego wiersza. Stuknięcie w grupę zwija/rozwija podkategorie, w komórkę — lista
 // wydatków z tej kategorii w tym miesiącu. Logika: utils/expenseTable.ts.
-const COL_W = 92;
-const NAME_W = 132;
-const H = { head: 34, group: 38, row: 32, total: 36 };
+// Średnia stoi pod nazwą (2026-12-29): jako osobna kolumna była za ostatnim miesiącem i mało kto do niej dojeżdżał.
+const NAME_W = 150;
+const H = { head: 38, group: 46, row: 44, total: 46 };
 const PERIODS = [6, 12, 24] as const;
 
 const alpha = (a: number) => Math.round(a * 255).toString(16).padStart(2, '0');
@@ -44,16 +46,25 @@ export default function ExpenseTableScreen() {
   const [drill, setDrill] = useState<{ key: string; label: string; month: string; monthLabel: string } | null>(null);
   const hScroll = useRef<ScrollView>(null);
   const viewW = useRef(0);
-  const contentW = useRef(0);
-  // Przewiń tak, żeby bieżący miesiąc stał przy prawej krawędzi (gdy znane oba wymiary).
-  const position = () => {
-    if (!viewW.current || !contentW.current) return;
-    const x = Math.max(0, contentW.current - viewW.current - 2 * (COL_W + 6));
-    setTimeout(() => hScroll.current?.scrollTo({ x, animated: false }), 0);
-  };
+  const [help, setHelp] = useState(false);
   const t = useMemo(() => buildExpenseTable(expenses, n), [expenses, n, catVer]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Szerokość z najdłuższej kwoty w tabeli: „1 012 327,85” nie kończy się „…”, a zwykłe kwoty mieszczą więcej miesięcy.
+  const width = (vals: number[], min: number) => Math.max(min, Math.ceil(Math.max(0, ...vals.map((v) => money(v).length)) * 7.2) + 18);
+  const all = [t.total, t.income, t.balance, ...t.groups];
+  const colW = width(all.flatMap((x) => x.values), 76);
+  const sumW = width(all.map((x) => x.total), 84);
+  // Start: bieżący miesiąc przy prawej krawędzi, suma dalej w prawo. Liczone z kolumn, nie z pomiaru treści (bywał nieaktualny).
+  const position = () => {
+    if (!viewW.current) return;
+    const x = Math.max(0, n * colW - viewW.current);
+    setTimeout(() => hScroll.current?.scrollTo({ x, animated: false }), 0);
+  };
+  const allCollapsed = t.groups.length > 0 && t.groups.every((g) => collapsed.has(g.key));
+  const toggleAll = () => { haptic.tap(); setCollapsed(allCollapsed ? new Set() : new Set(t.groups.map((g) => g.key))); };
   const toggle = (k: string) => { haptic.tap(); setCollapsed((c) => { const x = new Set(c); if (x.has(k)) x.delete(k); else x.add(k); return x; }); };
+
+  const empty = !t.total.total && !t.income.total;
 
   // Kolejność wierszy: [typ, wiersz]
   const lines: { kind: 'group' | 'row' | 'total' | 'income' | 'balance'; r: TableRow; group?: string }[] = [];
@@ -68,15 +79,16 @@ export default function ExpenseTableScreen() {
     const isBal = ln.kind === 'balance';
     const a = isBal ? 0 : heat(v, rowMax) * (ln.kind === 'row' ? 0.55 : 0.4);
     const bg = isBal ? (v > 0 ? '#4ADE8022' : v < 0 ? '#F8717122' : 'transparent') : a > 0 ? ln.r.color + alpha(0.06 + a) : 'transparent';
-    const fg = isBal ? (v > 0 ? POS : v < 0 ? NEG : colors.text.muted) : v > 0 ? (ln.kind === 'row' ? colors.text.primary : colors.text.bright) : colors.ui.dim;
+    const fg = isBal ? (v > 0 ? POS : v < 0 ? NEG : colors.text.muted) : v > 0 ? (ln.kind === 'row' ? colors.text.primary : colors.text.bright) : colors.text.muted;
     const tappable = !isBal && v !== 0;
     const m = t.months[i];
     return (
       <TouchableOpacity key={i} disabled={!tappable} activeOpacity={0.6}
         onPress={() => { haptic.tap(); setDrill({ key: ln.r.key, label: ln.r.label, month: m.key, monthLabel: m.label }); }}
-        style={[s.cell, { height: heightOf(ln.kind), backgroundColor: bg }, i === t.months.length - 1 && s.cellNow]}>
+        accessibilityLabel={`${ln.r.label}, ${m.label}: ${zl(v)}`}
+        style={[s.cell, { width: colW, height: heightOf(ln.kind), backgroundColor: bg }, i === t.months.length - 1 && s.cellNow]}>
         <Text style={[s.cellTxt, { color: fg }, ln.kind !== 'row' && s.cellBold]} numberOfLines={1}>
-          {v === 0 ? '–' : `${isBal && v > 0 ? '+' : ''}${money(v)}`}
+          {v === 0 ? '–' : money(v)}
         </Text>
       </TouchableOpacity>
     );
@@ -86,14 +98,23 @@ export default function ExpenseTableScreen() {
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <ScreenHeader title="Tabela wydatków" onBack={() => { haptic.tap(); router.back(); }} />
       {/* Okres pod nagłówkiem (2026-12-15, przegląd UI): nagłówek jak na innych ekranach — jedna linia, tytuł na środku. */}
+      {empty ? (
+        <EmptyState icon={Table2} title="Tabela czeka na wydatki" text="Po pierwszym wydatku zobaczysz tu kategorie i miesiące obok siebie." action={{ label: 'Dodaj wydatek', onPress: () => openTab('/finances', { add: '1' }) }} />
+      ) : (<>
       <View style={s.periodRow}>
         <View style={s.periods}>
           {PERIODS.map((p) => (
-            <TouchableOpacity key={p} onPress={() => { haptic.tap(); setN(p); }} style={[s.period, n === p && s.periodOn]}>
-              <Text style={[s.periodTxt, n === p && s.periodTxtOn]}>{p} m</Text>
+            <TouchableOpacity key={p} onPress={() => { haptic.tap(); setN(p); }} style={[s.period, n === p && s.periodOn]} accessibilityRole="button" accessibilityState={{ selected: n === p }}>
+              <Text style={[s.periodTxt, n === p && s.periodTxtOn]}>{p} mies.</Text>
             </TouchableOpacity>
           ))}
         </View>
+        {t.groups.length > 0 && (
+          <TouchableOpacity onPress={toggleAll} style={s.fold} accessibilityRole="button" accessibilityLabel={allCollapsed ? 'Rozwiń wszystkie grupy' : 'Zwiń wszystkie grupy'}>
+            {allCollapsed ? <ChevronsUpDown size={15} color={colors.text.primary} /> : <ChevronsDownUp size={15} color={colors.text.primary} />}
+            <Text style={s.foldTxt}>{allCollapsed ? 'Rozwiń' : 'Zwiń'}</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={s.body}>
@@ -103,39 +124,38 @@ export default function ExpenseTableScreen() {
             <View style={[s.nameCell, s.headCell, { height: H.head }]}><Text style={s.headTxt}>Kategoria</Text></View>
             {lines.map((ln) => (
               <TouchableOpacity key={ln.kind + ln.r.key} disabled={ln.kind !== 'group'} onPress={() => toggle(ln.r.key)} activeOpacity={0.7}
+                accessibilityRole={ln.kind === 'group' ? 'button' : undefined} accessibilityState={ln.kind === 'group' ? { expanded: !collapsed.has(ln.r.key) } : undefined}
                 style={[s.nameCell, { height: heightOf(ln.kind) }, ln.kind === 'group' && s.groupName, ln.kind === 'total' && s.totalTop]}>
                 {ln.kind === 'group'
                   ? (collapsed.has(ln.r.key) ? <ChevronRight size={13} color={colors.text.muted} /> : <ChevronDown size={13} color={colors.text.muted} />)
                   : ln.kind === 'row' ? <View style={[s.dot, { backgroundColor: ln.r.color }]} /> : null}
-                <Text style={[ln.kind === 'row' ? s.rowName : s.groupTxt, ln.kind === 'income' && { color: POS }]} numberOfLines={1}>{ln.r.label}</Text>
+                <View style={s.nameMain}>
+                  <FitText style={[ln.kind === 'row' ? s.rowName : s.groupTxt, ln.kind === 'income' && { color: POS }]} minimumFontScale={0.85} numberOfLines={ln.r.avg ? 1 : 2}>{ln.r.label}</FitText>
+                  {ln.r.avg ? <Text style={s.avg} numberOfLines={1}>śr. {money(ln.r.avg)}</Text> : null}
+                </View>
               </TouchableOpacity>
             ))}
           </View>
 
           {/* Miesiące — poziomo */}
-          {/* Start: bieżący miesiąc przy prawej krawędzi, średnia i suma dalej w prawo. */}
           <ScrollView ref={hScroll} horizontal showsHorizontalScrollIndicator
             onLayout={(e) => { viewW.current = e.nativeEvent.layout.width; position(); }}
-            onContentSizeChange={(w) => { contentW.current = w; position(); }}>
+            onContentSizeChange={position}>
             <View>
               <View style={[s.rowLine, { height: H.head }]}>
                 {t.months.map((m, i) => (
-                  <View key={m.key} style={[s.cell, s.headCell, { height: H.head }, i === t.months.length - 1 && s.cellNow]}>
+                  <View key={m.key} style={[s.cell, s.headCell, { width: colW, height: H.head }, i === t.months.length - 1 && s.cellNow]}>
                     <Text style={[s.headTxt, i === t.months.length - 1 && { color: colors.text.bright }]}>{m.label}</Text>
                   </View>
                 ))}
-                <View style={[s.cell, s.headCell, s.statCol, { height: H.head }]}><Text style={s.headTxt}>śr. / mies.</Text></View>
-                <View style={[s.cell, s.headCell, s.statCol, { height: H.head }]}><Text style={s.headTxt}>suma</Text></View>
+                <View style={[s.cell, s.headCell, s.statCol, { width: sumW, height: H.head }]}><Text style={s.headTxt}>Razem</Text></View>
               </View>
               {lines.map((ln) => {
                 const rowMax = Math.max(0, ...ln.r.values);
                 return (
                   <View key={ln.kind + ln.r.key} style={[s.rowLine, ln.kind === 'group' && s.groupLine, ln.kind === 'total' && s.totalTop]}>
                     {ln.r.values.map((v, i) => cell(ln, v, i, rowMax))}
-                    <View style={[s.cell, s.statCol, { height: heightOf(ln.kind) }]}>
-                      <Text style={[s.cellTxt, s.statTxt]} numberOfLines={1}>{ln.r.avg ? money(ln.r.avg) : '–'}</Text>
-                    </View>
-                    <View style={[s.cell, s.statCol, { height: heightOf(ln.kind) }]}>
+                    <View style={[s.cell, s.statCol, { width: sumW, height: heightOf(ln.kind) }]}>
                       <Text style={[s.cellTxt, s.statTxt, s.cellBold]} numberOfLines={1}>{ln.r.total ? money(ln.r.total) : '–'}</Text>
                     </View>
                   </View>
@@ -144,8 +164,14 @@ export default function ExpenseTableScreen() {
             </View>
           </ScrollView>
         </View>
-        <Text style={s.note}>Kwoty w zł. Mocniejszy kolor = drożej niż w innych miesiącach tego wiersza. Stuknij grupę, żeby zwinąć; komórkę — żeby zobaczyć wydatki. Średnia liczy wszystkie pełne miesiące od początku danych — także te z zerem (np. gdy jecie zapasy kupione wcześniej).</Text>
+        <Text style={s.note}>Kwoty w zł. Stuknij kwotę, żeby zobaczyć te wydatki.</Text>
+        <TouchableOpacity onPress={() => { haptic.tap(); setHelp((v) => !v); }} style={s.helpBtn} accessibilityRole="button" accessibilityState={{ expanded: help }}>
+          <Text style={s.foldTxt}>{help ? 'Zwiń opis' : 'Jak czytać tabelę?'}</Text>
+        </TouchableOpacity>
+        {help && <Text style={[s.note, { marginTop: 0 }]}>Mocniejszy kolor = drożej niż w innych miesiącach tego wiersza. Stuknij grupę, żeby ją zwinąć. Średnia liczy wszystkie pełne miesiące od początku danych, także te z zerem (np. gdy jesz zapasy kupione wcześniej).</Text>}
       </ScrollView>
+
+      </>)}
 
       <DrillSheet drill={drill} onClose={() => setDrill(null)} expenses={expenses} />
     </SafeAreaView>
@@ -171,7 +197,7 @@ function DrillSheet({ drill, onClose, expenses }: { drill: { key: string; label:
   return (
     <AppBottomSheet visible={!!drill} onClose={onClose} header={
       <View style={s.drillHead}>
-        <Text style={s.drillTitle} numberOfLines={1}>{drill?.label} · {drill?.monthLabel}</Text>
+        <Text style={s.drillTitle} numberOfLines={2}>{drill?.label} · {drill?.monthLabel}</Text>
         <Text style={s.drillSum}>{zl(sum)}</Text>
       </View>
     }>
@@ -179,7 +205,7 @@ function DrillSheet({ drill, onClose, expenses }: { drill: { key: string; label:
         <TouchableOpacity key={e.id} style={s.drillRow} activeOpacity={0.7} accessibilityRole="button"
           onPress={() => { haptic.tap(); onClose(); openTab('/finances', { expense: e.id }); }}>
           <Text style={s.drillDate}>{e.date.slice(8, 10)}.{e.date.slice(5, 7)}</Text>
-          <Text style={s.drillName} numberOfLines={1}>{labelFor(e)}</Text>
+          <Text style={s.drillName} numberOfLines={2}>{labelFor(e)}</Text>
           <Text style={s.drillAmt}>{zl(amt)}</Text>
           <ChevronRight size={14} color={colors.text.muted} />
         </TouchableOpacity>
@@ -191,35 +217,40 @@ function DrillSheet({ drill, onClose, expenses }: { drill: { key: string; label:
 
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  periodRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing[4], paddingBottom: spacing[2] },
-  periods: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.ui.in },
-  period: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm },
+  periodRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: spacing[3], paddingBottom: spacing[2] },
+  periods: { flex: 1, maxWidth: 420, flexDirection: 'row', padding: 3, borderRadius: radius.md, backgroundColor: c.bg.card },
+  period: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
+  fold: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: c.bg.card },
+  foldTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   periodOn: { backgroundColor: c.text.bright },
-  periodTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  periodTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   periodTxtOn: { color: c.bg.primary },
   body: { paddingHorizontal: spacing[3], paddingBottom: spacing[6] },
-  table: { flexDirection: 'row', borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: c.ui.line, backgroundColor: c.bg.card },
+  table: { flexDirection: 'row', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: c.bg.card },
   rowLine: { flexDirection: 'row' },
   groupLine: { backgroundColor: c.ui.in },
-  totalTop: { borderTopWidth: 1, borderTopColor: c.border.default },
+  totalTop: { borderTopWidth: 1, borderTopColor: c.ui.dim },
   nameCell: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRightWidth: 1, borderRightColor: c.ui.line, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.ui.line, backgroundColor: c.bg.card },
   groupName: { backgroundColor: c.ui.in },
-  headCell: { backgroundColor: c.ui.in2, borderBottomWidth: 1, borderBottomColor: c.border.default },
-  headTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
-  groupTxt: { flex: 1, fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.bright },
-  rowName: { flex: 1, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
-  dot: { width: 7, height: 7, borderRadius: 4, marginLeft: 6 },
-  cell: { width: COL_W, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 8, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: c.ui.line, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.ui.line },
+  headCell: { backgroundColor: c.ui.in2, borderBottomWidth: 1, borderBottomColor: c.ui.dim },
+  headTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  nameMain: { flex: 1, minWidth: 0 },
+  avg: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, fontVariant: ['tabular-nums'], marginTop: 1 },
+  groupTxt: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.bright },
+  rowName: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
+  dot: { width: 7, height: 7, borderRadius: 4, marginLeft: 3 },
+  cell: { alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 8, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: c.ui.line, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.ui.line },
   cellNow: { borderLeftWidth: 1, borderLeftColor: c.text.muted },
   cellTxt: { fontSize: 12, fontFamily: 'Inter_600SemiBold', fontVariant: ['tabular-nums'] },
   cellBold: { fontFamily: 'Inter_800ExtraBold' },
-  statCol: { backgroundColor: c.ui.in, width: COL_W + 6 },
+  statCol: { backgroundColor: c.ui.in },
   statTxt: { color: c.text.secondary },
-  note: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 16, marginTop: spacing[3], paddingHorizontal: 4 },
+  helpBtn: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  note: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, marginTop: spacing[3], paddingHorizontal: 4 },
   drillHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2], paddingBottom: spacing[2] },
-  drillTitle: { flex: 1, fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
-  drillSum: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
-  drillRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.ui.line },
+  drillTitle: { flex: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
+  drillSum: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
+  drillRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], minHeight: 50, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.ui.line },
   drillDate: { width: 42, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
   drillName: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   drillAmt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },

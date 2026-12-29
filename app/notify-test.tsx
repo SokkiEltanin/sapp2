@@ -83,13 +83,13 @@ export default function NotifyTestScreen() {
 
         <Text style={s.label}>Testy</Text>
         {NOTIFY_TESTS.map((t) => (
-          <TouchableOpacity key={t.k} style={[s.test, { borderColor: t.color, backgroundColor: t.color + '1A' }]} onPress={() => run(t.k)} activeOpacity={0.8} accessibilityLabel={`Test: ${t.label}`}>
+          <TouchableOpacity key={t.k} style={s.test} onPress={() => run(t.k)} activeOpacity={0.8} accessibilityLabel={`Test: ${t.label}`}>
             <View style={[s.dot, { backgroundColor: t.color }]} />
             <View style={{ flex: 1 }}>
-              <Text style={[s.testLabel, { color: t.color }]}>{t.label}</Text>
+              <Text style={s.testLabel}>{t.label}</Text>
               <Text style={s.testDesc}>{t.desc}</Text>
             </View>
-            <Text style={[s.go, { color: t.color }]}>Wyślij</Text>
+            <View style={s.go}><Text style={s.goTxt}>Wyślij</Text></View>
           </TouchableOpacity>
         ))}
 
@@ -109,23 +109,24 @@ export default function NotifyTestScreen() {
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
   scroll: { paddingHorizontal: spacing[4], paddingBottom: spacing[8] },
-  label: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4], marginBottom: spacing[2] },
+  label: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, marginTop: spacing[4], marginBottom: spacing[2] },
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3], gap: spacing[3] },
   stRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
-  stLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  stHint: { fontSize: 11, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
-  fix: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.md, backgroundColor: c.accent.red },
+  stLabel: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  stHint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
+  fix: { paddingHorizontal: 14, height: 42, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.accent.red },
   fixTxt: { fontSize: 12, fontFamily: 'Inter_900Black', color: '#fff' },
   delays: { flexDirection: 'row', gap: 6 },
-  delay: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  delayOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
+  delay: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 44, borderRadius: radius.md, backgroundColor: c.bg.card },
+  delayOn: { backgroundColor: c.text.bright },
   delayTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   delayTxtOn: { color: c.bg.primary },
-  note: { fontSize: 11, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
-  test: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], padding: spacing[4], borderRadius: radius.lg, borderWidth: 1.5, marginBottom: spacing[2] },
+  note: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2] },
+  test: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], padding: spacing[3], borderRadius: radius.lg, backgroundColor: c.bg.card, marginBottom: spacing[2] },
   dot: { width: 12, height: 12, borderRadius: 6 },
-  testLabel: { fontSize: 15, fontFamily: 'Inter_900Black' },
+  testLabel: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   testDesc: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 2 },
-  go: { fontSize: 13, fontFamily: 'Inter_900Black' },
+  go: { height: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: c.ui.in },
+  goTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   log: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_600SemiBold', marginBottom: 4 },
 }));

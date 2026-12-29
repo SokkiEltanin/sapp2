@@ -7,7 +7,7 @@ const KEYWORDS: Record<string, string> = {
   'profile-edit': 'imię data urodzenia wzrost waga płeć wiek name birthday height',
   thresholds: 'godzina przypomnień bateria zegarka podładuj paliwo tankowanie budżet próg reminder time',
   'notif-channels': 'wyłącz dźwięk budżet bateria zegarka stan appki mute',
-  'dash-layout': 'kafle kafelki ukryj kolejność tiles',
+  'dash-layout': 'dashboard kafle kafelki ukryj kolejność tiles',
   'widget-tasks': 'przezroczystość pulpit', 'widget-weather': 'przezroczystość pulpit', 'widget-note': 'przezroczystość pulpit',
   theme: 'wygląd kolor tryb nocny dark light',
 };

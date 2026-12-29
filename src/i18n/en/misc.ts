@@ -81,7 +81,7 @@ export const MISC: Dict = {
   'Pamięć sprzedawców': 'Merchant memory', 'Pamięć produktów (nazwy, kategorie, ceny, wagi)': 'Product memory (names, categories, prices, weights)',
   'Rozpoznawanie wypłat': 'Pay recognition', 'Profil i cel kroków': 'Profile and step goal', 'Saldo (korekta)': 'Balance (adjustment)',
   // Skróty
-  'Dashboard / Finanse / Zadania / Daily': 'Dashboard / Finances / Tasks / Daily', 'Nowy wydatek': 'New expense',
+  'Start / Finanse / Zadania / Daily': 'Home / Finances / Tasks / Daily', 'Nowy wydatek': 'New expense',
   'Rysunek w notatce: cofnij / ponów kreskę': 'Note drawing: undo / redo stroke', 'Zamknij panel / wstecz': 'Close panel / back',
   // Zegarki
   'Inny Wear OS': 'Other Wear OS', 'zegarek Wear OS': 'Wear OS watch', 'appka producenta': 'manufacturer’s app', 'zegarek / opaska': 'watch / band',

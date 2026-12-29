@@ -38,7 +38,7 @@ export default function SoldSheet({ vehicle, isMain, open, onClose }: { vehicle:
     <AppBottomSheet visible={open && !!vehicle} onClose={onClose} maxHeightRatio={0.92} guard={[date, odo]}
       footer={<FormFooter onCancel={onClose} onSave={save} ok={!early && !field.bad} miss={early ? 'Popraw datę' : 'Popraw przebieg'} above={pad.bar} />}>
       <Text style={s.title}>{`Sprzedany: ${vehicle?.name ?? ''}`}</Text>
-      <Text style={s.txt}>Historia i koszty zostają. Znikną przypomnienia i auto na Dashboardzie, a nowe wydatki nie będą się do niego dopisywać.</Text>
+      <Text style={s.txt}>Historia i koszty zostają. Znikną przypomnienia i auto na Starcie, a nowe wydatki nie będą się do niego dopisywać.</Text>
       <View style={s.col}>
         <DatePill past label="Dzień sprzedaży" value={date} onChange={setDate} />
         {vehicle && vehicleHasOdometer(vehicle) && <OdoPill field={field} vehicle={vehicle} date={date} placeholder="przebieg, jeśli pamiętasz" on={pad.active === 'odo'} onPress={() => pad.open('odo')} />}

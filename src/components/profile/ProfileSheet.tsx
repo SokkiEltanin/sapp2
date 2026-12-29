@@ -99,7 +99,7 @@ export default function ProfileSheet({ visible, onClose }: { visible: boolean; o
         </View>
       )}
 
-      <Text style={s.note}>Urodziny pojawią się w „Najbliższych eventach” na Dashboardzie. Wzrost, waga, płeć i wiek liczą BMI, zdrową wagę i zapotrzebowanie w oknie Waga (Daily → Kroki → Waga). „Waga teraz” zapisuje dzisiejszy pomiar. Dane synchronizują się z komputerem.</Text>
+      <Text style={s.note}>Urodziny pojawią się w „Najbliższych eventach” na Starcie. Wzrost, waga, płeć i wiek liczą BMI, zdrową wagę i zapotrzebowanie w oknie Waga (Daily → Kroki → Waga). „Waga teraz” zapisuje dzisiejszy pomiar. Dane synchronizują się z komputerem.</Text>
     </AppBottomSheet>
   );
 }

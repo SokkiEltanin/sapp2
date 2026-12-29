@@ -147,7 +147,7 @@ export const SETTINGS_SHEETS: Dict = {
   'Kopiuj wszystko': 'Copy all',
   'Pusto — od ostatniego czyszczenia nic się nie wywaliło.': 'Empty — nothing crashed since the last clear.',
   // Tagi
-  'Stuknij tag, żeby na Dashboardzie i w wydarzeniach miał kolorowy chip (np. studia albo praca). Tagi biorą się z zadań i z [TAG] w tytułach wydarzeń.': 'Tap a tag to give it a coloured chip on the Dashboard and in events (e.g. uni or work). Tags come from tasks and from [TAG] in event titles.',
+  'Stuknij tag, żeby na Starcie i w wydarzeniach miał kolorowy chip (np. studia albo praca). Tagi biorą się z zadań i z [TAG] w tytułach wydarzeń.': 'Tap a tag to give it a coloured chip on Home and in events (e.g. uni or work). Tags come from tasks and from [TAG] in event titles.',
   'Brak tagów — dodaj tag w zadaniu albo zacznij tytuł wydarzenia od [TAG].': 'No tags — add a tag to a task or start an event title with [TAG].',
   // Osoby
   'Usunięto: {0}{1}': 'Deleted: {0}{1}',

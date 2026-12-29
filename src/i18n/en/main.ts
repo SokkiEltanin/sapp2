@@ -111,7 +111,7 @@ export const MAIN: Dict = {
   'Zaległe · {0}': 'Overdue · {0}',
   '{0} dziś': '{0} today',
   // Onboarding
-  'Twoje wydarzenia w appce (Dashboard, Zadania), a nowe wydarzenia z appki trafiają do kalendarza.': 'Your events in the app (Dashboard, Tasks), and new events from the app go to your calendar.',
+  'Twoje wydarzenia w appce (Start, Zadania), a nowe wydarzenia z appki trafiają do kalendarza.': 'Your events in the app (Home, Tasks), and new events from the app go to your calendar.',
   'Przypomnienia o zadaniach, rachunkach i terminach.': 'Reminders about tasks, bills and deadlines.',
   'Płatności z banku': 'Bank payments',
   'Appka czyta powiadomienia z aplikacji banku i sama dopisuje wydatki. Nic nie wysyła dalej.': 'The app reads notifications from your bank app and adds expenses by itself. It sends nothing anywhere.',

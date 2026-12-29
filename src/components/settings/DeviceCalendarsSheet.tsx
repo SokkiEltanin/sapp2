@@ -58,7 +58,7 @@ export default function DeviceCalendarsSheet({ visible, onClose }: { visible: bo
     <AppBottomSheet visible={visible} onClose={close} header={
       <View>
         <Text style={s.title}>Kalendarze z telefonu</Text>
-        <Text style={s.sub}>Wydarzenia z zaznaczonych kalendarzy trafią do appki: kalendarz, Dashboard i Praca (zmiany). Tylko do odczytu — zmieniasz je w kalendarzu telefonu. Główny Kalendarz Google appka ma już z połączenia.</Text>
+        <Text style={s.sub}>Wydarzenia z zaznaczonych kalendarzy trafią do appki: kalendarz, Start i Praca (zmiany). Tylko do odczytu — zmieniasz je w kalendarzu telefonu. Główny Kalendarz Google appka ma już z połączenia.</Text>
       </View>
     }>
       {!supported ? (

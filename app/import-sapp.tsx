@@ -115,25 +115,25 @@ export default function ImportSappScreen() {
       <ScreenHeader title="Importuj z sapp" onBack={goBack} />
 
       <ScrollView ref={ks.ref} onScroll={ks.onScroll} scrollEventThrottle={16} contentContainerStyle={[s.scroll, ks.kb > 0 && { paddingBottom: spacing[4] + ks.kb }]} keyboardShouldPersistTaps="handled">
+        <Text style={s.group}>Jak to zrobić</Text>
         <View style={s.card}>
-          <Text style={s.hint}>
-            1. W sapp: Ustawienia → Dane → "Kopia zapasowa" → eksportuj.{'\n'}
-            2. Masz plik na urządzeniu → "Wybierz plik" poniżej. Masz treść w
-            schowku (mail/Drive) → skopiuj całość i "Wklej ze schowka".{'\n'}
-            3. Zatwierdź przyciskiem "Importuj".
-          </Text>
-          <Text style={s.hint}>Zaimportują się wydatki/paragony, humor i stałe opłaty (subskrypcje) — reszta (kalendarz, zadania…) jest pomijana, ta appka ma to własne. Ponowny import tego samego pliku niczego nie zdubluje.</Text>
+          {['W sapp otwórz Ustawienia → Dane → „Kopia zapasowa” i wyeksportuj plik.', 'Tutaj wybierz ten plik albo wklej skopiowaną treść.', 'Stuknij „Importuj”.'].map((t, i) => (
+            <View key={t} style={s.step}>
+              <Text style={s.stepN}>{i + 1}</Text>
+              <Text style={s.stepTxt}>{t}</Text>
+            </View>
+          ))}
         </View>
 
+        <Text style={s.group}>Plik z sapp</Text>
         <View style={s.card}>
-          <Text style={s.label}>Eksport sapp</Text>
           <View style={s.pasteActions}>
             <TouchableOpacity onPress={() => { haptic.tap(); pickFile(); }} style={s.pasteBtn} activeOpacity={0.8} disabled={importing}>
-              <FileJson size={13} color={colors.text.secondary} />
+              <FileJson size={16} color={colors.text.secondary} />
               <Text style={s.pasteBtnLabel}>Wybierz plik</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={pasteFromClipboard} style={s.pasteBtn} activeOpacity={0.8} disabled={importing}>
-              <ClipboardPaste size={13} color={colors.text.secondary} />
+              <ClipboardPaste size={16} color={colors.text.secondary} />
               <Text style={s.pasteBtnLabel}>Wklej ze schowka</Text>
             </TouchableOpacity>
           </View>
@@ -171,6 +171,7 @@ export default function ImportSappScreen() {
             <Text style={s.importBtnLabel}>{importing ? 'Importuję…' : 'Importuj'}</Text>
           </TouchableOpacity>
         </View>
+        {!result && <Text style={s.hint}>Przejdą wydatki z paragonami, humor i stałe opłaty. Kalendarz i zadania zostają takie, jak tu masz. Ten sam plik możesz wczytać drugi raz, nic się nie zdubluje.</Text>}
 
         {error && (
           <View style={[s.card, s.errorCard]}>
@@ -199,43 +200,45 @@ const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
 
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
-  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
+  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[3] },
+  group: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, marginBottom: 6 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 6 },
+  stepN: { width: 28, height: 28, lineHeight: 28, borderRadius: 14, overflow: 'hidden', textAlign: 'center', backgroundColor: c.ui.in, fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.primary },
+  stepTxt: { flex: 1, fontSize: 14, lineHeight: 19, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
 
-  hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 18, marginBottom: spacing[2] },
+  hint: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, marginBottom: spacing[3] },
 
-  label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
-  pasteActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3], marginTop: spacing[2] },
+  pasteActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pasteBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
-    paddingHorizontal: spacing[3], paddingVertical: 7,
+    flexGrow: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
+    backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3],
   },
-  pasteBtnLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  pasteBtnLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   textarea: {
-    marginTop: spacing[2], minHeight: 140, borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
-    padding: spacing[3], fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.primary, textAlignVertical: 'top',
+    marginTop: spacing[2], minHeight: 110, backgroundColor: c.ui.in, borderRadius: radius.md,
+    padding: spacing[3], fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.primary, textAlignVertical: 'top',
   },
 
   fileCard: {
     marginTop: spacing[2], flexDirection: 'row', alignItems: 'center', gap: spacing[2],
-    borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
-    paddingHorizontal: spacing[3], paddingVertical: spacing[3],
+    backgroundColor: c.ui.in, borderRadius: radius.md,
+    paddingLeft: spacing[3], paddingRight: 4, paddingVertical: 6,
   },
   fileName: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   fileSize: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
-  fileClearBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  fileClearBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 
   importBtn: {
-    marginTop: spacing[3], backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[3],
+    marginTop: spacing[3], backgroundColor: c.text.bright, borderRadius: radius.md, height: 50,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing[2],
   },
   importBtnDisabled: { opacity: 0.4 },
-  importBtnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  importBtnLabel: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
   errorCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[2] },
-  errorText: { flex: 1, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.accent.redTxt, lineHeight: 17 },
+  errorText: { flex: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.accent.redTxt, lineHeight: 17 },
 
   resultCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3] },
-  resultTitle: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: 4 },
-  resultLine: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 2 },
+  resultTitle: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: 4 },
+  resultLine: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 2 },
 }));

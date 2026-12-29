@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Platform, Linking, AppState, BackHandler } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Bell, Landmark, Watch, Smartphone, Check, CalendarDays } from 'lucide-react-native';
+import { AlarmClock, Bell, Landmark, Watch, Smartphone, Check, CalendarDays } from 'lucide-react-native';
 import { linkGoogleCalendar } from '@/hooks/useCalendarLink';
 import Logo from '@/ui/Logo';
 import Toggle from '@/components/design/Toggle';
@@ -26,10 +26,10 @@ import { useKeyboardScroll } from '@/hooks/useKeyboardScroll';
 type PermKey = 'calendar' | 'notif' | 'alarm' | 'bank' | 'health' | 'screen';
 const PERMS: { key: PermKey; icon: typeof Bell; title: string; why: string; module?: ModuleKey }[] = [
   // Osobno od logowania (2026-12-13): logowanie prosi tylko o imię i e-mail — patrz services/googleAuth.ts.
-  { key: 'calendar', icon: CalendarDays, title: 'Kalendarz Google', why: 'Twoje wydarzenia w appce (Dashboard, Zadania), a nowe wydarzenia z appki trafiają do kalendarza.' },
+  { key: 'calendar', icon: CalendarDays, title: 'Kalendarz Google', why: 'Twoje wydarzenia w appce (Start, Zadania), a nowe wydarzenia z appki trafiają do kalendarza.' },
   { key: 'notif', icon: Bell, title: 'Powiadomienia', why: 'Przypomnienia o zadaniach, rachunkach i terminach.' },
   // Android 14+ nie daje tej zgody nowym instalacjom (2026-12-19) — bez niej przypomnienia mogą się spóźniać.
-  { key: 'alarm', icon: Bell, title: 'Dokładne przypomnienia', why: 'Przypomnienie co do minuty, także przy zgaszonym ekranie. W ustawieniach włącz „Alarmy i przypomnienia”.' },
+  { key: 'alarm', icon: AlarmClock, title: 'Dokładne przypomnienia', why: 'Przypomnienie co do minuty, także przy zgaszonym ekranie. W ustawieniach włącz „Alarmy i przypomnienia”.' },
   { key: 'bank', icon: Landmark, title: 'Płatności z banku', why: 'Appka czyta powiadomienia z aplikacji banku i sama dopisuje wydatki. Nic nie wysyła dalej.' },
   { key: 'health', icon: Watch, title: 'Zegarek i zdrowie', why: 'Kroki i sen z zegarka lub opaski (przez Health Connect). Markę wybierzesz w Ustawieniach → Połączenia.', module: 'watch' },
   { key: 'screen', icon: Smartphone, title: 'Czas z telefonem', why: 'Ile czasu spędzasz w appkach. Dane zostają na telefonie.', module: 'screenTime' },
@@ -124,7 +124,7 @@ export default function OnboardingScreen() {
           <>
             <View style={s.logoWrap}><Logo size={36} /></View>
             <Text style={s.title}>Cześć!</Text>
-            <Text style={s.sub}>Sapp zbiera w jednym miejscu wydatki, zadania, kalendarz i notatki. Kilka pytań na start — wszystko zmienisz później w Ustawieniach.</Text>
+            <Text style={s.sub}>Sapp zbiera w jednym miejscu wydatki, zadania, kalendarz i notatki. Kilka krótkich kroków, wszystko zmienisz później w Ustawieniach.</Text>
             <Text style={s.label}>Jak masz na imię?</Text>
             <TextInput
               style={s.input} value={name} onChangeText={setName} placeholder="Imię"
@@ -135,7 +135,7 @@ export default function OnboardingScreen() {
         {step === 1 && (
           <>
             <Text style={s.title}>Czego używasz?</Text>
-            <Text style={s.sub}>Wyłączone moduły znikają z ekranów. Finanse, zadania, kalendarz i notatki są zawsze.</Text>
+            <Text style={s.sub}>Wyłącz to, czego nie potrzebujesz, a zniknie z ekranów. Finanse, zadania, kalendarz i notatki są zawsze.</Text>
             {MODULES.map((m) => (
               <TouchableOpacity key={m.key} style={s.row} activeOpacity={0.8} onPress={() => setMod(m.key, !(mods[m.key] !== false))}
                 accessibilityRole="switch" accessibilityState={{ checked: mods[m.key] !== false }} accessibilityLabel={`${m.label}. ${m.hint}`}>
@@ -150,21 +150,21 @@ export default function OnboardingScreen() {
         )}
         {step === 2 && (
           <>
-            <Text style={s.title}>Uprawnienia</Text>
-            <Text style={s.sub}>Każde jest opcjonalne. Bez nich appka działa, tylko część rzeczy wpisujesz ręcznie.</Text>
+            <Text style={s.title}>Na co pozwalasz?</Text>
+            <Text style={s.sub}>Niczego nie musisz. Bez zgód appka też działa, tylko część rzeczy wpisujesz ręcznie.</Text>
             {perms.map((p) => {
               const Icon = p.icon;
               const ok = granted[p.key];
               return (
-                <View key={p.key} style={s.row}>
+                <View key={p.key} style={s.perm}>
+                  <View style={s.permHead}>
                   <Icon size={18} color={colors.text.secondary} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.rowTitle}>{p.title}</Text>
-                    <Text style={s.rowWhy}>{(p.key === 'health' && healthMsg) || p.why}</Text>
-                  </View>
-                  <TouchableOpacity style={[s.pill, ok && s.pillOk]} onPress={() => ask(p.key)} activeOpacity={0.8}>
-                    {ok ? <Check size={14} color={colors.accent.green} /> : <Text style={s.pillTxt}>Zezwól</Text>}
+                  <Text style={[s.rowTitle, { flex: 1 }]}>{p.title}</Text>
+                  <TouchableOpacity style={[s.pill, ok && s.pillOk]} onPress={() => ask(p.key)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={ok ? `${p.title}: jest zgoda` : `Zezwól: ${p.title}`}>
+                    {ok ? <Check size={18} color={colors.accent.green} /> : <Text style={s.pillTxt}>Zezwól</Text>}
                   </TouchableOpacity>
+                  </View>
+                  <Text style={s.rowWhy}>{(p.key === 'health' && healthMsg) || p.why}</Text>
                 </View>
               );
             })}
@@ -181,8 +181,8 @@ export default function OnboardingScreen() {
       <View style={s.foot}>
         {step < 3 ? (
           <>
-            <TouchableOpacity onPress={() => finish()} hitSlop={10}><Text style={s.skip}>Pomiń</Text></TouchableOpacity>
-            {step > 0 && <TouchableOpacity onPress={() => { haptic.tap(); back(); }} hitSlop={10} style={{ marginLeft: 'auto' }}><Text style={s.skip}>Wstecz</Text></TouchableOpacity>}
+            <TouchableOpacity onPress={() => finish()} style={s.side}><Text style={s.skip}>Pomiń</Text></TouchableOpacity>
+            {step > 0 && <TouchableOpacity onPress={() => { haptic.tap(); back(); }} style={[s.side, { marginLeft: 'auto' }]}><Text style={s.skip}>Wstecz</Text></TouchableOpacity>}
             <TouchableOpacity style={s.btn} onPress={next} activeOpacity={0.8}><Text style={s.btnTxt}>Dalej</Text></TouchableOpacity>
           </>
         ) : (
@@ -204,28 +204,31 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: spacing[4] },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.ui.dim },
   dotOn: { width: 18, backgroundColor: c.text.primary },
-  body: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing[6], paddingVertical: spacing[6], gap: spacing[3] },
+  body: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing[4], paddingVertical: spacing[6], gap: spacing[3] },
   logoWrap: {
     width: 84, height: 84, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', alignSelf: 'center',
     backgroundColor: c.bg.card, marginBottom: spacing[2],
   },
-  title: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary, textAlign: 'center' },
-  sub: { fontSize: 13, fontFamily: 'Inter_400Regular', color: c.text.muted, textAlign: 'center', lineHeight: 19, marginBottom: spacing[3] },
-  label: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  title: { fontSize: 30, fontFamily: 'Inter_900Black', color: c.text.primary, textAlign: 'center' },
+  sub: { fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, textAlign: 'center', lineHeight: 20, marginBottom: spacing[3] },
+  label: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   input: {
-    backgroundColor: c.bg.card, borderRadius: radius.lg, paddingHorizontal: spacing[4], paddingVertical: spacing[3],
-    fontSize: 15, fontFamily: 'Inter_600SemiBold', color: c.text.primary,
+    backgroundColor: c.bg.card, borderRadius: radius.lg, paddingHorizontal: spacing[4], height: 54,
+    fontSize: 18, fontFamily: 'Inter_600SemiBold', color: c.text.primary,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3] },
-  rowTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  rowWhy: { fontSize: 12, fontFamily: 'Inter_400Regular', color: c.text.muted, lineHeight: 15, marginTop: 2 },
-  pill: { borderRadius: radius.full, paddingHorizontal: spacing[3], paddingVertical: 6, backgroundColor: c.text.primary, minWidth: 64, alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3], minHeight: 64 },
+  perm: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3], gap: 4 },
+  permHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
+  rowTitle: { fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  rowWhy: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, marginTop: 2 },
+  pill: { borderRadius: radius.full, paddingHorizontal: spacing[3], height: 42, justifyContent: 'center', backgroundColor: c.text.primary, minWidth: 76, alignItems: 'center' },
   pillOk: { backgroundColor: `${colors.accent.green}22` },
-  pillTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.bg.primary },
-  foot: { width: '100%', maxWidth: 560, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[4], paddingHorizontal: spacing[6], paddingBottom: spacing[5], paddingTop: spacing[2] },
-  skip: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  btn: { backgroundColor: c.text.primary, borderRadius: radius.lg, paddingHorizontal: spacing[6], paddingVertical: spacing[3], alignItems: 'center', minWidth: 140 },
+  pillTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
+  foot: { width: '100%', maxWidth: 560, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3], paddingHorizontal: spacing[4], paddingBottom: spacing[5], paddingTop: spacing[2] },
+  side: { minHeight: 50, justifyContent: 'center', paddingHorizontal: 4 },
+  skip: { fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  btn: { backgroundColor: c.text.primary, borderRadius: radius.lg, paddingHorizontal: spacing[6], height: 52, justifyContent: 'center', alignItems: 'center', minWidth: 140 },
   btnHalf: { flex: 1, minWidth: 0, paddingHorizontal: spacing[2] },
   later: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  btnTxt: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.bg.primary },
+  btnTxt: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));
