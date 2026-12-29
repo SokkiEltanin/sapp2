@@ -151,7 +151,7 @@ export const MAIN: Dict = {
 
   // Przegląd wyglądu i UX (2026-12-26)
   'energia {0}': 'energy {0}',
-  'Notatki, listy i rysunki': 'Notes, lists and drawings', 'Żadna notatka nie jest przypięta.': 'No note is pinned.',
+  'Żadna notatka nie jest przypięta.': 'No note is pinned.',
   'Miesiąc · 1–{0}': 'Month · 1–{0}',
   'karty{0} ›': 'cards{0} ›',
   'seria {0} dni': '{0}-day streak',

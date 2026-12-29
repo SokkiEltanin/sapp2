@@ -23,7 +23,7 @@ import CollectionSheet, { useNewCards } from '@/components/daily/CollectionSheet
 import { useCollectionStore } from '@/store/collectionStore';
 import { yearPopupFor } from '@/utils/yearCard';
 import { haptic } from '@/utils/haptics';
-import { Check, BarChart3, StickyNote, NotebookText } from 'lucide-react-native';
+import { Check, BarChart3, StickyNote } from 'lucide-react-native';
 import { C, T, S, R } from '@/ui/theme';
 import MoodModal from '@/components/mood/MoodModal';
 import YearStory from '@/components/daily/YearStory';
@@ -286,6 +286,12 @@ export default function DailyScreen() {
                 ? (pinnedNote ? noteTitle(pinnedNote) : 'Notatka')
                 : (fact ? `Ciekawostka · ${CAT_LABEL[fact.cat]}` : 'Ciekawostka')}
             </Text>
+            {/* Lista notatek jako małe kółko w nagłówku (2026-12-29, user: „małym kółkiem, żeby nie zajmował miejsca i nie zasłaniał notatki”). */}
+            {tileMode === 'note' && (
+              <Pressable style={st.notesBtn} hitSlop={8} onPress={() => { haptic.tap(); router.push('/notes' as any); }} accessibilityRole="button" accessibilityLabel={`Wszystkie notatki (${notesCount})`}>
+                <StickyNote size={15} color={C.hi} />
+              </Pressable>
+            )}
             <View style={st.modeSwitch}>
               {(['fact', 'note'] as const).map((m) => (
                 <Pressable key={m} hitSlop={6} onPress={() => { haptic.tap(); setModeFor({ id: fact?.id ?? null, mode: m }); }}
@@ -317,22 +323,15 @@ export default function DailyScreen() {
               {factLines > 0 && <Text style={st.factTeaser} numberOfLines={factLines}>{fact ? fact.teaser : 'Dotknij, żeby wybrać inne dziedziny albo zacząć od nowa.'}</Text>}
             </View>
           )}
-          <View style={st.factFoot}>
-            {tileMode === 'note' ? (
-              <Pressable style={st.notesLink} hitSlop={8} onPress={() => { haptic.tap(); router.push('/notes' as any); }} accessibilityRole="button" accessibilityLabel="Wszystkie notatki">
-                <NotebookText size={16} color={C.hi} />
-                <Text style={st.notesLinkTxt} numberOfLines={1}>{notesCount > 0 ? `Wszystkie notatki (${notesCount})` : 'Notatki, listy i rysunki'}</Text>
-              </Pressable>
-            ) : (
-              <Text style={[T.small, { flex: 1 }]} numberOfLines={1}>{fact ? `${factSeen}/${FACT_LIST.length} · dotknij, by czytać dalej` : `${factSeen}/${FACT_LIST.length}`}</Text>
-            )}
-            {tileMode === 'fact' && fact && (
+          {tileMode === 'fact' && <View style={st.factFoot}>
+            <Text style={[T.small, { flex: 1 }]} numberOfLines={1}>{fact ? `${factSeen}/${FACT_LIST.length} · dotknij, by czytać dalej` : `${factSeen}/${FACT_LIST.length}`}</Text>
+            {fact && (
               <TouchableOpacity onPress={() => { haptic.tap(); knowTap(() => useFactsStore.getState().knowIt(today)); }} style={[st.factKnow, knowArmed && st.factKnowArmed]} hitSlop={8} accessibilityLabel={knowArmed ? 'Na pewno? Stuknij jeszcze raz' : 'Znam to — pokaż następną'}>
                 <Check size={13} color={knowArmed ? C.hi : C.mut} />
                 <Text style={[st.factKnowTxt, knowArmed && { color: C.hi }]}>{knowArmed ? 'Na pewno? Stuknij' : 'Znam to'}</Text>
               </TouchableOpacity>
             )}
-          </View>
+          </View>}
         </Tile>
       </Row>
 
@@ -516,8 +515,7 @@ const st = StyleSheet.create({
   modeSwitch: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: R.chip, backgroundColor: C.in2 },
   modeBtn: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.chip },
   modeBtnOn: { backgroundColor: C.tile },
-  notesLink: { flex: 1, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: R.inner, backgroundColor: C.in2 },
-  notesLinkTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: C.hi },
+  notesBtn: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.in2 },
   modeTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
   modeTxtOn: { color: C.hi },
   noteEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
