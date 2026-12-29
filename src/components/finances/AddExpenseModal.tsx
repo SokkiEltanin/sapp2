@@ -2,11 +2,15 @@ import { receiptSavings, applyReceiptDiscount, parseDiscountInput } from '@/util
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Camera, X, Receipt, Banknote, ArrowLeftRight, ClipboardPaste, Plus, Trash2, CalendarDays, Fuel } from 'lucide-react-native';
+import { Camera, ListChecks, X, Receipt, Banknote, ArrowLeftRight, ClipboardPaste, Plus, Trash2, CalendarDays, Fuel } from 'lucide-react-native';
 import { openPicker } from '@/services/picker';
 import { colors } from '@/theme/colors';
 import { todayISO, ymd } from '@/utils/date';
-import { parseReceiptText } from '@/utils/receiptParser';
+import { parseReceiptText, type ParsedReceipt } from '@/utils/receiptParser';
+import { applyRules, itemsFromLines, learnLines, learnShop, seenTotal, sumOf, totalOf, type ReceiptLine } from '@/utils/receiptLines';
+import { loadReceiptRules, saveReceiptRules } from '@/utils/productMemory';
+import { usePopupStore } from '@/store/popupStore';
+import ReceiptLinesSheet from './ReceiptLinesSheet';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useDeferredMemo } from '@/hooks/useDeferredMemo';
 import {
@@ -165,6 +169,8 @@ export default function AddExpenseModal({
   const [usedPaste, setUsedPaste] = useState(false);
   const [items, setItems] = useState<ReceiptItem[]>([]);
   const [parsedTotal, setParsedTotal] = useState(0);
+  const [parsed, setParsed] = useState<ParsedReceipt | null>(null); // odczyt, z którego powstały pozycje („Popraw linie”)
+  const [linesOpen, setLinesOpen] = useState(false);
   const [storeName, setStoreName] = useState('');
   const [note, setNote] = useState('');
   const [description, setDescription] = useState('');
@@ -223,7 +229,7 @@ export default function AddExpenseModal({
   }, [visible, editingExpense]);
 
   const reset = () => {
-    setType('expense'); setOwn(false); setPasteText('');  setUsedPaste(false); setItems([]); setParsedTotal(0);
+    setType('expense'); setOwn(false); setPasteText('');  setUsedPaste(false); setItems([]); setParsedTotal(0); setParsed(null); setLinesOpen(false);
     setStoreName(''); setNote(''); setDescription(''); setAmountInput(''); setDate(todayISO()); setPaymentMethod('card');
     setPayer('me'); setPanel(null); setOpenItem(null); setLinkTo(undefined); setRefundIds([]);
     setFvChoice('auto'); setExpenseCategory(undefined); setIncomeCategory(undefined);
@@ -329,12 +335,38 @@ export default function AddExpenseModal({
   const runParse = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const r = parseReceiptText(trimmed);
+    const rules = usePopupStore.getState().receipts ? await loadReceiptRules() : {};
+    const r = applyRules(parseReceiptText(trimmed), rules);
+    setItems(await withMemory(r.items));
+    setParsed(r);
+    if (r.storeName) setStoreName(r.storeName);
+    if (r.date && !editingExpense?.bankMatched) setDate(r.date); // dzień i godzina z banku są pewniejsze niż paragon
+    setParsedTotal(r.total);
+    setPaymentMethod(r.paymentMethod);
+    setUsedPaste(true);
+    setOpenItem(null);
+  };
+  // „Popraw linie” (2026-12-29): pozycje, których poprawka nie ruszyła, zostają razem z ręcznymi zmianami z formularza.
+  const applyLines = async (lines: ReceiptLine[]) => {
+    if (!parsed) return;
+    const next = itemsFromLines(parsed.items, lines), mine = items.slice();
+    const fresh = await withMemory(next);
+    setItems(fresh.map((it) => {
+      const k = mine.findIndex((m) => m.parsedName === it.parsedName && Math.abs(m.price - it.price) < 0.005 && !m.excluded);
+      return k < 0 ? it : mine.splice(k, 1)[0];
+    }));
+    const total = totalOf(lines);
+    setParsedTotal(total || sumOf(next));
+    setOpenItem(null);
+    if (usePopupStore.getState().receipts) { const rules = learnLines(await loadReceiptRules(), parsed, lines); if (rules) saveReceiptRules(rules); }
+    setParsed({ ...parsed, items: next, total: total || sumOf(next), totalSeen: total > 0 });
+  };
+  const withMemory = async (list: ReceiptItem[]): Promise<ReceiptItem[]> => {
     const [al, food, nonFood] = await Promise.all([loadNameAliases(), loadFoodSubcatMemory(), loadNonFoodMemory()]);
     setAliases(al); setFoodSubcatMemory(food);
-    const names = r.items.map((it) => canonicalProductName(it.name, al));
+    const names = list.map((it) => canonicalProductName(it.name, al));
     const fallbackSubcats = applyFoodSubcatMemory(names, food);
-    setItems(r.items.map((it, i) => {
+    return list.map((it, i) => {
       const mine = recallItemCategory(names[i], it.name, food, nonFood);
       return {
         ...it,
@@ -344,13 +376,7 @@ export default function AddExpenseModal({
         ...(mine?.nonFoodCategory ? { nonFoodCategory: mine.nonFoodCategory } : {}),
         excluded: it.suspect ?? false,
       };
-    }));
-    if (r.storeName) setStoreName(r.storeName);
-    if (r.date && !editingExpense?.bankMatched) setDate(r.date); // dzień i godzina z banku są pewniejsze niż paragon
-    setParsedTotal(r.total);
-    setPaymentMethod(r.paymentMethod);
-    setUsedPaste(true);
-    setOpenItem(null);
+    });
   };
   const photo = useReceiptPhoto((text) => { setPasteText(text); runParse(text); });
   const takePhoto = (from: ReceiptSource) => { setPanel(null); photo.take(from); };
@@ -587,6 +613,10 @@ export default function AddExpenseModal({
     // Zapis = moment nauki (było całkowicie brakujące w Fazie 2.2 — pamięć
     // istniała, ale nic jej nigdy nie zasilało). Tylko pozycje z realną nazwą/
     // ceną, kaucje pominięte (nie są "produktem" o typowej cenie).
+    if (parsed && type === 'expense' && !own && usePopupStore.getState().receipts) {
+      const { raw } = parsed, name = storeName;
+      loadReceiptRules().then((rules) => { const more = learnShop(rules, raw, name); if (more) saveReceiptRules(more); }).catch(() => {});
+    }
     const realItems = items.filter((it) => it.name.trim() && it.kind !== 'deposit');
     if (realItems.length > 0) {
       // Poprawiona nazwa → alias surowa → poprawiona (dotąd uczył się tylko ekran Produkty).
@@ -922,7 +952,7 @@ export default function AddExpenseModal({
             </TouchableOpacity>
           </View>
           {panel === 'photo' && <PhotoPanel take={takePhoto} />}
-          <PhotoStatus state={photo.state} choose={photo.choose} mismatch={mismatch} />
+          <PhotoStatus state={photo.state} choose={photo.choose} mismatch={mismatch} seen={!!parsed && seenTotal(parsed) > 0} />
           {panel === 'paste' && (
             <View style={s.panel}>
               <TextInput
@@ -998,6 +1028,12 @@ export default function AddExpenseModal({
               Na paragonie: {zl(parsedTotal)} — różnica {zl(Math.abs(includedSum - parsedTotal))}, sprawdź pozycje
             </Text>
           )}
+          {parsed && (mismatch || !seenTotal(parsed)) && (
+            <TouchableOpacity style={s.linesBtn} onPress={() => { haptic.tap(); setLinesOpen(true); }} activeOpacity={0.7}>
+              <ListChecks size={14} color={colors.text.bright} />
+              <Text style={s.addItemLabel}>Popraw linie</Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
@@ -1040,6 +1076,7 @@ export default function AddExpenseModal({
         addSuggestedTag={addSuggestedTag}
       />
     </AppBottomSheet>
+    <ReceiptLinesSheet visible={linesOpen} receipt={parsed} onClose={() => setLinesOpen(false)} onApply={applyLines} />
     <FuelSheet
       vehicle={fuelSheetFor}
       prefill={fuelPrefill}

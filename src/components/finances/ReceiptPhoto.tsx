@@ -85,7 +85,7 @@ export function PhotoPanel({ take }: { take: (from: ReceiptSource) => void }) {
 }
 
 /** Pasek stanu: czytanie, błąd, wybór z kilku paragonów, kontrola sumy. */
-export function PhotoStatus({ state, choose, mismatch }: { state: PhotoState; choose: (i: number) => void; mismatch: boolean }) {
+export function PhotoStatus({ state, choose, mismatch, seen }: { state: PhotoState; choose: (i: number) => void; mismatch: boolean; seen: boolean }) {
   const s = makeS();
   if (state.kind === 'idle') return null;
   if (state.kind === 'reading') {
@@ -99,7 +99,7 @@ export function PhotoStatus({ state, choose, mismatch }: { state: PhotoState; ch
   if (state.kind === 'error') return <View style={s.status} accessibilityLiveRegion="polite"><Text style={s.statusText}>{state.text}</Text></View>;
   const r = state.all[state.at];
   // Różnicę pokazuje już formularz („Na paragonie… różnica…”), liczoną na bieżąco po poprawkach.
-  const note = r.total <= 0 ? 'Nie widać sumy na zdjęciu, sprawdź kwotę.' : r.sure && !mismatch ? 'Pozycje zgadzają się z sumą na paragonie.' : null;
+  const note = r.total <= 0 && !seen ? 'Nie widać sumy na zdjęciu, sprawdź kwotę.' : r.sure && !mismatch ? 'Pozycje zgadzają się z sumą na paragonie.' : null;
   if (!note && state.all.length < 2) return null;
   return (
     <View style={s.done}>

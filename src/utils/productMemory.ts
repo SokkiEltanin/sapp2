@@ -162,6 +162,12 @@ export function applyFoodSubcatMemory(names: string[], memory: FoodSubcatMemory)
 // Jedzenie i nie-jedzenie wzajemnie się wykluczają — zapis jednego kasuje drugie dla tej nazwy.
 type NonFoodMemory = Record<string, string>; // znormalizowana nazwa → tag z NON_FOOD_SUBCATS
 
+/** Poprawki paragonów dla sklepów (2026-12-29, utils/receiptLines.ts). */
+export async function loadReceiptRules(): Promise<Record<string, string>> {
+  try { return await getMap('receipts'); } catch { return {}; }
+}
+export function saveReceiptRules(rules: Record<string, string>): void { setMaps({ receipts: rules }); }
+
 export async function loadNonFoodMemory(): Promise<NonFoodMemory> {
   try { return await getMap(NONFOOD_KEY); } catch { return {}; }
 }

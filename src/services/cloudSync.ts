@@ -297,10 +297,10 @@ const docBindings: DocBinding[] = [
     // klucz po kluczu względem ostatniej zgodnej wersji (poprawka i usunięcie bez sieci nie giną).
     name: 'productMemory',
     stores: [S(useProductMemoryStore)],
-    get: () => { const m = useProductMemoryStore.getState(); return { aliases: m.aliases, foodSubcat: m.foodSubcat, nonFood: m.nonFood, price: m.price, weight: m.weight }; },
+    get: () => { const m = useProductMemoryStore.getState(); return { aliases: m.aliases, foodSubcat: m.foodSubcat, nonFood: m.nonFood, price: m.price, weight: m.weight, receipts: m.receipts }; },
     set: (v) => useProductMemoryStore.getState().replace(v),
     isEmpty: (v) => !Object.keys(v.aliases ?? {}).length && !Object.keys(v.foodSubcat ?? {}).length && !Object.keys(v.nonFood ?? {}).length
-      && !Object.keys(v.price ?? {}).length && !Object.keys(v.weight ?? {}).length,
+      && !Object.keys(v.price ?? {}).length && !Object.keys(v.weight ?? {}).length && !Object.keys(v.receipts ?? {}).length,
     stamp: () => useProductMemoryStore.getState().t,
     deep: true,
   },

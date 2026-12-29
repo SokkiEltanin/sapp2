@@ -9,6 +9,23 @@ export const FIXES: Record<string, string> = {
 // — widgety po wylogowaniu (2026-12-28)
 'WYLOGOWANO': 'SIGNED OUT', 'Zaloguj się, żeby zobaczyć zadania': 'Sign in to see your tasks', 'Zaloguj się, żeby zobaczyć notatkę': 'Sign in to see your note',
   'Przeszło: {0} {1}': 'Gone: {0} {1}', 'miejsce': 'spot', 'miejsca': 'spots', 'miejsc': 'spots',
+  // popraw linie paragonu (2026-12-29)
+  'Produkt': 'Product',
+  'Rabat': 'Discount',
+  'Suma': 'Total',
+  'pominięte': 'skipped',
+  'Popraw linie': 'Fix lines',
+  'Produkty: {0}. Wskaż linię z sumą.': 'Products: {0}. Point to the line with the total.',
+  'Zgadza się: {0}': 'It adds up: {0}',
+  'Na paragonie {0}, brakuje {1}': 'Receipt says {0}, {1} missing',
+  'Na paragonie {0}, za dużo o {1}': 'Receipt says {0}, {1} too much',
+  'Zastosuj': 'Apply',
+  'Nie widać linii z kwotą.': 'No lines with an amount.',
+  'Pozostałe linie · {0}': 'Other lines · {0}',
+  'Stuknij złą linię': 'Tap a wrong line',
+  'Nie ma tu któregoś produktu? Dodaj go plusem w formularzu.': 'A product is missing here? Add it with the plus in the form.',
+  'Pamięć paragonów': 'Receipt memory',
+  'Twoje poprawki działają też na następny paragon z tego sklepu': 'your fixes also apply to the next receipt from this shop',
 // — tankowanie z paragonu, wylogowanie, seria od tego dnia (2026-12-28)
   'To i następne': 'This and following',
   'I następne?': 'And following?',

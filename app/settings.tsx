@@ -291,6 +291,7 @@ export default function SettingsScreen() {
   const animRest = useAnimStore((st) => st.rest);
   const autoSummaries = usePopupStore((st) => st.summaries);
   const fuelPopup = usePopupStore((st) => st.fuel);
+  const receiptMemory = usePopupStore((st) => st.receipts);
   const numPad = useNumPadStore((st) => st.mode);
   const numPadClip = useNumPadStore((st) => st.clip);
   const mods = useModulesStore((st) => st.on);
@@ -364,8 +365,9 @@ export default function SettingsScreen() {
       billsTogether,
       declinedOn,
       fuelPopup,
+      receiptMemory,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -706,6 +708,7 @@ export default function SettingsScreen() {
     'import-sapp': leave(() => router.push('/import-sapp' as any)),
     'haptics-enabled': toggleHaptics,
     'fuel-from-receipt': () => { haptic.toggle(!fuelPopup); usePopupStore.getState().setFuel(!fuelPopup); },
+    'receipt-memory': () => { haptic.toggle(!receiptMemory); usePopupStore.getState().setReceipts(!receiptMemory); },
     'auto-summaries': () => { haptic.select(); usePopupStore.getState().setSummaries(!autoSummaries); },
     'numpad-clip': () => { haptic.select(); useNumPadStore.getState().setClip(!numPadClip); },
     'anim-rest': () => { haptic.select(); useAnimStore.getState().setRest(!animRest); },

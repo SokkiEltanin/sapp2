@@ -3732,6 +3732,12 @@ Formularz wydatku → „Zdjęcie” → aparat albo galeria; też „Udostępni
 - **`fingerprint.config.js`** dolicza `plugins/ocr`: bez tego zmiana w Javie poszłaby jako OTA i telefon by jej nie dostał.
 - **JS:** `services/receiptPhoto.ts` → `utils/receiptPhotoText.ts` (`cleanPhotoText` literówki odczytu; `photoReceipts` wybór paragonu, wydruk
   niefiskalny odpada, `sure` = pozycje równe sumie WYDRUKOWANEJ, `printedTotal`) → ta sama `runParse` co wklejka. UI: `components/finances/ReceiptPhoto.tsx`.
+- **Próbowanie układów (2026-12-29):** `otherLayout` w `receiptParser.ts`: gdy pozycje nie dają wydrukowanej sumy, próbuje układów (ogólny, Biedronka,
+  Kaufland) i bierze ten, który daje ją co do grosza (i ma co najmniej połowę pozycji). Nowy sklep = najpierw sprawdź, czy to nie wystarcza.
+- **„Popraw linie” (2026-12-29):** `utils/receiptLines.ts` + `components/finances/ReceiptLinesSheet.tsx`; przycisk w formularzu tylko, gdy suma się nie
+  zgadza albo jej nie widać. Role linii: produkt, rabat, suma, pomiń; start = odczyt parsera, `itemsFromLines` nanosi tylko różnicę.
+  Pamięć: `productMemoryStore.receipts` (płaska mapa, sync i kopia): „sklep|litery linii” → rola, „nip:…|@” → nazwa sklepu. Uczy się i działa tylko, gdy
+  suma się zgadza (`learnLines`, `applyRules`), nazwa sklepu przy zapisie wydatku (`learnShop`). Wyłącznik: Ustawienia → Finanse (`popupStore.receipts`).
 - **Kaufland:** kupon z „Pozycje:” idzie na te pozycje, bez „Pozycje:” na cały paragon (oprócz „*”), tylko gdy tłumaczy różnicę do sumy co do grosza.
 - **E-paragon w PDF (2026-12-29):** „Udostępnij” (`application/pdf`) albo `pick('pdf')`. `OcrService.isPdf` patrzy na zawartość, `readPdf` rysuje strony
   (`PdfRenderer`, do 12) i czyta je modelem, bo PDF Biedronki to same obrazy bez tekstu. Strona wyższa niż 3200 px idzie kawałkami ciętymi w pustym

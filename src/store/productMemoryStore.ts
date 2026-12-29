@@ -11,7 +11,7 @@ import { safeStorage } from '@/services/safeStorage';
 // Migracja: stare klucze `product_*` (z poprzednich wersji albo przywróconej starej kopii) są
 // przy każdym wczytaniu wlewane do store'a i usuwane.
 export type MemMap = Record<string, any>;
-export const PRODUCT_MEM_FIELDS = ['aliases', 'foodSubcat', 'nonFood', 'price', 'weight'] as const;
+export const PRODUCT_MEM_FIELDS = ['aliases', 'foodSubcat', 'nonFood', 'price', 'weight', 'receipts'] as const;
 export type ProductMemField = (typeof PRODUCT_MEM_FIELDS)[number];
 export const LEGACY_PRODUCT_KEYS: Record<ProductMemField, string> = {
   aliases: 'product_name_aliases',
@@ -19,6 +19,7 @@ export const LEGACY_PRODUCT_KEYS: Record<ProductMemField, string> = {
   nonFood: 'product_nonfood_memory',
   price: 'product_price_memory',
   weight: 'product_weight_memory',
+  receipts: 'product_receipt_rules', // pole od 2026-12-29 (utils/receiptLines.ts), luźnego klucza nigdy nie było
 };
 
 type Maps = Record<ProductMemField, MemMap>;
@@ -29,7 +30,7 @@ interface ProductMemoryState extends Maps {
   replace: (v: Partial<Maps>) => void;
 }
 
-const EMPTY: Maps = { aliases: {}, foodSubcat: {}, nonFood: {}, price: {}, weight: {} };
+const EMPTY: Maps = { aliases: {}, foodSubcat: {}, nonFood: {}, price: {}, weight: {}, receipts: {} };
 const isObj = (v: unknown): v is MemMap => !!v && typeof v === 'object' && !Array.isArray(v);
 
 // Przed create(): przy synchronicznym magazynie (web) wczytanie odpala się już w create().
@@ -46,7 +47,7 @@ export const useProductMemoryStore = create<ProductMemoryState>()(
     {
       name: 'product-memory-v1',
       storage: createJSONStorage(() => safeStorage),
-      partialize: (s) => ({ aliases: s.aliases, foodSubcat: s.foodSubcat, nonFood: s.nonFood, price: s.price, weight: s.weight, t: s.t }),
+      partialize: (s) => ({ aliases: s.aliases, foodSubcat: s.foodSubcat, nonFood: s.nonFood, price: s.price, weight: s.weight, receipts: s.receipts, t: s.t }),
       onRehydrateStorage: () => () => { migration = migrateLegacy().catch(() => {}); },
     },
   ),

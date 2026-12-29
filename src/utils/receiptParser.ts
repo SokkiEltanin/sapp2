@@ -25,6 +25,8 @@ export interface ParsedReceipt {
   total: number;
   paymentMethod: PaymentMethod;   // detected from the receipt; defaults to 'card'
   raw: string;
+  /** suma wskazana przez usera albo z pamięci sklepu (`printedTotal` jej nie widzi) */
+  totalSeen?: boolean;
 }
 
 // Card wins if any card/terminal marker is present; else cash only if a cash
@@ -41,6 +43,8 @@ export function detectPaymentMethod(text: string): PaymentMethod {
 
 // `\b` nie działa przed „ż”/„ś” (to dla JS nie litera), więc granica słowa przez \p{L} (2026-12-29: e-paragon z Żabki bez sklepu).
 const ZABKA = /(?<!\p{L})[żz]abka(?!\p{L})/iu;
+/** Tylko w nagłówku: niżej „BP” bywa inicjałami kasjera, a „Netto” kolumną tabeli VAT. */
+const HEADER_ONLY = new Set(['BP', 'Netto']);
 const STORE_BRANDS: { pattern: RegExp; name: string }[] = [
   { pattern: /\blidl\b/i,             name: 'Lidl' },
   { pattern: /\bbiedronka\b/i,        name: 'Biedronka' },
@@ -48,7 +52,7 @@ const STORE_BRANDS: { pattern: RegExp; name: string }[] = [
   { pattern: /\bauchan\b/i,           name: 'Auchan' },
   { pattern: /\bcarrefour\b/i,        name: 'Carrefour' },
   { pattern: ZABKA,                   name: 'Żabka' },
-  { pattern: /\bnetto\b/i,            name: 'Netto' },
+  { pattern: /(?<!brutto\s+)\bnetto\b(?!\s+(?:vat|\d))/i, name: 'Netto' },
   { pattern: /\bpepco\b/i,            name: 'Pepco' },
   { pattern: /\brossmann?\b/i,        name: 'Rossmann' },
   { pattern: /\bdino\b/i,             name: 'Dino' },
@@ -376,7 +380,7 @@ function expandAbbreviations(name: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function cleanName(raw: string): string {
+export function cleanName(raw: string): string {
   let s = raw.replace(/^[*#@]\s*/, '').trim();
   s = s.replace(/\s+[A-E]\s*$/, '').trim();
   s = s.replace(/^\d{6,13}\s+/, '');
@@ -409,7 +413,7 @@ function storeKeyFromText(text: string): StoreKey {
 function detectStoreName(text: string, lines: string[]): string | undefined {
   const headerText = lines.slice(0, 12).join(' ');
   for (const brand of STORE_BRANDS) if (brand.pattern.test(headerText)) return brand.name;
-  for (const brand of STORE_BRANDS) if (brand.name !== 'BP' && brand.pattern.test(text)) return brand.name;
+  for (const brand of STORE_BRANDS) if (!HEADER_ONLY.has(brand.name) && brand.pattern.test(text)) return brand.name;
   return undefined;
 }
 
@@ -481,6 +485,28 @@ function parseByStore(text: string): ParsedReceipt {
 
 const normalizeTotals = (t: string) => stripPrintMarkup(t).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?\s*/gi, 'DO ZAPŁATY ').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ');
 
+function markSuspects(r: ParsedReceipt) {
+  for (const it of r.items) if (it.kind !== 'deposit' && (SUSPECT_NAME_RE.test(it.name) || /^[\d\s.,]+$/.test(it.name))) it.suspect = true;
+}
+
+/**
+ * Nieznany sklep albo zmieniony wygląd paragonu (2026-12-29): gdy pozycje nie dają wydrukowanej sumy, próbuje wszystkich układów
+ * i bierze ten, w którym dają ją co do grosza. Żaden nie pasuje = zostaje odczyt według sklepu.
+ */
+function otherLayout(text: string, r: ParsedReceipt): ParsedReceipt | null {
+  const total = detectTotal(text), sum = (x: ParsedReceipt) => x.items.reduce((a, i) => a + (i.suspect ? 0 : Math.round(i.price * 100)), 0);
+  if (total <= 0 || sum(r) === Math.round(total * 100)) return null;
+  const real = (x: ParsedReceipt) => x.items.filter((i) => !i.suspect).length, need = Math.max(1, Math.ceil(real(r) / 2)); // jedna „pozycja” = cała kwota to nie paragon
+  for (const parse of [parseGeneric, parseBiedronka, parseKauflandReceiptCopy]) {
+    const x = parse(text);
+    markSuspects(x);
+    if (real(x) < need || sum(x) !== Math.round(total * 100)) continue;
+    const { storeName, date, paymentMethod } = r; // sklep i data z odczytu według sklepu: tamte układy wpisują własną nazwę
+    return { ...x, storeName, date, paymentMethod, items: x.items.filter((i) => !i.suspect), total };
+  }
+  return null;
+}
+
 export function parseReceiptText(rawText: string): ParsedReceipt {
   // Tysiące z odstępem (2026-12-27: „SUMA PLN 1 249,00” czytało się jako 249). Suma bez wątpliwości, przy pozycjach
   // „Woda 1 249,00” może znaczyć 1 szt. — bierzemy odczyt bliższy sumie z paragonu.
@@ -493,11 +519,8 @@ export function parseReceiptText(rawText: string): ParsedReceipt {
     const joined = parseByStore(text.replace(/(?<![\d.,*x×])(\d{1,3}) (\d{3}[.,]\d{2})(?=\s*[A-E]?\s*$)/gm, '$1$2'));
     if (off(joined) < off(r)) r = joined;
   }
-  for (const it of r.items) {
-    if (it.kind === 'deposit') continue;
-    if (SUSPECT_NAME_RE.test(it.name) || /^[\d\s.,]+$/.test(it.name)) it.suspect = true;
-  }
-  return r;
+  markSuspects(r);
+  return otherLayout(text, r) ?? r;
 }
 
 // ─── Kaufland — app "Receipt copy" (digital, byte-exact) ───────────────────────
@@ -881,7 +904,7 @@ function parseGeneric(text: string): ParsedReceipt {
   }
   if (!storeName) {
     for (const brand of STORE_BRANDS) { // „BP” tylko w nagłówku: niżej bywają to inicjały kasjera
-      if (brand.name !== 'BP' && brand.pattern.test(text)) { storeName = brand.name; break; }
+      if (!HEADER_ONLY.has(brand.name) && brand.pattern.test(text)) { storeName = brand.name; break; }
     }
   }
 
