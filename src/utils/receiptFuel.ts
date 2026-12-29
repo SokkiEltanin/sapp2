@@ -8,7 +8,7 @@ export interface ReceiptFuel { liters: number; amount: number; type: FuelType | 
 const typeOf = (name: string): FuelType | null =>
   /\blpg\b|autogaz/i.test(name) ? 'lpg'
     : /diesel|\bon\b|olej\s+nap/i.test(name) ? 'diesel'
-      : /\bpb\s?\d*\b|benzyn|eurosuper|super|\be?(95|98|100)\b|verva|efecta|v-?power/i.test(name) ? 'benzyna' : null;
+      : /\bpb\s?\d*\b|\bbenz\s?\d|benzyn|eurosuper|super|\be?(95|98|100)\b|verva|efecta|v-?power/i.test(name) ? 'benzyna' : null;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** null = na paragonie nie ma paliwa albo ilość nie wygląda na litry (cena za litr spoza 1,5–15 zł). */

@@ -590,7 +590,7 @@ export default function AddExpenseModal({
       updateExpense(editingExpense.id, { ...shared, updatedAt: now });
       savedId = editingExpense.id;
     } else if (mergeInto) {
-      updateExpense(mergeInto.id, { ...(type === 'income' ? mergeIncomeInto(mergeInto, shared) : mergeReceiptInto(mergeInto, shared)), updatedAt: now });
+      updateExpense(mergeInto.id, { ...(type === 'income' ? mergeIncomeInto(mergeInto, shared) : mergeReceiptInto(mergeInto, parsed?.storeGuess && mergeInto.storeName && storeName === parsed.storeName ? { ...shared, storeName: undefined } : shared)), updatedAt: now });
       savedId = mergeInto.id;
     } else {
       const expense: Expense = { id: genId(), ...shared, source: usedPaste ? 'receipt' : 'manual', createdAt: now, updatedAt: now };

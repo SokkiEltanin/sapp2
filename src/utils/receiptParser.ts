@@ -27,6 +27,8 @@ export interface ParsedReceipt {
   raw: string;
   /** suma wskazana przez usera albo z pamięci sklepu (`printedTotal` jej nie widzi) */
   totalSeen?: boolean;
+  /** nazwa sklepu to pierwsza linia nagłówka, nie znana marka */
+  storeGuess?: boolean;
 }
 
 // Card wins if any card/terminal marker is present; else cash only if a cash
@@ -71,6 +73,7 @@ const STORE_BRANDS: { pattern: RegExp; name: string }[] = [
   { pattern: /\bspar\b/i,             name: 'Spar' },
   { pattern: /\bmakro\b/i,            name: 'Makro' },
   { pattern: /\bselgros\b/i,          name: 'Selgros' },
+  { pattern: /\bhalfprice\b/i,        name: 'HalfPrice' },
   { pattern: /\bhebe\b/i,             name: 'Hebe' },
   { pattern: /\bccc\b/i,              name: 'CCC' },
   { pattern: /\bzara\b/i,             name: 'Zara' },
@@ -481,7 +484,7 @@ function isDepositName(s: string): boolean {
 
 // ─── Store router ─────────────────────────────────────────────────────────────
 
-const SUSPECT_NAME_RE = /^(total|suma|razem|price\s*in\s*pln|ptu|taxed|none|do\s*zap|reszta|sprzeda|p[łl]atno|got[óo]wk|karta|kwota|vat|paragon|niefiskal|fiskaln)/i;
+const SUSPECT_NAME_RE = /^(sprzed\.|sp\.\s?op|wp[łl]acono|zap[łl]acono|total|suma|razem|price\s*in\s*pln|ptu|taxed|none|do\s*zap|reszta|sprzeda|p[łl]atno|got[óo]wk|karta|kwota|vat|paragon|niefiskal|fiskaln)/i;
 
 function stripPrintMarkup(text: string): string {
   return text.replace(/&\d/g, '');
@@ -497,6 +500,52 @@ function parseByStore(text: string): ParsedReceipt {
 
 const normalizeTotals = (t: string) => stripPrintMarkup(t).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?\s*/gi, 'DO ZAPŁATY ').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ');
 
+const FISCAL_ITEM = /^(.*?)\s*(\d+(?:[.,]\d{1,3})?)\s?(?:kg|szt|l|m2|mb|m|g|op|opak|kpl|par)?[.,]?\s?[x×*]\s?(\d+[.,]\d{2})\s?=?\s*(\d+[.,]\d{2})\s?[A-G8]?$/i;
+const FISCAL_END = /^(?:sprzed|sp\.?\s?op|suma|podsum|razem|ptu|do\s*zap|opust\S*\s+[łl][ąa]cz)/i;
+/**
+ * Zwykła kasa fiskalna (2026-12-29: mały sklep, stacja BP, sieciówka): „nazwa 2szt. x5,00 10,00A” albo nazwa w jednej linii,
+ * a „1szt. x6,00 6,00A” pod nią, opust też w jednej albo w dwóch liniach. Pozycja wchodzi tylko, gdy ilość × cena = wartość.
+ */
+function parseFiscal(text: string): ReceiptItem[] {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const from = lines.findIndex((l) => /^PARAGON\s*F/i.test(l)) + 1, items: ReceiptItem[] = [];
+  let above = '', i = from;
+  for (; i < lines.length && !FISCAL_END.test(lines[i]); i++) {
+    const l = lines[i], minus = l.match(/(?:^|\s)[-–]\s?(\d+[.,]\d{2})\s?[A-G8]?$/), last = items[items.length - 1];
+    if (minus) {
+      const off = parsePrice(minus[1]);
+      if (!last || off > last.price + 0.001) return [];
+      last.discount = Math.round(((last.discount ?? 0) + off) * 100) / 100;
+      last.price = Math.round((last.price - off) * 100) / 100;
+      last.promotion = 'opust';
+      above = '';
+      continue;
+    }
+    const m = l.match(FISCAL_ITEM);
+    if (!m) { above = l; continue; }
+    const quantity = parseFloat(m[2].replace(',', '.')), unitPrice = parsePrice(m[3]), price = parsePrice(m[4]);
+    const name = cleanName((/\p{L}{2}/u.test(m[1]) ? m[1] : above).replace(/\s*pompa\s*(?:nr\s*)?#?\s*\d+$/i, '').replace(/^\d{6,13}\s+/, ''));
+    above = '';
+    if (!/\p{L}{2}/u.test(name) || Math.abs(quantity * unitPrice - price) > 0.02) return [];
+    items.push({ name, quantity, unitPrice, price, foodSubcat: categorizeFoodSubcat(name) });
+  }
+  for (; i < lines.length; i++) {
+    const d = DEPOSIT_CHARGE_RE.test(lines[i]) && lines[i].match(/\s(\d+[.,]\d{2})(?:\s?PLN)?$/);
+    if (d) items.push({ name: /puszk/i.test(lines[i]) ? 'Kaucja (puszka)' : 'Kaucja (butelka)', quantity: 1, unitPrice: parsePrice(d[1]), price: parsePrice(d[1]), kind: 'deposit' });
+  }
+  return items;
+}
+
+/** Nieznany sklep: pierwsza linia nagłówka paragonu fiskalnego („PHU …”). Logo i nazwa pod nim to to samo, bierzemy tę pod nim. */
+function headerName(text: string): string | undefined {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean), end = lines.findIndex((l) => /^(?:NIP|PARAGON)/i.test(l));
+  if (end < 1 || !/PARAGON\s*FISK/i.test(text)) return undefined;
+  const ok = (l?: string) => !!l && l.length <= 40 && !/\d{3}|^(?:ul|al|pl|os|tel|kom|bdo|www)\b/i.test(l) && (l.match(/\p{L}/gu) ?? []).length >= 3;
+  const letters = (l = '') => l.toLowerCase().replace(/[^\p{L}]/gu, '');
+  const at = lines.slice(0, Math.min(end, 3)).findIndex(ok);
+  return at < 0 ? undefined : letters(lines[at]) === letters(lines[at + 1]) && at + 1 < end ? lines[at + 1] : lines[at];
+}
+
 function markSuspects(r: ParsedReceipt) {
   for (const it of r.items) if (it.kind !== 'deposit' && (SUSPECT_NAME_RE.test(it.name) || /^[\d\s.,]+$/.test(it.name))) it.suspect = true;
 }
@@ -507,7 +556,14 @@ function markSuspects(r: ParsedReceipt) {
  */
 function otherLayout(text: string, r: ParsedReceipt): ParsedReceipt | null {
   const total = detectTotal(text), sum = (x: ParsedReceipt) => x.items.reduce((a, i) => a + (i.suspect ? 0 : Math.round(i.price * 100)), 0);
-  if (total <= 0 || sum(r) === Math.round(total * 100)) return null;
+  // Nazwa z drugiej linii („1szt. x6,00”) = suma się zgadza, ale układ był zły.
+  const halfRead = r.items.some((i) => /^\d+(?:[.,]\d+)?\s?(?:szt|kg|l)?[.,]?\s?[x×*]|\d\s?(?:szt|kg|l)?[.,]?\s?[x×*]\s?\d+[.,]\d{2}$/i.test(i.name));
+  if (total <= 0 || (sum(r) === Math.round(total * 100) && !halfRead)) return null;
+  const fiscal = parseFiscal(text);
+  if (fiscal.length && fiscal.reduce((a, i) => a + Math.round(i.price * 100), 0) === Math.round(total * 100)) {
+    return { ...r, items: fiscal, subtotal: total, totalDiscount: fiscal.reduce((a, i) => a + (i.discount ?? 0), 0), total };
+  }
+  if (sum(r) === Math.round(total * 100)) return null;
   const real = (x: ParsedReceipt) => x.items.filter((i) => !i.suspect).length, need = Math.max(1, Math.ceil(real(r) / 2)); // jedna „pozycja” = cała kwota to nie paragon
   for (const parse of [parseGeneric, parseBiedronka, parseKauflandReceiptCopy]) {
     const x = parse(text);
@@ -532,7 +588,9 @@ export function parseReceiptText(rawText: string): ParsedReceipt {
     if (off(joined) < off(r)) r = joined;
   }
   markSuspects(r);
-  return otherLayout(text, r) ?? r;
+  const out = otherLayout(text, r) ?? r;
+  const guess = out.storeName ? undefined : headerName(text);
+  return guess ? { ...out, storeName: guess, storeGuess: true } : out;
 }
 
 // ─── Kaufland — app "Receipt copy" (digital, byte-exact) ───────────────────────

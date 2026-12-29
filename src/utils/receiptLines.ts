@@ -129,11 +129,11 @@ function nipOf(text: string): string | null {
   const d = m[1].replace(/\D/g, ''), w = [6, 5, 7, 2, 3, 4, 5, 6, 7];
   return w.reduce((s, x, i) => s + x * Number(d[i]), 0) % 11 === Number(d[9]) ? d : null; // źle odczytany numer nie przejdzie
 }
-const shopsOf = (r: ParsedReceipt) => [r.storeName ? `sklep:${r.storeName.toLowerCase()}` : '', nipOf(r.raw) ? `nip:${nipOf(r.raw)}` : ''].filter(Boolean);
+const shopsOf = (r: ParsedReceipt) => [r.storeName && !r.storeGuess ? `sklep:${r.storeName.toLowerCase()}` : '', nipOf(r.raw) ? `nip:${nipOf(r.raw)}` : ''].filter(Boolean);
 
 export function applyRules(r: ParsedReceipt, rules: ReceiptRules): ParsedReceipt {
   const nip = nipOf(r.raw), name = nip ? rules[`nip:${nip}|@`] : undefined;
-  const out = name ? { ...r, storeName: name } : r;
+  const out = name ? { ...r, storeName: name, storeGuess: false } : r;
   if (agrees(r.items, printedTotal(r.raw))) return out;
   const shops = [...new Set([...shopsOf(r), ...shopsOf(out)])];
   let lines = readLines(r), hit = false;

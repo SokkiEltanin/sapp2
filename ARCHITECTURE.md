@@ -3734,6 +3734,10 @@ Formularz wydatku → „Zdjęcie” → aparat albo galeria; też „Udostępni
   niefiskalny odpada, `sure` = pozycje równe sumie WYDRUKOWANEJ, `printedTotal`) → ta sama `runParse` co wklejka. UI: `components/finances/ReceiptPhoto.tsx`.
 - **Próbowanie układów (2026-12-29):** `otherLayout` w `receiptParser.ts`: gdy pozycje nie dają wydrukowanej sumy, próbuje układów (ogólny, Biedronka,
   Kaufland) i bierze ten, który daje ją co do grosza (i ma co najmniej połowę pozycji). Nowy sklep = najpierw sprawdź, czy to nie wystarcza.
+- **Zwykła kasa fiskalna (2026-12-29):** `parseFiscal` (najpierw w `otherLayout`): „nazwa 2szt. x5,00 10,00A” albo nazwa w jednej linii, a ilość pod nią;
+  opust w jednej lub dwóch liniach schodzi z pozycji wyżej; „Pompa # 4” i kod EAN znikają z nazwy. Wchodzi, gdy suma się nie zgadza albo nazwą została
+  linia z ilością, i tylko gdy ilość × cena = wartość, a całość = wydrukowana suma. Nieznany sklep: `headerName` = pierwsza linia nagłówka z flagą
+  `storeGuess` (nie nadpisuje nazwy z banku, nie jest kluczem pamięci sklepu). Testy: `receiptFiscal.test.ts`.
 - **„Popraw linie” (2026-12-29):** `utils/receiptLines.ts` + `components/finances/ReceiptLinesSheet.tsx`; przycisk w formularzu tylko, gdy suma się nie
   zgadza albo jej nie widać. Role linii: produkt, rabat, suma, pomiń; start = odczyt parsera, `itemsFromLines` nanosi tylko różnicę.
   Pamięć: `productMemoryStore.receipts` (płaska mapa, sync i kopia): „sklep|litery linii” → rola, „nip:…|@” → nazwa sklepu. Uczy się i działa tylko, gdy

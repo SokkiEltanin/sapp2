@@ -25,7 +25,7 @@ test('sztuki w nazwie: „1.00 szt*189.99”', () => {
 test('inicjały kasjera „BP” na dole to nie stacja, w nagłówku tak', () => {
   const low = 'Sklep A\nul. B 1\n00-000 C\nx1\nx2\nx3\nx4\nPARAGON FISKALNY\nKoło  189.99A\nSprzedaż opodatkowana A:  189.99\nKwota PTU A 23%  35.53\nSUMA PTU  35.53\nSUMA: PLN 189.99\nGolówka:  189.99\nF0001 #RZ BP  05-11-2026 10:00';
   expect(parseReceiptText(low)).toMatchObject({ total: 189.99, date: '2026-11-05' });
-  expect(parseReceiptText(low).storeName).toBeUndefined();
+  expect(parseReceiptText(low)).toMatchObject({ storeName: 'Sklep A', storeGuess: true }); // nieznany sklep = pierwsza linia nagłówka
   expect(items(low)).toHaveLength(1);
   expect(parseReceiptText('BP Europa SE\nPARAGON FISKALNY\nKawa  9.99A\nSUMA PLN 9.99').storeName).toBe('BP');
 });
