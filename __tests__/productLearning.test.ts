@@ -44,6 +44,18 @@ describe('nauka z poprawionych paragonów', () => {
     expect(recallItemCategory('Chusteczki', undefined, food, nf)).toEqual({ foodSubcat: 'przekąski' });
   });
 
+  test('podpowiedziana kategoria nie jest nauką, zmiana i „Brak” już tak', async () => {
+    const mine = async () => recallItemCategory('Farba biała', undefined, await loadFoodSubcatMemory(), await loadNonFoodMemory());
+    await saveItemCategoryMemory([{ name: 'Farba biała', nonFoodCategory: 'dom' }], true);
+    expect(await mine()).toBeNull();
+    await saveItemCategoryMemory([{ name: 'Farba biała', nonFoodCategory: 'hobby' }], true);
+    expect(await mine()).toEqual({ nonFoodCategory: 'hobby' });
+    await saveItemCategoryMemory([{ name: 'Farba biała', nonFoodCategory: 'dom' }], true);
+    expect(await mine()).toEqual({ nonFoodCategory: 'dom' });
+    await saveItemCategoryMemory([{ name: 'Farba biała', catCleared: true }], true);
+    expect(await mine()).toEqual({});
+  });
+
   test('bez dokładnego trafienia → null (parser decyduje)', async () => {
     expect(recallItemCategory('Bułka', 'BULKA', {}, {})).toBeNull();
   });

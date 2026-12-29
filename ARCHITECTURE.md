@@ -3738,6 +3738,10 @@ Formularz wydatku → „Zdjęcie” → aparat albo galeria; też „Udostępni
   opust w jednej lub dwóch liniach schodzi z pozycji wyżej; „Pompa # 4” i kod EAN znikają z nazwy. Wchodzi, gdy suma się nie zgadza albo nazwą została
   linia z ilością, i tylko gdy ilość × cena = wartość, a całość = wydrukowana suma. Nieznany sklep: `headerName` = pierwsza linia nagłówka z flagą
   `storeGuess` (nie nadpisuje nazwy z banku, nie jest kluczem pamięci sklepu). Testy: `receiptFiscal.test.ts`.
+- **Kategorie rzeczy innych niż jedzenie (2026-12-29):** `utils/itemCategory.ts` (`guessItemCategory`), wołane w `AddExpenseModal.withMemory`. Pierwszeństwo:
+  wybór usera dla tej nazwy (także „Brak” = pusty wpis w `nonFood`) → reguła kategorii → kategoria całego wydatku → podpowiedź → jedzenie z parsera.
+  `autoCat` żyje tylko w formularzu; podpowiedzi nie zapisują się do pamięci produktów. „Części” i „Paliwo” celowo bez podpowiedzi (koszty auta).
+  Wyłącznik: Ustawienia → Finanse → „Kategorie z nazw” (`popupStore.itemCats`).
 - **„Popraw linie” (2026-12-29):** `utils/receiptLines.ts` + `components/finances/ReceiptLinesSheet.tsx`; przycisk w formularzu tylko, gdy suma się nie
   zgadza albo jej nie widać. Role linii: produkt, rabat, suma, pomiń; start = odczyt parsera, `itemsFromLines` nanosi tylko różnicę.
   Pamięć: `productMemoryStore.receipts` (płaska mapa, sync i kopia): „sklep|litery linii” → rola, „nip:…|@” → nazwa sklepu. Uczy się i działa tylko, gdy

@@ -46,6 +46,7 @@ export interface ReceiptItem {
   // Nazwa, z którą pozycja przyszła (z paragonu / przy otwarciu edycji) — gdy user ją zmieni,
   // zapis uczy alias surowa → poprawiona (2026-12-03). Zapisywana tylko, gdy różni się od `name`.
   parsedName?: string;
+  autoCat?: boolean; // tylko w formularzu: `nonFoodCategory` podpowiedziana przez utils/itemCategory.ts, nie wybrana (nie zapisywane)
   catCleared?: boolean; // tylko w formularzu: user wybrał „Brak” kategorii → zapomnij zapamiętaną (nie zapisywane)
 }
 

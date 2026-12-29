@@ -32,6 +32,7 @@ import { guessMealSubcat } from '@/utils/food';
 import { bucketOf as bucketOfExpense } from '@/utils/fixedVariable';
 import { storeMatchOf, applyRulesToAll } from '@/utils/categoryRules';
 import { useCategoryRulesStore } from '@/store/categoryRulesStore';
+import { autoItemCategory } from '@/utils/itemCategory';
 import { offerUndo } from '@/services/undo';
 import { useCategoriesVersion } from '@/store/categoriesStore';
 import { bankPaidOf, bankPaidWith } from '@/utils/bankNotification';
@@ -91,7 +92,7 @@ import ExpenseDetails from './ExpenseDetails';
 // pozycje w jednej linii, stuknięcie = edycja) → rząd pigułek szczegółów (Rozlicz, Kategoria/
 // Jedzenie, Ja · Karta, notatka, tagi) z JEDNYM otwartym panelem pod spodem.
 // `parsedName` zostaje w zapisanej pozycji tylko, gdy user zmienił nazwę (do nauki przy kolejnej edycji).
-const stripParsedName = ({ parsedName, catCleared: _c, ...it }: ReceiptItem): ReceiptItem =>
+const stripParsedName = ({ parsedName, catCleared: _c, autoCat: _a, ...it }: ReceiptItem): ReceiptItem =>
   parsedName && normalizeProductName(parsedName) !== normalizeProductName(it.name) ? { ...it, parsedName } : it;
 
 export default function AddExpenseModal({
@@ -337,7 +338,7 @@ export default function AddExpenseModal({
     if (!trimmed) return;
     const rules = usePopupStore.getState().receipts ? await loadReceiptRules() : {};
     const r = applyRules(parseReceiptText(trimmed), rules);
-    setItems(await withMemory(r.items));
+    setItems(await withMemory(r.items, r.storeName ?? storeName));
     setParsed(r);
     if (r.storeName) setStoreName(r.storeName);
     if (r.date && !editingExpense?.bankMatched) setDate(r.date); // dzień i godzina z banku są pewniejsze niż paragon
@@ -350,7 +351,7 @@ export default function AddExpenseModal({
   const applyLines = async (lines: ReceiptLine[]) => {
     if (!parsed) return;
     const next = itemsFromLines(parsed.items, lines), mine = items.slice();
-    const fresh = await withMemory(next);
+    const fresh = await withMemory(next, storeName);
     setItems(fresh.map((it) => {
       const k = mine.findIndex((m) => m.parsedName === it.parsedName && Math.abs(m.price - it.price) < 0.005 && !m.excluded);
       return k < 0 ? it : mine.splice(k, 1)[0];
@@ -361,18 +362,22 @@ export default function AddExpenseModal({
     if (usePopupStore.getState().receipts) { const rules = learnLines(await loadReceiptRules(), parsed, lines); if (rules) saveReceiptRules(rules); }
     setParsed({ ...parsed, items: next, total: total || sumOf(next), totalSeen: total > 0 });
   };
-  const withMemory = async (list: ReceiptItem[]): Promise<ReceiptItem[]> => {
+  const withMemory = async (list: ReceiptItem[], store?: string): Promise<ReceiptItem[]> => {
+    const { itemCats } = usePopupStore.getState(), { rules } = useCategoryRulesStore.getState();
     const [al, food, nonFood] = await Promise.all([loadNameAliases(), loadFoodSubcatMemory(), loadNonFoodMemory()]);
     setAliases(al); setFoodSubcatMemory(food);
     const names = list.map((it) => canonicalProductName(it.name, al));
     const fallbackSubcats = applyFoodSubcatMemory(names, food);
     return list.map((it, i) => {
       const mine = recallItemCategory(names[i], it.name, food, nonFood);
+      // Rzeczy, które nie są jedzeniem (2026-12-29): kategoria całego wydatku wybrana wcześniej zostaje jedna.
+      const auto = !mine && itemCats && !expenseCategory ? autoItemCategory({ ...it, name: names[i] }, store, rules) : undefined;
       return {
         ...it,
         name: names[i],
         parsedName: it.name,
-        foodSubcat: mine ? mine.foodSubcat : it.foodSubcat ?? fallbackSubcats[i],
+        foodSubcat: mine ? mine.foodSubcat : auto ? undefined : it.foodSubcat ?? fallbackSubcats[i],
+        ...(auto ? { nonFoodCategory: auto, autoCat: true } : {}),
         ...(mine?.nonFoodCategory ? { nonFoodCategory: mine.nonFoodCategory } : {}),
         excluded: it.suspect ?? false,
       };
@@ -439,7 +444,12 @@ export default function AddExpenseModal({
 
   const addBlankItem = () => { haptic.key(); setOpenItem(items.length); setItems((prev) => [...prev, { name: '', price: 0, quantity: 1, unitPrice: 0 }]); };
   const updateItem = (idx: number, patch: Partial<ReceiptItem>) =>
-    setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+    setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...('nonFoodCategory' in patch ? { autoCat: undefined } : {}), ...patch } : it)));
+  // Kategoria wybrana dla całego wydatku zdejmuje podpowiedziane z pozycji (ręczne zostają).
+  const pickExpenseCategory = (c: string | undefined) => {
+    setExpenseCategory(c);
+    if (c) setItems((prev) => (prev.some((it) => it.autoCat) ? prev.map((it) => (it.autoCat ? { ...it, nonFoodCategory: undefined, autoCat: undefined } : it)) : prev));
+  };
   const removeItem = (idx: number) => { setOpenItem(null); setItems((prev) => prev.filter((_, i) => i !== idx)); };
   const savings = useMemo(() => receiptSavings(items), [items]);
   const [receiptDisc, setReceiptDisc] = useState<string | null>(null);
@@ -622,7 +632,7 @@ export default function AddExpenseModal({
       // Poprawiona nazwa → alias surowa → poprawiona (dotąd uczył się tylko ekran Produkty).
       const renamed = realItems.filter((it) => it.parsedName && normalizeProductName(it.parsedName) !== normalizeProductName(it.name));
       if (renamed.length) saveNameAliases(renamed.map((it) => ({ name: it.parsedName! })), Object.fromEntries(renamed.map((it, i) => [i, it.name])));
-      saveItemCategoryMemory(realItems);
+      saveItemCategoryMemory(realItems, usePopupStore.getState().itemCats);
       savePriceMemory(realItems.filter((it) => it.unitPrice > 0).map((it) => ({ name: it.name, unitPrice: it.unitPrice })));
     }
     // Pamięć sprzedawcy (2026-11-09, user: "paragony jak zmieniam uczą się?
@@ -1051,7 +1061,7 @@ export default function AddExpenseModal({
         setFoodSubcat={setFoodSubcat}
         mealGuess={mealGuess}
         expenseCategory={expenseCategory}
-        setExpenseCategory={setExpenseCategory}
+        setExpenseCategory={pickExpenseCategory}
         tags={tags}
         removeTag={removeTag}
         description={description}

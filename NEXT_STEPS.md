@@ -97,6 +97,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Kategorie rzeczy innych niż jedzenie z paragonu — ZROBIONE** (2026-12-29, OTA): dotyczy nowych paragonów, stare bez zmian. Na telefonie nie sprawdzone.
 - **Paragony z małych sklepów, BP i HalfPrice — ZROBIONE** (2026-12-29, OTA): pięć prawdziwych papierowych paragonów zgadza się co do grosza (na komputerze,
   na telefonie nie sprawdzone); litry z BP trafiają do tankowania. Brakuje papierowych z Biedronki i Kauflandu.
 - **Próba przełomu roku i wypłata przed czasem — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „PRZEŁOM ROKU”. Sprawdzone w wersji webowej z zegarem na 31.12, 1.01, 2.01 i przez północ; powiadomienia na telefonie nie.

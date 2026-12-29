@@ -1,3 +1,4 @@
+import { guessItemCategory } from './itemCategory';
 import { useProductMemoryStore, productMemoryReady, type ProductMemField, type MemMap } from '@/store/productMemoryStore';
 
 // Port z sapp (src/utils/productMemory.ts) — fuzzy-matching/grupowanie/aliasy/pamięć
@@ -178,6 +179,7 @@ export function recallItemCategory(name: string, raw: string | undefined, food: 
   for (const k of [normalize(name), raw ? normalize(raw) : '']) {
     if (!k) continue;
     if (nonFood[k]) return { nonFoodCategory: nonFood[k] };
+    if (nonFood[k] === '') return {}; // user wybrał „Brak”: ani parser, ani podpowiedź tego nie zmienia
     if (food[k]) return { foodSubcat: food[k] };
   }
   return null;
@@ -187,8 +189,8 @@ const trimMem = <V>(m: Record<string, V>) => {
   const e = Object.entries(m);
   return e.length > MAX_ENTRIES ? Object.fromEntries(e.slice(-MAX_ENTRIES)) : m;
 };
-/** Zapis = nauka: kategoria każdej pozycji pod nazwą końcową ORAZ surową z paragonu. */
-export async function saveItemCategoryMemory(items: { name: string; parsedName?: string; foodSubcat?: string; nonFoodCategory?: string; catCleared?: boolean }[]): Promise<void> {
+/** Zapis = nauka: kategoria każdej pozycji pod nazwą końcową ORAZ surową z paragonu. `auto` = podpowiedzi włączone, same w sobie nie są nauką. */
+export async function saveItemCategoryMemory(items: { name: string; parsedName?: string; foodSubcat?: string; nonFoodCategory?: string; catCleared?: boolean }[], auto = false): Promise<void> {
   const valid = items.filter((i) => i.name.trim() && (i.foodSubcat || i.nonFoodCategory || i.catCleared));
   if (valid.length === 0) return;
   try {
@@ -197,8 +199,9 @@ export async function saveItemCategoryMemory(items: { name: string; parsedName?:
       const keys = [...new Set([normalize(i.name), i.parsedName ? normalize(i.parsedName) : ''].filter(Boolean))];
       for (const k of keys) {
         if (i.foodSubcat) { delete food[k]; food[k] = i.foodSubcat; delete nonFood[k]; }
+        else if (i.nonFoodCategory && auto && !(k in food) && !(k in nonFood) && guessItemCategory(i.name) === i.nonFoodCategory) continue;
         else if (i.nonFoodCategory) { delete nonFood[k]; nonFood[k] = i.nonFoodCategory; delete food[k]; }
-        else { delete food[k]; delete nonFood[k]; }
+        else { delete food[k]; delete nonFood[k]; nonFood[k] = ''; }
       }
     }
     setMaps({ [FOOD_SUBCAT_KEY]: trimMem(food), [NONFOOD_KEY]: trimMem(nonFood) });

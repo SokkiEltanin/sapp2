@@ -26,6 +26,8 @@ export const FIXES: Record<string, string> = {
   'Nie ma tu któregoś produktu? Dodaj go plusem w formularzu.': 'A product is missing here? Add it with the plus in the form.',
   'Pamięć paragonów': 'Receipt memory',
   'Twoje poprawki działają też na następny paragon z tego sklepu': 'your fixes also apply to the next receipt from this shop',
+  'Kategorie z nazw': 'Categories from names',
+  'ubrania, dom, chemia z paragonu same dostają kategorię': 'clothes, home and cleaning items on receipts get a category by themselves',
 // — tankowanie z paragonu, wylogowanie, seria od tego dnia (2026-12-28)
   'To i następne': 'This and following',
   'I następne?': 'And following?',

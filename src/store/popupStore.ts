@@ -6,11 +6,12 @@ import { safeStorage } from '@/services/safeStorage';
 // Ekrany i moduły; wyłączone = dalej do obejrzenia w Daily → Miesiąc → karty. Lokalnie (per telefon).
 // `fuel` (2026-12-28): formularz tankowania po zapisaniu paragonu ze stacji (services/fuelEditor.ts), wyłącznik w Finansach.
 // `receipts` (2026-12-29): pamiętanie poprawek paragonu dla sklepu (utils/receiptLines.ts), wyłącznik w Finansach.
-interface PopupState { summaries: boolean; setSummaries: (v: boolean) => void; fuel: boolean; setFuel: (v: boolean) => void; receipts: boolean; setReceipts: (v: boolean) => void }
+// `itemCats` (2026-12-29): kategoria rzeczy innych niż jedzenie z nazwy na paragonie (utils/itemCategory.ts), wyłącznik w Finansach.
+interface PopupState { summaries: boolean; setSummaries: (v: boolean) => void; fuel: boolean; setFuel: (v: boolean) => void; receipts: boolean; setReceipts: (v: boolean) => void; itemCats: boolean; setItemCats: (v: boolean) => void }
 
 export const usePopupStore = create<PopupState>()(
   persist(
-    (set) => ({ summaries: true, setSummaries: (summaries) => set({ summaries }), fuel: true, setFuel: (fuel) => set({ fuel }), receipts: true, setReceipts: (receipts) => set({ receipts }) }),
-    { name: 'popups-v1', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ summaries: s.summaries, fuel: s.fuel, receipts: s.receipts }) },
+    (set) => ({ summaries: true, setSummaries: (summaries) => set({ summaries }), fuel: true, setFuel: (fuel) => set({ fuel }), receipts: true, setReceipts: (receipts) => set({ receipts }), itemCats: true, setItemCats: (itemCats) => set({ itemCats }) }),
+    { name: 'popups-v1', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ summaries: s.summaries, fuel: s.fuel, receipts: s.receipts, itemCats: s.itemCats }) },
   ),
 );
