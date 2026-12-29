@@ -100,6 +100,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Próba przełomu roku i wypłata przed czasem — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „PRZEŁOM ROKU”. Sprawdzone w wersji webowej z zegarem na 31.12, 1.01, 2.01 i przez północ; powiadomienia na telefonie nie.
 - **E-paragon w PDF — ZROBIONE** (2026-12-29, nowy APK): „Udostępnij → sapp2” z podglądu PDF albo „Zdjęcie → E-paragon PDF”. Długi paragon Biedronki
   (3 strony, 42 pozycje) zgadza się co do grosza na komputerze; na telefonie jeszcze nie. Długi paragon na kilku zrzutach dalej trzeba dodać jako PDF.
+- **Kaufland, kupon na cały paragon — ZROBIONE** (2026-12-29, OTA): rozłożony po pozycjach bez „*”. Papierowy Kaufland nadal niesprawdzony na prawdziwym zdjęciu.
 - **E-paragon Żabki — ZROBIONE** (2026-12-29): PDF albo zrzut ekranu (sklep, data, rabaty, kaucja).
 - **Widgety i zegarek po wylogowaniu, ikony appek na komputerze — ZROBIONE** (2026-12-28, nowy APK telefonu i zegarka): ARCHITECTURE „CISZA PO WYLOGOWANIU”, „IKONY APPEK NA KOMPUTERZE”. Na telefonie i zegarku nieoglądane.
 - **Tankowanie z paragonu, cisza po wylogowaniu, „To i następne” w Google — ZROBIONE** (2026-12-28): ARCHITECTURE pod tymi nazwami. Zapis serii w Google nie sprawdzony na telefonie (testy na udawanym Google).

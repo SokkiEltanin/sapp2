@@ -3732,6 +3732,7 @@ Formularz wydatku → „Zdjęcie” → aparat albo galeria; też „Udostępni
 - **`fingerprint.config.js`** dolicza `plugins/ocr`: bez tego zmiana w Javie poszłaby jako OTA i telefon by jej nie dostał.
 - **JS:** `services/receiptPhoto.ts` → `utils/receiptPhotoText.ts` (`cleanPhotoText` literówki odczytu; `photoReceipts` wybór paragonu, wydruk
   niefiskalny odpada, `sure` = pozycje równe sumie WYDRUKOWANEJ, `printedTotal`) → ta sama `runParse` co wklejka. UI: `components/finances/ReceiptPhoto.tsx`.
+- **Kaufland:** kupon z „Pozycje:” idzie na te pozycje, bez „Pozycje:” na cały paragon (oprócz „*”), tylko gdy tłumaczy różnicę do sumy co do grosza.
 - **E-paragon w PDF (2026-12-29):** „Udostępnij” (`application/pdf`) albo `pick('pdf')`. `OcrService.isPdf` patrzy na zawartość, `readPdf` rysuje strony
   (`PdfRenderer`, do 12) i czyta je modelem, bo PDF Biedronki to same obrazy bez tekstu. Strona wyższa niż 3200 px idzie kawałkami ciętymi w pustym
   miejscu (`ReceiptOcr.readPage`/`gap`). `read` oddaje wtedy `{pages}`, a `joinPages` skleja strony: nowy paragon dopiero, gdy poprzedni ma sumę i ta strona

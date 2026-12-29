@@ -503,7 +503,7 @@ export function parseReceiptText(rawText: string): ParsedReceipt {
 // ─── Kaufland — app "Receipt copy" (digital, byte-exact) ───────────────────────
 
 const KFL_COPY_HEADER_RE = /^Cena\s+PLN$/i;
-const KFL_COPY_SUBTOTAL_RE = /^Suma(?:\s*cz[ąa]stkowa)?\s+(\d+[.,]\d{2})$/i;
+const KFL_COPY_SUBTOTAL_RE = /^Suma(?:\s*cz[ąa]stkowa|\s*PLN)?\s+(\d+[.,]\d{2})$/i;
 const KFL_COPY_VAT_TABLE_RE = /^Vat\s*%/i;
 const KFL_COPY_ITEM_QTY_RE = /^(.+?)\s+(\d+)\s*\*\s*(\d+[.,]\d{2})\s+(\d+[.,]\d{2})\s*[A-E]$/;
 const KFL_COPY_CONT_QTY_RE = /^(\d+)\s*\*\s*(\d+[.,]\d{2})\s+(\d+[.,]\d{2})\s*[A-E]$/;
@@ -525,14 +525,16 @@ function parseKauflandReceiptCopy(text: string): ParsedReceipt {
       items.push({ name: 'Kaucja (butelka)', quantity: 1, unitPrice: price, price, kind: 'deposit' });
       return;
     }
-    const clean = cleanName(name);
+    const clean = cleanName(name.replace(/\s*\*$/, ''));
     if (clean.length < 2) return;
     items.push({ name: clean, quantity, unitPrice, price, foodSubcat: categorizeFoodSubcat(clean) });
+    if (/\*$/.test(name.trim())) starred.add(items[items.length - 1]);
   };
 
   const startIdx = lines.findIndex(l => KFL_COPY_HEADER_RE.test(l));
   const endIdx = lines.findIndex(l => KFL_COPY_SUBTOTAL_RE.test(l));
-  const itemLines = startIdx >= 0 && endIdx > startIdx ? lines.slice(startIdx + 1, endIdx) : [];
+  const itemLines = endIdx > startIdx ? lines.slice(startIdx + 1, endIdx) : [];
+  const starred = new Set<ReceiptItem>(); // „*” = pozycja bez rabatu, kupon na cały paragon jej nie obejmuje
 
   let pendingName: string | null = null;
   for (let i = 0; i < itemLines.length; i++) {
@@ -571,6 +573,7 @@ function parseKauflandReceiptCopy(text: string): ParsedReceipt {
   const promoBand = endIdx >= 0 ? lines.slice(endIdx + 1, vatIdx >= 0 ? vatIdx : undefined) : [];
   const posRe = /^Pozycje:\s*([\d,\s]+)$/i;
   let totalDiscount = 0;
+  const whole: { amount: number; name: string }[] = [];
   for (let i = 0; i < promoBand.length; i++) {
     const dm = promoBand[i].match(KFL_COPY_DISCOUNT_RE);
     if (!dm) continue;
@@ -578,7 +581,7 @@ function parseKauflandReceiptCopy(text: string): ParsedReceipt {
     totalDiscount += amount;
 
     const pm = promoBand[i + 1]?.match(posRe);
-    if (!pm) continue;
+    if (!pm) { whole.push({ amount, name: promoBand[i].replace(KFL_COPY_DISCOUNT_RE, '').trim() }); continue; }
     const indices = [...new Set(pm[1].split(',').map(n => parseInt(n.trim(), 10)))]
       .filter(n => n >= 1 && n <= items.length);
     if (!indices.length) continue;
@@ -597,8 +600,29 @@ function parseKauflandReceiptCopy(text: string): ParsedReceipt {
     });
   }
 
-  const subtotal = items.reduce((s, p) => s + p.price, 0);
+  // Kupon na cały paragon („Kupon XTRA −10,00” bez „Pozycje:”, 2026-12-29): rozłożony po pozycjach proporcjonalnie do ceny,
+  // ale tylko gdy dokładnie tyle brakuje do wydrukowanej sumy.
   const total = detectTotal(text);
+  const cents = (n: number) => Math.round(n * 100);
+  const off = whole.reduce((s, w) => s + cents(w.amount), 0);
+  if (off > 0 && cents(items.reduce((s, p) => s + p.price, 0)) - off === cents(total)) {
+    const open = items.filter((i) => i.kind !== 'deposit' && !starred.has(i));
+    const base = open.reduce((s, i) => s + cents(i.price), 0);
+    const on = base >= off ? open : items.filter((i) => i.kind !== 'deposit');
+    const sum = on.reduce((s, i) => s + cents(i.price), 0);
+    let seen = 0, given = 0;
+    for (const it of on) {
+      seen += cents(it.price);
+      const share = Math.round((off * seen) / sum) - given; // narastająco, więc grosze zawsze się domykają
+      given += share;
+      if (!share) continue;
+      it.discount = Math.round((it.discount ?? 0) * 100 + share) / 100;
+      it.price = (cents(it.price) - share) / 100;
+      it.promotion = it.promotion ?? whole[0].name;
+    }
+  }
+
+  const subtotal = items.reduce((s, p) => s + p.price, 0);
 
   return {
     storeName: detectStoreName(text, lines) ?? 'Kaufland',
@@ -613,7 +637,10 @@ function parseKauflandReceiptCopy(text: string): ParsedReceipt {
 const KFL_PRICE_RE = /^\d+\s*[.,]\s*\d{2}$/;
 
 function parseKaufland(text: string): ParsedReceipt {
-  if (isKauflandReceiptCopy(text)) return parseKauflandReceiptCopy(text);
+  const copy = parseKauflandReceiptCopy(text);
+  if (isKauflandReceiptCopy(text)) return copy;
+  // Ten sam układ bez nagłówka „Cena PLN” (papier, ucięte zdjęcie): tylko gdy pozycje dają wydrukowaną sumę.
+  if (copy.items.length > 0 && copy.total > 0 && Math.abs(copy.subtotal - copy.total) < 0.01) return copy;
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
   const items: ReceiptItem[] = [];
   const totalDiscount = 0;

@@ -21,7 +21,7 @@ export function cleanPhotoText(text: string): string {
       .replace(/^(.*(?:SUMA|PLN|ZAPŁATY|Karta|Gotówka|OBNIŻKA|RABAT|OPUST)[^\d]*\d+) (\d{2}[A-E]?)$/i, '$1.$2')
       .replace(/([-–]\s?\d+[.,]\d{2})8$/, '$1B')
       .replace(/(20\d\d-\d\d-\d\d|\d\d[-.]\d\d[-.]20\d\d)(?=\d{1,2}:\d\d)/, '$1 ') // data sklejona z godziną
-      .replace(/(?<=\d)[UO](?=szt\b)/g, '0').replace(/(?<=\p{Ll}\d)I(?=\s{2})/gu, 'l').replace(/(?<=[Kk]apsu)I/g, 'l').replace(/(?<=\p{L})[;:](?=\s{2,}[A-G]\s)/gu, '') // „1Uszt”, „1I”, ucięta nazwa
+      .replace(/(?<=\p{L})\}(?=\p{L})/gu, 'ł').replace(/(?<=\d)[UO](?=szt\b)/g, '0').replace(/(?<=\p{Ll}\d)I(?=\s{2})/gu, 'l').replace(/(?<=[Kk]apsu)I/g, 'l').replace(/(?<=\p{L})[;:](?=\s{2,}[A-G]\s)/gu, '') // „1Uszt”, „1I”, ucięta nazwa
       .replace(/(\d)m1(?=-|\s|$)/g, '$1ml').replace(/(?<![\d.,])([0-3][.,]\d{1,2})1(?=-[A-G]\s)/g, '$1l'); // „850m1”, „1,51-A” = ml, l
   }).join('\n');
 }
