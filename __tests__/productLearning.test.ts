@@ -46,12 +46,12 @@ describe('nauka z poprawionych paragonów', () => {
 
   test('podpowiedziana kategoria nie jest nauką, zmiana i „Brak” już tak', async () => {
     const mine = async () => recallItemCategory('Farba biała', undefined, await loadFoodSubcatMemory(), await loadNonFoodMemory());
-    await saveItemCategoryMemory([{ name: 'Farba biała', nonFoodCategory: 'dom' }], true);
+    await saveItemCategoryMemory([{ name: 'Farba biała', nonFoodCategory: 'remont' }], true);
     expect(await mine()).toBeNull();
     await saveItemCategoryMemory([{ name: 'Farba biała', nonFoodCategory: 'hobby' }], true);
     expect(await mine()).toEqual({ nonFoodCategory: 'hobby' });
-    await saveItemCategoryMemory([{ name: 'Farba biała', nonFoodCategory: 'dom' }], true);
-    expect(await mine()).toEqual({ nonFoodCategory: 'dom' });
+    await saveItemCategoryMemory([{ name: 'Farba biała', nonFoodCategory: 'remont' }], true);
+    expect(await mine()).toEqual({ nonFoodCategory: 'remont' });
     await saveItemCategoryMemory([{ name: 'Farba biała', catCleared: true }], true);
     expect(await mine()).toEqual({});
   });

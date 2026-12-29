@@ -33,7 +33,8 @@ export const okey = (kind: CatKind, tag: string) => `${kind}:${tag}`;
 export interface ResolvedCat extends Cat { hidden: boolean; custom: boolean; defaultLabel?: string }
 export function resolveCategories(prefs: CategoryPrefs, kind: CatKind): ResolvedCat[] {
   const base = [
-    ...DEFAULTS[kind].map((c) => ({ ...c, custom: false, defaultLabel: c.label })),
+    // własna kategoria usera z tagiem, który później doszedł do domyślnych (np. „remont”), zostaje jedna: jego
+    ...DEFAULTS[kind].filter((c) => !(prefs.added[kind] ?? []).some((x) => x.tag === c.tag)).map((c) => ({ ...c, custom: false, defaultLabel: c.label })),
     ...(prefs.added[kind] ?? []).map((c) => ({ ...c, custom: true })),
   ];
   return base.map((c) => {

@@ -29,7 +29,10 @@ export const NON_FOOD_SUBCATS: { tag: string; label: string; color: string }[] =
   { tag: 'paliwo', label: 'Paliwo', color: '#EAB308' },
   { tag: 'zdrowie', label: 'Zdrowie i leki', color: '#4ADE80' },
   { tag: 'ubrania', label: 'Ubrania', color: '#C084FC' },
+  // „Dom” mieścił za dużo (2026-12-29, user): zostają drobiazgi i wyposażenie, materiały i ogród osobno. Stare wydatki bez zmian.
   { tag: 'dom', label: 'Dom', color: '#FBBF24' },
+  { tag: 'remont', label: 'Remont i narzędzia', color: '#B8A99A' },
+  { tag: 'ogród', label: 'Ogród i rośliny', color: '#34D399' },
   { tag: 'higiena', label: 'Higiena', color: '#5EEAD4' },
   { tag: 'chemia', label: 'Chemia', color: '#93C5FD' },
   { tag: 'elektronika', label: 'Elektronika', color: '#22D3EE' },
