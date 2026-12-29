@@ -133,6 +133,19 @@ export const FIXES: Record<string, string> = {
   '{0}: {1} {2} — skąd te liczby': '{0}: {1} {2} — where these numbers come from',
   'Wszystko, co jest podpięte do auta (tag, tankowanie, serwis) — lista „Wydatki” na dole ekranu.': 'Everything linked to the car (tag, refuel, service) — see “Spending” at the bottom of the screen.',
 
+  // — Praca, Wymiany, podpowiedzi (2026-12-29)
+  'Filtr, szczoteczka, bateria. Podajesz, co ile, a appka przypomni.': 'A filter, a toothbrush, a battery. Say how often and the app reminds you.',
+  'Ile rzeczy jest po terminie i ile wypada w ciągu 30 dni.': 'How many things are overdue and how many are due within 30 days.',
+  'Ile zarobisz': 'What you will earn', 'Nowa rzecz': 'New item', 'Odnów': 'Renew', 'Rzecz do wymiany': 'Item to replace', 'Twój pojazd': 'Your vehicle', 'W skrócie': 'At a glance',
+  'Licznik, spalanie i koszty. Kontrolki mówią, co trzeba zrobić; stuknij, żeby to odhaczyć.': 'Odometer, consumption and costs. The lights show what needs doing; tap one to tick it off.',
+  'Pasek pokazuje zużycie. „Zrobione” liczy termin od dziś, a stuknięcie otwiera szczegóły.': 'The bar shows wear. “Done” restarts the interval today, and a tap opens the details.',
+  'Pokaż więcej miesięcy ({0})': 'Show more months ({0})', 'później': 'later', 'różnica do: {0}': 'compared with {0}',
+  'Prognoza wypłaty, stawka i godziny. Stuknij godziny, żeby zobaczyć zmiany i je poprawić.': 'Pay forecast, rate and hours. Tap the hours to see your shifts and correct them.',
+  'Prosto z kalendarza. Niżej kolejne miesiące, jeśli masz grafik dalej, nawet na rok w przód.': 'Straight from your calendar. Further months are below if your shifts are already set, up to a year ahead.',
+  'Tankowanie, stan licznika i serwis. Z nich liczy się spalanie i terminy.': 'Refuelling, odometer and service. Consumption and due dates come from these.',
+  'Tu wskazujesz, skąd brać godziny (np. z kalendarza) i kto przelewa wypłatę.': 'Choose where the hours come from (e.g. your calendar) and who sends your pay.',
+  'filtry i inne rzeczy na zmianę': 'filters and other things to replace', 'godziny, grafik, wypłaty': 'hours, shifts, pay', 'tankowania, serwis, terminy': 'fuel, service, due dates',
+  'co {0} lata': 'every {0} years', 'co {0} lat': 'every {0} years', 'ostatnio {0}': 'last {0}',
 // — tankowanie z paragonu, wylogowanie, seria od tego dnia (2026-12-28)
   'To i następne': 'This and following',
   'I następne?': 'And following?',

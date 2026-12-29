@@ -13,6 +13,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import MoreToggle from '@/components/design/MoreToggle';
 import { usePadForm, PadFooter } from '@/components/design/usePadForm';
 import AmountCol from '@/components/finances/AmountCol';
+import { spot } from '@/services/spots';
 import FitText from '@/ui/FitText';
 import { padText, padValue } from '@/utils/padEntry';
 import DraftInput, { flushDrafts } from '@/components/design/DraftInput';
@@ -25,7 +26,7 @@ import { fixedHourlyRate } from '@/utils/workRate';
 import WorkHistoryCard from '@/components/work/WorkHistoryCard';
 import PayMonthSheet, { type PayRef } from '@/components/work/PayMonthSheet';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
-import { workMonthProgress, upcomingShifts, workMonthsAhead, fixedSalary } from '@/utils/workMonth';
+import { workMonthProgress, upcomingShifts, workMonthsAhead, WORK_MONTHS_AHEAD, WORK_MONTHS_SHOWN, fixedSalary } from '@/utils/workMonth';
 import { activeIn, changeDeduction } from '@/utils/payroll';
 import { isEtat, etatMonth, employerPaychecks, detectPaySources, startFromFirstPay, templateTagPatches, payTagsOf, senderKey } from '@/utils/etat';
 import { openPicker } from '@/services/picker';
@@ -253,12 +254,15 @@ export default function WorkScreen() {
   ));
   const dayKey = isoOf(now); // nowy dzień (i rok) przy otwartym ekranie: „w 2027 roku” z sumą za 2026 (2026-12-29)
   const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 10) : []), [viewing, allEvents, isCalendar, dayKey]);
-  const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null, new Date(), 3, fixedSalary(viewing, expenses)) : []), [viewing, allEvents, isCalendar, dayKey, progress?.rate, expenses]);
+  const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null, new Date(), WORK_MONTHS_AHEAD, fixedSalary(viewing, expenses)) : []), [viewing, allEvents, isCalendar, dayKey, progress?.rate, expenses]);
   // Miesiąc bez złapanych zmian, ale z innymi wydarzeniami z godzinami, też się otwiera (2026-12-20) — inaczej
   // „Licz jako pracę” było nieosiągalne właśnie wtedy, gdy nic nie łapie.
-  const aheadOther = useMemo(() => (viewing && isCalendar ? ahead.map((m) => (m.shifts ? 0 : otherTimedEventsInMonth(allEvents, viewing, m.month).length)) : []), [viewing, allEvents, isCalendar, ahead]);
+  const aheadOther = useMemo(() => (viewing && isCalendar ? ahead.map((m, i) => (m.shifts || i > WORK_MONTHS_SHOWN ? 0 : otherTimedEventsInMonth(allEvents, viewing, m.month).length)) : []), [viewing, allEvents, isCalendar, ahead]);
   // Bieżący miesiąc jest w karcie głównej (stuknięcie godzin = jego zmiany); puste miesiące nie zajmują miejsca.
   const aheadNext = useMemo(() => ahead.map((m, i) => ({ m, other: aheadOther[i] ?? 0 })).slice(1).filter((x) => x.m.shifts || x.other), [ahead, aheadOther]);
+  const [allMonths, setAllMonths] = useState(false);
+  const monthsMore = aheadNext.length - WORK_MONTHS_SHOWN;
+  const planned = useMemo(() => aheadNext.reduce((a, { m }) => ({ hours: a.hours + m.hours, pay: a.pay + (m.pay ?? 0) }), { hours: 0, pay: 0 }), [aheadNext]);
   const payMonths = useMemo(() => (viewing ? computePayMonths(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents]);
   const summary = useMemo(() => payMonthsSummary(payMonths), [payMonths]);
   const history = useMemo(() => (viewing ? workHistory(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents, dayKey]);
@@ -453,7 +457,7 @@ export default function WorkScreen() {
           {/* Karta główna (2026-12-25, układ jak kafel w Finansach i auto w Pojazdach: kwota w lewym górnym rogu, stawka
               w prawym, godziny z paskiem, na dole pozostałe dwie kwoty). Wcześniej trzy wąskie kafelki ucinały kwoty,
               a etat i godziny miały dwa różne układy. */}
-          <View style={s.card}>
+          <View style={s.card} ref={spot('work-hero')} collapsable={false}>
             <View style={s.heroHead}>
               <View style={{ flex: 1 }}>
                 <Text style={s.heroName} numberOfLines={1}>{viewing.name}</Text>
@@ -462,7 +466,7 @@ export default function WorkScreen() {
                     : `${viewing.id === activeEmployerId ? 'w Finansach' : 'poza Finansami'}${isCalendar ? ` · z kalendarza${viewing.workPrefix ? ` ${viewing.workPrefix}` : ''}` : ' · ręcznie'}${viewing.hidden ? ' · ukryty' : ''}`}
                 </Text>
               </View>
-              <TouchableOpacity style={s.iconBtn} onPress={() => { haptic.tap(); setEditOpen(true); }} hitSlop={6} accessibilityLabel="Edytuj pracę">
+              <TouchableOpacity ref={spot('work-edit')} style={s.iconBtn} onPress={() => { haptic.tap(); setEditOpen(true); }} hitSlop={6} accessibilityLabel="Edytuj pracę">
                 <Pencil size={15} color={colors.text.secondary} />
               </TouchableOpacity>
             </View>
@@ -540,7 +544,7 @@ export default function WorkScreen() {
 
           {/* Najbliższe zmiany */}
           {shifts.length > 0 && (
-            <View style={s.card}>
+            <View style={s.card} ref={spot('work-shifts')} collapsable={false}>
               <Text style={s.label}>Najbliższe zmiany</Text>
               {(allShifts ? shifts : shifts.slice(0, 3)).map((sh) => (
                 <View key={sh.id} style={s.row}>
@@ -561,7 +565,7 @@ export default function WorkScreen() {
           {aheadNext.length > 0 && (
             <View style={s.card}>
               <Text style={s.label}>Kolejne miesiące</Text>
-              {aheadNext.map(({ m, other }) => (
+              {(allMonths ? aheadNext : aheadNext.slice(0, WORK_MONTHS_SHOWN)).map(({ m, other }) => (
                 <Fragment key={m.month}>
                   <TouchableOpacity
                     style={s.row}
@@ -570,13 +574,25 @@ export default function WorkScreen() {
                     onPress={() => toggleMonth(m.month)}
                   >
                     <Text style={s.rowMain}>{cap(monthName(m.month))}</Text>
-                    <Text style={s.rowMid}>{m.shifts ? `${hrs(m.hours)} h · ${m.shifts} ${shiftWord(m.shifts)}` : `nic nie pasuje · inne z godzinami: ${other}`}</Text>
+                    {m.shifts ? <FitText style={s.rowMid} minimumFontScale={0.85}>{`${hrs(m.hours)} h · ${m.shifts} ${shiftWord(m.shifts)}`}</FitText> : <Text style={s.rowMid}>{`nic nie pasuje · inne z godzinami: ${other}`}</Text>}
                     {m.pay != null && <Text style={s.rowRight}>≈{zl(m.pay)}</Text>}
                     {m.shifts || other ? (isOpen(m.month) ? <ChevronUp size={15} color={colors.text.muted} /> : <ChevronDown size={15} color={colors.text.muted} />) : null}
                   </TouchableOpacity>
                   {shiftListFor(m.month)}
                 </Fragment>
               ))}
+              {allMonths && monthsMore > 0 && (
+                <View style={s.row}>
+                  <Text style={s.rowMain}>Razem</Text>
+                  <Text style={s.rowMid}>{`${hrs(planned.hours)} h`}</Text>
+                  {planned.pay > 0 && <Text style={s.rowRight}>≈{zl(planned.pay)}</Text>}
+                </View>
+              )}
+              {monthsMore > 0 && (
+                <TouchableOpacity onPress={() => { haptic.tap(); setAllMonths((v) => !v); }} activeOpacity={0.7} style={s.moreBtn}>
+                  <Text style={s.moreTxt}>{allMonths ? 'Pokaż mniej' : `Pokaż więcej miesięcy (${monthsMore})`}</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
 
@@ -860,7 +876,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
 
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
-  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
+  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[4], marginBottom: spacing[3] },
 
   heroHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   heroName: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
@@ -905,9 +921,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   note: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default, paddingTop: spacing[2], marginTop: spacing[2] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderTopWidth: 1, borderTopColor: c.ui.line, minHeight: 34, paddingTop: spacing[2], marginTop: spacing[2] },
   rowMain: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  moreBtn: { paddingTop: spacing[2], alignSelf: 'flex-start' },
+  moreBtn: { minHeight: 40, marginTop: spacing[2], alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
   moreTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   msList: { marginTop: spacing[2], gap: 2 },
   msRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 7 },
@@ -930,7 +946,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[3] },
   spaced: { marginTop: spacing[3] },
   twoCol: { flexDirection: 'row', gap: spacing[2] },
-  iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
+  iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
   addMini: { width: 40, height: 40, marginTop: spacing[2], borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
   step: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3] },
   stepTitle: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.bright },

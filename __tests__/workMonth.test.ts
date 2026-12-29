@@ -1,4 +1,4 @@
-import { workMonthProgress, upcomingShifts, workMonthsAhead } from '@/utils/workMonth';
+import { workMonthProgress, upcomingShifts, workMonthsAhead, WORK_MONTHS_AHEAD } from '@/utils/workMonth';
 import type { Employer } from '@/types/work';
 import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
@@ -92,6 +92,11 @@ describe('workMonthsAhead — kolejne miesiące', () => {
       { month: '2027-01', hours: 16, shifts: 2, pay: 400 },
       { month: '2027-02', hours: 0, shifts: 0, pay: null },
     ]);
+  });
+  test('grafik na rok w przód łapie dalsze miesiące, przeszłość nie przeszkadza', () => {
+    const far = workMonthsAhead(e, [shift('2025-12-20'), ...events, shift('2027-11-03')], 25, new Date(2026, 11, 15), WORK_MONTHS_AHEAD);
+    expect(far).toHaveLength(13);
+    expect(far.filter((m) => m.shifts).map((m) => m.month)).toEqual(['2026-12', '2027-01', '2027-03', '2027-11']);
   });
   test('bez stawki prognoza null', () => {
     expect(workMonthsAhead(e, events, null, new Date(2026, 11, 15))[1].pay).toBeNull();

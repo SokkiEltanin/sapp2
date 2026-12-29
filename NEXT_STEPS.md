@@ -99,7 +99,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 ## Do zrobienia / sprawdzenia
 - **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
 - **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
-  (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie. Dalej ten sam przegląd: Praca i Wymiany, razem z podpowiedziami z przewodnika.
+  (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie.
+- **Praca i Wymiany: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): grafik na rok w przód pod „Pokaż więcej miesięcy”, podpisane przyciski
+  w Wymianach, podpowiedzi na ekranach także w Pracy, Wymianach i Pojazdach (Przewodnik → „Pokaż mi ekran”). W wersji webowej grafik kończy się po
+  180 dniach (`GCAL_MIRROR_DAYS_FORWARD`).
 - **Papierowe paragony: Kaufland, Biedronka, Sinsay — ZROBIONE** (2026-12-29, OTA): po jednym prawdziwym zdjęciu z każdego sklepu, pozycje = suma co do
   grosza. Czytane na komputerze tym samym modelem co w telefonie. Słabe zdjęcie Kauflandu (506 px szerokości) myli pojedyncze litery w nazwach, kwot nie.
 - **Przewodnik dla nowych osób — ZROBIONE** (2026-12-29, OTA): podpowiedzi na czterech ekranach, ekran „Przewodnik”, podpisy pod ikonami. ARCHITECTURE

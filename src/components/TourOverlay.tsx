@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { BackHandler, Dimensions, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { create } from 'zustand';
 import { usePathname } from 'expo-router';
@@ -7,12 +7,11 @@ import { radius, spacing, themedStyles } from '@/theme';
 import { colors } from '@/theme/colors';
 import { measureSpot, type Box } from '@/services/spots';
 import { useOnboardingStore } from '@/store/onboardingStore';
-import { tabFromPath, type DesktopTab } from '@/utils/desktopColumns';
-import { bubblePlace, TOURS, visibleBox, type TourStep } from '@/utils/tours';
+import { bubblePlace, tourFromPath, TOURS, visibleBox, type TourKey, type TourStep } from '@/utils/tours';
 import { haptic } from '@/utils/haptics';
 
 /** Pokaż podpowiedzi zakładki teraz (z ekranu Przewodnik), niezależnie od tego, czy już były. */
-export const useTour = create<{ ask: DesktopTab | null }>(() => ({ ask: null }));
+export const useTour = create<{ ask: TourKey | null }>(() => ({ ask: null }));
 
 const PAD = 6, R = 18;
 /** Cały ekran z wyciętym zaokrąglonym otworem (even-odd). */
@@ -23,8 +22,9 @@ function holePath(w: number, h: number, b: Box): string {
 
 /** Miejsce tak, jak je widać: bez części schowanej pod dolnym paskiem (na komputerze paska nie ma). */
 async function seen(id: string): Promise<Box | null> {
-  const [b, nav] = await Promise.all([measureSpot(id), id.startsWith('nav-') ? null : measureSpot('nav-tabs')]);
-  return b && visibleBox(b, nav ? nav.y - 6 : Infinity);
+  // Praca, Wymiany i Pojazdy nakrywają zakładki, więc ich dolny pasek ich nie dotyczy.
+  const [b, nav] = await Promise.all([measureSpot(id), /^(nav|work|rep|veh)-/.test(id) ? null : measureSpot('nav-tabs')]);
+  return b && visibleBox(b, nav ? nav.y - 6 : Dimensions.get('window').height);
 }
 
 /**
@@ -33,10 +33,10 @@ async function seen(id: string): Promise<Box | null> {
  */
 export default function TourOverlay() {
   const s = makeS();
-  const tab = tabFromPath(usePathname());
+  const tab = tourFromPath(usePathname());
   const { done, tours } = useOnboardingStore();
   const ask = useTour((x) => x.ask);
-  const [run, setRun] = useState<{ tab: DesktopTab; auto: boolean; steps: TourStep[]; i: number } | null>(null);
+  const [run, setRun] = useState<{ tab: TourKey; auto: boolean; steps: TourStep[]; i: number } | null>(null);
   const [box, setBox] = useState<Box | null>(null);
   const [win, setWin] = useState({ w: 0, h: 0 });
   const [bubbleH, setBubbleH] = useState(150);

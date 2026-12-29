@@ -54,7 +54,7 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
   return (
     <View style={s.card}>
       <View style={s.head}>
-        <Text style={s.label}>Porównanie miesięcy</Text>
+        <Text style={s.label}>Miesiące</Text>
         {hasPay && hasHours && (
           <View style={s.seg}>
             {(['hours', 'pay'] as const).map((k) => (
@@ -84,7 +84,10 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
 
       {selected && (
         <View style={s.detail}>
+          <View style={s.dHead}>
           <Text style={s.dTitle}>{MONTHS[Number(selected.month.slice(5, 7)) - 1]}{' '}{selected.month.slice(0, 4)}{selected.current ? ' · do dziś' : ''}</Text>
+            {prev && <Text style={s.dNote}>{`różnica do: ${MONTHS[Number(prev.month.slice(5, 7)) - 1]}`}</Text>}
+          </View>
           <View style={s.dRow}>
             {hasHours && <View style={s.dCell}>
                 <Text style={s.dVal}>{hrs(selected.hours)} h</Text>
@@ -110,7 +113,6 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
             </TouchableOpacity>
           )}
           {renderShifts?.(selected.month)}
-          {prev && <Text style={s.dNote}>{'różnica do: '}{MONTHS[Number(prev.month.slice(5, 7)) - 1]}{' '}{prev.month.slice(0, 4)}</Text>}
         </View>
       )}
 
@@ -126,7 +128,7 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
           <FitText style={s.statSub} minimumFontScale={0.7}>{hasHours && stats.totPay > 0 ? zl(stats.totPay) : `${stats.n} mies.`}</FitText>
         </View>
         <View style={s.stat}>
-          <Text style={s.statLbl}>Najlepszy</Text>
+          <FitText style={s.statLbl} minimumFontScale={0.8}>Najlepszy</FitText>
           <Text style={s.statVal} numberOfLines={1}>{stats.best ? MONTHS[Number(stats.best.month.slice(5, 7)) - 1] : '—'}</Text>
           <Text style={s.statSub} numberOfLines={1}>{stats.best ? (stats.best.pay != null ? zl(stats.best.pay) : `${hrs(stats.best.hours)} h`) : ''}</Text>
         </View>
@@ -136,7 +138,7 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
+  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[4], marginBottom: spacing[3] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   seg: { flexDirection: 'row', backgroundColor: c.ui.in, borderRadius: 999, padding: 2 },
@@ -155,7 +157,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   colLbl: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   colLblOn: { color: c.text.primary, fontFamily: 'Inter_800ExtraBold' },
   detail: { marginTop: spacing[3], backgroundColor: c.ui.in, borderRadius: radius.md, padding: spacing[3] },
-  dTitle: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, marginBottom: spacing[2] },
+  dTitle: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  dHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing[2], marginBottom: spacing[2] },
   dRow: { flexDirection: 'row', gap: spacing[2] },
   dCell: { flex: 1, gap: 1 },
   dVal: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
@@ -165,7 +168,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   down: { color: c.accent.orange },
   shBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[3], alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: spacing[3], borderRadius: 999, backgroundColor: c.bg.card },
   shTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  dNote: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
+  dNote: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
   stats: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
   stat: { flex: 1, backgroundColor: c.ui.in, borderRadius: radius.md, paddingVertical: spacing[2], paddingHorizontal: spacing[2], gap: 2 },
   statLbl: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.3 },

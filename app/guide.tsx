@@ -3,7 +3,7 @@ import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
-  Activity, Bell, Briefcase, CalendarDays, Car, Check, ChevronRight, CloudUpload, CreditCard, LayoutGrid, PersonStanding, ReceiptText, Repeat, Smile, StickyNote, Target, type LucideIcon,
+  Activity, Bell, Briefcase, CalendarDays, Car, Check, ChevronRight, CloudUpload, CreditCard, LayoutGrid, PersonStanding, ReceiptText, RefreshCw, Repeat, Smile, StickyNote, Target, type LucideIcon,
 } from 'lucide-react-native';
 import ScreenHeader from '@/components/design/ScreenHeader';
 import { useTour } from '@/components/TourOverlay';
@@ -20,17 +20,21 @@ import { useHealthStore } from '@/store/healthStore';
 import { useHistoryOpen } from '@/store/historyStore';
 import { useModulesStore, type ModuleKey } from '@/store/modulesStore';
 import { usePopupStore } from '@/store/popupStore';
-import type { DesktopTab } from '@/utils/desktopColumns';
+import type { TourKey } from '@/utils/tours';
+import { tabFromPath } from '@/utils/desktopColumns';
 import { haptic } from '@/utils/haptics';
 
 const settings = (section: string) => router.push({ pathname: '/settings', params: { section } } as any);
 const now = () => `${Date.now()}_`;
 
-const SCREENS: { tab: DesktopTab; path: '/' | '/daily' | '/finances' | '/tasks'; icon: LucideIcon; name: string; what: string }[] = [
+const SCREENS: { tab: TourKey; path: string; icon: LucideIcon; name: string; what: string; module?: ModuleKey }[] = [
   { tab: 'index', path: '/', icon: LayoutGrid, name: 'Start', what: 'podgląd całego dnia' },
   { tab: 'daily', path: '/daily', icon: Activity, name: 'Daily', what: 'sen, humor, ciało, notatki' },
   { tab: 'finances', path: '/finances', icon: CreditCard, name: 'Finanse', what: 'wydatki, saldo, praca, opłaty' },
   { tab: 'tasks', path: '/tasks', icon: CalendarDays, name: 'Zadania', what: 'lista zadań i kalendarz' },
+  { tab: 'work', path: '/work', icon: Briefcase, name: 'Praca', what: 'godziny, grafik, wypłaty', module: 'work' },
+  { tab: 'vehicles', path: '/vehicles', icon: Car, name: 'Pojazdy', what: 'tankowania, serwis, terminy', module: 'vehicles' },
+  { tab: 'replacements', path: '/replacements', icon: RefreshCw, name: 'Wymiany', what: 'filtry i inne rzeczy na zmianę' },
 ];
 
 // „Chcę…” (2026-12-29): od potrzeby do miejsca, bo nazwy ekranów nic jeszcze nowej osobie nie mówią.
@@ -100,8 +104,8 @@ export default function GuideScreen() {
 
         <Text style={[s.cap, s.gapTop]} accessibilityRole="header">Pokaż mi ekran</Text>
         <View style={s.grid}>
-          {SCREENS.map((x) => (
-            <TouchableOpacity key={x.tab} style={s.tile} onPress={() => { haptic.tap(); useTour.setState({ ask: x.tab }); openTab(x.path); }} activeOpacity={0.7} accessibilityRole="button">
+          {SCREENS.filter((x) => !x.module || mods[x.module] !== false).map((x) => (
+            <TouchableOpacity key={x.tab} style={s.tile} onPress={() => { haptic.tap(); useTour.setState({ ask: x.tab }); if (tabFromPath(x.path)) openTab(x.path as '/'); else router.push(x.path as any); }} activeOpacity={0.7} accessibilityRole="button">
               <x.icon size={20} color={colors.text.primary} />
               <Text style={s.name}>{x.name}</Text>
               <Text style={s.sub}>{x.what}</Text>

@@ -1,13 +1,14 @@
 import { goBack, clearParams } from '@/services/nav';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronDown, ChevronUp, Plus, Check, ShoppingBag, X, Car, RefreshCw } from 'lucide-react-native';
-import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
+import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import ReplaceSheet, { ReplaceIcon } from '@/components/replacements/ReplaceSheet';
+import { spot } from '@/services/spots';
 import LazyMount from '@/components/design/LazyMount';
 import { useReplacementsStore } from '@/store/replacementsStore';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -18,10 +19,12 @@ import { toDisplayDate } from '@/utils/dateInput';
 import { DEADLINE_SOON_DAYS, renewMaintenance, odometerOf } from '@/utils/vehicleDeadlines';
 import { todayISO } from '@/utils/date';
 import { offerUndo } from '@/services/undo';
+import FitText from '@/ui/FitText';
 import EmptyState from '@/components/design/EmptyState';
 import DeadlineSheet from '@/components/vehicles/DeadlineSheet';
 import type { MaintKind, Vehicle } from '@/types/vehicles';
 import { haptic } from '@/utils/haptics';
+import { tr } from '@/i18n';
 import { zl, money } from '@/utils/money';
 
 // Ekran "Wymiany" (2026-11-13, user: "wszystko z wymianami, filtrów w dzbanku,
@@ -42,6 +45,7 @@ const shortDate = (iso: string, today: string) =>
 
 export default function ReplacementsScreen() {
   const s = makeS();
+  const insets = useSafeAreaInsets();
   const items = useReplacementsStore((st) => st.items);
   const replaced = useReplacementsStore((st) => st.replaced);
   const dismissBuy = useReplacementsStore((st) => st.dismissBuy);
@@ -72,6 +76,7 @@ export default function ReplacementsScreen() {
   const soon = rows.filter((r) => r.due.daysLeft >= 0 && r.due.daysLeft <= DEADLINE_SOON_DAYS).length;
   const knownCosts = [...costs.values()].filter((v): v is number => v != null);
   const yearTotal = knownCosts.reduce((a, b) => a + b, 0);
+  const later = rows.length - overdue - soon;
   const presetsShown = presetsOpen ?? rows.length === 0;
   const missingPresets = REPLACE_PRESETS.filter((p) => !items.some((it) => it.preset === p.key));
 
@@ -88,18 +93,14 @@ export default function ReplacementsScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <ScreenHeader title="Wymiany" onBack={goBack}>
-        <HeaderButton onPress={() => open({})} label="Dodaj">
-          <Plus size={20} color={colors.text.primary} />
-        </HeaderButton>
-      </ScreenHeader>
+      <ScreenHeader title="Wymiany" onBack={goBack} />
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {rows.length === 0 ? (
           <EmptyState compact icon={RefreshCw} title="Nic do wymiany" text="Filtry, końcówki szczoteczki, olej w aucie — dodaj, co wymieniasz, a appka przypomni i pokaże koszt na rok."
             action={{ label: 'Dodaj wymianę', onPress: () => open({}) }} />
         ) : (
-          <View style={s.stats}>
+          <View style={s.stats} ref={spot('rep-stats')} collapsable={false}>
             <View style={s.stat}>
               <Text style={[s.statNum, overdue > 0 && { color: colors.accent.redTxt }]}>{overdue}</Text>
               <Text style={s.statKey}>po terminie</Text>
@@ -109,8 +110,9 @@ export default function ReplacementsScreen() {
               <Text style={s.statKey}>w 30 dni</Text>
             </View>
             <View style={s.stat}>
-              <Text style={s.statNum}>{knownCosts.length ? money(yearTotal) : '—'}<Text style={s.statUnit}>{knownCosts.length ? ' zł' : ''}</Text></Text>
-              <Text style={s.statKey}>na rok{knownCosts.length && knownCosts.length < rows.length ? ` (${knownCosts.length}/${rows.length})` : ''}</Text>
+              {/* Koszt na rok dopiero, gdy jakiś znamy (z paragonów); inaczej kreska nic nie mówiła (2026-12-29). */}
+              {knownCosts.length ? <FitText style={s.statNum} minimumFontScale={0.6}>{money(yearTotal)}<Text style={s.statUnit}> zł</Text></FitText> : <Text style={s.statNum}>{later}</Text>}
+              <Text style={s.statKey}>{knownCosts.length ? 'na rok' : 'później'}</Text>
             </View>
           </View>
         )}
@@ -131,11 +133,12 @@ export default function ReplacementsScreen() {
           </View>
         ))}
 
-        {rows.map((r) => {
+        {rows.map((r, i) => {
           const { due } = r;
           const color = due.daysLeft < 0 ? colors.accent.redTxt : isSoon(r) ? colors.accent.orange : colors.text.secondary;
           const isCar = r.kind === 'car';
           const lastDate = isCar ? r.car.lastDate : r.item.lastDate;
+          const isDeadline = r.kind === 'car' && !r.car.part && (r.car.kind === 'oc' || r.car.kind === 'przeglad'); // tu data i koszt z formularza
           const doneToday = lastDate === today;
           const cost = isCar ? null : costs.get(r.item.id);
           const name = isCar ? r.car.label : r.item.name;
@@ -164,7 +167,7 @@ export default function ReplacementsScreen() {
             }
           };
           return (
-            <TouchableOpacity key={r.key} style={s.row} onPress={() => { haptic.tap(); onPress?.(); }} activeOpacity={0.8}>
+            <TouchableOpacity key={r.key} ref={i ? undefined : spot('rep-row')} style={s.row} onPress={() => { haptic.tap(); onPress?.(); }} activeOpacity={0.8}>
               <View style={s.rowTop}>
                 <View style={s.icon}>
                   {r.kind === 'car'
@@ -172,26 +175,24 @@ export default function ReplacementsScreen() {
                     : <ReplaceIcon name={presetByKey(r.item.preset)?.icon} size={16} color={colors.text.secondary} />}
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.name} numberOfLines={1}>
-                    {name}{r.kind === 'car' ? <Text style={s.owner}>{`  ${r.car.vehicleName}`}</Text> : null}
-                  </Text>
-                  <Text style={s.sub} numberOfLines={1}>
-                    <Text style={[s.due, { color }]}>{doneToday ? 'wymienione dziś' : due.label}</Text>
-                    {` · ost. ${shortDate(lastDate, today)} · co ${every}${cost ? ` · ~${zl(cost)}/rok` : ''}`}
-                  </Text>
+                  <Text style={s.name} numberOfLines={2}>{name}</Text>
+                  <Text style={[s.due, { color }]} numberOfLines={2}>{doneToday ? 'wymienione dziś' : due.label}</Text>
                 </View>
                 <TouchableOpacity
                   style={[s.check, doneToday && s.checkOn]}
                   onPress={onDone}
                   hitSlop={6}
-                  accessibilityLabel="Wymienione dziś"
+                  accessibilityRole="button"
+                  accessibilityLabel={`${tr(isDeadline ? 'Odnów' : 'Wymienione dziś')}: ${name}`}
                 >
-                  <Check size={16} color={doneToday ? colors.bg.primary : colors.text.primary} />
+                  {!isDeadline && <Check size={14} color={doneToday ? colors.bg.primary : colors.text.primary} />}
+                  <Text style={[s.checkTxt, doneToday && { color: colors.bg.primary }]}>{isDeadline ? 'Odnów' : 'Zrobione'}</Text>
                 </TouchableOpacity>
               </View>
               <View style={s.track}>
                 <View style={[s.fill, { width: `${Math.min(100, due.used * 100)}%`, backgroundColor: color }]} />
               </View>
+              <Text style={s.sub} numberOfLines={2}>{[isCar ? r.car.vehicleName : '', `ostatnio ${shortDate(lastDate, today)}`, `co ${every}`, cost ? `~${zl(cost)}/rok` : ''].map((x) => tr(x)).filter(Boolean).join(' · ')}</Text>
             </TouchableOpacity>
           );
         })}
@@ -205,9 +206,11 @@ export default function ReplacementsScreen() {
             {presetsShown && <View style={s.quick}>
               {missingPresets.map((p) => (
                 <TouchableOpacity key={p.key} style={s.quickItem} onPress={() => open({ preset: p.key })} activeOpacity={0.8}>
-                  <ReplaceIcon name={p.icon} size={13} color={colors.text.secondary} />
-                  <Text style={s.quickLabel} numberOfLines={2}>{p.name}</Text>
-                  <Text style={s.quickEvery} numberOfLines={1}>{shortEvery(p.every, p.unit)}</Text>
+                  <ReplaceIcon name={p.icon} size={15} color={colors.text.secondary} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.quickLabel} numberOfLines={2}>{p.name}</Text>
+                    <Text style={s.quickEvery} numberOfLines={1}>{`co ${shortEvery(p.every, p.unit)}`}</Text>
+                  </View>
                 </TouchableOpacity>
               ))}
             </View>}
@@ -215,6 +218,15 @@ export default function ReplacementsScreen() {
         )}
         <View style={{ height: 40 }} />
       </ScrollView>
+      {/* Dodawanie pod kciukiem, jak akcje w Pojazdach (2026-12-29); wcześniej „+” w rogu u góry. */}
+      {rows.length > 0 && (
+        <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, spacing[3]) }]}>
+          <TouchableOpacity ref={spot('rep-add')} style={s.add} onPress={() => open({})} activeOpacity={0.8} accessibilityRole="button">
+            <Plus size={16} color={colors.bg.primary} />
+            <Text style={s.addTxt}>Dodaj wymianę</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       <DeadlineSheet vehicle={deadline?.vehicle ?? null} kind={deadline?.kind ?? null} startNew onClose={() => setDeadline(null)} />
 
       <LazyMount visible={!!sheet}>
@@ -244,18 +256,21 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   icon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in },
   name: { flexShrink: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
-  due: { fontFamily: 'Inter_800ExtraBold' },
-  check: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: c.accent.green, borderColor: c.accent.green },
+  sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  due: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', marginTop: 1 },
+  footer: { paddingHorizontal: spacing[4], paddingTop: spacing[2], backgroundColor: c.bg.primary },
+  add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46, borderRadius: radius.md, backgroundColor: c.text.bright },
+  addTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
+  check: { minHeight: 36, flexDirection: 'row', gap: 5, paddingHorizontal: spacing[3], borderRadius: 18, backgroundColor: c.ui.in, alignItems: 'center', justifyContent: 'center' },
+  checkTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  checkOn: { backgroundColor: c.accent.green },
   track: { height: 4, borderRadius: 2, backgroundColor: c.ui.in, overflow: 'hidden' },
   fill: { height: 4, borderRadius: 2 },
 
   section: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   presetsHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing[3], paddingVertical: spacing[1] },
-  owner: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   quick: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  quickItem: { flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
-  quickLabel: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  quickEvery: { flexShrink: 0, fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  quickItem: { flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.bg.card },
+  quickLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  quickEvery: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 }));

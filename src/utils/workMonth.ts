@@ -155,13 +155,20 @@ export function upcomingShifts(
 // Kolejne miesiące (2026-12-15, user: „widać, ile godzin w następnym miesiącu, o ile już wpisane
 // i złapało z kalendarza”). Bieżący + `count - 1` następnych: godziny i zmiany z kalendarza, prognoza
 // = godziny × stawka (null bez stawki). Miesiące bez zmian zostają (0 h) — UI pisze „jeszcze nic”.
+/** Bieżący + 12 następnych = tyle, ile appka pobiera z kalendarza (rok w przód, googleCalendarService.fetchEvents). */
+export const WORK_MONTHS_AHEAD = 13;
+/** Miesiące widoczne od razu; dalsze po „Pokaż więcej miesięcy” (2026-12-29, user: „tyle miesięcy w przód, ile łapie praca”). */
+export const WORK_MONTHS_SHOWN = 2;
+
 export function workMonthsAhead(
   emp: Employer, events: CalendarEvent[], rate: number | null, now: Date = new Date(), count = 3, salary: number | null = null,
 ): { month: string; hours: number; shifts: number; pay: number | null }[] {
   const out: { month: string; hours: number; shifts: number; pay: number | null }[] = [];
+  const from = ymOf(now);
+  const later = count > 3 ? events.filter((e) => (e.date ?? '').slice(0, 7) >= from) : events; // rok w przód: bez przeglądania historii co miesiąc
   for (let i = 0; i < count; i++) {
     const ym = ymOf(new Date(now.getFullYear(), now.getMonth() + i, 1));
-    const sh = shiftsForEmployerInMonth(events, emp, ym);
+    const sh = shiftsForEmployerInMonth(later, emp, ym);
     const hours = sh.reduce((s, x) => s + x.hours, 0);
     out.push({ month: ym, hours, shifts: sh.length, pay: salary != null && hours > 0 ? salary : rate != null && rate > 0 && hours > 0 ? hours * rate : null });
   }

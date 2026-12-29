@@ -4,7 +4,7 @@ import path from 'path';
 jest.mock('@react-native-async-storage/async-storage', () => ({ __esModule: true, default: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} } }));
 jest.mock('react-native', () => ({ Platform: { OS: 'android', select: (o: any) => o.android ?? o.default }, AppState: { addEventListener: () => ({ remove() {} }) } }));
 
-import { bubblePlace, visibleBox, TOUR_TABS, TOURS } from '@/utils/tours';
+import { bubblePlace, visibleBox, tourFromPath, TOUR_TABS, TOURS } from '@/utils/tours';
 import { DESKTOP_ORDER } from '@/utils/desktopColumns';
 import { useOnboardingStore } from '@/store/onboardingStore';
 
@@ -19,7 +19,8 @@ test('każde miejsce z podpowiedzi istnieje na ekranie', () => {
 });
 
 test('podpowiedzi są na każdej zakładce i krótkie', () => {
-  expect([...TOUR_TABS].sort()).toEqual([...DESKTOP_ORDER].sort());
+  expect([...TOUR_TABS].sort()).toEqual([...DESKTOP_ORDER, 'replacements', 'vehicles', 'work'].sort());
+  expect(['/', '/daily', '/work', '/vehicles', '/settings'].map(tourFromPath)).toEqual(['index', 'daily', 'work', 'vehicles', null]);
   for (const tab of TOUR_TABS) {
     expect(TOURS[tab].length).toBeLessThanOrEqual(4);
     for (const s of TOURS[tab]) expect(s.text.length).toBeLessThanOrEqual(105);

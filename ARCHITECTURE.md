@@ -2664,8 +2664,8 @@ szczoteczek końcówek". Rzeczy zużywające się co N dni/tyg./mies.
   (historia), `findBuys`/`pendingBuy` (pozycje paragonu ze słowami rzeczy, po
   ostatniej wymianie → "wymienione?"), `yearlyCost`, `nextHomeReplacement`.
 - **Ekran** `app/replacements.tsx` (wejście: Finanse → przycisk "Wymiany" pod
-  Pojazdami): 3 liczby (po terminie / w 7 dni / zł na rok), karty zakupów do
-  potwierdzenia, lista od najpilniejszej z paskiem zużycia i ✓ "wymienione dziś",
+  Pojazdami): 3 liczby (po terminie / w 30 dni / zł na rok, a bez znanych kosztów „później”), karty zakupów do
+  potwierdzenia, lista od najpilniejszej z paskiem zużycia i przyciskiem „Zrobione” (OC i przegląd: „Odnów”), „Dodaj wymianę” na dole,
   "Dodaj szybko" z brakujących szablonów. Formularz/edycja:
   `src/components/replacements/ReplaceSheet.tsx` (szablon, nazwa, co ile,
   ostatnio — szybkie daty/wpis/kalendarz, przypomnienie, słowa, historia + cofnij).
@@ -3334,6 +3334,9 @@ dopisz nową do `SettingsGroup` + `SETTINGS_GROUPS` (+ nagłówek w `en/settings
 
 ## PRACA — PORÓWNANIE MIESIĘCY (2026-12-17)
 
+**Kolejne miesiące (2026-12-29, user: „tyle miesięcy w przód, ile łapie praca”):** `workMonthsAhead` liczy rok w przód (`WORK_MONTHS_AHEAD` = tyle, ile pobiera
+kalendarz), widać `WORK_MONTHS_SHOWN` najbliższe z grafikiem, reszta i suma „Razem” pod „Pokaż więcej miesięcy (N)”. Miesiąc bez zmian się nie pokazuje.
+
 `utils/workSummary.ts` `workHistory(expenses, events, emp, now, limit=12)` → wiersz na miesiąc (od
 najstarszego z danymi do bieżącego): godziny (kalendarz z `shiftEdits`, dzisiejsza zmiana tylko do
 teraz; etat = wymiar; ręczne = `hoursPerMonth`), liczba zmian, wypłata ZA miesiąc (`computePayMonths`),
@@ -3802,7 +3805,7 @@ Testy: `undoPatch`, `history`.
 
 ## PRZEWODNIK (2026-12-29)
 User: „starting guide dla ludzi, żeby wiedzieli, co jest”, i czytelniej bez zabierania funkcji.
-- **Podpowiedzi na ekranach:** treść `utils/tours.ts` (`TOURS`, max 4 na zakładkę, 1–2 zdania), rysuje `components/TourOverlay.tsx` (jedno, `app/_layout.tsx`).
+- **Podpowiedzi na ekranach:** treść `utils/tours.ts` (`TOURS`, max 4 na ekran, 1–2 zdania; zakładki oraz Praca, Wymiany, Pojazdy — `tourFromPath`), rysuje `components/TourOverlay.tsx` (jedno, `app/_layout.tsx`).
   Podświetla prawdziwe kafelki: `<Tile spot="id">`, `<GlassAddButton spot>` albo `ref={spot('id')} collapsable={false}` (`services/spots.ts`). Miejsce niewidoczne = krok odpada.
   Kiedy: `onboardingStore.tours` = zakładki, na których pokażą się same. Ustawia je koniec `app/onboarding.tsx`; istniejące instalacje nie dostają. „Pomiń” wyłącza też resztę.
   Wyłącznik (i ponowne pokazanie): Ustawienia → Ekrany i moduły → „Podpowiedzi na ekranach”.

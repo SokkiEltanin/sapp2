@@ -1,5 +1,6 @@
 import FitText from '@/ui/FitText';
 import EmptyState from '@/components/design/EmptyState';
+import { spot } from '@/services/spots';
 import { goBack } from '@/services/nav';
 import { removeWithUndo } from '@/services/undo';
 import { useMemo, useRef, useState } from 'react';
@@ -302,7 +303,7 @@ export default function VehiclesScreen() {
       ) : (
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* 1. Karta główna (2026-12-29, uproszczenie): licznik nad autem, auto, podpisane kontrolki, cztery podpisane liczby. */}
-          <View style={[s.card, s.clip]}>
+          <View style={[s.card, s.clip]} ref={spot('veh-main')} collapsable={false}>
             {hero && stats && summary ? (
               <>
                 <TouchableOpacity style={s.hTop} activeOpacity={0.7} onPress={() => { haptic.tap(); if (viewing.soldOn) setInfoOpen(true); else setOdoOpen(true); }} accessibilityLabel={`Licznik: ${stats.odometer != null ? pl(stats.odometer) : 'brak'} km — stuknij, żeby wpisać`}>
@@ -556,7 +557,7 @@ export default function VehiclesScreen() {
       {/* Akcje przypięte na dole (2026-12-13, szkic usera): zawsze pod kciukiem, niezależnie od przewinięcia. */}
       {viewing && !viewing.soldOn && (
         <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, spacing[3]) }]}>
-            <View style={s.actions}>
+            <View style={s.actions} ref={spot('veh-add')} collapsable={false}>
               {hasFuel && (
                 <TouchableOpacity style={[s.actBtn, s.actPrimary]} onPress={() => openFuel()} activeOpacity={0.8}>
                   <Fuel size={15} color={colors.bg.primary} />

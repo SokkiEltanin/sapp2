@@ -49,6 +49,7 @@ export function everyLabel(every: number, unit: ReplaceUnit): string {
 
 // Krótko: "3 mies.", "2 tyg.", "10 dni".
 export function shortEvery(every: number, unit: ReplaceUnit): string {
+  if (unit === 'm' && every % 12 === 0) { const y = every / 12; return y === 1 ? 'rok' : `${y} ${y < 5 ? 'lata' : 'lat'}`; }
   return `${every} ${unit === 'm' ? 'mies.' : unit === 'w' ? 'tyg.' : every === 1 ? 'dzień' : 'dni'}`;
 }
 

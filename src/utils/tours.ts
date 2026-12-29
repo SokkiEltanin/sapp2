@@ -1,11 +1,18 @@
-import type { DesktopTab } from './desktopColumns';
+import { tabFromPath, type DesktopTab } from './desktopColumns';
 
 // Podpowiedzi na ekranach (2026-12-29, user: „starting guide, żeby ludzie wiedzieli, co jest co”). Jedno, dwa zdania na
 // krok; `spot` = miejsce z services/spots.ts. Kroku bez widocznego miejsca (moduł wyłączony, kafel ukryty) po prostu nie ma.
 export interface TourStep { spot: string; title: string; text: string }
-export const TOUR_TABS: DesktopTab[] = ['index', 'daily', 'finances', 'tasks'];
+/** Zakładki i ekrany otwierane z nich (Praca, Wymiany, Pojazdy). */
+export type TourKey = DesktopTab | 'work' | 'replacements' | 'vehicles';
+export const TOUR_TABS: TourKey[] = ['index', 'daily', 'finances', 'tasks', 'work', 'replacements', 'vehicles'];
+/** Ścieżka → podpowiedzi tego ekranu. */
+export function tourFromPath(path: string): TourKey | null {
+  const seg = path.replace(/^\/+/, '').split(/[/?#]/)[0];
+  return seg === 'work' || seg === 'replacements' || seg === 'vehicles' ? seg : tabFromPath(path);
+}
 
-export const TOURS: Record<DesktopTab, TourStep[]> = {
+export const TOURS: Record<TourKey, TourStep[]> = {
   index: [
     { spot: 'nav-tabs', title: 'Cztery ekrany', text: 'Start to podgląd dnia, Daily to Ty i Twoje samopoczucie, dalej Finanse i Zadania.' },
     { spot: 'dash-next', title: 'Co teraz', text: 'Najbliższe wydarzenie i ile do niego zostało. Stuknięcie w kafelek pokazuje szczegóły.' },
@@ -29,6 +36,20 @@ export const TOURS: Record<DesktopTab, TourStep[]> = {
     { spot: 'task-list', title: 'Lista zadań', text: 'Kółko: zrobione. Stuknięcie: szczegóły i kroki. Przytrzymanie: usuń.' },
     { spot: 'task-history', title: 'Historia', text: 'Zrobione zadania i kosz. Usunięte zadanie można stąd przywrócić.' },
     { spot: 'task-add', title: 'Nowe zadanie', text: 'Termin, przypomnienie, kroki i powtarzanie.' },
+  ],
+  work: [
+    { spot: 'work-hero', title: 'Ile zarobisz', text: 'Prognoza wypłaty, stawka i godziny. Stuknij godziny, żeby zobaczyć zmiany i je poprawić.' },
+    { spot: 'work-edit', title: 'Ustawienia pracy', text: 'Tu wskazujesz, skąd brać godziny (np. z kalendarza) i kto przelewa wypłatę.' },
+    { spot: 'work-shifts', title: 'Najbliższe zmiany', text: 'Prosto z kalendarza. Niżej kolejne miesiące, jeśli masz grafik dalej, nawet na rok w przód.' },
+  ],
+  replacements: [
+    { spot: 'rep-stats', title: 'W skrócie', text: 'Ile rzeczy jest po terminie i ile wypada w ciągu 30 dni.' },
+    { spot: 'rep-row', title: 'Rzecz do wymiany', text: 'Pasek pokazuje zużycie. „Zrobione” liczy termin od dziś, a stuknięcie otwiera szczegóły.' },
+    { spot: 'rep-add', title: 'Nowa rzecz', text: 'Filtr, szczoteczka, bateria. Podajesz, co ile, a appka przypomni.' },
+  ],
+  vehicles: [
+    { spot: 'veh-main', title: 'Twój pojazd', text: 'Licznik, spalanie i koszty. Kontrolki mówią, co trzeba zrobić; stuknij, żeby to odhaczyć.' },
+    { spot: 'veh-add', title: 'Dodawanie', text: 'Tankowanie, stan licznika i serwis. Z nich liczy się spalanie i terminy.' },
   ],
 };
 
