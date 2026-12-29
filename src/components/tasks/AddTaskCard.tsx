@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { removeTaskTag } from '@/services/taskTags';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { openPicker } from '@/services/picker';
-import { X, Check, Trash2, CalendarClock, Minus, Plus } from 'lucide-react-native';
+import { X, Check, ChevronDown, ChevronUp, Trash2, CalendarClock, Minus, Plus } from 'lucide-react-native';
 import StepsEditor from './StepsEditor';
 import { newStep } from '@/utils/taskProgress';
 import ColorPicker from '@/components/notes/ColorPicker';
@@ -17,7 +17,8 @@ import { deadlineHasTime, parseDeadline } from '@/utils/taskDeadline';
 import { parseTaskWhen, taskWhenDeadline } from '@/utils/taskWhen';
 import { firstDue, nextDue, repeatLabel, weekdayOf, WEEKDAY_CHIPS } from '@/utils/taskRepeat';
 import type { Task, Subtask, TaskAlarm, TaskRepeat } from '@/types/calendar';
-import { DATE_LOCALE } from '@/i18n';
+import { DATE_LOCALE, tr } from '@/i18n';
+import { plural } from '@/utils/plural';
 
 // Dodawanie zadania (2026-10-30, user: "może od razu z... działające zadania"). Jedno
 // pole terminu napędza kategoryzację na TERAZ/TERMINOWE/BEZTERMINOWE w tasks.tsx
@@ -321,14 +322,20 @@ export default function AddTaskCard({
     setAlarm('notify');
     setRepeat(undefined);
     setTextColor(undefined); setEdgeColor(undefined); setEdgeGlow(false); setColorFor(null);
-    setSteps([]); setPending(''); setStepsKey((k) => k + 1);
+    setSteps([]); setPending(''); setStepsKey((k) => k + 1); setMore(false);
     onClose();
   };
 
   // Tryb usuwania tagów (2026-11-29, user: "móc usuwać tagi — naliczają się w nieskończoność"): widoczny przycisk
   // zamiast ukrytego przytrzymania; pokazuje wszystkie tagi z × (usuwa ze wszystkich zadań, z "Cofnij").
   const [tagEdit, setTagEdit] = useState(false);
-  const tagSuggestions = tagEdit ? knownTags : knownTags.slice(0, 6);
+  const [more, setMore] = useState(false);
+  const extras = [
+    planned.repeat ? repeatLabel(planned.repeat, planned.deadline) : '',
+    allSteps.length ? `${allSteps.length} ${plural(allSteps.length, 'krok', 'kroki', 'kroków')}` : '',
+    tag.trim() && !knownTags.slice(0, 6).includes(tag.trim()) ? `#${tag.trim()}` : '',
+    textColor || edgeColor ? 'własny kolor' : '',
+  ].filter(Boolean).map((x) => tr(x));
 
   const pickCustomDeadline = () => {
     haptic.tap();
@@ -422,42 +429,6 @@ export default function AddTaskCard({
           </TouchableOpacity>
         </View>
       )}
-      <TextInput
-        value={tag}
-        onChangeText={setTag}
-        placeholder="Tag (opcjonalnie, np. UR)"
-        placeholderTextColor={colors.text.muted}
-        style={s.tagInput}
-        autoCapitalize="characters"
-        returnKeyType="done"
-        onSubmitEditing={handleSave}
-      />
-      {tagSuggestions.length > 0 && (
-        <View style={s.chips}>
-          {tagSuggestions.map((t) => (
-            <TouchableOpacity
-              key={t}
-              style={[s.tagChip, tag.trim() === t && s.chipActive]}
-              onPress={() => {
-                if (tagEdit) { if (tag.trim() === t) setTag(''); removeTaskTag(t); return; }
-                haptic.tap(); setTag(tag.trim() === t ? '' : t);
-              }}
-              onLongPress={() => { haptic.longPress(); if (tag.trim() === t) setTag(''); removeTaskTag(t); }}
-              delayLongPress={450}
-              activeOpacity={0.7}
-              accessibilityHint="Przytrzymaj, by usunąć tag ze wszystkich zadań"
-            >
-              <Text style={[s.chipLabel, tag.trim() === t && s.chipLabelActive]}>#{t}</Text>
-              {tagEdit && <X size={11} color={tag.trim() === t ? colors.bg.primary : colors.accent.redTxt} />}
-            </TouchableOpacity>
-          ))}
-          <TouchableOpacity style={[s.tagChip, s.tagEditChip, tagEdit && s.tagEditOn]} onPress={() => { haptic.tap(); setTagEdit((x) => !x); }}
-            accessibilityLabel={tagEdit ? 'Gotowe' : 'Usuń tagi'} activeOpacity={0.7}>
-            {tagEdit ? <Check size={11} color={colors.bg.primary} /> : <Trash2 size={11} color={colors.text.muted} />}
-            <Text style={[s.chipLabel, tagEdit && s.chipLabelActive]}>{tagEdit ? 'gotowe' : 'usuń tagi'}</Text>
-          </TouchableOpacity>
-        </View>
-      )}
       <Text style={s.sectionLabel}>Termin</Text>
       <View style={s.chips}>
         {DEADLINE_OPTIONS.map((opt) => (
@@ -490,6 +461,45 @@ export default function AddTaskCard({
           </TouchableOpacity>
         </View>
       )}
+      {timedDeadline && (
+        <>
+          <Text style={s.sectionLabel}>Przypomnienie</Text>
+          <View style={s.chips}>
+            {ALARM_OPTIONS.map((o) => (
+              <TouchableOpacity key={o.key} style={[s.chip, alarm === o.key && s.chipActive]} onPress={() => { haptic.select(); setAlarm(o.key); }} activeOpacity={0.7}>
+                <Text style={[s.chipLabel, alarm === o.key && s.chipLabelActive]}>{o.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {timedDeadline.getTime() <= Date.now() && (
+            <Text style={s.hint}>Ta godzina już minęła — przypomnienie się nie pokaże.</Text>
+          )}
+        </>
+      )}
+      {knownTags.length > 0 && (
+        <>
+          <Text style={s.sectionLabel}>Tag</Text>
+          <View style={s.chips}>
+            {knownTags.slice(0, 6).map((t) => (
+              <TouchableOpacity key={t} style={[s.tagChip, tag.trim() === t && s.chipActive]} onPress={() => { haptic.tap(); setTag(tag.trim() === t ? '' : t); }}
+                onLongPress={() => { haptic.longPress(); if (tag.trim() === t) setTag(''); removeTaskTag(t); }} delayLongPress={450} activeOpacity={0.7}
+                accessibilityState={{ selected: tag.trim() === t }} accessibilityHint="Przytrzymaj, by usunąć tag ze wszystkich zadań">
+                <Text style={[s.chipLabel, tag.trim() === t && s.chipLabelActive]}>#{t}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </>
+      )}
+      {/* „Więcej” (2026-12-29): nowy tag, powtarzanie, kolor i kroki; zamknięte mówi, co jest ustawione. */}
+      <TouchableOpacity style={s.moreBtn} onPress={() => { haptic.tap(); setMore((x) => !x); }} activeOpacity={0.7} accessibilityRole="button" accessibilityState={{ expanded: more }}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.moreTitle}>{more ? 'Mniej' : 'Więcej'}</Text>
+          {!more && <Text style={s.moreSub} numberOfLines={2}>{extras.length ? extras.join(' · ') : 'powtarzanie, kroki, kolor, nowy tag'}</Text>}
+        </View>
+        {more ? <ChevronUp size={18} color={colors.text.muted} /> : <ChevronDown size={18} color={colors.text.muted} />}
+      </TouchableOpacity>
+      {more && (
+        <View style={s.moreBox}>
       <Text style={s.sectionLabel}>Powtarzanie</Text>
       <View style={s.repeatOpts}>
         {REPEAT_OPTIONS.map((o) => {
@@ -526,21 +536,8 @@ export default function AddTaskCard({
             : `Pierwsze ${dayLabel(planned.deadline)}, potem ${dayLabel(nextDue(planned.deadline, planned.repeat, planned.deadline.slice(0, 10)))}. Nowe pojawia się po odhaczeniu.`}</Text>
         </View>
       )}
-      {timedDeadline && (
-        <>
-          <Text style={s.sectionLabel}>Przypomnienie</Text>
-          <View style={s.chips}>
-            {ALARM_OPTIONS.map((o) => (
-              <TouchableOpacity key={o.key} style={[s.chip, alarm === o.key && s.chipActive]} onPress={() => { haptic.select(); setAlarm(o.key); }} activeOpacity={0.7}>
-                <Text style={[s.chipLabel, alarm === o.key && s.chipLabelActive]}>{o.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-          {timedDeadline.getTime() <= Date.now() && (
-            <Text style={s.hint}>Ta godzina już minęła — przypomnienie się nie pokaże.</Text>
-          )}
-        </>
-      )}
+      <Text style={s.sectionLabel}>Kroki</Text>
+      <StepsEditor key={stepsKey} steps={steps} onChange={setSteps} onPending={setPending} placeholder="Np. „Zebrać źródła”" />
       {/* Kolor zwinięty w jedną linię (2026-12-10, user: "zajmuje miejsce i chaos") —
           po prawej podgląd kropek; tap rozwija Tekst/Krawędź/Gradient + paletę. */}
       <TouchableOpacity style={s.colorRow} activeOpacity={0.7}
@@ -580,8 +577,33 @@ export default function AddTaskCard({
           )}
         </View>
       )}
-      <Text style={s.sectionLabel}>Kroki do celu (opcjonalnie)</Text>
-      <StepsEditor key={stepsKey} steps={steps} onChange={setSteps} onPending={setPending} placeholder="Np. „Zebrać źródła”" />
+      <Text style={s.sectionLabel}>Nowy tag</Text>
+      <TextInput
+        value={tag}
+        onChangeText={setTag}
+        placeholder="Nowy tag, np. UR"
+        placeholderTextColor={colors.text.muted}
+        style={s.tagInput}
+        autoCapitalize="characters"
+        returnKeyType="done"
+        onSubmitEditing={handleSave}
+      />
+      {knownTags.length > 0 && (
+        <View style={s.chips}>
+          <TouchableOpacity style={[s.tagChip, tagEdit && s.tagEditOn]} onPress={() => { haptic.tap(); setTagEdit((x) => !x); }} activeOpacity={0.7}>
+            {tagEdit ? <Check size={12} color={colors.bg.primary} /> : <Trash2 size={12} color={colors.text.secondary} />}
+            <Text style={[s.chipLabel, tagEdit && s.chipLabelActive]}>{tagEdit ? 'gotowe' : 'usuń tagi'}</Text>
+          </TouchableOpacity>
+          {tagEdit && knownTags.map((t) => (
+            <TouchableOpacity key={t} style={s.tagChip} onPress={() => { if (tag.trim() === t) setTag(''); removeTaskTag(t); }} activeOpacity={0.7} accessibilityLabel={`Usuń tag ${t}`}>
+              <Text style={s.chipLabel}>#{t}</Text>
+              <X size={12} color={colors.accent.redTxt} />
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+        </View>
+      )}
     </View>
   );
 }
@@ -596,25 +618,28 @@ const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright, marginBottom: spacing[1] },
   kind: { flexDirection: 'row' },
   titleInput: {
-    fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,
-    backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
+    fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.primary,
+    backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 12,
   },
   tagInput: {
     fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary,
-    backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: spacing[2],
+    backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 11,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  tagChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing[2], minHeight: 34, paddingVertical: 4, borderRadius: radius.md, backgroundColor: c.ui.in },
-  tagEditChip: { borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default, backgroundColor: 'transparent' },
-  tagEditOn: { backgroundColor: c.accent.red, borderColor: c.accent.red, borderStyle: 'solid' },
+  tagChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing[3], minHeight: 40, paddingVertical: 4, borderRadius: radius.md, backgroundColor: c.ui.in },
+  tagEditOn: { backgroundColor: c.text.bright },
+  moreBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 52, marginTop: spacing[2], paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radius.md, backgroundColor: c.ui.in },
+  moreTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  moreSub: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 1 },
+  moreBox: { gap: spacing[2] },
   colorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing[1], paddingVertical: 2 },
   colorPeek: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: c.ui.in },
   colorPeekLabel: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginLeft: 2 },
   sectionLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
-  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   chipActive: { backgroundColor: c.text.bright },
-  repeatOpts: { flexDirection: 'row', gap: 6 },
-  repeatOpt: { flexGrow: 1, flexShrink: 1, alignItems: 'center', paddingHorizontal: spacing[2] },
+  repeatOpts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  repeatOpt: { flexGrow: 1, flexShrink: 0, alignItems: 'center', paddingHorizontal: spacing[2] },
   repeatBox: { gap: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   repeatRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   repeatTxt: { flex: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },

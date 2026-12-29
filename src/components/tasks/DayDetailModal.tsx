@@ -64,8 +64,21 @@ export default function DayDetailModal({
     </View>
   );
 
+  const footer = (
+    <View style={s.addRow}>
+        <TouchableOpacity style={s.addBtn} onPress={() => { haptic.tap(); onClose(); setTimeout(() => openNewEvent(dateYMD), 250); }} activeOpacity={0.8} accessibilityLabel="Dodaj wydarzenie">
+          <Plus size={15} color={colors.text.primary} />
+          <Text style={s.addLabel} numberOfLines={1}>Wydarzenie</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={s.addBtn} onPress={() => { haptic.tap(); onAddTask(dateYMD); }} activeOpacity={0.8} accessibilityLabel="Dodaj zadanie">
+          <Plus size={15} color={colors.text.primary} />
+          <Text style={s.addLabel} numberOfLines={1}>Zadanie</Text>
+        </TouchableOpacity>
+      </View>
+  );
+
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} header={header}>
+    <AppBottomSheet visible={visible} onClose={onClose} header={header} footer={footer}>
       {events.length === 0 && tasks.length === 0 && repeats.length === 0 ? (
         <Text style={s.empty}>Nic zaplanowanego na ten dzień.</Text>
       ) : (
@@ -77,7 +90,7 @@ export default function DayDetailModal({
           <Text style={s.section}>Zadania</Text>
           <View style={{ gap: spacing[2] }}>
             {tasks.map((t) => (
-              <View key={t.id} style={s.taskRow}><TaskRow task={t} tagColors={tagColors} onEdit={onTask} onToggleDone={onTaskDone} onRequestDelete={onTaskDelete} /></View>
+              <View key={t.id}><TaskRow group="later" task={t} tagColors={tagColors} onEdit={onTask} onToggleDone={onTaskDone} onRequestDelete={onTaskDelete} /></View>
             ))}
           </View>
         </>
@@ -96,16 +109,6 @@ export default function DayDetailModal({
           </View>
         </>
       )}
-      <View style={s.addRow}>
-        <TouchableOpacity style={s.addBtn} onPress={() => { haptic.tap(); onClose(); setTimeout(() => openNewEvent(dateYMD), 250); }} activeOpacity={0.8} accessibilityLabel="Dodaj wydarzenie">
-          <Plus size={15} color={colors.text.primary} />
-          <Text style={s.addLabel} numberOfLines={1}>Wydarzenie</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={s.addBtn} onPress={() => { haptic.tap(); onAddTask(dateYMD); }} activeOpacity={0.8} accessibilityLabel="Dodaj zadanie">
-          <Plus size={15} color={colors.text.primary} />
-          <Text style={s.addLabel} numberOfLines={1}>Zadanie</Text>
-        </TouchableOpacity>
-      </View>
     </AppBottomSheet>
   );
 }
@@ -113,15 +116,14 @@ export default function DayDetailModal({
 const makeS = themedStyles((c) => StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingBottom: spacing[3], borderBottomWidth: 1, borderBottomColor: c.border.default,
+    paddingBottom: spacing[3],
   },
-  headerTitle: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
-  taskRow: { height: 64 },
+  headerTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   repeats: { gap: 6 },
   repeatRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 44, paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   repeatTitle: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   repeatWhen: { flexShrink: 0, maxWidth: '55%', fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  addRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
+  addRow: { flexDirection: 'row', gap: spacing[2] },
   section: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[2], marginBottom: spacing[2] },
   addBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 46, borderRadius: radius.md, backgroundColor: c.ui.in },
   addLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },

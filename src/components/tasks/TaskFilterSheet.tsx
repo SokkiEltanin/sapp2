@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { colors } from '@/theme/colors';
-import { Search } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Search } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import RangeCalendar from '@/components/design/RangeCalendar';
@@ -21,6 +21,7 @@ export default function TaskFilterSheet({ visible, onClose, value, onChange, kno
   visible: boolean; onClose: () => void; onSearch?: () => void; value: TaskFilter; onChange: (f: TaskFilter) => void; knownTags: string[];
 }) {
   const s = makeS();
+  const [cal, setCal] = useState(!!value.from || !!value.to); // kalendarz zwinięty, dopóki nie ma zakresu
   const tasks = useCalendarStore((st) => st.tasks);
   const pending = useMemo(() => tasks.filter((t) => t.status === 'pending'), [tasks]);
   // Kolory, których user faktycznie użył w zadaniach (krawędź / tekst).
@@ -73,16 +74,20 @@ export default function TaskFilterSheet({ visible, onClose, value, onChange, kno
       )}
 
       <View style={s.rangeRow}>
-        <Text style={s.label}>Data terminu</Text>
-        <Text style={s.rangeTxt}>{value.from ? (value.to && value.to !== value.from ? `${toDisplayDate(value.from)} – ${toDisplayDate(value.to)}` : toDisplayDate(value.from)) : 'dowolna'}</Text>
+        <TouchableOpacity style={s.rangeBtn} onPress={() => { haptic.tap(); setCal((x) => !x); }} activeOpacity={0.7} accessibilityRole="button" accessibilityState={{ expanded: cal }}>
+          <Text style={s.rangeTitle}>Data terminu</Text>
+          <Text style={s.rangeTxt} numberOfLines={1}>{value.from ? (value.to && value.to !== value.from ? `${toDisplayDate(value.from)} – ${toDisplayDate(value.to)}` : toDisplayDate(value.from)) : 'dowolna'}</Text>
+          {cal ? <ChevronUp size={16} color={colors.text.muted} /> : <ChevronDown size={16} color={colors.text.muted} />}
+        </TouchableOpacity>
         {(value.from || value.to) && (
-          <TouchableOpacity onPress={() => set({ from: undefined, to: undefined })} hitSlop={8}><Text style={s.reset}>wyczyść</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => set({ from: undefined, to: undefined })} hitSlop={12}><Text style={s.reset}>wyczyść</Text></TouchableOpacity>
         )}
       </View>
-      <View style={s.cal}>
-        <RangeCalendar key={value.to ?? ''} from={value.from} to={value.to} onChange={(from, to) => set({ from, to })} />
-      </View>
-
+      {cal && (
+        <View style={s.cal}>
+          <RangeCalendar key={value.to ?? ''} from={value.from} to={value.to} onChange={(from, to) => set({ from, to })} />
+        </View>
+      )}
     </AppBottomSheet>
   );
 }
@@ -96,14 +101,16 @@ const makeS = themedStyles((c) => StyleSheet.create({
   reset: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[2], marginBottom: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full, backgroundColor: c.ui.in },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full, backgroundColor: c.ui.in },
   chipOn: { backgroundColor: c.text.bright },
   chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelOn: { color: c.bg.primary },
   dot: { width: 14, height: 14, borderRadius: 7 },
-  rangeRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2], marginTop: spacing[2] },
-  rangeTxt: { flex: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  cal: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[2] },
+  rangeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[3] },
+  rangeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 48, paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  rangeTitle: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  rangeTxt: { flexShrink: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  cal: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[2], marginTop: spacing[2] },
   done: { height: 48, borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
   doneTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

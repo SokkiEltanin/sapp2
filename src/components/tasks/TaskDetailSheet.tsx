@@ -101,11 +101,11 @@ export default function TaskDetailSheet({ taskId, onClose, onClosed, onEdit, onD
       )}
 
       {/* Postęp: segment na każdy krok + co dalej. */}
-      <View style={s.progressCard}>
+      {p.total > 0 && <View style={s.progressCard}>
         <View style={s.progressHead}>
           <Flag size={14} color={accent} />
-          <Text style={s.progressLabel}>{p.total ? 'Kamienie milowe' : 'Bez kroków'}</Text>
-          {p.total > 0 && <Text style={[s.progressNum, { color: allDone ? accent : colors.text.bright }]}>{p.done}/{p.total}</Text>}
+          <Text style={s.progressLabel}>Postęp</Text>
+          <Text style={[s.progressNum, { color: allDone ? accent : colors.text.bright }]}>{p.done}/{p.total}</Text>
         </View>
         {p.total > 0 && (
           <View style={s.segments}>
@@ -115,8 +115,8 @@ export default function TaskDetailSheet({ taskId, onClose, onClosed, onEdit, onD
           </View>
         )}
         <Text style={[s.progressLine, allDone && { color: accent }]}>{done ? 'Zadanie ukończone.' : progressLine(p)}</Text>
-        {allDone && !done && <Text style={s.progressHint}>Wszystkie kroki zrobione — całe zadanie odhaczysz kółkiem na liście.</Text>}
-      </View>
+        {allDone && !done && <Text style={s.progressHint}>Całe zadanie odhaczysz kółkiem na liście.</Text>}
+      </View>}
 
       <Text style={s.section}>Kroki</Text>
       <StepsEditor steps={task.subtasks ?? []} accent={accent} editable
@@ -144,9 +144,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   section: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4], marginBottom: spacing[1] },
   saveNote: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   footer: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  iconBtn: { width: 42, height: 42, borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '55', alignItems: 'center', justifyContent: 'center' },
-  ghostBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], height: 42, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
+  iconBtn: { width: 46, height: 46, borderRadius: radius.md, backgroundColor: c.ui.in, alignItems: 'center', justifyContent: 'center' },
+  ghostBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], height: 46, borderRadius: radius.md, backgroundColor: c.ui.in },
   ghostTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  doneBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[4], height: 42, borderRadius: radius.md, backgroundColor: c.text.bright },
+  doneBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[4], height: 46, borderRadius: radius.md, backgroundColor: c.text.bright },
   doneTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));

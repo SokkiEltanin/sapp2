@@ -92,8 +92,8 @@ export default function TaskHistorySheet({ visible, onClose }: { visible: boolea
 
 const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
-  tabs: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.bg.primary, marginBottom: spacing[3] },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.sm },
+  tabs: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.ui.in, marginBottom: spacing[3] },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 40, borderRadius: radius.sm },
   tabOn: { backgroundColor: c.text.bright },
   tabTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   tabTxtOn: { color: c.bg.primary },

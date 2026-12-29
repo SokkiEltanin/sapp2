@@ -111,8 +111,23 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
   })();
   const todayKey = dayKey(now);
 
+  const act = (label: string, a11y: string, Icon: typeof Timer, onPress: () => void) => (
+    <TouchableOpacity style={s.act} onPress={onPress} accessibilityLabel={a11y} activeOpacity={0.7}>
+      <Icon size={16} color={colors.text.primary} /><Text style={s.actTxt} numberOfLines={1}>{label}</Text>
+    </TouchableOpacity>
+  );
+  // Akcje przyklejone na dole (2026-12-29): przy wielu wydarzeniach dnia trzeba było do nich przewijać.
+  const footer = ev ? (
+    <View style={s.acts}>
+      {selected ? act('Odliczanie', 'Zmień odliczanie', Timer, () => closeThen(onChangeCountdown))
+        : act('Odliczaj', 'Odliczaj do tego', Timer, () => { haptic.success(); onSetCountdown(ev); })}
+      {act('Kalendarz', 'Pokaż w kalendarzu', CalendarDays, () => closeThen(() => onOpenCalendar(ev)))}
+      {!isReadOnlyEvent(ev) && act('Edytuj', 'Edytuj wydarzenie', Pencil, () => closeThen(() => onEdit(ev)))}
+    </View>
+  ) : undefined;
+
   return (
-    <AppBottomSheet visible={visible && !!ev} onClose={onClose} onClosed={() => { const fn = after.current; after.current = null; fn?.(); }}>
+    <AppBottomSheet visible={visible && !!ev} onClose={onClose} footer={footer} onClosed={() => { const fn = after.current; after.current = null; fn?.(); }}>
       {ev && info && t && (
         <>
           <View style={s.titleRow}>
@@ -122,7 +137,7 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
           <Text style={s.when}>{cap(info.when)} · {info.hours}{info.length ? ` · ${info.length}` : ''}</Text>
 
           {/* Odliczanie */}
-          <View style={[s.cd, info.phase === 'during' && s.cdLive]}>
+          <View style={s.cd}>
             <Text style={[s.cdLbl, info.phase === 'during' && { color: colors.accent.green }]}>
               {info.phase === 'before' ? 'do startu' : info.phase === 'during' ? 'trwa · do końca' : 'skończyło się'}
             </Text>
@@ -149,10 +164,12 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
           </View>
 
           {/* Notatka z kalendarza */}
-          <Text style={s.h}>Notatka</Text>
-          {ev.description?.trim()
-            ? <Text style={s.note} selectable>{ev.description.trim()}</Text>
-            : <Text style={s.muted}>Brak notatki — dopiszesz ją w „Edytuj”.</Text>}
+          {!!ev.description?.trim() && (
+            <>
+              <Text style={s.h}>Notatka</Text>
+              <Text style={s.note} selectable>{ev.description.trim()}</Text>
+            </>
+          )}
 
           {/* Tego dnia */}
           {sameDay.length > 1 && (
@@ -175,24 +192,6 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
             </>
           )}
 
-          {/* Akcje */}
-          <View style={s.acts}>
-            {selected ? (
-              <TouchableOpacity style={s.act} onPress={() => closeThen(onChangeCountdown)} accessibilityLabel="Zmień odliczanie">
-                <Timer size={14} color={colors.text.primary} /><Text style={s.actTxt}>Zmień odliczanie</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity style={s.act} onPress={() => { haptic.success(); onSetCountdown(ev); }} accessibilityLabel="Odliczaj do tego">
-                <Timer size={14} color={colors.text.primary} /><Text style={s.actTxt}>Odliczaj do tego</Text>
-              </TouchableOpacity>
-            )}
-            {!isReadOnlyEvent(ev) && <TouchableOpacity style={s.act} onPress={() => closeThen(() => onEdit(ev))} accessibilityLabel="Edytuj wydarzenie">
-              <Pencil size={14} color={colors.text.primary} /><Text style={s.actTxt}>Edytuj</Text>
-            </TouchableOpacity>}
-            <TouchableOpacity style={s.act} onPress={() => closeThen(() => onOpenCalendar(ev))} accessibilityLabel="Pokaż w kalendarzu">
-              <CalendarDays size={14} color={colors.text.primary} /><Text style={s.actTxt}>W kalendarzu</Text>
-            </TouchableOpacity>
-          </View>
           {selected && <View style={s.selRow}><Clock size={11} color={colors.text.muted} /><Text style={s.muted}>To wydarzenie jest w kaflu Odliczanie.</Text></View>}
         </>
       )}
@@ -204,8 +203,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], flexWrap: 'wrap' },
   title: { flexShrink: 1, fontSize: 18, lineHeight: 23, fontFamily: 'Inter_900Black', color: c.text.primary },
   when: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: 4 },
-  cd: { marginTop: spacing[3], padding: spacing[3], borderRadius: radius.lg, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.ui.in },
-  cdLive: { borderColor: c.accent.green },
+  cd: { marginTop: spacing[3], padding: spacing[3], borderRadius: radius.lg, backgroundColor: c.ui.in },
   cdLbl: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   clock: { fontSize: 46, lineHeight: 54, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'], letterSpacing: -1, textAlign: 'center', marginTop: spacing[1] },
   clockDays: { fontSize: 30, color: c.text.primary, letterSpacing: -0.5 },
@@ -223,9 +221,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dayOn: { backgroundColor: c.ui.in2 },
   dayTime: { width: 40, fontSize: 13, lineHeight: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   dayTitle: { flex: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
-  dim: { color: c.text.muted, opacity: 0.6 },
-  acts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[4] },
-  act: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingVertical: 9, borderRadius: radius.full, backgroundColor: c.ui.in },
-  actTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  dim: { color: c.text.muted },
+  acts: { flexDirection: 'row', gap: spacing[2] },
+  act: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, paddingHorizontal: 4, borderRadius: radius.md, backgroundColor: c.ui.in },
+  actTxt: { flexShrink: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   selRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: spacing[2] },
 }));

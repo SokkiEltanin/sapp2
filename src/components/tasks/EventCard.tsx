@@ -3,6 +3,7 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import type { CalendarEvent } from '@/types/calendar';
 import { eventDayTimes } from '@/utils/calChip';
+import { splitTag } from '@/ui/layout';
 import { haptic } from '@/utils/haptics';
 
 // Kafelek wydarzenia — port wyglądu z `sapp` (src/app/(tabs)/calendar.tsx `eventRow`/
@@ -14,6 +15,7 @@ import { haptic } from '@/utils/haptics';
 export default function EventCard({ event, day, onPress }: { event: CalendarEvent; day?: string; onPress?: () => void }) {
   const s = makeS();
   const at = eventDayTimes(event, day);
+  const name = splitTag(event.title ?? ''), sub = [name.title ? name.tag : '', event.description].filter(Boolean).join(' · ');
   return (
     <TouchableOpacity style={s.row} onPress={() => { haptic.tap(); onPress?.(); }} disabled={!onPress} activeOpacity={0.75}>
       <View style={[s.colorBar, { backgroundColor: event.color ?? colors.text.secondary }]} />
@@ -28,8 +30,8 @@ export default function EventCard({ event, day, onPress }: { event: CalendarEven
         )}
       </View>
       <View style={s.body}>
-        <Text style={s.title} numberOfLines={1}>{event.title}</Text>
-        {event.description ? <Text style={s.desc} numberOfLines={1}>{event.description}</Text> : null}
+        <Text style={s.title} numberOfLines={2}>{name.title || event.title}</Text>
+        {sub ? <Text style={s.desc} numberOfLines={1}>{sub}</Text> : null}
       </View>
     </TouchableOpacity>
   );

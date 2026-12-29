@@ -144,6 +144,10 @@ export const FIXES: Record<string, string> = {
   'Wygląd ekranów': 'How screens look', 'Wykryte z wydatków': 'Found in your expenses', 'Wymaga zgody': 'Needs permission', 'Zegarek połączony': 'Watch connected',
   'humor, zadania, opłaty, godziny i progi': 'mood, tasks, bills, times and limits', 'nic więcej w tym miesiącu': 'nothing more this month', 'terminy i przypomnienia': 'due dates and reminders',
   'zablokowane w telefonie, nic nie przyjdzie': 'blocked on the phone, nothing will arrive', '{0} {1} do końca miesiąca': '{0} {1} left this month', 'płatność': 'payment', 'płatności': 'payments',
+  // — Zadania i kalendarz (2026-12-29)
+  'Najbliższe dni': 'Next days', 'własny kolor': 'custom colour', 'powtarzanie, kroki, kolor, nowy tag': 'repeat, steps, colour, new tag',
+  'Wpisz zadanie': 'Enter a task', 'Nowy tag': 'New tag', 'Nowy tag, np. UR': 'New tag, e.g. UR', 'Postęp': 'Progress',
+  'Całe zadanie odhaczysz kółkiem na liście.': 'Tick off the whole task with the circle on the list.', 'Odliczaj': 'Count down',
   // — Bank i Notatki (2026-12-29)
   'cofnięte': 'undone', 'Edytuj szablon': 'Edit template',
   'sklepy, które zapisują się same: {0}': 'stores saved automatically: {0}', 'Sklepy, które zapisują się same: {0}': 'Stores saved automatically: {0}',

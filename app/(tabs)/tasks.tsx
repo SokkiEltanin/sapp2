@@ -5,7 +5,7 @@ import { spot } from '@/services/spots';
 import { offerUndo } from '@/services/undo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
-import { View, Text, StyleSheet, TouchableOpacity, type TextInput } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, type TextInput } from 'react-native';
 import { CheckCheck, Flame, History, SlidersHorizontal, X } from 'lucide-react-native';
 import TaskHistorySheet from '@/components/tasks/TaskHistorySheet';
 import TaskSearchSheet from '@/components/tasks/TaskSearchSheet';
@@ -23,6 +23,7 @@ import { eventCoversDay, type Task } from '@/types/calendar';
 import { useGoogleCalendarSync } from '@/hooks/useGoogleCalendarSync';
 import WeekMonthCalendar from '@/components/tasks/WeekMonthCalendar';
 import TaskRow from '@/components/tasks/TaskRow';
+import { groupTasks } from '@/utils/taskGroups';
 import { tagColorMap } from '@/utils/taskTags';
 import TaskDetailSheet from '@/components/tasks/TaskDetailSheet';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
@@ -186,6 +187,7 @@ export default function TasksScreen() {
   // filtry jak w finansach — po tagu, dacie itd."): lista = zadania do zrobienia po `taskFilter`
   // (najbliższy termin pierwszy, potem bez terminu, najnowsze najpierw). "Teraz" = filtr terminu.
   const activeList = useMemo(() => filterTasks(tasks, { ...taskFilter, q: '', status: 'pending' }, today), [tasks, taskFilter, today]);
+  const groups = groupTasks(activeList); // bez memo: godzina mija w trakcie dnia
   const nFilters = taskFilterCount(taskFilter);
 
   const handleSaveTask = (input: TaskSaveInput) => {
@@ -254,9 +256,9 @@ export default function TasksScreen() {
         </TouchableOpacity>
         <CheckCheck size={13} color={stats.today ? C.hi : C.mut} />
         <Text style={[s.statTxt, stats.today > 0 && { color: C.hi }]}>{stats.today} dziś</Text>
-        {stats.streak > 0 && <>
+        {stats.streak > 1 && <>
           <Flame size={13} color={colors.accent.orange} />
-          <Text style={[s.statTxt, { color: colors.accent.orange }]}>{stats.streak} {stats.streak === 1 ? 'dzień' : 'dni'}</Text>
+          <Text style={[s.statTxt, { color: colors.accent.orange }]}>{stats.streak} dni</Text>
         </>}
       </View>
     }>
@@ -274,25 +276,27 @@ export default function TasksScreen() {
 
       <Row flex={1}>
         <Tile span={4} style={s.listTile} spot="task-list">
-          <FitList
-            data={activeList}
-            scroll
-            minRowH={62}
-            maxRowH={66}
-            renderItem={(t, i) => (
-              <TaskRow
-                key={t.id}
-                task={t}
-                isLast={i === activeList.length - 1}
-                onToggleDone={handleToggleDone}
-                onRequestDelete={setDeletingTask}
-                onEdit={(t) => setDetailId(t.id)}
-                tagColors={tagColors}
-              />
-            )}
-            emptyText={nFilters > 0 ? 'Nic w tym filtrze' : 'Dodaj zadanie'}
-            onEmptyPress={nFilters > 0 ? undefined : () => setComposerOpen(true)}
-          />
+          {activeList.length === 0 ? (
+            <FitList data={[]} minRowH={62} maxRowH={66} renderItem={() => null}
+              emptyText={nFilters > 0 ? 'Nic w tym filtrze' : 'Dodaj zadanie'}
+              onEmptyPress={nFilters > 0 ? undefined : () => setComposerOpen(true)} />
+          ) : (
+            // Grupy po terminie (2026-12-29): czerwony jest nagłówek „Zaległe”, nie każdy wiersz; tytuł ma dwie linie.
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={s.groups} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+              {groups.map((g) => (
+                <View key={g.key} style={s.group}>
+                  <View style={s.groupHead}>
+                    <Text style={[s.groupTitle, g.key === 'overdue' && { color: colors.accent.redTxt }]}>{g.title}</Text>
+                    <Text style={s.groupCount}>{g.items.length}</Text>
+                  </View>
+                  {g.items.map((t) => (
+                    <TaskRow key={t.id} task={t} group={g.key} tagColors={tagColors}
+                      onToggleDone={handleToggleDone} onRequestDelete={setDeletingTask} onEdit={(x) => setDetailId(x.id)} />
+                  ))}
+                </View>
+              ))}
+            </ScrollView>
+          )}
           {justDone && (
             <View style={s.undoBar}>
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -441,9 +445,14 @@ function genId(): string {
 const makeS = themedStyles((c) => StyleSheet.create({
   weekTile: { padding: 6 },
   stats: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  histBtn: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.in2, marginRight: 6 },
+  histBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.in2, marginRight: 6 },
   statTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: C.mut, marginRight: 4 },
   listTile: { gap: spacing[2] },
+  groups: { gap: spacing[3], paddingBottom: spacing[1] },
+  group: { gap: 6 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
+  groupTitle: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: C.txt },
+  groupCount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
   bottomRow: { flexDirection: 'row', gap: spacing[2], alignItems: 'center' },
   filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 48, paddingHorizontal: 4 },
   filterTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: C.mut },
@@ -463,8 +472,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   confirmTitle: { fontSize: 18, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   confirmText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.secondary },
   confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing[2], marginTop: spacing[2] },
-  confirmCancel: { paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  confirmCancelLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  confirmDelete: { paddingHorizontal: spacing[4], paddingVertical: spacing[2], borderRadius: radius.md, backgroundColor: colors.accent.red },
+  confirmCancel: { minHeight: 46, justifyContent: 'center', paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: c.ui.in },
+  confirmCancelLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  confirmDelete: { minHeight: 46, justifyContent: 'center', paddingHorizontal: spacing[5], borderRadius: radius.md, backgroundColor: colors.accent.red },
   confirmDeleteLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: '#fff' },
 }));

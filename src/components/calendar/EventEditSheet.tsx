@@ -305,9 +305,9 @@ export default function EventEditSheet() {
       </View>
 
       <View style={s.card}>
-        <View style={s.rowLine}>
+        <View style={[s.rowLine, { alignItems: 'flex-start' }]}>
           <AlignLeft size={16} color={colors.text.secondary} />
-          <TextInput value={f.description ?? ''} onChangeText={(t) => set({ description: t })} placeholder="Opis / notatka" placeholderTextColor={colors.text.muted}
+          <TextInput value={f.description ?? ''} onChangeText={(t) => set({ description: t })} placeholder="Notatka" placeholderTextColor={colors.text.muted}
             style={s.desc} multiline />
         </View>
       </View>

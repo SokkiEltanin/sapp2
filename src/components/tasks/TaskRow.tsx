@@ -11,6 +11,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import { deadlineLabel } from '@/utils/taskDeadline';
 import { splitTag } from '@/ui/layout';
+import { dueInGroup, type TaskGroupKey } from '@/utils/taskGroups';
 import type { Task } from '@/types/calendar';
 
 // Wiersz zadania — kosz z LEWEJ (tap = ZAPYTAJ o potwierdzenie, patrz
@@ -38,6 +39,7 @@ export default function TaskRow({
   onRequestDelete,
   onEdit,
   tagColors,
+  group,
 }: {
   task: Task;
   isLast?: boolean;
@@ -45,6 +47,8 @@ export default function TaskRow({
   onRequestDelete: (task: Task) => void;
   onEdit: (task: Task) => void;
   tagColors?: Map<string, string>;
+  /** Wiersz pod nagłówkiem grupy (utils/taskGroups.ts): wysokość z treści, termin bez powtarzania nagłówka. */
+  group?: TaskGroupKey;
 }) {
   const s = makeS();
   const due = task.deadline ? deadlineLabel(task.deadline) : null;
@@ -59,26 +63,29 @@ export default function TaskRow({
   // tagu to grubsza lewa ramka karty (od 2026-12-15; wcześniej tło pod przesuniętą kartą wystawało w rogach).
   // Postęp kroków = pierścień wokół kółka odhaczania (droga do ukończenia).
   const hasAccent = !!task.edgeColor || task.tags.length > 0;
-  const hasMeta = !!due || task.tags.length > 0 || p.total > 0; // bez chipów pod spodem tytuł ma dwie linie
+  const dueText = due ? (group ? dueInGroup(due.text, group) : due.text) : '';
+  const showDue = !!due && (!!dueText || !!task.repeat);
+  const over = !!due?.overdue && !group; // w grupie czerwony jest sam nagłówek „Zaległe”
+  const hasMeta = showDue || task.tags.length > 0 || p.total > 0; // bez chipów pod spodem tytuł ma dwie linie
   // „[DOM] Wymienić filtr”: tag jest już plakietką pod spodem, w tytule tylko zabierał miejsce (2026-12-27).
   const cut = splitTag(task.title);
   const shown = cut.tag && cut.title && task.tags.some((t) => t.toLowerCase() === cut.tag!.toLowerCase()) ? cut.title : task.title;
   return (
-    <View style={[s.outer, done && { opacity: 0.5 }]}>
-    <View style={[s.card, hasAccent && [s.cardAccent, { borderLeftColor: accent }]]}>
+    <View style={[group ? s.outerAuto : s.outer, done && { opacity: 0.5 }]}>
+    <View style={[s.card, group ? s.cardAuto : s.cardFill, hasAccent && [s.cardAccent, { borderLeftColor: accent }]]}>
       {task.edgeColor && task.edgeGlow && (
         <LinearGradient colors={[task.edgeColor + '38', task.edgeColor + '00']} start={{ x: 0, y: 0.5 }} end={{ x: 0.75, y: 0.5 }} style={s.glow} pointerEvents="none" />
       )}
       <TouchableOpacity style={s.content} onPress={() => { haptic.tap(); onEdit(task); }} activeOpacity={0.7}
         onLongPress={() => { haptic.tap(); onRequestDelete(task); }} accessibilityHint="Przytrzymaj, aby usunąć">
-        <Text style={[s.title, !!task.textColor && { color: task.textColor }, done && s.titleDone]} numberOfLines={hasMeta ? 1 : 2}>{shown}</Text>
+        <Text style={[s.title, !!task.textColor && { color: task.textColor }, done && s.titleDone]} numberOfLines={hasMeta && !group ? 1 : 2}>{shown}</Text>
         {hasMeta && (
           <View style={s.meta}>
-            {due && (
-              <View style={[s.due, due.overdue ? s.dueOver : today ? s.dueToday : null]}>
-                {due.overdue ? <AlertCircle size={10} color={colors.accent.redTxt} /> : <Clock size={10} color={today ? colors.accent.orange : colors.text.secondary} />}
-                <Text style={[s.dueTxt, due.overdue ? { color: colors.accent.redTxt } : today ? { color: colors.accent.orange } : null]} numberOfLines={1}>{due.text}</Text>
-                {!!task.repeat && <Repeat size={10} color={due.overdue ? colors.accent.redTxt : today ? colors.accent.orange : colors.text.secondary} accessibilityLabel="Powtarza się" />}
+            {showDue && (
+              <View style={[s.due, over ? s.dueOver : today && !group ? s.dueToday : null]}>
+                {!!dueText && (over ? <AlertCircle size={10} color={colors.accent.redTxt} /> : <Clock size={10} color={today && !group ? colors.accent.orange : colors.text.secondary} />)}
+                {!!dueText && <Text style={[s.dueTxt, over ? { color: colors.accent.redTxt } : today && !group ? { color: colors.accent.orange } : null]} numberOfLines={1}>{dueText}</Text>}
+                {!!task.repeat && <Repeat size={10} color={over ? colors.accent.redTxt : today && !group ? colors.accent.orange : colors.text.secondary} accessibilityLabel="Powtarza się" />}
               </View>
             )}
             {p.total > 0 && (
@@ -125,8 +132,11 @@ const RING_C = 2 * Math.PI * RING_R;
 
 const makeS = themedStyles((c) => StyleSheet.create({
   outer: { flex: 1, borderRadius: radius.lg, overflow: 'hidden' },
+  outerAuto: { borderRadius: radius.lg, overflow: 'hidden' },
+  cardFill: { flex: 1 },
+  cardAuto: { minHeight: 58, paddingVertical: 10 },
   card: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[3],
+    flexDirection: 'row', alignItems: 'center', gap: spacing[3],
     backgroundColor: c.ui.in2, borderRadius: radius.lg, paddingLeft: spacing[4], paddingRight: spacing[3],
     borderWidth: 1, borderColor: 'transparent',
   },

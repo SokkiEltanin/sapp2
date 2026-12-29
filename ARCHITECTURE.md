@@ -3811,6 +3811,13 @@ Testy: `undoPatch`, `history`.
 „Do zapłaty” (ten miesiąc albo najbliższe 7 dni), „Opłacone”, „Później”; przy sortowaniu po koszcie i nazwie jedna lista. „Dodaj opłatę” na dole. Czerwone tylko dziś i zaległe,
 pomarańczowe do 7 dni.
 
+## ZADANIA I KALENDARZ — UKŁAD (2026-12-29)
+- **Lista** (`app/(tabs)/tasks.tsx`): grupy `utils/taskGroups.ts` (Zaległe, Dziś, Najbliższe dni, Później, Bez terminu). `TaskRow group` = wysokość z treści, tytuł w dwóch
+  liniach, termin bez powtarzania nagłówka; czerwony jest tylko nagłówek „Zaległe”. Seria dni pokazuje się od 2.
+- **Formularz** (`AddTaskCard`): tytuł, termin, godzina, przypomnienie i znane tagi; reszta (powtarzanie, kroki, kolor, nowy tag) pod „Więcej”, które zamknięte
+  wypisuje, co jest ustawione (`extras`). Nowe pole dopisz też tam.
+- **Okno dnia i szczegóły wydarzenia:** przyciski przyklejone w stopce. W filtrach kalendarz zakresu jest zwinięty.
+
 ## BANK I NOTATKI — UKŁAD (2026-12-29)
 - **Płatności z banku** (`app/bank-review.tsx`): karta = kwota, nazwa, kategorie (podpowiedziana pierwsza), Odrzuć i Zatwierdź. Tagi, „Zapisuj ten sklep sam” i „Popraw odczyt”
   w rozwijanym rzędzie (`more`). Lista sklepów zapisywanych samych jest tylko w `app/bank-templates.tsx`; karta i Historia mają do niej link.
