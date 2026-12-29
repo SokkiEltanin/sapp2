@@ -40,8 +40,8 @@ class ${CLASS} : Activity() {
           File(filesDir, "${FILE_NAME}").writeText(obj.toString())
         }
       }
-      // Zdjęcie paragonu (2026-12-28): kopia do cache/ocr, bo dostęp do oryginału znika razem z tym oknem.
-      if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
+      // Zdjęcie paragonu (2026-12-28) albo e-paragon w PDF (2026-12-29): kopia do cache/ocr, bo dostęp do oryginału znika razem z tym oknem.
+      if (intent?.action == Intent.ACTION_SEND && (intent.type?.startsWith("image/") == true || intent.type == "application/pdf")) {
         @Suppress("DEPRECATION")
         val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
         if (uri != null) {
@@ -95,7 +95,7 @@ function withManifest(config) {
         {
           action: [{ $: { 'android:name': 'android.intent.action.SEND' } }],
           category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }],
-          data: [{ $: { 'android:mimeType': 'text/plain' } }, { $: { 'android:mimeType': 'image/*' } }],
+          data: [{ $: { 'android:mimeType': 'text/plain' } }, { $: { 'android:mimeType': 'image/*' } }, { $: { 'android:mimeType': 'application/pdf' } }],
         },
       ],
     });

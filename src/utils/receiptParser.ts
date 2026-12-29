@@ -740,20 +740,27 @@ function parseBiedronkaScrambledOcr(text: string, lines: string[]): ReceiptItem[
 
 // Wydruk z kasy: „Mleko UHT 3,2%  C 2 x  3,49  6,98”, pod spodem czasem „Rabat -1,00” i cena po rabacie (2026-12-28, ze zdjęcia).
 const BIE_PRINTED_RE = /^(.{2,}?)\s+([A-D])\s*(\d+(?:[.,]\d{1,3})?)\s*[x×*]\s*(\d+[.,]\d{2})\s+(\d+[.,]\d{2})(?:\s*[A-D])?$/i;
+const BIE_NO_X_RE = /^(.{2,}?)\s+([A-D])\s+(\d+[.,]\d{3})\s+(\d+[.,]\d{2})\s+(\d+[.,]\d{2})(?:\s*[A-D])?$/;
 function parseBiedronkaPrinted(lines: string[]): ReceiptItem[] {
   const items: ReceiptItem[] = [];
-  let any = false;
+  let any = false, prev = '';
   for (const l of lines) {
+    const above = prev;
+    prev = l;
     if (/^(?:suma|sprzeda[żz]\s+op|razem)/i.test(l)) break;
-    const m = l.match(BIE_PRINTED_RE);
+    // Zgubiony „x” (2026-12-29): „C 1.000 2,49 2,49” tylko, gdy ilość × cena = wartość.
+    const bare = l.match(BIE_NO_X_RE);
+    const m = l.match(BIE_PRINTED_RE) ?? (bare && Math.abs(parseFloat(bare[3].replace(',', '.')) * parsePrice(bare[4]) - parsePrice(bare[5])) < 0.02 ? bare : null);
     if (m) {
-      const quantity = parseFloat(m[3].replace(',', '.')), unitPrice = parsePrice(m[4]), price = parsePrice(m[5]), name = cleanName(m[1]);
+      const quantity = parseFloat(m[3].replace(',', '.')), unitPrice = parsePrice(m[4]), price = parsePrice(m[5]);
+      // Nazwa złamana na dwie linie (2026-12-29): przy cenie została sama gramatura, początek stoi wyżej.
+      const name = cleanName(/^\d{1,4}\s?[a-z]{1,2}$/i.test(m[1]) && /^\p{L}{3}[^:]*$/u.test(above) && !/\d[.,]\d{2}$|^(?:rabat|opust|nazwa)/i.test(above) ? `${above} ${m[1]}` : m[1]);
       if (Math.abs(quantity * unitPrice - price) < 0.02) any = true;
       if (name.length >= 2 && price > 0) items.push({ name, quantity, unitPrice, price, foodSubcat: categorizeFoodSubcat(name) });
       continue;
     }
     const d = l.match(/^(?:rabat|opust|upust|zni[żz]k)\D*(\d+[.,]\d{2})/i), li = items[items.length - 1];
-    if (d && li) {
+    if (d && li && !DISCOUNT_SUM_RE.test(l)) { // „OPUSTY ŁĄCZNIE” powtarza rabaty, nie jest kolejnym
       const disc = Math.min(li.price, parsePrice(d[1]));
       li.discount = Math.round(((li.discount ?? 0) + disc) * 100) / 100;
       li.price = Math.round((li.price - disc) * 100) / 100;

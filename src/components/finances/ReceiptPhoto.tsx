@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Camera, Images } from 'lucide-react-native';
+import { Camera, FileText, Images } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
-import { pickReceiptPhoto, readReceiptPhoto } from '@/services/receiptPhoto';
+import { pickReceiptPhoto, readReceiptPhoto, receiptPdfAvailable, type ReceiptSource } from '@/services/receiptPhoto';
 import { logError } from '@/services/errorLog';
 import { useExpensesStore } from '@/store/expensesStore';
 import { knownNames } from '@/utils/receiptNames';
@@ -23,29 +23,29 @@ export function useReceiptPhoto(onText: (text: string) => void) {
   useEffect(() => () => { run.current++; }, []);
 
   const read = async (path: string) => {
-    const me = ++run.current;
+    const me = ++run.current, pdf = /\.pdf$/i.test(path);
     setState({ kind: 'reading' });
     try {
       const all = photoReceipts(await readReceiptPhoto(path), boughtNames());
       if (me !== run.current) return;
-      if (!all.length) { setState({ kind: 'error', text: 'Nie widać paragonu. Zrób zdjęcie z bliska, na płasko i przy dobrym świetle.' }); haptic.warn(); return; }
+      if (!all.length) { setState({ kind: 'error', text: pdf ? 'W tym pliku nie widać paragonu.' : 'Nie widać paragonu. Zrób zdjęcie z bliska, na płasko i przy dobrym świetle.' }); haptic.warn(); return; }
       setState({ kind: 'done', all, at: 0 });
       onText(all[0].text);
       haptic.success();
     } catch (e: any) {
       logError('paragon ze zdjęcia', e);
       if (me !== run.current) return;
-      setState({ kind: 'error', text: /memory|OutOfMemory|bind/i.test(String(e?.message)) ? 'Zabrakło pamięci w telefonie. Zamknij inne aplikacje i spróbuj jeszcze raz.' : 'Nie udało się odczytać zdjęcia. Spróbuj jeszcze raz.' });
+      setState({ kind: 'error', text: /memory|OutOfMemory|bind/i.test(String(e?.message)) ? 'Zabrakło pamięci w telefonie. Zamknij inne aplikacje i spróbuj jeszcze raz.' : pdf ? 'Nie udało się odczytać pliku. PDF z hasłem trzeba najpierw odblokować.' : 'Nie udało się odczytać zdjęcia. Spróbuj jeszcze raz.' });
       haptic.warn();
     }
   };
-  const take = async (from: 'camera' | 'gallery') => {
+  const take = async (from: ReceiptSource) => {
     haptic.tap();
     try {
       const path = await pickReceiptPhoto(from);
       if (path) await read(path);
     } catch {
-      setState({ kind: 'error', text: from === 'camera' ? 'Nie udało się otworzyć aparatu.' : 'Nie udało się otworzyć galerii.' });
+      setState({ kind: 'error', text: from === 'camera' ? 'Nie udało się otworzyć aparatu.' : from === 'pdf' ? 'Nie udało się otworzyć pliku.' : 'Nie udało się otworzyć galerii.' });
     }
   };
   const choose = (i: number) => {
@@ -58,8 +58,8 @@ export function useReceiptPhoto(onText: (text: string) => void) {
   return { state, read, take, choose, reset };
 }
 
-/** Wybór: aparat albo galeria. */
-export function PhotoPanel({ take }: { take: (from: 'camera' | 'gallery') => void }) {
+/** Wybór: aparat, galeria albo plik PDF (e-paragon). */
+export function PhotoPanel({ take }: { take: (from: ReceiptSource) => void }) {
   const s = makeS();
   return (
     <View style={s.panel}>
@@ -73,6 +73,12 @@ export function PhotoPanel({ take }: { take: (from: 'camera' | 'gallery') => voi
           <Text style={s.btnLabel} numberOfLines={1}>Z galerii</Text>
         </TouchableOpacity>
       </View>
+      {receiptPdfAvailable && (
+        <TouchableOpacity style={[s.btn, s.wide]} onPress={() => take('pdf')} activeOpacity={0.7}>
+          <FileText size={16} color={colors.text.bright} />
+          <Text style={s.btnLabel} numberOfLines={1}>E-paragon PDF</Text>
+        </TouchableOpacity>
+      )}
       <Text style={s.hint}>Cały paragon w kadrze, na płasko. Zdjęcie nie wychodzi z telefonu i znika po odczycie.</Text>
     </View>
   );
@@ -115,6 +121,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   panel: { gap: spacing[2] },
   row: { flexDirection: 'row', gap: spacing[2] },
   btn: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing[2], paddingHorizontal: spacing[2], borderRadius: radius.md, backgroundColor: c.ui.in },
+  wide: { flex: 0 },
   btnLabel: { flexShrink: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.bright },
   hint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   status: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], minHeight: 48, paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radius.md, backgroundColor: c.ui.in },

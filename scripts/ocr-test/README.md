@@ -9,6 +9,8 @@ javac -cp onnxruntime-1.22.0.jar -d out scripts/ocr-test/Cli.java plugins/ocr/Re
 java -Dmax=3200 -Dth=2 -cp out:onnxruntime-1.22.0.jar com.sokki.sapp2.Cli det.onnx rec.onnx wynik.json zdjecia/*.jpg
 ```
 
+PDF: `pdftoppm -jpeg -scale-to-x 1080 -scale-to-y -1 paragon.pdf strona`, potem `-Dpage=true` i strony po kolei; `joinPages()` skleja je w paragon.
+
 `-Dturn=1|2|3` obraca zdjęcia, `-Dth` to liczba wątków. `wynik.json`: `[{f, dt, texts}]`; `texts` → `photoReceipts()` z
 `src/utils/receiptPhotoText.ts`. Liczy się: suma, data, pozycje i czy `sure` nigdy nie przepuszcza złego odczytu.
 

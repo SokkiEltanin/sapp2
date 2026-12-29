@@ -98,7 +98,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 - **Próba przełomu roku i wypłata przed czasem — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „PRZEŁOM ROKU”. Sprawdzone w wersji webowej z zegarem na 31.12, 1.01, 2.01 i przez północ; powiadomienia na telefonie nie.
-- **E-paragon Żabki — ZROBIONE** (2026-12-29): zrzut ekranu z „Żabka eParagon” → „Zdjęcie” (sklep, data, rabaty, kaucja). Plików PDF appka nie przyjmuje.
+- **E-paragon w PDF — ZROBIONE** (2026-12-29, nowy APK): „Udostępnij → sapp2” z podglądu PDF albo „Zdjęcie → E-paragon PDF”. Długi paragon Biedronki
+  (3 strony, 42 pozycje) zgadza się co do grosza na komputerze; na telefonie jeszcze nie. Długi paragon na kilku zrzutach dalej trzeba dodać jako PDF.
+- **E-paragon Żabki — ZROBIONE** (2026-12-29): PDF albo zrzut ekranu (sklep, data, rabaty, kaucja).
 - **Widgety i zegarek po wylogowaniu, ikony appek na komputerze — ZROBIONE** (2026-12-28, nowy APK telefonu i zegarka): ARCHITECTURE „CISZA PO WYLOGOWANIU”, „IKONY APPEK NA KOMPUTERZE”. Na telefonie i zegarku nieoglądane.
 - **Tankowanie z paragonu, cisza po wylogowaniu, „To i następne” w Google — ZROBIONE** (2026-12-28): ARCHITECTURE pod tymi nazwami. Zapis serii w Google nie sprawdzony na telefonie (testy na udawanym Google).
 - **Paragon ze zdjęcia — ZBUDOWANE** (2026-12-28, nowy APK): ARCHITECTURE „PARAGON ZE ZDJĘCIA”. Mierzone na komputerze tym samym kodem; na telefonie sprawdzony pierwszy paragon (Lidl, 15 produktów, wszystkie kwoty dobre); „Udostępnij”, czas i pamięć niesprawdzone. 5 prawdziwych zdjęć usera (3× stacja, Action, sklep rowerowy z dwoma wydrukami; poza repo): 5/5 suma, data, pozycje, też po obróceniu o 90/180/270°. Sztuczne: zwykłe 27/27 zdjęć i 162/162 pozycji (parser poprawiany na tych samych zdjęciach), długie 20–60 pozycji 219/220, bardzo złe 0/12, ale żadne nie przeszło jako pewne. Lidl z kasy (2 zdjęcia tego samego paragonu, 15 produktów z opustami i kaucją): oba w całości, też obrócone i pomniejszone. Literówki w nazwach poprawia słownik i Twoje wcześniejsze zakupy. Nadal potrzeba prawdziwych: Biedronka (układ wydruku z kasy odtworzony z pamięci), Kaufland.

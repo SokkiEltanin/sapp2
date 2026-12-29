@@ -21,8 +21,25 @@ export function cleanPhotoText(text: string): string {
       .replace(/^(.*(?:SUMA|PLN|ZAPŁATY|Karta|Gotówka|OBNIŻKA|RABAT|OPUST)[^\d]*\d+) (\d{2}[A-E]?)$/i, '$1.$2')
       .replace(/([-–]\s?\d+[.,]\d{2})8$/, '$1B')
       .replace(/(20\d\d-\d\d-\d\d|\d\d[-.]\d\d[-.]20\d\d)(?=\d{1,2}:\d\d)/, '$1 ') // data sklejona z godziną
+      .replace(/(?<=\d)[UO](?=szt\b)/g, '0').replace(/(?<=\p{Ll}\d)I(?=\s{2})/gu, 'l').replace(/(?<=[Kk]apsu)I/g, 'l').replace(/(?<=\p{L})[;:](?=\s{2,}[A-G]\s)/gu, '') // „1Uszt”, „1I”, ucięta nazwa
       .replace(/(\d)m1(?=-|\s|$)/g, '$1ml').replace(/(?<![\d.,])([0-3][.,]\d{1,2})1(?=-[A-G]\s)/g, '$1l'); // „850m1”, „1,51-A” = ml, l
   }).join('\n');
+}
+
+/**
+ * Strony PDF → paragony (2026-12-29). Długi e-paragon Biedronki ma sumę dopiero na ostatniej stronie, więc strony idą razem;
+ * nowy paragon zaczyna się dopiero, gdy poprzedni ma już sumę, a ta strona ma własną. „Strona 1 z 3” wypada.
+ */
+export function joinPages(pages: string[]): string[] {
+  const out: string[] = [];
+  let closed = false;
+  for (const page of pages) {
+    const text = page.split('\n').filter((l) => !/\bstrona\s+\d+\s+z\s+\d+\b/i.test(l)).join('\n').trim();
+    if (!text) continue;
+    const total = printedTotal(cleanPhotoText(text)) > 0;
+    if (!out.length || (closed && total)) { out.push(text); closed = total; } else { out[out.length - 1] += `\n${text}`; closed ||= total; }
+  }
+  return out;
 }
 
 const cents = (n: number) => Math.round(n * 100);

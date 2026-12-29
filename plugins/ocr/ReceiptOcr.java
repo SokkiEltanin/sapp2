@@ -93,6 +93,41 @@ public final class ReceiptOcr {
     }
   }
 
+  /** Strona PDF rysowana kawałkami: `part(y, h)` = wiersze obrazu od y do y + h. */
+  public interface Page { Img part(int y, int h) throws Exception; }
+
+  /** Cała strona jako jeden tekst. Strona wyższa niż `max` idzie kawałkami, ciętymi w pustym miejscu między wierszami druku. */
+  public String readPage(Page page, int h, int max) throws Exception {
+    StringBuilder out = new StringBuilder();
+    for (int y = 0; y < h; ) {
+      int n = Math.min(max, h - y);
+      Img im = page.part(y, n);
+      if (y + n < h) {
+        n = gap(im);
+        im = new Img(im.w, n, java.util.Arrays.copyOf(im.px, im.w * n));
+      }
+      for (String t : read(im)) out.append(out.length() > 0 ? "\n" : "").append(t);
+      y += n;
+    }
+    return out.toString();
+  }
+
+  /** Środek najwyższego pustego paska w dolnej ćwiartce; bez pustego miejsca cały obraz. */
+  static int gap(Img im) {
+    int best = 0, at = im.h;
+    for (int y = im.h * 3 / 4, from = -1; y <= im.h; y++) {
+      boolean blank = false;
+      if (y < im.h) {
+        int lo = 255, hi = 0;
+        for (int x = 0, i = y * im.w; x < im.w; x++, i++) { int g = (im.px[i] >> 8) & 255; if (g < lo) lo = g; if (g > hi) hi = g; }
+        blank = hi - lo < 32;
+      }
+      if (blank && from < 0) from = y;
+      if (!blank && from >= 0) { if (y - from > best) { best = y - from; at = from + best / 2; } from = -1; }
+    }
+    return Math.max(1, at);
+  }
+
   private OrtSession.SessionOptions options() throws OrtException {
     OrtSession.SessionOptions o = new OrtSession.SessionOptions();
     o.setIntraOpNumThreads(threads);

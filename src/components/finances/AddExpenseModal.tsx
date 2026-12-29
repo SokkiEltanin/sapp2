@@ -57,7 +57,7 @@ import { CancelButton } from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import ReceiptItemRow from './ReceiptItemRow';
 import { useReceiptPhoto, PhotoPanel, PhotoStatus } from './ReceiptPhoto';
-import { receiptPhotoAvailable } from '@/services/receiptPhoto';
+import { receiptPhotoAvailable, type ReceiptSource } from '@/services/receiptPhoto';
 import FuelSheet from '@/components/vehicles/FuelSheet';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { looksLikeFuel } from '@/utils/vehicleMatch';
@@ -353,7 +353,7 @@ export default function AddExpenseModal({
     setOpenItem(null);
   };
   const photo = useReceiptPhoto((text) => { setPasteText(text); runParse(text); });
-  const takePhoto = (from: 'camera' | 'gallery') => { setPanel(null); photo.take(from); };
+  const takePhoto = (from: ReceiptSource) => { setPanel(null); photo.take(from); };
   const handleParse = () => { photo.reset(); runParse(pasteText); setPanel(null); };
 
   // Wklejenie do pola = od razu rozpoznanie i zwinięcie pola (2026-11-22, user: "po wklejeniu

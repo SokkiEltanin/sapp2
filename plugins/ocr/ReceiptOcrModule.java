@@ -32,12 +32,13 @@ import java.util.ArrayList;
 import org.json.JSONArray;
 
 /**
- * Paragon ze zdjęcia (2026-12-28): pick("camera" | "gallery") → ścieżka albo null, read(ścieżka) → JSON z tekstami.
+ * Paragon ze zdjęcia (2026-12-28) albo z PDF (2026-12-29): pick("camera" | "gallery" | "pdf") → ścieżka albo null,
+ * read(ścieżka) → JSON: lista tekstów, a dla PDF {"pages": [tekst strony, …]}.
  * Zdjęcia leżą w cache/ocr i znikają po odczycie. JS: src/services/receiptPhoto.ts.
  */
 public final class ReceiptOcrModule extends ReactContextBaseJavaModule {
-  private static final int CAMERA = 47131, GALLERY = 47132;
-  private static final long LIMIT_MS = 90_000, KEEP_MS = 60 * 60_000;
+  private static final int CAMERA = 47131, GALLERY = 47132, PDF = 47133;
+  private static final long LIMIT_MS = 90_000, PDF_LIMIT_MS = 240_000, KEEP_MS = 60 * 60_000;
 
   private final ReactApplicationContext ctx;
   private Promise picking;
@@ -47,7 +48,7 @@ public final class ReceiptOcrModule extends ReactContextBaseJavaModule {
     this.ctx = ctx;
     ActivityEventListener l = new BaseActivityEventListener() {
       @Override public void onActivityResult(Activity a, int code, int result, Intent data) {
-        if (code == CAMERA || code == GALLERY) picked(code, result == Activity.RESULT_OK, data);
+        if (code == CAMERA || code == GALLERY || code == PDF) picked(code, result == Activity.RESULT_OK, data);
       }
     };
     ctx.addActivityEventListener(l);
@@ -59,6 +60,9 @@ public final class ReceiptOcrModule extends ReactContextBaseJavaModule {
   @ReactMethod(isBlockingSynchronousMethod = true) public boolean available() {
     return Process.is64Bit() && "arm64-v8a".equals(Build.SUPPORTED_ABIS[0]);
   }
+
+  /** Czy ten APK umie PDF (starsze miały tylko zdjęcia). */
+  @ReactMethod(isBlockingSynchronousMethod = true) public boolean pdf() { return true; }
 
   static File dir(Context c) {
     File d = new File(c.getCacheDir(), "ocr");
@@ -81,6 +85,8 @@ public final class ReceiptOcrModule extends ReactContextBaseJavaModule {
         i.setClipData(ClipData.newRawUri("", uri)); // uprawnienie do pliku także dla aparatów, które nie czytają EXTRA_OUTPUT
         i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
         a.startActivityForResult(i, CAMERA);
+      } else if ("pdf".equals(from)) {
+        a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf"), PDF);
       } else {
         Intent i = Build.VERSION.SDK_INT >= 33 ? new Intent(MediaStore.ACTION_PICK_IMAGES)
             : new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE);
@@ -108,9 +114,9 @@ public final class ReceiptOcrModule extends ReactContextBaseJavaModule {
     }).start();
   }
 
-  /** Kopia zdjęcia z galerii albo z „Udostępnij”: dostęp do oryginału znika razem z oknem. */
+  /** Kopia pliku z galerii, z Plików albo z „Udostępnij”: dostęp do oryginału znika razem z oknem. */
   static File copy(Context c, Uri uri) throws Exception {
-    File out = new File(dir(c), "photo_" + System.currentTimeMillis() + ".jpg");
+    File out = new File(dir(c), "photo_" + System.currentTimeMillis() + ("application/pdf".equals(c.getContentResolver().getType(uri)) ? ".pdf" : ".jpg"));
     try (InputStream in = c.getContentResolver().openInputStream(uri); OutputStream o = new FileOutputStream(out)) {
       byte[] b = new byte[64 * 1024];
       for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
@@ -145,7 +151,7 @@ public final class ReceiptOcrModule extends ReactContextBaseJavaModule {
 
     void start() {
       main.post(() -> {
-        main.postDelayed(() -> finish(null, "timeout"), LIMIT_MS);
+        main.postDelayed(() -> finish(null, "timeout"), OcrService.isPdf(file) ? PDF_LIMIT_MS : LIMIT_MS);
         if (!ctx.bindService(new Intent(ctx, OcrService.class), this, Context.BIND_AUTO_CREATE)) finish(null, "bind");
       });
     }
@@ -157,7 +163,8 @@ public final class ReceiptOcrModule extends ReactContextBaseJavaModule {
       m.setData(d);
       m.replyTo = new Messenger(new Handler(Looper.getMainLooper(), r -> {
         ArrayList<String> t = r.getData().getStringArrayList("texts");
-        finish(r.what == OcrService.DONE && t != null ? new JSONArray(t).toString() : null, r.getData().getString("error"));
+        String json = r.what != OcrService.DONE || t == null ? null : r.getData().getBoolean("pdf") ? "{\"pages\":" + new JSONArray(t) + "}" : new JSONArray(t).toString();
+        finish(json, r.getData().getString("error"));
         return true;
       }));
       try { new Messenger(b).send(m); } catch (Exception e) { finish(null, "send"); }
