@@ -1701,7 +1701,10 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   data z km z tempa jazdy `kmPerMonthOf`), `toneOf` (≤30 dni / ≤1000 km = niedługo), `vehicleDeadlines` (3 karty),
   `urgentDeadline` (Dashboard), `renewMaintenance` (OC od dnia po końcu starej polisy, przegląd na ten sam okres,
   olej z licznikiem). Testy: `__tests__/vehicleDeadlines.test.ts`.
-- UI: `app/vehicles.tsx` — samochód ma w karcie głównej `CarSpin` z 4 liczbami w rogach + linijka (zł/l, km/mies.,
+- **Układ ekranu (2026-12-29, uproszczenie):** licznik nad autem, auto na całą szerokość, pod nim kontrolki z podpisem (`lampRow`: po terminie i niedługo
+  w pełnych wierszach, brak wpisu jako kafelki) i cztery podpisane liczby (`Stat`). Poza autami przegląd/OC/olej są tylko w karcie „Terminy”. Oś czasu
+  pokazuje `BOOK_SHORT` ostatnich wpisów, reszta pod „Cała historia”. Serwis dodaje się z dolnego paska; sprzedany pojazd paska nie ma, więc ma przycisk na osi.
+- UI (wcześniej): `app/vehicles.tsx` — samochód miał w karcie głównej `CarSpin` z 4 liczbami w rogach + linijka (zł/l, km/mies.,
   ostatnie tankowanie); karta **Terminy** (3 komórki z paskiem) → `components/vehicles/DeadlineSheet.tsx` (nowy wpis
   = odnowienie, „Popraw obecny”; stuknięcie wpisu w historii = poprawka). Presety „Przegląd”/„Olej” w Serwisie otwierają
   to samo okno.

@@ -118,7 +118,6 @@ export const VEHICLES: Dict = {
   'Paliwo': 'Fuel',
   'Oś czasu: {0}': 'Timeline: {0}',
   'Pusto. Wpisz przegląd, OC i olej {0}, a resztę prac przyciskiem „Dodaj pracę”. Tankowania pojawią się same.': 'Empty. Log the inspection, insurance and oil {0}, and other work with “Add work”. Refuels appear by themselves.',
-  '(kontrolki przy aucie)': '(warning lights by the car)',
   'w Terminach': 'in Deadlines',
   'serwis {0}': 'service {0}',
   'paliwo {0}': 'fuel {0}',

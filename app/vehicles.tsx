@@ -79,6 +79,8 @@ function slugify(name: string): string {
 const pl = (n: number, d = 0) => n.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
 const ddmm = (iso: string) => { const [, m, d] = iso.slice(0, 10).split('-'); return `${d}.${m}`; };
 
+const BOOK_SHORT = 4; // ostatnie wpisy; reszta pod „Cała historia”, żeby Części i Wydatki nie uciekały na sam dół
+
 export default function VehiclesScreen() {
   const s = makeS();
   const insets = useSafeAreaInsets();
@@ -156,23 +158,23 @@ export default function VehiclesScreen() {
   // Kafelki liczb — puste "—" z podpowiedzią, czego brakuje, zamiast znikać.
   const tiles = useMemo(() => {
     if (!viewing || !stats || !summary) return [];
-    const t: { k: string; v: string; u: string; sub?: string }[] = [];
+    const t: { k: string; l: string; v: string; u: string; sub?: string }[] = [];
     if (showMileage) {
-      t.push({ k: 'odo', v: stats.odometer != null ? pl(dashOf(viewing) ?? 0) : '—', u: 'km przebiegu', sub: stats.kmThisMonth != null ? `+${pl(stats.kmThisMonth)} km w tym mies.` : undefined });
-      t.push({ k: 'kmm', v: stats.kmPerMonth != null ? pl(stats.kmPerMonth) : '—', u: 'km / miesiąc', sub: stats.kmPerMonth == null ? 'potrzeba 2 odczytów' : 'średnio' });
+      t.push({ k: 'odo', l: 'Przebieg', v: stats.odometer != null ? pl(dashOf(viewing) ?? 0) : '—', u: 'km', sub: stats.kmThisMonth != null ? `+${pl(stats.kmThisMonth)} km w tym mies.` : undefined });
+      t.push({ k: 'kmm', l: 'Miesięcznie', v: stats.kmPerMonth != null ? pl(stats.kmPerMonth) : '—', u: 'km', sub: stats.kmPerMonth == null ? 'potrzeba 2 odczytów' : 'średnio' });
     }
     if (hasFuel) {
-      t.push({ k: 'cons', v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l / 100 km', sub: stats.consumption != null && stats.mainFuel ? FUEL_TYPE_LABEL[stats.mainFuel as FuelType] : 'potrzeba 2 do pełna' });
-      t.push({ k: 'ppl', v: stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—', u: 'zł / litr', sub: stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : `${stats.lastFillDaysAgo} dni temu`}` : undefined });
+      t.push({ k: 'cons', l: 'Spalanie', v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l/100 km', sub: stats.consumption != null && stats.mainFuel ? FUEL_TYPE_LABEL[stats.mainFuel as FuelType] : 'potrzeba 2 do pełna' });
+      t.push({ k: 'ppl', l: 'Cena litra', v: stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—', u: 'zł', sub: stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : `${stats.lastFillDaysAgo} dni temu`}` : undefined });
     }
     if (showMileage) {
-      t.push({ k: 'c100', v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł / 100 km', sub: stats.cost ? `wszystko · ${pl(stats.cost.kmDelta)} km` : `wszystko · potrzeba ${pl(COST_MIN_KM)} km` });
+      t.push({ k: 'c100', l: 'Koszt 100 km', v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł', sub: stats.cost ? `wszystko · ${pl(stats.cost.kmDelta)} km` : `wszystko · potrzeba ${pl(COST_MIN_KM)} km` });
     }
     if (care) {
-      t.push({ k: 'chain', v: care.chainDays != null ? pl(care.chainDays) : '—', u: care.chainDays === 1 ? 'dzień od łańcucha' : 'dni od łańcucha', sub: care.chainLast ? `${care.chainLast.label.toLowerCase()} · ${ddmm(care.chainLast.date)}` : 'wpisz w Serwis' });
-      t.push({ k: 'parts', v: money(care.yearCost), u: `zł na części ${new Date().getFullYear()}`, sub: care.count ? `${care.count} ${care.count === 1 ? 'wpis' : care.count < 5 ? 'wpisy' : 'wpisów'} · razem ${zl(care.totalCost)}` : 'serwis, części, akcesoria' });
+      t.push({ k: 'chain', l: 'Od łańcucha', v: care.chainDays != null ? pl(care.chainDays) : '—', u: care.chainDays === 1 ? 'dzień' : 'dni', sub: care.chainLast ? `${care.chainLast.label.toLowerCase()} · ${ddmm(care.chainLast.date)}` : 'wpisz w Serwis' });
+      t.push({ k: 'parts', l: `Części ${new Date().getFullYear()}`, v: money(care.yearCost), u: 'zł', sub: care.count ? `${care.count} ${care.count === 1 ? 'wpis' : care.count < 5 ? 'wpisy' : 'wpisów'} · razem ${zl(care.totalCost)}` : 'serwis, części, akcesoria' });
     }
-    t.push({ k: 'month', v: money(summary.thisMonth), u: 'zł w tym mies.', sub: year && year.total > 0 ? `12 mies.: ${zl(year.total)}${year.deltaPct != null ? ` (${year.deltaPct > 0 ? '+' : ''}${year.deltaPct}%)` : ''}` : undefined });
+    t.push({ k: 'month', l: 'Ten miesiąc', v: money(summary.thisMonth), u: 'zł', sub: year && year.total > 0 ? `12 mies.: ${zl(year.total)}${year.deltaPct != null ? ` (${year.deltaPct > 0 ? '+' : ''}${year.deltaPct}%)` : ''}` : undefined });
     return t;
   }, [viewing, stats, summary, year, showMileage, hasFuel, care]);
 
@@ -193,46 +195,44 @@ export default function VehiclesScreen() {
     else setWorkLamp(l);
   };
   const parts = useMemo(() => (viewing ? partStatuses(viewing) : []), [viewing]);
-  // Rogi auta: przebieg, spalanie, ten miesiąc, paliwo na 100 km; reszta liczb w linijce pod autem.
-  const corners = useMemo(() => {
-    if (!isCar || !stats || !summary) return null;
-    return {
-      tl: { v: stats.odometer != null ? pl(stats.odometer) : '—', u: 'km', l: stats.kmThisMonth != null ? `przebieg · +${pl(stats.kmThisMonth)} w mies.` : 'przebieg' },
-      tr: { v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l/100', l: stats.consumption != null ? `spalanie${stats.mainFuel ? ` · ${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]}` : ''}` : 'spalanie' },
-      // 2026-12-03: róg = PALIWO na 100 km (spalanie × cena litra) — to, o co się pyta przy
-      // "ile mnie kosztuje 100 km". Wszystkie koszty (z naprawami) są w kafelku niżej.
-      bl: { v: stats.fuelPer100km != null ? money(stats.fuelPer100km) : '—', u: 'zł', l: stats.fuelPer100km != null ? 'paliwo na 100 km' : 'paliwo / 100 km · 2 tankowania' },
-      br: { v: money(summary.thisMonth), u: 'zł', l: year && year.total > 0 ? `ten mies. · rok ${zl(year.total)}` : 'w tym miesiącu' },
-    };
-  }, [isCar, stats, summary, year]);
-  const heroLine = useMemo(() => {
-    if (!stats) return '';
-    return [
-      stats.avgPricePerLiter != null ? `${money(stats.avgPricePerLiter)} zł/l` : null,
-      stats.kmPerMonth != null ? `${pl(stats.kmPerMonth)} km/mies.` : null,
-      stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : stats.lastFillDaysAgo === 1 ? 'wczoraj' : `${stats.lastFillDaysAgo} dni temu`}` : null,
-    ].filter(Boolean).join(' · ');
-  }, [stats]);
+  const hero = isCar && !!stats && !!summary;
+  // Pod autem wszystkie kontrolki; przy reszcie pojazdów przegląd/OC/olej mają własną kartę „Terminy”.
+  const signs = useMemo(() => (hero ? lamps : lamps.filter((l) => l.target.type !== 'deadline')), [hero, lamps]);
 
-  const lampRow = (
+  // Kontrolki z podpisem (2026-12-29): samo kółko nic nie mówiło, dopóki się go nie stuknęło. Max 4, reszta pod „+N”.
+  const lampRow = signs.length > 0 ? (
     <View style={s.lamps}>
-      {(lamps.length > 4 ? lamps.slice(0, 3) : lamps).map((l) => {
+      {(signs.length > 4 ? signs.slice(0, 3) : signs).map((l) => {
         const col = l.tone === 'missing' ? null : LAMP_COLOR[l.tone];
         return (
-          <TouchableOpacity key={l.key} style={[s.lamp, col ? { backgroundColor: col, borderColor: col } : null]} hitSlop={6}
-            onPress={() => openLamp(l)} accessibilityLabel={`${l.label}: ${l.text}`}>
-            <LampGlyph lamp={l} size={13} color={col ? '#FFFFFF' : colors.text.muted} />
+          <TouchableOpacity key={l.key} style={[s.lampTile, !!col && s.lampRow]} activeOpacity={0.7} onPress={() => openLamp(l)} accessibilityRole="button" accessibilityLabel={`${l.label}: ${l.text}`}>
+            <View style={[s.lamp, col ? { backgroundColor: col } : null]}>
+              <LampGlyph lamp={l} size={14} color={col ? '#FFFFFF' : colors.text.muted} />
+            </View>
+            {col && l.label.length + l.text.length <= 28 ? (
+              <>
+                <Text style={[s.lampName, s.lampBody]} numberOfLines={1}>{l.label}</Text>
+                <Text style={s.lampSub} numberOfLines={1}>{l.text}</Text>
+              </>
+            ) : (
+              <View style={s.lampBody}>
+                <Text style={s.lampName} numberOfLines={1}>{l.label}</Text>
+                <Text style={s.lampSub} numberOfLines={1}>{col ? l.text : 'wpisz datę'}</Text>
+              </View>
+            )}
           </TouchableOpacity>
         );
       })}
-      {lamps.length > 4 && (
-        <TouchableOpacity style={s.lamp} hitSlop={6} onPress={() => { haptic.tap(); setLampList(true); }} accessibilityLabel={`Wszystkie kontrolki: ${lamps.length}`}>
-          <Text style={s.lampMore}>+{lamps.length - 3}</Text>
+      {signs.length > 4 && (
+        <TouchableOpacity style={[s.lampTile, s.lampRow]} activeOpacity={0.7} onPress={() => { haptic.tap(); setLampList(true); }} accessibilityRole="button" accessibilityLabel={`Wszystkie kontrolki: ${signs.length}`}>
+          <View style={s.lamp}><Text style={s.lampMore}>+{signs.length - 3}</Text></View>
+          <Text style={[s.lampName, s.lampBody]} numberOfLines={1}>Pokaż wszystkie</Text>
         </TouchableOpacity>
       )}
     </View>
-  );
+  ) : null;
 
+  const openInfo = () => { haptic.tap(); setInfoOpen(true); };
   const openFuel = (prefill?: FuelPrefill) => { if (!viewing) return; haptic.tap(); setFuelFor({ vehicle: viewing, prefill }); };
 
   const openFill = (id: string) => { const entry = viewing?.fuelLog.find((f) => f.id === id); if (!viewing || !entry) return; haptic.tap(); setFuelFor({ vehicle: viewing, entry }); };
@@ -301,74 +301,52 @@ export default function VehiclesScreen() {
           action={{ label: 'Dodaj pojazd', onPress: handleAddVehicle }} />
       ) : (
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {/* 1. Karta główna (2026-12-13, szkic usera): spalanie i koszt na 100 km, licznik w kratkach, kontrolki
-              terminów przy aucie, ten miesiąc i cena litra. Nazwa jest w chipach nad kartą, edycja w nagłówku. */}
-          <View style={[s.card, s.clip, corners && s.heroCard]}>
-            {corners && stats && summary ? (
+          {/* 1. Karta główna (2026-12-29, uproszczenie): licznik nad autem, auto, podpisane kontrolki, cztery podpisane liczby. */}
+          <View style={[s.card, s.clip]}>
+            {hero && stats && summary ? (
               <>
-                <View style={s.hTop}>
-                  <TouchableOpacity style={s.hCol} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Spalanie i koszt na 100 km — skąd te liczby">
-                    <Text style={[s.hBig, stats.consumption == null && s.hNone]} numberOfLines={1}>
-                      {stats.consumption != null ? pl(stats.consumption, 1) : '—'}<Text style={s.hUnit}> {stats.consumption != null && stats.consumption < 5 && stats.consumption >= 2 ? 'litry' : 'litra'}</Text>
-                    </Text>
-                    <Text style={[s.hBig, stats.fuelPer100km == null && s.hNone]} numberOfLines={1}>
-                      {stats.fuelPer100km != null ? money(stats.fuelPer100km) : '—'}<Text style={s.hUnit}> zł</Text>
-                    </Text>
-                    <Text style={s.hLab} numberOfLines={1}>{stats.consumption != null ? <>na <Text style={s.hLabB}>100</Text> km</> : 'po 2 tankowaniach'}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={s.hRight} activeOpacity={0.7} onPress={() => { haptic.tap(); if (viewing.soldOn) setInfoOpen(true); else setOdoOpen(true); }} accessibilityLabel={`Licznik: ${stats.odometer != null ? pl(stats.odometer) : 'brak'} km — stuknij, żeby wpisać`}>
-                    <OdoDigits km={dash} />
-                    {!!viewing.odoSwaps?.length && stats.odometer != null && <Text style={[s.hLab, s.tRight]} numberOfLines={1}>razem <Text style={s.hLabB}>{pl(stats.odometer)}</Text> km</Text>}
-                    <Text style={[s.hLab, s.tRight]} numberOfLines={1}>
+                <TouchableOpacity style={s.hTop} activeOpacity={0.7} onPress={() => { haptic.tap(); if (viewing.soldOn) setInfoOpen(true); else setOdoOpen(true); }} accessibilityLabel={`Licznik: ${stats.odometer != null ? pl(stats.odometer) : 'brak'} km — stuknij, żeby wpisać`}>
+                  <OdoDigits km={dash} />
+                  <View style={s.hRight}>
+                    <Text style={s.hLab} numberOfLines={1}>
                       {MONTH_NOM[new Date().getMonth()]} · <Text style={s.hLabB}>{stats.kmThisMonth != null ? pl(stats.kmThisMonth) : '—'}</Text> km
                     </Text>
-                  </TouchableOpacity>
-                </View>
-                <View style={s.hStage}>
-                  <View style={s.hCar}>
-                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined, urgent: viewUrgent }} />
+                    {!!viewing.odoSwaps?.length && stats.odometer != null && <Text style={s.hLab} numberOfLines={1}>razem <Text style={s.hLabB}>{pl(stats.odometer)}</Text> km</Text>}
                   </View>
-                  {/* Kontrolki (2026-12-13): świeci to, co wymaga uwagi (czerwony po terminie, pomarańczowy niedługo,
-                      szary = brak wpisu przeglądu/OC/oleju). Stuknięcie = panel z tym, co zrobić. Max 4, reszta pod „+N”. */}
-                  {lampRow}
+                </TouchableOpacity>
+                <View style={s.hStage}>
+                  <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined, urgent: viewUrgent }} />
                 </View>
-                <View style={s.hBottom}>
-                  <TouchableOpacity style={s.hCol} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Wydatki w tym miesiącu — skąd te liczby">
-                    <FitText style={s.hBig} minimumFontScale={0.6}>{money(summary.thisMonth)}<Text style={s.hUnit}> zł</Text></FitText>
-                    <Text style={s.hLab} numberOfLines={2}>w {MONTH_LOC[new Date().getMonth()]} <Text style={s.hLabB}>{new Date().getFullYear()}</Text>{year && year.total > 0 ? <>{'\n'}{`${zl(year.total)} w rok`}</> : null}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={[s.hCol, s.hRight]} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }} accessibilityLabel="Cena litra — skąd te liczby">
-                    <Text style={[s.hBig, s.tRight, stats.avgPricePerLiter == null && s.hNone]} numberOfLines={1}>{stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—'}<Text style={s.hUnit}> zł</Text></Text>
-                    <Text style={[s.hLab, s.tRight]} numberOfLines={2}>
-                      za litr{stats.lastFillDaysAgo != null ? <>{'\n'}tankowane <Text style={s.hLabB}>{stats.lastFillDaysAgo === 0 ? 'dziś' : stats.lastFillDaysAgo === 1 ? 'wczoraj' : `${stats.lastFillDaysAgo} dni temu`}</Text></> : ''}
-                    </Text>
-                  </TouchableOpacity>
+                {lampRow}
+                <View style={s.grid}>
+                  <Stat label="Spalanie" value={stats.consumption != null ? pl(stats.consumption, 1) : '—'} unit="l/100 km"
+                    sub={stats.consumption == null ? 'po 2 tankowaniach' : stats.mainFuel ? FUEL_TYPE_LABEL[stats.mainFuel as FuelType] : undefined} onPress={openInfo} />
+                  <Stat label="Paliwo na 100 km" value={stats.fuelPer100km != null ? money(stats.fuelPer100km) : '—'} unit="zł"
+                    sub={stats.fuelPer100km == null ? 'po 2 tankowaniach' : undefined} onPress={openInfo} />
+                  <Stat label={MONTH_NOM[new Date().getMonth()]} value={money(summary.thisMonth)} unit="zł"
+                    sub={year && year.total > 0 ? `${zl(year.total)} w rok` : undefined} onPress={openInfo} />
+                  <Stat label="Cena litra" value={stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—'} unit="zł"
+                    sub={stats.lastFillDaysAgo == null ? undefined : stats.lastFillDaysAgo === 0 ? 'tankowane dziś' : stats.lastFillDaysAgo === 1 ? 'tankowane wczoraj' : `tankowane ${stats.lastFillDaysAgo} dni temu`} onPress={openInfo} />
                 </View>
               </>
             ) : (
-            <>
-            {/* Jednoślady (2026-12-13): model 3D nad liczbami, jak auto (bez liczb w rogach — inne statystyki). */}
-            {bodyOf(viewing) ? (
-              <View style={s.bikeStage}>
-                <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined, urgent: viewUrgent }} />
-                {lamps.length > 0 && lampRow}
-              </View>
-            ) : lamps.length > 0 ? <View style={{ height: 30 * Math.min(lamps.length, 4) + 8 }}>{lampRow}</View> : null}
-            <View style={s.grid}>
-              {tiles.map((t) => (
-                <TouchableOpacity key={t.k} style={s.gridCell} activeOpacity={0.6} onPress={() => { haptic.tap(); setInfoOpen(true); }}>
-                  <FitText style={[s.gridNum, t.v === '—' && { color: colors.text.muted }]} numberOfLines={1} minimumFontScale={0.7}>{t.v}</FitText>
-                  <Text style={s.gridUnit} numberOfLines={1}>{t.u}</Text>
-                  {t.sub ? <Text style={s.gridSub} numberOfLines={1}>{t.sub}</Text> : null}
-                </TouchableOpacity>
-              ))}
-            </View>
-            </>
+              <>
+                {/* Jednoślady: model 3D nad liczbami, statystyki zależne od rodzaju. */}
+                {bodyOf(viewing) && (
+                  <View style={s.bikeStage}>
+                    <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined, urgent: viewUrgent }} />
+                  </View>
+                )}
+                {lampRow}
+                <View style={s.grid}>
+                  {tiles.map((t) => <Stat key={t.k} label={t.l} value={t.v} unit={t.u} sub={t.sub} onPress={openInfo} />)}
+                </View>
+              </>
             )}
           </View>
 
           {/* Terminy: przegląd, OC, olej — stuknij, żeby wpisać/odnowić. */}
-          {deadlines.length > 0 && !corners && (
+          {deadlines.length > 0 && !hero && (
             <View style={s.card}>
               <Text style={s.label}>Terminy</Text>
               <View style={s.dlRow}>
@@ -409,12 +387,13 @@ export default function VehiclesScreen() {
           <View style={s.card}>
             <View style={s.expHead}>
               <Text style={s.label}>Oś czasu</Text>
-              <View style={s.bookActs}>
+              {/* Serwis dodaje się przyciskiem na dole; sprzedany pojazd go nie ma, więc tu zostaje. */}
+              {!!viewing.soldOn && (
                 <TouchableOpacity style={s.attachBtn} onPress={() => { haptic.tap(); setWorkEdit(null); setMaintOpen(true); }} accessibilityLabel="Dodaj serwis">
                   <Plus size={13} color={colors.text.primary} />
                   <Text style={s.attachLabel}>Dodaj serwis</Text>
                 </TouchableOpacity>
-              </View>
+              )}
             </View>
             {viewing.fuelLog.length > 0 && (
               <View style={s.tlFilters}>
@@ -426,9 +405,9 @@ export default function VehiclesScreen() {
               </View>
             )}
             {bookCount === 0 ? (
-              <Text style={[s.logSub, { marginTop: spacing[2] }]}>{`Pusto. Wpisz przegląd, OC i olej ${corners ? '(kontrolki przy aucie)' : 'w Terminach'}, resztę przyciskiem „Dodaj serwis”. Tankowania pojawią się same.`}</Text>
+              <Text style={[s.logSub, { marginTop: spacing[2] }]}>{`Pusto. Wpisz przegląd, OC i olej ${hero ? '(kafelki pod autem)' : 'w Terminach'}, resztę przyciskiem „Serwis” na dole. Tankowania pojawią się same.`}</Text>
             ) : (() => {
-              let left = bookAll ? Infinity : 10;
+              let left = bookAll ? Infinity : BOOK_SHORT;
               return book.map((y) => {
                 if (left <= 0) return null;
                 const items = y.items.slice(0, left);
@@ -464,11 +443,11 @@ export default function VehiclesScreen() {
                             </View>
                             <View style={s.tlBody}>
                               <View style={s.bookTop}>
-                                <Text style={[s.logMain, { flex: 1 }, it.type === 'fuel' && { color: colors.text.secondary }]} numberOfLines={1}>{it.title}</Text>
+                                <Text style={[s.logMain, { flex: 1 }, it.type === 'fuel' && { color: colors.text.secondary }]} numberOfLines={2}>{it.title}</Text>
                                 {it.cost ? <Text style={s.bookCost}>{zl(it.cost)}</Text> : null}
                               </View>
                               {it.type !== 'sold' && <Text style={s.logSub} numberOfLines={2}>
-                                {[it.dashKm != null ? `${pl(it.dashKm)} km` : null, ...it.lines, cons != null ? `${pl(cons, 1)} l/100` : null].filter(Boolean).join(' · ')}
+                                {[it.dashKm != null ? `${pl(it.dashKm)} km` : null, ...it.lines, cons != null ? `${pl(cons, 1)}\u00a0l/100` : null].filter(Boolean).join(' · ')}
                               </Text>}
                               {it.beforeOwned && <Text style={s.bookBefore}>przed zakupem · poprzedni właściciel (poza sumami)</Text>}
                               {it.payer && it.payer !== 'me' && <Text style={s.bookPayer} numberOfLines={2}>zapłacił: {payerLabel(it.payer, people)}{isOthersMoney({ payer: it.payer }) ? ' (poza Twoimi wydatkami)' : ''}</Text>}
@@ -488,9 +467,9 @@ export default function VehiclesScreen() {
                 );
               });
             })()}
-            {bookCount > 10 && (
+            {bookCount > BOOK_SHORT && (
               <TouchableOpacity onPress={() => { haptic.tap(); setBookAll((v) => !v); }} style={{ paddingTop: spacing[2] }}>
-                <Text style={s.moreLink}>{bookAll ? 'Pokaż mniej' : `Pokaż wszystko (${bookCount})`}</Text>
+                <Text style={s.moreLink}>{bookAll ? 'Pokaż mniej' : `Cała historia (${bookCount})`}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -529,7 +508,7 @@ export default function VehiclesScreen() {
           {summary && (
             <View style={s.card}>
               <View style={s.expHead}>
-                <Text style={s.label}>Wydatki pojazdu · {summary.count}</Text>
+                <Text style={s.label}>Wydatki · {summary.count}</Text>
                 <TouchableOpacity onPress={() => { haptic.tap(); setAttachOpen(true); }} style={s.attachBtn} accessibilityLabel="Podepnij płatność">
                   <Link2 size={13} color={colors.text.primary} />
                   <Text style={s.attachLabel}>Podepnij płatność</Text>
@@ -599,7 +578,7 @@ export default function VehiclesScreen() {
       )}
 
       {/* ── Sheety ── */}
-      <LampListSheet lamps={lamps} open={lampList} onClose={() => setLampList(false)} onPick={openLamp} />
+      <LampListSheet lamps={signs} open={lampList} onClose={() => setLampList(false)} onPick={openLamp} />
       <WorkDueSheet vehicle={viewing} lamp={workLamp} onClose={() => setWorkLamp(null)}
         onEdit={(m) => { setWorkLamp(null); setWorkEdit(m); setMaintOpen(true); }} />
       <AttachExpenseSheet vehicle={attachOpen ? viewing : null} mainId={mainId} onClose={() => setAttachOpen(false)} />
@@ -772,7 +751,18 @@ export default function VehiclesScreen() {
 }
 
 const MONTH_NOM = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
-const MONTH_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
+
+/** Podpisana liczba w karcie pojazdu; stuknięcie = „skąd te liczby”. */
+function Stat({ label, value, unit, sub, onPress }: { label: string; value: string; unit: string; sub?: string; onPress: () => void }) {
+  const s = makeS();
+  return (
+    <TouchableOpacity style={s.stat} activeOpacity={0.7} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value} ${unit} — skąd te liczby`}>
+      <FitText style={s.statLab} numberOfLines={1} minimumFontScale={0.85}>{label}</FitText>
+      <FitText style={[s.statNum, value === '—' && { color: colors.text.muted }]} numberOfLines={1} minimumFontScale={0.6}>{value}<Text style={s.statUnit}> {unit}</Text></FitText>
+      {sub ? <Text style={s.statSub} numberOfLines={2}>{sub}</Text> : null}
+    </TouchableOpacity>
+  );
+}
 
 /** Licznik jak w aucie (2026-12-13): cyfry w kratkach, min. 6. Brak odczytu = puste kratki. */
 function OdoDigits({ km }: { km: number | null }) {
@@ -817,40 +807,25 @@ function DeadlineCell({ d, offset, onPress }: { d: VehicleDeadline; offset: numb
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  stage: { height: 210, marginTop: spacing[2], marginHorizontal: -spacing[2] },
-  heroCard: { paddingBottom: spacing[4] },
   clip: { overflow: 'hidden' }, // snop świateł (CarSpin) kończy się na krawędzi karty
-  hTop: { zIndex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing[3] },
-  hBottom: { zIndex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing[3] },
-  hCol: { flexShrink: 1 },
-  hRight: { alignItems: 'flex-end' },
-  hBig: { fontSize: 24, lineHeight: 31, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
-  hUnit: { fontSize: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, letterSpacing: 0 },
-  hNone: { color: c.text.muted },
-  hLab: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 3 },
+  hTop: { zIndex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing[3] },
+  hRight: { flexShrink: 1, alignItems: 'flex-end', gap: 2 },
+  hLab: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   hLabB: { fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  hStage: { height: 170, marginHorizontal: -spacing[2], marginVertical: spacing[1] },
-  hCar: { ...StyleSheet.absoluteFillObject, right: 28 },
-  lamps: { position: 'absolute', right: spacing[2], top: 6, gap: 9, zIndex: 1 },
+  hStage: { height: 176, marginHorizontal: -spacing[2], marginVertical: spacing[1] },
+  lamps: { zIndex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[2] },
+  lampTile: { flexGrow: 1, flexBasis: '45%', flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 48, paddingHorizontal: 10, paddingVertical: 7, borderRadius: radius.md, backgroundColor: c.ui.in },
+  lampRow: { flexBasis: '100%', minHeight: 44, paddingVertical: 6 },
+  lampBody: { flex: 1, minWidth: 0 },
+  lampName: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  lampSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 1 },
   lampMore: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.text.secondary },
-  lamp: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
+  lamp: { width: 28, height: 28, borderRadius: 14, backgroundColor: c.ui.in2, alignItems: 'center', justifyContent: 'center' },
   odo: { flexDirection: 'row', gap: 3, padding: 4, borderRadius: 10, borderWidth: 1, borderColor: c.text.muted + '66' },
   odoCell: { width: 17, height: 25, borderRadius: 4, backgroundColor: c.ui.in2, alignItems: 'center', justifyContent: 'center' },
   odoDig: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   footer: { paddingHorizontal: spacing[4], paddingTop: spacing[2], backgroundColor: c.bg.primary },
   bikeStage: { height: 150, marginTop: spacing[2], marginHorizontal: -spacing[2] },
-  stageCar: { position: 'absolute', left: 0, right: 0, top: 44, bottom: 40 },
-  corner: { position: 'absolute', maxWidth: '46%' },
-  cTL: { top: 4, left: spacing[2] },
-  cTR: { top: 4, right: spacing[2], alignItems: 'flex-end' },
-  cBL: { bottom: 2, left: spacing[2] },
-  cBR: { bottom: 2, right: spacing[2], alignItems: 'flex-end' },
-  cBig: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
-  cUnit: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
-  cLab: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 },
-  tRight: { textAlign: 'right' },
-  infoLink: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center', marginTop: spacing[1], textDecorationLine: 'underline' },
-  heroLine: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, textAlign: 'center', marginTop: spacing[3] },
   dlRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   dlCell: { flex: 1, padding: spacing[2], paddingTop: 10, borderRadius: radius.md, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.border.default, gap: 3 },
   dlCellLate: { borderColor: c.accent.red + '88' },
@@ -864,9 +839,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   ownAdd: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default },
   ownAddTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   partDue: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', marginLeft: spacing[2] },
-  bookActs: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  bookChip: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border.default },
-  bookChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   yearRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: spacing[3], marginBottom: 2 },
   yearTxt: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
   yearSum: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
@@ -885,13 +857,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   tlBody: { flex: 1, minWidth: 0, paddingVertical: 6, paddingLeft: spacing[2] },
   tlGap: { flexDirection: 'row', alignItems: 'stretch', minHeight: 24 },
   tlGapTxt: { alignSelf: 'center', paddingLeft: spacing[2], fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
-  bookItem: { flexDirection: 'row', gap: spacing[3], marginTop: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.border.default },
-  bookIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.primary },
   bookTop: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   bookCost: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
   bookBefore: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 3 },
   bookPayer: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginTop: 3 },
-  bookLines: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 3 },
   expHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
   attachBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], height: 30, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
   attachLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
@@ -907,22 +876,17 @@ const makeS = themedStyles((c) => StyleSheet.create({
   vehChipLabel: { maxWidth: 180, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   vehChipLabelOn: { color: c.bg.primary },
 
-  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
-  addBtnLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
-  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
-  cardWarn: { borderColor: c.accent.orange + '55' },
+  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[4], marginBottom: spacing[3] },
+  cardWarn: { borderWidth: 1, borderColor: c.accent.orange + '55' },
 
-  heroHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
-  heroDot: { width: 10, height: 10, borderRadius: 5 },
-  heroName: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  heroSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing[4], rowGap: spacing[4] },
-  gridCell: { width: '50%', paddingRight: spacing[2] },
-  gridNum: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
-  gridUnit: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 1 },
-  gridSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
+  grid: { zIndex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
+  stat: { flexGrow: 1, flexBasis: '45%', minHeight: 72, paddingHorizontal: spacing[3], paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.ui.in },
+  statLab: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  statNum: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.4, fontVariant: ['tabular-nums'], marginTop: 2 },
+  statUnit: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
+  statSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
 
   actions: { flexDirection: 'row', gap: spacing[2] },
   actBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
@@ -930,7 +894,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   actLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
 
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
-  iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   iconLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 
   sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[3] },
@@ -943,7 +906,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   spaced: { marginTop: spacing[3] },
   hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[1], lineHeight: 15 },
-  btnDisabled: { opacity: 0.4 },
   input: {
     marginTop: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
     paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,

@@ -99,7 +99,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
           {isOthersMoney(e) && <Text style={s.rowNote}>{payerLabel(e.payer, people)} — nie liczy się</Text>}
         </View>
       ))}
-      <Text style={s.hint}>Wszystko, co jest podpięte do auta (tag, tankowanie, serwis) — lista „Wydatki pojazdu” niżej.</Text>
+      <Text style={s.hint}>Wszystko, co jest podpięte do auta (tag, tankowanie, serwis) — lista „Wydatki” na dole ekranu.</Text>
 
       <Text style={s.h}>Odczyty licznika · {readings.length}</Text>
       {[...readings].reverse().map((r) => {
