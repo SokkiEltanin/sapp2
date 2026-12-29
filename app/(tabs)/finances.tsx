@@ -420,7 +420,7 @@ export default function FinancesScreen() {
           ) : (
             <>
               <FitText style={s.cornerNum} minimumFontScale={0.6}>
-                {nextDue.daysUntil < 0 ? 'zaległe' : nextDue.daysUntil === 0 ? 'dziś' : nextDue.daysUntil === 1 ? 'jutro' : `za ${nextDue.daysUntil}`}
+                {nextDue.daysUntil < 0 ? 'zaległe' : nextDue.daysUntil === 0 ? 'dziś' : nextDue.daysUntil === 1 ? 'jutro' : `za\u00a0${nextDue.daysUntil}`}
                 {nextDue.daysUntil > 1 && <Text style={s.cornerUnit}> dni</Text>}
               </FitText>
               {/* „~” = przewidywana z historii wydatków, nie wpisana ręcznie */}

@@ -939,6 +939,9 @@ kafel domyślnie pokazuje notatkę, aż przyjdzie nowa ciekawostka. Widget pogod
 pigułek szczegółów + jeden otwarty panel (dostaje stan i settery w propsach, sam nic nie trzyma);
 `addExpenseParts.tsx` = `Pill`, `Panel`, `FV_/PAYMENT_/PAYER_CHOICES`, `fmtDatePill/Badge`,
 `genId`, `round2`, `looksLikeReceiptText`; `addExpenseStyles.ts` = wspólne `makeS` (themedStyles).
+**Układ (2026-12-29, uproszczenie):** kwota na górze, sklep i data, trzy równe przyciski paragonu, kategoria we własnym wierszu
+(`utils/categorySuggest.ts`: najpierw ten sklep, potem nawyki z 180 dni, potem lista; „Wszystkie” = pełny panel), pod nią kto/czym i „Więcej”
+(grupa, zwrot, opis, tag; wypełnione stoją na wierzchu). Pozycje ma tylko wydatek (`rows` → `items`), suma w stopce tylko przy pozycjach.
 Nowy szczegół wydatku: stan w modalu → prop w `ExpenseDetailsProps` → pigułka + panel w `ExpenseDetails`.
 Analogicznie Ustawienia: `app/settings.tsx` = ekran, sheety i handlery; lista sekcji/wierszy
 (`buildSections`), `BUILD_INFO` i opisy w `src/components/settings/settingsSections.tsx`. Wiersz = `components/settings/SettingsRow.tsx`

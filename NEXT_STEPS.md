@@ -97,8 +97,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
-- **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji. Dalej ten sam przegląd: formularz
-  wydatku (kwota na górze, kategoria we własnym wierszu, rzadsze rzeczy pod „Więcej”), potem Praca i Wymiany z podpowiedziami z przewodnika.
+- **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
+- **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
+  (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie. Dalej ten sam przegląd: Praca i Wymiany, razem z podpowiedziami z przewodnika.
 - **Papierowe paragony: Kaufland, Biedronka, Sinsay — ZROBIONE** (2026-12-29, OTA): po jednym prawdziwym zdjęciu z każdego sklepu, pozycje = suma co do
   grosza. Czytane na komputerze tym samym modelem co w telefonie. Słabe zdjęcie Kauflandu (506 px szerokości) myli pojedyncze litery w nazwach, kwot nie.
 - **Przewodnik dla nowych osób — ZROBIONE** (2026-12-29, OTA): podpowiedzi na czterech ekranach, ekran „Przewodnik”, podpisy pod ikonami. ARCHITECTURE

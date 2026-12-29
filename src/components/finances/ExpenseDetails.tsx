@@ -1,8 +1,12 @@
-import { View, Text, TouchableOpacity, TextInput } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { View, Text, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { X, Plus } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_META } from '@/utils/expenseCategory';
 import { FOOD_SUBCATS, FOOD_SUBCAT_META } from '@/utils/food';
+import { categoryHabits, suggestCategories } from '@/utils/categorySuggest';
+import { useCategoriesVersion } from '@/store/categoriesStore';
+import { useExpensesStore } from '@/store/expensesStore';
 import { useCategoryRulesStore } from '@/store/categoryRulesStore';
 import { haptic } from '@/utils/haptics';
 import type { PaymentMethod, FvOverride } from '@/types/finances';
@@ -16,7 +20,11 @@ import { payerLabel, isOthersMoney } from '@/utils/payer';
 
 // Szczegóły wydatku: rząd pigułek + JEDEN otwarty panel pod spodem (wydzielone z AddExpenseModal,
 // 2026-11-25, bez zmian działania). Stan trzyma formularz — tu tylko widok i przełączniki.
+/** Cały wydatek na jedzenie to najczęściej jedzenie na mieście i gotowe dania, więc one pierwsze. */
+const FOOD_ORDER = () => { const meal = (f: { tag: string }) => f.tag === 'fast food' || f.tag === 'dania gotowe'; return [...FOOD_SUBCATS.filter(meal), ...FOOD_SUBCATS.filter((f) => !meal(f))]; };
+
 export type ExpenseDetailsProps = {
+  visible: boolean;
   type: 'expense' | 'income';
   own: boolean;
   panel: Panel | null;
@@ -60,43 +68,55 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
   const s = makeS();
   const people = usePeopleStore((st) => st.people);
   const { autoGroup, type, own, panel, setPanel, togglePanel, fvChoice, setFvChoice, foodWhole, foodSubcat, setFoodSubcat, mealGuess, expenseCategory, setExpenseCategory, tags, removeTag, description, setDescription, linkPill, linkSet, linkSelf, linkIds, toggleLink, storeName, payer, setPayer, paymentMethod, setPaymentMethod, ruleMatch, ruleSaved, setRuleSaved, tagInput, setTagInput, addTag, tagSuggestions, addSuggestedTag } = p;
+  const spend = type === 'expense' && !own;
+  const [more, setMore] = useState(false);
+  const all = !spend || more; // przychód i przelew własny mają tylko 2–3 pigułki
+  const [quick, setQuick] = useState(false); // kategoria wybrana z podpowiedzi → od razu pod spodem „Zawsze tak dla…”
+  useEffect(() => { if (p.visible) { setMore(false); setQuick(false); } }, [p.visible]);
+  const catPanel: Panel = foodWhole ? 'food' : 'cat';
+  const chosen = foodWhole ? foodSubcat : expenseCategory;
+  const expenses = useExpensesStore((st) => st.expenses);
+  const habits = useMemo(() => categoryHabits(expenses, (e) => (foodWhole ? e.foodSubcat : e.expenseCategory)), [expenses, foodWhole]);
+  const version = useCategoriesVersion();
+  const hints = useMemo(() => suggestCategories(habits, storeName, (foodWhole ? FOOD_ORDER() : EXPENSE_CATEGORIES).map((x) => x.tag), chosen), [habits, storeName, foodWhole, chosen, version]);
+  const ruleChip = expenseCategory && ruleMatch.length >= 2 ? (
+    <TouchableOpacity
+      style={[s.chip, s.ruleChip, ruleSaved === `${ruleMatch}|${expenseCategory}` && s.chipActive]}
+      onPress={() => { haptic.tap();
+        useCategoryRulesStore.getState().add({ field: 'store', match: ruleMatch, kind: 'var', tag: expenseCategory });
+        setRuleSaved(`${ruleMatch}|${expenseCategory}`);
+      }}
+      activeOpacity={0.7}
+    >
+      <Text style={[s.chipLabel, ruleSaved === `${ruleMatch}|${expenseCategory}` && s.chipLabelActive]}>
+        {ruleSaved === `${ruleMatch}|${expenseCategory}` ? `Zapamiętane: „${ruleMatch}” → ${EXPENSE_CATEGORY_META[expenseCategory]?.label ?? expenseCategory}` : `Zawsze tak dla „${ruleMatch}”`}
+      </Text>
+    </TouchableOpacity>
+  ) : null;
   return (
     <>
-      {/* Szczegóły jako rząd pigułek (2026-11-23, zamiast 5 rozwijanych sekcji jedna pod drugą):
-          każda pigułka pokazuje aktualną wartość, stuknięcie otwiera JEDEN panel pod rzędem.
-          Wybrane tagi stoją w tym samym rzędzie (× usuwa), "+ tag" otwiera wpisywanie. */}
-      <View style={s.pills}>
-        {type === 'expense' && !own && (
-          <Pill label="Grupa" value={fvChoice === 'auto' ? `${autoGroup} (auto)` : FV_CHOICES.find((o) => o.key === fvChoice)?.label ?? 'Auto'} set={fvChoice !== 'auto'} on={panel === 'fv'} onPress={() => togglePanel('fv')} />
-        )}
-        {foodWhole && (
-          <Pill label="Jedzenie" value={foodSubcat ? FOOD_SUBCAT_META[foodSubcat]?.label ?? foodSubcat : mealGuess ? `auto · ${FOOD_SUBCAT_META[mealGuess]?.label}` : 'inne'} set={!!foodSubcat} on={panel === 'food'} onPress={() => togglePanel('food')} />
-        )}
-        {type === 'expense' && !own && !foodWhole && (
-          <Pill label="Kategoria" value={(expenseCategory && EXPENSE_CATEGORY_META[expenseCategory]?.label) || 'brak'} set={!!expenseCategory} on={panel === 'cat'} onPress={() => togglePanel('cat')} />
-        )}
-        {type === 'expense' && !own && (
-          <Pill value={`${payerLabel(payer, people)} · ${PAYMENT_LABEL[paymentMethod]}`} set={payer !== 'me' || paymentMethod !== 'card'} on={panel === 'paid'} onPress={() => togglePanel('paid')} />
-        )}
-        {linkPill && <Pill value={linkPill} set={linkSet} on={panel === 'link'} onPress={() => togglePanel('link')} />}
-        {/* Opis (2026-12-20, osobne pole `description` — `note` bywa surową nazwą z banku). */}
-        <Pill value={description.trim() ? `„${description.trim().replace(/\s+/g, ' ')}”` : '+ opis'} set={!!description.trim()} on={panel === 'note'} onPress={() => togglePanel('note')} />
-        {tags.map((t) => (
-          <TouchableOpacity key={t} style={s.tagRemoveChip} onPress={() => { haptic.tap(); removeTag(t); }} activeOpacity={0.7} accessibilityLabel={`Usuń tag ${t}`}>
-            <Text style={s.tagRemoveLabel}>{t}</Text>
-            <X size={10} color={colors.bg.primary} />
-          </TouchableOpacity>
-        ))}
-        <Pill value="+ tag" on={panel === 'tags'} onPress={() => togglePanel('tags')} />
-      </View>
-
-      {panel === 'fv' && (
-        <View style={[s.panel, s.chips]}>
-          {FV_CHOICES.map((opt) => (
-            <TouchableOpacity key={opt.key} style={[s.chip, fvChoice === opt.key && s.chipActive]} onPress={() => { haptic.select(); setFvChoice(opt.key); setPanel(null); }} activeOpacity={0.7}>
-              <Text style={[s.chipLabel, fvChoice === opt.key && s.chipLabelActive]}>{opt.label}</Text>
-            </TouchableOpacity>
-          ))}
+      {/* Kategoria we własnym wierszu (2026-12-29): podpowiedzi na jedno stuknięcie, „Wszystkie” otwiera pełną listę. */}
+      {spend && (
+        <View style={s.catBox}>
+          <Text style={s.label}>{foodWhole ? 'Rodzaj jedzenia' : 'Kategoria'}</Text>
+          <View style={s.catRow}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={s.catScroll} contentContainerStyle={s.catChips}>
+              {foodWhole && !foodSubcat && mealGuess && (
+                <View style={[s.chip, s.catChip, s.chipActive]}><Text style={[s.chipLabel, s.chipLabelActive]}>{FOOD_SUBCAT_META[mealGuess]?.label} (auto)</Text></View>
+              )}
+              {hints.filter((t) => foodSubcat || t !== mealGuess).map((t) => {
+                const on = t === chosen, meta = foodWhole ? FOOD_SUBCAT_META[t] : EXPENSE_CATEGORY_META[t];
+                return (
+                  <TouchableOpacity key={t} style={[s.chip, s.catChip, on && { backgroundColor: meta?.color, borderColor: meta?.color }]} activeOpacity={0.7} accessibilityState={{ selected: on }}
+                    onPress={() => { haptic.tap(); if (foodWhole) setFoodSubcat(on ? undefined : t); else { setExpenseCategory(on ? undefined : t); setQuick(!on); } }}>
+                    <Text style={[s.chipLabel, on && s.chipLabelActive]}>{meta?.label ?? t}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+            <Pill value="Wszystkie" on={panel === catPanel} onPress={() => togglePanel(catPanel)} />
+          </View>
+          {quick && panel !== 'cat' && !foodWhole && ruleChip}
         </View>
       )}
 
@@ -105,7 +125,7 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
           <TouchableOpacity style={[s.chip, !foodSubcat && s.chipActive]} onPress={() => { haptic.select(); setFoodSubcat(undefined); setPanel(null); }} activeOpacity={0.7}>
             <Text style={[s.chipLabel, !foodSubcat && s.chipLabelActive]}>{mealGuess ? 'Auto' : 'Inne'}</Text>
           </TouchableOpacity>
-          {[...FOOD_SUBCATS.filter((f) => f.tag === 'fast food' || f.tag === 'dania gotowe'), ...FOOD_SUBCATS.filter((f) => f.tag !== 'fast food' && f.tag !== 'dania gotowe')].map((opt) => (
+          {FOOD_ORDER().map((opt) => (
             <TouchableOpacity key={opt.tag} style={[s.chip, foodSubcat === opt.tag && { backgroundColor: opt.color }]} onPress={() => { haptic.tap(); setFoodSubcat(opt.tag); setPanel(null); }} activeOpacity={0.7}>
               <Text style={[s.chipLabel, foodSubcat === opt.tag && s.chipLabelActive]}>{opt.label}</Text>
             </TouchableOpacity>
@@ -127,20 +147,41 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
           </View>
           {/* Reguła jednym tapem (2026-11-14): następne wydatki z tego sklepu dostaną
               tę kategorię same (utils/categoryRules.ts, Ustawienia → Reguły kategorii). */}
-          {expenseCategory && ruleMatch.length >= 2 && (
-            <TouchableOpacity
-              style={[s.chip, s.ruleChip, ruleSaved === `${ruleMatch}|${expenseCategory}` && s.chipActive]}
-              onPress={() => { haptic.tap();
-                useCategoryRulesStore.getState().add({ field: 'store', match: ruleMatch, kind: 'var', tag: expenseCategory });
-                setRuleSaved(`${ruleMatch}|${expenseCategory}`);
-              }}
-              activeOpacity={0.7}
-            >
-              <Text style={[s.chipLabel, ruleSaved === `${ruleMatch}|${expenseCategory}` && s.chipLabelActive]}>
-                {ruleSaved === `${ruleMatch}|${expenseCategory}` ? `Zapamiętane: „${ruleMatch}” → ${EXPENSE_CATEGORY_META[expenseCategory]?.label ?? expenseCategory}` : `Zawsze tak dla „${ruleMatch}”`}
-              </Text>
+          {ruleChip}
+        </View>
+      )}
+
+      {/* Reszta jako pigułki + JEDEN otwarty panel pod spodem (2026-11-23). Rzadsze są pod „Więcej”, ale wypełnione
+          stoją na wierzchu, żeby było widać, co jest wpisane. */}
+      <View style={s.pills}>
+        {spend && (
+          <Pill value={`${payerLabel(payer, people)} · ${PAYMENT_LABEL[paymentMethod]}`} set={payer !== 'me' || paymentMethod !== 'card'} on={panel === 'paid'} onPress={() => togglePanel('paid')} />
+        )}
+        {spend && (all || fvChoice !== 'auto') && (
+          <Pill label="Grupa" value={fvChoice === 'auto' ? `${autoGroup} (auto)` : FV_CHOICES.find((o) => o.key === fvChoice)?.label ?? 'Auto'} set={fvChoice !== 'auto'} on={panel === 'fv'} onPress={() => togglePanel('fv')} />
+        )}
+        {linkPill && (all || linkSet) && <Pill value={linkPill} set={linkSet} on={panel === 'link'} onPress={() => togglePanel('link')} />}
+        {/* Opis (2026-12-20, osobne pole `description` — `note` bywa surową nazwą z banku). */}
+        {(all || !!description.trim()) && <Pill value={description.trim() ? `„${description.trim().replace(/\s+/g, ' ')}”` : '+ opis'} set={!!description.trim()} on={panel === 'note'} onPress={() => togglePanel('note')} />}
+        {tags.map((t) => (
+          <TouchableOpacity key={t} style={s.tagRemoveChip} onPress={() => { haptic.tap(); removeTag(t); }} activeOpacity={0.7} accessibilityLabel={`Usuń tag ${t}`}>
+            <Text style={s.tagRemoveLabel}>{t}</Text>
+            <X size={10} color={colors.bg.primary} />
+          </TouchableOpacity>
+        ))}
+        {all && <Pill value="+ tag" on={panel === 'tags'} onPress={() => togglePanel('tags')} />}
+        {spend && (
+          <Pill value={more ? 'Mniej' : 'Więcej'} onPress={() => { if (more && (panel === 'fv' || panel === 'link' || panel === 'note' || panel === 'tags')) setPanel(null); setMore(!more); }} />
+        )}
+      </View>
+
+      {panel === 'fv' && (
+        <View style={[s.panel, s.chips]}>
+          {FV_CHOICES.map((opt) => (
+            <TouchableOpacity key={opt.key} style={[s.chip, fvChoice === opt.key && s.chipActive]} onPress={() => { haptic.select(); setFvChoice(opt.key); setPanel(null); }} activeOpacity={0.7}>
+              <Text style={[s.chipLabel, fvChoice === opt.key && s.chipLabelActive]}>{opt.label}</Text>
             </TouchableOpacity>
-          )}
+          ))}
         </View>
       )}
 

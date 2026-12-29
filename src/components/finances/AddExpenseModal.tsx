@@ -1,6 +1,6 @@
 import { receiptSavings, applyReceiptDiscount, parseDiscountInput } from '@/utils/receiptDiscount';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Platform, useWindowDimensions } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Camera, ListChecks, X, Receipt, Banknote, ArrowLeftRight, ClipboardPaste, Plus, Trash2, CalendarDays, Fuel } from 'lucide-react-native';
 import { openPicker } from '@/services/picker';
@@ -58,6 +58,7 @@ type ExpenseDraft = {
 // `note` zostaje nietknięte: czytają je automaty (paliwo, rachunki, reguły), a z banku to surowa nazwa.
 const legacyNote = (e: Expense): string =>
   e.description == null && !e.bankMatched && !e.payroll && e.storeName?.trim() && e.note?.trim() && e.note.trim() !== e.storeName.trim() ? e.note.trim() : '';
+import FitText from '@/ui/FitText';
 import { CancelButton } from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import ReceiptItemRow from './ReceiptItemRow';
@@ -95,6 +96,8 @@ import ExpenseDetails from './ExpenseDetails';
 const stripParsedName = ({ parsedName, catCleared: _c, autoCat: _a, ...it }: ReceiptItem): ReceiptItem =>
   parsedName && normalizeProductName(parsedName) !== normalizeProductName(it.name) ? { ...it, parsedName } : it;
 
+const NO_ITEMS: ReceiptItem[] = [];
+
 export default function AddExpenseModal({
   visible, onClose, editingExpense: editingExpenseProp, initialPasteText, initialPhoto, onInitialPasteTextConsumed,
 }: {
@@ -117,6 +120,7 @@ export default function AddExpenseModal({
   onInitialPasteTextConsumed?: () => void;
 }) {
   const s = makeS();
+  const wide = useWindowDimensions().width >= 345; // na 320 px ikona wypychała „Przychód” poza przycisk
   // Zamykanie bez „mrugania” (2026-12-09, user: „jak cofam, pod spodem pokazuje się jakiś formularz — wygląda na tanią
   // appkę”): rodzic czyści `editingExpense` od razu, a arkusz jeszcze zjeżdża — tytuł skakał na „Nowy wydatek”, a pola
   // się czyściły. Teraz w czasie animacji zamykania zostaje ostatnia edytowana transakcja i jej pola; czyszczenie
@@ -132,7 +136,7 @@ export default function AddExpenseModal({
   // Nowy wydatek otwiera się na kwocie; wejście w dowolne pole tekstowe chowa ją na rzecz systemowej.
   // Płatność w obcej walucie też otwiera się na kwocie: brakuje w niej właśnie złotówek.
   const pad = useSheetPad({ visible, start: !initialPasteText && !initialPhoto && (!editingExpense || !!pendingFxOf(editingExpense)), setText: (fn) => setAmountInput(fn) });
-  const toAmount = () => { if (items.length === 0) pad.open(); else nameRef.current?.blur(); };
+  const toAmount = () => { if (items.length === 0 && !amountInput) pad.open(); else nameRef.current?.blur(); };
   const expenses = useExpensesStore((st) => st.expenses);
   const addExpense = useExpensesStore((st) => st.addExpense);
   const updateExpense = useExpensesStore((st) => st.updateExpense);
@@ -168,7 +172,9 @@ export default function AddExpenseModal({
   const [own, setOwn] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [usedPaste, setUsedPaste] = useState(false);
-  const [items, setItems] = useState<ReceiptItem[]>([]);
+  const [rows, setItems] = useState<ReceiptItem[]>([]);
+  // Pozycje ma tylko wydatek (2026-12-29): po przełączeniu na przychód nie było gdzie wpisać kwoty. Po powrocie wracają.
+  const items = type === 'expense' && !own ? rows : NO_ITEMS;
   const [parsedTotal, setParsedTotal] = useState(0);
   const [parsed, setParsed] = useState<ParsedReceipt | null>(null); // odczyt, z którego powstały pozycje („Popraw linie”)
   const [linesOpen, setLinesOpen] = useState(false);
@@ -288,7 +294,7 @@ export default function AddExpenseModal({
     if (!draftOn || !draftReady.current) return;
     const st = useFormDraftStore.getState();
     if (!storeName.trim() && !description.trim() && !amountInput.trim() && items.length === 0) { if (!draft) st.clear('expense'); return; }
-    const data: ExpenseDraft = { type, storeName, note: '', amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat, description, own, fvChoice, linkTo, refundIds };
+    const data: ExpenseDraft = { type, storeName, note: '', amountInput, date, paymentMethod, payer, items: rows, tags, expenseCategory, incomeCategory, foodSubcat, description, own, fvChoice, linkTo, refundIds };
     st.save('expense', data);
   }, [draftOn, draft, type, storeName, description, amountInput, date, paymentMethod, payer, items, tags, expenseCategory, incomeCategory, foodSubcat, own, fvChoice, linkTo, refundIds]);
   const loadDraft = () => {
@@ -713,12 +719,15 @@ export default function AddExpenseModal({
       )}
       <View style={s.footer}>
         <CancelButton onPress={handleClose} />
-        <View style={{ flex: 1, marginHorizontal: 12 }}>
-          <Text style={s.footerLabel} numberOfLines={1}>{own ? 'Własny' : type === 'expense' ? 'Wydatek' : 'Przychód'}</Text>
-          <Text style={[s.footerAmount, amount >= 10000 && { fontSize: 14 }]} numberOfLines={1} adjustsFontSizeToFit>{zl(amount)}</Text>
-        </View>
-        <TouchableOpacity style={[s.saveBtn, !canSave && s.saveOff]} onPress={() => handleSave()} disabled={!canSave} activeOpacity={0.7}>
-          <Text style={[s.saveLabel, !canSave && s.saveOffTxt]}>{canSave ? 'Zapisz' : items.length ? 'Zaznacz pozycję' : 'Wpisz kwotę'}</Text>
+        {/* Suma tylko przy pozycjach: bez nich kwota stoi na górze i tu się powtarzała. */}
+        {items.length > 0 && (
+          <View style={s.footerSum}>
+            <Text style={s.footerLabel} numberOfLines={1}>Razem</Text>
+            <FitText style={s.footerAmount} numberOfLines={1}>{zl(amount)}</FitText>
+          </View>
+        )}
+        <TouchableOpacity style={[s.saveBtn, items.length === 0 && s.saveWide, !canSave && s.saveOff]} onPress={() => handleSave()} disabled={!canSave} activeOpacity={0.7}>
+          <Text style={[s.saveLabel, !canSave && s.saveOffTxt]}>{canSave ? 'Zapisz' : items.some((i) => i.price > 0) ? 'Zaznacz pozycję' : items.length ? 'Wpisz ceny' : 'Wpisz kwotę'}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -765,7 +774,7 @@ export default function AddExpenseModal({
           onPress={() => { haptic.select(); setType('expense'); setOwn(false); }}
           activeOpacity={0.7}
         >
-          <Receipt size={14} color={!own && type === 'expense' ? colors.bg.primary : colors.text.muted} />
+          {wide && <Receipt size={14} color={!own && type === 'expense' ? colors.bg.primary : colors.text.muted} />}
           <Text style={[s.typeChipLabel, !own && type === 'expense' && s.typeChipLabelActive]}>Wydatek</Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -773,7 +782,7 @@ export default function AddExpenseModal({
           onPress={() => { haptic.select(); setType('income'); setOwn(false); }}
           activeOpacity={0.7}
         >
-          <Banknote size={14} color={!own && type === 'income' ? colors.bg.primary : colors.text.muted} />
+          {wide && <Banknote size={14} color={!own && type === 'income' ? colors.bg.primary : colors.text.muted} />}
           <Text style={[s.typeChipLabel, !own && type === 'income' && s.typeChipLabelActive]}>Przychód</Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -782,7 +791,7 @@ export default function AddExpenseModal({
           activeOpacity={0.7}
           accessibilityLabel="Przelew własny"
         >
-          <ArrowLeftRight size={14} color={own ? colors.bg.primary : colors.text.muted} />
+          {wide && <ArrowLeftRight size={14} color={own ? colors.bg.primary : colors.text.muted} />}
           <Text style={[s.typeChipLabel, own && s.typeChipLabelActive]} numberOfLines={1}>Własny</Text>
         </TouchableOpacity>
       </View>
@@ -835,6 +844,22 @@ export default function AddExpenseModal({
         </View>
       )}
 
+      {/* Kwota pierwsza (2026-12-29): od niej zaczyna się wpis i na niej otwiera się klawiatura. */}
+      {editingExpense?.originalCurrency && (
+        <View style={[s.section, s.clipboardBanner]}>
+          <Text style={s.clipboardBannerText}>
+            Płatność w obcej walucie: {money(editingExpense.originalAmount ?? 0)} {editingExpense.originalCurrency} —
+            wpisz kwotę w PLN poniżej, żeby zapisać.
+          </Text>
+        </View>
+      )}
+
+      {items.length === 0 && (
+        <View style={s.section}>
+          <PadField label="Kwota" unit="zł" text={amountInput} placeholder="0,00" on={pad.on} selected={pad.fresh} onPress={pad.open} />
+        </View>
+      )}
+
       {/* Sklep + data jako pigułka (2026-11-22). */}
       {type === 'expense' && !own ? (
         <View style={s.section}>
@@ -880,21 +905,6 @@ export default function AddExpenseModal({
       )}
 
       {date.slice(0, 10) > todayISO() && <Text style={s.futureNote}>Data z przyszłości. Saldo zmieni się od razu po zapisaniu.</Text>}
-
-      {editingExpense?.originalCurrency && (
-        <View style={[s.section, s.clipboardBanner]}>
-          <Text style={s.clipboardBannerText}>
-            Płatność w obcej walucie: {money(editingExpense.originalAmount ?? 0)} {editingExpense.originalCurrency} —
-            wpisz kwotę w PLN poniżej, żeby zapisać.
-          </Text>
-        </View>
-      )}
-
-      {items.length === 0 && (
-        <View style={s.section}>
-          <PadField label="Kwota" unit="zł" text={amountInput} placeholder="0,00" on={pad.on} selected={pad.fresh} onPress={pad.open} />
-        </View>
-      )}
 
       {/* Przychód: kategoria od razu na wierzchu (2026-12-18), przy wypłacie — która praca (tagi jak z banku:
           'wypłata' + prefiks pracodawcy, utils/etat.ts payTagsOf → liczy się w Pracy). */}
@@ -942,23 +952,21 @@ export default function AddExpenseModal({
           stuknięcie rozwija pełną edycję (jedna naraz). */}
       {type === 'expense' && !own && (
         <View style={[s.section, items.length === 0 && { marginBottom: 8 }]}>
+          {items.length > 0 && <Text style={s.label} numberOfLines={1}>{`${parsedCount > 0 ? 'Paragon' : 'Pozycje'} · ${items.length}`}</Text>}
           <View style={[s.itemsHeader, (items.length > 0 || panel === 'paste' || panel === 'photo' || photo.state.kind !== 'idle') && s.itemsHeaderGap]}>
-            <Text style={[s.label, { marginBottom: 0, flex: 1 }]} numberOfLines={1}>
-              {items.length === 0 ? 'Paragon' : `${parsedCount > 0 ? 'Paragon' : 'Pozycje'} · ${items.length}${receiptPhotoAvailable ? '' : ' poz.'}`}
-            </Text>
             {receiptPhotoAvailable && (
               <TouchableOpacity style={[s.addItemBtn, panel === 'photo' && s.addItemBtnOn, photo.state.kind === 'reading' && s.btnDisabled]} onPress={() => togglePanel('photo')} disabled={photo.state.kind === 'reading'} activeOpacity={0.7} accessibilityLabel="Paragon ze zdjęcia">
-                <Camera size={13} color={panel === 'photo' ? colors.bg.primary : colors.text.bright} />
-                <Text style={[s.addItemLabel, panel === 'photo' && { color: colors.bg.primary }]}>Zdjęcie</Text>
+                <Camera size={14} color={panel === 'photo' ? colors.bg.primary : colors.text.bright} />
+                <Text style={[s.addItemLabel, panel === 'photo' && { color: colors.bg.primary }]} numberOfLines={1}>Zdjęcie</Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={[s.addItemBtn, panel === 'paste' && s.addItemBtnOn]} onPress={() => togglePanel('paste')} activeOpacity={0.7}>
-              <ClipboardPaste size={13} color={panel === 'paste' ? colors.bg.primary : colors.text.bright} />
-              <Text style={[s.addItemLabel, panel === 'paste' && { color: colors.bg.primary }]}>{parsedCount > 0 && !receiptPhotoAvailable ? 'Wklej inny' : 'Wklej'}</Text>
+            <TouchableOpacity style={[s.addItemBtn, panel === 'paste' && s.addItemBtnOn]} onPress={() => togglePanel('paste')} activeOpacity={0.7} accessibilityLabel="Wklej paragon">
+              <ClipboardPaste size={14} color={panel === 'paste' ? colors.bg.primary : colors.text.bright} />
+              <Text style={[s.addItemLabel, panel === 'paste' && { color: colors.bg.primary }]} numberOfLines={1}>{receiptPhotoAvailable ? 'Wklej' : 'Wklej paragon'}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.addItemBtn} onPress={addBlankItem} activeOpacity={0.7} accessibilityLabel="Dodaj pozycję">
-              <Plus size={13} color={colors.text.bright} />
-              {!receiptPhotoAvailable && <Text style={s.addItemLabel}>Pozycja</Text>}
+              <Plus size={14} color={colors.text.bright} />
+              <Text style={s.addItemLabel} numberOfLines={1}>Pozycja</Text>
             </TouchableOpacity>
           </View>
           {panel === 'photo' && <PhotoPanel take={takePhoto} />}
@@ -1048,6 +1056,7 @@ export default function AddExpenseModal({
       )}
 
       <ExpenseDetails
+        visible={visible}
         autoGroup={autoGroup}
         type={type}
         own={own}

@@ -109,6 +109,12 @@ export const FIXES: Record<string, string> = {
   'wydatki dopisują się z powiadomień': 'expenses are added from notifications',
   'wydatki, saldo, praca, opłaty': 'expenses, balance, work, bills',
   'z terminem i przypomnieniem': 'with a due date and reminder',
+// — formularz wydatku: kategoria we własnym wierszu (2026-12-29)
+  'Rodzaj jedzenia': 'Kind of food',
+  'za\u00a0{0}': 'in {0}', // „za 19 dni” na kafelku opłat; „za {0}” to „for {0}” (za grudzień)
+  'Wpisz ceny': 'Enter prices',
+  'Wklej paragon': 'Paste receipt',
+
 // — Pojazdy: podpisane kontrolki i liczby (2026-12-29)
   'Miesięcznie': 'Per month',
   'l/100 km': 'l/100 km',
