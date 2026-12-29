@@ -251,8 +251,9 @@ export default function WorkScreen() {
                           {otherList}
                         </View>
   ));
-  const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 10) : []), [viewing, allEvents, isCalendar]);
-  const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null, new Date(), 3, fixedSalary(viewing, expenses)) : []), [viewing, allEvents, isCalendar, progress?.rate, expenses]);
+  const dayKey = isoOf(now); // nowy dzień (i rok) przy otwartym ekranie: „w 2027 roku” z sumą za 2026 (2026-12-29)
+  const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 10) : []), [viewing, allEvents, isCalendar, dayKey]);
+  const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null, new Date(), 3, fixedSalary(viewing, expenses)) : []), [viewing, allEvents, isCalendar, dayKey, progress?.rate, expenses]);
   // Miesiąc bez złapanych zmian, ale z innymi wydarzeniami z godzinami, też się otwiera (2026-12-20) — inaczej
   // „Licz jako pracę” było nieosiągalne właśnie wtedy, gdy nic nie łapie.
   const aheadOther = useMemo(() => (viewing && isCalendar ? ahead.map((m) => (m.shifts ? 0 : otherTimedEventsInMonth(allEvents, viewing, m.month).length)) : []), [viewing, allEvents, isCalendar, ahead]);
@@ -260,11 +261,11 @@ export default function WorkScreen() {
   const aheadNext = useMemo(() => ahead.map((m, i) => ({ m, other: aheadOther[i] ?? 0 })).slice(1).filter((x) => x.m.shifts || x.other), [ahead, aheadOther]);
   const payMonths = useMemo(() => (viewing ? computePayMonths(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents]);
   const summary = useMemo(() => payMonthsSummary(payMonths), [payMonths]);
-  const history = useMemo(() => (viewing ? workHistory(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents]);
+  const history = useMemo(() => (viewing ? workHistory(expenses, allEvents, viewing) : []), [viewing, expenses, allEvents, dayKey]);
   const yearEarned = useMemo(() => {
-    const y = String(new Date().getFullYear());
+    const y = dayKey.slice(0, 4);
     return payMonths.reduce((sum, r) => sum + r.parts.reduce((a, x) => a + (x.date.startsWith(y) ? x.amount : 0), 0), 0); // po dacie wpłaty
-  }, [payMonths]);
+  }, [payMonths, dayKey]);
 
   const toggleExcludeMonth = (month: string) => {
     if (!viewing) return;
@@ -276,7 +277,7 @@ export default function WorkScreen() {
 
   // Etat (2026-12-06, utils/etat.ts): wymiar miesiąca, zarobione do teraz, wypłaty po nadawcy.
   const etat = !!viewing && isEtat(viewing);
-  const em = useMemo(() => (viewing && etat ? etatMonth(viewing, expenses) : null), [viewing, etat, expenses]);
+  const em = useMemo(() => (viewing && etat ? etatMonth(viewing, expenses) : null), [viewing, etat, expenses, dayKey]);
   const allPays = useMemo(() => (viewing ? employerPaychecks(expenses, viewing) : []), [viewing, expenses]);
   const etatPays = useMemo(() => (etat ? allPays : []), [etat, allPays]);
   // Wypłaty w jednym układzie (2026-12-25): kwota po lewej, reszta (miesiąc, stawka, zmiany) po stuknięciu w PayMonthSheet.

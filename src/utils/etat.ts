@@ -100,13 +100,15 @@ export function isEmployerPaycheck(e: Expense, emp: PayEmp, all?: Expense[]): bo
     const older = emp.endDate && o.startDate && o.startDate > emp.endDate ? emp : emp.startDate && o.endDate && o.endDate < emp.startDate ? o : null;
     if (!older) continue;
     const newer = older === emp ? o : emp;
+    const of = (j: PayEmp) => all?.filter((x) => x.type === 'income' && !x.payroll && x.fvOverride !== 'transfer' && isFrom(x, j));
+    const oldPays = of(older);
     const last = older.endDate!.slice(0, 7), first = newer.startDate!.slice(0, 7);
-    const fitsOld = paycheckTargetMonth(e, older) <= last, fitsNew = paycheckTargetMonth(e, newer) >= first;
+    const fitsOld = paycheckTargetMonth(e, older, oldPays) <= last, fitsNew = paycheckTargetMonth(e, newer, of(newer)) >= first;
     if (!(older === emp ? fitsOld : fitsNew)) return false;
     if (!fitsOld || !fitsNew) continue;
     // Pasuje do obu (zmiana umowy w środku miesiąca albo nowa płaci „za ten sam”): pierwszy taki przelew domyka starą, reszta to nowa.
     const closed = !!all?.some((x) => x !== e && (x.date < e.date || (x.date === e.date && x.id < e.id)) && x.type === 'income' && !x.payroll
-      && isFrom(x, older) && paycheckTargetMonth(x, older) === last);
+      && isFrom(x, older) && paycheckTargetMonth(x, older, oldPays) === last);
     if ((older === emp) === closed) return false;
   }
   return true;
@@ -114,8 +116,9 @@ export function isEmployerPaycheck(e: Expense, emp: PayEmp, all?: Expense[]): bo
 
 export interface EtatPay { id: string; date: string; amount: number; month: string; sender: string }
 export function employerPaychecks(expenses: Expense[], emp: PayEmp): EtatPay[] {
-  return expenses.filter((e) => isEmployerPaycheck(e, emp, expenses))
-    .map((e) => ({ id: e.id, date: e.date.slice(0, 10), amount: e.amount, month: paycheckTargetMonth(e, emp), sender: e.storeName || e.note || '' }))
+  const list = expenses.filter((e) => isEmployerPaycheck(e, emp, expenses));
+  return list
+    .map((e) => ({ id: e.id, date: e.date.slice(0, 10), amount: e.amount, month: paycheckTargetMonth(e, emp, list), sender: e.storeName || e.note || '' }))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
@@ -173,7 +176,7 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
   // Następna wypłata: typowy dzień miesiąca z ostatnich wypłat (domyślnie 10.).
   let nextPay: EtatMonth['nextPay'] = null;
   if (sal.amount > 0 && !(former && emp.endDate && addDaysISO(emp.endDate, 45) < today)) {
-    const payDay = pays.length ? Math.round(median(pays.slice(0, 3).map((p) => Number(p.date.slice(8, 10))))) : 10;
+    const payDay = pays.length ? Math.round(median(pays.slice(0, 3).map((p) => (emp.payTiming !== 'same' && p.month === p.date.slice(0, 7) ? 1 : Number(p.date.slice(8, 10)))))) : 10;
     const prevYm = ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
     const paidPrev = pays.some((p) => p.month === prevYm);
     const workedPrev = normHours(emp, prevYm) > 0;
@@ -193,8 +196,10 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
       const date = `${ym}-${pad(Math.min(payDay, dim(now.getFullYear(), now.getMonth())))}`;
       nextPay = { date, month: prevYm, amount: sal.amount, late: date < today };
     } else if (!former) {
-      const n = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-      nextPay = { date: `${ymOf(n)}-${pad(Math.min(payDay, dim(n.getFullYear(), n.getMonth())))}`, month: ym, amount: sal.amount, late: false };
+      // ten miesiąc opłacony przed czasem (przelew 31. zamiast 1.) → następna wypłata jest za kolejny
+      const ahead = pays.some((p) => p.month === ym) ? 1 : 0;
+      const n = new Date(now.getFullYear(), now.getMonth() + 1 + ahead, 1);
+      nextPay = { date: `${ymOf(n)}-${pad(Math.min(payDay, dim(n.getFullYear(), n.getMonth())))}`, month: ymOf(new Date(now.getFullYear(), now.getMonth() + ahead, 1)), amount: sal.amount, late: false };
     }
   }
   // Wypłata za miesiąc przepracowany w części — proporcjonalna.

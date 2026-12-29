@@ -9,6 +9,7 @@ import { shareSvg } from '@/services/shareImage';
 import { logError } from '@/services/errorLog';
 import Segmented from '@/components/design/Segmented';
 import LazyMount from '@/components/design/LazyMount';
+import { useToday } from '@/hooks/useMinuteClock';
 import { FLOW_COLOR, txDetail, txColor, txFlow } from '@/utils/txGroup';
 import type { Expense } from '@/types/finances';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
@@ -40,7 +41,8 @@ export function useCollectionData() {
   const log = useCollectionStore((st) => st.healthLog);
   const cards = useMemo(() => buildMonthCards(expenses, log), [expenses, log]);
   // Album pokazuje też bieżący miesiąc („trwa”); rekordy i lata liczą się tylko z zakończonych. Sam wpływ to nie karta.
-  const album = useMemo(() => buildMonthCards(expenses, log, new Date(), true).filter((c) => c.spent > 0), [expenses, log]);
+  const today = useToday();
+  const album = useMemo(() => buildMonthCards(expenses, log, new Date(), true).filter((c) => c.spent > 0), [expenses, log, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const records = useMemo(() => computeRecords(expenses, log, tasks, cards), [expenses, log, tasks, cards]);
   const moods = useMoodStore((st) => st.entries);
   const vehicles = useVehiclesStore((st) => st.vehicles);
@@ -54,6 +56,7 @@ export function useCollectionData() {
 /** Daily: tylko „czy jest nowa karta” (2026-12-26). Pełne rekordy i karty lat liczy dopiero otwarty arkusz — na Daily
  *  liczyły się przy każdym starcie i każdej zmianie wydatków. Liczone po pierwszej klatce. */
 export function useNewCards(popupYear: number | null): { latest: string | null; count: number | null; yearReady: boolean } {
+  const today = useToday(); // karta zakończonego miesiąca też przy appce otwartej przez północ (2026-12-29)
   const [on, setOn] = useState(false);
   useEffect(() => { const t = setTimeout(() => setOn(true), 600); return () => clearTimeout(t); }, []);
   const expenses = useExpensesStore((st) => st.expenses);
@@ -65,7 +68,7 @@ export function useNewCards(popupYear: number | null): { latest: string | null; 
       ? buildYearCard(popupYear, { expenses, log, tasks: useCalendarStore.getState().tasks, moods: useMoodStore.getState().entries, vehicles: useVehiclesStore.getState().vehicles, cards })
       : null;
     return { latest: cards[0]?.key ?? null, count: cards.length, yearReady: !!y };
-  }, [on, expenses, log, popupYear]);
+  }, [on, expenses, log, popupYear, today]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 const fmtDate = (d: string) => (d.length === 7 ? monthLabel(d) : `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`);

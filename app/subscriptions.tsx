@@ -18,7 +18,8 @@ import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import type { Expense } from '@/types/finances';
 import { CYCLE_LABEL, type BillingCycle, type Subscription } from '@/types/subscriptions';
-import { advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, nextUnpaidDue, billingDayOf, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
+import { useToday } from '@/hooks/useMinuteClock';
+import { advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, leftToPay, nextUnpaidDue, billingDayOf, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
 import { todayISO, ymd } from '@/utils/date';
 import { parseNumberInput } from '@/utils/numberInput';
 import AmountCol from '@/components/finances/AmountCol';
@@ -127,7 +128,10 @@ export default function SubscriptionsScreen() {
   // pokazywał tylko ręcznie dodane → klik w kafel prowadził w pustkę. Teraz
   // widać skąd się wzięły, można je zamienić w prawdziwą opłatę (przypomnienia,
   // własna data/kwota) albo odrzucić.
-  const detected = useMemo(() => detectRecurringBills(expenses, subscriptions, dismissedBills), [expenses, subscriptions, dismissedBills]);
+  const today = useToday(); // ekran otwarty przez północ: terminy i „do końca mies.” na nowy dzień (2026-12-29)
+  const detected = useMemo(() => detectRecurringBills(expenses, subscriptions, dismissedBills), [expenses, subscriptions, dismissedBills, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Termin ten sam, co na Dashboardzie: w dniu płatności „dziś”, nie za miesiąc.
+  const billDue = useMemo(() => new Map(upcomingPayments(expenses, subscriptions, new Date(), dismissedBills).map((p) => [p.id, p.dueDate])), [expenses, subscriptions, dismissedBills, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const dismissedNames = useMemo(
     () => dismissedBills.map((tag) => ({ tag, name: [...BILL_TYPES, ...SUB_SERVICES].find((t) => t.tag === tag)?.name ?? tag })),
     [dismissedBills],
@@ -135,19 +139,7 @@ export default function SubscriptionsScreen() {
   const scrollRef = useRef<ScrollView>(null);
   // "Do końca miesiąca" (2026-11-12, zasada 10 — liczba zamiast samej listy):
   // ręczne + przewidywane z historii, z terminem w TYM miesiącu.
-  const leftThisMonth = useMemo(() => {
-    const now = new Date();
-    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    // Zaległe z tego miesiąca też są do zapłacenia; opłata co tydzień tyle razy, ile jeszcze wypadnie (2026-12-27).
-    const list = upcomingPayments(expenses, subscriptions, now, dismissedBills).filter((p) => p.dueDate.startsWith(ym));
-    let sum = 0, count = 0;
-    for (const p of list) {
-      const sub = p.kind === 'subscription' ? subscriptions.find((x) => x.id === p.id) : undefined;
-      const weekly = sub?.billingCycle === 'weekly', end = sub && subscriptionEndDate(sub);
-      for (let d = p.dueDate; d.startsWith(ym) && !(end && d > end); d = advanceNextBillingDate(d, 'weekly')) { sum += p.amount; count++; if (!weekly) break; }
-    }
-    return { sum, count };
-  }, [expenses, subscriptions, dismissedBills]);
+  const leftThisMonth = useMemo(() => leftToPay(expenses, subscriptions, new Date(), dismissedBills), [expenses, subscriptions, dismissedBills, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // Opłacone w tym cyklu (2026-12-09, user: „nie pokazuje, co jest już opłacone, tylko termin”) — to samo
   // dopasowanie co najbliższe płatności (`paidBy`), z wydatkiem, który opłacił, do pokazania w wierszu.
   const paidMap = useMemo(() => {
@@ -159,7 +151,7 @@ export default function SubscriptionsScreen() {
       if (paid) m.set(sub.id, { e: paid, due });
     }
     return m;
-  }, [subscriptions, expenses]);
+  }, [subscriptions, expenses, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const nameRef = useRef<TextInput>(null);
 
   // Auto-wyłącz subskrypcje z wygasłym czasem trwania, cicho przesuń zaległe
@@ -204,7 +196,7 @@ export default function SubscriptionsScreen() {
     haptic.tap();
     setEditing(null);
     // Ten sam termin, co na liście obok (w dniu płatności: dziś, a nie za miesiąc).
-    const due = upcomingPayments(expenses, subscriptions, new Date(), dismissedBills).find((p) => p.id === `bill_${b.tag}`)?.dueDate ?? billNextDue(b);
+    const due = billDue.get(`bill_${b.tag}`) ?? billNextDue(b);
     setForm({ ...emptyForm(), name: b.name, amount: padText(b.lastAmount, 2), nextBillingDate: toDisplayDate(due), tags: b.tag, ...(b.everyMonths ? { billingCycle: cycleOfMonths(b.everyMonths) } : {}) });
     setFormOpen(true);
   };
@@ -347,7 +339,7 @@ export default function SubscriptionsScreen() {
             <Text style={s.sectionTitle}>WYKRYTE Z HISTORII</Text>
             <Text style={s.sectionHint}>Rachunki i subskrypcje powtarzające się w wydatkach. Dodaj (przypomnienie) albo odrzuć ×.</Text>
             {detected.map((b) => (
-              <DetectedRow key={b.tag} bill={b} s={s} onAdd={openFromBill} onDismiss={(tag) => { haptic.tap(); dismissBill(tag); }} />
+              <DetectedRow key={b.tag} bill={b} due={billDue.get(`bill_${b.tag}`) ?? billNextDue(b)} s={s} onAdd={openFromBill} onDismiss={(tag) => { haptic.tap(); dismissBill(tag); }} />
             ))}
           </View>
         )}
@@ -480,11 +472,10 @@ export default function SubscriptionsScreen() {
   );
 }
 
-function DetectedRow({ bill, s, onAdd, onDismiss }: {
-  bill: BillCandidate; s: ReturnType<typeof makeS>;
+function DetectedRow({ bill, due, s, onAdd, onDismiss }: {
+  bill: BillCandidate; due: string; s: ReturnType<typeof makeS>;
   onAdd: (b: BillCandidate) => void; onDismiss: (tag: string) => void;
 }) {
-  const due = billNextDue(bill);
   const days = daysUntil(due);
   return (
     <View style={[s.item, s.itemDetected]}>

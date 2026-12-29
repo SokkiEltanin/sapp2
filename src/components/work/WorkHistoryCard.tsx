@@ -72,7 +72,7 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
           const on = selected?.month === r.month;
           return (
             <TouchableOpacity key={r.month} style={s.col} activeOpacity={0.7} onPress={() => { haptic.select(); setSel(r.month); }}>
-              <Text style={[s.colVal, on && s.colValOn]} numberOfLines={1}>{v > 0 ? (m === 'hours' ? hrs(v) : kZl(v)) : ''}</Text>
+              <Text style={[s.colVal, on && s.colValOn]} numberOfLines={1}>{v > 0 ? (m === 'hours' ? (rows.length > 8 ? String(Math.round(v)) : hrs(v)) : kZl(v)) : ''}</Text>
               <View style={s.track}>
                 <View style={[s.bar, { height: `${Math.max(v > 0 ? 3 : 0, (v / max) * 100)}%` }, on && s.barOn, r.current && s.barCur]} />
               </View>
@@ -118,12 +118,12 @@ export default function WorkHistoryCard({ rows, showShifts, openMonth, onToggleS
         <View style={s.stat}>
           <Text style={s.statLbl}>Średnio</Text>
           <FitText style={s.statVal} minimumFontScale={0.6}>{!hasHours && stats.avgPay != null ? zl(stats.avgPay) : stats.avgH != null ? `${hrs(stats.avgH)} h` : '—'}</FitText>
-          <Text style={s.statSub} numberOfLines={1} adjustsFontSizeToFit>{hasHours && stats.avgPay != null ? zl(stats.avgPay) : 'na miesiąc'}</Text>
+          <FitText style={s.statSub} minimumFontScale={0.7}>{hasHours && stats.avgPay != null ? zl(stats.avgPay) : 'na miesiąc'}</FitText>
         </View>
         <View style={s.stat}>
           <Text style={s.statLbl}>Razem</Text>
           <FitText style={s.statVal} minimumFontScale={0.6}>{hasHours ? `${hrs(stats.totH)} h` : zl(stats.totPay)}</FitText>
-          <Text style={s.statSub} numberOfLines={1} adjustsFontSizeToFit>{hasHours && stats.totPay > 0 ? zl(stats.totPay) : `${stats.n} mies.`}</Text>
+          <FitText style={s.statSub} minimumFontScale={0.7}>{hasHours && stats.totPay > 0 ? zl(stats.totPay) : `${stats.n} mies.`}</FitText>
         </View>
         <View style={s.stat}>
           <Text style={s.statLbl}>Najlepszy</Text>
@@ -146,7 +146,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   segTxtOn: { color: c.text.primary },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 135, marginTop: spacing[3] },
   col: { flex: 1, alignItems: 'center', height: '100%' },
-  colVal: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, fontVariant: ['tabular-nums'], height: 16 },
+  colVal: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, fontVariant: ['tabular-nums'], height: 16, width: 34, maxWidth: 34, textAlign: 'center' },
   colValOn: { color: c.text.primary, fontFamily: 'Inter_800ExtraBold' },
   track: { flex: 1, width: '100%', justifyContent: 'flex-end', marginVertical: 3 },
   bar: { width: '100%', borderRadius: 4, backgroundColor: c.text.muted, opacity: 0.45 },
@@ -167,8 +167,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   shTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   dNote: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
   stats: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[3] },
-  stat: { flex: 1, backgroundColor: c.ui.in, borderRadius: radius.md, paddingVertical: spacing[2], paddingHorizontal: spacing[3], gap: 2 },
-  statLbl: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  stat: { flex: 1, backgroundColor: c.ui.in, borderRadius: radius.md, paddingVertical: spacing[2], paddingHorizontal: spacing[2], gap: 2 },
+  statLbl: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
   statVal: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
   statSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
 }));

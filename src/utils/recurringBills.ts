@@ -306,7 +306,7 @@ function detectRecurringSubscriptions(expenses: Expense[], subs: Subscription[],
   const known: Record<string, G> = {};
   const generic: Record<string, G> = {};
   for (const e of expenses) {
-    if (e.type === 'income' || e.fvOverride === 'transfer' || billTagFor(e)) continue;
+    if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll || billTagFor(e)) continue; // potrącenie z wypłaty to nie rachunek (2026-12-29: LuxMed był „zaległy”)
     const date = (e.date ?? '').slice(0, 10);
     if (!date || !(e.amount > 0)) continue;
     const sv = subServiceFor(e);
@@ -511,6 +511,23 @@ export function upcomingPayments(expenses: Expense[], subs: Subscription[], now:
     out.push({ id: `bill_${b.tag}`, kind: 'bill', name: b.name, amount: b.lastAmount, daysUntil: days(dueDate), dueDate, icon: b.icon });
   }
   return out.sort((a, b) => a.daysUntil - b.daysUntil);
+}
+
+/** Ile jeszcze do zapłacenia do końca miesiąca `now`: też zaległe, także z poprzedniego miesiąca (2026-12-29: internet z 31.12
+ *  znikał 1.01), a opłata tyle razy, ile razy jeszcze wypadnie (co tydzień; zaległa miesięczna i jej następny termin). */
+export function leftToPay(expenses: Expense[], subs: Subscription[], now: Date = new Date(), dismissed: readonly string[] = []): { sum: number; count: number } {
+  const ym = ymdLocal(now).slice(0, 7);
+  let sum = 0, count = 0;
+  for (const p of upcomingPayments(expenses, subs, now, dismissed)) {
+    const sub = p.kind === 'subscription' ? subs.find((x) => x.id === p.id) : undefined, end = sub && subscriptionEndDate(sub);
+    let d = p.dueDate;
+    for (let i = 0; i < 12 && d.slice(0, 7) <= ym && !(end && d > end); i++) {
+      sum += p.amount; count++;
+      if (!sub) break;
+      d = advanceNextBillingDate(d, sub.billingCycle, billingDayOf(sub));
+    }
+  }
+  return { sum, count };
 }
 
 export function nextUpcomingPayment(expenses: Expense[], subs: Subscription[], now: Date = new Date(), dismissed: readonly string[] = []): UpcomingPayment | null {

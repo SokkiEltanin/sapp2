@@ -52,17 +52,20 @@ export default function PayMonthSheet({ pay, employer, onClose, counted, onCount
       const pays = ex.expenses.filter((e) => isEmployerPaycheck(e, employer, ex.expenses));
       const before = { timing: employer.payTiming, months: pays.filter((e) => e.payMonth).map((e) => [e.id, e.payMonth] as const) };
       updateEmployer(employer.id, { payTiming: timing });
-      ex.updateExpenses(before.months.map(([id]) => ({ id, patch: { payMonth: undefined } })));
+      // przelew przed czasem (31. zamiast 1.) wybrany ręcznie na poprzedni miesiąc: sama reguła pracy dałaby inny
+      const own = pays.find((e) => e.id === pay.id), was = own?.payMonth;
+      const off = !!own && paycheckTargetMonth({ ...own, payMonth: undefined }, { payTiming: timing }, pays.filter((e) => e !== own)) !== ym;
+      ex.updateExpenses([...before.months.map(([id]) => ({ id, patch: { payMonth: undefined } })), ...(off ? [{ id: pay.id!, patch: { payMonth: ym } }] : [])]);
       offerUndo(timing === 'same' ? 'Wypłaty za bieżący miesiąc' : 'Wypłaty za poprzedni miesiąc', () => {
         updateEmployer(employer.id, { payTiming: before.timing });
-        useExpensesStore.getState().updateExpenses(before.months.map(([id, m]) => ({ id, patch: { payMonth: m } })));
+        useExpensesStore.getState().updateExpenses([...(off ? [{ id: pay.id!, patch: { payMonth: was } }] : []), ...before.months.map(([id, m]) => ({ id, patch: { payMonth: m } }))]);
       });
     } else {
       const e = ex.expenses.find((x) => x.id === pay.id);
       if (!e) { onClose(); return; }
       const old = e.payMonth;
       // wyjątek tylko, gdy reguła pracy daje inny miesiąc
-      const byRule = paycheckTargetMonth({ ...e, payMonth: undefined }, employer);
+      const byRule = paycheckTargetMonth({ ...e, payMonth: undefined }, employer, ex.expenses.filter((x) => x.id !== e.id && isEmployerPaycheck(x, employer, ex.expenses)));
       ex.updateExpense(pay.id, { payMonth: byRule === ym ? undefined : ym, updatedAt: now });
       offerUndo(`Wypłata za ${label(ym)}`, () => useExpensesStore.getState().updateExpense(pay.id, { payMonth: old, updatedAt: new Date().toISOString() }));
     }

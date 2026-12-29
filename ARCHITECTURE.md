@@ -3590,6 +3590,16 @@ nadal 13%. Po zmianie: pod otwartym oknem i po 30 s bez dotyku 0–0,7%. Na tele
   sprawdza, ale wysyła dopiero przy zmianie poziomu/ładowania albo po ~1 h (`BatteryReporter onlyIfChanged`, nowa appka na zegarku).
 - Widget pogody: co 1 h zamiast co 30 min (nowy APK).
 
+## PRZEŁOM ROKU (2026-12-29)
+Próba z przestawionym zegarem (31.12, 1.01, 2.01, północ przy otwartej appce). Testy: `__tests__/newYearEdge.test.ts`.
+- **Wypłata przed czasem:** `paycheckTargetMonth(e, emp, pays)` + `paidEarly`: przelew z ostatnich 3 dni miesiąca w pracy, która zwykle
+  płaci do 10., jest za ten miesiąc (31.12 zamiast 1.01), a nie drugi raz za poprzedni. Zawsze podawaj `pays` (wypłaty tej pracy).
+  Kto płaci zawsze 30., pierwsza wypłata w ogóle i ręcznie wybrany miesiąc: bez zmian. Następna wypłata jest wtedy za kolejny miesiąc.
+- **Potrącenia (`payroll`) nie są rachunkami** w `detectRecurringSubscriptions` (LuxMed był „zaległy” mimo potrącenia).
+- **Do końca miesiąca:** `leftToPay` w `utils/recurringBills.ts` liczy też zaległe z poprzedniego miesiąca. Termin wykrytej opłaty bierz
+  z `upcomingPayments`, nie z `billNextDue` (ten w dniu płatności skacze o miesiąc).
+- **Północ przy otwartej appce:** Stałe opłaty, Praca i liczba kart w Daily odświeżają się z `useToday` / `dayKey`.
+
 ## TWÓJ ROK (2026-12-26)
 
 Pełnoekranowe podsumowanie roku, jedna rzecz na stronę (przesunięcie, stuknięcie prawo/lewo, „Dalej”).

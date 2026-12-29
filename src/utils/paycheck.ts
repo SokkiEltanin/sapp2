@@ -23,11 +23,23 @@ function monthIndexFromText(text: string): number {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** Praca płacąca na początku miesiąca za poprzedni, a przelew przyszedł w ostatnie 3 dni miesiąca (1. to święto albo
+ *  weekend): to wypłata za ten miesiąc, tylko wcześniej (2026-12-29: przelew 31.12 zamiast 1.01 wpadał do listopada).
+ *  Tylko gdy pozostałe wypłaty tej pracy zwykle przychodzą do 10.; kto płaci zawsze 30., ma jak dotąd. */
+const isMonthEnd = (date: string) => { const [y, m, d] = date.slice(0, 10).split('-').map(Number); return d > new Date(y, m, 0).getDate() - 3; };
+export function paidEarly(e: { date: string }, pays: { date: string }[]): boolean {
+  if (!isMonthEnd(e.date)) return false;
+  const others = pays.filter((x) => x !== e && x.date.slice(0, 10) !== e.date.slice(0, 10));
+  const days = others.filter((x) => !isMonthEnd(x.date)).map((x) => Number(x.date.slice(8, 10))).sort((a, b) => a - b);
+  return days.length > 0 && days.length * 2 >= others.length && days[Math.floor(days.length / 2)] <= 10;
+}
+
 // YYYY-MM za który jest wypłata. Kolejność: ręcznie wybrany miesiąc (`payMonth`, Praca → stuknij wypłatę),
 // tytuł "[JD] WYPŁATA ZA <miesiąc>", praca płacąca za bieżący miesiąc (`payTiming: 'same'` — wypłata za miesiąc,
 // w którym wpłynęła; 2026-12-22, user: „dostaję wypłatę pod koniec miesiąca, za który pracowałem”).
+// `pays` = wszystkie wypłaty tej pracy (do rozpoznania przelewu przed czasem, `paidEarly`).
 // Fallback: pensje wypłaca się z dołu, więc wypłata datowana na miesiąc M jest za M-1.
-export function paycheckTargetMonth(e: { note?: string; date: string; payMonth?: string }, emp?: { payTiming?: 'prev' | 'same' }): string {
+export function paycheckTargetMonth(e: { note?: string; date: string; payMonth?: string }, emp?: { payTiming?: 'prev' | 'same' }, pays?: { date: string }[]): string {
   if (e.payMonth && /^\d{4}-\d{2}$/.test(e.payMonth)) return e.payMonth;
   const [y, m] = e.date.slice(0, 10).split('-').map(Number);
   const mi = monthIndexFromText(e.note ?? '');
@@ -39,6 +51,7 @@ export function paycheckTargetMonth(e: { note?: string; date: string; payMonth?:
   // Płatna pod koniec miesiąca, a wpływ 1.–4. (święta, weekend) = jeszcze za poprzedni (2026-12-27).
   const day = Number(e.date.slice(8, 10));
   if (emp?.payTiming === 'same' && !(day >= 1 && day <= 4)) return e.date.slice(0, 7);
+  if (emp?.payTiming !== 'same' && pays && paidEarly(e, pays)) return e.date.slice(0, 7);
   const d = new Date(y, m - 2, 1);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 }

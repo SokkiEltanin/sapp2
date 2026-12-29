@@ -41,11 +41,11 @@ export function computePayMonths(expenses: Expense[], events: CalendarEvent[], e
     .sort((a, b) => b.date.localeCompare(a.date));
   // Dwa przelewy za jeden miesiąc (np. pensja + premia) to suma, nie sam późniejszy (2026-12-26).
   const countByMonth: Record<string, number> = {}, sumByMonth: Record<string, number> = {}, parts: Record<string, PayMonthRow['parts']> = {};
-  for (const p of paychecks) { const m = paycheckTargetMonth(p, emp); countByMonth[m] = (countByMonth[m] ?? 0) + 1; sumByMonth[m] = Math.round(((sumByMonth[m] ?? 0) + p.amount) * 100) / 100; (parts[m] ??= []).push({ date: p.date.slice(0, 10), amount: p.amount }); }
+  for (const p of paychecks) { const m = paycheckTargetMonth(p, emp, paychecks); countByMonth[m] = (countByMonth[m] ?? 0) + 1; sumByMonth[m] = Math.round(((sumByMonth[m] ?? 0) + p.amount) * 100) / 100; (parts[m] ??= []).push({ date: p.date.slice(0, 10), amount: p.amount }); }
   const seen = new Set<string>();
   const rows: PayMonthRow[] = [];
   for (const p of paychecks) {
-    const month = paycheckTargetMonth(p, emp);
+    const month = paycheckTargetMonth(p, emp, paychecks);
     if (seen.has(month)) continue;
     seen.add(month);
     rows.push({ month, amount: sumByMonth[month], hours: hoursIn(month), excluded: excluded.has(month), date: p.date.slice(0, 10), count: countByMonth[month], parts: parts[month], id: p.id });

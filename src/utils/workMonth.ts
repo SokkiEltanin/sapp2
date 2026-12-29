@@ -105,24 +105,28 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     const r = rate ?? 0; // stała pensja: kwota nie zależy od godzin, także gdy grafik jeszcze nie wpisany
     const planned = (h: number) => h > 0 || (salary != null && !(emp.endDate && emp.endDate.slice(0, 7) < ym));
     const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp, expenses));
-    const paidMonths = new Set(paychecks.map((p) => paycheckTargetMonth(p, emp)));
+    const paidMonths = new Set(paychecks.map((p) => paycheckTargetMonth(p, emp, paychecks)));
     const prevYm = ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
     const prevHours = shiftsForEmployerInMonth(events, emp, prevYm).reduce((s, x) => s + x.hours, 0);
     // Tylko gdy wypłaty w ogóle są księgowane (≥1 w historii) — inaczej każdy
     // poprzedni miesiąc wyglądałby na "niewypłacony" na zawsze.
+    // Następny miesiąc: godziny z kalendarza, bez nich jak w tym.
+    const following = () => {
+      const nYm = ymOf(new Date(now.getFullYear(), now.getMonth() + 1, 1));
+      const nH = shiftsForEmployerInMonth(events, emp, nYm).reduce((a, x) => a + x.hours, 0) || hoursPlanned;
+      if (planned(nH)) nextPay = { month: nYm, amount: nH * r };
+    };
     if (emp.payTiming === 'same') {
       // wypłata za bieżący miesiąc (utils/paycheck.ts): póki ten miesiąc nie wpłynął — za ten; po wpływie — za
       // następny (godziny z kalendarza następnego miesiąca, bez nich jak w tym). Wcześniej po wpływie null →
       // kafel „brak stawki” mimo stawki (user 2026-12-22).
       if (paychecks.length > 0 && prevHours > 0 && !paidMonths.has(prevYm) && now.getDate() <= 10) nextPay = { month: prevYm, amount: prevHours * r }; // spóźniona
       else if (!paidMonths.has(ym)) { if (planned(hoursPlanned)) nextPay = { month: ym, amount: hoursPlanned * r }; }
-      else {
-        const nYm = ymOf(new Date(now.getFullYear(), now.getMonth() + 1, 1));
-        const nH = shiftsForEmployerInMonth(events, emp, nYm).reduce((a, x) => a + x.hours, 0) || hoursPlanned;
-        if (planned(nH)) nextPay = { month: nYm, amount: nH * r };
-      }
+      else following();
     } else if (paychecks.length > 0 && prevHours > 0 && !paidMonths.has(prevYm)) {
       nextPay = { month: prevYm, amount: prevHours * r };
+    } else if (paidMonths.has(ym)) {
+      following(); // opłacony przed czasem (31. zamiast 1.)
     } else if (planned(hoursPlanned)) {
       nextPay = { month: ym, amount: hoursPlanned * r };
     }
