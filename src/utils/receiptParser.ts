@@ -39,13 +39,15 @@ export function detectPaymentMethod(text: string): PaymentMethod {
 
 // ─── Known store brands ───────────────────────────────────────────────────────
 
+// `\b` nie działa przed „ż”/„ś” (to dla JS nie litera), więc granica słowa przez \p{L} (2026-12-29: e-paragon z Żabki bez sklepu).
+const ZABKA = /(?<!\p{L})[żz]abka(?!\p{L})/iu;
 const STORE_BRANDS: { pattern: RegExp; name: string }[] = [
   { pattern: /\blidl\b/i,             name: 'Lidl' },
   { pattern: /\bbiedronka\b/i,        name: 'Biedronka' },
   { pattern: /\bkaufland\b/i,         name: 'Kaufland' },
   { pattern: /\bauchan\b/i,           name: 'Auchan' },
   { pattern: /\bcarrefour\b/i,        name: 'Carrefour' },
-  { pattern: /\bżabka\b|\bzabka\b/i,  name: 'Żabka' },
+  { pattern: ZABKA,                   name: 'Żabka' },
   { pattern: /\bnetto\b/i,            name: 'Netto' },
   { pattern: /\bpepco\b/i,            name: 'Pepco' },
   { pattern: /\brossmann?\b/i,        name: 'Rossmann' },
@@ -316,8 +318,8 @@ const ABBR_MAP: [RegExp, string][] = [
   [/\bjogurt\s+nat\.?\b/i,             'Jogurt naturalny'],
   [/\bjogurt\s+pit\.?\b/i,             'Jogurt pitny'],
   [/\bjogurt\s+greck\.?\b/i,           'Jogurt grecki'],
-  [/\bśmiet\.?\b/i,                    'Śmietana'],
-  [/\bśmietank\.?\b/i,                 'Śmietanka'],
+  [/(?<!\p{L})śmiet\.?(?!\p{L})/iu,                    'Śmietana'],
+  [/(?<!\p{L})śmietank\.?(?!\p{L})/iu,                 'Śmietanka'],
   [/\bser\s+żółt\.?\b/i,              'Ser żółty'],
   [/\bser\s+twarog\.?\b/i,            'Ser twarogowy'],
   [/\btwaróg\s+chud\.?\b/i,           'Twaróg chudy'],
@@ -347,7 +349,7 @@ const ABBR_MAP: [RegExp, string][] = [
   [/\bszamp\.?\b/i,                    'Szampon'],
   [/\bpast\.?\s+z\.?\s*zęb\.?\b/i,   'Pasta do zębów'],
   [/\bdezod\.?\b/i,                    'Dezodorant'],
-  [/\bżel\s+p\.?\s*prysz\.?\b/i,     'Żel pod prysznic'],
+  [/(?<!\p{L})żel\s+p\.?\s*prysz\.?(?!\p{L})/iu,     'Żel pod prysznic'],
   [/\bpłyn\s+do\s+nacz\.?\b/i,       'Płyn do naczyń'],
   [/\bpłyn\s+do\s+płuk\.?\b/i,       'Płyn do płukania'],
   [/\bproszek\s+do\s+pran\.?\b/i,    'Proszek do prania'],
@@ -483,7 +485,8 @@ export function parseReceiptText(rawText: string): ParsedReceipt {
   // Tysiące z odstępem (2026-12-27: „SUMA PLN 1 249,00” czytało się jako 249). Suma bez wątpliwości, przy pozycjach
   // „Woda 1 249,00” może znaczyć 1 szt. — bierzemy odczyt bliższy sumie z paragonu.
   // „SUMA: PLN 16.98”, „DO ZAPŁATY: 16.98” (kasy Orlen, Action, 2026-12-28): dwukropek psuł sumę, a linia wchodziła jako produkt.
-  const text = normalizeTotals(rawText).replace(/((?:SUMA|RAZEM|ZAP[ŁL]ATY|P[ŁL]ATNO[ŚS][ĆC]|TOTAL)[^\d\n]*)(\d{1,3}) (\d{3}[.,]\d{2})(?!\d)/gi, '$1$2$3');
+  let text = normalizeTotals(rawText).replace(/((?:SUMA|RAZEM|ZAP[ŁL]ATY|P[ŁL]ATNO[ŚS][ĆC]|TOTAL)[^\d\n]*)(\d{1,3}) (\d{3}[.,]\d{2})(?!\d)/gi, '$1$2$3');
+  if (ZABKA.test(text)) text = text.replace(/(?<=[\p{L}\d.%])-[A-G](?=\s+[-\d]|\s*$)/gmu, ''); // „COLA 1,5l-A” = litera VAT przy nazwie
   let r = parseByStore(text);
   const off = (x: ParsedReceipt) => Math.abs(x.items.reduce((a, it) => a + it.price, 0) - x.total);
   if (r.total >= 1000 && off(r) > 0.011) {
