@@ -486,7 +486,7 @@ export function parseReceiptText(rawText: string): ParsedReceipt {
   // „Woda 1 249,00” może znaczyć 1 szt. — bierzemy odczyt bliższy sumie z paragonu.
   // „SUMA: PLN 16.98”, „DO ZAPŁATY: 16.98” (kasy Orlen, Action, 2026-12-28): dwukropek psuł sumę, a linia wchodziła jako produkt.
   let text = normalizeTotals(rawText).replace(/((?:SUMA|RAZEM|ZAP[ŁL]ATY|P[ŁL]ATNO[ŚS][ĆC]|TOTAL)[^\d\n]*)(\d{1,3}) (\d{3}[.,]\d{2})(?!\d)/gi, '$1$2$3');
-  if (ZABKA.test(text)) text = text.replace(/(?<=[\p{L}\d.%])-[A-G](?=\s+[-\d]|\s*$)/gmu, ''); // „COLA 1,5l-A” = litera VAT przy nazwie
+  if (ZABKA.test(text)) text = text.replace(/(?<=[\p{L}\d.%]) ?-[A-G](?=\s+[-\d]|\s*$)/gmu, ''); // „COLA 1,5l-A” = litera VAT przy nazwie
   let r = parseByStore(text);
   const off = (x: ParsedReceipt) => Math.abs(x.items.reduce((a, it) => a + it.price, 0) - x.total);
   if (r.total >= 1000 && off(r) > 0.011) {
@@ -936,7 +936,7 @@ function parseGeneric(text: string): ParsedReceipt {
       if (pos) {
         const amt = parseFloat(pos[1].replace(',', '.'));
         if (amt > 0 && amt < 5000) {
-          items.push({ name: 'Kaucja (butelka)', quantity: 1, unitPrice: amt, price: amt, kind: 'deposit' });
+          items.push({ name: /puszk/i.test(line) ? 'Kaucja (puszka)' : 'Kaucja (butelka)', quantity: 1, unitPrice: amt, price: amt, kind: 'deposit' });
           lastItem = null;
           subtotal += amt;
         }

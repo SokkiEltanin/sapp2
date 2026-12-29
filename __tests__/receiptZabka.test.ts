@@ -37,3 +37,8 @@ test('wklejony tekst: to samo', () => {
   expect([p.storeName, p.date, p.total]).toEqual(['Żabka', '2026-12-05', 33]);
   expect(short(p)).toEqual(items);
 });
+test('jedna puszka: „-A” po spacji, kaucja za puszkę', () => {
+  const [r] = photoReceipts([`Sklep Żabka Z0000\nPARAGON FISKALNY\nNAPOJ ENERGY FREE -A  1szt. x7.10 7.10A\nSUMA PTU  1.33\nSUMA PLN  7.10\nOPAKOWANIA ZWROTNE WYDANIA\nKAUCJA ZA PUSZKE  0.50\nOPAKOWANIA ZWROTNE SUMA  0.50 PLN\nDO ZAPLATY  7.60 PLN\n00001 #z0000-1  2026-12-0511:59`]);
+  expect(r).toMatchObject({ sure: true, total: 7.6 });
+  expect(short(parseReceiptText(r.text))).toEqual([['NAPOJ ENERGY FREE', 1, 7.1, undefined], ['Kaucja (puszka)', 1, 0.5, undefined]]);
+});
