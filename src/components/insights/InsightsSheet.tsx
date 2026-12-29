@@ -96,7 +96,7 @@ function InsightCard({ x }: { x: Insight }) {
       <Text style={s.text}>{x.text}</Text>
       {[x.hi, x.lo].map((side, i) => (
         <View key={i} style={s.barRow}>
-          <Text style={s.barLab} numberOfLines={1}>{side.label} · {side.n} dni</Text>
+          <Text style={s.barLab} numberOfLines={2}>{side.label} · {side.n} dni</Text>
           <View style={s.barTrack}>
             <View style={[s.barFill, { width: `${Math.max(3, (side.mean / max) * 100)}%`, backgroundColor: i === 0 ? tone : colors.text.muted }]} />
           </View>
@@ -111,9 +111,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright },
   sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: spacing[2] },
-  chip: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
-  chipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  chipTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  chip: { height: 38, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: c.ui.in },
+  chipOn: { backgroundColor: c.text.bright },
+  chipTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   chipTxtOn: { color: c.bg.primary },
   card: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], marginTop: spacing[2], gap: 8 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -136,6 +136,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   covN: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
   covL: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   note: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[3] },
-  link: { paddingVertical: spacing[2] },
+  link: { minHeight: 44, justifyContent: 'center' },
   linkTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
 }));

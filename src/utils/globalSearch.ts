@@ -33,6 +33,8 @@ export interface SearchData {
   today?: string; // YYYY-MM-DD — wydarzenia: najbliższe pierwsze, potem minione (testy)
 }
 
+// „termin Zaległe” czytało się jak błąd; dni małą literą w środku zdania.
+const dueText = (t: string) => (/^(Zaległe|Overdue)/.test(t) ? t : `termin ${t.charAt(0).toLowerCase()}${t.slice(1)}`);
 const words = (q: string) => normText(q).split(' ').filter(Boolean);
 const matches = (hay: string, ws: string[]) => { const h = normText(hay); return ws.every((w) => h.includes(w)); };
 const amountQuery = (q: string) => { const m = /^(\d+(?:[.,]\d{1,2})?)\s*(zł|zl)?$/i.exec(q.trim()); return m ? Number(m[1].replace(',', '.')) : null; };
@@ -78,7 +80,7 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
 
   out.task = d.tasks.filter((t) => t.status !== 'deleted' && matches(`${t.title} ${t.description ?? ''} ${t.tags.join(' ')} ${(t.subtasks ?? []).map((x) => x.title).join(' ')}`, ws))
     .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || b.updatedAt.localeCompare(a.updatedAt)).slice(0, perKind)
-    .map((t) => ({ kind: 'task', id: t.id, title: t.title, sub: [t.status === 'done' ? 'zrobione' : t.deadline ? `termin ${deadlineLabel(t.deadline).text}` : 'bez terminu', ...(t.subtasks?.length ? [`kroki ${t.subtasks.filter((x) => x.done).length}/${t.subtasks.length}`] : []), ...t.tags.map((x) => `#${x}`)].join(' · ') }));
+    .map((t) => ({ kind: 'task', id: t.id, title: t.title, sub: [t.status === 'done' ? 'zrobione' : t.deadline ? dueText(deadlineLabel(t.deadline).text) : 'bez terminu', ...(t.subtasks?.length ? [`kroki ${t.subtasks.filter((x) => x.done).length}/${t.subtasks.length}`] : []), ...t.tags.map((x) => `#${x}`)].join(' · ') }));
 
   // Wydarzenia (2026-12-20, audyt UX: „kiedy dentysta?” nic nie dawało) — od dziś w przód, potem minione od najnowszych.
   const today = d.today ?? todayISO();

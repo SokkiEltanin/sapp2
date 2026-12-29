@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import {
-  Activity, Bell, Briefcase, CalendarDays, Car, Check, ChevronRight, CloudUpload, CreditCard, LayoutGrid, PersonStanding, ReceiptText, RefreshCw, Repeat, Smile, StickyNote, Target, type LucideIcon,
-  Landmark,
-} from 'lucide-react-native';
+import { Check, ChevronRight } from 'lucide-react-native';
+import { SCREENS, WANTS, settings } from '@/components/guide/places';
 import ScreenHeader from '@/components/design/ScreenHeader';
 import { useTour } from '@/components/TourOverlay';
 import { radius, spacing, themedStyles } from '@/theme';
@@ -18,43 +16,10 @@ import { useBankQueue } from '@/store/bankQueueStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useHealthStore } from '@/store/healthStore';
-import { useHistoryOpen } from '@/store/historyStore';
-import { useModulesStore, type ModuleKey } from '@/store/modulesStore';
+import { useModulesStore } from '@/store/modulesStore';
 import { usePopupStore } from '@/store/popupStore';
-import type { TourKey } from '@/utils/tours';
 import { tabFromPath } from '@/utils/desktopColumns';
 import { haptic } from '@/utils/haptics';
-
-const settings = (section: string) => router.push({ pathname: '/settings', params: { section } } as any);
-const now = () => `${Date.now()}_`;
-
-const SCREENS: { tab: TourKey; path: string; icon: LucideIcon; name: string; what: string; module?: ModuleKey }[] = [
-  { tab: 'index', path: '/', icon: LayoutGrid, name: 'Start', what: 'podgląd całego dnia' },
-  { tab: 'daily', path: '/daily', icon: Activity, name: 'Daily', what: 'sen, humor, ciało, notatki' },
-  { tab: 'finances', path: '/finances', icon: CreditCard, name: 'Finanse', what: 'wydatki, saldo, praca, opłaty' },
-  { tab: 'tasks', path: '/tasks', icon: CalendarDays, name: 'Zadania', what: 'lista zadań i kalendarz' },
-  { tab: 'work', path: '/work', icon: Briefcase, name: 'Praca', what: 'godziny, grafik, wypłaty', module: 'work' },
-  { tab: 'vehicles', path: '/vehicles', icon: Car, name: 'Pojazdy', what: 'tankowania, serwis, terminy', module: 'vehicles' },
-  { tab: 'subscriptions', path: '/subscriptions', icon: Repeat, name: 'Stałe opłaty', what: 'terminy i przypomnienia' },
-  { tab: 'replacements', path: '/replacements', icon: RefreshCw, name: 'Wymiany', what: 'filtry i inne rzeczy na zmianę' },
-  { tab: 'notes', path: '/notes', icon: StickyNote, name: 'Notatki', what: 'teksty, listy i rysunki' },
-  { tab: 'bank', path: '/bank-review', icon: Landmark, name: 'Bank', what: 'płatności do zatwierdzenia' },
-];
-
-// „Chcę…” (2026-12-29): od potrzeby do miejsca, bo nazwy ekranów nic jeszcze nowej osobie nie mówią.
-const WANTS: { icon: LucideIcon; label: string; go: () => void; module?: ModuleKey; bell?: boolean }[] = [
-  { icon: ReceiptText, label: 'Dodać wydatek albo paragon', go: () => openTab('/finances', { add: '1' }) },
-  { icon: Target, label: 'Ustawić limit wydatków', go: () => openTab('/finances', { budget: '1' }) },
-  { icon: Repeat, label: 'Zapisać stałą opłatę', go: () => router.push('/subscriptions') },
-  { icon: Briefcase, label: 'Zobaczyć, ile zarobię', go: () => router.push('/work'), module: 'work' },
-  { icon: Car, label: 'Zapisać tankowanie albo serwis', go: () => router.push('/vehicles'), module: 'vehicles' },
-  { icon: Smile, label: 'Zapisać humor', go: () => openTab('/daily', { mood: now() }), module: 'mood' },
-  { icon: PersonStanding, label: 'Zaznaczyć, że coś boli', go: () => openTab('/daily', { wellbeing: now() }), module: 'mood' },
-  { icon: StickyNote, label: 'Napisać notatkę', go: () => router.push('/notes' as any) },
-  { icon: Bell, label: 'Cofnąć pomyłkę', go: () => useHistoryOpen.setState({ open: true }), bell: true },
-  { icon: LayoutGrid, label: 'Zmienić układ albo ukryć, czego nie używam', go: () => settings('ekrany') },
-  { icon: CloudUpload, label: 'Zrobić kopię albo zmienić telefon', go: () => settings('dane') },
-];
 
 /** Przewodnik (2026-12-29, user: „starting guide, żeby wiedzieli, co jest”): Ustawienia → Przewodnik, Szukaj, koniec pierwszego startu. */
 export default function GuideScreen() {

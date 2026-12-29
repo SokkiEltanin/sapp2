@@ -3811,6 +3811,16 @@ Testy: `undoPatch`, `history`.
 „Do zapłaty” (ten miesiąc albo najbliższe 7 dni), „Opłacone”, „Później”; przy sortowaniu po koszcie i nazwie jedna lista. „Dodaj opłatę” na dole. Czerwone tylko dziś i zaległe,
 pomarańczowe do 7 dni.
 
+## START I SZUKANIE — UKŁAD (2026-12-29)
+
+- **Miejsca** (`src/components/guide/places.ts`): jedna lista ekranów (`SCREENS`), czynności (`WANTS`) i skrótów (`SHORTCUTS`) dla
+  Przewodnika i Szukaj. Nowy ekran albo ważna czynność → dopisz tu razem ze słowami `kw`, którymi ktoś o to zapyta
+  („budżet”, „paliwo”). Dopasowanie: `utils/placeSearch.ts` (`findPlaces`, test `placeSearch`).
+- **Szukaj** (`app/search.tsx`): najpierw „Ekrany i funkcje”, potem wpisy po 4 z grupy + „Pokaż wszystkie (n)”; pasek u góry
+  z liczbami zawęża do jednej grupy. Wyłączony moduł i dzwoneczek znikają z miejsc.
+- **Najbliższe eventy**: termin zadania to słowa „do pt.” w kolumnie czasu (`byWhen`), bez plakietki; tytuł w dwóch liniach;
+  zera w nagłówku ukryte (`upcomingInfo`).
+
 ## FINANSE I DAILY — UKŁAD OKIEN (2026-12-29)
 Kafle obu ekranów zostały jak ustalone z userem; zmieniły się okna, które się z nich otwierają.
 - **Wydatki** (`components/dashboard/WydatkiModal.tsx`): tytuł, miesiąc i strzałki w jednym rzędzie. Wszystkie zakładki budują się z `dashboard/Breakdown.tsx`

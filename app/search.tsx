@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Compass, ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings, Briefcase, PersonStanding, Smile } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings, PersonStanding, Smile } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -15,7 +15,11 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { useMoodStore } from '@/store/moodStore';
-import { useModule } from '@/store/modulesStore';
+import { useModule, useModulesStore } from '@/store/modulesStore';
+import { usePopupStore } from '@/store/popupStore';
+import { PLACES, SHORTCUTS, type Place } from '@/components/guide/places';
+import { findPlaces } from '@/utils/placeSearch';
+import { tr } from '@/i18n';
 import { globalSearch, type HitKind, type SearchHit } from '@/utils/globalSearch';
 import { openNote } from '@/services/notesNav';
 import AmountCol from '@/components/finances/AmountCol';
@@ -71,7 +75,6 @@ export default function SearchScreen() {
   const good = useGoodThingsStore((st) => st.items);
   const moodOn = useModule('mood');
   const carOn = useModule('vehicles');
-  const workOn = useModule('work');
   const pains = useWellbeingStore((st) => st.pains);
   const wellDays = useWellbeingStore((st) => st.days);
   const moods = useMoodStore((st) => st.entries);
@@ -82,27 +85,51 @@ export default function SearchScreen() {
     [dq, expenses, notes, tasks, subscriptions, replacements, vehicles, good, ownEvents, gcalEvents, moodOn, carOn, pains, wellDays, moods],
   );
 
+  const bell = usePopupStore((st) => st.history);
+  const mods = useModulesStore((st) => st.on);
+  const allowed = (x: Place) => (!x.module || mods[x.module] !== false) && (!x.bell || bell);
+  const typed = dq.trim().length >= 2;
+  const places = useMemo(() => (typed ? findPlaces(PLACES.filter(allowed), dq, tr) : []), [typed, dq, mods, bell]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Jedna grupa na raz (2026-12-29): 30 transakcji spychało zadania i notatki daleko w dół. Domyślnie po 4 z każdej.
+  const [only, setOnly] = useState<HitKind | null>(null);
+  const groups = GROUPS.filter((g) => res[g.kind].length);
+  const active = only && res[only].length ? only : null;
+  const shown = active ? groups.filter((g) => g.kind === active) : groups;
+  const count = (n: number) => `${n}${n >= 30 ? '+' : ''}`;
+
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
       <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.headBtn} hitSlop={8}><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.headBtn}><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
         <View style={s.field}>
-          <Search size={16} color={colors.text.muted} />
-          <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Szukaj we wszystkim" placeholderTextColor={colors.text.muted}
+          <Search size={17} color={colors.text.muted} />
+          <TextInput value={q} onChangeText={(t) => { setQ(t); setOnly(null); }} autoFocus placeholder="Szukaj we wszystkim" placeholderTextColor={colors.text.muted}
             // Esc na komputerze: pierwszy czyści, w pustym polu zamyka
             onKeyPress={(e) => { if (e.nativeEvent.key === 'Escape') { if (q) setQ(''); else goBack(); } }}
             style={s.input} autoCorrect={false} returnKeyType="search" />
-          {q ? <TouchableOpacity onPress={() => { haptic.tap(); setQ(''); }} hitSlop={8} accessibilityLabel="Wyczyść"><X size={16} color={colors.text.muted} /></TouchableOpacity> : null}
+          {q ? <TouchableOpacity onPress={() => { haptic.tap(); setQ(''); setOnly(null); }} hitSlop={14} accessibilityLabel="Wyczyść"><X size={17} color={colors.text.muted} /></TouchableOpacity> : null}
         </View>
       </View>
 
+      {typed && groups.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filters} contentContainerStyle={s.filterRow} keyboardShouldPersistTaps="handled">
+          {[null, ...groups.map((g) => g.kind)].map((k) => {
+            const on = active === k;
+            return (
+              <TouchableOpacity key={k ?? 'all'} style={[s.chip, on && s.chipOn]} onPress={() => { haptic.select(); setOnly(k); }} activeOpacity={0.8} accessibilityState={{ selected: on }}>
+                <Text style={[s.chipTxt, on && s.chipTxtOn]}>{k ? groups.find((g) => g.kind === k)!.label : 'Wszystko'}{k ? <Text style={[s.chipN, on && s.chipTxtOn]}>  {count(res[k].length)}</Text> : null}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      )}
+
       <ScrollView contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
-        {dq.trim().length < 2 ? (
+        {!typed ? (
           <>
-            <Text style={s.empty}>Nazwa, kwota, produkt z paragonu{moodOn ? ' albo „kiedy bolała głowa”' : ''} — od 2 znaków.</Text>
             {recent.length > 0 && (
               <View style={s.group}>
-                <View style={s.groupHead}><Text style={s.groupLabel}>Ostatnio szukane</Text></View>
+                <Text style={s.groupLabel}>Ostatnio szukane</Text>
                 <View style={s.chips}>
                   {recent.map((r) => (
                     <TouchableOpacity key={r} style={s.chip} onPress={() => { haptic.tap(); setQ(r); }} activeOpacity={0.7}>
@@ -113,68 +140,111 @@ export default function SearchScreen() {
               </View>
             )}
             <View style={s.group}>
-              <View style={s.groupHead}><Text style={s.groupLabel}>Przejdź do</Text></View>
-              {([['Przewodnik', Compass, '/guide'], ['Notatki', StickyNote, '/notes'], ['Stałe opłaty', Repeat, '/subscriptions'], ['Wymiany', RefreshCw, '/replacements'], ['Pojazdy', Car, '/vehicles'], ['Praca', Briefcase, '/work']] as const).filter(([, , to]) => (to !== '/vehicles' || carOn) && (to !== '/work' || workOn)).map(([label, Icon, to]) => (
-                <TouchableOpacity key={to} style={s.goRow} onPress={() => { haptic.tap(); router.push(to as any); }} activeOpacity={0.7}>
-                  <Icon size={16} color={colors.text.secondary} />
-                  <Text style={s.goTxt}>{label}</Text>
-                  <ChevronRight size={15} color={colors.text.muted} />
+              <Text style={s.groupLabel}>Przejdź do</Text>
+              <View style={s.grid}>
+                {SHORTCUTS.filter(allowed).map((x) => (
+                  <TouchableOpacity key={x.id} style={s.tile} onPress={() => { haptic.tap(); x.go(); }} activeOpacity={0.7} accessibilityRole="button">
+                    <x.icon size={18} color={colors.text.secondary} />
+                    <Text style={s.tileTxt} numberOfLines={2}>{x.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+            <Text style={s.hint}>{moodOn ? 'Szukasz też po kwocie, produkcie z paragonu albo pytaniem „kiedy bolała głowa”.' : 'Szukasz też po kwocie albo produkcie z paragonu.'}</Text>
+          </>
+        ) : (<>
+        {places.length > 0 && !active && (
+          <View style={s.group}>
+            <Text style={s.groupLabel}>Ekrany i funkcje</Text>
+            <View style={s.card}>
+              {places.map((x, i) => (
+                <TouchableOpacity key={x.id} style={[s.row, i > 0 && s.line]} onPress={() => { remember(dq); haptic.tap(); x.go(); }} activeOpacity={0.7} accessibilityRole="button">
+                  <x.icon size={18} color={colors.text.secondary} />
+                  <View style={s.main}>
+                    <Text style={s.title} numberOfLines={2}>{x.name}</Text>
+                    {x.what ? <Text style={s.sub} numberOfLines={1}>{x.what}</Text> : null}
+                  </View>
+                  <ChevronRight size={16} color={colors.text.muted} />
                 </TouchableOpacity>
               ))}
             </View>
-          </>
-        ) : (<>
-        {res.total === 0 ? (
-          <Text style={s.empty}>Nic nie znaleziono dla „{dq.trim()}”.</Text>
-        ) : GROUPS.filter((g) => res[g.kind].length).map(({ kind, label, Icon }) => (
-          <View key={kind} style={s.group}>
-            <View style={s.groupHead}>
-              <Icon size={13} color={colors.text.muted} />
-              <Text style={s.groupLabel}>{label} · {res[kind].length}{res[kind].length >= 30 ? '+' : ''}</Text>
-            </View>
-            {res[kind].map((h) => (
-              <TouchableOpacity key={h.id} style={s.row} onPress={() => { remember(dq); openHit(h); }} activeOpacity={0.7}>
-                {h.amount != null && <AmountCol text={zl(Math.abs(h.amount))} flow={h.amount > 0 ? 'in' : 'out'} />}
-                <View style={s.main}>
-                  <Text style={s.title} numberOfLines={1}>{h.title}</Text>
-                  {(h.sub || h.date) ? <Text style={s.sub} numberOfLines={1}>{[dateLabel(h.date), h.sub].filter(Boolean).join(' · ')}</Text> : null}
-                </View>
-              </TouchableOpacity>
-            ))}
           </View>
-        ))}
+        )}
+        {res.total === 0 && <Text style={s.empty}>{places.length ? `W Twoich wpisach nie ma „${dq.trim()}”.` : `Nic nie znaleziono dla „${dq.trim()}”. Spróbuj krótszego słowa.`}</Text>}
+        {shown.map(({ kind, label, Icon }) => {
+          const hits = active ? res[kind] : res[kind].slice(0, res[kind].length > FIRST + 1 ? FIRST : FIRST + 1);
+          return (
+            <View key={kind} style={s.group}>
+              <View style={s.groupHead}>
+                <Icon size={14} color={colors.text.muted} />
+                <Text style={s.groupLabel}>{label}</Text>
+              </View>
+              <View style={s.card}>
+                {hits.map((h, i) => (
+                  <TouchableOpacity key={h.id} style={[s.row, i > 0 && s.line]} onPress={() => { remember(dq); openHit(h); }} activeOpacity={0.7}>
+                    {h.amount != null && <AmountCol text={zl(Math.abs(h.amount))} flow={h.amount > 0 ? 'in' : 'out'} />}
+                    <View style={s.main}>
+                      <Text style={s.title} numberOfLines={2}>{h.title.replace(/^\[([^\]]+)\]\s*/, '$1 · ')}</Text>
+                      {(h.sub || h.date) ? <Text style={s.sub} numberOfLines={1}>{[dateLabel(h.date), h.sub].filter(Boolean).join(' · ')}</Text> : null}
+                    </View>
+                  </TouchableOpacity>
+                ))}
+                {hits.length < res[kind].length && (
+                  <TouchableOpacity style={[s.more, s.line]} onPress={() => { haptic.tap(); setOnly(kind); }} activeOpacity={0.7}>
+                    <Text style={s.moreTxt}>{`Pokaż wszystkie (${count(res[kind].length)})`}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          );
+        })}
         {/* Ustawienia mają własne szukanie (2026-12-20, audyt UX: „bank”, „kopia” tu nic nie dawały) — jeden stuk dalej. */}
-        <TouchableOpacity style={s.setRow} onPress={() => { haptic.tap(); router.push({ pathname: '/settings', params: { q: dq.trim() } } as any); }} activeOpacity={0.7}>
-          <Settings size={14} color={colors.text.muted} />
-          <Text style={s.setTxt} numberOfLines={1}>{`Szukaj „${dq.trim()}” w Ustawieniach`}</Text>
-          <ChevronRight size={14} color={colors.text.muted} />
-        </TouchableOpacity>
+        {!active && (
+          <TouchableOpacity style={s.setRow} onPress={() => { haptic.tap(); router.push({ pathname: '/settings', params: { q: dq.trim() } } as any); }} activeOpacity={0.7}>
+            <Settings size={16} color={colors.text.muted} />
+            <Text style={s.setTxt} numberOfLines={1}>{`Szukaj „${dq.trim()}” w Ustawieniach`}</Text>
+            <ChevronRight size={16} color={colors.text.muted} />
+          </TouchableOpacity>
+        )}
         </>)}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
+const FIRST = 4;
+
 const makeS = themedStyles((c) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  headBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  field: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3] },
-  input: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 6, paddingRight: spacing[4], paddingVertical: spacing[2] },
+  headBtn: { width: 44, height: 46, alignItems: 'center', justifyContent: 'center' },
+  field: { flex: 1, minWidth: 0, height: 46, flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderRadius: radius.lg, backgroundColor: c.bg.card, paddingHorizontal: spacing[3] },
+  input: { flex: 1, minWidth: 0, height: 46, fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  filters: { flexGrow: 0, flexShrink: 0 },
+  filterRow: { gap: 6, paddingHorizontal: spacing[4], paddingVertical: 4 },
   list: { paddingHorizontal: spacing[4], paddingBottom: 60 },
-  empty: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, paddingVertical: spacing[4] },
+  empty: { fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, lineHeight: 20, paddingTop: spacing[4] },
+  hint: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, marginTop: spacing[4] },
   group: { marginTop: spacing[3] },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
-  groupLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.ui.line },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], paddingVertical: spacing[2] },
-  chip: { minHeight: 36, justifyContent: 'center', maxWidth: '100%', paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  groupLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
+  card: { marginTop: 6, borderRadius: radius.lg, backgroundColor: c.bg.card, paddingHorizontal: spacing[3] },
+  row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 8 },
+  line: { borderTopWidth: 1, borderTopColor: c.ui.line },
+  more: { height: 46, alignItems: 'center', justifyContent: 'center' },
+  moreTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  chip: { height: 38, justifyContent: 'center', maxWidth: '100%', paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: c.bg.card },
+  chipOn: { backgroundColor: c.text.bright },
   chipTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  goRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.ui.line },
-  goTxt: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  chipTxtOn: { color: c.bg.primary },
+  chipN: { color: c.text.muted },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  tile: { flexGrow: 1, flexBasis: '45%', minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.lg, backgroundColor: c.bg.card },
+  tileTxt: { flex: 1, minWidth: 0, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   main: { flex: 1, minWidth: 0 },
   title: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[4], paddingVertical: 12, paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  setRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[4], paddingHorizontal: spacing[3], borderRadius: radius.lg, backgroundColor: c.bg.card },
   setTxt: { flex: 1, minWidth: 0, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 }));

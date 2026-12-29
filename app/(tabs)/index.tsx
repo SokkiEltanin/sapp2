@@ -521,9 +521,8 @@ export default function Dashboard() {
       />
 
       <FuelSheet vehicle={fuelVehicle} onClose={() => setFuelVehicle(null)} />
-      <AppBottomSheet visible={countdownPickerOpen} onClose={() => setCountdownPickerOpen(false)}>
-        <Text style={[T.rowHi, { marginBottom: S.gap }]}>Odliczanie do…</Text>
-        {selectedCountdownEvent && (
+      <AppBottomSheet visible={countdownPickerOpen} onClose={() => setCountdownPickerOpen(false)} header={<Text style={ns.cdTitle}>Odliczanie do…</Text>} footer={
+        selectedCountdownEvent ? (
           <TouchableOpacity
             style={ns.countdownClearBtn}
             onPress={() => { haptic.tap(); setSelectedCountdownId(null); setCountdownPickerOpen(false); }}
@@ -531,7 +530,7 @@ export default function Dashboard() {
           >
             <Text style={ns.countdownClearLabel}>Wyłącz odliczanie</Text>
           </TouchableOpacity>
-        )}
+        ) : undefined}>
         {upcomingCountdownEvents.length === 0 ? (
           <EmptyState compact icon={CalendarDays} title="Brak nadchodzących wydarzeń" text="Dodaj wydarzenie, a kafel pokaże, ile do niego zostało."
             action={{ label: 'Dodaj wydarzenie', onPress: () => { setCountdownPickerOpen(false); setTimeout(() => openNewEvent(todayISO()), 250); } }} />
@@ -592,13 +591,14 @@ const ns = StyleSheet.create({
   title: { flex: 1 },
   btn: { marginTop: S.gap, height: 48, borderRadius: R.btn, backgroundColor: C.hi, alignItems: 'center', justifyContent: 'center' },
   btnLabel: { fontFamily: F.xb, fontSize: 13, color: C.inv },
-  countdownClearBtn: { marginBottom: S.gap, paddingVertical: 6 },
-  countdownClearLabel: { fontFamily: F.b, fontSize: 13, color: C.warnInk },
+  cdTitle: { fontFamily: 'Inter_900Black', fontSize: 18, color: C.hi, paddingBottom: 4 },
+  countdownClearBtn: { height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: R.inner, backgroundColor: C.in },
+  countdownClearLabel: { fontFamily: F.xb, fontSize: 14, color: C.txt },
   cdDay: { marginTop: S.gap * 2 },
   cdDayHead: { fontFamily: F.xb, fontSize: 12, color: C.txt, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 },
   cdDayRel: { fontFamily: F.b, color: C.mut, textTransform: 'none', letterSpacing: 0 },
-  cdCard: { borderRadius: R.inner, borderWidth: 1, borderColor: C.line, backgroundColor: C.in, overflow: 'hidden' },
-  cdRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: S.pad, paddingVertical: 10 },
+  cdCard: { borderRadius: R.inner, backgroundColor: C.in, overflow: 'hidden' },
+  cdRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: S.pad, paddingVertical: 8 },
   cdRowLine: { borderTopWidth: 1, borderTopColor: C.line },
   cdRowOn: { backgroundColor: C.in2 },
   cdMore: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, backgroundColor: C.in2 },

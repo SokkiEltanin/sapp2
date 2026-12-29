@@ -144,6 +144,13 @@ export const FIXES: Record<string, string> = {
   'Wygląd ekranów': 'How screens look', 'Wykryte z wydatków': 'Found in your expenses', 'Wymaga zgody': 'Needs permission', 'Zegarek połączony': 'Watch connected',
   'humor, zadania, opłaty, godziny i progi': 'mood, tasks, bills, times and limits', 'nic więcej w tym miesiącu': 'nothing more this month', 'terminy i przypomnienia': 'due dates and reminders',
   'zablokowane w telefonie, nic nie przyjdzie': 'blocked on the phone, nothing will arrive', '{0} {1} do końca miesiąca': '{0} {1} left this month', 'płatność': 'payment', 'płatności': 'payments',
+  // — Start i szukanie (2026-12-29)
+  'Szukasz też po kwocie, produkcie z paragonu albo pytaniem „kiedy bolała głowa”.': 'You can also search by amount or a product on a receipt, or ask “when did my head hurt”.',
+  'Szukasz też po kwocie albo produkcie z paragonu.': 'You can also search by amount or a product on a receipt.',
+  'Ekrany i funkcje': 'Screens and features', 'W Twoich wpisach nie ma „{0}”.': 'Your entries do not contain “{0}”.',
+  'Nic nie znaleziono dla „{0}”. Spróbuj krótszego słowa.': 'Nothing found for “{0}”. Try a shorter word.',
+  'prognoza i jakość powietrza': 'forecast and air quality', 'kategorie i miesiące': 'categories and months',
+  '{0} pilne': '{0} urgent', '{0} razem': '{0} total', 'stuknij, by zmienić kategorię': 'tap to change category', 'termometr': 'thermometer',
   // — Finanse i Daily (2026-12-29)
   'opłata ·': 'bill ·', 'wypłata · {0}': 'pay · {0}', 'Co się na to składa': 'What it is made of', 'Nic w tym miesiącu.': 'Nothing this month.',
   'Transakcje · stuknij, żeby zmienić': 'Transactions · tap to change', 'Pokaż wszystkie ({0})': 'Show all ({0})', 'Poprzedni miesiąc': 'Previous month', 'Następny miesiąc': 'Next month',

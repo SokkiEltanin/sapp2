@@ -118,7 +118,7 @@ function Fact({ l, v, sub, color }: { l: string; v: string; sub?: string; color?
     <View style={s.fact}>
       <Text style={s.factL}>{l}</Text>
       <Text style={[s.factV, color ? { color } : null]} numberOfLines={2}>{v}</Text>
-      {sub ? <Text style={s.factSub} numberOfLines={1}>{sub}</Text> : null}
+      {sub ? <Text style={s.factSub} numberOfLines={2}>{sub}</Text> : null}
     </View>
   );
 }
@@ -201,14 +201,14 @@ const makeS = themedStyles((c) => StyleSheet.create({
   big: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   fact: { flexGrow: 1, flexBasis: '45%', backgroundColor: c.ui.in2, borderRadius: radius.md, paddingVertical: 8, paddingHorizontal: 10 },
-  factL: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.3 },
+  factL: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   factV: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary, marginTop: 2 },
   factSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   chartHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   chartLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 4 },
   chart: { flexDirection: 'row', gap: 4 },
   ranges: { flexDirection: 'row', gap: 4, marginTop: 4 },
-  range: { flex: 1, alignItems: 'center', paddingVertical: 5, borderRadius: radius.md, backgroundColor: c.ui.in2 },
+  range: { flexGrow: 1, height: 36, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderRadius: radius.md, backgroundColor: c.ui.in2 },
   rangeOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   rangeTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   rangeTxtOn: { color: c.bg.primary },

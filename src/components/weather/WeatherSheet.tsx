@@ -127,8 +127,9 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
               <View style={{ flex: 1 }}>
                 {/* Duża = odczuwalna, jak na kaflu Dashboardu (2026-11-26). */}
                 <Text style={s.nowTemp}>{fmtTemp(cur.feels)}</Text>
-                <Text style={s.nowLabel}>odczuwalna · termometr {fmtTemp(cur.temp)}</Text>
-                <Text style={s.nowLabel}>{info.label}</Text>
+                <Text style={s.nowLabel}>odczuwalna</Text>
+                <Text style={s.nowLabel}>termometr {fmtTemp(cur.temp)}</Text>
+                <Text style={s.nowSky}>{info.label}</Text>
               </View>
               {today && (
                 <View style={{ alignItems: 'flex-end' }}>
@@ -151,7 +152,7 @@ export default function WeatherSheet({ visible, onClose }: { visible: boolean; o
                     <View style={[s.airDot, { backgroundColor: a.color }]} />
                     <Text style={[s.airBadgeTxt, { color: aqiText(a.color) }]}>Powietrze {a.label}</Text>
                   </View>
-                  <Text style={s.airAdvice} numberOfLines={2}>{aqiAdvice(data!.air!.aqi)}{worst ? ` · ${worst.label} ${worst.pct}% normy` : ''}</Text>
+                  <Text style={s.airAdvice}>{aqiAdvice(data!.air!.aqi)}{worst ? ` · ${worst.label} ${worst.pct}% normy` : ''}</Text>
                 </View>
               );
             })()}
@@ -290,11 +291,12 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingBottom: spacing[2] },
   place: { flexShrink: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  headBtn: { marginLeft: 'auto', width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
+  headBtn: { marginLeft: 'auto', width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in },
   error: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt, marginBottom: spacing[2] },
 
   nowRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
   nowTemp: { fontSize: 46, lineHeight: 48, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1.5 },
+  nowSky: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, marginTop: 2 },
   nowLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   nowRange: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   nowRangeLo: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
@@ -313,10 +315,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // wyłamują się ze stylu"): jaśniejsze tło karty zamiast czarnego, bez obwódek; dziś = cienka ramka.
 
   airDot: { width: 8, height: 8, borderRadius: 4 },
-  airTop: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing[2], paddingTop: spacing[2], borderTopWidth: 1, borderTopColor: c.ui.line },
+  airTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: spacing[2], paddingTop: spacing[2], borderTopWidth: 1, borderTopColor: c.ui.line },
   airBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1 },
   airBadgeTxt: { fontSize: 12, fontFamily: 'Inter_900Black' },
-  airAdvice: { flex: 1, fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  airAdvice: { flexGrow: 1, flexBasis: 170, flexShrink: 1, fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
   airNone: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[2] },
   aqiScale: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'visible', gap: 2 },
   aqiMark: { position: 'absolute', top: -4, width: 4, height: 16, marginLeft: -2, borderRadius: 2, backgroundColor: c.text.bright, borderWidth: 1, borderColor: c.bg.card },

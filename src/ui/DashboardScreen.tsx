@@ -22,6 +22,7 @@ import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, spli
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE, isEn } from '@/i18n';
+import { zl } from '@/utils/money';
 
 /**
  * Wzorcowy Dashboard 1:1 z app-design.html.
@@ -85,6 +86,13 @@ export type DashData = {
 
 
 /** 187420 → "187 420" (bez Intl — Hermes na Androidzie). */
+// Termin zadania mówi to sam: „do pt.”, „do jutra” (2026-12-29) — plakietka TERMIN zabierała pół tytułu.
+const byWhen = (w: string) => {
+  if (/^(Zaległe|Trwa)/.test(w)) return w;
+  return isEn ? `by ${w.replace(/^Dziś/, 'today').replace(/^Jutro/, 'tomorrow')}` : `do ${w.replace(/^Dziś/, 'dziś').replace(/^Jutro/, 'jutra')}`;
+};
+// Bez „0 pilne”: liczba tylko, gdy coś znaczy.
+const upcomingInfo = (urgent: number, all: number) => [urgent ? `${urgent} pilne` : '', all ? `${all} razem` : ''].filter(Boolean).join(' · ');
 function fmtInt(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
 }
@@ -368,10 +376,12 @@ export function DashboardScreen(d: DashData) {
     upcoming: <>
           <Row flex={1.3}>
             <Tile span={4} spot="dash-upcoming">
-              <Cap l="Najbliższe eventy" r={`${d.upcoming.filter((x) => x.urgent).length} pilne · ${d.upcomingTotal ?? d.upcoming.length} razem`} />
+              <Cap l="Najbliższe eventy" r={upcomingInfo(d.upcoming.filter((x) => x.urgent).length, d.upcomingTotal ?? d.upcoming.length)} />
               <FitList
                 data={d.upcoming}
                 scroll
+                minRowH={38}
+                maxRowH={48}
                 emptyText="Dodaj pierwsze zadanie"
                 onEmptyPress={() => d.onOpen('add-task')}
                 renderItem={(x) => {
@@ -381,13 +391,12 @@ export function DashboardScreen(d: DashData) {
                   const urgent = !!x.urgent;
                   return (
                     <Item onPress={() => d.onOpen(x.kind, x.id)} accent={urgent ? C.warn : undefined}>
-                      <Text style={[st.when, urgent && { color: C.warnTxt }]} numberOfLines={1}>{x.when}</Text>
+                      <Text style={[st.when, urgent && { color: C.warnTxt }]} numberOfLines={1}>{x.kind === 'deadline' ? byWhen(x.when) : x.when}</Text>
                       {tag ? <Tag label={tag} kind={isHl(tag) ? 'ur' : 'default'} color={isHl(tag) ? undefined : x.color} max={72} /> : null}
-                      <Text style={[T.row, { flex: 1 }, urgent && { color: C.hi, fontFamily: F.xb }]} numberOfLines={1}>{title}</Text>
+                      <Text style={[T.row, { flex: 1 }, urgent && { color: C.hi, fontFamily: F.xb }]} numberOfLines={2}>{title}</Text>
                       {x.minutes != null && x.minutes < 60 ? <Tag label={`${x.minutes} MIN`} kind="warn" /> : null}
                       {x.steps ? <Tag label={x.steps} /> : null}
-                      {x.kind === 'deadline' ? <Tag label="TERMIN" kind={urgent ? 'warn' : 'default'} /> : null}
-                      {x.kind === 'bill' && x.amount != null ? (x.fx ? <Price amount={-x.amount} fx={x.fx} /> : <Text style={st.billAmt}>{x.amount.toFixed(2).replace('.', ',')} zł</Text>) : null}
+                      {x.kind === 'bill' && x.amount != null ? (x.fx ? <Price amount={-x.amount} fx={x.fx} /> : <Text style={st.billAmt}>{zl(x.amount)}</Text>) : null}
                     </Item>
                   );
                 }}
@@ -605,7 +614,7 @@ const st = StyleSheet.create({
   icoL: { position: 'absolute', top: 10, left: 10 },
   icoR: { position: 'absolute', top: 10, right: 10 },
   billAmt: { fontFamily: F.xb, fontSize: 12, color: C.mut, fontVariant: ['tabular-nums'] },
-  when: { width: 76, fontFamily: F.xb, fontSize: 11, color: C.mut, fontVariant: ['tabular-nums'] },
+  when: { width: 78, fontFamily: F.xb, fontSize: 11, color: C.mut, fontVariant: ['tabular-nums'] },
   kindIcon: { marginRight: 1 },
   // Układ jak kafel snu (2026-11-11): odliczanie+kiedy na górze, tytuł na
   // dole (`space-between`, jak sen ma pasek), tag w prawym górnym rogu.
@@ -646,7 +655,7 @@ const st = StyleSheet.create({
   scMain: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, marginTop: 6 },
   scLeft: { flex: 1, minWidth: 0 },
   scBigRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
-  scUnit: { marginTop: 0 },
+  scUnit: { marginTop: 0, textTransform: 'none' },
   scMeta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
   scWeek: { flex: 1.15 },
   scApps: { flexDirection: 'row', gap: 6, marginTop: 8 },

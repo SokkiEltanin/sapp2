@@ -143,7 +143,7 @@ function DayView({ d, days, now, isToday }: { d: ScreenDay; days: Record<string,
         <View style={s.stripSep} />
         <Stat l="Rozrywka" v={fmtDur(fun)} sub={d.total ? `${Math.round((fun / d.total) * 100)}% czasu` : undefined} />
         <View style={s.stripSep} />
-        <Stat l="Otwarcia appek" v={String(opens)} sub={d.unlocks ? `~${Math.max(1, Math.round(opens / d.unlocks))} na odblok.` : undefined} />
+        <Stat l="Otwarcia" v={String(opens)} sub={d.unlocks ? `~${Math.max(1, Math.round(opens / d.unlocks))} na odblok.` : undefined} />
       </View>
 
       {/* Doba (2026-11-22): szczyt, noc, pierwsze odblokowanie, "teraz" i "zwykle" NA wykresie —
@@ -182,7 +182,7 @@ function DayView({ d, days, now, isToday }: { d: ScreenDay; days: Record<string,
         </SheetCard>
       )}
 
-      <SheetCard title="Aplikacje" right={<Text style={s.cardRight}>stuknij = kategoria</Text>}>
+      <SheetCard title="Aplikacje" right={<Text style={s.cardRight}>stuknij, by zmienić kategorię</Text>}>
         {apps.map((a) => <AppRow key={a.p} a={a} max={appMax} prefs={prefs} onPress={() => setEditApp(a)} />)}
         {d.apps.length > 8 && (
           <TouchableOpacity onPress={() => { haptic.tap(); setShowAll((v) => !v); }} style={s.more}>
