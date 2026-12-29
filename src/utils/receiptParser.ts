@@ -501,7 +501,7 @@ function isDepositName(s: string): boolean {
 
 // ─── Store router ─────────────────────────────────────────────────────────────
 
-const SUSPECT_NAME_RE = /^(sprzed\.|sp\.\s?op|wp[łl]acono|zap[łl]acono|total|suma|razem|price\s*in\s*pln|ptu|taxed|none|do\s*zap|reszta|sprzeda|p[łl]atno|got[óo]wk|karta|kwota|vat|paragon|niefiskal|fiskaln)/i;
+const SUSPECT_NAME_RE = /^(sprzed[.,]|sp\.\s?op|wp[łl]acono|zap[łl]acono|total|suma|razem|price\s*in\s*pln|ptu|taxed|none|do\s*zap|reszta|sprzeda|p[łl]atno|got[óo]wk|karta|kwota|vat|paragon|niefiskal|fiskaln)/i;
 
 function stripPrintMarkup(text: string): string {
   return text.replace(/&\d/g, '');
@@ -517,7 +517,8 @@ function parseByStore(text: string): ParsedReceipt {
 
 const normalizeTotals = (t: string) => stripPrintMarkup(t).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?\s*/gi, 'DO ZAPŁATY ').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ');
 
-const FISCAL_ITEM = /^(.*?)\s*(\d+(?:[.,]\d{1,3})?)\s?(?:kg|szt|l|m2|mb|m|g|op|opak|kpl|par)?[.,]?\s{0,3}[x×*]\s?(\d+[.,]\d{2})\s?=?\s*(\d+[.,]\d{2})\s?[A-G8]?$/i;
+// „26,71 litry * 6,75 zł 180,29 B” (Circle K, 2026-12-29): pełne słowo i waluta przy cenie; ze zdjęcia „1itry” i „z”.
+const FISCAL_ITEM = /^(.*?)\s*(\d+(?:[.,]\d{1,3})?)\s?(?:kg|szt(?:uk[ai]?)?|[l1I|]itr(?:y|[óo]w|a)?|l|m2|mb|m|g|op|opak|kpl|par)?[.,]?\s{0,3}[x×*]\s?(\d+[.,]\d{2})\s?(?:z[łl]?|PLN)?\s?=?\s*(\d+[.,]\d{2})\s?[A-G8]?$/i;
 const FISCAL_END = /^(?:sprzed|sp\.?\s?op|suma|podsum|razem|ptu|do\s*zap|opusty\b|opust\S*\s+[łl][ąa]cz)/i;
 /** Zdjęcie zgubiło samotną jedynkę („1   * 19,99 19,99 A”): ilość wychodzi z dzielenia. */
 const FISCAL_NO_QTY = /^[x×*]\s?(\d+[.,]\d{2})\s+(\d+[.,]\d{2})\s?[A-G8]?$/;
@@ -547,7 +548,7 @@ function parseFiscal(text: string): ReceiptItem[] {
     if (!m) { above = l; continue; }
     const quantity = parseFloat(m[2].replace(',', '.')), unitPrice = parsePrice(m[3]), price = parsePrice(m[4]);
     const raw = (/\p{L}{2}/u.test(m[1]) ? m[1] : above).trim();
-    const name = cleanName((kaufland ? raw.replace(KFL_MARK, '').replace(/\*$/, '') : raw).replace(/\s*pompa\s*(?:nr\s*)?#?\s*\d+$/i, '').replace(/^\d{6,13}\s+/, '').replace(/^(?=\S*\d)(?=\S{8})[A-Z0-9]+(?:-[A-Z0-9]+)+\s+(?=\p{L}{3})/u, '')); // „539KT-00X-S KOSZULKA” = kod artykułu
+    const name = cleanName((kaufland ? raw.replace(KFL_MARK, '').replace(/\*$/, '') : raw).replace(/\s*(?:pompa\s*(?:nr\s*)?#?\s*\d+|\(P\d{1,2}\))$/i, '').replace(/^\.(?=\p{L})/u, '').replace(/^\d{6,13}\s+/, '').replace(/^(?=\S*\d)(?=\S{8})[A-Z0-9]+(?:-[A-Z0-9]+)+\s+(?=\p{L}{3})/u, '')); // „539KT-00X-S KOSZULKA” = kod artykułu
     above = '';
     if (!/\p{L}{2}/u.test(name) || Math.abs(quantity * unitPrice - price) > 0.02) return [];
     items.push({ name, quantity, unitPrice, price, foodSubcat: categorizeFoodSubcat(name) });
@@ -580,7 +581,7 @@ function markSuspects(r: ParsedReceipt) {
 function otherLayout(text: string, r: ParsedReceipt): ParsedReceipt | null {
   const total = detectTotal(text), sum = (x: ParsedReceipt) => x.items.reduce((a, i) => a + (i.suspect ? 0 : Math.round(i.price * 100)), 0);
   // Nazwa z drugiej linii („1szt. x6,00”) = suma się zgadza, ale układ był zły.
-  const halfRead = r.items.some((i) => /^\d+(?:[.,]\d+)?\s?(?:szt|kg|l)?[.,]?\s{0,3}[x×*]|\d\s?(?:szt|kg|l)?[.,]?\s?[x×*]\s?\d+[.,]\d{2}$/i.test(i.name));
+  const halfRead = r.items.some((i) => /^\d+(?:[.,]\d+)?\s?(?:szt(?:uk[ai]?)?|kg|[l1I|]itr\S{0,2}|l)?[.,]?\s{0,3}[x×*]|\d\s?(?:szt|kg|l)?[.,]?\s?[x×*]\s?\d+[.,]\d{2}$/i.test(i.name));
   if (total <= 0 || (sum(r) === Math.round(total * 100) && !halfRead)) return null;
   const fiscal = parseFiscal(text);
   if (fiscal.length && fiscal.reduce((a, i) => a + Math.round(i.price * 100), 0) === Math.round(total * 100)) {
