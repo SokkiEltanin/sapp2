@@ -1,9 +1,7 @@
-import { vsPrevText } from '@/utils/wydatkiData';
 import FitText from '@/ui/FitText';
 import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Utensils, ChevronRight } from 'lucide-react-native';
-import { colors } from '@/theme/colors';
+import { BreakdownCard, BreakdownRow } from './Breakdown';
 import { spacing, radius, themedStyles } from '@/theme';
 import type { FoodCategoryItem } from '@/utils/foodStats';
 import { haptic } from '@/utils/haptics';
@@ -38,11 +36,13 @@ const PERIOD_TABS = [
 ] as const;
 type Period = (typeof PERIOD_TABS)[number]['key'];
 
+/** Tydzień jako dni miesiąca („8–14”) zamiast „T2”, którego trzeba się domyślać. */
+const weekSpan = (i: number, n: number) => { const a = i * 7 + 1, b = Math.min(n || 31, a + 6); return a >= b ? `${b}` : `${a}–${b}`; };
+
 export type FoodWeek = { label: string; value: number };
 export type FoodCategory = { label: string; amount: number; color: string; items: FoodCategoryItem[] };
 
 export default function FoodBreakdownCard({
-  month,
   total,
   changePercent,
   previousTotal,
@@ -52,7 +52,6 @@ export default function FoodBreakdownCard({
   categories,
   onSelectCategory,
 }: {
-  month: string;
   total: string;
   changePercent: number;
   previousTotal: string;
@@ -75,18 +74,7 @@ export default function FoodBreakdownCard({
   const dayAvg = daysWithFood.length ? daysWithFood.reduce((a, d) => a + d.value, 0) / days.length : 0;
 
   return (
-    <View style={s.card}>
-      <View style={s.headerRow}>
-        <View style={s.headerLeft}>
-          <Utensils size={14} color={colors.text.secondary} />
-          <Text style={s.headerLabel} numberOfLines={1}>JEDZENIE · {month.toUpperCase()}</Text>
-        </View>
-        <Text style={s.total} numberOfLines={1}>{total}</Text>
-      </View>
-      <Text style={s.compare}>
-        {vsPrevText(changePercent, previousTotal)}
-      </Text>
-
+    <BreakdownCard title="Jedzenie" total={total} changePercent={changePercent} previousTotal={previousTotal}>
       <View style={s.tabs}>
         {PERIOD_TABS.map((tab) => (
           <TouchableOpacity
@@ -100,6 +88,7 @@ export default function FoodBreakdownCard({
         ))}
       </View>
 
+      {!bars.some((w) => w.value > 0) ? <Text style={s.none}>Nic w tym miesiącu.</Text> : <>
       <View style={[s.weekRow, isDays && s.dayRow]}>
         {bars.map((w, i) => {
           const isLastMonth = period === 'months' && i === bars.length - 1;
@@ -114,7 +103,7 @@ export default function FoodBreakdownCard({
                   { height: `${Math.max(isDays ? 4 : 12, (w.value / maxBar) * 100)}%` },
                 ]} />
               </View>
-              {!isDays && <Text style={s.weekLabel} numberOfLines={1}>{w.label}</Text>}
+              {!isDays && <Text style={s.weekLabel} numberOfLines={1}>{period === 'weeks' ? weekSpan(i, days.length) : w.label}</Text>}
             </View>
           );
         })}
@@ -133,40 +122,23 @@ export default function FoodBreakdownCard({
           średnio {zl(dayAvg)}/dzień · najwięcej {zl(bars[peakIdx]?.value ?? 0)} ({bars[peakIdx]?.label}. dzień)
         </Text>
       )}
+      </>}
 
-      {categories.length > 0 && <Text style={s.hint}>Co składa się na jedzenie ({month.toLowerCase()})</Text>}
+      {categories.length > 0 && <Text style={s.hint}>Co się na to składa</Text>}
 
       <View style={s.categories}>
         {categories.map((c) => (
-          <TouchableOpacity key={c.label} style={s.categoryRow} onPress={() => { haptic.tap(); onSelectCategory(c); }} activeOpacity={0.7}>
-            <View style={[s.dot, { backgroundColor: c.color }]} />
-            <Text style={s.categoryLabel} numberOfLines={1}>{c.label}</Text>
-            <View style={s.categoryBarTrack}>
-              <View style={[s.categoryBar, { width: `${Math.max(3, (c.amount / maxCategory) * 100)}%`, backgroundColor: c.color }]} />
-            </View>
-            <Text style={s.categoryAmount}>{zl(c.amount)}</Text>
-            <ChevronRight size={14} color={colors.text.muted} />
-          </TouchableOpacity>
+          <BreakdownRow key={c.label} label={c.label} amount={zl(c.amount)} pct={c.amount / maxCategory} color={c.color} onPress={() => onSelectCategory(c)} />
         ))}
       </View>
-    </View>
+    </BreakdownCard>
   );
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  card: {
-    backgroundColor: c.bg.card, borderRadius: radius.xl, borderWidth: 1, borderColor: c.border.default,
-    padding: spacing[4], marginBottom: spacing[4],
-  },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], flexShrink: 1 },
-  headerLabel: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, letterSpacing: 0.5 },
-  total: { flexShrink: 0, fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright },
-  compare: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 4 },
-
   tabs: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: spacing[2], borderRadius: radius.full, borderWidth: 1, borderColor: 'transparent' },
-  tabActive: { borderColor: c.border.default, backgroundColor: c.ui.in2 },
+  tab: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
+  tabActive: { backgroundColor: c.ui.in2 },
   tabLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   tabLabelActive: { color: c.text.primary },
 
@@ -181,15 +153,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dayBar: { borderRadius: 2, backgroundColor: c.text.muted },
   dayAxis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   barCurrent: { backgroundColor: c.text.secondary },
+  none: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: spacing[3] },
   periodNote: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
 
-  hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[4], marginBottom: spacing[2] },
+  hint: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: spacing[4], marginBottom: 2 },
 
-  categories: { gap: spacing[3] },
-  categoryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  dot: { width: 8, height: 8, borderRadius: 999 },
-  categoryLabel: { width: 78, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  categoryBarTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: c.ui.in2, overflow: 'hidden' },
-  categoryBar: { height: '100%', borderRadius: 999 },
-  categoryAmount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, minWidth: 42, textAlign: 'right' },
+  categories: { marginTop: 0 },
 }));

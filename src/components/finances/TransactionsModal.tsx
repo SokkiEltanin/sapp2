@@ -138,12 +138,14 @@ export default function TransactionsModal({
           <X size={18} color={colors.text.secondary} />
         </TouchableOpacity>
       </View>
+      {/* Filtry obok szukania (2026-12-29): rodzaj ma cały rząd dla siebie, napisy się nie stykają. */}
+      <View style={s.topRow}>
       <View style={s.searchRow}>
         <Search size={15} color={colors.text.muted} />
         <TextInput
           value={f.query}
           onChangeText={(query) => set({ query })}
-          placeholder="Sklep, produkt, notatka, tag, kwota…"
+          placeholder="Sklep, produkt, kwota, tag…"
           placeholderTextColor={colors.text.muted}
           style={s.searchInput}
           autoCorrect={false}
@@ -151,6 +153,11 @@ export default function TransactionsModal({
         {f.query.length > 0 && (
           <TouchableOpacity onPress={() => { haptic.tap(); set({ query: '' }); }} hitSlop={8} accessibilityLabel="Wyczyść szukanie"><X size={14} color={colors.text.muted} /></TouchableOpacity>
         )}
+      </View>
+        <TouchableOpacity style={[s.filterBtn, (filtersOpen || nActive - (f.kind !== 'all' ? 1 : 0) > 0) && s.filterBtnOn]} onPress={() => { haptic.tap(); setFiltersOpen((v) => !v); }} accessibilityLabel="Filtry">
+          <SlidersHorizontal size={15} color={filtersOpen || nActive - (f.kind !== 'all' ? 1 : 0) > 0 ? colors.bg.primary : colors.text.primary} />
+          {nActive - (f.kind !== 'all' ? 1 : 0) > 0 && <Text style={[s.filterCount, { color: colors.bg.primary }]}>{nActive - (f.kind !== 'all' ? 1 : 0)}</Text>}
+        </TouchableOpacity>
       </View>
 
       <View style={s.kindRow}>
@@ -161,10 +168,6 @@ export default function TransactionsModal({
             </TouchableOpacity>
           ))}
         </View>
-        <TouchableOpacity style={[s.filterBtn, (filtersOpen || nActive - (f.kind !== 'all' ? 1 : 0) > 0) && s.filterBtnOn]} onPress={() => { haptic.tap(); setFiltersOpen((v) => !v); }} accessibilityLabel="Filtry">
-          <SlidersHorizontal size={15} color={filtersOpen || nActive - (f.kind !== 'all' ? 1 : 0) > 0 ? colors.bg.primary : colors.text.primary} />
-          {nActive - (f.kind !== 'all' ? 1 : 0) > 0 && <Text style={[s.filterCount, { color: colors.bg.primary }]}>{nActive - (f.kind !== 'all' ? 1 : 0)}</Text>}
-        </TouchableOpacity>
       </View>
 
       {filtersOpen && (
@@ -285,9 +288,12 @@ const GroupHead = memo(function GroupHead({ item }: { item: GroupItem }) {
     <View style={s.gHead}>
       <View style={s.gBox}>
         <Text style={[s.gLabel, { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</Text>
-        <Text style={[s.gN, { flex: 1, minWidth: 0 }]} numberOfLines={1}>{`${item.n} ${plTx(item.n)}`}</Text>
-        {item.in > 0 ? <Text style={[s.gSum, s.gIn]} numberOfLines={1}>+{zl(item.in)}</Text> : null}
-        {item.out > 0 ? <Text style={s.gSum} numberOfLines={1}>−{zl(item.out)}</Text> : null}
+        <Text style={[s.gN, { flex: 1, minWidth: 0 }]} numberOfLines={1}>{item.n > 1 ? `${item.n} ${plTx(item.n)}` : ''}</Text>
+        {/* Wpływy pod wydatkami, nie obok — obok siebie ucinały liczbę transakcji do „4 t…” (2026-12-29). */}
+        <View style={s.gSums}>
+          {item.out > 0 ? <Text style={s.gSum} numberOfLines={1}>−{zl(item.out)}</Text> : null}
+          {item.in > 0 ? <Text style={[s.gSum, s.gIn]} numberOfLines={1}>+{zl(item.in)}</Text> : null}
+        </View>
       </View>
     </View>
   );
@@ -341,46 +347,46 @@ const makeS = themedStyles((c) => StyleSheet.create({
     paddingBottom: spacing[3],
   },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  csvBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto', marginRight: spacing[3], paddingHorizontal: spacing[2], paddingVertical: 5, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border.default },
+  csvBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 42, marginLeft: 'auto', marginRight: 6, paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
   csvLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   closeBtn: {
-    width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default,
+    width: 42, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in,
   },
 
   searchRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[2],
-    marginBottom: spacing[2],
-    backgroundColor: c.bg.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default,
-    paddingHorizontal: spacing[3], paddingVertical: spacing[2],
+    flex: 1, minWidth: 0, minHeight: 44,
+    backgroundColor: c.ui.in, borderRadius: radius.md,
+    paddingHorizontal: spacing[3],
   },
-  searchInput: { flex: 1, fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary },
+  topRow: { flexDirection: 'row', gap: spacing[2], marginBottom: spacing[2] },
+  searchInput: { flex: 1, minWidth: 0, fontSize: 14, fontFamily: 'Inter_500Medium', color: c.text.primary },
 
   kindRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginBottom: spacing[2] },
-  seg: { flex: 1, flexDirection: 'row', borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, overflow: 'hidden' },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 8 },
+  seg: { flex: 1, flexDirection: 'row', borderRadius: radius.md, backgroundColor: c.ui.in, padding: 3 },
+  segItem: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
   segOn: { backgroundColor: c.text.bright },
   segLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   segLabelOn: { color: c.bg.primary },
-  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  filterBtnOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
+  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: c.ui.in },
+  filterBtnOn: { backgroundColor: c.text.bright },
   filterCount: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.text.primary },
 
   filters: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[2] },
   fLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   fGap: { marginTop: spacing[3] },
   fRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
-  rangeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  rangeBtn: { flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 6 },
   showBtn: { marginTop: spacing[3], alignItems: 'center', paddingVertical: 12, borderRadius: radius.md, backgroundColor: c.text.bright },
   showTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
   rangeTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   rangeClear: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted },
-  cal: { marginTop: spacing[2], padding: spacing[2], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  fInput: { flex: 1, minWidth: 0, borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md, paddingHorizontal: spacing[3], paddingVertical: 7, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  cal: { marginTop: spacing[2], padding: spacing[2], borderRadius: radius.md, backgroundColor: c.ui.in2 },
+  fInput: { flex: 1, minWidth: 0, height: 42, backgroundColor: c.ui.in2, borderRadius: radius.md, paddingHorizontal: spacing[3], fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   dash: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
   chips: { gap: spacing[2], paddingTop: spacing[2] },
-  chip: { paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
-  chipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
+  chip: { height: 38, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: c.ui.in2 },
+  chipOn: { backgroundColor: c.text.bright },
   chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelOn: { color: c.bg.primary },
 
@@ -388,7 +394,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sumText: { flex: 1, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   sumOut: { color: c.text.bright },
   sumIn: { color: c.accent.green },
-  clear: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textDecorationLine: 'underline' },
+  clear: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
 
   listWrap: { flexShrink: 1, minHeight: 0 },
   list: { flexShrink: 1 },
@@ -396,7 +402,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   rowOuter: { borderRadius: radius.md, overflow: 'hidden', marginVertical: 3 },
   rowEdge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 16, borderTopLeftRadius: radius.md, borderBottomLeftRadius: radius.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 9, paddingLeft: 16, paddingRight: 12, marginLeft: 4, borderRadius: radius.md, backgroundColor: c.ui.in2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 9, paddingLeft: 16, paddingRight: 12, marginLeft: 4, borderRadius: radius.md, backgroundColor: c.ui.in },
   rowInfo: { flex: 1, minWidth: 0 },
   rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
   rowNote: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
@@ -405,11 +411,12 @@ const makeS = themedStyles((c) => StyleSheet.create({
   gBox: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.ui.in2, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 9 },
   gLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   gSum: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
+  gSums: { alignItems: 'flex-end' },
   gIn: { color: c.accent.green },
   gN: { fontSize: 12, color: c.text.muted, fontFamily: 'Inter_600SemiBold' },
   modeRow: { flexDirection: 'row', gap: 6, marginBottom: spacing[2] },
-  modeChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  modeChipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
+  modeChip: { flex: 1, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
+  modeChipOn: { backgroundColor: c.ui.dim },
   modeTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  modeTxtOn: { color: c.bg.primary },
+  modeTxtOn: { color: c.text.bright },
 }));

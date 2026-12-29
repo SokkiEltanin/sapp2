@@ -128,7 +128,7 @@ export default function SleepSheet({ visible, onClose }: { visible: boolean; onC
       <View style={s.segWrap}>
         <Segmented options={[{ key: '7', label: '7 nocy' }, { key: '30', label: '30 nocy' }]} activeKey={range} onChange={(k) => { setRange(k as '7' | '30'); setSelKey(null); }} />
       </View>
-      <SheetCard title="Noce · stuknij albo przeciągnij" right={<Legend items={[{ color: colors.text.muted, label: `cel ${hShort(goal)}`, line: true }]} />}>
+      <SheetCard title="Noce · stuknij słupek" right={<Legend items={[{ color: colors.text.muted, label: `cel ${hShort(goal)}`, line: true }]} />}>
         <View style={s.chart} {...scrubA}>
           <View pointerEvents="none" style={[s.goalLine, { bottom: `${(goal / maxV) * 100}%` }]} />
           {nights.map((x) => {
@@ -187,21 +187,27 @@ export default function SleepSheet({ visible, onClose }: { visible: boolean; onC
         </SheetCard>
       )}
       {sum?.hasPhases && (
-        <SheetCard title="Fazy" right={<Legend items={[{ color: colors.text.secondary, label: 'twój %' }, { color: colors.text.muted, label: 'norma' }]} />}>
+        <SheetCard title="Fazy" right={<Legend items={[{ color: colors.ui.dim, label: 'norma' }]} />}>
           {sum.phases.map((p) => {
             const [lo, hi] = PHASE_META[p.kind].norm;
             return (
-              <View key={p.kind} style={s.phaseRow}>
-                <View style={[s.phaseDot, { backgroundColor: PHASE_COLOR[p.kind] }]} />
-                <Text style={s.phaseName}>{PHASE_META[p.kind].label}</Text>
-                <View style={s.phaseTrack}><View style={[s.phaseFill, { width: `${Math.min(100, p.pct)}%`, backgroundColor: PHASE_COLOR[p.kind] }]} /></View>
-                <Text style={s.phaseMin}>{fmtDur(p.min)}</Text>
-                <Text style={[s.phasePct, p.status !== 'ok' && { color: colors.accent.orange }]}>{p.pct}%</Text>
-                <Text style={s.phaseNorm}>{lo}–{hi}%</Text>
+              <View key={p.kind} style={s.phaseBox}>
+                <View style={s.phaseRow}>
+                  <View style={[s.phaseDot, { backgroundColor: PHASE_COLOR[p.kind] }]} />
+                  <Text style={s.phaseName}>{PHASE_META[p.kind].label}</Text>
+                  <Text style={s.phaseMin}>{fmtDur(p.min)}</Text>
+                  <Text style={[s.phasePct, p.status !== 'ok' && { color: colors.accent.orange }]}>{p.pct}%</Text>
+                </View>
+                {/* Pasek na całą szerokość z zaznaczonym zakresem normy (2026-12-29) — wcześniej miał 12 px i nic nie mówił. */}
+                <View style={s.phaseTrack}>
+                  <View style={[s.phaseNormBand, { left: `${lo}%`, width: `${hi - lo}%` }]} />
+                  <View style={[s.phaseFill, { width: `${Math.min(100, p.pct)}%`, backgroundColor: PHASE_COLOR[p.kind] }]} />
+                </View>
+                <Text style={s.phaseNorm}>norma {lo}–{hi}%</Text>
               </View>
             );
           })}
-          <Text style={s.note}>Norma = typowy udział fazy u dorosłych. Pomarańczowy % = poza normą.</Text>
+          <Text style={s.note}>Szare pole to typowy udział fazy u dorosłych. Pomarańczowy procent jest poza nim.</Text>
         </SheetCard>
       )}
 
@@ -256,14 +262,16 @@ const makeS = themedStyles((c) => StyleSheet.create({
   timeLbl: { position: 'absolute', left: 0, top: -7, paddingHorizontal: 4, borderRadius: 4, overflow: 'hidden', backgroundColor: c.ui.in, fontSize: 11, lineHeight: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, zIndex: 2 },
   timeCols: { ...StyleSheet.absoluteFillObject, flexDirection: 'row' },
   timeBar: { position: 'absolute', left: 0, right: 0, borderRadius: 4 },
-  phaseRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 5 },
+  phaseBox: { paddingVertical: 6 },
+  phaseRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2] },
   phaseDot: { width: 8, height: 8, borderRadius: 4 },
-  phaseName: { width: 84, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  phaseTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: c.ui.in2, overflow: 'hidden' },
-  phaseFill: { height: 6, borderRadius: 3 },
-  phaseMin: { width: 52, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  phasePct: { width: 36, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  phaseNorm: { width: 54, textAlign: 'right', fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  phaseName: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  phaseTrack: { height: 8, marginTop: 6, justifyContent: 'center' },
+  phaseNormBand: { position: 'absolute', top: 0, bottom: 0, borderRadius: 3, backgroundColor: c.ui.dim },
+  phaseFill: { height: 4, borderRadius: 2 },
+  phaseMin: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  phasePct: { minWidth: 40, textAlign: 'right', fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary },
+  phaseNorm: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 4 },
   note: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing[3] },
   stat: { flexGrow: 1, flexBasis: '45%', paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radius.lg, backgroundColor: c.ui.in },

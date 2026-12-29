@@ -168,11 +168,11 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
 
       {!search && top.length > 0 && (
         <View style={s.topCard}>
-          <Text style={s.topTitle}>Najwięcej kupujesz · średnio na miesiąc</Text>
+          <View style={s.topHead}><Text style={[s.topTitle, { flex: 1 }]}>Najwięcej kupujesz</Text><Text style={s.topUnit}>na miesiąc</Text></View>
           {top.map((t) => (
             <TouchableOpacity key={t.groupKey} style={s.topRow} activeOpacity={0.7}
               onPress={() => { haptic.tap(); const e = catalog.find((c) => c.groupKey === t.groupKey); if (e) { setSearch(e.label); openEdit(e); } }}>
-              <Text style={s.topName} numberOfLines={1}>{labelOf.get(t.groupKey) ?? t.groupKey}</Text>
+              <Text style={s.topName} numberOfLines={2}>{labelOf.get(t.groupKey) ?? t.groupKey}</Text>
               <Text style={s.topVal}>{fmtKg(t.kgPerMonth, t.liquid)}</Text>
             </TouchableOpacity>
           ))}
@@ -191,9 +191,10 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
             <View key={entry.groupKey} style={s.card}>
               <TouchableOpacity style={s.cardRow} onPress={() => { haptic.tap(); openEdit(entry); }} activeOpacity={0.7}>
                 <View style={s.cardInfo}>
-                  <Text style={s.cardLabel} numberOfLines={1}>{entry.label}</Text>
+                  <Text style={s.cardLabel} numberOfLines={2}>{entry.label}</Text>
                   <Text style={s.cardStats}>
-                    {entry.timesBought}× · ostatnio {zl(entry.lastPrice)} · razem {zl(entry.totalSpent)}
+                    {/* Jeden zakup: „ostatnio” i „razem” to ta sama kwota (2026-12-29). */}
+                    {entry.timesBought > 1 ? `${entry.timesBought}× · ostatnio ${zl(entry.lastPrice)} · razem ${zl(entry.totalSpent)}` : `raz · ${zl(entry.totalSpent)}`}
                   </Text>
                 </View>
                 <View style={s.subcatChip}>
@@ -212,10 +213,11 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
                     return (
                       <View style={s.statBox}>
                         <View style={s.statRow}>
-                          <View style={s.statCell}><Text style={s.statVal}>{st.kgPerMonth != null ? fmtKg(st.kgPerMonth, st.liquid) : '—'}</Text><Text style={s.statKey}>na miesiąc</Text></View>
-                          <View style={s.statCell}><Text style={s.statVal}>{st.gPerWeek != null ? fmtKg(st.gPerWeek / 1000, st.liquid) : '—'}</Text><Text style={s.statKey}>na tydzień</Text></View>
-                          <View style={s.statCell}><Text style={s.statVal}>{st.pricePerKg != null ? zl(st.pricePerKg) : '—'}</Text><Text style={s.statKey}>{st.liquid ? 'za litr' : 'za kg'}</Text></View>
-                          <View style={s.statCell}><Text style={s.statVal}>{zl(st.spentPerMonth)}</Text><Text style={s.statKey}>zł / mies.</Text></View>
+                          {/* Bez wagi: same kreski — podpowiedź niżej mówi, co zrobić, więc pól nie pokazujemy (2026-12-29). */}
+                          {st.kgPerMonth != null && <View style={s.statCell}><Text style={s.statVal}>{fmtKg(st.kgPerMonth, st.liquid)}</Text><Text style={s.statKey}>na miesiąc</Text></View>}
+                          {st.gPerWeek != null && <View style={s.statCell}><Text style={s.statVal}>{fmtKg(st.gPerWeek / 1000, st.liquid)}</Text><Text style={s.statKey}>na tydzień</Text></View>}
+                          {st.pricePerKg != null && <View style={s.statCell}><Text style={s.statVal}>{zl(st.pricePerKg)}</Text><Text style={s.statKey}>{st.liquid ? 'za litr' : 'za kg'}</Text></View>}
+                          <View style={s.statCell}><Text style={s.statVal}>{zl(st.spentPerMonth)}</Text><Text style={s.statKey}>miesięcznie</Text></View>
                         </View>
                         <View style={s.bars}>
                           {st.months.map((m) => (
@@ -305,41 +307,40 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   closeBtn: {
-    width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default,
+    width: 42, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in,
   },
 
   searchRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[2],
-    marginBottom: spacing[1],
-    backgroundColor: c.bg.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default,
+    minHeight: 44, marginBottom: spacing[1],
+    backgroundColor: c.ui.in, borderRadius: radius.md,
     paddingHorizontal: spacing[3],
   },
-  searchInput: { flex: 1, fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary, paddingVertical: spacing[2] },
+  searchInput: { flex: 1, minWidth: 0, fontSize: 14, fontFamily: 'Inter_500Medium', color: c.text.primary, paddingVertical: spacing[2] },
 
   empty: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[6] },
 
   dupeSection: {
-    backgroundColor: c.bg.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default,
+    backgroundColor: c.ui.in, borderRadius: radius.md,
     marginBottom: spacing[3], overflow: 'hidden',
   },
-  dupeHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], padding: spacing[3] },
+  dupeHeader: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[3] },
   dupeHeaderLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.bright },
-  dupeRow: { padding: spacing[3], borderTopWidth: 1, borderTopColor: c.border.subtle, gap: spacing[1] },
+  dupeRow: { padding: spacing[3], borderTopWidth: 1, borderTopColor: c.ui.line, gap: spacing[1] },
   dupeQuestion: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   dupeNames: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   dupeActions: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[1] },
-  dupeBtnSecondary: { flex: 1, paddingVertical: spacing[2], borderRadius: radius.sm, backgroundColor: c.ui.in2, alignItems: 'center' },
+  dupeBtnSecondary: { flex: 1, height: 42, justifyContent: 'center', borderRadius: radius.sm, backgroundColor: c.ui.in2, alignItems: 'center' },
   dupeBtnSecondaryLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  dupeBtnPrimary: { flex: 1, paddingVertical: spacing[2], borderRadius: radius.sm, backgroundColor: c.text.bright, alignItems: 'center' },
+  dupeBtnPrimary: { flex: 1, height: 42, justifyContent: 'center', borderRadius: radius.sm, backgroundColor: c.text.bright, alignItems: 'center' },
   dupeBtnPrimaryLabel: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.bg.primary },
 
   card: {
-    backgroundColor: c.bg.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default,
-    marginBottom: spacing[2], overflow: 'hidden',
+    backgroundColor: c.ui.in, borderRadius: radius.md,
+    marginBottom: 6, overflow: 'hidden',
   },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], padding: spacing[3] },
-  cardInfo: { flex: 1 },
+  cardInfo: { flex: 1, minWidth: 0 },
   cardLabel: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   cardStats: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
   subcatDot: { width: 7, height: 7, borderRadius: 4 },
@@ -349,33 +350,35 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   subcatChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 
-  editArea: { padding: spacing[3], borderTopWidth: 1, borderTopColor: c.border.subtle, gap: spacing[2] },
+  editArea: { padding: spacing[3], borderTopWidth: 1, borderTopColor: c.ui.line, gap: spacing[2] },
   editLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   editLabelGap: { marginTop: spacing[1] },
   editNameRow: { flexDirection: 'row', gap: spacing[2] },
   editNameInput: {
     flex: 1, minWidth: 0, fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary,
-    backgroundColor: c.ui.in2, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: spacing[1],
+    backgroundColor: c.ui.in2, borderRadius: radius.sm, height: 42, paddingHorizontal: spacing[3],
   },
-  editSaveBtn: { paddingHorizontal: spacing[3], paddingVertical: spacing[1], borderRadius: radius.sm, backgroundColor: c.text.bright, justifyContent: 'center' },
+  editSaveBtn: { height: 42, paddingHorizontal: spacing[3], borderRadius: radius.sm, backgroundColor: c.text.bright, justifyContent: 'center' },
   editSaveLabel: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.bg.primary },
   pickerChip: {
-    backgroundColor: c.ui.in2, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 6,
+    backgroundColor: c.ui.in2, borderRadius: radius.sm, height: 38, justifyContent: 'center', paddingHorizontal: spacing[3],
   },
   pickerChipActive: { backgroundColor: c.text.bright },
   pickerChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   pickerChipLabelActive: { color: c.bg.primary },
   rawNamesHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[1] },
-  topCard: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[3], gap: 6 },
+  topCard: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[3] },
   topTitle: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 },
-  topRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2] },
+  topHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2] },
+  topUnit: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  topRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   topName: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   topVal: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.secondary, fontVariant: ['tabular-nums'] },
-  statBox: { backgroundColor: c.ui.in, borderRadius: radius.md, padding: spacing[3], marginBottom: spacing[3] },
-  statRow: { flexDirection: 'row' },
+  statBox: { marginBottom: spacing[2] },
+  statRow: { flexDirection: 'row', gap: spacing[2] },
   statCell: { flex: 1 },
   statVal: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  statKey: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 },
+  statKey: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 1 },
   bars: { flexDirection: 'row', gap: 6, height: 74, marginTop: spacing[3] },
   barCol: { flex: 1, alignItems: 'center', gap: 3 },
   barVal: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.secondary, height: 15 },
@@ -383,7 +386,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   bar: { width: '64%', minHeight: 2, borderRadius: 3, backgroundColor: c.text.secondary },
   barLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   statHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
-  moreBtn: { alignItems: 'center', paddingVertical: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, marginTop: spacing[2] },
+  moreBtn: { alignItems: 'center', paddingVertical: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in, marginTop: spacing[2] },
   moreLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   pickerWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
 }));

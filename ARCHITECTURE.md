@@ -3811,6 +3811,17 @@ Testy: `undoPatch`, `history`.
 „Do zapłaty” (ten miesiąc albo najbliższe 7 dni), „Opłacone”, „Później”; przy sortowaniu po koszcie i nazwie jedna lista. „Dodaj opłatę” na dole. Czerwone tylko dziś i zaległe,
 pomarańczowe do 7 dni.
 
+## FINANSE I DAILY — UKŁAD OKIEN (2026-12-29)
+Kafle obu ekranów zostały jak ustalone z userem; zmieniły się okna, które się z nich otwierają.
+- **Wydatki** (`components/dashboard/WydatkiModal.tsx`): tytuł, miesiąc i strzałki w jednym rzędzie. Wszystkie zakładki budują się z `dashboard/Breakdown.tsx`
+  (`BreakdownCard` + `BreakdownRow`: nazwa w 2 liniach, pasek pod spodem) — nowy podział dodawaj tym samym wierszem. Zmienne pokazują 8 transakcji i „Pokaż wszystkie”.
+  Tygodnie jedzenia podpisane dniami („8–14”). Miesiąc i rok bez danych = jedno zdanie zamiast pustego wykresu (`FoodBreakdownCard`, `TrendCard`).
+- **Transakcje:** filtry obok szukania, nagłówek dnia jaśniejszy od wierszy, wpływy pod wydatkami.
+- **Budżety** (`BudgetSheet`): karta krótka (wydane, pasek, zostało), po stuknięciu miesiące, „Zmień limit” i kosz. „Nowy budżet” w stopce, wybór zakresu na górze listy.
+- **Produkty:** nazwy w 2 liniach; kupione raz = jedna kwota; pola bez danych (brak wagi) schowane.
+- **Humor** (`MoodModal`): odczucia zawinięte, 8 najbardziej pasujących + zaznaczone, reszta pod „więcej (n)”.
+- **Sen:** faza = pasek na całą szerokość z szarym polem normy. **Podsumowanie miesiąca:** wyjaśnienie porównania raz, na górze.
+
 ## ZADANIA I KALENDARZ — UKŁAD (2026-12-29)
 - **Lista** (`app/(tabs)/tasks.tsx`): grupy `utils/taskGroups.ts` (Zaległe, Dziś, Najbliższe dni, Później, Bez terminu). `TaskRow group` = wysokość z treści, tytuł w dwóch
   liniach, termin bez powtarzania nagłówka; czerwony jest tylko nagłówek „Zaległe”. Seria dni pokazuje się od 2.

@@ -42,6 +42,7 @@ import { accountBalance, affectsBalance } from '@/utils/balance';
 import { isOwnTransfer } from '@/utils/fixedVariable';
 import { countsAsIncome, netSpent } from '@/utils/refund';
 import { txDetail, txColor, bucketLabel, grayRamp, otherPayer, FLOW_COLOR } from '@/utils/txGroup';
+import { monthShort } from '@/utils/trend';
 import { useBalanceStore } from '@/store/balanceStore';
 import { useWydatkiData } from '@/hooks/useWydatkiData';
 import AmountCol, { TxAmount } from '@/components/finances/AmountCol';
@@ -319,17 +320,17 @@ export default function FinancesScreen() {
         </Tile>
         <View style={s.sideCol} ref={spot('fin-side')} collapsable={false}>
           <Tile span={1} center style={s.sideBtn} onPress={() => setProductsOpen(true)} accessibilityLabel="Produkty">
-            <Package size={15} color={C.txt} /><Text style={s.sideTxt} numberOfLines={1} allowFontScaling={false}>Produkty</Text>
+            <Package size={15} color={C.txt} /><FitText style={s.sideTxt} minimumFontScale={0.75} allowFontScaling={false}>Produkty</FitText>
           </Tile>
           {carOn && (
             <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/vehicles')} accessibilityLabel="Pojazdy">
-              <Car size={15} color={C.txt} /><Text style={s.sideTxt} numberOfLines={1} allowFontScaling={false}>Pojazdy</Text>
+              <Car size={15} color={C.txt} /><FitText style={s.sideTxt} minimumFontScale={0.75} allowFontScaling={false}>Pojazdy</FitText>
             </Tile>
           )}
           {/* Wymiany domowe (2026-11-13): filtry, końcówki szczoteczki… — zakupy z
               paragonów podpowiadają wymianę, stąd przy Finansach (jak Pojazdy). */}
           <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/replacements' as any)} accessibilityLabel="Wymiany">
-            <RefreshCw size={15} color={C.txt} /><Text style={s.sideTxt} numberOfLines={1} allowFontScaling={false}>Wymiany</Text>
+            <RefreshCw size={15} color={C.txt} /><FitText style={s.sideTxt} minimumFontScale={0.75} allowFontScaling={false}>Wymiany</FitText>
           </Tile>
         </View>
       </Row>
@@ -389,7 +390,7 @@ export default function FinancesScreen() {
                     {/* Etat (2026-12-06): zarobione w tym miesiącu do teraz + data najbliższej wypłaty. */}
                     {work.earned
                       ? `zarobione${work.nextPay?.date ? ` · wypłata ${work.nextPay.date.slice(8, 10)}.${work.nextPay.date.slice(5, 7)}` : ''}`
-                      : work.nextPay ? `${winW < 380 ? 'za' : 'wypłata za'} ${PAY_MONTHS[Number(work.nextPay.month.slice(5, 7)) - 1]}` : work.rate != null ? 'brak zmian w kalendarzu' : 'brak stawki'}
+                      : work.nextPay ? (winW < 380 ? `wypłata · ${monthShort(work.nextPay.month)}` : `wypłata za ${PAY_MONTHS[Number(work.nextPay.month.slice(5, 7)) - 1]}`) : work.rate != null ? 'brak zmian w kalendarzu' : 'brak stawki'}
                   </FitText>
                 </View>
                 {work.rate != null && (
@@ -424,7 +425,7 @@ export default function FinancesScreen() {
                 {nextDue.daysUntil > 1 && <Text style={s.cornerUnit}> dni</Text>}
               </FitText>
               {/* „~” = przewidywana z historii wydatków, nie wpisana ręcznie */}
-              <Text style={s.workSub} numberOfLines={1}>{nextDue.kind === 'bill' ? '~ ' : ''}{nextDue.dueDate.slice(8, 10)}.{nextDue.dueDate.slice(5, 7)}</Text>
+              <Text style={s.workSub} numberOfLines={1}>opłata · {nextDue.kind === 'bill' ? '~' : ''}{nextDue.dueDate.slice(8, 10)}.{nextDue.dueDate.slice(5, 7)}</Text>
               <View style={s.workBottom}>
                 <Text style={s.workHoursText} numberOfLines={1}>{nextDue.name}</Text>
                 <FitText style={[s.dueAmt, nextDue.fx && { color: C.warnInk }]} minimumFontScale={0.75}>

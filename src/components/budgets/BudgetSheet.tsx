@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Trash2, Plus, X } from 'lucide-react-native';
+import { Trash2, ChevronDown, ChevronUp, Plus, X } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import FormFooter from '@/components/design/FormFooter';
@@ -97,10 +97,13 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
   const [limitText, setLimitText] = useState('');
   const [fresh, setFresh] = useState(true);
   const openPad = (sc: BudgetScope, limit: number | null) => { setPadScope(sc); setLimitText(limit ? padText(limit, limit % 1 ? 2 : 0) : ''); setFresh(true); };
+  // Karta krótka: ile wydane, pasek, ile zostało. Miesiące, zmiana limitu i kosz po stuknięciu (2026-12-29) —
+  // wcześniej każdy budżet zajmował pół ekranu i nie było ich widać razem. Jeden budżet jest od razu rozwinięty.
+  const [openId, setOpenId] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const suggestion = useMemo(() => (newScope ? suggestLimit(expenses, newScope) : null), [newScope, expenses]);
 
-  useEffect(() => { if (visible) { setNewScope(null); setPadScope(null); setConfirmDel(null); setAdding(budgets.length === 0); setGroup(null); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (visible) { setNewScope(null); setPadScope(null); setConfirmDel(null); setAdding(budgets.length === 0); setGroup(null); setOpenId(budgets.length === 1 ? budgets[0].id : null); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickScope = (sc: BudgetScope) => {
     haptic.tap();
@@ -126,96 +129,20 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
         paste={{ decimals: 2, maxInt: 6, set: (v) => { setLimitText(v); setFresh(true); } }} />
       <FormFooter onCancel={() => { setPadScope(null); setNewScope(null); }} onSave={saveLimit} ok={limitV > 0} miss="Wpisz limit" />
     </View>
+  ) : groups.length > 0 && !adding ? (
+    <TouchableOpacity style={s.newBtn} onPress={() => { haptic.tap(); setAdding(true); setGroup(groups[0].title); }} activeOpacity={0.8}>
+      <Plus size={16} color={colors.text.primary} />
+      <Text style={s.newBtnLabel}>Nowy budżet</Text>
+    </TouchableOpacity>
   ) : undefined;
 
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} footer={footer} maxHeightRatio={0.9} header={<Text style={s.title}>Budżety</Text>}>
+    <AppBottomSheet visible={visible} onClose={onClose} footer={footer} scrollKey={adding ? 'new' : 'list'} maxHeightRatio={0.9} header={<Text style={s.title}>Budżety</Text>}>
       {statuses.length === 0 && <Text style={s.intro}>Miesięczny limit na jedzenie, zmienne, kategorię albo podkategorię jedzenia (np. słodycze) — appka pokaże, ile zostało na dzień, i ostrzeże przy 80% i 100%.</Text>}
 
-      {statuses.map((st) => {
-        const b = st.budget;
-        const hist = budgetHistory(b, expenses, 6);
-        const withinN = hist.filter((h) => h.spent > 0 && h.within).length;
-        const knownN = hist.filter((h) => h.spent > 0).length;
-        const maxH = Math.max(b.limit, ...hist.map((h) => h.spent), 1);
-        const dot = scopeColor(b.scope);
-        return (
-          <SheetCard key={b.id} style={statuses[0] === st ? { marginTop: 0 } : undefined}>
-            <View style={s.headRow}>
-              {dot && <View style={[s.dot, { backgroundColor: dot }]} />}
-              <Text style={s.name}>{scopeLabel(b.scope)}</Text>
-              <View style={[s.badge, (st.level === 'warn' || st.level === 'pace') && { backgroundColor: levelColor(st) + '2E' }]}>
-                <Text style={[s.badgeTxt, { color: st.level === 'ok' ? colors.text.secondary : st.level === 'over' ? colors.text.primary : levelColor(st) }]}>{budgetBadge(st)}</Text>
-              </View>
-            </View>
-            <View style={s.amountRow}>
-              <Text style={s.amount}>{zl(st.spent)}</Text>
-              <Text style={s.of}>z {zl(b.limit)}</Text>
-            </View>
-            <BudgetBar s={st} height={10} />
-            {st.level === 'over' && (
-              <View style={s.scaleRow}>
-                {/* za połową paska podpis stoi po lewej od kreski, inaczej wychodził poza kartę */}
-                {b.limit / st.spent > 0.5
-                  ? <Text style={[s.scaleTxt, { right: `${(1 - b.limit / st.spent) * 100}%`, marginRight: -4 }]} numberOfLines={1}>limit {zl(b.limit)} ↑</Text>
-                  : <Text style={[s.scaleTxt, { left: `${(b.limit / st.spent) * 100}%` }]} numberOfLines={1}>↑ limit {zl(b.limit)}</Text>}
-              </View>
-            )}
-            {/* Jedyny czerwony w karcie (2026-12-25, user: „czerwony zbyt się rzuca, jest go za dużo, nie podkreśla, tylko
-                wprowadza chaos”): ile ponad limit. Paski i miesiące pokazują nadwyżkę jaśniejszym szarym. */}
-            <Text style={[s.line, st.left < 0 && { color: colors.accent.redTxt }]}>{budgetLine(st)}</Text>
-
-            {knownN > 0 && (
-              <>
-                <View style={s.hist}>
-                  {hist.map((h) => (
-                    <View key={h.key} style={s.histCol}>
-                      {/* słupek = do limitu ciemniejszy + nadwyżka jaśniejsza; kwota nad słupkiem;
-                          kreska limitu NA słupkach (wcześniej chowała się pod nimi) */}
-                      <Text style={[s.histVal, !h.within && h.spent > 0 && { color: colors.text.primary }]} numberOfLines={1}>{h.spent > 0 ? Math.round(h.spent) : '\u00A0'}</Text>
-                      <View style={s.histBox}>
-                        {h.spent > 0 ? (
-                          <View style={[s.histBar, { height: `${(h.spent / maxH) * 100}%` }]}>
-                            {/* flex jako ułamek (suma 1) — przy sumie < 1 zł słupek wypełniał się tylko częściowo */}
-                            {!h.within && <View style={{ flex: (h.spent - b.limit) / h.spent, backgroundColor: colors.text.secondary }} />}
-                            <View style={{ flex: Math.min(h.spent, b.limit) / h.spent, backgroundColor: colors.ui.dim }} />
-                          </View>
-                        ) : <View style={s.histNone} />}
-                        <View style={[s.histLimit, { bottom: `${(b.limit / maxH) * 100}%` }]} />
-                      </View>
-                      <Text style={s.histLabel}>{h.label}</Text>
-                    </View>
-                  ))}
-                </View>
-                <Text style={s.note}>W limicie {withinN} z {knownN} mies. · nad kreską = ponad limit.</Text>
-              </>
-            )}
-
-            <View style={s.editRow}>
-              <TouchableOpacity style={s.limitBtn} onPress={() => { haptic.tap(); setNewScope(null); openPad(b.scope, b.limit); }} activeOpacity={0.8}>
-                <Text style={s.limitBtnTxt}>Zmień limit</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[s.delBtn, confirmDel === b.id && s.delBtnOn]}
-                onPress={() => { haptic.tap(); if (confirmDel !== b.id) { setConfirmDel(b.id); return; } remove(b.id); setConfirmDel(null); }}
-                accessibilityLabel="Usuń budżet"
-              >
-                <Trash2 size={14} color={confirmDel === b.id ? colors.bg.primary : colors.text.muted} />
-              </TouchableOpacity>
-            </View>
-          </SheetCard>
-        );
-      })}
-
       {/* Nowy budżet (2026-11-16, user: "minimalistyczne... listy poziome scroll, a nie
-          takie rozległe"): domyślnie sam przycisk; po stuknięciu grupa (Ogólne /
+          takie rozległe"): domyślnie sam przycisk (w stopce, 2026-12-29), wybór otwiera się na górze; po stuknięciu grupa (Ogólne /
           Jedzenie / Zmienne) i JEDEN rząd zakresów przewijany w bok. */}
-      {groups.length > 0 && !adding && (
-        <TouchableOpacity style={s.newBtn} onPress={() => { haptic.tap(); setAdding(true); setGroup(groups[0].title); }} activeOpacity={0.8}>
-          <Plus size={15} color={colors.text.primary} />
-          <Text style={s.newBtnLabel}>Nowy budżet</Text>
-        </TouchableOpacity>
-      )}
       {groups.length > 0 && adding && (
         <SheetCard title="Nowy budżet" right={
           <TouchableOpacity onPress={() => { haptic.tap(); setAdding(false); setNewScope(null); setPadScope(null); }} hitSlop={8} accessibilityLabel="Zamknij">
@@ -246,6 +173,87 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
           </ScrollView>
         </SheetCard>
       )}
+
+      {statuses.map((st) => {
+        const b = st.budget;
+        const hist = budgetHistory(b, expenses, 6);
+        const withinN = hist.filter((h) => h.spent > 0 && h.within).length;
+        const knownN = hist.filter((h) => h.spent > 0).length;
+        const maxH = Math.max(b.limit, ...hist.map((h) => h.spent), 1);
+        const dot = scopeColor(b.scope);
+        const open = openId === b.id;
+        return (
+          <SheetCard key={b.id} style={statuses[0] === st && !adding ? { marginTop: 0 } : undefined}>
+            <TouchableOpacity activeOpacity={0.7} onPress={() => { haptic.tap(); setConfirmDel(null); setOpenId(open ? null : b.id); }}
+              accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${scopeLabel(b.scope)}: ${budgetBadge(st)}, ${budgetLine(st)}`}>
+            <View style={s.headRow}>
+              {dot && <View style={[s.dot, { backgroundColor: dot }]} />}
+              <Text style={s.name}>{scopeLabel(b.scope)}</Text>
+              <View style={[s.badge, (st.level === 'warn' || st.level === 'pace') && { backgroundColor: levelColor(st) + '2E' }]}>
+                <Text style={[s.badgeTxt, { color: st.level === 'ok' ? colors.text.secondary : st.level === 'over' ? colors.text.primary : levelColor(st) }]}>{budgetBadge(st)}</Text>
+              </View>
+              {open ? <ChevronUp size={16} color={colors.text.muted} /> : <ChevronDown size={16} color={colors.text.muted} />}
+            </View>
+            <View style={s.amountRow}>
+              <Text style={s.amount}>{zl(st.spent)}</Text>
+              <Text style={s.of}>z {zl(b.limit)}</Text>
+            </View>
+            <BudgetBar s={st} height={10} />
+            {open && st.level === 'over' && (
+              <View style={s.scaleRow}>
+                {/* za połową paska podpis stoi po lewej od kreski, inaczej wychodził poza kartę */}
+                {b.limit / st.spent > 0.5
+                  ? <Text style={[s.scaleTxt, { right: `${(1 - b.limit / st.spent) * 100}%`, marginRight: -4 }]} numberOfLines={1}>limit {zl(b.limit)} ↑</Text>
+                  : <Text style={[s.scaleTxt, { left: `${(b.limit / st.spent) * 100}%` }]} numberOfLines={1}>↑ limit {zl(b.limit)}</Text>}
+              </View>
+            )}
+            {/* Jedyny czerwony w karcie (2026-12-25, user: „czerwony zbyt się rzuca, jest go za dużo, nie podkreśla, tylko
+                wprowadza chaos”): ile ponad limit. Paski i miesiące pokazują nadwyżkę jaśniejszym szarym. */}
+            <Text style={[s.line, st.left < 0 && { color: colors.accent.redTxt }]}>{budgetLine(st)}</Text>
+            </TouchableOpacity>
+
+            {open && knownN > 0 && (
+              <>
+                <View style={s.hist}>
+                  {hist.map((h) => (
+                    <View key={h.key} style={s.histCol}>
+                      {/* słupek = do limitu ciemniejszy + nadwyżka jaśniejsza; kwota nad słupkiem;
+                          kreska limitu NA słupkach (wcześniej chowała się pod nimi) */}
+                      <Text style={[s.histVal, !h.within && h.spent > 0 && { color: colors.text.primary }]} numberOfLines={1}>{h.spent > 0 ? Math.round(h.spent) : '\u00A0'}</Text>
+                      <View style={s.histBox}>
+                        {h.spent > 0 ? (
+                          <View style={[s.histBar, { height: `${(h.spent / maxH) * 100}%` }]}>
+                            {/* flex jako ułamek (suma 1) — przy sumie < 1 zł słupek wypełniał się tylko częściowo */}
+                            {!h.within && <View style={{ flex: (h.spent - b.limit) / h.spent, backgroundColor: colors.text.secondary }} />}
+                            <View style={{ flex: Math.min(h.spent, b.limit) / h.spent, backgroundColor: colors.ui.dim }} />
+                          </View>
+                        ) : <View style={s.histNone} />}
+                        <View style={[s.histLimit, { bottom: `${(b.limit / maxH) * 100}%` }]} />
+                      </View>
+                      <Text style={s.histLabel}>{h.label}</Text>
+                    </View>
+                  ))}
+                </View>
+                <Text style={s.note}>W limicie {withinN} z {knownN} mies. · nad kreską = ponad limit.</Text>
+              </>
+            )}
+
+            {open && <View style={s.editRow}>
+              <TouchableOpacity style={s.limitBtn} onPress={() => { haptic.tap(); setNewScope(null); openPad(b.scope, b.limit); }} activeOpacity={0.8}>
+                <Text style={s.limitBtnTxt}>Zmień limit</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[s.delBtn, confirmDel === b.id && s.delBtnOn]}
+                onPress={() => { haptic.tap(); if (confirmDel !== b.id) { setConfirmDel(b.id); return; } remove(b.id); setConfirmDel(null); }}
+                accessibilityLabel="Usuń budżet"
+              >
+                <Trash2 size={14} color={confirmDel === b.id ? colors.bg.primary : colors.text.muted} />
+              </TouchableOpacity>
+            </View>}
+          </SheetCard>
+        );
+      })}
+
     </AppBottomSheet>
   );
 }
@@ -262,10 +270,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   scaleTxt: { position: 'absolute', marginLeft: -4, fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   histVal: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, fontVariant: ['tabular-nums'] },
   dot: { width: 8, height: 8, borderRadius: 4, alignSelf: 'center' },
-  name: { flex: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  name: { flex: 1, fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   amount: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
   of: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
-  line: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: spacing[2] },
+  line: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: spacing[2] },
   track: { backgroundColor: c.bg.primary, overflow: 'visible', position: 'relative' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0 },
   paceMark: { position: 'absolute', top: -3, bottom: -3, width: 2, marginLeft: -1, backgroundColor: c.text.muted, borderRadius: 1 },
@@ -274,25 +282,25 @@ const makeS = themedStyles((c) => StyleSheet.create({
   histBox: { flex: 1, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
   histLimit: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: c.text.bright, opacity: 0.8 },
   histBar: { width: '64%', borderRadius: 3, minHeight: 3, overflow: 'hidden' },
-  histNone: { width: 5, height: 5, borderRadius: 3, backgroundColor: c.border.default },
+  histNone: { width: 5, height: 5, borderRadius: 3, backgroundColor: c.ui.dim },
   histLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
   note: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
   editRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[3] },
-  delBtn: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
+  delBtn: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
   delBtnOn: { backgroundColor: c.accent.red },
-  limitBtn: { flex: 1, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
+  limitBtn: { flex: 1, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
   limitBtnTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   groupLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: spacing[2] },
-  newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing[3], paddingVertical: 12, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, borderStyle: 'dashed' },
-  newBtnLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  newBtn: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radius.lg, backgroundColor: c.ui.in2 },
+  newBtnLabel: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   groupTabs: { flexDirection: 'row', gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.bg.primary, marginBottom: spacing[3] },
-  groupTab: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: radius.sm },
+  groupTab: { flex: 1, height: 38, justifyContent: 'center', alignItems: 'center', borderRadius: radius.sm },
   groupTabOn: { backgroundColor: c.text.bright },
   groupTabLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   chipRow: { flexDirection: 'row', gap: spacing[2], paddingRight: spacing[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
-  chipOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 40, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: c.ui.in2 },
+  chipOn: { backgroundColor: c.text.bright },
   chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelOn: { color: c.bg.primary },
 }));

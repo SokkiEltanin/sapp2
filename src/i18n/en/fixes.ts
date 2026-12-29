@@ -144,6 +144,18 @@ export const FIXES: Record<string, string> = {
   'Wygląd ekranów': 'How screens look', 'Wykryte z wydatków': 'Found in your expenses', 'Wymaga zgody': 'Needs permission', 'Zegarek połączony': 'Watch connected',
   'humor, zadania, opłaty, godziny i progi': 'mood, tasks, bills, times and limits', 'nic więcej w tym miesiącu': 'nothing more this month', 'terminy i przypomnienia': 'due dates and reminders',
   'zablokowane w telefonie, nic nie przyjdzie': 'blocked on the phone, nothing will arrive', '{0} {1} do końca miesiąca': '{0} {1} left this month', 'płatność': 'payment', 'płatności': 'payments',
+  // — Finanse i Daily (2026-12-29)
+  'opłata ·': 'bill ·', 'wypłata · {0}': 'pay · {0}', 'Co się na to składa': 'What it is made of', 'Nic w tym miesiącu.': 'Nothing this month.',
+  'Transakcje · stuknij, żeby zmienić': 'Transactions · tap to change', 'Pokaż wszystkie ({0})': 'Show all ({0})', 'Poprzedni miesiąc': 'Previous month', 'Następny miesiąc': 'Next month',
+  'Stuknij rachunek, żeby go zmienić albo przenieść do innej grupy.': 'Tap a bill to edit it or move it to another group.',
+  'Nic jeszcze nie ma w ostatnich 12 miesiącach.': 'Nothing yet in the last 12 months.', 'średnio na miesiąc': 'average per month', 'ten miesiąc wobec średniej': 'this month vs average',
+  'Przerywana kreska to średnia z pełnych miesięcy. Stuknij słupek, żeby zobaczyć inny miesiąc.': 'The dashed line is the average of full months. Tap a bar to see another month.',
+  'Sklep, produkt, kwota, tag…': 'Shop, product, amount, tag…', 'Najwięcej kupujesz': 'You buy most', 'na miesiąc': 'per month', 'raz · {0}': 'once · {0}', 'miesięcznie': 'monthly',
+  'Przeciągnij kółko albo stuknij w siatkę.': 'Drag the circle or tap the grid.', 'Edytuj wpis': 'Edit entry', 'więcej ({0})': 'more ({0})', 'mniej': 'less',
+  'norma': 'typical', 'Szare pole to typowy udział fazy u dorosłych. Pomarańczowy procent jest poza nim.': 'The grey area is the typical share for adults. An orange percentage is outside it.',
+  'Noce · stuknij słupek': 'Nights · tap a bar', 'Dni · stuknij słupek': 'Days · tap a bar', 'Pomiary · stuknij punkt': 'Measurements · tap a point',
+  'podaj wzrost w profilu, a policzę BMI': 'add your height in the profile to get BMI', 'średnio {0}': 'average {0}', 'średnio': 'average',
+  'Te same dni w poprzednich miesiącach. Procent to porównanie ze średnią z 3 ostatnich.': 'The same days of previous months. The percentage compares with the average of the last 3.',
   // — Zadania i kalendarz (2026-12-29)
   'Najbliższe dni': 'Next days', 'własny kolor': 'custom colour', 'powtarzanie, kroki, kolor, nowy tag': 'repeat, steps, colour, new tag',
   'Wpisz zadanie': 'Enter a task', 'Nowy tag': 'New tag', 'Nowy tag, np. UR': 'New tag, e.g. UR', 'Postęp': 'Progress',

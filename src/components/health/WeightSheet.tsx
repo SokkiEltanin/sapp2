@@ -135,7 +135,7 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
       </View>
 
       <View style={s.segWrap}><Segmented options={RANGES} activeKey={range} onChange={setRange} /></View>
-      <SheetCard title="Pomiary · stuknij albo przeciągnij" right={<Legend items={[
+      <SheetCard title="Pomiary · stuknij punkt" right={<Legend items={[
         ...(healthy ? [{ color: 'rgba(34,197,94,0.35)', label: 'zdrowa waga' }] : []),
         ...(target ? [{ color: colors.text.muted, label: 'cel', line: true }] : []),
       ]} />}>

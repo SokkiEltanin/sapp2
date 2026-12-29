@@ -80,6 +80,9 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
     [levelSignal(mood), levelSignal(energy), entries],
   );
   const allDisplayTags = [...tags.filter((t) => !PRESET_TAGS.includes(t)), ...sortedPresetTags];
+  // Zawinięte zamiast paska w bok (2026-12-29): 8 najbardziej pasujących + zaznaczone, reszta pod „więcej”.
+  const [allTags, setAllTags] = useState(false);
+  const shortTags = allDisplayTags.filter((t, i) => i < 8 || tags.includes(t));
 
   const resetForm = () => {
     setEditingId(null); setMood(undefined); setEnergy(undefined); setNote(''); setTags([]); setCustomTag(''); setGood('');
@@ -181,7 +184,7 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
     <View style={s.header}>
       <View style={s.flex1}>
         <Text style={s.title}>
-          {view === 'diary' ? 'Pamiętnik' : editingEntry ? 'Edytuj check-in' : date ? `Humor: ${ddmm(date)}` : ordinal === 1 ? 'Jak się czujesz?' : `Humor ${ordinal}. raz dziś`}
+          {view === 'diary' ? 'Pamiętnik' : editingEntry ? 'Edytuj wpis' : date ? `Humor: ${ddmm(date)}` : ordinal === 1 ? 'Jak się czujesz?' : `Humor ${ordinal}. raz dziś`}
         </Text>
         {view === 'checkin' && (
           <Text style={s.subtitle}>
@@ -230,13 +233,31 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
           {/* Siatka pierwsza (2026-12-27, wybór usera): jedyne wymagane pole było ostatnie i pod krawędzią ekranu. */}
           <View style={s.padSection}>
             <Text style={s.sectionLabel}>Nastrój i energia</Text>
-            <Text style={s.hint}>przeciągnij lub tapnij — w prawo lepszy nastrój, w górę więcej energii</Text>
+            <Text style={s.hint}>Przeciągnij kółko albo stuknij w siatkę.</Text>
             <MoodPad mood={mood} energy={energy} onChange={(m, e) => { setMood(m); setEnergy(e); }} onClear={() => { setMood(undefined); setEnergy(undefined); }} big history={padHistory} />
           </View>
 
           <View style={s.section}>
             <Text style={s.sectionLabel}>Co czujesz?</Text>
             <View style={s.tagsRow}>
+                {(allTags ? allDisplayTags : shortTags).map((tag) => {
+                  const selected = tags.includes(tag);
+                  return (
+                    <TouchableOpacity
+                      key={tag}
+                      style={[s.tagChip, selected && { backgroundColor: chipColor ?? colors.text.bright }]}
+                      onPress={() => toggleTag(tag)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={[s.tagChipLabel, selected && s.tagChipLabelActive]}>{tag}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              {allDisplayTags.length > shortTags.length && (
+                <TouchableOpacity style={s.tagChip} onPress={() => { haptic.tap(); setAllTags((v) => !v); }} activeOpacity={0.7} accessibilityState={{ expanded: allTags }}>
+                  <Text style={[s.tagChipLabel, { color: colors.text.primary }]}>{allTags ? 'mniej' : `więcej (${allDisplayTags.length - shortTags.length})`}</Text>
+                </TouchableOpacity>
+              )}
               <TextInput
                 value={customTag}
                 onChangeText={setCustomTag}
@@ -246,21 +267,6 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
                 onSubmitEditing={addCustomTag}
                 returnKeyType="done"
               />
-              <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={s.tagsScroll}>
-                {allDisplayTags.map((tag) => {
-                  const selected = tags.includes(tag);
-                  return (
-                    <TouchableOpacity
-                      key={tag}
-                      style={[s.tagChip, selected && { backgroundColor: chipColor ?? colors.text.bright, borderColor: chipColor ?? colors.text.bright }]}
-                      onPress={() => toggleTag(tag)}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={[s.tagChipLabel, selected && s.tagChipLabelActive]}>{tag}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
             </View>
           </View>
 
@@ -335,16 +341,15 @@ const makeS = themedStyles((c) => StyleSheet.create({
   flex1: { flex: 1 },
   header: {
     flexDirection: 'row', alignItems: 'flex-start', gap: spacing[2],
-    paddingBottom: spacing[3], borderBottomWidth: 1, borderBottomColor: c.border.default,
+    paddingBottom: spacing[2],
   },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   subtitle: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
   iconBtn: {
-    width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default,
+    width: 42, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in,
   },
 
-  checkinBody: { paddingTop: spacing[3], gap: spacing[4] },
+  checkinBody: { paddingTop: spacing[1], gap: spacing[4] },
   diaryBody: { paddingTop: spacing[3] },
   section: { gap: spacing[2] },
   padSection: { gap: spacing[1] },
@@ -354,18 +359,16 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginBottom: spacing[2] },
 
-  tagsRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   customTagInput: {
     fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.primary,
-    backgroundColor: c.bg.card, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default,
-    paddingHorizontal: spacing[3], paddingVertical: 6, minWidth: 88,
+    backgroundColor: c.ui.in, borderRadius: radius.full,
+    paddingHorizontal: 14, height: 38, width: 96,
   },
-  tagsScroll: { flexDirection: 'row', gap: spacing[2] },
   tagChip: {
-    paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full,
-    backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default,
+    height: 38, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: c.ui.in,
   },
-  tagChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  tagChipLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   tagChipLabelActive: { color: c.bg.primary },
 
   memory: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_700Bold', color: c.accent.orange },
@@ -377,8 +380,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   noteInput: {
     fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary,
-    backgroundColor: c.bg.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default,
-    padding: spacing[3], minHeight: 100,
+    backgroundColor: c.ui.in, borderRadius: radius.md,
+    padding: spacing[3], minHeight: 84,
   },
 
   delBtn: { width: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
@@ -390,7 +393,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
     textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: spacing[2],
   },
   entryCard: {
-    backgroundColor: c.bg.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default,
+    backgroundColor: c.ui.in, borderRadius: radius.md,
     padding: spacing[3], marginBottom: spacing[2], gap: spacing[1],
   },
   entryTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

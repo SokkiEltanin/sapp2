@@ -1,14 +1,15 @@
-import { vsPrevText } from '@/utils/wydatkiData';
+import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { ShoppingCart, Pencil, ChevronRight } from 'lucide-react-native';
+import { Pencil } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import { BreakdownCard, BreakdownRow } from './Breakdown';
 import AmountCol from '@/components/finances/AmountCol';
 import { haptic } from '@/utils/haptics';
 import type { FvTransaction } from '@/utils/fixedVariable';
 import { fmtTxAmount } from '@/utils/fixedVariable';
 import type { FoodCategoryItem } from '@/utils/foodStats';
-import { zl, money } from '@/utils/money';
+import { zl } from '@/utils/money';
 import { DATE_LOCALE } from '@/i18n';
 
 function fmtTxDate(ymd: string): string {
@@ -31,11 +32,12 @@ function fmtTxDate(ymd: string): string {
 // Stałe/Zmienne/Jedzenie/Transfer dla KONKRETNEGO wydatku). `overridden`
 // (ręcznie ustawione przez usera, nie automatyczne rozpoznanie) dostaje małą
 // ikonkę ołówka — widoczny ślad że ktoś już tu grzebał.
+const FIRST = 8;
+
 export default function VariableBreakdownCard({
-  month, total, changePercent, previousTotal, transactions, onSelectTransaction,
+  total, changePercent, previousTotal, transactions, onSelectTransaction,
   nonFoodCategories, expenseCategories, onSelectCategory,
 }: {
-  month: string;
   total: string;
   changePercent: number;
   previousTotal: string;
@@ -55,22 +57,13 @@ export default function VariableBreakdownCard({
   onSelectCategory: (category: { label: string; amount: number; color: string; items: FoodCategoryItem[] }) => void;
 }) {
   const s = makeS();
+  // Długa lista spychała wykres i tabelę daleko w dół — najpierw kilka ostatnich, reszta na stuknięcie (2026-12-29).
+  const [all, setAll] = useState(false);
   const maxCategory = Math.max(1, ...nonFoodCategories.map((c) => c.amount));
   const maxExpenseCategory = Math.max(1, ...expenseCategories.map((c) => c.amount));
 
   return (
-    <View style={s.card}>
-      <View style={s.headerRow}>
-        <View style={s.headerLeft}>
-          <ShoppingCart size={14} color={colors.text.secondary} />
-          <Text style={s.headerLabel} numberOfLines={1}>ZMIENNE · {month.toUpperCase()}</Text>
-        </View>
-        <Text style={s.total} numberOfLines={1}>{total}</Text>
-      </View>
-      <Text style={s.compare}>
-        {vsPrevText(changePercent, previousTotal)}
-      </Text>
-
+    <BreakdownCard title="Zmienne" total={total} changePercent={changePercent} previousTotal={previousTotal}>
       {transactions.length === 0 && <Text style={s.empty}>Brak zmiennych wydatków w tym miesiącu.</Text>}
 
       {nonFoodCategories.length > 0 && (
@@ -78,15 +71,7 @@ export default function VariableBreakdownCard({
           <Text style={s.hint}>Kategorie</Text>
           <View style={s.items}>
             {nonFoodCategories.map((c) => (
-              <TouchableOpacity key={c.label} style={s.categoryRow} onPress={() => { haptic.tap(); onSelectCategory(c); }} activeOpacity={0.7}>
-                <View style={[s.dot, { backgroundColor: c.color }]} />
-                <Text style={s.itemLabel} numberOfLines={1}>{c.label}</Text>
-                <View style={s.itemBarTrack}>
-                  <View style={[s.itemBar, { width: `${Math.max(3, (c.amount / maxCategory) * 100)}%`, backgroundColor: c.color }]} />
-                </View>
-                <Text style={s.itemAmount}>{zl(c.amount)}</Text>
-                <ChevronRight size={14} color={colors.text.muted} />
-              </TouchableOpacity>
+              <BreakdownRow key={c.label} label={c.label} amount={zl(c.amount)} pct={c.amount / maxCategory} color={c.color} onPress={() => onSelectCategory(c)} />
             ))}
           </View>
         </>
@@ -97,15 +82,7 @@ export default function VariableBreakdownCard({
           <Text style={s.hint}>Inne kategorie</Text>
           <View style={s.items}>
             {expenseCategories.map((c) => (
-              <TouchableOpacity key={c.label} style={s.categoryRow} onPress={() => { haptic.tap(); onSelectCategory(c); }} activeOpacity={0.7}>
-                <View style={[s.dot, { backgroundColor: c.color }]} />
-                <Text style={s.itemLabel} numberOfLines={1}>{c.label}</Text>
-                <View style={s.itemBarTrack}>
-                  <View style={[s.itemBar, { width: `${Math.max(3, (c.amount / maxExpenseCategory) * 100)}%`, backgroundColor: c.color }]} />
-                </View>
-                <Text style={s.itemAmount}>{zl(c.amount)}</Text>
-                <ChevronRight size={14} color={colors.text.muted} />
-              </TouchableOpacity>
+              <BreakdownRow key={c.label} label={c.label} amount={zl(c.amount)} pct={c.amount / maxExpenseCategory} color={c.color} onPress={() => onSelectCategory(c)} />
             ))}
           </View>
         </>
@@ -113,9 +90,9 @@ export default function VariableBreakdownCard({
 
       {transactions.length > 0 && (
         <>
-          <Text style={s.hint}>Wszystkie transakcje · stuknij, żeby przeklasyfikować</Text>
+          <Text style={s.hint}>Transakcje · stuknij, żeby zmienić</Text>
           <View style={s.txList}>
-            {transactions.map((tx) => (
+            {(all ? transactions : transactions.slice(0, FIRST)).map((tx) => (
               <TouchableOpacity
                 key={tx.id}
                 style={s.txRow}
@@ -129,38 +106,28 @@ export default function VariableBreakdownCard({
               </TouchableOpacity>
             ))}
           </View>
+          {transactions.length > FIRST && (
+            <TouchableOpacity style={s.more} onPress={() => { haptic.tap(); setAll((v) => !v); }} activeOpacity={0.7}>
+              <Text style={s.moreTxt}>{all ? 'Zwiń' : `Pokaż wszystkie (${transactions.length})`}</Text>
+            </TouchableOpacity>
+          )}
         </>
       )}
-    </View>
+    </BreakdownCard>
   );
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  card: {
-    backgroundColor: c.bg.card, borderRadius: radius.xl, borderWidth: 1, borderColor: c.border.default,
-    padding: spacing[4], marginBottom: spacing[4],
-  },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], flexShrink: 1 },
-  headerLabel: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, letterSpacing: 0.5 },
-  total: { flexShrink: 0, fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright },
-  compare: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 4 },
-
-  hint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[4], marginBottom: spacing[2] },
+  hint: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: spacing[4], marginBottom: 2 },
   empty: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, paddingVertical: spacing[3] },
 
-  items: { gap: spacing[3] },
-  categoryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  itemLabel: { width: 100, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  itemBarTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: c.ui.in2, overflow: 'hidden' },
-  itemBar: { height: '100%', borderRadius: 999, backgroundColor: c.text.bright },
-  itemAmount: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, minWidth: 48, textAlign: 'right' },
-
-  txList: { gap: spacing[1] },
+  items: {},
+  more: { height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in2, marginTop: spacing[2] },
+  moreTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  txList: {},
   txRow: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing[2],
-    paddingVertical: spacing[2], borderTopWidth: 1, borderTopColor: c.border.default,
+    minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing[2],
+    borderTopWidth: 1, borderTopColor: c.ui.line,
   },
   txDate: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   txLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },

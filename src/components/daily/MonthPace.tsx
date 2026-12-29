@@ -117,8 +117,10 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
       <Segmented options={[{ key: 'month', label: 'Miesiąc' }, { key: 'year', label: 'Rok' }]} activeKey={tab} onChange={(k) => setTab(k as 'month' | 'year')} />
 
       {tab === 'month' ? (
-        <SheetCard title={`${windowLabel(now)} vs te same dni`}>
+        <SheetCard title={windowLabel(now)}>
           {paces.length === 0 && <Text style={s.note}>Brak wydatków w tym miesiącu. Porównanie pojawi się po pierwszych wpisach.</Text>}
+          {/* Wyjaśnienie raz, nie pod każdą pozycją (2026-12-29). */}
+          {paces.length > 0 && <Text style={s.note}>Te same dni w poprzednich miesiącach. Procent to porównanie ze średnią z 3 ostatnich.</Text>}
           {paces.map((p) => {
             const d = deltaView(p.delta, p.current);
             const cols = [...p.months, { key: 'now', label: 'teraz', value: p.current }];
@@ -143,7 +145,7 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
                     ))}
                   </View>
                 ) : <Text style={s.note}>Za mało historii — porównanie pojawi się w następnym miesiącu.</Text>}
-                {p.avg != null && <Text style={s.note}>Średnio w tych samych dniach (3 ostatnie mies.): {zl(p.avg)}</Text>}
+                {p.avg != null && p.avg > 0 && <Text style={s.note}>średnio {zl(p.avg)}</Text>}
               </View>
             );
           })}
@@ -199,8 +201,8 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  cardsBtn: { marginTop: spacing[3], height: 44, borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },
-  cardsBtnTxt: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  cardsBtn: { marginTop: spacing[3], height: 48, borderRadius: radius.lg, backgroundColor: c.ui.in2, alignItems: 'center', justifyContent: 'center' },
+  cardsBtnTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   rows: { gap: 7, marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], height: 20 },
   label: { width: 82, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
@@ -218,7 +220,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sparkBar: { flex: 1, borderRadius: 1.5 },
   sub: { width: 126, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
-  metric: { paddingVertical: spacing[2], borderBottomWidth: 1, borderBottomColor: c.ui.line, gap: 6 },
+  metric: { paddingVertical: spacing[3], borderBottomWidth: 1, borderBottomColor: c.ui.line, gap: 6 },
   metricHead: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[2] },
   metricName: { flex: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   metricVal: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.bright, fontVariant: ['tabular-nums'] },

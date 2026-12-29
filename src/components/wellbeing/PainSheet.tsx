@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, useWindowDimensions } from 'react-native';
 import { Check, ChevronLeft, Plus, X } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
+import FitText from '@/ui/FitText';
 import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import LayerTabs from '@/components/wellbeing/LayerTabs';
@@ -371,7 +372,7 @@ export function Scale({ label, hint, value, labels, onPick }: { label: string; h
             <TouchableOpacity key={l} style={[s.scaleBtn, on && { backgroundColor: moodColor(l) }]} onPress={() => { haptic.select(); onPick(l); }}
               accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${label} ${labels[l]}`}>
               {!on && <View style={[s.scaleDot, { backgroundColor: moodColor(l) }]} />}
-              <Text style={[s.scaleTxt, on && s.scaleTxtOn]} numberOfLines={1}>{labels[l]}</Text>
+              <FitText style={[s.scaleTxt, on && s.scaleTxtOn]} minimumFontScale={0.7}>{labels[l]}</FitText>
             </TouchableOpacity>
           );
         })}

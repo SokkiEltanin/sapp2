@@ -1,3 +1,4 @@
+import FitText from '@/ui/FitText';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { colors } from '@/theme/colors';
@@ -48,8 +49,12 @@ export default function TrendCard({ bucket }: { bucket: TrendBucket }) {
   const color = sub ? metaOf(sub).color : colors.text.bright;
   const sel = picked ?? values.length - 1;
 
+  const title = `12 miesięcy · ${sub ? metaOf(sub).label : BUCKETS.find(([b]) => b === bucket)![1]}`;
+  // Bez ani jednej kwoty w roku: jedno zdanie zamiast pustego wykresu i trzech kresek (2026-12-29).
+  if (!sub && !(st.max.v > 0)) return <SheetCard title={title}><Text style={s.readLabel}>Nic jeszcze nie ma w ostatnich 12 miesiącach.</Text></SheetCard>;
+
   return (
-    <SheetCard title={`12 miesięcy · ${sub ? metaOf(sub).label : BUCKETS.find(([b]) => b === bucket)![1]}`}>
+    <SheetCard title={title}>
 
       {/* Podkategorie w JEDNYM rzędzie przewijanym w bok (2026-11-16, user: "listy
           powinny być poziome scroll, a nie takie rozległe"); "Wszystkie" = cały koszyk. */}
@@ -86,16 +91,16 @@ export default function TrendCard({ bucket }: { bucket: TrendBucket }) {
           ))}
         </View>
         <View style={s.stats}>
-          <View style={s.stat}><Text style={s.statV}>{zl(st.avg)}</Text><Text style={s.statL}>średnio / mies.</Text></View>
+          <View style={s.stat}><FitText style={s.statV} minimumFontScale={0.7}>{zl(st.avg)}</FitText><Text style={s.statL}>średnio na miesiąc</Text></View>
           <View style={s.stat}>
             <Text style={[s.statV, st.delta != null && { color: st.delta > 10 ? colors.accent.redTxt : st.delta < -10 ? colors.accent.green : colors.text.primary }]}>
               {st.delta == null ? '—' : `${st.delta > 0 ? '+' : ''}${st.delta}%`}
             </Text>
-            <Text style={s.statL}>ten miesiąc vs średnia</Text>
+            <Text style={s.statL}>ten miesiąc wobec średniej</Text>
           </View>
-          <View style={s.stat}><Text style={s.statV}>{st.max.v ? zl(st.max.v) : '—'}</Text><Text style={s.statL}>{st.max.v ? `najwięcej · ${monthShort(data.months[st.max.i])}` : 'najwięcej'}</Text></View>
+          <View style={s.stat}><FitText style={s.statV} minimumFontScale={0.7}>{st.max.v ? zl(st.max.v) : '—'}</FitText><Text style={s.statL}>{st.max.v ? `najwięcej · ${monthShort(data.months[st.max.i])}` : 'najwięcej'}</Text></View>
         </View>
-        <Text style={s.note}>Kreska = średnia pełnych miesięcy. Bieżący miesiąc jeszcze trwa.</Text>
+        <Text style={s.note}>Przerywana kreska to średnia z pełnych miesięcy. Stuknij słupek, żeby zobaczyć inny miesiąc.</Text>
     </SheetCard>
   );
 }
@@ -105,7 +110,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chips: { flexDirection: 'row', gap: 6, paddingRight: spacing[2] },
   chipAll: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   chipAllLabel: { color: c.bg.primary },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingHorizontal: spacing[3], borderRadius: radius.full, borderWidth: 1, borderColor: c.ui.in2, backgroundColor: c.ui.in2 },
   chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelOn: { color: c.text.primary },
   dot: { width: 9, height: 9, borderRadius: 5 },

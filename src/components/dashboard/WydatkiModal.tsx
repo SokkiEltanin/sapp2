@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { X, ChevronLeft, ChevronRight, Table2 } from 'lucide-react-native';
 import TrendCard from '@/components/finances/TrendCard';
-import { SheetCard } from '@/components/design/SheetCard';
+import { BreakdownCard, BreakdownRow } from './Breakdown';
 import { incomeByCategory } from '@/utils/incomeCategory';
 import { zl } from '@/utils/money';
 import { colors } from '@/theme/colors';
@@ -130,24 +130,21 @@ export default function WydatkiModal({
 
   const header = (
     <>
+      {/* Tytuł, miesiąc i strzałki w jednym rzędzie (2026-12-29) — nagłówek zajmował prawie pół okna. */}
       <View style={s.header}>
-        <Text style={s.title}>Wydatki</Text>
-        <TouchableOpacity onPress={() => { haptic.tap(); onClose(); }} hitSlop={8} style={s.closeBtn} accessibilityLabel="Zamknij">
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.title}>Wydatki</Text>
+          <Text style={s.monthLabel} numberOfLines={1}>{data.month} {viewDate.getFullYear()}</Text>
+        </View>
+        <TouchableOpacity onPress={() => { haptic.tap(); setMonthOffset((o) => o - 1); }} style={s.navBtn} accessibilityLabel="Poprzedni miesiąc">
+          <ChevronLeft size={20} color={colors.text.primary} />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => { if (monthOffset < 0) { haptic.tap(); setMonthOffset((o) => Math.min(0, o + 1)); } }}
+          style={[s.navBtn, monthOffset >= 0 && { opacity: 0.35 }]} disabled={monthOffset >= 0} accessibilityLabel="Następny miesiąc">
+          <ChevronRight size={20} color={colors.text.primary} />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => { haptic.tap(); onClose(); }} style={s.navBtn} accessibilityLabel="Zamknij">
           <X size={18} color={colors.text.secondary} />
-        </TouchableOpacity>
-      </View>
-      <View style={s.monthRow}>
-        <TouchableOpacity onPress={() => { haptic.tap(); setMonthOffset((o) => o - 1); }} style={s.monthNavBtn} hitSlop={8} accessibilityLabel="Poprzedni">
-          <ChevronLeft size={18} color={colors.text.secondary} />
-        </TouchableOpacity>
-        <Text style={s.monthLabel}>{data.month} {viewDate.getFullYear()}</Text>
-        <TouchableOpacity
-          onPress={() => { if (monthOffset < 0) { haptic.tap(); setMonthOffset((o) => Math.min(0, o + 1)); } }}
-          style={[s.monthNavBtn, monthOffset >= 0 && s.monthNavBtnDisabled]}
-          hitSlop={8}
-          disabled={monthOffset >= 0}
-         accessibilityLabel="Następny">
-          <ChevronRight size={18} color={monthOffset >= 0 ? colors.text.muted : colors.text.secondary} />
         </TouchableOpacity>
       </View>
       {/* 3 duże pola = podział miesiąca i wybór szczegółów; Wpływy osobno pod spodem. */}
@@ -178,7 +175,6 @@ export default function WydatkiModal({
         onClosed={() => { if (openTable.current) { openTable.current = false; router.push('/expense-table' as any); } }}>
         {tab === 'fixed' && (
           <FixedBreakdownCard
-            month={data.month}
             total={data.fixed.total}
             changePercent={data.fixed.changePercent}
             previousTotal={data.fixed.previousTotal}
@@ -190,7 +186,6 @@ export default function WydatkiModal({
         )}
         {tab === 'variable' && (
           <VariableBreakdownCard
-            month={data.month}
             total={data.variable.total}
             changePercent={data.variable.changePercent}
             previousTotal={data.variable.previousTotal}
@@ -203,7 +198,6 @@ export default function WydatkiModal({
         )}
         {tab === 'food' && (
           <FoodBreakdownCard
-            month={data.month}
             total={data.food.total}
             changePercent={data.food.changePercent}
             previousTotal={data.food.previousTotal}
@@ -215,17 +209,11 @@ export default function WydatkiModal({
           />
         )}
         {tab === 'income' && (
-          <SheetCard title={`Wpływy · ${data.month}`} right={<Text style={s.incTotal}>{zl(incomeTotal)}</Text>}>
+          <BreakdownCard title="Wpływy" total={zl(incomeTotal)}>
             {incomeCats.length === 0 ? <Text style={s.incEmpty}>Brak wpływów w tym miesiącu</Text> : incomeCats.map((c) => (
-              <TouchableOpacity key={c.tag} style={s.incRow} onPress={() => { haptic.tap(); setSelectedCategory(c); }} activeOpacity={0.7}>
-                <View style={[s.incDot, { backgroundColor: c.color }]} />
-                <Text style={s.incName} numberOfLines={1}>{c.label}</Text>
-                <View style={s.incTrack}><View style={[s.incFill, { width: `${(c.amount / incomeMax) * 100}%`, backgroundColor: c.color }]} /></View>
-                <Text style={s.incVal}>{zl(c.amount)}</Text>
-                <ChevronRight size={14} color={colors.text.muted} />
-              </TouchableOpacity>
+              <BreakdownRow key={c.tag} label={c.label} amount={zl(c.amount)} pct={c.amount / incomeMax} color={c.color} onPress={() => setSelectedCategory(c)} />
             ))}
-          </SheetCard>
+          </BreakdownCard>
         )}
         {/* trend 12 miesięcy tej zakładki (zawsze do bieżącego miesiąca) */}
         <TrendCard bucket={tab} />
@@ -250,14 +238,12 @@ export default function WydatkiModal({
 
 const makeS = themedStyles((c) => StyleSheet.create({
   header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingBottom: spacing[3],
   },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing[3], marginBottom: spacing[3] },
-  monthNavBtn: { width: 30, height: 30, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.elevated },
-  monthNavBtnDisabled: { opacity: 0.4 },
-  monthLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary, minWidth: 130, textAlign: 'center' },
+  navBtn: { width: 42, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in },
+  monthLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: 1 },
   tabsRow: { flexDirection: 'row', gap: spacing[2], marginBottom: spacing[2] },
   bigTab: { flex: 1, paddingVertical: spacing[3], paddingHorizontal: spacing[2], borderRadius: radius.lg, backgroundColor: c.ui.in, borderWidth: 1, borderColor: 'transparent', gap: 6 },
   bigTabOn: { borderColor: c.text.bright, backgroundColor: c.ui.in2 },
@@ -269,18 +255,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   bigTabValOn: { color: c.text.bright },
   incomeTab: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing[2], paddingHorizontal: spacing[3], borderRadius: radius.lg, backgroundColor: c.ui.in, borderWidth: 1, borderColor: 'transparent', marginBottom: spacing[1] },
   incomeVal: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.accent.green, fontVariant: ['tabular-nums'] },
-  incTotal: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.bright },
-  incEmpty: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  incRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7 },
-  incDot: { width: 9, height: 9, borderRadius: 5 },
-  incName: { width: 96, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  incTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: c.ui.in2, overflow: 'hidden' },
-  incFill: { height: '100%', borderRadius: 3 },
-  incVal: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  tableBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[3], marginBottom: spacing[1], paddingHorizontal: spacing[3], paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
+  incEmpty: { marginTop: spacing[2], fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  tableBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 48, marginTop: spacing[3], marginBottom: spacing[1], paddingHorizontal: spacing[4], borderRadius: radius.lg, backgroundColor: c.ui.in },
   tableBtnLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  closeBtn: {
-    width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default,
-  },
 }));

@@ -100,6 +100,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
 - **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
   (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie.
+- **Finanse i Daily: czytelniejszy układ okien — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „FINANSE I DAILY — UKŁAD OKIEN”. Kafle bez zmian układu.
 - **Zadania i kalendarz: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): lista w grupach po terminie, krótszy formularz z „Więcej”,
   przyciski w stopkach okna dnia i wydarzenia.
 - **Bank i Notatki: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): krótsza karta płatności, Historia dniami, dodawanie notatek i szablonów na dole,

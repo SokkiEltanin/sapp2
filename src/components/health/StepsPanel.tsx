@@ -105,7 +105,7 @@ export default function StepsPanel({ onClose }: { onClose: () => void }) {
         <Segmented options={[{ key: '7', label: '7 dni' }, { key: '30', label: '30 dni' }]} activeKey={range} onChange={(k) => { setRange(k as '7' | '30'); setSelKey(null); }} />
       </View>
       <View style={s.legend}>
-        <Text style={s.section}>Dni · stuknij albo przeciągnij</Text>
+        <Text style={s.section}>Dni · stuknij słupek</Text>
         <View style={s.legendGoal}><View style={s.legendDash} /><Text style={s.legendTxt}>cel {pl(goal)}</Text></View>
       </View>
       <View style={s.chart} {...dayScrub}>

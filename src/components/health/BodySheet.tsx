@@ -47,10 +47,10 @@ export default function BodySheet({ visible, onClose, onOpenWeight }: { visible:
         <View style={{ flex: 1 }}>
           <Text style={s.wLbl}>Waga{last ? ` · ${last.date.slice(8, 10)}.${last.date.slice(5, 7)}` : ''}</Text>
           <Text style={[s.wVal, !last && { color: colors.text.muted }]}>{last ? `${pl(last.kg, 1)} kg` : 'dodaj pomiar'}</Text>
-          <Text style={s.wSub} numberOfLines={1}>
+          <Text style={s.wSub} numberOfLines={2}>
             {[
               r30.change != null ? `${r30.change > 0 ? '+' : ''}${pl(r30.change, 1)} kg / 30 dni` : null,
-              bmiVal != null ? `BMI ${pl(bmiVal, 1)} · ${bmiLabel(bmiVal)}` : heightCm ? null : 'wzrost w profilu → BMI',
+              bmiVal != null ? `BMI ${pl(bmiVal, 1)} · ${bmiLabel(bmiVal)}` : heightCm ? null : 'podaj wzrost w profilu, a policzę BMI',
               target ? `cel ${pl(target, 1)} kg` : null,
             ].filter(Boolean).join(' · ') || 'wykres, BMI, cel'}
           </Text>
