@@ -34,6 +34,7 @@ const SCREENS: { tab: TourKey; path: string; icon: LucideIcon; name: string; wha
   { tab: 'tasks', path: '/tasks', icon: CalendarDays, name: 'Zadania', what: 'lista zadań i kalendarz' },
   { tab: 'work', path: '/work', icon: Briefcase, name: 'Praca', what: 'godziny, grafik, wypłaty', module: 'work' },
   { tab: 'vehicles', path: '/vehicles', icon: Car, name: 'Pojazdy', what: 'tankowania, serwis, terminy', module: 'vehicles' },
+  { tab: 'subscriptions', path: '/subscriptions', icon: Repeat, name: 'Stałe opłaty', what: 'terminy i przypomnienia' },
   { tab: 'replacements', path: '/replacements', icon: RefreshCw, name: 'Wymiany', what: 'filtry i inne rzeczy na zmianę' },
 ];
 

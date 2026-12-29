@@ -133,6 +133,17 @@ export const FIXES: Record<string, string> = {
   '{0}: {1} {2} — skąd te liczby': '{0}: {1} {2} — where these numbers come from',
   'Wszystko, co jest podpięte do auta (tag, tankowanie, serwis) — lista „Wydatki” na dole ekranu.': 'Everything linked to the car (tag, refuel, service) — see “Spending” at the bottom of the screen.',
 
+  // — Stałe opłaty, grupy w Ustawieniach (2026-12-29)
+  'Animacje': 'Animations', 'Bank': 'Bank', 'Co wyróżniać': 'What to highlight', 'Części appki': 'Parts of the app', 'Do zapłaty': 'To pay', 'Ile zostało': 'What is left',
+  'Gdy wpadnie pasujący wydatek, opłata sama przejdzie do „Opłacone”. Stuknij, żeby ją zmienić.': 'When a matching expense comes in, the bill moves to “Paid” by itself. Tap one to edit it.',
+  'Import': 'Import', 'Kategorie i osoby': 'Categories and people', 'Kiedy i które': 'When and which', 'Kwota, nazwa i termin. Appka przypomni przed płatnością.': 'Amount, name and due date. The app reminds you before it is due.',
+  'Nowa opłata': 'New bill', 'Odrzucone, stuknij, żeby przywrócić:': 'Dismissed, tap to bring back:', 'Okna i podpowiedzi': 'Pop-ups and hints', 'Opłacone': 'Paid', 'Paragony': 'Receipts',
+  'Później': 'Later', 'Przypomnienia': 'Reminders', 'Te wydatki się powtarzają. Dodaj, a appka przypomni przed terminem.': 'These expenses repeat. Add them and the app reminds you before they are due.',
+  'ostatnia synchronizacja {0}': 'last synced {0}', 'Konto': 'Account', 'Skąd brać wydarzenia': 'Where events come from', 'Twoje opłaty': 'Your bills', 'W chmurze': 'In the cloud', 'W pliku': 'In a file', 'Wstrzymane': 'Paused',
+  'Tyle jeszcze zapłacisz w tym miesiącu. Obok koszt na miesiąc i na rok.': 'What you still have to pay this month. Next to it, the cost per month and per year.',
+  'Wygląd ekranów': 'How screens look', 'Wykryte z wydatków': 'Found in your expenses', 'Wymaga zgody': 'Needs permission', 'Zegarek połączony': 'Watch connected',
+  'humor, zadania, opłaty, godziny i progi': 'mood, tasks, bills, times and limits', 'nic więcej w tym miesiącu': 'nothing more this month', 'terminy i przypomnienia': 'due dates and reminders',
+  'zablokowane w telefonie, nic nie przyjdzie': 'blocked on the phone, nothing will arrive', '{0} {1} do końca miesiąca': '{0} {1} left this month', 'płatność': 'payment', 'płatności': 'payments',
   // — Praca, Wymiany, podpowiedzi (2026-12-29)
   'Filtr, szczoteczka, bateria. Podajesz, co ile, a appka przypomni.': 'A filter, a toothbrush, a battery. Say how often and the app reminds you.',
   'Ile rzeczy jest po terminie i ile wypada w ciągu 30 dni.': 'How many things are overdue and how many are due within 30 days.',

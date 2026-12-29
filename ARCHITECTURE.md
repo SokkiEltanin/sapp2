@@ -3324,6 +3324,9 @@ Tłumaczenie **przy wyświetlaniu** — kod, dane i klucze zostają po polsku (k
 
 ## USTAWIENIA — GRUPY (2026-12-17)
 
+**Podpisane grupy w oknie sekcji (2026-12-29):** `utils/settingsGroups.ts` (`SECTION_GROUPS`: sekcja → tytuł + wzór kluczy, `groupItems`). Nowy wiersz w podzielonej
+sekcji musi pasować do którejś grupy (test `settingsGroups`). Odznaka „Zgoda” tylko, dopóki zgody brakuje (`granted`).
+
 Główny ekran Ustawień = kategorie pod nagłówkami grup z `SETTINGS_GROUPS`
 (`components/settings/settingsSections.tsx`): TY · WYGLĄD · FUNKCJE · TELEFON I
 POŁĄCZENIA · DANE · O APLIKACJI. Każda `SettingsSection` ma `group: SettingsGroup`;
@@ -3803,9 +3806,14 @@ User: „żeby można było wrócić do powiadomienia, cofnąć akcję do 24 h�
   Nierozpoznane też (→ „Wzory powiadomień”). Poza dzwoneczkiem: bateria zegarka (natywne powiadomienie, bez JS) i testy alarmów.
 Testy: `undoPatch`, `history`.
 
+## STAŁE OPŁATY — UKŁAD (2026-12-29)
+`app/subscriptions.tsx`: na górze „ile jeszcze w tym miesiącu” (`leftToPay`), obok koszt na miesiąc i rok. Lista po terminie w grupach `splitSubs` (utils/recurringBills.ts):
+„Do zapłaty” (ten miesiąc albo najbliższe 7 dni), „Opłacone”, „Później”; przy sortowaniu po koszcie i nazwie jedna lista. „Dodaj opłatę” na dole. Czerwone tylko dziś i zaległe,
+pomarańczowe do 7 dni.
+
 ## PRZEWODNIK (2026-12-29)
 User: „starting guide dla ludzi, żeby wiedzieli, co jest”, i czytelniej bez zabierania funkcji.
-- **Podpowiedzi na ekranach:** treść `utils/tours.ts` (`TOURS`, max 4 na ekran, 1–2 zdania; zakładki oraz Praca, Wymiany, Pojazdy — `tourFromPath`), rysuje `components/TourOverlay.tsx` (jedno, `app/_layout.tsx`).
+- **Podpowiedzi na ekranach:** treść `utils/tours.ts` (`TOURS`, max 4 na ekran, 1–2 zdania; zakładki oraz Praca, Wymiany, Pojazdy, Stałe opłaty — `tourFromPath`), rysuje `components/TourOverlay.tsx` (jedno, `app/_layout.tsx`).
   Podświetla prawdziwe kafelki: `<Tile spot="id">`, `<GlassAddButton spot>` albo `ref={spot('id')} collapsable={false}` (`services/spots.ts`). Miejsce niewidoczne = krok odpada.
   Kiedy: `onboardingStore.tours` = zakładki, na których pokażą się same. Ustawia je koniec `app/onboarding.tsx`; istniejące instalacje nie dostają. „Pomiń” wyłącza też resztę.
   Wyłącznik (i ponowne pokazanie): Ustawienia → Ekrany i moduły → „Podpowiedzi na ekranach”.

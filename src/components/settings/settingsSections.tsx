@@ -83,7 +83,7 @@ export type Icon = ComponentType<{ size?: number; color?: string }>;
 // oznacza wiersz prowadzący do ekranu zgody systemowej (nie zwykłe ustawienie appki) —
 // odznaka "Zgoda" + ikona tarczy, żeby user widział od razu co to za rodzaj akcji.
 export type SettingsItem =
-  | { kind: 'action'; key: string; label: string; description: string; icon: Icon; tier?: 'sub'; permission?: boolean }
+  | { kind: 'action'; key: string; label: string; description: string; icon: Icon; tier?: 'sub'; permission?: boolean; granted?: boolean }
   | { kind: 'value'; key: string; label: string; description: string; icon: Icon; value: string; tier?: 'sub'; tappable?: boolean }
   | { kind: 'switch'; key: string; label: string; description: string; icon: Icon; value: boolean; tier?: 'sub'; time?: string }
   // Wybór jednej z kilku opcji pigułkami w wierszu (2026-12-06, user: "ustawienia niewygodne") —
@@ -271,9 +271,9 @@ export function buildSections(
         description: watchHowTo(watchBrand(health.brand)),
       },
       {
-        kind: 'action' as const, key: 'health-connect', label: `Połącz ${watchBrand(health.brand)?.label ?? 'zegarek'}`, permission: true,
+        kind: 'action' as const, key: 'health-connect', label: health.connected ? 'Zegarek połączony' : `Połącz ${watchBrand(health.brand)?.label ?? 'zegarek'}`, permission: true, granted: health.connected,
         description: health.connected
-          ? (health.lastSyncedAt ? `połączono — ostatnia sync. ${new Date(health.lastSyncedAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : 'połączono')
+          ? (health.lastSyncedAt ? `ostatnia synchronizacja ${new Date(health.lastSyncedAt).toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : 'połączono')
           : 'stuknij, aby połączyć (sen, kroki, tętno, waga, woda)',
         icon: Watch,
       },
@@ -281,7 +281,7 @@ export function buildSections(
       ] : []),
       // Czas z telefonem (2026-11-22): kafel na Dashboardzie potrzebuje systemowego dostępu.
       ...(Platform.OS === 'android' && on('screenTime') ? [{
-        kind: 'action' as const, key: 'usage-access', label: 'Dostęp do danych o użyciu', permission: true,
+        kind: 'action' as const, key: 'usage-access', label: 'Dostęp do danych o użyciu', permission: true, granted: !!screenAccess,
         description: !screenTimeAvailable() ? 'wymaga nowego APK — czas w appkach i odblokowania na Dashboardzie'
           : screenAccess ? 'włączony — czas z telefonem liczy się na Dashboardzie' : 'ekran systemowy — włącz Sapp, żeby liczyć czas w appkach i odblokowania',
         icon: SmartphoneIcon,
@@ -320,7 +320,7 @@ export function buildSections(
       // podkategorii") — te 4 wiersze istnieją/mają sens TYLKO gdy wyłącznik wyżej
       // jest włączony, więc wizualnie są wcięte/zmniejszone pod nim, nie na równi.
       ...(bank.enabled ? [
-        { kind: 'action' as const, tier: 'sub' as const, permission: true, key: 'bank-notif-access', label: 'Dostęp do powiadomień', description: bank.access === 'granted' ? 'przyznany — nasłuch działa' : bank.access === 'denied' ? 'BRAK — nic z banku się nie złapie. Stuknij i włącz Sapp (przełącznik szary? Aplikacje → Sapp → ⋮ → Zezwól na ustawienia z ograniczeniami)' : 'ekran systemowy — przyznaj Sapp RAZ, inaczej nasłuch nic nie złapie', icon: Bell },
+        { kind: 'action' as const, tier: 'sub' as const, permission: true, granted: bank.access === 'granted', key: 'bank-notif-access', label: 'Dostęp do powiadomień', description: bank.access === 'granted' ? 'przyznany — nasłuch działa' : bank.access === 'denied' ? 'BRAK — nic z banku się nie złapie. Stuknij i włącz Sapp (przełącznik szary? Aplikacje → Sapp → ⋮ → Zezwól na ustawienia z ograniczeniami)' : 'ekran systemowy — przyznaj Sapp RAZ, inaczej nasłuch nic nie złapie', icon: Bell },
         { kind: 'switch' as const, tier: 'sub' as const, key: 'bank-auto-all', label: 'Dodawaj automatycznie', description: 'każda płatność kartą księguje się bez przeglądu', icon: Zap, value: bank.autoAll },
         { kind: 'switch' as const, tier: 'sub' as const, key: 'bank-atm-own', label: 'Bankomat to nie wydatek', description: 'wypłata gotówki zmienia tylko saldo; wydatkiem są zakupy wpisane za gotówkę', icon: Landmark, value: bank.atmOwn !== false },
         ...(dev ? [{ kind: 'action' as const, tier: 'sub' as const, key: 'bank-test', label: 'Sprawdź teraz (diagnostyka)', description: 'czy nasłuch w ogóle coś odbiera — log na dole ekranu', icon: Stethoscope }] : []),
@@ -345,7 +345,7 @@ export function buildSections(
   // a testy/diagnostyka/build-info (rzadko potrzebne) nie zajmowały pierwszego ekranu.
   {
     id: 'alerty', title: 'Powiadomienia', icon: Bell, group: 'funkcje',
-    summary: dev ? `${thresholds} · testy` : thresholds,
+    summary: notifAllowed === false ? 'zablokowane w telefonie, nic nie przyjdzie' : 'humor, zadania, opłaty, godziny i progi',
     items: [
       // Od 2026-11-17 jeden wpis → osobny ekran testów (app/notify-test.tsx): 5 testów
       // w kolorach, po JEDNYM powiadomieniu (stare odpalały się podwójnie), zgody na górze.

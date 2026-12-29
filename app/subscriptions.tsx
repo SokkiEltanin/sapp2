@@ -7,19 +7,22 @@ import { removeWithUndo } from '@/services/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import MoreToggle from '@/components/design/MoreToggle';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { openPicker } from '@/services/picker';
-import { Repeat, Plus, Trash2, BellOff, Check, CalendarDays, X } from 'lucide-react-native';
-import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
+import { Repeat, Plus, Trash2, BellOff, Check, CalendarDays, X, RotateCcw } from 'lucide-react-native';
+import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
+import { spot } from '@/services/spots';
+import { tr } from '@/i18n';
+import FitText from '@/ui/FitText';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import type { Expense } from '@/types/finances';
 import { CYCLE_LABEL, type BillingCycle, type Subscription } from '@/types/subscriptions';
 import { useToday } from '@/hooks/useMinuteClock';
-import { advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, leftToPay, nextUnpaidDue, billingDayOf, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
+import { advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, leftToPay, splitSubs, nextUnpaidDue, billingDayOf, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
 import { todayISO, ymd } from '@/utils/date';
 import { parseNumberInput } from '@/utils/numberInput';
 import AmountCol from '@/components/finances/AmountCol';
@@ -60,9 +63,9 @@ function daysUntil(isoDate: string, now = new Date()): number {
   return Math.round((new Date(`${isoDate}T00:00:00`).getTime() - today.getTime()) / 86400000);
 }
 function urgencyColor(days: number): string {
-  if (days <= 3) return colors.accent.redTxt;
+  if (days <= 0) return colors.accent.redTxt;
   if (days <= 7) return colors.accent.orange;
-  return colors.accent.green;
+  return colors.text.secondary;
 }
 function nextLabel(days: number): string {
   if (days < 0) return 'zaległa';
@@ -109,6 +112,7 @@ const parseTags = (s: string): string[] => s.split(',').map((t) => t.trim().toLo
 
 export default function SubscriptionsScreen() {
   const s = makeS();
+  const insets = useSafeAreaInsets();
   const subscriptions = useSubscriptionsStore((st) => st.subscriptions);
   const addSubscription = useSubscriptionsStore((st) => st.addSubscription);
   const updateSubscription = useSubscriptionsStore((st) => st.updateSubscription);
@@ -283,30 +287,29 @@ export default function SubscriptionsScreen() {
   const active = useMemo(() => sortSubscriptions(subscriptions.filter((s) => s.active), sortMode), [subscriptions, sortMode]);
   const inactive = useMemo(() => subscriptions.filter((s) => !s.active), [subscriptions]);
 
+  // Przy sortowaniu po terminie lista od razu mówi, co jeszcze zapłacić (utils/recurringBills.ts splitSubs, 2026-12-29).
+  const groups = useMemo(() => (sortMode === 'date' ? splitSubs(active, (x) => paidMap.has(x.id), today) : [{ key: 'all', title: null, items: active }]), [active, sortMode, paidMap, today]);
+
   const monthlyTotal = useMemo(() => active.reduce((sum, sub) => sum + monthlyCost(sub), 0) + detected.reduce((sum, b) => sum + b.lastAmount / (b.everyMonths ?? 1), 0), [active, detected]);
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <ScreenHeader title="Stałe opłaty" onBack={goBack}>
-        <HeaderButton onPress={openAdd} label="Dodaj">
-          <Plus size={20} color={colors.text.primary} />
-        </HeaderButton>
-      </ScreenHeader>
+      <ScreenHeader title="Stałe opłaty" onBack={goBack} />
 
       <ScrollView ref={scrollRef} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {(subscriptions.length > 0 || detected.length > 0) && (
-          <View style={s.summaryCard}>
+          // Najpierw odpowiedź na „ile jeszcze zapłacę” (2026-12-29), obok koszt na miesiąc i rok.
+          <View style={s.summaryCard} ref={spot('subs-sum')} collapsable={false}>
             <View style={s.summaryItem}>
-              <Text style={s.summaryVal}>{zl(monthlyTotal)}</Text>
-              <Text style={s.summaryLabel}>miesięcznie</Text>
-              <Text style={s.summarySub}>≈ {zl(monthlyTotal * 12)} rocznie</Text>
-              {pendingFxCount > 0 && <Text style={s.fxSummary}>+ {pendingFxCount} w obcej walucie</Text>}
+              <FitText style={s.summaryBig} minimumFontScale={0.6}>{zl(leftThisMonth.sum)}</FitText>
+              <Text style={s.summarySub}>{leftThisMonth.count
+                ? `${leftThisMonth.count} ${plural(leftThisMonth.count, 'płatność', 'płatności', 'płatności')} do końca miesiąca` : 'nic więcej w tym miesiącu'}</Text>
             </View>
-            <View style={s.summaryDivider} />
-            <View style={s.summaryItem}>
-              <Text style={s.summaryVal}>{zl(leftThisMonth.sum)}</Text>
-              <Text style={s.summaryLabel}>do końca mies.</Text>
-              <Text style={s.summarySub}>{leftThisMonth.count} płatn. · {active.length ? `${active.length} ${plural(active.length, 'aktywna', 'aktywne', 'aktywnych')}` : `${detected.length} ${plural(detected.length, 'wykryta', 'wykryte', 'wykrytych')}`}</Text>
+            <View style={[s.summaryItem, s.summaryRight]}>
+              <FitText style={s.summaryVal} minimumFontScale={0.6}>{zl(monthlyTotal)}</FitText>
+              <Text style={s.summarySub}>miesięcznie</Text>
+              <Text style={[s.summarySub, s.alignR]}>≈ {zl(monthlyTotal * 12)} rocznie</Text>
+              {pendingFxCount > 0 && <Text style={s.fxSummary}>+ {pendingFxCount} w obcej walucie</Text>}
             </View>
           </View>
         )}
@@ -319,7 +322,7 @@ export default function SubscriptionsScreen() {
         {active.length > 0 && (
           <View style={s.section}>
             <View style={s.sortRow}>
-              <Text style={s.sectionTitle}>AKTYWNE</Text>
+              <Text style={s.sectionTitle}>Twoje opłaty</Text>
               <View style={s.sortChips}>
                 {SUB_SORTS.map(([k, label]) => (
                   <TouchableOpacity key={k} style={[s.sortChip, sortMode === k && s.sortChipOn]} onPress={() => { haptic.tap(); setSortMode(k); }}>
@@ -328,16 +331,19 @@ export default function SubscriptionsScreen() {
                 ))}
               </View>
             </View>
-            {active.map((sub) => (
-              <SubRow key={sub.id} sub={sub} s={s} paid={paidMap.get(sub.id) ?? null} onEdit={openEdit} />
+            {groups.map((g, gi) => (
+              <View key={g.key} style={s.group} ref={gi ? undefined : spot('subs-list')} collapsable={false}>
+                {!!g.title && <Text style={s.groupTitle} accessibilityRole="header">{g.title}</Text>}
+                {g.items.map((sub) => <SubRow key={sub.id} sub={sub} s={s} noBadge={g.key === 'paid'} paid={paidMap.get(sub.id) ?? null} onEdit={openEdit} />)}
+              </View>
             ))}
           </View>
         )}
 
         {detected.length > 0 && (
           <View style={[s.section, s.sectionSpaced]}>
-            <Text style={s.sectionTitle}>WYKRYTE Z HISTORII</Text>
-            <Text style={s.sectionHint}>Rachunki i subskrypcje powtarzające się w wydatkach. Dodaj (przypomnienie) albo odrzuć ×.</Text>
+            <Text style={s.sectionTitle}>Wykryte z wydatków</Text>
+            <Text style={s.sectionHint}>Te wydatki się powtarzają. Dodaj, a appka przypomni przed terminem.</Text>
             {detected.map((b) => (
               <DetectedRow key={b.tag} bill={b} due={billDue.get(`bill_${b.tag}`) ?? billNextDue(b)} s={s} onAdd={openFromBill} onDismiss={(tag) => { haptic.tap(); dismissBill(tag); }} />
             ))}
@@ -345,27 +351,38 @@ export default function SubscriptionsScreen() {
         )}
 
         {dismissedNames.length > 0 && (
-          <Text style={s.dismissedLine}>
-            Odrzucone: {dismissedNames.map((d, i) => (
-              <Text key={d.tag}>
-                {i > 0 ? ', ' : ''}
-                <Text style={s.dismissedLink} onPress={() => { haptic.tap(); restoreBill(d.tag); }}>{d.name} ↺</Text>
-              </Text>
-            ))}
-          </Text>
+          <View style={s.dismissed}>
+            <Text style={s.sectionHint}>Odrzucone, stuknij, żeby przywrócić:</Text>
+            <View style={s.pillRow}>
+              {dismissedNames.map((d) => (
+                <TouchableOpacity key={d.tag} style={s.dismissedChip} onPress={() => { haptic.tap(); restoreBill(d.tag); }} activeOpacity={0.7} accessibilityLabel={`${tr('Przywróć')}: ${d.name}`}>
+                  <RotateCcw size={13} color={colors.text.secondary} />
+                  <Text style={s.dismissedTxt} numberOfLines={1}>{d.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
         )}
 
         {inactive.length > 0 && (
           <View style={[s.section, s.sectionSpaced]}>
-            <Text style={s.sectionTitle}>NIEAKTYWNE</Text>
+            <Text style={s.sectionTitle}>Wstrzymane</Text>
             {inactive.map((sub) => (
-              <SubRow key={sub.id} sub={sub} s={s} onEdit={openEdit} />
+              <SubRow key={sub.id} sub={sub} s={s} noBadge onEdit={openEdit} />
             ))}
           </View>
         )}
 
         <View style={{ height: 40 }} />
       </ScrollView>
+      {(subscriptions.length > 0 || detected.length > 0) && (
+        <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, spacing[3]) }]}>
+          <TouchableOpacity ref={spot('subs-add')} style={s.add} onPress={openAdd} activeOpacity={0.8} accessibilityRole="button">
+            <Plus size={16} color={colors.bg.primary} />
+            <Text style={s.addTxt}>Dodaj opłatę</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       <AppBottomSheet visible={formOpen} onClose={() => setFormOpen(false)} maxHeightRatio={0.92} guard={form}
         header={<Text style={s.sheetTitle}>{editing ? 'Edytuj opłatę' : 'Nowa stała opłata'}</Text>}
         footer={(
@@ -478,11 +495,11 @@ function DetectedRow({ bill, due, s, onAdd, onDismiss }: {
 }) {
   const days = daysUntil(due);
   return (
-    <View style={[s.item, s.itemDetected]}>
+    <View style={s.item}>
       <AmountCol text={money(bill.lastAmount)} />
       <TouchableOpacity style={s.itemBody} onPress={() => { haptic.tap(); onAdd(bill); }} activeOpacity={0.7}>
         <Text style={s.itemName} numberOfLines={1}>{bill.name}</Text>
-        <Text style={s.itemSub} numberOfLines={1}>{nextLabel(days)} · {toDisplayDate(due).slice(0, 5)}</Text>
+        <Text style={s.itemSub} numberOfLines={2}>{nextLabel(days)} · {toDisplayDate(due).slice(0, 5)}</Text>
       </TouchableOpacity>
       <View style={s.detectedActions}>
         <TouchableOpacity onPress={() => { haptic.tap(); onAdd(bill); }} style={s.detectedAdd} activeOpacity={0.8}>
@@ -499,7 +516,7 @@ function DetectedRow({ bill, due, s, onAdd, onDismiss }: {
 
 // Wiersz jak transakcja (2026-12-25): kwota po lewej, nazwa i termin, z prawej ile dni. Wstrzymanie i usuwanie
 // są w edycji (stuknij wiersz); trzy małe ikonki w każdym wierszu stały kosz obok ołówka.
-function SubRow({ sub, s, paid, onEdit }: { sub: Subscription; s: ReturnType<typeof makeS>; paid?: { e: Expense; due: string } | null; onEdit: (sub: Subscription) => void }) {
+function SubRow({ sub, s, paid, noBadge, onEdit }: { noBadge?: boolean; sub: Subscription; s: ReturnType<typeof makeS>; paid?: { e: Expense; due: string } | null; onEdit: (sub: Subscription) => void }) {
   const nextDue = paid?.due ?? sub.nextBillingDate;
   const days = daysUntil(sub.nextBillingDate);
   const color = paid ? colors.accent.green : urgencyColor(days);
@@ -507,10 +524,10 @@ function SubRow({ sub, s, paid, onEdit }: { sub: Subscription; s: ReturnType<typ
   const end = subscriptionEndDate(sub);
   const cycle = sub.billingCycle === 'monthly' ? '' : CYCLE_LABEL[sub.billingCycle].toLowerCase();
   return (
-    <TouchableOpacity style={[s.item, !sub.active && s.itemInactive, fx && s.itemFx]} onPress={() => onEdit(sub)} activeOpacity={0.7} accessibilityLabel={`Edytuj: ${sub.name}`}>
+    <TouchableOpacity style={[s.item, fx && s.itemFx]} onPress={() => onEdit(sub)} activeOpacity={0.7} accessibilityLabel={`Edytuj: ${sub.name}`}>
       <AmountCol text={fx ? formatFx(fx) : money(sub.amount)} flow={fx ? 'fx' : undefined} style={!fx && !sub.active && { color: colors.text.muted }} />
       <View style={s.itemBody}>
-        <Text style={[s.itemName, !sub.active && { color: colors.text.muted }]} numberOfLines={1}>{sub.name}</Text>
+        <Text style={[s.itemName, !sub.active && { color: colors.text.secondary }]} numberOfLines={2}>{sub.name}</Text>
         <Text style={s.itemSub} numberOfLines={1}>
           {[fx && 'wpisz PLN', `${paid ? 'następna ' : ''}${toDisplayDate(nextDue).slice(0, 5)}`, cycle, end && `do ${toDisplayDate(end).slice(0, 5)}.${end.slice(2, 4)}`].filter(Boolean).join(' · ')}
         </Text>
@@ -525,9 +542,9 @@ function SubRow({ sub, s, paid, onEdit }: { sub: Subscription; s: ReturnType<typ
           </TouchableOpacity>
         )}
       </View>
-      <View style={[s.daysBadge, { backgroundColor: sub.active ? color + '20' : 'transparent' }]}>
+      {!noBadge && <View style={[s.daysBadge, { backgroundColor: sub.active && (paid || days <= 7) ? color + '20' : 'transparent' }]}>
         <Text style={[s.daysBadgeLabel, { color: sub.active ? color : colors.text.muted }]}>{!sub.active ? 'wstrzymana' : paid ? 'opłacone' : nextLabel(days)}</Text>
-      </View>
+      </View>}
     </TouchableOpacity>
   );
 }
@@ -542,29 +559,29 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
 
-  summaryCard: { flexDirection: 'row', backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
-  summaryItem: { flex: 1, alignItems: 'center', gap: 4 },
-  summaryDivider: { width: 1, backgroundColor: c.border.default },
-  summaryVal: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  summarySub: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
-  summaryLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.4 },
+  summaryCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[4], marginBottom: spacing[3] },
+  summaryItem: { flex: 1, minWidth: 0, gap: 1 },
+  alignR: { textAlign: 'right' },
+  summaryRight: { alignItems: 'flex-end' },
+  summaryBig: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  summaryVal: { fontSize: 18, lineHeight: 29, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  summarySub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 
-  card: { backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[4], marginBottom: spacing[3] },
   label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
   labelSpaced: { marginTop: spacing[3] },
   input: {
-    marginTop: spacing[2], borderWidth: 1, borderColor: c.border.default, borderRadius: radius.md,
+    marginTop: spacing[2], backgroundColor: c.ui.in, borderRadius: radius.md, minHeight: 44,
     paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,
   },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
   dateInput: { flex: 1, marginTop: 0 },
   unitLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, paddingHorizontal: spacing[2] },
-  pillSm: { minWidth: 40, alignItems: 'center', paddingHorizontal: spacing[2], paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
+  pillSm: { minWidth: 44, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: c.ui.in },
   reminderHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
 
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
-  pill: { paddingHorizontal: spacing[3], paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.elevated },
-  pillOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
+  pill: { paddingHorizontal: spacing[3], minHeight: 38, justifyContent: 'center', borderRadius: radius.full, backgroundColor: c.ui.in },
+  pillOn: { backgroundColor: c.text.bright },
   pillLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   pillLabelOn: { color: c.bg.primary },
 
@@ -574,17 +591,21 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[2] },
   sectionSpaced: { marginTop: spacing[4] },
   sectionHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 15, marginBottom: spacing[1] },
-  itemDetected: { borderStyle: 'dashed' },
   detectedActions: { flexDirection: 'row', alignItems: 'center', gap: spacing[1] },
-  detectedAdd: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.text.bright, borderRadius: radius.sm, paddingHorizontal: spacing[2], height: 28 },
+  detectedAdd: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.text.bright, borderRadius: radius.sm, paddingHorizontal: spacing[3], height: 38 },
   detectedAddLabel: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.bg.primary },
-  dismissedLine: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[3] },
-  dismissedLink: { fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  sectionTitle: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: spacing[1] },
+  sectionTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  group: { gap: spacing[2] },
+  groupTitle: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: spacing[1] },
+  dismissed: { marginTop: spacing[4] },
+  dismissedChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, maxWidth: '100%', paddingHorizontal: spacing[3], borderRadius: radius.full, backgroundColor: c.bg.card },
+  dismissedTxt: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  footer: { paddingHorizontal: spacing[4], paddingTop: spacing[2], backgroundColor: c.bg.primary },
+  add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46, borderRadius: radius.md, backgroundColor: c.text.bright },
+  addTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
 
-  item: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border.default, padding: spacing[3] },
-  itemInactive: { opacity: 0.75 },
-  itemFx: { borderColor: c.accent.red },
+  item: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3] },
+  itemFx: { borderWidth: 1, borderColor: c.accent.red },
   fxBanner: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.accent.redTxt, marginTop: spacing[2], lineHeight: 16 },
   fxSummary: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.accent.redTxt, marginTop: 2 },
   itemBody: { flex: 1, gap: 2 },
@@ -592,10 +613,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   itemSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
   daysBadge: { paddingHorizontal: spacing[2], paddingVertical: 2, borderRadius: radius.sm },
   daysBadgeLabel: { fontSize: 11, fontFamily: 'Inter_900Black' },
-  iconBtn: { width: 28, height: 28, borderRadius: radius.sm, backgroundColor: c.bg.elevated, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 38, height: 38, borderRadius: radius.sm, backgroundColor: c.ui.in, alignItems: 'center', justifyContent: 'center' },
   sortRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2], flexWrap: 'wrap' },
   sortChips: { flexDirection: 'row', gap: 4 },
-  sortChip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  sortChip: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 999 },
   sortChipOn: { backgroundColor: c.text.bright },
   sortLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted },
   sortLabelOn: { color: c.bg.primary },

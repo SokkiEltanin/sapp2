@@ -22,8 +22,8 @@ function holePath(w: number, h: number, b: Box): string {
 
 /** Miejsce tak, jak je widać: bez części schowanej pod dolnym paskiem (na komputerze paska nie ma). */
 async function seen(id: string): Promise<Box | null> {
-  // Praca, Wymiany i Pojazdy nakrywają zakładki, więc ich dolny pasek ich nie dotyczy.
-  const [b, nav] = await Promise.all([measureSpot(id), /^(nav|work|rep|veh)-/.test(id) ? null : measureSpot('nav-tabs')]);
+  // Praca, Wymiany, Pojazdy i Stałe opłaty nakrywają zakładki, więc ich dolny pasek ich nie dotyczy.
+  const [b, nav] = await Promise.all([measureSpot(id), /^(nav|work|rep|veh|subs)-/.test(id) ? null : measureSpot('nav-tabs')]);
   return b && visibleBox(b, nav ? nav.y - 6 : Dimensions.get('window').height);
 }
 

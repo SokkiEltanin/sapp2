@@ -100,6 +100,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
 - **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
   (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie.
+- **Stałe opłaty i Ustawienia: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): opłaty w grupach „Do zapłaty / Opłacone / Później”, okna
+  Ustawień w podpisanych grupach. Kolejność wierszy w „Wygląd i język”: najpierw motyw i język.
 - **Praca i Wymiany: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): grafik na rok w przód pod „Pokaż więcej miesięcy”, podpisane przyciski
   w Wymianach, podpowiedzi na ekranach także w Pracy, Wymianach i Pojazdach (Przewodnik → „Pokaż mi ekran”). W wersji webowej grafik kończy się po
   180 dniach (`GCAL_MIRROR_DAYS_FORWARD`).

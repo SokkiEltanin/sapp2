@@ -515,6 +515,22 @@ export function upcomingPayments(expenses: Expense[], subs: Subscription[], now:
 
 /** Ile jeszcze do zapłacenia do końca miesiąca `now`: też zaległe, także z poprzedniego miesiąca (2026-12-29: internet z 31.12
  *  znikał 1.01), a opłata tyle razy, ile razy jeszcze wypadnie (co tydzień; zaległa miesięczna i jej następny termin). */
+/**
+ * Aktywne opłaty w grupach po terminie (2026-12-29): do zapłaty (ten miesiąc albo najbliższe 7 dni), opłacone, później.
+ * Jedna grupa „później” nie ma podpisu, bo nic by nie mówił.
+ */
+export function splitSubs<T extends { nextBillingDate: string }>(subs: T[], isPaid: (x: T) => boolean, today: string): { key: string; title: string | null; items: T[] }[] {
+  const week = new Date(`${today}T12:00:00`); week.setDate(week.getDate() + 7);
+  const soon = (x: T) => x.nextBillingDate.slice(0, 7) <= today.slice(0, 7) || x.nextBillingDate <= ymdLocal(week);
+  const paid = subs.filter(isPaid), open = subs.filter((x) => !isPaid(x));
+  const all = [
+    { key: 'due', title: 'Do zapłaty', items: open.filter(soon) },
+    { key: 'paid', title: 'Opłacone', items: paid },
+    { key: 'later', title: 'Później', items: open.filter((x) => !soon(x)) },
+  ].filter((g) => g.items.length);
+  return all.length === 1 && all[0].key === 'later' ? [{ ...all[0], title: null as string | null }] : all;
+}
+
 export function leftToPay(expenses: Expense[], subs: Subscription[], now: Date = new Date(), dismissed: readonly string[] = []): { sum: number; count: number } {
   const ym = ymdLocal(now).slice(0, 7);
   let sum = 0, count = 0;

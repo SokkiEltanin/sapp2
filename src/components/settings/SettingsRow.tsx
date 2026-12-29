@@ -23,7 +23,7 @@ export default function SettingsRow({ item, isLast, onPress, onChoose }: {
   const s = makeS();
   const Icon = item.icon;
   const sub = item.tier === 'sub';
-  const isPermission = item.kind === 'action' && !!item.permission;
+  const isPermission = item.kind === 'action' && !!item.permission && !item.granted; // zgoda już dana = zwykły wiersz
   const choice = item.kind === 'choice';
 
   const head = (

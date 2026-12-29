@@ -57,6 +57,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useOnboardingStore } from '@/store/onboardingStore';
+import { groupItems } from '@/utils/settingsGroups';
 import { TOUR_TABS } from '@/utils/tours';
 import { ChevronRight, Search, X, Copy } from 'lucide-react-native';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
@@ -936,7 +937,7 @@ export default function SettingsScreen() {
                       <View style={s.itemIcon}><SecIcon size={16} color={colors.text.secondary} /></View>
                       <View style={s.itemTextCol}>
                         <Text style={s.itemLabel} numberOfLines={1}>{sec.title}</Text>
-                        <Text style={s.itemDescription} numberOfLines={1}>{sec.summary}</Text>
+                        <Text style={s.itemDescription} numberOfLines={2}>{sec.summary}</Text>
                       </View>
                       <ChevronRight size={15} color={colors.text.muted} />
                     </TouchableOpacity>
@@ -955,9 +956,14 @@ export default function SettingsScreen() {
       <AppBottomSheet visible={!!openSection} onClose={() => setOpenSectionId(null)} onClosed={runPendingNav} header={openSection ? <Text style={s.sheetTitle}>{openSection.title}</Text> : undefined}>
         {openSection && (
           <>
-            <View style={[s.sectionCard, s.sheetCard]}>
-              {openSection.items.map((item, i) => renderItem(item, i === openSection.items.length - 1))}
-            </View>
+            {groupItems(openSection.id, openSection.items).map((g, gi) => (
+              <View key={g.title ?? gi} style={[s.sectionBlock, gi > 0 && s.sheetGroup]}>
+                {!!g.title && <Text style={s.groupCap} accessibilityRole="header">{g.title}</Text>}
+                <View style={[s.sectionCard, s.sheetCard]}>
+                  {g.items.map((item, i) => renderItem(item, i === g.items.length - 1))}
+                </View>
+              </View>
+            ))}
             {renderLog()}
           </>
         )}
@@ -1041,7 +1047,7 @@ export default function SettingsScreen() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  sheetTitle: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
+  sheetTitle: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingBottom: spacing[2] },
   restoreBody: { gap: spacing[2], paddingVertical: spacing[1] },
   restoreTitle: { fontSize: 18, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   restoreText: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 18 },
@@ -1064,8 +1070,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[2],
     marginHorizontal: spacing[4], marginBottom: spacing[3],
-    backgroundColor: c.bg.card, borderRadius: radius.tile, borderWidth: 1, borderColor: c.border.default,
-    paddingHorizontal: spacing[3], height: 42,
+    backgroundColor: c.bg.card, borderRadius: radius.tile,
+    paddingHorizontal: spacing[3], height: 46,
   },
   searchInput: { flex: 1, fontSize: 14, fontFamily: 'Inter_500Medium', color: c.text.primary, padding: 0 },
 
@@ -1078,15 +1084,17 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // `categorySubtitle` "kafel-kategoria, tap wchodzi w pełną listę" (USUNIĘTE).
   sectionBlock: { gap: spacing[2] },
   sectionCap: {
-    fontSize: 11, fontFamily: 'Inter_700Bold', letterSpacing: 0.4, color: c.text.primary,
+    fontSize: 12, fontFamily: 'Inter_700Bold', letterSpacing: 0.4, color: c.text.secondary,
     marginLeft: spacing[1],
   },
+  sheetGroup: { marginTop: spacing[4] },
+  groupCap: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginLeft: spacing[1] },
   sectionCard: {
-    backgroundColor: c.bg.card, borderRadius: radius.tile, borderWidth: 1, borderColor: c.border.default,
+    backgroundColor: c.bg.card, borderRadius: radius.tile,
     overflow: 'hidden',
   },
   // Karta w arkuszu sekcji: `ui.in` bez ramki (zasada 3) — w kolorze arkusza zlewała się z nim.
-  sheetCard: { backgroundColor: c.ui.in, borderWidth: 0 },
+  sheetCard: { backgroundColor: c.ui.in },
   item: {
     flexDirection: 'row', alignItems: 'center', gap: spacing[3],
     paddingHorizontal: spacing[3], paddingVertical: spacing[3],

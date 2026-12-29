@@ -3,13 +3,13 @@ import { tabFromPath, type DesktopTab } from './desktopColumns';
 // Podpowiedzi na ekranach (2026-12-29, user: „starting guide, żeby ludzie wiedzieli, co jest co”). Jedno, dwa zdania na
 // krok; `spot` = miejsce z services/spots.ts. Kroku bez widocznego miejsca (moduł wyłączony, kafel ukryty) po prostu nie ma.
 export interface TourStep { spot: string; title: string; text: string }
-/** Zakładki i ekrany otwierane z nich (Praca, Wymiany, Pojazdy). */
-export type TourKey = DesktopTab | 'work' | 'replacements' | 'vehicles';
-export const TOUR_TABS: TourKey[] = ['index', 'daily', 'finances', 'tasks', 'work', 'replacements', 'vehicles'];
+/** Zakładki i ekrany otwierane z nich (Praca, Wymiany, Pojazdy, Stałe opłaty). */
+export type TourKey = DesktopTab | 'subscriptions' | 'work' | 'replacements' | 'vehicles';
+export const TOUR_TABS: TourKey[] = ['index', 'daily', 'finances', 'tasks', 'work', 'replacements', 'vehicles', 'subscriptions'];
 /** Ścieżka → podpowiedzi tego ekranu. */
 export function tourFromPath(path: string): TourKey | null {
   const seg = path.replace(/^\/+/, '').split(/[/?#]/)[0];
-  return seg === 'work' || seg === 'replacements' || seg === 'vehicles' ? seg : tabFromPath(path);
+  return seg === 'work' || seg === 'replacements' || seg === 'vehicles' || seg === 'subscriptions' ? seg : tabFromPath(path);
 }
 
 export const TOURS: Record<TourKey, TourStep[]> = {
@@ -41,6 +41,11 @@ export const TOURS: Record<TourKey, TourStep[]> = {
     { spot: 'work-hero', title: 'Ile zarobisz', text: 'Prognoza wypłaty, stawka i godziny. Stuknij godziny, żeby zobaczyć zmiany i je poprawić.' },
     { spot: 'work-edit', title: 'Ustawienia pracy', text: 'Tu wskazujesz, skąd brać godziny (np. z kalendarza) i kto przelewa wypłatę.' },
     { spot: 'work-shifts', title: 'Najbliższe zmiany', text: 'Prosto z kalendarza. Niżej kolejne miesiące, jeśli masz grafik dalej, nawet na rok w przód.' },
+  ],
+  subscriptions: [
+    { spot: 'subs-sum', title: 'Ile zostało', text: 'Tyle jeszcze zapłacisz w tym miesiącu. Obok koszt na miesiąc i na rok.' },
+    { spot: 'subs-list', title: 'Twoje opłaty', text: 'Gdy wpadnie pasujący wydatek, opłata sama przejdzie do „Opłacone”. Stuknij, żeby ją zmienić.' },
+    { spot: 'subs-add', title: 'Nowa opłata', text: 'Kwota, nazwa i termin. Appka przypomni przed płatnością.' },
   ],
   replacements: [
     { spot: 'rep-stats', title: 'W skrócie', text: 'Ile rzeczy jest po terminie i ile wypada w ciągu 30 dni.' },

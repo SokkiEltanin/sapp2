@@ -1,4 +1,4 @@
-import {
+import { splitSubs,
   looksLikeBill, billTagFor,
   advanceNextBillingDate, isDurationExpired, subscriptionEndDate, rollOverdueSubscription,
   upcomingSubscriptions, nextDueSubscription,
@@ -387,4 +387,15 @@ describe('przegląd 2026-12-26: terminy i płatności', () => {
     const l = [exp({ id: 'a', storeName: 'PGE', date: '2026-04-05' }), exp({ id: 'b', storeName: 'PGE', date: '2026-05-05' })];
     expect(upcomingPayments(l, [], D('2026-12-19'))).toEqual([]);
   });
+});
+
+describe('splitSubs — opłaty w grupach', () => {
+  const x = (id: string, nextBillingDate: string) => ({ id, nextBillingDate });
+  test('ten miesiąc i najbliższy tydzień do zapłaty, opłacone osobno, reszta później', () => {
+    const l = [x('zalegla', '2026-12-20'), x('dzis', '2026-12-29'), x('za-tydzien', '2027-01-05'), x('dalej', '2027-01-06'), x('oplacona', '2026-12-28')];
+    expect(splitSubs(l, (s) => s.id === 'oplacona', '2026-12-29').map((g) => [g.title, g.items.map((i) => i.id)])).toEqual([
+      ['Do zapłaty', ['zalegla', 'dzis', 'za-tydzien']], ['Opłacone', ['oplacona']], ['Później', ['dalej']],
+    ]);
+  });
+  test('same odległe = bez podpisu', () => expect(splitSubs([x('a', '2027-05-01')], () => false, '2026-12-29')[0].title).toBeNull());
 });
