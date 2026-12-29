@@ -19,7 +19,7 @@ export const MAIN: Dict = {
   'Pinezka w notatce przypina ją tutaj.': 'The pin in a note pins it here.',
   'Wszystko przeczytane': 'All read',
   'Dotknij, żeby wybrać inne dziedziny albo zacząć od nowa.': 'Tap to pick other topics or start over.',
-  'wszystkie notatki ({0}) ›': 'all notes ({0}) ›',
+  'Wszystkie notatki ({0})': 'All notes ({0})',
   '{0}/{1} · dotknij, by czytać dalej': '{0}/{1} · tap to read on',
   'Znam to — pokaż następną': 'I know this — show the next one',
   'Na pewno? Stuknij': 'Sure? Tap',
@@ -151,7 +151,7 @@ export const MAIN: Dict = {
 
   // Przegląd wyglądu i UX (2026-12-26)
   'energia {0}': 'energy {0}',
-  'notatki, listy i rysunki ›': 'notes, lists and drawings ›',
+  'Notatki, listy i rysunki': 'Notes, lists and drawings', 'Żadna notatka nie jest przypięta.': 'No note is pinned.',
   'Miesiąc · 1–{0}': 'Month · 1–{0}',
   'karty{0} ›': 'cards{0} ›',
   'seria {0} dni': '{0}-day streak',

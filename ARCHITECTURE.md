@@ -2325,6 +2325,7 @@ wynik → `/tasks?day=YYYY-MM-DD` (tasks.tsx `dayParam` → `DayDetailModal`).
   kafel Dashboardu `NotePage` (×k), lista `NotePreview` (miniatura na tle strony,
   skalowana do wysokości podglądu). Panel: ikona wiadra w nagłówku notatki (nie w listach).
   Widget notatki na pulpicie — bez tła strony (natywny, osobny APK; patrz NEXT_STEPS).
+- **Wejście do listy (2026-12-29, aktualne)**: kafel Daily ma przycisk „Wszystkie notatki (n)”, otwarta notatka ikonę listy obok „Wstecz” (`allNotes` w `app/note.tsx`). Bez przypiętej notatki kafel prowadzi do listy. Wcześniejsze:
 - **Wejście do listy**: przycisk „Wszystkie notatki” w nagłówku notatki (z Dashboardu
   otwiera się sama notatka).
 

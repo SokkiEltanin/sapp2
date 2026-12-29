@@ -23,7 +23,7 @@ import CollectionSheet, { useNewCards } from '@/components/daily/CollectionSheet
 import { useCollectionStore } from '@/store/collectionStore';
 import { yearPopupFor } from '@/utils/yearCard';
 import { haptic } from '@/utils/haptics';
-import { Check, BarChart3, StickyNote } from 'lucide-react-native';
+import { Check, BarChart3, StickyNote, NotebookText } from 'lucide-react-native';
 import { C, T, S, R } from '@/ui/theme';
 import MoodModal from '@/components/mood/MoodModal';
 import YearStory from '@/components/daily/YearStory';
@@ -168,6 +168,7 @@ export default function DailyScreen() {
     haptic.tap();
     if (tileMode === 'fact') setFactOpen(true);
     else if (pinnedNote) openNote(pinnedNote.id);
+    else if (notesCount > 0) router.push('/notes' as any); // nic nieprzypięte: lista, nie kolejna pusta notatka
     else openNewNote('text', true);
   };
   const expenses = useExpensesStore((st) => st.expenses);
@@ -278,7 +279,7 @@ export default function DailyScreen() {
           przełącznik w nagłówku; po "Przeczytane" w oknie ciekawostki domyślnie notatka, aż przyjdzie nowa. */}
       <Row flex={1}>
         <Tile spot="daily-fact" span={4} onPress={onFactTilePress} style={st.factTile}
-          accessibilityLabel={tileMode === 'note' ? (pinnedNote ? `Notatka ${noteTitle(pinnedNote)}` : 'Nowa notatka') : 'Ciekawostka'}>
+          accessibilityLabel={tileMode === 'note' ? (pinnedNote ? `Notatka ${noteTitle(pinnedNote)}` : notesCount > 0 ? 'Notatki' : 'Nowa notatka') : 'Ciekawostka'}>
           <View style={st.factCap}>
             <Text style={[T.cap, { flex: 1 }]} numberOfLines={1}>
               {tileMode === 'note'
@@ -296,7 +297,7 @@ export default function DailyScreen() {
           </View>
           {tileMode === 'note' ? (
             pinnedNote ? (
-              <View style={{ flex: 1, marginTop: 2 }}>
+              <View style={{ flex: 1, minHeight: 0, marginTop: 2, overflow: 'hidden' }}>
                 {pinnedNote.kind === 'list'
                   ? <NotePreview note={pinnedNote} maxLines={9} compact onToggle={(itemId) => { haptic.select(); useNotesStore.getState().toggleItem(pinnedNote.id, itemId); }} />
                   : <NotePage note={pinnedNote} />}
@@ -304,7 +305,7 @@ export default function DailyScreen() {
             ) : (
               <View style={st.noteEmpty}>
                 <StickyNote size={18} color={C.dim} />
-                <Text style={[T.small, { textAlign: 'center' }]}>Stuknij, żeby napisać.{'\n'}Pinezka w notatce przypina ją tutaj.</Text>
+                <Text style={[T.small, { textAlign: 'center' }]}>{notesCount > 0 ? 'Żadna notatka nie jest przypięta.' : 'Stuknij, żeby napisać.'}{'\n'}Pinezka w notatce przypina ją tutaj.</Text>
               </View>
             )
           ) : (
@@ -318,8 +319,9 @@ export default function DailyScreen() {
           )}
           <View style={st.factFoot}>
             {tileMode === 'note' ? (
-              <Pressable style={st.notesLink} hitSlop={8} onPress={() => { haptic.tap(); router.push('/notes' as any); }} accessibilityLabel="Wszystkie notatki">
-                <Text style={T.small} numberOfLines={1}>{notesCount > 0 ? `wszystkie notatki (${notesCount}) ›` : 'notatki, listy i rysunki ›'}</Text>
+              <Pressable style={st.notesLink} hitSlop={8} onPress={() => { haptic.tap(); router.push('/notes' as any); }} accessibilityRole="button" accessibilityLabel="Wszystkie notatki">
+                <NotebookText size={16} color={C.hi} />
+                <Text style={st.notesLinkTxt} numberOfLines={1}>{notesCount > 0 ? `Wszystkie notatki (${notesCount})` : 'Notatki, listy i rysunki'}</Text>
               </Pressable>
             ) : (
               <Text style={[T.small, { flex: 1 }]} numberOfLines={1}>{fact ? `${factSeen}/${FACT_LIST.length} · dotknij, by czytać dalej` : `${factSeen}/${FACT_LIST.length}`}</Text>
@@ -514,7 +516,8 @@ const st = StyleSheet.create({
   modeSwitch: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: R.chip, backgroundColor: C.in2 },
   modeBtn: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.chip },
   modeBtnOn: { backgroundColor: C.tile },
-  notesLink: { flex: 1, minHeight: 30, justifyContent: 'center' },
+  notesLink: { flex: 1, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: R.inner, backgroundColor: C.in2 },
+  notesLinkTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: C.hi },
   modeTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
   modeTxtOn: { color: C.hi },
   noteEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },

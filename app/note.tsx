@@ -311,10 +311,20 @@ export default function NoteScreen() {
     update(note.id, { page: Object.keys(next).length ? next : undefined });
   };
 
+  /** Do listy; pusta, dopiero co otwarta notatka nie zostaje po drodze. */
+  const allNotes = () => {
+    flush();
+    const n = useNotesStore.getState().notes.find((x) => x.id === note.id);
+    if (n && isEmptyNote(n)) useNotesStore.getState().remove(n.id);
+    router.dismissTo('/notes' as any);
+  };
+
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <View style={s.header}>
-        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.headBtn} hitSlop={8}><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
+        <TouchableOpacity onPress={goBack} accessibilityLabel="Wstecz" style={s.headBtn} hitSlop={{ top: 8, bottom: 8, left: 8 }}><ChevronLeft size={22} color={colors.text.primary} /></TouchableOpacity>
+        {/* Lista notatek od razu w nagłówku (2026-12-29, user: „muszę kliknąć 3 kropki, później wszystkie notatki”). */}
+        <TouchableOpacity onPress={() => { haptic.tap(); allNotes(); }} accessibilityLabel="Wszystkie notatki" style={s.headBtn} hitSlop={{ top: 8, bottom: 8 }}><NotebookText size={19} color={colors.text.primary} /></TouchableOpacity>
         <TextInput
           value={title}
           onChangeText={(t) => { setTitle(t); save({ title: t }); }}
@@ -322,7 +332,7 @@ export default function NoteScreen() {
           placeholderTextColor={colors.text.muted}
           style={s.titleInput}
         />
-        <TouchableOpacity onPress={() => { haptic.tap(); setPinned(note.id, !note.pinned); }} style={s.headBtn} hitSlop={8} accessibilityLabel={note.pinned ? 'Odepnij ze Startu' : 'Przypnij na Start'}>
+        <TouchableOpacity onPress={() => { haptic.tap(); setPinned(note.id, !note.pinned); }} style={s.headBtn} hitSlop={8} accessibilityLabel={note.pinned ? 'Odepnij z Daily' : 'Przypnij w Daily'}>
           {note.pinned ? <Pin size={18} color={colors.accent.orange} /> : <PinOff size={18} color={colors.text.muted} />}
         </TouchableOpacity>
         {/* Rzadsze rzeczy pod „…” (2026-12-26) — pięć ikon zostawiało na tytuł ~90 px. */}
@@ -398,7 +408,7 @@ export default function NoteScreen() {
                         {field}
                         {guide && cutY != null && (
                           <View style={[s.guide, { top: cutY }]} pointerEvents="none">
-                            <Text style={s.guideLabel}>widoczne na Starcie ↑</Text>
+                            <Text style={s.guideLabel}>widoczne w Daily ↑</Text>
                           </View>
                         )}
                         {mode === 'draw' ? (
@@ -518,7 +528,7 @@ export default function NoteScreen() {
             )}
             <View style={{ flex: 1 }} />
             <TouchableOpacity onPress={() => { haptic.tap(); toggleGuide(); }} style={[s.iconBtn, mode === 'text' && s.guideWide, guide && s.guideBtnOn]}
-              accessibilityLabel={guide ? 'Ukryj linię kafelka na Starcie' : 'Pokaż linię kafelka na Starcie'}>
+              accessibilityLabel={guide ? 'Ukryj linię kafelka w Daily' : 'Pokaż linię kafelka w Daily'}>
               {guide ? <Eye size={15} color={colors.text.primary} /> : <EyeOff size={15} color={colors.text.muted} />}
               {mode === 'text' && <Text style={s.guideTxt}>linia kafelka</Text>}
             </TouchableOpacity>
@@ -572,7 +582,6 @@ export default function NoteScreen() {
           {([
             ['Katalog', folders.find((f) => f.id === note.folderId)?.name ?? 'bez katalogu', Folder, folders.find((f) => f.id === note.folderId)?.color, () => setFolderSheet({ kind: 'pick', noteId: note.id, current: note.folderId ?? null })],
             ...(note.kind !== 'list' ? [['Strona notatki', 'kolor i wzór', PaintBucket, pg?.bg, () => setShowPage((v) => !v)]] : []),
-            ['Wszystkie notatki', '', NotebookText, undefined, () => { flush(); const n = useNotesStore.getState().notes.find((x) => x.id === note.id); if (n && isEmptyNote(n)) useNotesStore.getState().remove(n.id); router.dismissTo('/notes' as any); }],
             ['Usuń notatkę', '', Trash2, colors.accent.redTxt, () => { removeWithUndo(useNotesStore, 'notes', note, `Usunięto notatkę${note.title ? `: ${note.title}` : ''}`); goBack(); }],
           ] as [string, string, typeof Folder, string | undefined, () => void][]).map(([label, val, Icon, tint, act]) => (
             <TouchableOpacity key={label} style={s.menuRow} activeOpacity={0.7} onPress={() => { haptic.tap(); afterMenu.current = act; setMenuOpen(false); }}>

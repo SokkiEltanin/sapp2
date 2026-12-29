@@ -88,7 +88,7 @@ export default function NotesScreen() {
         contentContainerStyle={s.list}
         ListEmptyComponent={notes.length
           ? <Text style={s.empty}>{q.trim() ? `Nic nie pasuje do „${q.trim()}”.` : 'Pusty katalog. Nowa notatka trafi tutaj.'}</Text>
-          : <EmptyState compact icon={StickyNote} title="Brak notatek" text="Tekst, lista do odhaczania albo rysunek. Pinezka w notatce przypina ją na Start."
+          : <EmptyState compact icon={StickyNote} title="Brak notatek" text="Tekst, lista do odhaczania albo rysunek. Pinezka w notatce przypina ją w Daily."
               action={{ label: 'Nowa notatka', onPress: () => openNewNote('text', false, activeFolder?.id ?? null) }} />}
         renderItem={({ item: n, index }) => {
           const todo = n.kind === 'list' ? n.items.filter((i) => i.text.trim()) : [], done = todo.filter((i) => i.done).length;
