@@ -221,7 +221,7 @@ function offerAcceptUndo(done: PendingBankTx[], label: string): void {
       if (h && !h.undone) void undoBankHistoryEntry(h, { silent: true });
     }
     useBankQueue.setState((st) => ({ pending: [...done.filter((p) => !st.pending.some((x) => x.id === p.id)), ...st.pending] }));
-  });
+  }, '/bank-history');
 }
 
 /** Odrzucenie płatności z kolejki z „Cofnij” (2026-12-20, audyt UX: × leży tuż obok ✓, pomyłka = płatność przepada). */

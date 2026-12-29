@@ -99,13 +99,14 @@ async function doSync(tasks: Task[]): Promise<void> {
 }
 
 /** Przypomnienie się pokazało: zadanie odhaczone na widgecie/zegarku → przenieś kolejkę i schowaj. */
-export async function dropTaskReminderIfDone(notificationId: string): Promise<void> {
+export async function dropTaskReminderIfDone(notificationId: string): Promise<boolean> {
   const st = useCalendarStore;
   if (!st.persist.hasHydrated()) await st.persist.rehydrate();
   try { await (await import('./widgetToggleDrain')).drainWidgetToggleQueue(); } catch { /* kolejka opcjonalna */ }
   const t = st.getState().tasks.find((x) => x.id === notificationId.slice(TASK_REMINDER_PREFIX.length));
-  if (t && t.status !== 'done' && t.status !== 'deleted') return;
+  if (t && t.status !== 'done' && t.status !== 'deleted') return false;
   try { await (await import('@notifee/react-native')).default.cancelDisplayedNotification(notificationId); } catch { /* brak modułu */ }
+  return true;
 }
 
 /**

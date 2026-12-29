@@ -7,11 +7,12 @@ import { safeStorage } from '@/services/safeStorage';
 // `fuel` (2026-12-28): formularz tankowania po zapisaniu paragonu ze stacji (services/fuelEditor.ts), wyłącznik w Finansach.
 // `receipts` (2026-12-29): pamiętanie poprawek paragonu dla sklepu (utils/receiptLines.ts), wyłącznik w Finansach.
 // `itemCats` (2026-12-29): kategoria rzeczy innych niż jedzenie z nazwy na paragonie (utils/itemCategory.ts), wyłącznik w Finansach.
-interface PopupState { summaries: boolean; setSummaries: (v: boolean) => void; fuel: boolean; setFuel: (v: boolean) => void; receipts: boolean; setReceipts: (v: boolean) => void; itemCats: boolean; setItemCats: (v: boolean) => void }
+// `history` (2026-12-29): dzwoneczek z ostatnimi 24 h (services/history.ts), wyłącznik w Ekrany i moduły.
+interface PopupState { summaries: boolean; setSummaries: (v: boolean) => void; fuel: boolean; setFuel: (v: boolean) => void; receipts: boolean; setReceipts: (v: boolean) => void; itemCats: boolean; setItemCats: (v: boolean) => void; history: boolean; setHistory: (v: boolean) => void }
 
 export const usePopupStore = create<PopupState>()(
   persist(
-    (set) => ({ summaries: true, setSummaries: (summaries) => set({ summaries }), fuel: true, setFuel: (fuel) => set({ fuel }), receipts: true, setReceipts: (receipts) => set({ receipts }), itemCats: true, setItemCats: (itemCats) => set({ itemCats }) }),
-    { name: 'popups-v1', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ summaries: s.summaries, fuel: s.fuel, receipts: s.receipts, itemCats: s.itemCats }) },
+    (set) => ({ summaries: true, setSummaries: (summaries) => set({ summaries }), fuel: true, setFuel: (fuel) => set({ fuel }), receipts: true, setReceipts: (receipts) => set({ receipts }), itemCats: true, setItemCats: (itemCats) => set({ itemCats }), history: true, setHistory: (history) => set({ history }) }),
+    { name: 'popups-v1', storage: createJSONStorage(() => safeStorage), partialize: (s) => ({ summaries: s.summaries, fuel: s.fuel, receipts: s.receipts, itemCats: s.itemCats, history: s.history }) },
   ),
 );

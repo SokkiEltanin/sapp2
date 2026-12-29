@@ -1,11 +1,12 @@
 import React from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Settings, LayoutGrid, Activity, CreditCard, CalendarDays, Search, LucideIcon } from 'lucide-react-native';
+import { Settings, LayoutGrid, Activity, CreditCard, CalendarDays, Search, Bell, LucideIcon } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { haptic } from '@/utils/haptics';
 import { C, R } from './theme';
+import { useBell } from '@/hooks/useBell';
 
 /**
  * Dolny pasek: po lewej kafel Ustawienia + Szukaj, po prawej (pod kciukiem) grupa 4 zakładek.
@@ -39,6 +40,10 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
     haptic.tap();
     if (name !== active) navigation.navigate(name as never);
   };
+  const { width } = useWindowDimensions();
+  const bell = useBell();
+  // Trzy ikony po lewej: węższe, żeby zakładki pod kciukiem nie zmalały poniżej 44 px (telefon 360).
+  const side = [st.sideBtn, bell.on && { width: width < 345 ? 34 : 38 }];
   const main = state.routes.filter((r) => r.name !== SETTINGS);
 
   return (
@@ -46,13 +51,19 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
       {/* Rzadko używane po LEWEJ (2026-12-17, user: „wyszukiwarka i ustawienia niech będą po
           lewej… reszta na prawo, żeby zakładki były pod kciukiem”). */}
       <View style={st.side}>
-        <Pressable onPress={() => { haptic.tap(); onSettingsPress(); }} style={st.sideBtn} accessibilityLabel="Ustawienia">
+        <Pressable onPress={() => { haptic.tap(); onSettingsPress(); }} style={side} accessibilityLabel="Ustawienia">
           <Settings size={19} strokeWidth={2} color={C.mut} />
         </Pressable>
         {/* Szukaj w całej appce (2026-11-14) — akcja, nie zakładka. */}
-        <Pressable onPress={() => { haptic.tap(); router.push('/search' as any); }} style={st.sideBtn} accessibilityLabel="Szukaj w appce">
+        <Pressable onPress={() => { haptic.tap(); router.push('/search' as any); }} style={side} accessibilityLabel="Szukaj w appce">
           <Search size={18} strokeWidth={2.2} color={C.mut} />
         </Pressable>
+        {bell.on && (
+          <Pressable onPress={bell.open} style={side} accessibilityLabel={bell.news ? 'Ostatnie 24 godziny, jest coś nowego' : 'Ostatnie 24 godziny'}>
+            <Bell size={18} strokeWidth={2.2} color={bell.news ? C.txt : C.mut} />
+            {bell.news && <View style={st.dot} />}
+          </Pressable>
+        )}
       </View>
       <View style={st.group}>
         {main.map((r) => {
@@ -74,6 +85,7 @@ const st = StyleSheet.create({
   wrap: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 6, backgroundColor: C.bg },
   side: { height: 62, flexDirection: 'row', gap: 2, padding: 5, borderRadius: R.tile, backgroundColor: C.tile },
   sideBtn: { width: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 14, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: C.txt },
   group: { flex: 1, height: 62, flexDirection: 'row', gap: 4, padding: 5, borderRadius: R.tile, backgroundColor: C.tile },
   btn: { flex: 1, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   on: { backgroundColor: C.txt },

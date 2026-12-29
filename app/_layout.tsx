@@ -89,6 +89,8 @@ import type { ErrorBoundaryProps } from 'expo-router';
 installErrorLog();
 installErrorReports();
 import { UpdateBanner } from '@/components/UpdateBanner';
+import HistorySheet from '@/components/HistorySheet';
+import { startHistory } from '@/services/history';
 import { UndoToast } from '@/components/UndoToast';
 import { haptic } from '@/utils/haptics';
 import { useOnboardingStore } from '@/store/onboardingStore';
@@ -284,6 +286,8 @@ export default function RootLayout() {
   // raz przy starcie tak samo jak własne imię wyżej.
   useEffect(() => { loadHapticsEnabled().catch(() => {}); loadHapticStrength().catch(() => {}); dropRetiredKeys(); }, []);
 
+  // Dzwoneczek: zapis zmian do cofnięcia (2026-12-29).
+  useEffect(() => startHistory(), []);
   // Poprawiona kwota w Finansach → ta sama w tankowaniu / serwisie auta (2026-12-26).
   useEffect(() => startCarCostSync(), []);
 
@@ -429,6 +433,8 @@ export default function RootLayout() {
         <FuelFromReceipt />
         {/* Picker daty/godziny — jeden dla całej appki (services/picker.ts). */}
         <PickerHost />
+        {/* Dzwoneczek: ostatnie 24 h (services/history.ts). */}
+        <HistorySheet />
         <UndoToast />
         {intro}
       </SafeAreaProvider>

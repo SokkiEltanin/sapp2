@@ -3741,6 +3741,7 @@ Formularz wydatku → „Zdjęcie” → aparat albo galeria; też „Udostępni
 - **Kategorie rzeczy innych niż jedzenie (2026-12-29):** `utils/itemCategory.ts` (`guessItemCategory`), wołane w `AddExpenseModal.withMemory`. Pierwszeństwo:
   wybór usera dla tej nazwy (także „Brak” = pusty wpis w `nonFood`) → reguła kategorii → kategoria całego wydatku → podpowiedź → jedzenie z parsera.
   `autoCat` żyje tylko w formularzu; podpowiedzi nie zapisują się do pamięci produktów. „Części” i „Paliwo” celowo bez podpowiedzi (koszty auta).
+  „Dom” = drobiazgi i wyposażenie, osobno „Remont i narzędzia” i „Ogród i rośliny”.
   Wyłącznik: Ustawienia → Finanse → „Kategorie z nazw” (`popupStore.itemCats`).
 - **„Popraw linie” (2026-12-29):** `utils/receiptLines.ts` + `components/finances/ReceiptLinesSheet.tsx`; przycisk w formularzu tylko, gdy suma się nie
   zgadza albo jej nie widać. Role linii: produkt, rabat, suma, pomiń; start = odczyt parsera, `itemsFromLines` nanosi tylko różnicę.
@@ -3776,3 +3777,13 @@ dla nowych serwisów). **Widgety i zegarek:** `services/surfaces.ts` (`refreshSu
 z „Zaloguj się” (`signedOutTasks`, `signedOutNote`, `signedOutWear` z `out: true`); pogoda zostaje. Nowy widget z danymi konta dopisz w `surfaces.ts`.
 Wraca w `useCloudSync` po `ensureDataOwner`, więc inne konto nie dostanie cudzych przypomnień. Wygasła sesja nie wycisza.
 
+## DZWONECZEK (2026-12-29)
+User: „żeby można było wrócić do powiadomienia, cofnąć akcję do 24 h”. Ikona w `ui/NavBar.tsx` (i `DesktopTabs`), okno `components/HistorySheet.tsx` (jedno, w
+`app/_layout.tsx`), wyłącznik Ustawienia → Ekrany i moduły → „Dzwoneczek” (`popupStore.history`; wyłączenie czyści historię).
+- **Spis:** `store/historyStore.ts` (`cache-history-v1`, tylko ten telefon, poza kopią), max 100 wpisów, 24 h. Kropka = nowe powiadomienie, nie własna zmiana.
+- **Cofanie:** każde `offerUndo` / `removeWithUndo` trafia tu samo. `services/history.ts` słucha store'ów z `TRACKED` i zmiany z tego samego obiegu zapisuje przez
+  `utils/undoPatch.ts` `diff` jako dane pod `cache-undo-<id>` (działa po zamknięciu appki). `undo` rusza tylko pola, które od tamtej pory się nie zmieniły.
+  **Zmiana musi być w tym samym obiegu co `offerUndo`** (bez `await` pomiędzy); kilka kroków = trzeci argument `offerUndo(label, fn, '/ekran')` i wpis prowadzi na ekran.
+  Nowy store z „Cofnij” → dopisz do `TRACKED`.
+- **Powiadomienia:** `notifeeBackground.handleDelivered` → `logNotification`; stuknięcie = `services/notifRoute.ts` (wspólne z powiadomieniem). Nowe `data.route` → dopisz tam i w `NOTIF_ROUTES`.
+Testy: `undoPatch`, `history`.

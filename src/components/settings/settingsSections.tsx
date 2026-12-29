@@ -166,6 +166,7 @@ export function buildSections(
   fuelPopup = true,
   receiptMemory = true,
   itemCats = true,
+  history = true,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   const all: SettingsSection[] = [
@@ -217,6 +218,7 @@ export function buildSections(
       ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: MODULE_ICON[m.key], value: on(m.key) })),
       { kind: 'action', key: 'dash-layout', label: 'Układ Dashboardu', description: 'kolejność rzędów i ukrywanie', icon: LayoutGrid },
       { kind: 'switch', key: 'auto-summaries', label: 'Okno z podsumowaniem', description: 'otwiera się samo: karta miesiąca 1. dnia, rok 31 grudnia; zawsze w Daily → Miesiąc → karty', icon: CalendarDays, value: autoSummaries },
+      { kind: 'switch', key: 'history', label: 'Dzwoneczek', description: 'powiadomienia i cofanie zmian z ostatnich 24 godzin', icon: Bell, value: history },
     ],
   },
   // Kalendarz (2026-12-18, user: „dodać święta … w ustawieniach kalendarza zrobić im widoczność”): święta

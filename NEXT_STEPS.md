@@ -97,6 +97,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Dzwoneczek: ostatnie 24 godziny — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „DZWONECZEK”. Cofanie po przeładowaniu sprawdzone w wersji webowej; wpisy
+  z powiadomień przy zamkniętej appce tylko w testach, na telefonie nie. Płatności zatwierdzone z banku cofa się w historii banku (wpis tam prowadzi).
+- **„Dom” rozbity** (2026-12-29, OTA): doszły „Remont i narzędzia” i „Ogród i rośliny”. Stare wydatki zostały w „Dom”.
 - **Kategorie rzeczy innych niż jedzenie z paragonu — ZROBIONE** (2026-12-29, OTA): dotyczy nowych paragonów, stare bez zmian. Na telefonie nie sprawdzone.
 - **Paragony z małych sklepów, BP i HalfPrice — ZROBIONE** (2026-12-29, OTA): pięć prawdziwych papierowych paragonów zgadza się co do grosza (na komputerze,
   na telefonie nie sprawdzone); litry z BP trafiają do tankowania. Brakuje papierowych z Biedronki i Kauflandu.

@@ -59,6 +59,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronRight, Search, X, Copy } from 'lucide-react-native';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { useBackgroundStore, type BgInterval } from '@/store/backgroundStore';
+import { clearHistory } from '@/services/history';
 import { usePopupStore } from '@/store/popupStore';
 import { useAnimStore, type AnimMode } from '@/store/animStore';
 import { useNumPadStore, type NumPadMode } from '@/store/numPadStore';
@@ -293,6 +294,7 @@ export default function SettingsScreen() {
   const fuelPopup = usePopupStore((st) => st.fuel);
   const receiptMemory = usePopupStore((st) => st.receipts);
   const itemCats = usePopupStore((st) => st.itemCats);
+  const bellOn = usePopupStore((st) => st.history);
   const numPad = useNumPadStore((st) => st.mode);
   const numPadClip = useNumPadStore((st) => st.clip);
   const mods = useModulesStore((st) => st.on);
@@ -368,8 +370,9 @@ export default function SettingsScreen() {
       fuelPopup,
       receiptMemory,
       itemCats,
+      bellOn,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [itemCats, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [bellOn, itemCats, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -710,6 +713,7 @@ export default function SettingsScreen() {
     'import-sapp': leave(() => router.push('/import-sapp' as any)),
     'haptics-enabled': toggleHaptics,
     'fuel-from-receipt': () => { haptic.toggle(!fuelPopup); usePopupStore.getState().setFuel(!fuelPopup); },
+    'history': () => { haptic.toggle(!bellOn); if (bellOn) clearHistory(); usePopupStore.getState().setHistory(!bellOn); },
     'item-cats': () => { haptic.toggle(!itemCats); usePopupStore.getState().setItemCats(!itemCats); },
     'receipt-memory': () => { haptic.toggle(!receiptMemory); usePopupStore.getState().setReceipts(!receiptMemory); },
     'auto-summaries': () => { haptic.select(); usePopupStore.getState().setSummaries(!autoSummaries); },

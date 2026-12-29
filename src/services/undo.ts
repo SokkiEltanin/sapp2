@@ -8,17 +8,25 @@ export const useUndoStore = create<UndoState>(() => ({ label: null, action: null
 export const UNDO_MS = 6000;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-export function offerUndo(label: string, action: () => void): void {
+// Dzwoneczek (services/history.ts) zapisuje każde „Cofnij” na 24 h; wpięty tędy, żeby ten plik nie znał store'ów.
+type UndoHook = { offered: (id: number, label: string, open?: string) => void; ran: (id: number) => void };
+let hook: UndoHook | null = null;
+export function onUndo(h: UndoHook): () => void { hook = h; return () => { if (hook === h) hook = null; }; }
+
+/** `open` = cofnięcie, które później robi się na innym ekranie (zmiany w kilku krokach, np. zatwierdzona płatność → historia banku). */
+export function offerUndo(label: string, action: () => void, open?: string): void {
   if (timer) clearTimeout(timer);
   const id = useUndoStore.getState().id + 1;
   useUndoStore.setState({ label, action, id });
+  hook?.offered(id, label, open);
   timer = setTimeout(() => { if (useUndoStore.getState().id === id) dismissUndo(); }, UNDO_MS);
 }
 
 export function runUndo(): void {
-  const a = useUndoStore.getState().action;
+  const { action: a, id } = useUndoStore.getState();
   dismissUndo();
   a?.();
+  if (a) hook?.ran(id);
 }
 
 export function dismissUndo(): void {

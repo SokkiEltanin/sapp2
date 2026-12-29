@@ -254,6 +254,7 @@ export default function NoteScreen() {
     const whole = { ...note, title: note.title, items };
     setItemsSave(items.filter((x) => !ids.has(x.id)));
     if (!label) return;
+    flushRef.current(); // zapis od razu: dzwoneczek porównuje store sprzed i po
     offerUndo(label, () => {
       flushRef.current();
       const st = useNotesStore.getState();

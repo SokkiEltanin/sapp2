@@ -47,16 +47,17 @@ async function doSync(): Promise<void> {
 }
 
 /** Zachęta właśnie się pokazała, a zadanie odhaczono w międzyczasie (widget / zegarek) — schowaj ją. */
-export async function dropTaskNudgeIfDone(notificationId: string): Promise<void> {
+export async function dropTaskNudgeIfDone(notificationId: string): Promise<boolean> {
   const st = useCalendarStore;
   if (!st.persist.hasHydrated()) await st.persist.rehydrate();
   try { await (await import('./widgetToggleDrain')).drainWidgetToggleQueue(); } catch { /* kolejka opcjonalna */ }
   const d = new Date();
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  if (!st.getState().tasks.some((t) => completedDay(t) === today)) return;
+  if (!st.getState().tasks.some((t) => completedDay(t) === today)) return false;
   try {
     const notifee = (await import('@notifee/react-native')).default;
     await notifee.cancelDisplayedNotification(notificationId);
   } catch { /* brak modułu */ }
+  return true;
   await (await import('./moodReminders')).syncMoodReminders();
 }

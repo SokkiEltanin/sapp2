@@ -154,15 +154,16 @@ export function addQuickMood(level: number, date?: string): void {
 }
 
 /** Powiadomienie o humorze się pokazało: jeśli humor z dziś już jest (np. z zegarka) — schowaj je. */
-export async function dropMoodReminderIfLogged(notificationId: string): Promise<void> {
+export async function dropMoodReminderIfLogged(notificationId: string): Promise<boolean> {
   const st = useMoodStore;
   if (!st.persist.hasHydrated()) await st.persist.rehydrate();
   try { await (await import('./widgetToggleDrain')).drainWidgetToggleQueue(); } catch { /* kolejka opcjonalna */ }
   const today = ymd(new Date());
-  if (!st.getState().entries.some((e) => e.date === today)) return;
+  if (!st.getState().entries.some((e) => e.date === today)) return false;
   try {
     const notifee = (await import('@notifee/react-native')).default;
     await notifee.cancelDisplayedNotification(notificationId);
   } catch { /* brak modułu */ }
   await syncMoodReminders();
+  return true;
 }

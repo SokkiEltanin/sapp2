@@ -4,7 +4,7 @@ import { TASK_SNOOZE_ACTION, TASK_REMINDER_PREFIX } from '@/utils/taskReminders'
 // sam JS (bez ekranów) — handler musi być zarejestrowany przy ładowaniu paczki,
 // stąd index.js. Po starcie ekranów hooks/useNotifeeAlertLaunch.ts rejestruje swój
 // (z nawigacją) i woła tu `handleBackgroundAction` dla akcji, które nie otwierają appki.
-type Detail = { pressAction?: { id?: string }; notification?: { id?: string; data?: Record<string, unknown> } };
+type Detail = { pressAction?: { id?: string }; notification?: { id?: string; title?: string; body?: string; data?: Record<string, unknown> } };
 
 /** true = obsłużone (akcja bez otwierania appki). */
 export async function handleBackgroundAction(detail: Detail): Promise<boolean> {
@@ -32,10 +32,13 @@ export async function handleBackgroundAction(detail: Detail): Promise<boolean> {
 
 /** Powiadomienie właśnie się pokazało, a sprawa jest już załatwiona (np. na zegarku, kolejka jeszcze nieprzeniesiona) → schowaj.
  *  Wspólne dla appki zamkniętej, w tle i otwartej (2026-12-26: przy żywej appce ta część nie działała). */
-export async function handleDelivered(id?: string): Promise<void> {
-  if (id?.startsWith('mood-rem-')) await (await import('./moodReminders')).dropMoodReminderIfLogged(id);
-  else if (id?.startsWith('task-nudge-')) await (await import('./taskNudge')).dropTaskNudgeIfDone(id);
-  else if (id?.startsWith(TASK_REMINDER_PREFIX)) await (await import('./taskReminders')).dropTaskReminderIfDone(id);
+export async function handleDelivered(n?: Detail['notification']): Promise<void> {
+  const id = n?.id;
+  let dropped = false;
+  if (id?.startsWith('mood-rem-')) dropped = await (await import('./moodReminders')).dropMoodReminderIfLogged(id);
+  else if (id?.startsWith('task-nudge-')) dropped = await (await import('./taskNudge')).dropTaskNudgeIfDone(id);
+  else if (id?.startsWith(TASK_REMINDER_PREFIX)) dropped = await (await import('./taskReminders')).dropTaskReminderIfDone(id);
+  if (!dropped) await (await import('./history')).logNotification(n); // dzwoneczek
 }
 
 export function registerNotifeeBackground(): void {
@@ -51,7 +54,7 @@ export function registerNotifeeBackground(): void {
         bg.flushBgLog().catch(() => {});
       } catch { /* */ }
       if (type === EventType.ACTION_PRESS) await handleBackgroundAction(detail);
-      if (type === EventType.DELIVERED) await handleDelivered(detail.notification?.id);
+      if (type === EventType.DELIVERED) await handleDelivered(detail.notification);
     });
   } catch {
     // brak modułu natywnego (Expo Go) — nic

@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet, Text } from 'react-native';
 import { Tabs, TabList, TabTrigger, TabSlot } from 'expo-router/ui';
 import { router, usePathname } from 'expo-router';
-import { Settings, LayoutGrid, Activity, CreditCard, CalendarDays, Search, StickyNote, Keyboard, type LucideIcon } from 'lucide-react-native';
+import { Bell, BellDot, Settings, LayoutGrid, Activity, CreditCard, CalendarDays, Search, StickyNote, Keyboard, type LucideIcon } from 'lucide-react-native';
+import { useBell } from '@/hooks/useBell';
 import { SHORTCUT_HELP } from '@/utils/desktopShortcuts';
 import { AppWidthContext } from './layout';
 import { C, R } from './theme';
@@ -44,6 +45,7 @@ export function DesktopTabs({ layout }: { layout: DesktopLayout }) {
           bezpośrednich dzieci TabList (bezpośredniego dziecka Tabs). */}
       <TabList style={st.rail}>
         <RailButton Icon={Settings} label="Ustawienia" onPress={() => router.push('/settings' as any)} boxed />
+        <BellButton />
         {TABS.map(({ name, href, Icon, label }, i) => {
           const on = shown.includes(name);
           return (
@@ -92,6 +94,11 @@ export function DesktopTabs({ layout }: { layout: DesktopLayout }) {
     </Tabs>
     </View>
   );
+}
+
+function BellButton() {
+  const bell = useBell();
+  return bell.on ? <RailButton Icon={bell.news ? BellDot : Bell} label="Ostatnie" onPress={bell.open} /> : null;
 }
 
 function RailButton({ Icon, label, onPress, boxed }: { Icon: LucideIcon; label: string; onPress: () => void; boxed?: boolean }) {

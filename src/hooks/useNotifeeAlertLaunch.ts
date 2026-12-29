@@ -8,6 +8,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { todayISO } from '@/utils/date';
 import { staleLaunch } from '@/services/launchGuard';
 import { offerUndo } from '@/services/undo';
+import { openNotification } from '@/services/notifRoute';
 import { handleBackgroundAction, handleDelivered } from '@/services/notifeeBackground';
 
 // Łapie launch/wznowienie appki przez pełnoekranowy alert notifee
@@ -43,27 +44,11 @@ export function useNotifeeAlertLaunch() {
         const notifee = notifeeModule.default;
         const { EventType } = notifeeModule;
 
-        // `pressed` — przypomnienie o Stałej opłacie (2026-11-11,
-        // `data.route:'subscriptions'`) otwiera ekran TYLKO po stuknięciu.
-        // Alarm (`alert-test`) dalej też na samo DELIVERED — to pełnoekranowy
-        // alarm, ma przejąć ekran sam; zwykłe przypomnienie NIE może wyrywać
-        // usera z tego co robi w appce w momencie doręczenia.
+        // Alarm (`alert-test`) dalej też na samo DELIVERED — pełnoekranowy alarm przejmuje ekran sam. Reszta tylko po
+        // stuknięciu (`pressed`): zwykłe przypomnienie nie może wyrywać usera z tego, co robi (services/notifRoute.ts).
         const route = (data: Record<string, string | object | number> | undefined, pressed: boolean) => {
-          if (typeof data?.route !== 'string') return;
-          if (data.route === 'alert-test') router.replace({ pathname: '/alert-test', params: { test: typeof data.test === 'string' ? data.test : '' } } as any);
-          else if (data.route === 'subscriptions' && pressed) router.push('/subscriptions');
-          else if (data.route === 'replacements' && pressed) router.push('/replacements' as any);
-          else if (data.route === 'vehicles' && pressed) router.push({ pathname: '/vehicles', params: typeof data.vehicleId === 'string' ? { id: data.vehicleId } : {} } as any);
-          else if (data.route === 'finances' && pressed) openTab('/finances');
-          // strażnik (2026-11-25) → Ustawienia z otwartym Stanem appki
-          else if (data.route === 'health' && pressed) router.push({ pathname: '/settings', params: { health: '1' } } as any);
-          // przypomnienie o humorze (2026-11-18) → Daily z otwartym wpisem humoru
-          else if (data.route === 'daily' && pressed) {
-            const day = typeof data.moodDate === 'string' ? data.moodDate : '';
-            // „Jak się spało?” → formularz samopoczucia; wczorajsze pytanie stuknięte rano dotyczy wczoraj (2026-12-27).
-            openTab('/daily', { [data.ask === 'sleep' ? 'wellbeing' : 'mood']: `${Date.now()}_${day}` });
-          }
-          else if (data.route === 'tasks' && pressed) openTab('/tasks', typeof data.taskId === 'string' ? { task: data.taskId } : undefined);
+          if (data?.route === 'alert-test') router.replace({ pathname: '/alert-test', params: { test: typeof data.test === 'string' ? data.test : '' } } as any);
+          else if (pressed) openNotification(data);
         };
 
         // Przycisk "Wymienione" w przypomnieniu o wymianie (2026-11-14): zaznacz dziś,
@@ -106,7 +91,7 @@ export function useNotifeeAlertLaunch() {
           if (type === EventType.PRESS || type === EventType.DELIVERED) {
             route(detail.notification?.data, type === EventType.PRESS);
           }
-          if (type === EventType.DELIVERED) handleDelivered(detail.notification?.id).catch(() => {});
+          if (type === EventType.DELIVERED) handleDelivered(detail.notification).catch(() => {});
         });
 
         notifee.onBackgroundEvent(async ({ type, detail }) => {
@@ -117,7 +102,7 @@ export function useNotifeeAlertLaunch() {
           if (type === EventType.PRESS) {
             route(detail.notification?.data, true);
           }
-          if (type === EventType.DELIVERED) await handleDelivered(detail.notification?.id).catch(() => {});
+          if (type === EventType.DELIVERED) await handleDelivered(detail.notification).catch(() => {});
         });
       } catch {
         // notifee niedostępny (Expo Go) — po prostu nic nie robimy, dokładnie jak
