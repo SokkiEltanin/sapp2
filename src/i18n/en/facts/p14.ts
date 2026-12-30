@@ -1,0 +1,173 @@
+// Paczka 13 (2026-12-31).
+import type { FactEn } from './types';
+
+export const FACTS_P14: Record<string, FactEn> = {
+  'm13-dna-podagra': ["Gout is in the genes", "The “disease of kings” caused by meat and wine? Diet explains less than everyone thinks.", [
+    "A gout attack wakes you at night: the big toe is red, hot and so tender that **even a sheet hurts**. These are needles of uric acid in the joint.",
+    "Almost 17,000 people were studied. Genes explained **nearly a quarter** of the differences in uric acid, the overall style of eating less than half a percent.",
+    "That does not clear beer and game meat: they can **trigger an attack**. But the patient did not “earn” it by gluttony, and diet alone rarely cures it.",
+    "There are cheap drugs that **lower uric acid**, and after a few months the attacks stop. Many patients don’t take them, out of shame or because they wait for it to pass.",
+  ]],
+  'm13-sm-wirus': ["The kissing virus", "More than nine in ten people carry it. In a few, years later, it sets off multiple sclerosis.", [
+    "Almost everyone catches the Epstein-Barr virus, usually in childhood without symptoms. In teenagers it causes **glandular fever**. Then it stays in us forever.",
+    "Researchers turned to blood samples from **10 million** US soldiers over 20 years. In those who caught the virus while serving, the risk of multiple sclerosis rose 32-fold.",
+    "Another virus that spreads the same way **changed nothing**. It is the strongest proof that Epstein-Barr is needed, though not enough: only a handful of the infected fall ill.",
+    "**Vaccines** against this virus are being tested. The first signs of MS are often one blurry, painful eye or a numb arm for over a day. See a neurologist with that.",
+  ]],
+  'm13-migrena': ["Migraine is the brain", "It is not “just a headache”. One person in seven has an illness that shuts them down for a day.", [
+    "Migraine is a storm in the brain, and pain is only **one of the symptoms**. There is nausea, dread of light and smells, and a day before, yawning and sweet cravings.",
+    "One in three sees an **aura**: a shimmering zigzag that grows for 20 minutes and blocks the view. It is a wave slowly creeping over the visual cortex.",
+    "About **15% of people** have it, women more often. In young women it is the top cause of days lost to illness.",
+    "Take the pill **at the start**, not “when I can’t stand it”. With four or more days a month there are drugs that cut the number of attacks. A first-ever aura with a weak arm: call 112.",
+  ]],
+  'm13-klaster': ["Pain at two a.m.", "It comes every night at the same hour. Ordinary oxygen from a cylinder helps.", [
+    "Women compare cluster headache to childbirth and say **it is worse**. It burns behind one eye, which waters and reddens, and the person paces because lying down is impossible.",
+    "Attacks last up to three hours and return **like clockwork**, often just after falling asleep. A bout runs for weeks, then vanishes for months. The body clock is behind it.",
+    "In a trial, breathing **pure oxygen** for 15 minutes brought relief in 78% of attacks. Ordinary air from the same mask: 20%.",
+    "Many patients spend years treating sinuses or teeth. If the pain is always **on the same side** and makes you pace, tell a neurologist exactly that.",
+  ]],
+  'm13-niespokojne-nogi': ["Legs that won’t rest", "In the evening something crawls under the skin and you must get up. Often iron is missing.", [
+    "Restless legs syndrome affects **5–10% of people**. Tingling, pulling, a current in the calves. It starts when you sit or lie down and stops when you walk.",
+    "The clue is iron in the brain, needed for dopamine. A blood count may be **perfect** while the store is empty. That is why ferritin is tested.",
+    "Guidelines advise topping up when ferritin is **below 75**. The lab may still print “normal”, because its range starts much lower.",
+    "It gets worse with evening coffee, alcohol, pregnancy and **some older allergy drugs**. Don’t take iron blindly, since too much is harmful. First the result, then the dose.",
+  ]],
+  'm13-kamyczki-ucho': ["Stones in the ear", "You turn over in bed and the room spins. The cure takes minutes and needs no pill.", [
+    "Your ear holds tiny crystals that tell you which way is down. Sometimes they **break loose** and fall into a canal where they don’t belong.",
+    "Then every head movement stirs them, and the brain hears: “we’re spinning!” The dizziness lasts **under a minute** and returns when lying down or looking up.",
+    "The Epley manoeuvre helps: a doctor or physio tilts you through **four positions** and the crystals roll out of the canal. In studies up to 78% got better the first time.",
+    "Dizziness pills **do not work** here. But if the spinning comes with double vision, slurred speech, a drooping face or you cannot stand, it may be a stroke: call 112.",
+  ]],
+  'm13-narkolepsja': ["Falling down laughing", "He heard a good joke and his knees gave way. Literally.", [
+    "In narcolepsy the immune system probably destroys a handful of cells that make **orexin**, the “stay awake” signal. The brain has only tens of thousands of them.",
+    "Sleep then breaks into the day. With laughter or surprise **the muscles suddenly go slack**, though the person is awake. There can be dreams with open eyes too.",
+    "From first symptoms to diagnosis it takes **about 15 years** on average. Meanwhile they hear they are lazy, and a pupil that the phone keeps them up.",
+    "Drugs exist, and new ones that **mimic orexin** look promising. If you doze off in conversation or at the wheel despite eight hours of sleep, ask for a sleep clinic.",
+  ]],
+  'm13-zelazo-nadmiar': ["Too much iron", "Tiredness and aching fingers. And the treatment is medieval: bloodletting.", [
+    "In haemochromatosis the gut absorbs iron **without a brake**. The body cannot get rid of it, so it stores it in the liver, heart, pancreas and joints.",
+    "Among people with northern European roots **about 1 in 150–200** has two copies of the changed gene. Not everyone falls ill; men more often, as women lose iron with their periods.",
+    "The clue is ferritin **well above normal**, pain in the first two knuckles, tiredness, sometimes diabetes and bronze skin. But ferritin also rises with infection and alcohol.",
+    "The treatment is regular **blood removal**. Those who start before the liver suffers live as long as anyone. A patient’s siblings should be tested.",
+  ]],
+  'm13-krew-krolow': ["The blood of kings", "One queen, one gene error and four European courts.", [
+    "Queen Victoria **carried the gene for haemophilia**, in which blood does not clot properly. Women usually only pass it on; their sons fall ill.",
+    "Through marriages it reached Germany, Spain and Russia. The tsar’s son **Alexei** had it, and his mother’s despair opened the palace doors to Rasputin.",
+    "Only in 2009 were the Romanov bones tested and it turned out to be the rarer **haemophilia B**. A century-old case solved from crumbs of DNA.",
+    "Boys with the severe form once rarely reached adulthood. Today injections allow **an almost normal life**, and one-off gene therapy lets some patients stop them.",
+  ]],
+  'm13-pcos': ["Irregular isn’t “normal”", "One woman in eight has it, and most of them don’t know.", [
+    "Polycystic ovary syndrome is a mix: **infrequent periods**, acne or hairs on the chin, weight gain. There may be no cysts on the ovaries at all.",
+    "The WHO estimates that **10–13% of women** of reproductive age have it, and up to 70% of them were never diagnosed.",
+    "It is not only about having children. The body responds poorly to insulin, so **type 2 diabetes** comes more often, and very rare periods raise the risk of womb cancer.",
+    "A reason to see a doctor: cycles **longer than 35 days** or fewer than eight periods a year. Good news: with treatment most women do get pregnant.",
+  ]],
+  'm13-sny-na-jawie': ["Boxing in his sleep", "He kicks and shouts because he really does what he dreams. It can be a warning a decade ahead.", [
+    "During dreams the brain cuts off the muscles so you don’t run around the room. In some people this **fuse blows**, mostly in men over fifty.",
+    "Scientists from 24 centres followed 1,280 such people. After 12 years **73.5%** had Parkinson’s or a related dementia.",
+    "For researchers it is a treasure: they can look for a drug before **brain cells die**. By the time a hand trembles, many of them are already gone.",
+    "This is not ordinary sleep-talking or a child’s sleepwalking. But if an adult **punches and falls out of bed** while dreaming of a fight, see a sleep clinic. Sometimes a drug is to blame.",
+  ]],
+  'm13-tourette': ["Tourette’s without swearing", "In films they always swear. In life perhaps one in ten does.", [
+    "Tics are a sudden blink, a grunt, a jerk of the head. The person feels a growing **itch that must be scratched**. They can hold a tic back, but then it returns stronger.",
+    "The urge to swear affects only **about 10–15%** of people with Tourette’s. The rest spend their lives explaining that.",
+    "Tourette syndrome affects roughly **1 in 100 children**, boys more often. It starts around six, peaks near twelve, and usually fades clearly after twenty.",
+    "Pointing them out **makes tics worse**, calm eases them. Therapy that teaches a substitute movement helps. In a classroom one sentence of explanation and no remarks work best.",
+  ]],
+  'm13-robak-koniec': ["A worm without a drug", "Three and a half million cases a year. Now ten people. No vaccine and no pill.", [
+    "Guinea worm enters with dirty water and a year later comes out through the skin, **a metre long and thin as spaghetti**. It is pulled out over weeks, wound on a stick.",
+    "In 1986 **3.5 million people** in 21 countries had it. Former US president Jimmy Carter decided he would outlive this worm.",
+    "There is still no drug. What worked were **cloth filters**, straws with a mesh and talks in villages so that nobody with a wound steps into the well.",
+    "In 2025 there were **10 cases** worldwide. Carter died just days before that year began. It will probably be the second human disease after smallpox wiped off the Earth.",
+  ]],
+  'm13-kielbasa-nerka': ["A kidney from sausages", "Sausage skins, juice cans and car parts. The first fifteen patients died.", [
+    "In occupied Holland the young doctor Willem Kolff watched people die because **their kidneys failed**. He noticed that sausage cellophane lets urea through but not blood cells.",
+    "He wound it on a drum and dipped it in a bath of salt water. So in 1943 **the first artificial kidney** was made. He built it under German occupation.",
+    "Only in 1945 did **a 67-year-old woman** wake from a coma after it. She was a prisoner who had collaborated with the occupiers, and he treated her all the same. She lived several more years.",
+    "Kolff did not patent it and sent the machines out for free. Today dialysis keeps **millions of people** alive. A cheap urine test tells you whether your kidneys are coping.",
+  ]],
+  'm13-okruch-oka': ["Windscreen in the eye", "Cockpit splinters sat in pilots’ eyes and did no harm. A doctor drew a conclusion.", [
+    "During the war the London eye doctor Harold Ridley treated airmen. He noticed that **splinters of Perspex** from cockpit covers caused no inflammation. Glass did.",
+    "A cataract is a clouded lens. Back then it was simply removed, and people wore **bottle-bottom glasses** for life. A student asked: why don’t you put in a new one?",
+    "In November 1949 Ridley implanted a lens of the same material. Colleagues called it **barbaric** and turned their backs on him for years.",
+    "Today it is one of the most common operations in the world: **fifteen minutes, no general anaesthetic**. Late in life he received one himself.",
+  ]],
+  'm13-koniczyna-krew': ["A drug from cows", "Cows bled to death from hay. A farmer drove a bucket of blood to the university, and a drug was born.", [
+    "In 1933 a Wisconsin farmer drove 300 km through a blizzard with a dead heifer and a bucket of blood **that would not clot**. By chance he reached the biochemist Karl Link.",
+    "The culprit was **mouldy clover**. After years of work a compound was isolated, and its stronger relative first went into rat poison.",
+    "Then it turned out that a small dose **protects people from clots**. In 1955 President Eisenhower got it after his heart attack, and nobody laughed any more.",
+    "That is warfarin. It still saves lives but likes routine: a sudden change in **spinach or cabbage**, or a new drug, can upset clotting. Anyone on it watches their INR.",
+  ]],
+  'm13-jad-jaszczurki': ["An injection from a lizard", "A lizard eats a few times a year. Its spit led to the most talked-about drugs of the decade.", [
+    "The Gila monster of the Arizona deserts can live on a few meals a year. Doctor John Eng searched its venom for hormones and in 1992 found **exendin**.",
+    "It resembles our own fullness hormone GLP-1, only ours **vanishes in two minutes** while the lizard’s works for hours. It lowers sugar and slows the stomach.",
+    "His employer did not want a patent, so Eng **paid for it himself**. In 2005 came the first such diabetes drug, and then others, no longer from the lizard, led by Ozempic.",
+    "They work, but they are not a beauty product: after stopping, weight **usually returns**, and without exercise and protein muscle goes too. Fakes from the internet have turned out to be insulin and landed people in hospital.",
+  ]],
+  'm13-kelsey': ["The woman who said no", "Her first month on the job. She got an easy file to sign, and didn’t.", [
+    "In 1960 the doctor Frances Kelsey started at the American drug agency. On her desk landed **thalidomide**, a pill for sleep and nausea already sold in over 20 countries.",
+    "The studies did not convince her. The company pushed, rang her bosses and applied **five times**. She asked: what about pregnancy?",
+    "In November 1961 it came out that the drug harms unborn babies. Worldwide **over 10,000 children** were born with short or missing limbs. In the USA, fewer than twenty.",
+    "Since then drugs must have **proof that they work and are safe**. Thalidomide returned as a blood cancer drug under strict control. In pregnancy take no pill, not even a herbal one, without asking.",
+  ]],
+  'p13-hpv': ["A vaccine against cancer", "Scottish women vaccinated at 12–13. Cases of cervical cancer: zero.", [
+    "Almost every cervical cancer starts with **the HPV virus**. Most people catch it and the body usually clears it, but sometimes it stays for years.",
+    "In Sweden women vaccinated **before 17** had 88% less of this cancer. In Scotland not one case was found among those vaccinated at 12–13.",
+    "It concerns boys too: HPV causes cancer of the throat, anus and penis. In Poland the vaccine is **free for children from the age of 9**, also in schools.",
+    "Adults can be vaccinated too, though they gain less. And vaccinated or not, a woman needs **a smear or an HPV test**, as the vaccine does not cover every type.",
+  ]],
+  'p13-polpasiec': ["Chickenpox comes back", "If you had chickenpox, you carry it in your nerves. After fifty it likes to wake up.", [
+    "The chickenpox virus does not leave, it sleeps by the spine. It wakes as **shingles**: a band of blisters and burning pain on one side. It hits about one person in three.",
+    "The worst can come later: nerve pain lasting **months or years**. Antivirals help if started within 72 hours. Blisters near the eye: straight to emergency care.",
+    "There is a vaccine for people over 50. In Wales it was assigned by **date of birth**, which made a perfect experiment: the vaccinated got dementia about 20% less often.",
+    "An older vaccine was studied, so this is a promise, not a guarantee. In Poland people at risk get it at a reduced price. Ask your parents’ doctor **before the virus does**.",
+  ]],
+  'p13-b12': ["The tingling vitamin", "Numb feet, lost words, a burning tongue. It may be one missing vitamin.", [
+    "Without B12 nerves lose their coating like **a frayed cable**. Symptoms mimic diabetes, depression and, in the elderly, even dementia. There may be no anaemia at all.",
+    "It occurs only in animal products, so vegans **must take a pill**. But people who eat meat and fail to absorb it can lack it too.",
+    "At risk are people over sixty, after stomach surgery, on **metformin** or heartburn pills for years, and those who use laughing gas.",
+    "The store in the liver lasts **several years**, so the shortage arrives quietly. The blood test is cheap, and a deficiency caught early reverses. Caught late, not always.",
+  ]],
+  'p13-tezec': ["Just a thorn", "No rusty nail needed. A garden rose and a missed jab will do.", [
+    "Tetanus is caused by a bacterium in soil, not by rust. Its poison **clenches every muscle**: first the jaw, then neck and back, finally breathing.",
+    "In Poland it is a few to a dozen or so people a year, **thirteen** in 2023. Almost always adults, mostly over seventy, vaccinated half a century ago.",
+    "You cannot catch it from others, so **nobody else’s jab protects you**. Even having had it gives no immunity.",
+    "A booster is due **every 10 years**. When was yours? A deep or dirty wound and more than five years since the jab: wash it with soap and water and go for another.",
+  ]],
+  'p13-krople-nos': ["Drops that block you", "You spray because your nose is blocked. It is blocked because you spray.", [
+    "Popular cold sprays work in minutes because they **squeeze the vessels** in the nose. After a few hours they let go and the lining swells more than before.",
+    "That is why the box says: **5–7 days** at most. After months of use you no longer have a cold, just a nose hooked on drops.",
+    "This is about **xylometazoline and oxymetazoline**. Steroid sprays for allergy and sea water don’t do this and can be used for long.",
+    "The way out: stop **in one nostril first** and keep the other for the night. A week or two later, the other. A doctor can give a steroid spray for the transition.",
+  ]],
+  'p13-zadlawienie': ["When someone is choking", "If they cough, they breathe. If they go silent and grab their throat, they have minutes.", [
+    "If someone is coughing, **don’t slap them**, just encourage the cough. Help starts when they cannot speak, cough or draw breath.",
+    "Lean them forward and strike **five times between the shoulder blades** with the heel of your hand. No luck? Stand behind, fist above the navel, pull five times in and up. Then repeat.",
+    "For a baby **never press the belly**: five back blows with the head down, then five presses in the middle of the chest. If they pass out: 112 and CPR.",
+    "Small children choke most often on **grapes, sausages and nuts**. Cut grapes and sausages lengthways, and give whole nuts only after the age of five.",
+  ]],
+  'p13-kzm': ["The tick and the brain", "Lyme disease has an antibiotic. For this there is nothing, except a vaccine.", [
+    "Tick-borne encephalitis is a virus. It passes **within minutes of the bite**, so quick removal does not protect as it does with Lyme.",
+    "First comes “summer flu”, then a few calm days and **a second wave**: high fever, headache, a stiff neck. It can leave weakness, epilepsy or memory trouble.",
+    "Poland used to find about 200 cases a year. In 2024 there were **793**. Most in the north-east, but ticks carrying the virus live all over the country.",
+    "The vaccine is three doses and a booster **every 3–5 years**, also at pharmacies. Best to start in winter, to be ready by spring. Raw goat’s milk can infect too.",
+  ]],
+  'p13-oparzenie': ["Twenty minutes of water", "Not butter, not ice, not egg white. A tap and a watch.", [
+    "Burnt skin stays hot for a long time and **keeps burning** deeper. Cool tap water stops that, as long as it runs long enough.",
+    "Almost 2,500 burnt children were studied. **20 minutes** under running water cut the odds of a skin graft by about 40%. It worked even if started up to three hours later.",
+    "Take off **rings and wet clothes** at once, but don’t tear off what has stuck. Ice damages skin, and butter keeps the heat in.",
+    "Then cover it loosely with **cling film**. Go to hospital: a burn bigger than your palm, on the face, hands or groin, from electricity or chemicals, and any burn in a baby. Keep the rest of the body warm.",
+  ]],
+  'p13-krwotok-nos': ["Head down", "Almost everyone tips the head back. Exactly the wrong way.", [
+    "If your nose bleeds and you tip your head back, the blood **runs into the stomach**. It makes you sick, you may vomit or choke, and the bleeding goes on.",
+    "Sit down, **lean forward** and pinch the soft part of the nose, just below the bone. Breathe through your mouth. Don’t let go to check.",
+    "Hold for **10–15 minutes by the clock**. That is the most common mistake: people let go after a minute. Don’t stuff in cotton, as it will tear out the scab.",
+    "Go to hospital if it bleeds for **over half an hour**, after a blow to the head or if you take blood thinners. Frequent nosebleeds in winter? Usually dry air: ointment and moisture help.",
+  ]],
+  'p13-padaczka': ["Nothing in the mouth", "In a seizure a spoon between the teeth is the worst idea. The best is a watch.", [
+    "You **cannot swallow your tongue**. But an object pushed in breaks teeth and can end up in the throat, and your fingers get bitten.",
+    "Move hard things away, put something soft under the head and **check the time**. Don’t hold the person down. Most seizures end by themselves in two or three minutes.",
+    "Then lay them on their side and stay, as they will be confused. **Call 112 if it lasts over 5 minutes**, returns, is the first ever, in water, in pregnancy or with an injury.",
+    "About **50 million people** worldwide have epilepsy. The WHO says up to 70% could live free of seizures with the right drugs. Not every seizure is a fit: some are a few seconds of absence.",
+  ]],
+};

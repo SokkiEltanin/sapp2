@@ -1220,6 +1220,150 @@ def radio(a):
     a.add(YELLOW, U(rect(10, 7, 4, 1), {(10, 11), (13, 11)}), False)
     a.add(GRAY, seg(3, 4.6, 12, .6, 1), False)
 
+@motif
+def leaf(a):
+    a.add(GREEN, poly([(2, 13), (2, 7), (6, 3), (14, 1), (13, 9), (8, 13.4)]), 'edge')
+    a.add(MINT, seg(3, 13, 11.6, 4, 1), False)
+    a.add(BROWN, {(1, 14), (2, 13)}, False)
+
+@motif
+def cow(a):
+    a.add(WHITE, U(ellipse(8, 7, 4.6, 5.4), rect(1, 4, 3, 2), rect(12, 4, 3, 2)), 'edge')
+    a.add(DGRAY, U(ellipse(5.4, 4.6, 2, 2.6), {(10, 6), (6, 7), (1, 4), (14, 4)}), False)
+    a.add(PINK, ellipse(8, 12, 4, 2.8), 'edge')
+    a.add(DGRAY, {(6, 12), (9, 12)}, False)
+    a.add(SAND, {(4, 1), (4, 2), (11, 1), (11, 2)}, False)
+
+@motif
+def tap(a):
+    a.add(GRAY, U(rect(1, 5, 10, 3), rect(9, 5, 4, 6), rect(5, 2, 2, 3), rect(3, 1, 6, 1)), 'edge')
+    a.add(BLUE, U(rect(10, 12, 2, 1), rect(10, 14, 2, 2)), False)
+
+@motif
+def ringplanet(a):
+    a.add(CYAN, disc(8, 8, 4.6), 'edge')
+    a.add(ICE, U(seg(6, 1, 10, 15, 1)) - disc(7.4, 7, 3), False)
+
+@motif
+def galaxy(a):
+    a.add(PURPLE, U(ellipse(8, 8, 7.4, 3.6), seg(2, 4, 8, 7, 2), seg(14, 12, 8, 9, 2)), 'edge')
+    a.add(BLUE, ellipse(8, 8, 4.4, 2.2), False)
+    a.add(YELLOW, disc(8, 8, 1.6), False)
+    a.add(WHITE, {(2, 11), (13, 3), (6, 2), (11, 14)}, False)
+
+@motif
+def dish(a):
+    a.add(GRAY, poly([(2, 2), (4, 10), (12, 12)]), 'edge')
+    a.add(WHITE, seg(6, 7, 12, 3, 1), False)
+    a.add(RED, {(12, 2), (12, 3), (13, 2)}, False)
+    a.add(DGRAY, U(seg(7, 10, 7, 14, 2), rect(4, 14, 7, 1)), False)
+
+@motif
+def astronaut(a):
+    a.add(WHITE, U(disc(8, 6, 5), rect(3, 10, 10, 5)), 'edge')
+    a.add(NAVY, ellipse(8, 6.4, 3.4, 2.8), False)
+    a.add(ICE, {(6, 5), (6, 6), (7, 5)}, False)
+    a.add(RED, {(5, 13)}, False)
+    a.add(BLUE, rect(8, 12, 3, 2), False)
+
+@motif
+def shrimp(a):
+    a.add(ORANGE, ring(8, 8, 6, 3) - rect(2, 9, 5, 7), 'edge')
+    a.add(RED, U(rect(9, 12, 2, 3), {(12, 14), (11, 15)}, seg(3, 7, .6, 12, 1), seg(5, 6, 1, 1.6, 1)), False)
+    a.add('#2B2725', {(4, 5)}, False)
+
+@motif
+def turtle(a):
+    a.add(MINT, U(disc(13, 8, 2), rect(3, 11, 2, 3), rect(9, 11, 2, 3)), 'edge')
+    a.add(GREEN, ellipse(7, 11, 6, 7.4) - rect(0, 12, 16, 4), 'edge')
+    a.add(MINT, U({(5, 7), (8, 7), (4, 10), (7, 10), (10, 10)}), False)
+    a.add('#2B2725', {(13, 7)}, False)
+
+@motif
+def penguin(a):
+    a.add(NAVY, U(ellipse(8, 9, 5, 6), disc(8, 4, 3.4)), 'edge')
+    a.add(WHITE, U(ellipse(8, 10.4, 3, 4), {(6, 3), (9, 3)}), False)
+    a.add(ORANGE, U(rect(7, 5, 2, 1), rect(5, 15, 2, 1), rect(9, 15, 2, 1)), False)
+
+@motif
+def cactus(a):
+    a.add(GREEN, U(rect(6, 1, 4, 13), rect(2, 5, 2, 5), rect(2, 8, 5, 2), rect(12, 3, 2, 6), rect(9, 7, 5, 2)), 'edge')
+    a.add(MINT, {(7, 3), (8, 6), (7, 9), (8, 12), (2, 6), (13, 5)}, False)
+    a.add(SAND, rect(1, 14, 14, 2), 'edge')
+
+@motif
+def bamboo(a):
+    a.add(GREEN, U(rect(3, 1, 3, 15), rect(9, 0, 3, 16)), 'edge')
+    a.add('#4E8A60', U(rect(3, 5, 3, 1), rect(3, 10, 3, 1), rect(9, 3, 3, 1), rect(9, 8, 3, 1), rect(9, 13, 3, 1)), False)
+    a.add(MINT, U(seg(12, 6, 15, 4, 1), seg(6, 8, 8, 6, 1), seg(0, 5, 3, 7, 1)), False)
+
+@motif
+def sword(a):
+    a.add(ICE, seg(5.4, 10.6, 14.4, 1.6, 2), 'edge')
+    a.add(GOLD, seg(2.6, 8, 8, 13.4, 1.6), False)
+    a.add(BROWN, seg(4.6, 11.4, 1.6, 14.4, 2), False)
+
+@motif
+def cup(a):
+    a.add(WHITE, U(poly([(2, 4), (12, 4), (11, 12), (3, 12)]), ring(12, 7.4, 3, 1.2) - rect(0, 0, 11, 16), rect(1, 13, 12, 1)), 'edge')
+    a.add(BLUE, U({(4, 7), (6, 7), (8, 7), (5, 8), (7, 8), (9, 8), (4, 9), (6, 9), (8, 9)}), False)
+
+@motif
+def stocking(a):
+    a.add(PINK, U(rect(6, 1, 5, 10), ellipse(6.6, 12, 5, 2.8)), 'edge')
+    a.add(RED, U(rect(6, 1, 5, 2), ellipse(3, 12.4, 1.8, 1.8)), False)
+
+@motif
+def bridge(a):
+    a.add(RED, U(rect(3, 2, 2, 12), rect(11, 2, 2, 12), rect(0, 9, 16, 2)), 'edge')
+    a.add(GRAY, U(seg(4, 2.5, 8, 7.5, 1), seg(12, 2.5, 8, 7.5, 1), seg(4, 2.5, 0, 7, 1), seg(12, 2.5, 16, 7, 1)), False)
+    a.add(BLUE, rect(0, 14, 16, 2), False)
+
+@motif
+def gamepad(a):
+    a.add(GRAY, U(rect(3, 4, 10, 6), disc(3.6, 9, 3.4), disc(12.4, 9, 3.4)), 'edge')
+    a.add('#2B2725', U(rect(3, 7, 3, 1), rect(4, 6, 1, 3)), False)
+    a.add(RED, {(11, 8)}, False)
+    a.add(YELLOW, {(12, 6)}, False)
+
+@motif
+def keyboard(a):
+    a.add(GRAY, rect(0, 4, 16, 9), 'edge')
+    a.add('#2B2725', U({(x, 6) for x in range(2, 14, 2)}, {(x, 8) for x in range(3, 14, 2)}, rect(4, 10, 8, 1)), False)
+
+@motif
+def gear(a):
+    a.add(GRAY, U(disc(8, 8, 5.2), rect(7, 0, 2, 16), rect(0, 7, 16, 2), seg(3, 3, 13, 13, 2), seg(13, 3, 3, 13, 2)), 'edge')
+    a.add('#2B2725', disc(8, 8, 2), False)
+
+@motif
+def balloon(a):
+    a.add(RED, ellipse(8, 6, 5, 6), 'edge')
+    a.add(WHITE, {(5, 4), (6, 3)}, False)
+    a.add(GRAY, U({(8, 12), (7, 13), (8, 14), (7, 15)}), False)
+
+@motif
+def tornado(a):
+    a.add(GRAY, U(rect(1, 1, 14, 2), rect(3, 4, 11, 2), rect(4, 7, 8, 2), rect(6, 10, 5, 2), rect(6, 13, 2, 2)), 'edge')
+    a.add(ICE, U(rect(2, 1, 5, 1), rect(4, 4, 3, 1), rect(5, 7, 2, 1)), False)
+
+@motif
+def horse(a):
+    a.add(BROWN, U(poly([(7, 1), (12, 3), (15, 8), (13, 10), (10, 8), (10, 15), (3, 15), (4, 7)])), 'edge')
+    a.add(DBROWN, U(seg(6, 2, 3, 9, 2)), False)
+    a.add('#2B2725', {(10, 4)}, False)
+
+@motif
+def potato(a):
+    a.add(SAND, ellipse(8, 8.4, 6.8, 5.4), 'edge')
+    a.add(BROWN, {(5, 7), (9, 6), (11, 9), (7, 11), (4, 10)}, False)
+
+@motif
+def flag(a):
+    a.add(WHITE, rect(4, 2, 10, 4), 'edge')
+    a.add(RED, rect(4, 6, 10, 4), 'edge')
+    a.add(BROWN, rect(2, 1, 2, 15), False)
+
 
 def build():
     out = {}

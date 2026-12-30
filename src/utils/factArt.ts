@@ -99,6 +99,13 @@ export const ART_BY_FACT: Record<string, string> = {
   'p12-zakrzep-lot': 'plane', 'p12-po-porodzie': 'baby', 'p12-kwas-foliowy': 'baby', 'p12-zapytaj': 'heart', 'p12-czujka-dymu': 'detector',
   'm12-endometrioza': 'calendar', 'm12-celiakia': 'bread', 'm12-takotsubo': 'heart', 'm12-snow': 'signpost', 'm12-jod': 'salt',
   'm12-sierpowata': 'blood', 'm12-twarze': 'mirror', 'm12-synestezja': 'bulb',
+  // paczka 13 (2026-12-31)
+  'm13-dna-podagra': 'bone', 'm13-sm-wirus': 'virus', 'm13-migrena': 'brain', 'm13-klaster': 'clock', 'm13-niespokojne-nogi': 'leg',
+  'm13-kamyczki-ucho': 'ear', 'm13-narkolepsja': 'sleep', 'm13-zelazo-nadmiar': 'bolt', 'm13-krew-krolow': 'crown', 'm13-pcos': 'calendar',
+  'm13-sny-na-jawie': 'bed', 'm13-tourette': 'people', 'm13-robak-koniec': 'bottle', 'm13-kielbasa-nerka': 'kidneys', 'm13-okruch-oka': 'eye',
+  'm13-koniczyna-krew': 'leaf', 'm13-jad-jaszczurki': 'syringe', 'm13-kelsey': 'pill', 'p13-hpv': 'syringe', 'p13-polpasiec': 'bolt',
+  'p13-b12': 'pill', 'p13-tezec': 'bolt', 'p13-krople-nos': 'nose', 'p13-zadlawienie': 'lungs', 'p13-kzm': 'tick',
+  'p13-oparzenie': 'tap', 'p13-krwotok-nos': 'nose', 'p13-padaczka': 'hourglass',
   // paczka 7 (2026-12-30)
   'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 'm7-hpv': 'syringe',
   'm7-ors': 'bottle', 'm7-lista': 'checklist', 'm7-forssmann': 'heart', 'mat7-miedz': 'handle', 'mat7-goretex': 'jacket',
