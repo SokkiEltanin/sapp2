@@ -1,6 +1,6 @@
 import { removeWithUndo } from '@/services/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { openPicker } from '@/services/picker';
 import * as LucideIcons from 'lucide-react-native';
 import { CalendarDays, Minus, Plus, Trash2, Undo2, ChevronDown, ChevronUp, Home, Car } from 'lucide-react-native';
@@ -46,7 +46,6 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
   const s = makeS();
   const add = useReplacementsStore((st) => st.add);
   const update = useReplacementsStore((st) => st.update);
-  const remove = useReplacementsStore((st) => st.remove);
   const undo = useReplacementsStore((st) => st.undo);
   const live = useReplacementsStore((st) => (editing ? st.items.find((x) => x.id === editing.id) : undefined));
   const vehicles = useVehiclesStore((st) => st.vehicles);
@@ -321,7 +320,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   undo: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   undoLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 
-  disabled: { opacity: 0.4 },
   delBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing[4], borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '66' },
   delBtnOn: { backgroundColor: c.accent.red, borderColor: c.accent.red },
   delLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },

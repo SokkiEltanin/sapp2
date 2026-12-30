@@ -150,7 +150,6 @@ export default function AddExpenseModal({
   // (katalog, do `suggestSimilarName` w `ReceiptItemRow`).
   const [aliases, setAliases] = useState<Record<string, string>>({});
   const [priceMemory, setPriceMemory] = useState<PriceMemory>({});
-  const [foodSubcatMemory, setFoodSubcatMemory] = useState<Record<string, string>>({});
   // Ponowne otwarcie zanim arkusz się schował → wyczyść resztki poprzedniego formularza (przed innymi efektami).
   useEffect(() => {
     if (visible && needsReset.current) { needsReset.current = false; reset(); }
@@ -159,7 +158,6 @@ export default function AddExpenseModal({
     if (!visible) return;
     loadNameAliases().then(setAliases);
     loadPriceMemory().then(setPriceMemory);
-    loadFoodSubcatMemory().then(setFoodSubcatMemory);
   }, [visible]);
   // Katalog nazw (podpowiedzi przy wpisywaniu pozycji) — po animacji otwarcia.
   const knownNames = useDeferredMemo(() => buildProductCatalog(expenses, aliases).map((p) => p.label), [expenses, aliases], [] as string[]);
@@ -371,7 +369,7 @@ export default function AddExpenseModal({
   const withMemory = async (list: ReceiptItem[], store?: string): Promise<ReceiptItem[]> => {
     const { itemCats } = usePopupStore.getState(), { rules } = useCategoryRulesStore.getState();
     const [al, food, nonFood] = await Promise.all([loadNameAliases(), loadFoodSubcatMemory(), loadNonFoodMemory()]);
-    setAliases(al); setFoodSubcatMemory(food);
+    setAliases(al);
     const names = list.map((it) => canonicalProductName(it.name, al));
     const fallbackSubcats = applyFoodSubcatMemory(names, food);
     return list.map((it, i) => {

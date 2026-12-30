@@ -1,6 +1,5 @@
 import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Text, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { haptic } from '@/utils/haptics';
 import FormFooter from '@/components/design/FormFooter';

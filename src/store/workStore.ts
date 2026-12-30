@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { setKnownJobs } from '@/utils/etat';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Employer } from '@/types/work';
 import { safeStorage } from '@/services/safeStorage';
 

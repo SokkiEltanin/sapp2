@@ -5,7 +5,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { haptic } from '@/utils/haptics';
 import type { FoodCategory } from './FoodBreakdownCard';
-import { zl, money } from '@/utils/money';
+import { zl } from '@/utils/money';
 import { DATE_LOCALE } from '@/i18n';
 
 // Drill-down popup "co konkretnie się na to złożyło" (2026-11-01, user: "jak

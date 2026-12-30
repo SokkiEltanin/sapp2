@@ -140,14 +140,11 @@ export default memo(function Body3D({ level, sex, height, marks, softMarks, sele
 
   return (
     <View style={{ height }} onLayout={onLayout} {...pan.panHandlers}>
-      {fits.map((f) => {
-        const sh = sheetOf(f.key)!;
-        return (
-          <View key={f.key} pointerEvents="none" style={{ position: 'absolute', left: f.x, top: f.y }}>
-            <Frame sheetKey={f.key} frame={fr} scale={f.s} marks={marks} softMarks={softMarks} selected={selected} />
-          </View>
-        );
-      })}
+      {fits.map((f) => (
+        <View key={f.key} pointerEvents="none" style={{ position: 'absolute', left: f.x, top: f.y }}>
+          <Frame sheetKey={f.key} frame={fr} scale={f.s} marks={marks} softMarks={softMarks} selected={selected} />
+        </View>
+      ))}
     </View>
   );
 });

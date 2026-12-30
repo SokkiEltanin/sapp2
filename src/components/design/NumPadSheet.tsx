@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors } from '@/theme/colors';
-import { spacing, radius, themedStyles } from '@/theme';
+import { spacing, themedStyles } from '@/theme';
 import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import NumPad from '@/components/design/NumPad';

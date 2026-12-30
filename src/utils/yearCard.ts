@@ -13,7 +13,6 @@ import { vehicleShare, mainCarId } from './vehicleMatch';
 import { vehicleHasFuel } from '@/types/vehicles';
 import { isOthersMoney } from './payer';
 import { fvSplitOf, isOwnTransfer } from './fixedVariable';
-import { netSpent } from './refund';
 import { monthLabel, type HealthLog, type MonthCard } from './monthCards';
 
 // Podsumowanie roku (2026-12-06, user: "karta w stylu kart miesięcy… wydatki (suma i top

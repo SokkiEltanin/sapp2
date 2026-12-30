@@ -1,7 +1,7 @@
 import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
-import { isWorkEvent, uniqueShifts, shiftMinutes, editedShiftHours } from './workEvents';
+import { isWorkEvent, uniqueShifts, editedShiftHours } from './workEvents';
 import { paycheckTargetMonth } from './paycheck';
 import { isEtat, etatMonth, isEmployerPaycheck } from './etat';
 
@@ -11,7 +11,6 @@ import { isEtat, etatMonth, isEmployerPaycheck } from './etat';
 // zł/s, i bez żywego tickera/aktywnej zmiany/`setInterval` (patrz src/types/work.ts —
 // świadomie nieportowane, osobna, większa funkcja).
 const pad = (n: number) => String(n).padStart(2, '0');
-const ymOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 
 /** Stała stawka wpisana przez usera (Employer.rateMode 'fixed'), inaczej null — wtedy stawka z wypłat. */
 export function fixedHourlyRate(emp: Pick<Employer, 'rateMode' | 'hourlyRate' | 'payKind'>): number | null {

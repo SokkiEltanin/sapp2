@@ -1,5 +1,5 @@
 import { byDayStart } from '@/utils/calChip';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { clearParams } from '@/services/nav';
 import { spot } from '@/services/spots';
 import { offerUndo } from '@/services/undo';
@@ -12,7 +12,7 @@ import TaskSearchSheet from '@/components/tasks/TaskSearchSheet';
 import { spacing, radius, themedStyles } from '@/theme';
 import { colors } from '@/theme/colors';
 import { Screen, Row, Tile, FitList } from '@/ui/layout';
-import { C, T, R } from '@/ui/theme';
+import { C } from '@/ui/theme';
 import { haptic } from '@/utils/haptics';
 import TaskFilterSheet from '@/components/tasks/TaskFilterSheet';
 import GlassAddButton from '@/ui/GlassAddButton';
@@ -28,7 +28,6 @@ import { tagColorMap } from '@/utils/taskTags';
 import TaskDetailSheet from '@/components/tasks/TaskDetailSheet';
 import { useTaskDraftStore } from '@/store/taskDraftStore';
 import { doneStats, cheer } from '@/utils/taskProgress';
-import type { Subtask, TaskAlarm } from '@/types/calendar';
 import { deadlineHasTime, deadlineLabel } from '@/utils/taskDeadline';
 import { futureDues, nextId } from '@/utils/taskRepeat';
 import { openNewEvent } from '@/services/eventEditor';
@@ -66,7 +65,6 @@ export default function TasksScreen() {
   const setSelectedDate = useCalendarStore((st) => st.setSelectedDate);
   const addTask = useCalendarStore((st) => st.addTask);
   const updateTask = useCalendarStore((st) => st.updateTask);
-  const deleteTask = useCalendarStore((st) => st.deleteTask);
 
   const [composerOpen, setComposerOpen] = useState(false);
   // Skrót Z na komputerze (services/quickAdd.ts).

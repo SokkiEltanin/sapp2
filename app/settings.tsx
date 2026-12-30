@@ -114,16 +114,7 @@ import {
   type BackupMeta,
 } from '@/services/cloudBackup';
 
-import {
-  BUILD_INFO,
-  buildSections,
-  fmtBackupDate,
-  backupErrorText,
-  describeSummary,
-  type SettingsItem,
-  type Icon,
-  SETTINGS_GROUPS,
-} from '@/components/settings/settingsSections';
+import { BUILD_INFO, buildSections, fmtBackupDate, backupErrorText, describeSummary, type SettingsItem, SETTINGS_GROUPS } from '@/components/settings/settingsSections';
 import { DATE_LOCALE } from '@/i18n';
 
 const PRIVACY_URL = 'https://sokkieltanin.github.io/sapp2/privacy.html';

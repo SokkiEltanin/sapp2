@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Wrench, Trash2 } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
-import { spacing, radius, themedStyles } from '@/theme';
+import { spacing, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { logMaintenance, editMaintenance, deleteMaintenanceEntry } from '@/services/vehicleFuelLog';
 import { useVehiclesStore } from '@/store/vehiclesStore';

@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { HealthDaySnapshot } from '@/types/health';
 import { safeStorage } from '@/services/safeStorage';
 import { mergeHealthDay } from '@/utils/healthDay';

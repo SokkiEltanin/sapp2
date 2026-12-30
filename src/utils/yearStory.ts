@@ -1,6 +1,5 @@
 import { completedDay } from './taskProgress';
-import type { Expense } from '@/types/finances';
-import type { CalendarEvent, Task } from '@/types/calendar';
+import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
 import type { MoodEntry } from '@/types/mood';
 import type { GoodThing } from './goodThings';

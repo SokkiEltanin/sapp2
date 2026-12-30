@@ -1,7 +1,6 @@
 import { setKnownVehicles } from '@/utils/vehicleMatch';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Vehicle, VehicleMaintenance, FuelLog, OdometerReading } from '@/types/vehicles';
 import { safeStorage } from '@/services/safeStorage';
 import { dedupeMaintenance } from '@/utils/vehicleDeadlines';

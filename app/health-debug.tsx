@@ -2,7 +2,6 @@ import { goBack } from '@/services/nav';
 import { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, Play } from 'lucide-react-native';
 import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';

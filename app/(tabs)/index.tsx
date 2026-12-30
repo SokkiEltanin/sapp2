@@ -34,7 +34,7 @@ import { todayISO } from '@/utils/date';
 import { parseDeadline, deadlineHasTime } from '@/utils/taskDeadline';
 import { foodByMonth } from '@/utils/foodStats';
 import { useCountdownStore } from '@/store/countdownStore';
-import { countdownParts, formatCountdown, eventEnd as countdownEventEnd, countdownPhase, agoParts } from '@/utils/countdown';
+import { formatCountdown, eventEnd as countdownEventEnd, countdownPhase, agoParts } from '@/utils/countdown';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { upcomingPayments } from '@/utils/recurringBills';
 import type { PendingFx } from '@/utils/fx';

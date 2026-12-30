@@ -36,7 +36,7 @@ const curLabel = (cur?: string) => (!cur || cur === 'PLN') ? 'zł' : cur;
 
 export default function BankHistory() {
   const s = makeS();
-  const { history, updateHistoryEntry } = useBankQueue();
+  const { history } = useBankQueue();
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
   // Rozwinięta pozycja: uwaga, treść powiadomienia (zamaskowana już przy złapaniu, bankMissed.ts maskNotif), Cofnij i Szablon.
   const [openId, setOpenId] = useState<string | null>(null);

@@ -62,7 +62,6 @@ export default function NoteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const note = useNotesStore((st) => st.notes.find((n) => n.id === id));
   const update = useNotesStore((st) => st.update);
-  const remove = useNotesStore((st) => st.remove);
   const setPinned = useNotesStore((st) => st.setPinned);
   const folders = useNotesStore((st) => st.folders);
   const [folderSheet, setFolderSheet] = useState<FolderSheetMode | null>(null);
@@ -632,7 +631,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   patTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   titleInput: { flex: 1, minWidth: 0, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingVertical: 6 },
   missing: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, padding: spacing[4] },
-  body: { flex: 1, fontSize: 15, lineHeight: 22, fontFamily: 'Inter_500Medium', color: c.text.primary, paddingHorizontal: spacing[4], paddingTop: spacing[2] },
 
   listWrap: { paddingHorizontal: spacing[4], paddingBottom: 60 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: c.ui.line },
@@ -647,16 +645,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   addPage: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginHorizontal: spacing[3], marginVertical: spacing[3], paddingVertical: 12, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default },
   addPageTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  canvasBox: { flex: 1, marginHorizontal: spacing[3], borderRadius: radius.lg, backgroundColor: c.bg.card, overflow: 'hidden' },
-  modeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing[3], paddingTop: spacing[2] },
-  modeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], height: 32, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  modeLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   pressure: { flex: 1, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing[3], paddingVertical: 6 },
   swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: 'transparent' },
   swatchOn: { borderColor: c.text.bright, transform: [{ scale: 1.12 }] },
   sep: { width: 1, height: 22, backgroundColor: c.ui.line, marginHorizontal: 4 },
-  toolBtn: { width: 34, height: 34, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border.default },
   toolOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   moreColors: { borderColor: c.border.default, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   colorPanel: { paddingHorizontal: spacing[3], paddingBottom: spacing[2] },
@@ -673,7 +666,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   penBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 9, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   guide: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.text.muted, opacity: 0.45 },
   guideLabel: { position: 'absolute', right: spacing[3], top: -16, fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  guideBtn: { width: 40, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, alignItems: 'center', justifyContent: 'center' },
   guideWide: { width: 'auto', flexDirection: 'row', gap: 6, paddingHorizontal: 10 },
   guideTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   guideBtnOn: { borderColor: c.text.muted },
@@ -681,10 +673,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   seg: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   segBtn: { width: 32, height: 28, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 32, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border.default },
-  modeTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  modeTabOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  modeTabLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  hint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, paddingHorizontal: spacing[4], paddingBottom: spacing[2] },
 }));
 
 const usePressureLive = create<{ p: PressureInfo | null }>(() => ({ p: null }));

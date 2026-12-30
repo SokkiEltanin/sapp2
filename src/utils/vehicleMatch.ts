@@ -1,6 +1,6 @@
 import { THRESHOLDS } from './thresholds';
 import type { Expense } from '@/types/finances';
-import { activeVehicles, type Vehicle, type VehicleMaintenance, type VehicleKind, type OdometerReading } from '@/types/vehicles';
+import { activeVehicles, type Vehicle, type VehicleMaintenance, type VehicleKind } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from '@/utils/dateMath';
 import { odometerReadings, ownReadings } from '@/utils/vehicleDeadlines';
 import { isOthersMoney } from '@/utils/payer';

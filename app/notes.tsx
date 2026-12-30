@@ -2,7 +2,6 @@ import { goBack } from '@/services/nav';
 import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList, ScrollView } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import { StickyNote, Search, Pin, Plus, Type, ListChecks, PenTool, FolderPlus, Folder, Pencil } from 'lucide-react-native';
 import EmptyState from '@/components/design/EmptyState';
 import FolderSheet, { type FolderSheetMode } from '@/components/notes/FolderSheet';

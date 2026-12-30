@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { X, Trash2, BookOpen, SquarePen } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -373,11 +373,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   memory: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_700Bold', color: c.accent.orange },
   diaryGood: { fontSize: 13, lineHeight: 17, fontFamily: 'Inter_700Bold', color: c.accent.orange, marginBottom: spacing[1] },
-  goodInput: {
-    fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.primary,
-    backgroundColor: c.bg.card, borderRadius: radius.md, borderWidth: 1, borderColor: 'rgba(251,146,60,0.35)',
-    paddingHorizontal: spacing[3], paddingVertical: 10,
-  },
   noteInput: {
     fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.primary,
     backgroundColor: c.ui.in, borderRadius: radius.md,

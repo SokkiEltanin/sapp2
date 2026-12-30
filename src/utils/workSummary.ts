@@ -2,7 +2,6 @@ import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
 import { isWorkEvent, hasShiftTimes, uniqueShifts, shiftHours, shiftClockRange, editedShiftHours, shiftSpan } from './workEvents';
-import { isPaycheck } from './paycheck';
 import { etatMonth, isEmployerPaycheck, normHours } from './etat';
 import { paycheckTargetMonth } from './paycheck';
 

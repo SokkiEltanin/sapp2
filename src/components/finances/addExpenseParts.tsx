@@ -1,5 +1,5 @@
 import { Text, TouchableOpacity } from 'react-native';
-import { todayISO, yesterdayISO, ymd } from '@/utils/date';
+import { todayISO, yesterdayISO } from '@/utils/date';
 import type { PaymentMethod, FvOverride } from '@/types/finances';
 
 import { makeS } from './addExpenseStyles';

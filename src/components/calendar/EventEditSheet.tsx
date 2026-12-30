@@ -335,7 +335,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rangeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   rangeTag: { width: 56, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   chip: { flex: 1, flexBasis: 0, minWidth: 0, height: 42, borderRadius: radius.md, backgroundColor: c.ui.in2, justifyContent: 'center', paddingHorizontal: spacing[3] },
-  chipInput: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   timeChip: { flex: 0, flexBasis: 70, width: 70, paddingHorizontal: 0, alignItems: 'center', textAlign: 'center' } as any,
   chipText: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   chipTextBig: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },

@@ -1,6 +1,6 @@
 import FitText from './FitText';
-import React, { createContext, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { View, Text, Pressable, Animated, Easing, useWindowDimensions, StyleSheet, StyleProp, ViewStyle, Platform, ScrollView } from 'react-native';
+import React, { createContext, useContext, useImperativeHandle, useRef, useState } from 'react';
+import { View, Text, Pressable, Animated, useWindowDimensions, StyleSheet, StyleProp, ViewStyle, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spot } from '@/services/spots';
 import { haptic } from '@/utils/haptics';

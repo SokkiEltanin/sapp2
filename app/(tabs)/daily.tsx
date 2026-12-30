@@ -3,7 +3,7 @@ import FitText from '@/ui/FitText';
 import { useEffect, useMemo, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, Platform, TouchableOpacity, Pressable } from 'react-native';
-import { Screen, Row, Tile, Cap, StackBar, FitList } from '@/ui/layout';
+import { Screen, Row, Tile, Cap, StackBar } from '@/ui/layout';
 import { router, useLocalSearchParams } from 'expo-router';
 import { clearParams } from '@/services/nav';
 import MonthPaceSheet, { MonthPaceRows, windowLabel } from '@/components/daily/MonthPace';

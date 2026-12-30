@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
-import { spacing, radius, themedStyles } from '@/theme';
+import { spacing, themedStyles } from '@/theme';
 import { monthGrid } from '@/services/picker';
 import { nextRange, ymdOf } from '@/utils/dateRange';
 import { haptic } from '@/utils/haptics';

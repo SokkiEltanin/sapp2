@@ -15,9 +15,7 @@ import { logMaintenance, editMaintenance, deleteMaintenanceEntry } from '@/servi
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { MAINT_KIND_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
-import {
-  latestOfKind, renewMaintenance, odometerOf, dashOf, dueCtx, maintenanceDue, toneOf, daysText, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS,
-} from '@/utils/vehicleDeadlines';
+import { latestOfKind, renewMaintenance, odometerOf, dashOf, dueCtx, maintenanceDue, toneOf, oilPartOptions, lastPartDate, OIL_DEFAULT_KM, OIL_DEFAULT_MONTHS } from '@/utils/vehicleDeadlines';
 import { findLinkableExpense, linkedVehicleExpenseIds } from '@/utils/vehicleMatch';
 import { toDash } from '@/utils/odoSwap';
 import { odoForDate, odometerFromText } from '@/utils/padEntry';
