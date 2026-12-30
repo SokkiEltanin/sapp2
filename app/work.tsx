@@ -15,6 +15,7 @@ import { usePadForm, PadFooter } from '@/components/design/usePadForm';
 import AmountCol from '@/components/finances/AmountCol';
 import { spot } from '@/services/spots';
 import FitText from '@/ui/FitText';
+import { LinearGradient } from 'expo-linear-gradient';
 import { padText, padValue } from '@/utils/padEntry';
 import DraftInput, { flushDrafts } from '@/components/design/DraftInput';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -59,15 +60,8 @@ const FRACTIONS: [number, string][] = [[1, 'Pełny etat'], [0.75, '3/4'], [0.5, 
 const shiftDay = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${WD[new Date(y, m - 1, d).getDay()]} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`; };
 
 /** Róg karty głównej: liczba + podpis; `big` = główna (lewy górny). */
-function Corner({ num, sub, big, right }: { num: string; sub: string; big?: boolean; right?: boolean }) {
-  const s = makeS();
-  return (
-    <View style={[{ minWidth: 0 }, big ? { flex: 1 } : { flexShrink: 1 }, right && { alignItems: 'flex-end' }]}>
-      <FitText style={big ? s.cornerBig : s.cornerNum} minimumFontScale={0.6}>{num}<Text style={s.cornerCur}> zł</Text></FitText>
-      <Text style={[s.cornerSub, right && { textAlign: 'right' }]} numberOfLines={2}>{sub}</Text>
-    </View>
-  );
-}
+/** Karta główna jaśniejsza od pozostałych; bez koloru, bo kolor tu nic nie znaczy. */
+const HERO_GLOW = [colors.ui.dim, colors.ui.in] as const;
 
 export default function WorkScreen() {
   const s = makeS();
@@ -423,6 +417,12 @@ export default function WorkScreen() {
       hoursNote: progress?.hoursDone != null ? cap(monthName(curYm)) : 'w miesiącu',
       next: rate != null && (progress?.hoursDone ?? 0) > 0 ? `≈${money(progress!.hoursDone! * rate)}` : null, nextSub: 'zarobione do dziś',
     };
+  const facts: { num: string; sub: string }[] = [
+    ...(hero.next ? [{ num: hero.next, sub: hero.nextSub }] : []),
+    ...(hero.rate != null ? [{ num: money(hero.rate), sub: fixedRate != null ? 'za godzinę · stała' : 'za godzinę' }] : []),
+    ...(lastPay && !em?.former && !lastPayInHero ? [{ num: money(lastPay.amount), sub: `ostatnia wypłata ${dmy(lastPay.date).slice(0, 5)}` }] : []),
+    ...(yearEarned > 0 ? [{ num: money(yearEarned), sub: `w ${new Date().getFullYear()} roku` }] : []),
+  ];
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -454,23 +454,17 @@ export default function WorkScreen() {
           action={{ label: 'Dodaj pracodawcę', onPress: handleAddEmployer }} />
       ) : (
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-          {/* Karta główna (2026-12-25, układ jak kafel w Finansach i auto w Pojazdach: kwota w lewym górnym rogu, stawka
-              w prawym, godziny z paskiem, na dole pozostałe dwie kwoty). Wcześniej trzy wąskie kafelki ucinały kwoty,
-              a etat i godziny miały dwa różne układy. */}
-          <View style={s.card} ref={spot('work-hero')} collapsable={false}>
+          {/* Karta główna (2026-12-30, user: „bardziej wyróżnić ten kafelek główny i tam najważniejsze info, a dopiero na dole
+              dalej”): jedna duża kwota i godziny z paskiem. Stawka, zarobione do dziś, rok i ostatnia wypłata są w karcie niżej. */}
+          <View style={[s.card, s.hero]} ref={spot('work-hero')} collapsable={false}>
+            <LinearGradient colors={HERO_GLOW} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
             <View style={s.heroHead}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.heroName} numberOfLines={1}>{viewing.name}</Text>
-                <Text style={s.heroSub} numberOfLines={1}>
-                  {etat && em ? `${em.former ? 'była praca' : viewing.id === activeEmployerId ? 'etat · w Finansach' : 'etat'}${viewing.startDate ? ` · ${em.former && viewing.endDate ? `${dmy(viewing.startDate)} – ${dmy(viewing.endDate)}` : `od ${dmy(viewing.startDate)}`}` : ''}${(viewing.etatFraction ?? 1) !== 1 ? ` · ${FRACTIONS.find(([f]) => f === viewing.etatFraction)?.[1] ?? ''} etatu` : ''}`
-                    : `${viewing.id === activeEmployerId ? 'w Finansach' : 'poza Finansami'}${isCalendar ? ` · z kalendarza${viewing.workPrefix ? ` ${viewing.workPrefix}` : ''}` : ' · ręcznie'}${viewing.hidden ? ' · ukryty' : ''}`}
-                </Text>
-              </View>
+              <Text style={s.heroLab} numberOfLines={2}>{cap(tr(hero.mainSub))}</Text>
               <TouchableOpacity ref={spot('work-edit')} style={s.iconBtn} onPress={() => { haptic.tap(); setEditOpen(true); }} hitSlop={6} accessibilityLabel="Edytuj pracę">
                 <Pencil size={15} color={colors.text.secondary} />
               </TouchableOpacity>
             </View>
-
+            <FitText style={s.heroNum} minimumFontScale={0.6}>{hero.main}<Text style={s.heroCur}> zł</Text></FitText>
             {progress?.live ? (
               <View style={s.liveBox}>
                 <View style={s.liveTop}>
@@ -486,10 +480,6 @@ export default function WorkScreen() {
               </View>
             ) : null}
 
-            <View style={s.corners}>
-              <Corner big num={hero.main} sub={hero.mainSub} />
-              {hero.rate != null && <Corner right num={money(hero.rate)} sub={fixedRate != null ? 'za godzinę · stała' : 'za godzinę'} />}
-            </View>
             {em && !em.former && em.deducted > 0 && (
               <Text style={s.paySub}>
                 + potrącane z pensji {zl(em.deducted)} ({(viewing.deductions ?? []).filter((d) => activeIn(d, em.ym)).map((d) => d.name).join(', ')}) · razem {zl(em.salary + em.deducted)}
@@ -509,21 +499,6 @@ export default function WorkScreen() {
             {!etat && shiftListFor(curYm, 'hero')}
             {!etat && prefixHint && prefixHintBox(prefixHint)}
 
-            {(hero.next || yearEarned > 0) && (
-              <View style={s.corners}>
-                {hero.next ? <Corner num={hero.next} sub={hero.nextSub} /> : null}
-                {yearEarned > 0 && <Corner right={!!hero.next} num={money(yearEarned)} sub={`w ${new Date().getFullYear()} roku`} />}
-              </View>
-            )}
-
-            {/* Ostatnia wypłata na karcie głównej (2026-12-26) — wcześniej dopiero niżej, w historii. */}
-            {lastPay && !em?.former && !lastPayInHero && (
-              <View style={s.lastPay}>
-                <Text style={s.lastPayTxt} numberOfLines={1}>{`Ostatnia wypłata ${dmy(lastPay.date).slice(0, 5)}`}</Text>
-                <Text style={s.lastPayNum}>{zl(lastPay.amount)}</Text>
-              </View>
-            )}
-
             {!etat && rate == null && titleRateGuess != null && !prefixHint && (
               <View style={s.guess}>
                 <Text style={s.guessTxt}>{`W tytułach zmian jest stawka ${money(titleRateGuess)} zł/h. Liczyć zarobek według niej?`}</Text>
@@ -539,6 +514,25 @@ export default function WorkScreen() {
                 <Text style={s.hintTxt}>Brak stawki — wskaż wypłatę albo wpisz stawkę, a policzę zarobek na żywo</Text>
                 <ChevronRight size={14} color={colors.text.muted} />
               </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Szczegóły pracy: liczby drugiego planu, które wcześniej tłoczyły się w karcie głównej. */}
+          <View style={s.card}>
+            <Text style={s.heroName} numberOfLines={1}>{viewing.name}</Text>
+            <Text style={s.heroSub} numberOfLines={1}>
+              {etat && em ? `${em.former ? 'była praca' : viewing.id === activeEmployerId ? 'etat · w Finansach' : 'etat'}${viewing.startDate ? ` · ${em.former && viewing.endDate ? `${dmy(viewing.startDate)} – ${dmy(viewing.endDate)}` : `od ${dmy(viewing.startDate)}`}` : ''}${(viewing.etatFraction ?? 1) !== 1 ? ` · ${FRACTIONS.find(([f]) => f === viewing.etatFraction)?.[1] ?? ''} etatu` : ''}`
+                : `${viewing.id === activeEmployerId ? 'w Finansach' : 'poza Finansami'}${isCalendar ? ` · z kalendarza${viewing.workPrefix ? ` ${viewing.workPrefix}` : ''}` : ' · ręcznie'}${viewing.hidden ? ' · ukryty' : ''}`}
+            </Text>
+            {facts.length > 0 && (
+              <View style={s.facts}>
+                {facts.map((f) => (
+                  <View key={f.sub} style={s.fact}>
+                    <FitText style={s.factNum} minimumFontScale={0.6}>{f.num}<Text style={s.cornerCur}> zł</Text></FitText>
+                    <Text style={s.cornerSub} numberOfLines={2}>{f.sub}</Text>
+                  </View>
+                ))}
+              </View>
             )}
           </View>
 
@@ -879,25 +873,26 @@ const makeS = themedStyles((c) => StyleSheet.create({
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[4], marginBottom: spacing[3] },
 
   heroHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
-  heroName: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
+  hero: { overflow: 'hidden', backgroundColor: c.ui.in, padding: spacing[5], borderRadius: radius.xl },
+  heroLab: { flex: 1, fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.secondary },
+  heroNum: { fontSize: 46, fontFamily: 'Inter_900Black', color: c.text.bright, letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  heroCur: { fontSize: 18, fontFamily: 'Inter_700Bold', color: c.text.secondary, letterSpacing: 0 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
+  fact: { flexGrow: 1, flexBasis: '45%', minWidth: 0, backgroundColor: c.ui.in, borderRadius: radius.md, padding: spacing[3] },
+  factNum: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  heroName: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary },
   heroSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
   paySub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
-  corners: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing[3], marginTop: spacing[4] },
-  cornerBig: { fontSize: 34, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  cornerNum: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.primary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   cornerCur: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0 },
   cornerSub: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   hoursBlock: { marginTop: spacing[4], gap: 8 },
-  lastPay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.ui.line, marginTop: spacing[2], paddingTop: spacing[3] },
-  lastPayTxt: { flex: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
-  lastPayNum: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   hoursLine: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  hoursNum: { flex: 1, fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  hoursNum: { flex: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
   numBox: { justifyContent: 'center', minHeight: 42 },
   numBoxOn: { borderColor: c.ui.dim, backgroundColor: c.ui.in2 },
   numBoxTxt: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  track: { height: 6, borderRadius: 3, backgroundColor: c.ui.in, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: c.text.bright },
+  track: { height: 10, borderRadius: 5, backgroundColor: c.bg.primary, overflow: 'hidden' },
+  fill: { height: 10, borderRadius: 5, backgroundColor: c.text.bright },
   hoursText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent.green },
   liveBox: { marginTop: spacing[4], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.accent.green + '14', borderWidth: 1, borderColor: c.accent.green + '40', gap: 6 },
