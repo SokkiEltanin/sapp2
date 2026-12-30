@@ -22,7 +22,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import type { Expense } from '@/types/finances';
 import { CYCLE_LABEL, type BillingCycle, type Subscription } from '@/types/subscriptions';
 import { useToday } from '@/hooks/useMinuteClock';
-import { advanceNextBillingDate, rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, leftToPay, splitSubs, nextUnpaidDue, billingDayOf, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
+import { rollOverdueSubscription, isDurationExpired, subscriptionEndDate, detectRecurringBills, billNextDue, upcomingPayments, leftToPay, splitSubs, nextUnpaidDue, billingDayOf, BILL_TYPES, SUB_SERVICES, type BillCandidate } from '@/utils/recurringBills';
 import { todayISO, ymd } from '@/utils/date';
 import { parseNumberInput } from '@/utils/numberInput';
 import AmountCol from '@/components/finances/AmountCol';
@@ -498,7 +498,7 @@ function DetectedRow({ bill, due, s, onAdd, onDismiss }: {
     <View style={s.item}>
       <AmountCol text={money(bill.lastAmount)} />
       <TouchableOpacity style={s.itemBody} onPress={() => { haptic.tap(); onAdd(bill); }} activeOpacity={0.7}>
-        <Text style={s.itemName} numberOfLines={1}>{bill.name}</Text>
+        <Text style={s.itemName} numberOfLines={2}>{bill.name}</Text>
         <Text style={s.itemSub} numberOfLines={2}>{nextLabel(days)} · {toDisplayDate(due).slice(0, 5)}</Text>
       </TouchableOpacity>
       <View style={s.detectedActions}>

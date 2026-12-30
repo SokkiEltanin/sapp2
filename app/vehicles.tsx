@@ -6,7 +6,7 @@ import { removeWithUndo } from '@/services/undo';
 import { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Banknote, Car as CarIcon, Plus, Fuel, Gauge, Wrench, Trash2, Star, Pencil, AlertCircle, Link2, X, ShieldCheck, ClipboardCheck, Droplet } from 'lucide-react-native';
 import AttachExpenseSheet from '@/components/vehicles/AttachExpenseSheet';
 import VehicleExpenseSheet from '@/components/vehicles/VehicleExpenseSheet';
@@ -89,7 +89,6 @@ export default function VehiclesScreen() {
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const addVehicle = useVehiclesStore((st) => st.addVehicle);
   const updateVehicle = useVehiclesStore((st) => st.updateVehicle);
-  const deleteVehicle = useVehiclesStore((st) => st.deleteVehicle);
   const setMainCar = useVehiclesStore((st) => st.setMainCar);
   const updateExpense = useExpensesStore((st) => st.updateExpense);
   const addOdometerReading = useVehiclesStore((st) => st.addOdometerReading);
@@ -810,12 +809,12 @@ function DeadlineCell({ d, offset, onPress }: { d: VehicleDeadline; offset: numb
     <TouchableOpacity style={[s.dlCell, d.tone === 'late' && s.dlCellLate]} onPress={() => { haptic.tap(); onPress?.(); }} activeOpacity={0.8} accessibilityLabel={`${MAINT_KIND_SHORT[d.kind]}: ${deadlineText(d)}`}>
       <View style={s.iconLabel}>
         <Icon size={13} color={d.entry ? col : colors.text.muted} />
-        <Text style={s.dlName} numberOfLines={1}>{MAINT_KIND_SHORT[d.kind]}</Text>
+        <FitText style={s.dlName} minimumFontScale={0.8}>{MAINT_KIND_SHORT[d.kind]}</FitText>
       </View>
       <FitText style={[s.dlBig, { color: d.entry ? (d.tone === 'ok' ? colors.text.primary : col) : colors.text.muted }]} numberOfLines={1} minimumFontScale={0.6}>
         {d.entry ? deadlineText(d) : 'dodaj'}
       </FitText>
-      <Text style={s.dlSub} numberOfLines={1}>{sub}</Text>
+      <FitText style={s.dlSub} minimumFontScale={0.8}>{sub}</FitText>
       <View style={s.dlBar}>
         {d.due?.used != null && <View style={[s.dlFill, { width: `${Math.round(d.due.used * 100)}%`, backgroundColor: col }]} />}
       </View>
@@ -846,7 +845,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dlRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   dlCell: { flex: 1, padding: spacing[2], paddingTop: 10, borderRadius: radius.md, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.border.default, gap: 3 },
   dlCellLate: { borderColor: c.accent.red + '88' },
-  dlName: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.4 },
+  dlName: { flex: 1, minWidth: 0, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, textTransform: 'uppercase', letterSpacing: 0.4 },
   dlBig: { fontSize: 15, fontFamily: 'Inter_900Black', marginTop: 2 },
   dlSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   dlBar: { height: 3, borderRadius: 2, backgroundColor: c.border.default, overflow: 'hidden', marginTop: 4 },

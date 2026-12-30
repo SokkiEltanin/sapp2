@@ -160,6 +160,7 @@ export const FIXES: Record<string, string> = {
   'Paliwo, serwis i części: {0} od {1} do {2} na {3}.': 'Fuel, service and parts: {0} from {1} to {2} over {3}.',
   'Paliwo, serwis i części razem. Policzę po {0}, bo na krótkim odcinku jedna naprawa psuje wynik.': 'Fuel, service and parts together. Counted after {0}, because over a short distance one repair skews the result.',
   'Skąd te liczby': 'Where these come from', ' · Twoje od {0}': ' · Yours since {0}', 'Ogólnie': 'Overall', '3 miesiące': '3 months', '3 mies.': '3 mo', 'Jak to liczę': 'How it’s counted',
+  'na razie': 'so far', 'w tym': 'incl.',
   'Wydatki w tym miesiącu': 'Spending this month', 'Jeszcze nic.': 'Nothing yet.', ', nie liczy się': ', doesn’t count', 'Odczyty licznika': 'Odometer readings',
   // — Tabela, logowanie, pierwszy start (2026-12-29)
   'Jak czytać tabelę?': 'How to read the table?',

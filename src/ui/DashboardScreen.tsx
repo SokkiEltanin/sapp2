@@ -1,3 +1,4 @@
+import { TextScaleCtx } from '@/i18n/rn';
 import FitText from '@/ui/FitText';
 import { Fragment } from 'react';
 import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
@@ -18,7 +19,7 @@ import type { CarLook } from '@/types/vehicles';
 import { C, T, F, R } from './theme';
 import { isLight } from '@/theme/mode';
 import Svg, { Rect } from 'react-native-svg';
-import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, StackBar, splitTag, tagInk } from './layout';
+import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, splitTag, tagInk } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE, isEn } from '@/i18n';
@@ -318,6 +319,8 @@ export function DashboardScreen(d: DashData) {
               {/* Grafitowa Octavia w pixel-arcie (components/vehicles/CarSpin.tsx: przeciągnij = obrót, stuknij =
                   Pojazdy), dane w rogach (2026-11-29, user: "informacje w każdym rogu"): lewy górny przebieg,
                   prawy górny spalanie średnio, lewy dolny km w tym miesiącu, prawy dolny spalanie w tym miesiącu. */}
+              {/* Czcionka bez powiększania z ustawień telefonu: teksty w rogach wjeżdżały pod kontrolki (2026-12-30). */}
+              <TextScaleCtx.Provider value={1}>
               <View style={st.carStage}>
                 <CarSpin onTap={() => d.onOpen('car')} paint={d.car?.paint} gloss={d.car?.gloss} look={d.car?.look} />
               </View>
@@ -367,6 +370,7 @@ export function DashboardScreen(d: DashData) {
               ) : (
                 <Text style={[T.small, st.carEmpty]} pointerEvents="none">Dodaj auto w Pojazdach — tu będzie przebieg i spalanie</Text>
               )}
+              </TextScaleCtx.Provider>
             </Tile>}
             <Tile span={carOn ? 1 : 4} onPress={() => d.onOpen('countdown')} style={{ paddingHorizontal: 10 }}>
               <CountdownBody c={d.countdown} />

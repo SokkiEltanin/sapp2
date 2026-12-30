@@ -100,6 +100,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
 - **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
   (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie.
+- **Audyt uciętych napisów — ZROBIONE** (2026-12-30, OTA): wszystkie ekrany i każdy przycisk, w normalnej i większej czcionce. Poprawione: wiersz produktu w paragonie,
+  suma w Transakcjach, skala samopoczucia, terminy jednośladów, nazwy wykrytych opłat, kafel auta na Starcie. Przy okazji usunięty martwy kod (importy, style, zmienne).
 - **Nowe zadanie: krótsze terminy — ZROBIONE** (2026-12-30, OTA): „Brak” i ikona kalendarza, wszystkie terminy w jednym rzędzie.
 - **Auto: spalanie w miesiącach i czyste „Skąd te liczby” — ZROBIONE** (2026-12-30, OTA): ogólne, 3 miesiące i bieżący miesiąc, słupki do 6 miesięcy,
   opis liczby dopiero po stuknięciu. Spalanie na trasach: z lokalizacji się nie da (brak danych o paliwie), dokładnie wychodzi z tankowania do pełna

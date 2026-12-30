@@ -299,7 +299,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   // co złapało, jak kliknę chcę mieć edycję" — pole BYŁO już edytowalne, ale bez
   // żadnego tła/ramki wyglądało jak zwykły, statyczny tekst, nie coś klikalnego).
   nameInput: {
-    flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary,
+    flex: 1, minWidth: 0, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary,
     backgroundColor: c.bg.card, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border.default,
     paddingHorizontal: spacing[2], paddingVertical: 4,
   },

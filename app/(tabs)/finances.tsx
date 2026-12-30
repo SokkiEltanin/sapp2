@@ -1,14 +1,14 @@
 import { isEn } from '@/i18n';
 import FitText from '@/ui/FitText';
 import MoneyScene, { useMoneyReaction, useCountUp, type MoneyReaction } from '@/components/finances/MoneyScene';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import GlassAddButton from '@/ui/GlassAddButton';
 import { router, useLocalSearchParams } from 'expo-router';
 import { clearParams } from '@/services/nav';
 import { spot } from '@/services/spots';
-import { Plus, Package, Car, ChevronRight, RefreshCw, Target, Check, X, SlidersHorizontal } from 'lucide-react-native';
+import { Package, Car, ChevronRight, RefreshCw, Target, Check, X, SlidersHorizontal } from 'lucide-react-native';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
 import { useBankListenerAccess, openBankListenerSettings } from '@/services/bankListener';
 import { acceptPendingBankTx, rejectPendingBankTx } from '@/services/bankCommit';
@@ -16,7 +16,7 @@ import { unansweredTwin, twinName } from '@/utils/bankNotification';
 import PayEmployerSheet from '@/components/work/PayEmployerSheet';
 import { spacing, radius, themedStyles } from '@/theme';
 import { Screen, Row, Tile, Cap, FitList, Item, StackBar } from '@/ui/layout';
-import { C, T, S, R } from '@/ui/theme';
+import { C, T, S } from '@/ui/theme';
 import AddExpenseModal from '@/components/finances/AddExpenseModal';
 import { money, round2 } from '@/utils/money';
 import { useQuickAdd, takeQuickAdd } from '@/services/quickAdd';
@@ -27,7 +27,6 @@ import BudgetSheet from '@/components/budgets/BudgetSheet';
 import { useBudgetsStore } from '@/store/budgetsStore';
 import { budgetStatuses } from '@/utils/budgets';
 import { useCategoriesVersion } from '@/store/categoriesStore';
-import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { useExpensesStore } from '@/store/expensesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { useModule } from '@/store/modulesStore';
@@ -105,7 +104,6 @@ function fmtAmount(n: number): string {
 }
 // "wypłata za listopad" — biernik = mianownik dla nazw miesięcy.
 const PAY_MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
-const WEEKDAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 // "środa, 09.12" — data płatności na kaflu Stałych opłat.
 function fmtHours(h: number): string {
   const r = Math.round(h * 2) / 2; // pół godziny dokładności wystarczy na kaflu
@@ -489,7 +487,7 @@ export default function FinancesScreen() {
                       </Text>
                     </TouchableOpacity>
                   )}
-                  <Text style={[T.rowSub, { color: C.warnTxt, flexShrink: 1 }]} numberOfLines={1}>
+                  <Text style={[T.rowSub, { color: C.warnTxt, flexShrink: 1 }]} numberOfLines={2}>
                     {twins.get(p.id) ? `to samo co „${twinName(twins.get(p.id)!)}”?` : p.flagReason ? p.flagReason : (p.direction === 'in' ? [p.dateISO ? txWhen(p.dateISO) : ''] : [p.fvOverride === 'transfer' ? 'Własny' : 'do zatwierdzenia', p.dateISO ? txWhen(p.dateISO) : '', p.tags.join(', ')]).filter(Boolean).join(' · ')}
                   </Text>
                 </View>
@@ -622,7 +620,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   balanceZero: { color: C.mut },
 
   sideCol: { gap: S.gap },
-  budgetOf: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
   sideBtn: { flex: 1, width: 48, padding: 4 },
   balanceTile: { flex: 1, width: undefined, minWidth: 0 },
 

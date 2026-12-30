@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, type LayoutChangeEvent } from
 import Svg, { Path, Circle } from 'react-native-svg';
 import PixelWeatherIcon from './PixelWeatherIcon';
 import { Droplet } from 'lucide-react-native';
+import { tr } from '@/i18n';
 import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
 import { radius, themedStyles } from '@/theme';
@@ -107,8 +108,8 @@ export default memo(function WeeklyChart({ days }: { days: WeatherDay[] }) {
             <Text style={s.detailHead}>
               <Text style={s.detailDay}>{sel === 0 ? 'Dziś' : sel === 1 ? 'Jutro' : dayName(d.date, sel)} {Number(d.date.slice(8, 10))}.{d.date.slice(5, 7)}</Text>
               {'  ·  '}{tone.label}{'  ·  '}
-              <Text style={{ color: DAY_T }}>dzień {fmtTemp(d.max)}</Text>{'  '}
-              <Text style={{ color: NIGHT_T }}>noc {fmtTemp(d.min)}</Text>
+              <Text style={{ color: DAY_T }}>{`${tr('dzień')}\u00A0${fmtTemp(d.max)}`}</Text>{'  '}
+              <Text style={{ color: NIGHT_T }}>{`${tr('noc')}\u00A0${fmtTemp(d.min)}`}</Text>
             </Text>
             <View style={s.detailRain}>
               <Droplet size={12} color={rain.wet ? colors.accent.blue : colors.text.muted} />

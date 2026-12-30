@@ -13,13 +13,13 @@ import AppBottomSheet from '@/components/design/AppBottomSheet';
 import NumberInput from '@/components/design/NumberInput';
 import { TxAmount } from '@/components/finances/AmountCol';
 import { haptic } from '@/utils/haptics';
-import { pendingFxOf, formatFx } from '@/utils/fx';
+import { pendingFxOf } from '@/utils/fx';
 import { filterTransactions, summarize, activeFilterCount, datePreset, EMPTY_FILTER, type TxFilter, type TxKind, type TxBucket, type TxHit } from '@/utils/txFilter';
 import { EXPENSE_CATEGORIES } from '@/utils/expenseCategory';
 import { toDisplayDate } from '@/utils/dateInput';
 import RangeCalendar from '@/components/design/RangeCalendar';
 import { groupTransactions, txDetail, txColor, bucketLabel, otherPayer, FLOW_COLOR, type GroupMode } from '@/utils/txGroup';
-import { money, zl } from '@/utils/money';
+import { zl } from '@/utils/money';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel } from '@/utils/payer';
 
@@ -234,7 +234,7 @@ export default function TransactionsModal({
 
       {narrowed && (
         <View style={s.sumRow}>
-          <Text style={s.sumText} numberOfLines={1}>
+          <Text style={s.sumText} numberOfLines={2}>
             {sum.count} {txWord(sum.count)}
             {sum.out > 0 ? <Text style={s.sumOut}>{`  −${zl(sum.out)}`}</Text> : null}
             {sum.in > 0 ? <Text style={s.sumIn}>{`  +${zl(sum.in)}`}</Text> : null}

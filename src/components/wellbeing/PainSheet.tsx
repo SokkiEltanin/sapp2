@@ -249,7 +249,7 @@ function OngoingRow({ p, date, isToday, first, onOpen }: { p: Pain; date: string
       <TouchableOpacity style={s.oMain} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${painLabel(p)}, ${meta}`}>
         <View style={[s.oDot, { backgroundColor: l != null ? (isRealPain(p) ? painColor(l) : SOFT) : 'transparent', borderColor: isRealPain(p) ? painColor(painLevelNow(p)) : SOFT }]} />
         <View style={{ flex: 1 }}>
-          <Text style={s.painName} numberOfLines={1}>{painLabel(p)}</Text>
+          <Text style={s.painName} numberOfLines={2}>{painLabel(p)}</Text>
           <Text style={s.painMeta} numberOfLines={2}>{meta}</Text>
         </View>
       </TouchableOpacity>
@@ -469,7 +469,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 6, paddingRight: 10, paddingVertical: 5, borderRadius: radius.full, backgroundColor: c.ui.in },
   backTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   scale: { flexDirection: 'row', gap: 6 },
-  scaleBtn: { flex: 1, alignItems: 'center', gap: 5, paddingVertical: 10, borderRadius: radius.md, backgroundColor: c.ui.in },
+  scaleBtn: { flex: 1, minWidth: 0, alignItems: 'center', gap: 5, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radius.md, backgroundColor: c.ui.in },
   scaleDot: { width: 8, height: 8, borderRadius: 4 },
   scaleTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   scaleTxtOn: { color: '#111', marginTop: 13 },
