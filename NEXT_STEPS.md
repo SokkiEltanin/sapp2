@@ -100,6 +100,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
 - **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
   (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie.
+- **28 nowych ciekawostek (razem 188) + audyt po angielsku i w jasnym motywie — ZROBIONE** (2026-12-30, OTA): nowe ciekawostki idą pierwsze, każda ma
+  wykres, ikonę i wersję angielską. Etykiety czytnika ekranu tłumaczone kawałkami (`trPieces`), jasny motyw: ciemniejsze ikonki ciekawostek (`lightPal`),
+  czytelny tekst na kolorze kategorii, czerwone dni świąt.
 - **Audyt uciętych napisów — ZROBIONE** (2026-12-30, OTA): wszystkie ekrany i każdy przycisk, w normalnej i większej czcionce. Poprawione: wiersz produktu w paragonie,
   suma w Transakcjach, skala samopoczucia, terminy jednośladów, nazwy wykrytych opłat, kafel auta na Starcie. Przy okazji usunięty martwy kod (importy, style, zmienne).
 - **Nowe zadanie: krótsze terminy — ZROBIONE** (2026-12-30, OTA): „Brak” i ikona kalendarza, wszystkie terminy w jednym rzędzie.

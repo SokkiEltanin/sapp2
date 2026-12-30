@@ -3,7 +3,10 @@ import { View, Text, StyleSheet, Animated } from 'react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import type { FactViz as Viz } from '@/utils/factViz';
-import { barPct } from '@/utils/factViz';
+import { isEn, tr } from '@/i18n';
+import { barPct, numEn } from '@/utils/factViz';
+
+const num = (t: string) => (isEn ? numEn(tr(t)) : t);
 
 // Wykres w ciekawostce (2026-12-15, user: „żeby nie był sam tekst, tylko wykresy też, wizualizacje”).
 // Trzy proste formy pasujące do pixel-artu: słupki porównawcze, kratka 10×10 (procent całości), oś czasu.
@@ -29,7 +32,7 @@ export default function FactViz({ viz, accent }: { viz: Viz; accent: string | nu
               <View key={i}>
                 <View style={s.barHead}>
                   <Text style={[s.barL, on && s.barLOn]} numberOfLines={1}>{it.l}</Text>
-                  <Text style={[s.barV, on && { color: hiC }]}>{it.t}</Text>
+                  <Text style={[s.barV, on && { color: hiC }]}>{num(it.t)}</Text>
                 </View>
                 <View style={s.track}>
                   <Animated.View style={[s.fill, { backgroundColor: on ? hiC : colors.ui.dim, width: grow.interpolate({ inputRange: [0, 1], outputRange: ['0%', `${Math.max(pct, 1.5)}%`] }) }]} />
@@ -48,7 +51,7 @@ export default function FactViz({ viz, accent }: { viz: Viz; accent: string | nu
             ))}
           </View>
           <View style={{ flex: 1, gap: 6 }}>
-            <Text style={[s.wafV, { color: hiC }]}>{viz.t ?? `${viz.v}%`}</Text>
+            <Text style={[s.wafV, { color: hiC }]}>{num(viz.t ?? `${viz.v}%`)}</Text>
             <Text style={s.wafL}>{viz.l}</Text>
             {viz.rest ? <Text style={s.note}>szare: {viz.rest}</Text> : null}
           </View>

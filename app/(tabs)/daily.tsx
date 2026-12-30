@@ -12,6 +12,7 @@ import { FACT_BY_ID, CAT_LABEL } from '@/utils/facts';
 import { FACT_LIST } from '@/utils/factsData';
 import { useFactsStore } from '@/store/factsStore';
 import FactSheet from '@/components/daily/FactSheet';
+import { RawText } from '@/i18n/rn';
 import FactIcon from '@/components/daily/FactIcon';
 import { useFactTileStore } from '@/store/factTileStore';
 import { useNotesStore } from '@/store/notesStore';
@@ -320,7 +321,9 @@ export default function DailyScreen() {
                 {fact && <FactIcon fact={fact} px={3} />}
                 <FitText style={[st.factTopic, { flex: 1 }]} numberOfLines={2} minimumFontScale={0.7}>{fact ? fact.topic : 'Wszystko przeczytane'}</FitText>
               </View>
-              {factLines > 0 && <Text style={st.factTeaser} numberOfLines={factLines}>{fact ? fact.teaser : 'Dotknij, żeby wybrać inne dziedziny albo zacząć od nowa.'}</Text>}
+              {factLines > 0 && (fact
+                ? <RawText style={st.factTeaser} numberOfLines={factLines}>{fact.teaser}</RawText>
+                : <Text style={st.factTeaser} numberOfLines={factLines}>Dotknij, żeby wybrać inne dziedziny albo zacząć od nowa.</Text>)}
             </View>
           )}
           {tileMode === 'fact' && <View style={st.factFoot}>

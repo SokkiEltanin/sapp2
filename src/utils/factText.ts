@@ -34,6 +34,22 @@ export function accentOf(pal: Record<string, string>, light: boolean): string | 
   return hsl2hex(best[0], s, light ? 0.34 : 0.76);
 }
 
+/** Paleta ikony na jasny motyw (2026-12-30): rysunki są z białych i pastelowych pikseli, na jasnym tle prawie znikały
+ *  (solniczka, ptak, talerz). Jasne odcienie schodzą w dół, ciemne zostają. */
+const lightCache = new Map<Record<string, string>, Record<string, string>>();
+export function lightPal(pal: Record<string, string>): Record<string, string> {
+  const hit = lightCache.get(pal);
+  if (hit) return hit;
+  const out: Record<string, string> = {};
+  for (const [k, c] of Object.entries(pal)) {
+    if (!/^#[0-9a-f]{6}$/i.test(c)) { out[k] = c; continue; }
+    const [h, s, l] = rgb2hsl(hex2rgb(c));
+    out[k] = l <= 0.45 ? c : hsl2hex(h, s, 0.45 + (l - 0.45) * 0.5);
+  }
+  lightCache.set(pal, out);
+  return out;
+}
+
 export type FactRun = { t: string; hi: boolean };
 
 const UNIT = '(?:%|‰|°C|°|×|x\\b|h\\b|min\\b|s\\b|lat\\w*|rok\\w*|km\\b|m\\b|cm\\b|mm\\b|µm\\b|nm\\b|kg\\b|g\\b|t\\b|mln\\b|mld\\b|tys\\.|zł|dni\\b|dnia\\b|dzień\\b|godz\\w*|minut\\w*|sekund\\w*|razy|raz\\b|lx\\b|W\\b|V\\b|kWh\\b|mAh\\b|kcal\\b|dB\\b|osób|ludzi|gatunk\\w*)';

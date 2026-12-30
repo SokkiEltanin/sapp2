@@ -64,6 +64,13 @@ export const ART_BY_FACT: Record<string, string> = {
   // paczka 6
   'z6-halas': 'ear', 'z6-herbata': 'coffee', 'm6-helicobacter': 'bacteria', 'm6-lustro': 'brain', 'mat6-nierdzewna': 'spoon', 'mat6-ruperta': 'bubble', 'k6-plama': 'planet_red',
   'k6-nuta': 'blackhole', 's6-piasek': 'desert', 's6-chimborazo': 'volcano', 'l6-zakwasy': 'dumbbell', 'l6-nie-plucz': 'smile', 't6-2038': 'hourglass', 't6-mysz': 'monitor',
+  // paczka 7 (2026-12-30)
+  'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 'm7-hpv': 'syringe',
+  'm7-ors': 'bottle', 'm7-lista': 'checklist', 'm7-forssmann': 'heart', 'mat7-miedz': 'handle', 'mat7-goretex': 'jacket',
+  'mat7-sztylet': 'dagger', 'mat7-wd40': 'spray', 'k7-dart': 'asteroid', 'k7-parker': 'sun', 'k7-ingenuity': 'helicopter',
+  'k7-zloto': 'goldring', 's7-rybitwa': 'bird', 's7-rekin': 'shark', 's7-pando': 'tree', 's7-chmura': 'cloud',
+  'l7-notatki': 'notebook', 'l7-ryz': 'phone', 'l7-opony': 'tire', 'l7-zmywarka': 'plate', 't7-kawa': 'coffee',
+  't7-ariane': 'rocket', 't7-mikrofala': 'microwave', 't7-lawa': 'lavalamp',
 };
 
 // Dla nowych ciekawostek bez wpisu wyżej: pierwsze pasujące słowo (rdzeń) z tematu i zajawki.

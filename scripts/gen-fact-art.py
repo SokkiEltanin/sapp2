@@ -679,6 +679,123 @@ def barcode(a):
     a.add(DGRAY, U(*[rect(x, 4, w, 8) for x, w in [(2, 1), (4, 2), (7, 1), (9, 1), (11, 2), (14, 1)]]), False)
 
 
+# ── paczka 7 (2026-12-30) ──
+@motif
+def stairs(a):
+    a.add(GRAY, U(rect(1, 12, 14, 3), rect(5, 9, 10, 3), rect(8, 6, 7, 3), rect(11, 3, 4, 3)))
+    a.add(GREEN, U(seg(2, 9, 7, 3, 1.3), seg(7.5, 2.5, 4.5, 2.5, 1.2), seg(7.5, 2.5, 7.5, 5.5, 1.2)), False)
+
+@motif
+def bread(a):
+    a.add(SAND, U(ellipse(8, 5.8, 6.4, 3.8), rect(3, 6, 10, 8)))
+    a.add('#F0DDB4', U(ellipse(8, 6.2, 4.8, 2.6), rect(4, 7, 8, 6)), False)
+    a.add(BROWN, {(6, 7), (9, 9), (7, 11), (10, 6), (5, 9)}, False)
+
+@motif
+def salt(a):
+    a.add(GRAY, ellipse(8, 4, 3.4, 2.6) - rect(0, 5, 16, 11))
+    a.add(DGRAY, {(6, 3), (8, 2), (9, 3)}, False)
+    a.add(ICE, poly([(4.6, 5), (11.4, 5), (13, 15), (3, 15)]))
+    a.add(WHITE, poly([(4.2, 9), (11.8, 9), (12.6, 14.6), (3.4, 14.6)]), False)
+
+@motif
+def checklist(a):
+    a.add(BROWN, rect(2, 2, 12, 14))
+    a.add(WHITE, rect(3, 4, 10, 11))
+    a.add(GRAY, rect(6, 1, 4, 3))
+    a.add(GREEN, U(*[{(4, y + 1), (5, y + 2), (6, y)} for y in (4, 8, 11)]), False)
+    a.add(GRAY, U(rect(8, 6, 4, 1), rect(8, 9, 4, 1), rect(8, 12, 4, 1)), False)
+
+@motif
+def handle(a):  # mosiężna klamka
+    a.add(GOLD, rect(2, 2, 4, 12))
+    a.add(YELLOW, U(rect(4, 5, 10, 3), rect(13, 5, 2, 4)))
+    a.add(DBROWN, {(3, 11), (4, 11), (3, 12)}, False)
+
+@motif
+def jacket(a):
+    a.add(BLUE, U(poly([(4, 3), (12, 3), (13, 15), (3, 15)]), seg(4, 5, 1.8, 11, 2.6), seg(12, 5, 14.2, 11, 2.6)))
+    a.add(NAVY, U(ellipse(8, 3, 3, 2), rect(8, 4, 1, 11)), False)
+    a.add(ICE, {(5, 7), (11, 8), (6, 11), (10, 12)}, False)
+
+@motif
+def dagger(a):
+    a.add(GRAY, U(seg(6.5, 9.5, 13.5, 2.5, 2.4), {(14, 1)}))
+    a.add(GOLD, seg(3.8, 7.8, 8.2, 12.2, 1.5))
+    a.add(GOLD, U(seg(5, 11, 2.5, 13.5, 2), disc(2.2, 13.8, 1.3)))
+    a.add(RED, {(4, 11), (3, 12)}, False)
+
+@motif
+def spray(a):
+    a.add(BLUE, rect(6, 6, 7, 9))
+    a.add(YELLOW, rect(6, 9, 7, 3), False)
+    a.add(GRAY, rect(7, 4, 5, 2))
+    a.add(RED, rect(8, 2, 3, 2))
+    a.add(ICE, {(5, 2), (3, 1), (3, 3), (1, 0), (1, 2), (1, 4)}, False)
+
+@motif
+def asteroid(a):
+    a.add(GRAY, U(ellipse(7, 9.5, 5.6, 4.8), disc(5, 7, 3)))
+    a.add(DGRAY, U(disc(5, 9, 1.3), disc(8.5, 12, 1.1), {(7, 6)}), False)
+    a.add(ORANGE, U({(11, 5), (12, 6), (13, 7), (11, 3), (14, 5)}, disc(11.3, 6.4, 1.2)), False)
+    a.add(WHITE, seg(15, 1, 13, 3, 1.3), False)
+
+@motif
+def helicopter(a):
+    a.add(GRAY, U(rect(1, 3, 14, 1), rect(3, 5, 10, 1)))
+    a.add(DGRAY, rect(7, 2, 2, 6))
+    a.add(SAND, rect(5, 7, 6, 4))
+    a.add(DGRAY, U(seg(5.5, 11, 2.5, 14.5, 1.1), seg(10.5, 11, 13.5, 14.5, 1.1)), False)
+    a.add(ORANGE, rect(1, 15, 14, 1), False)
+
+@motif
+def goldring(a):
+    a.add(GOLD, ring(8, 9.8, 5.6, 1.9))
+    a.add(ICE, poly([(5.4, 2.6), (6.8, 1), (9.2, 1), (10.6, 2.6), (8, 5.6)]))
+    a.add(WHITE, {(13, 3), (2, 4)}, False)
+
+@motif
+def bird(a):
+    a.add(WHITE, U(ellipse(8, 9, 4.6, 2), seg(8, 8, 2, 2.5, 2), seg(8.6, 8, 13.6, 2.5, 2), seg(4, 9.5, 0.8, 12, 1), seg(4, 10, 2, 14, 1)))
+    a.add(DGRAY, U(ellipse(12.2, 8, 1.7, 1.2)), False)
+    a.add(RED, {(14, 8), (15, 8)}, False)
+
+@motif
+def shark(a):
+    a.add(NAVY, U(ellipse(8.4, 9, 6.6, 2.9), poly([(7, 7), (9.6, 2.4), (10.8, 7)]), poly([(3.4, 9), (0, 4.6), (0, 13.4)]), poly([(8, 11), (6.4, 15), (10.4, 11)])))
+    a.add(WHITE, U(rect(8, 11, 5, 1), {(12, 8)}), False)
+
+@motif
+def notebook(a):
+    a.add(WHITE, rect(2, 2, 10, 13))
+    a.add(RED, rect(2, 2, 2, 13))
+    a.add(GRAY, U(rect(5, 5, 6, 1), rect(5, 7, 5, 1), rect(5, 9, 4, 1)), False)
+    a.add(YELLOW, seg(14, 5, 9, 12.5, 2))
+    a.add(DGRAY, {(8, 13)}, False)
+
+@motif
+def plate(a):
+    a.add(WHITE, disc(8, 9, 6.2))
+    a.add(GRAY, ring(8, 9, 4, 1), False)
+    a.add(BLUE, U(disc(12.8, 3.2, 2), disc(3, 3, 1.4), {(9, 1)}))
+
+@motif
+def microwave(a):
+    a.add(GRAY, rect(1, 3, 14, 10))
+    a.add(DGRAY, rect(2, 4, 9, 8), False)
+    a.add(YELLOW, rect(3, 5, 7, 6), False)
+    a.add(BROWN, rect(4, 8, 5, 2), False)
+    a.add(GREEN, rect(12, 5, 2, 1), False)
+    a.add(WHITE, U({(12, 7), (13, 7), (12, 9), (13, 9)}), False)
+    a.add(DGRAY, U(rect(2, 13, 2, 1), rect(12, 13, 2, 1)), False)
+
+@motif
+def lavalamp(a):
+    a.add(PURPLE, poly([(6.4, 2), (9.6, 2), (11.6, 11), (4.4, 11)]))
+    a.add(ORANGE, U(disc(8, 8.8, 1.7), disc(7.4, 5.2, 1.1), {(8, 3)}), False)
+    a.add(GRAY, U(rect(6, 1, 4, 1), poly([(4.4, 11), (11.6, 11), (10, 13), (6, 13)]), poly([(6, 13), (10, 13), (12, 16), (4, 16)])))
+
+
 def build():
     out = {}
     for name, fn in M.items():

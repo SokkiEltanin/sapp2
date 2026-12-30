@@ -11,6 +11,10 @@ export type FactViz = { at?: number; title: string } & (
   | { k: 'line'; items: { y: string; l: string }[]; hi?: number }
 );
 
+/** Liczby na wykresach nie mają wpisu w słowniku, więc zapis zmieniamy tutaj: „8,4” → „8.4”, „70 900” → „70,900”. */
+export const numEn = (t: string) =>
+  /\p{L}{3}/u.test(t) ? t : t.replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s(?=\d{3}(?!\d))/g, '$1,');
+
 /** Długość słupka w % (log: rzędy wielkości liczone od 1). */
 export function barPct(viz: FactViz, i: number): number {
   if (viz.k !== 'bars') return 0;
@@ -197,7 +201,38 @@ export const VIZ_BY_FACT: Record<string, FactViz> = {
   'k6-plama': b('Szerokość Wielkiej Czerwonej Plamy', [['Koniec XIX w.', 40, '~40 tys. km'], ['1979, Voyager', 23, '~23 tys. km'], ['2017', 16, '~16 tys. km'], ['Średnica Ziemi', 12.7, '12,7 tys. km']], { hi: 2 }),
   'k6-nuta': ln('Śpiewająca czarna dziura', [['2003', 'Chandra widzi fale'], ['10 mln lat', 'jedno drganie'], ['2022', 'NASA: nagranie']], { hi: 1 }),
   's6-piasek': b('Wydobycie rocznie (mld ton)', [['Piasek i żwir', 45, '40–50'], ['Węgiel', 8, '~8']], { hi: 0 }),
+  's6-chimborazo': b('Który szczyt jest najwyżej?', [['Mauna Kea, od dna oceanu', 10200, '~10 200 m'], ['Everest, od morza', 8849, '8849 m'], ['Chimborazo, od morza', 6263, '6263 m']], { hi: 0, at: 2 }),
+  'l6-nie-plucz': ln('Wieczorne mycie', [['2 min', 'szczotkowanie'], ['potem', 'wypluj pianę'], ['do rana', 'fluor działa']], { hi: 1 }),
   'l6-zakwasy': ln('Po ciężkim treningu', [['~1 h', 'mleczan już zniknął'], ['24–72 h', 'szczyt bólu'], ['kolejne tygodnie', 'ten sam trening boli mniej']], { hi: 1 }),
   't6-2038': ln('Czas uniksowy (32 bity)', [['1.01.1970', 'start licznika'], ['19.01.2038', 'koniec skali'], ['13.12.1901', 'cofnie się tutaj']], { hi: 1 }),
   't6-mysz': ln('Mysz komputerowa', [['1964', 'drewniany prototyp'], ['1968', 'wielki pokaz'], ['1970', 'patent'], ['1972', 'kulka']], { hi: 0 }),
+  // ── paczka 7 ──
+  'z7-schody': b('Ryzyko zawału, udaru i podobnych chorób', [['Bez schodów', 100, '100%'], ['6–10 wejść dziennie', 84, '−16%'], ['16–20 wejść dziennie', 77, '−23%']], { hi: 2 }),
+  'z7-blonnik': b('Błonnik dziennie (g)', [['Najlepszy wynik w badaniach', 29, '25–29 g'], ['Zjada większość ludzi', 20, 'poniżej 20 g']], { hi: 0, at: 2 }),
+  'z7-regularny-sen': b('Ryzyko zgonu w okresie badania', [['Najbardziej rozchwiany sen', 100, '100%'], ['Regularny sen', 66, '−20 do −48%']], { hi: 1 }),
+  'z7-sol-potas': b('Udary po podmianie soli', [['Zwykła sól', 100, '100%'], ['Sól z potasem', 86, '−14%']], { hi: 1 }),
+  'm7-hpv': b('Rak szyjki macicy na 100 tys. kobiet', [['Bez szczepienia', 8.4, '8,4'], ['Szczepione w wieku 14–22 lat', 3.2, '3,2'], ['Szczepione w wieku 12–13 lat', 0.01, '0']], { hi: 2 }),
+  'm7-ors': b('Zgony chorych na cholerę', [['Przed: brak kroplówek', 30, '~30%'], ['Po: woda, cukier i sól', 3.6, '3,6%']], { hi: 1 }),
+  'm7-lista': b('Po operacjach, przed listą i z listą', [['Powikłania bez listy', 11, '11%'], ['Powikłania z listą', 7, '7%'], ['Zgony bez listy', 1.5, '1,5%'], ['Zgony z listą', 0.8, '0,8%']], { hi: 3 }),
+  'm7-forssmann': ln('Od wybryku do Nobla', [['1929', 'cewnik we własnym sercu'], ['lata 40.', 'metoda wraca w USA'], ['1956', 'Nobel dla trójki']], { hi: 0 }),
+  'mat7-miedz': b('Jak długo wykrywano koronawirusa (godziny)', [['Plastik', 72, 'do 72 h'], ['Stal nierdzewna', 48, 'do 48–72 h'], ['Miedź', 4, 'do 4 h']], { hi: 2, at: 2 }),
+  'mat7-goretex': b('Rozciągnięcie teflonu', [['Delikatnie: pęka', 10, '~10%'], ['Szarpnięcie: działa', 800, '~800%']], { hi: 1 }),
+  'mat7-sztylet': b('Nikiel w żelazie', [['Sztylet Tutanchamona', 10.8, '10,8%'], ['Żelazo z dawnych rud', 4, 'do ~4%']], { hi: 0 }),
+  'mat7-wd40': ln('Od rakiety do garażu', [['1953', 'udana próba nr 40'], ['potem', 'pociski Atlas'], ['1958', 'puszki w sklepach']], { hi: 0 }),
+  'k7-dart': b('Skrócenie okrążenia Dimorphosa (minuty)', [['Wynik', 33, '33 min'], ['Samo uderzenie dałoby', 7, '~7 min'], ['Próg sukcesu NASA', 1.2, '73 s']], { hi: 0, at: 2 }),
+  'k7-parker': b('Prędkość (km/s, skala log)', [['Parker Solar Probe', 192, '192'], ['Stacja ISS', 7.7, '7,7'], ['Pocisk karabinowy', 0.9, '~0,9']], { hi: 0, log: true }),
+  'k7-ingenuity': b('Loty na Marsie', [['Wykonane', 72, '72'], ['Planowane', 5, '5']], { hi: 0, at: 2 }),
+  'k7-zloto': ln('17 sierpnia 2017', [['0 s', 'drżenie przestrzeni'], ['1,7 s', 'błysk gamma'], ['11 godzin', 'widać źródło']], { hi: 1 }),
+  's7-rybitwa': b('Kilometry rocznie', [['Rybitwa popielata', 70900, '70 900'], ['Obwód Ziemi', 40075, '40 075'], ['Przeciętny kierowca', 12000, '~12 000']], { hi: 0 }),
+  's7-rekin': b('Najdłuższe życie (lata)', [['Rekin polarny', 392, '272–512'], ['Wal grenlandzki', 211, '~200'], ['Żółw Jonathan', 193, '190+'], ['Człowiek', 122, '122']], { hi: 0 }),
+  's7-pando': b('Masa (tony)', [['Pando', 6000, '~6000'], ['Sekwoja General Sherman', 1900, '~1900'], ['Płetwal błękitny', 150, '~150']], { hi: 0 }),
+  's7-chmura': b('Masa (tony)', [['Mała chmura', 500, '~500'], ['Samolot Airbus A380', 575, 'do 575'], ['Słoń', 5, '~5']], { hi: 0 }),
+  'l7-notatki': ln('Co naprawdę wiadomo', [['2014', 'ręką lepiej'], ['2019', 'powtórka: mała różnica'], ['2024', 'mózg bardziej aktywny']], { hi: 1 }),
+  'l7-ryz': ln('Mokry telefon', [['od razu', 'wyłącz, stuknij gniazdem w dół'], ['potem', 'przewiew, bez kabla'], ['suchy', 'dopiero ładuj']], { hi: 1, at: 1 }),
+  'l7-opony': b('Ciśnienie w tej samej oponie (bar)', [['We wrześniu, 20 °C', 2.3, '2,3'], ['W styczniu, −10 °C', 2.0, '~2,0']], { hi: 1, at: 0 }),
+  'l7-zmywarka': b('Woda na 12 kompletów naczyń (litry)', [['Mycie ręczne, średnio', 103, '103 l'], ['Najoszczędniejsi', 20, '~20 l'], ['Zmywarka', 13, '10–15 l']], { hi: 2 }),
+  't7-kawa': ln('Najsłynniejszy dzbanek', [['1991', 'kamera w pracowni'], ['1993', 'obraz w internecie'], ['2001', 'aukcja: 3350 £']], { hi: 1 }),
+  't7-ariane': ln('Lot 501', [['0 s', 'zapłon'], ['36 s', 'liczba się nie mieści'], ['37 s', 'rakieta skręca'], ['~39 s', 'wybuch']], { hi: 1 }),
+  't7-mikrofala': b('Waga kuchenki (kg)', [['Pierwsza, 1947', 340, '300+'], ['Dzisiejsza', 12, '~12']], { hi: 0 }),
+  't7-lawa': ln('Od lampy do klucza', [['1', 'bąble w lampach'], ['2', 'zdjęcie'], ['3', 'losowe liczby'], ['4', 'klucz']], { hi: 3 }),
 };

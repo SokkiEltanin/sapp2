@@ -21,7 +21,9 @@ const local = (f: Fact): Fact => {
   if (!isEn) return f;
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const e = (require('@/i18n/en/facts') as typeof import('@/i18n/en/facts')).FACTS_EN[f.id];
-  return e ? { ...f, topic: e[0], teaser: e[1], body: e[2] } : f;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { srcEn } = require('@/i18n/en/facts/src') as typeof import('@/i18n/en/facts/src');
+  return e ? { ...f, topic: e[0], teaser: e[1], body: e[2], src: srcEn(f.src) } : f;
 };
 export const FACT_BY_ID: Record<string, Fact> = Object.fromEntries(FACT_LIST.map((f) => [f.id, local(f)]));
 export const CAT_LABEL = Object.fromEntries(FACT_CATS.map((c) => [c.k, c.l])) as Record<FactCat, string>;
@@ -35,7 +37,13 @@ const interleave = (list: typeof FACT_LIST) => {
   return out;
 };
 const isRich = (f: (typeof FACT_LIST)[number]) => f.body.some((p) => p.includes('**'));
-export const FACT_ORDER: string[] = [...interleave(FACT_LIST.filter(isRich)), ...interleave(FACT_LIST.filter((f) => !isRich(f)))];
+// Najnowsza paczka (2026-12-30) na samym początku, żeby nie czekała za starszymi.
+const isNewest = (f: (typeof FACT_LIST)[number]) => /^[a-z]+7-/.test(f.id);
+export const FACT_ORDER: string[] = [
+  ...interleave(FACT_LIST.filter(isNewest)),
+  ...interleave(FACT_LIST.filter((f) => !isNewest(f) && isRich(f))),
+  ...interleave(FACT_LIST.filter((f) => !isNewest(f) && !isRich(f))),
+];
 
 export function nextFact(seen: string[], known: string[], off: FactCat[]): string | null {
   const skip = new Set([...seen, ...known]);

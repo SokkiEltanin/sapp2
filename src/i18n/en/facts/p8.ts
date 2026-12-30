@@ -1,0 +1,173 @@
+// Paczka 7 (2026-12-30).
+import type { FactEn } from './types';
+
+export const FACTS_P8: Record<string, FactEn> = {
+  'z7-schody': ["Six floors a day", "The stairs you do not avoid work on your heart like a small, free workout.", [
+    "Researchers looked at the habits of **more than 458,000 people** from the British UK Biobank and followed their health for about 12.5 years. They asked, among other things, how many times a day people climbed stairs (one climb = about 10 steps).",
+    "People with 6–10 climbs a day had a **16% lower risk** of heart attack, stroke and similar diseases than those who avoided stairs. With 11–20 climbs it was 22–23%.",
+    "Those who **stopped climbing stairs** during the study had a 32% higher risk than people who never did it. Some of them, though, may have stopped precisely because of their health.",
+    "This is an observational study, so it does not prove the cause. But stairs are one of the simplest ways to get **briefly out of breath** without sportswear or a gym pass.",
+  ]],
+  'z7-blonnik': ["Thirty grams of fibre", "The most boring part of food has some of the best results in research.", [
+    "Commissioned by the WHO, Reynolds and his team gathered **185 observational studies and 58 clinical trials** from the last 40 years. It is one of the largest reviews about food ever made.",
+    "People who ate the most fibre died **15–30% less often** during the studies than those who ate the least. They also had less heart disease, type 2 diabetes and bowel cancer.",
+    "The best result came with **25–29 grams a day**. Most people in the world eat less than 20 grams.",
+    "Quick sources: a bowl of oats (about 5 g), an apple with skin (about 4 g), half a can of beans (about 8 g). Increase it **slowly and drink more**, or your stomach will protest.",
+  ]],
+  'z7-regularny-sen': ["Regular sleeping hours", "When you go to bed may matter more than how long you sleep.", [
+    "Almost **61,000 people** from the UK Biobank wore a motion-sensing band for a week. Researchers calculated how repeatable their sleep times were, then checked over several years who had died.",
+    "People with regular sleep had a **20–48% lower risk** of dying during the study than the group with the most erratic rhythm.",
+    "Regularity predicted the risk **better than sleep length alone**. Eight hours at random times is not the same as eight hours at a steady time.",
+    "The easiest thing to keep is a **fixed wake-up time**, weekends included. After a few days your bedtime will follow by itself.",
+  ]],
+  'z7-sol-potas': ["Salt with potassium", "Swapping one salt shaker in Chinese villages meant fewer strokes, with no diet and no drugs.", [
+    "A huge experiment in 600 villages in China covered **almost 21,000 people** who had had a stroke or had high blood pressure. Half the villages got regular salt, half a version that was 25% potassium chloride.",
+    "After just under 5 years the potassium salt group had **14% fewer strokes** and 12% fewer deaths.",
+    "It works from two sides: less sodium and more potassium, and **both lower blood pressure**. The taste differs only slightly, so people did not have to change how they cook.",
+    "You can buy this salt in shops too (look for “low sodium” or “potassium salt”). **Not for everyone**: with kidney disease and some blood pressure drugs potassium can do harm, so ask a doctor first.",
+  ]],
+  'm7-hpv': ["A cancer to erase", "Scotland looked for cervical cancer in women vaccinated at 12–13. It did not find a single case.", [
+    "Almost every cervical cancer starts with the **HPV virus**, which most people catch at some point. It usually clears by itself, but sometimes it stays for years and changes the cells.",
+    "The Scots checked the records of almost 448,000 women. Among those vaccinated at 12–13 there were **zero cases** of invasive cancer, no matter how many doses they had.",
+    "The vaccine works best **before first contact** with the virus. Given later (at 14–22) it also helped: 3.2 cases per 100,000 instead of 8.4.",
+    "HPV also causes throat cancers, which is why boys are vaccinated too. In Poland the vaccine is **free for teenagers**, and screening is still needed because the vaccine does not cover every type of the virus.",
+  ]],
+  'm7-ors': ["Sugar, salt, water", "Three kitchen ingredients saved millions of people because one camp had run out of drips.", [
+    "In 1971 **cholera** broke out in a refugee camp on the border of India and Bangladesh. About 30% of patients were dying, mostly of dehydration, and the drips had run out.",
+    "Doctor Dilip Mahalanabis had water mixed with sugar and salt in drums, and families gave it to patients from cups. Mortality fell to **3.6%**.",
+    "The secret is the pair: in the gut **glucose pulls sodium in**, and water follows. Plain water without salt and sugar is absorbed much worse during diarrhoea.",
+    "Today these are **ordinary sachets from the pharmacy** (electrolytes). With a stomach bug, take small sips every few minutes. Buy them ready-made rather than mixing by eye, because too much salt is harmful too.",
+  ]],
+  'm7-lista': ["A list before surgery", "A sheet with 19 points saved more patients than many an expensive machine.", [
+    "The idea came from aviation, where pilots read a checklist before every take-off. Doctors made a similar one for operating theatres: **19 points**, a few minutes.",
+    "It was tested in 8 hospitals around the world, from Seattle to Tanzania. Deaths after surgery fell from **1.5% to 0.8%**, and complications from 11% to 7%.",
+    "The points are trivial: is this the right patient and the **right side of the body**, was the antibiotic given, were the sponges counted. The team also has to introduce themselves by name, because then it is easier to say something is wrong.",
+    "The same rule works at home: for things done rarely and under stress **paper beats memory**. Packing, a trip, handing the car over for service.",
+  ]],
+  'm7-forssmann': ["A catheter to the heart", "A young doctor slid a tube into his own heart, then walked off to take a picture as proof.", [
+    "In 1929 Werner Forssmann, a trainee doctor in Eberswalde, wanted to prove that the heart can be reached through a vein. His boss said no, so he did it **on himself**.",
+    "He cut into a vein in his arm and pushed a thin catheter in by about **65 centimetres**. Then he walked to the X-ray room and took a picture: the tip was in the right atrium.",
+    "The medical world treated it as a stunt, and he moved into **urology**. The method was developed over a decade later by Cournand and Richards in New York.",
+    "In **1956** all three received the Nobel Prize. Today the same route, through a vessel in the arm or groin, is used to open arteries during a heart attack.",
+  ]],
+  'mat7-miedz': ["A germ-killing handle", "An ordinary brass door handle quietly does what plastic needs a cleaning spray for.", [
+    "Copper and its alloys, such as brass, **destroy microbes by touch alone**. Copper ions punch holes in their outer layer and break up their genetic material.",
+    "The American agency EPA has registered copper alloys as bacteria-killing surfaces: in tests about **99% of bacteria died within 2 hours**.",
+    "Viruses fare similarly. In a 2020 study live coronavirus was gone from copper **after 4 hours**, while on plastic and steel it could be detected for as long as 2–3 days.",
+    "That is why some hospitals fit copper handles and rails. At home it is a nice bonus, but it **does not replace washing hands**: 2 hours is a long time, and dirt or varnish on the handle weakens the effect.",
+  ]],
+  'mat7-goretex': ["The inventor who yanked", "Gentle attempts got him nowhere, so in frustration he pulled as hard as he could. That gave us Gore-Tex.", [
+    "In 1969 Bob Gore was trying to stretch heated rods of Teflon. He pulled carefully, by some 10%, and they **snapped** one after another.",
+    "In anger he gave one a hard yank. The rod did not break; it stretched by **about 800%** and became light, because about 70% of its volume was air.",
+    "The result was a membrane with billions of pores, about **9 billion per square inch**. A water drop is too big to pass through, while vapour from sweat escapes outside.",
+    "The same stretched film ended up in **artificial blood vessels**, seals and cables. A jacket stops “breathing” when its outer fabric soaks through, so it is worth washing it and renewing the coating.",
+  ]],
+  'mat7-sztylet': ["A dagger from space", "Tutankhamun's tomb held an iron dagger from a time when people could barely smelt iron.", [
+    "Tutankhamun died around 1323 BC, in the Bronze Age. Iron was then **rarer than gold** in Egypt, and yet someone placed a superbly made iron blade in his tomb.",
+    "In 2016 it was examined with X-rays without being touched. The metal contains **10.8% nickel** and 0.58% cobalt, while iron from ancient ores has about 4% nickel at most. That is the make-up of meteorites.",
+    "The Egyptians probably knew: their later name for iron literally means **“iron from the sky”**.",
+    "Cosmic metal was also hammered into **beads 5,000 years ago**, long before the Iron Age. The first iron “mine” was the sky.",
+  ]],
+  'mat7-wd40': ["The fortieth attempt", "The spray in your garage was meant to protect nuclear missiles, and its name comes from a lab notebook.", [
+    "In 1953 the small Rocket Chemical Company from San Diego was looking for something that **displaces water** from metal. It worked on the 40th try, hence the name: Water Displacement, 40th attempt.",
+    "The first customer was the maker of **Atlas** missiles: the spray protected their thin steel skin from rust.",
+    "Workers began taking cans home because it worked on everything, so in **1958** it reached the shops. The company has never patented the recipe, because a patent would mean revealing it.",
+    "A practical note: classic WD-40 is mainly for cleaning and driving out water, and a **poor long-term lubricant**. After cleaning, give hinges, locks and a bike chain a proper lubricant.",
+  ]],
+  'k7-dart': ["The asteroid we hit", "For the first time people deliberately moved a celestial body. A fridge-sized probe slammed into a stadium-wide rock.", [
+    "In September 2022 the DART probe hit Dimorphos, the 160-metre moon of an asteroid, at **more than 6 kilometres per second**. We were in no danger; it was a dress rehearsal.",
+    "Dimorphos used to circle the larger asteroid in 11 hours and 55 minutes. After the impact it does so **33 minutes faster**. NASA would have called a change of 73 seconds a success.",
+    "The impact alone would have given about 7 minutes. The rest came from the ejected rock: it flew the other way and **pushed the asteroid like an engine**.",
+    "For such a defence to work for real, the threat must be **found many years ahead**: then a tiny change of speed is enough. The European probe Hera, launched in 2024, is meant to look at the results up close.",
+  ]],
+  'k7-parker': ["The fastest probe", "Warsaw to Kraków in under two seconds: that is how fast you fly when you fall towards the Sun.", [
+    "On Christmas Eve 2024 the Parker probe passed **6.1 million kilometres** from the surface of the Sun. No craft has ever been closer: if the Sun and Earth were a metre apart, the probe would be 4 centimetres from the Sun.",
+    "It was moving at about **692,000 kilometres per hour**, or 192 km per second. It is the fastest object people have ever built. No engine does this: the Sun’s gravity speeds it up.",
+    "Its carbon-fibre shield is only **11 centimetres thick**. The front heats up to about 1000 °C, while the instruments hidden behind it stay at room temperature.",
+    "After the flyby the probe was silent for two days, then it reported in: working. It is looking for the reason why the **Sun’s corona is hundreds of times hotter** than its surface.",
+  ]],
+  'k7-ingenuity': ["A helicopter on Mars", "It was meant to fly five times. It broke only after flight seventy-two.", [
+    "The atmosphere of Mars has about **1% of the density of ours**, so a rotor has almost nothing to push against. The Ingenuity drone weighed 1.8 kg and its blades spun about 2,400 times a minute, several times faster than on an ordinary helicopter.",
+    "It first flew on 19 April 2021, for 39 seconds. It was the **first powered flight on another planet**. Under its panel it carried a scrap of fabric from the Wright brothers’ plane.",
+    "The plan was 5 flights in 30 days. It ended up with **72 flights in almost 3 years**, about 129 minutes in the air and 17 kilometres covered. The last was on 18 January 2024, when it damaged its blades.",
+    "Its computer used a **smartphone processor**, cheaper and faster than space-grade hardware. NASA is already building a successor to fly on Titan, a moon of Saturn.",
+  ]],
+  'k7-zloto': ["A ring from stars", "The gold on your finger was made in a disaster next to which an exploding Sun would be a spark.", [
+    "Ordinary stars can only make elements up to iron. **Gold and platinum** need something far more violent, for example a collision of neutron stars.",
+    "On 17 August 2017 it was seen for the first time. Detectors caught a tremor of space, and **1.7 seconds later** a satellite recorded a flash. It happened about 130 million light-years away.",
+    "The light after the explosion showed traces of heavy elements. Estimates speak of gold weighing **from one to as much as 200 Earths**, because it is very hard to calculate.",
+    "Dust from such collisions ended up in the cloud that formed the Solar System. So the gold on Earth is **older than Earth itself**: more than 4.5 billion years.",
+  ]],
+  's7-rybitwa': ["Three times the Moon", "A bird lighter than an apple covers the distance to the Moon and back in its lifetime. Three times.", [
+    "The Arctic tern weighs about **100 grams**. It spends the summer in the Arctic, then flies off for a second summer in Antarctica. So it sees more sunlight than any other animal.",
+    "Scientists fitted 11 birds with sensors weighing 1.4 grams. The average came out at **70,900 kilometres a year**, almost twice what was believed before.",
+    "Terns do not fly straight. They draw a huge **letter S** over the Atlantic because that is how the winds blow: the longer route costs less energy.",
+    "They can live for more than 30 years. That gives about **2.4 million kilometres**, or three trips to the Moon and back.",
+  ]],
+  's7-rekin': ["A centuries-old shark", "The cold water near Greenland may hold sharks born in the days of Shakespeare.", [
+    "The Greenland shark grows extremely slowly, **less than a centimetre a year**, and reaches 5 metres. Its age cannot be read from bones because it has none: the skeleton is cartilage.",
+    "The eyes helped. The centre of the lens forms before birth and never changes, so it was tested for **carbon-14**. The oldest of 28 females was about 392 years old, with a wide margin: from 272 to 512.",
+    "Even the lower limit makes it the **longest-living vertebrate**. Females only mature at around 150 years.",
+    "That is why the species is so easy to wipe out: a shark caught in a net today may have waited **a century and a half** for its first young.",
+  ]],
+  's7-pando': ["A one-tree forest", "In Utah there is a forest of 47,000 trunks that is a single organism.", [
+    "Aspens can send up new trunks from their roots. In Fishlake forest in the USA one of them has done it for so long that it now has about **47,000 trunks** with the same DNA and shared roots.",
+    "It was named Pando, Latin for “I spread”. It covers **43 hectares**, about 60 football pitches, and weighs about 6,000 tonnes. It is one of the heaviest living things on Earth.",
+    "A single trunk lives for about 100–130 years, but the roots go on. A 2024 gene study puts the age at **over ten thousand years at least**, though scientists still argue about it.",
+    "Pando has a problem: **deer and cattle eat the young shoots**, so the old trunks have no successors. Part of the forest has been fenced off, and young trees are growing there again.",
+  ]],
+  's7-chmura': ["What a cloud weighs", "The little white cloud above your head weighs as much as a hundred elephants.", [
+    "An ordinary summer cloud, one kilometre in each direction, holds about half a gram of water per cubic metre. Together that makes **about 500 tonnes**.",
+    "It does not fall because it is billions of droplets **about 0.02 millimetres** across. Ones that small sink by barely a centimetre per second, and warm air lifts them faster.",
+    "Rain begins when droplets stick together. One ordinary raindrop takes **about a million** of them.",
+    "A storm cloud is thousands of times bigger and carries **hundreds of thousands of tonnes** of water or more. Hence the downpour that floods a street in fifteen minutes.",
+  ]],
+  'l7-notatki': ["Take notes by hand", "A pen slows you down, and that may be why it helps. But the evidence is weaker than the internet says.", [
+    "In a 2024 study 36 students wrote words with a digital pen or on a keyboard while wearing an EEG cap. When writing by hand, different parts of the brain **worked together much more strongly**.",
+    "A famous 2014 study said that people who take notes by hand understand a lecture better. But when others repeated it, the difference came out **small and uncertain**.",
+    "So what works? Probably not the pen itself but **shortening in your own words**. On a keyboard it is easy to copy word for word without thinking.",
+    "In practice: write with whatever you like, but **note the meaning, not the sentences**. An hour later close your notes and try to rebuild them from memory, because that helps the most.",
+  ]],
+  'l7-ryz': ["No rice, please", "A bowl of rice is the most popular first aid for a phone, and one of the worse ones.", [
+    "Rice hardly draws any water out of a phone. Its dust and grains, on the other hand, **get into the charging port**. Apple says it plainly: do not put your phone in rice.",
+    "Do this: switch it off, take off the case, tap it gently against your hand with the **port facing down** and leave it somewhere dry with moving air. A fan helps.",
+    "**Do not charge by cable** while the port is wet. Electricity and water together destroy the contacts much faster than water alone. Leave wireless charging until the phone is dry too.",
+    "A hairdryer, an oven and a cotton bud in the port **do more harm than water**. After salt water or a drink, wipe the case with a damp cloth and go to a repair shop, because salt and sugar stay inside.",
+  ]],
+  'l7-opony': ["Winter lets air out", "Tyres lose pressure with every cold morning, even if you have not run over anything.", [
+    "Cold air takes up less space. For every 10 °C less a tyre loses **about 0.1 bar**. A wheel inflated in September at 20 °C has some 0.3 bar less at −10 °C.",
+    "According to Continental, just **0.3 bar too little** means about 1.5% more fuel. Add a longer braking distance and tyre edges that wear faster.",
+    "Measure **with cold tyres**: after a night, or after 2–3 km of driving at most. Warm ones will show too much. The right values are on the sticker by the driver’s door or under the fuel flap.",
+    "A good rhythm is **once a month** and before every longer trip. The sensor light often comes on only once about 20% of the air has gone.",
+  ]],
+  'l7-zmywarka': ["Dishwashers save water", "Washing by hand feels thrifty until someone puts a meter by the sink.", [
+    "Researchers in Bonn asked **113 people from 7 countries** to wash 12 place settings their own way. On average they used 103 litres of water, 2.5 kWh of energy and 79 minutes.",
+    "A dishwasher needs **about 10–15 litres** and about 1 kWh for the same pile. The record holder at the sink used over 440 litres, while the best managed with 20.",
+    "**Do not rinse the dishes** before loading, scraping off the leftovers is enough. Rinsing under the tap can use more water than the wash itself.",
+    "The Eco programme takes long because it **heats the water less**, and time replaces temperature. It is usually the cheapest programme. Run it full, and once a month run a hot one so grease does not build up.",
+  ]],
+  't7-kawa': ["The coffee-pot camera", "The world’s first webcam was there to check whether any coffee was left in the pot.", [
+    "In 1991 computer scientists in Cambridge had one coffee machine for whole floors. Anyone who walked over and found an empty pot had wasted time, so they pointed a **camera connected to the network** at it.",
+    "The picture was grey and small and changed **a few times a minute**, but it answered the question “any coffee?” perfectly.",
+    "In 1993 it was put on the internet and suddenly **millions of people** around the world were watching the pot. Tourists asked at the Cambridge information office how to find it.",
+    "The camera was switched off in 2001 when the department moved. The broken machine sold on eBay for **£3,350**, bought by the German magazine Der Spiegel.",
+  ]],
+  't7-ariane': ["The number overflow", "A rocket worth hundreds of millions of dollars fell apart over one number that did not fit in memory.", [
+    "On 4 June 1996 the first Ariane 5 rocket took off. **37 seconds** after ignition it veered sharply, began to break up and destroyed itself. Four satellites went with it.",
+    "The navigation software was copying a big number (64 bits) into a small drawer (16 bits) that holds **32,767** at most. The new rocket flew faster than the old one and the number did not fit.",
+    "The computer treated this as a failure and shut down. The backup ran **the same program**, so it had failed a fraction of a second earlier for the same reason.",
+    "The best part comes last: after launch that piece of the program was **no longer needed for anything**. It was left over from the previous rocket. The loss: about 370 million dollars.",
+  ]],
+  't7-mikrofala': ["The melted chocolate bar", "The microwave oven was invented by a radar man whose snack went wrong in his pocket.", [
+    "In 1945 engineer Percy Spencer of Raytheon was standing by a working radar transmitter and felt the **chocolate bar in his pocket** melting. Instead of getting angry he brought some corn. It turned into popcorn.",
+    "Two years later the first oven went on sale. It was about **1.8 metres tall**, weighed over 300 kilograms and cost several thousand dollars. Restaurants and ships bought it.",
+    "It reached homes in **1967**: a countertop model for 495 dollars.",
+    "Microwaves mainly set **water molecules** in motion, down to a depth of 2–3 centimetres. From there the heat has to spread by itself, which is why food needs a stir and a minute’s wait.",
+  ]],
+  't7-lawa': ["Lamps guarding the internet", "A wall of lava lamps glows in a San Francisco lobby. It is not decoration but part of the security.", [
+    "A computer cannot invent chance by itself because it follows rules. Yet **encryption keys** have to be unpredictable, or someone will guess them.",
+    "So the company Cloudflare placed **about 100 lava lamps** in its office and pointed a camera at them. The coloured blobs never line up the same way twice, and every picture is turned into random numbers.",
+    "The idea is older: a similar system, **Lavarand**, was patented by Silicon Graphics back in the 1990s.",
+    "Other offices use pendulums and a wave machine. The lamps are only an **extra source**: if they failed, ordinary generators would remain. Your phone does something similar, collecting noise from its sensors.",
+  ]],
+};

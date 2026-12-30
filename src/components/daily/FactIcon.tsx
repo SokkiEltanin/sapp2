@@ -2,6 +2,8 @@ import { memo } from 'react';
 import { View, Animated } from 'react-native';
 import { Pix, useLoop, wrap, useActive, type Sprite, type Palette } from '@/components/design/pixelAnim';
 import { artFor, ART_SIZE } from '@/utils/factArt';
+import { lightPal } from '@/utils/factText';
+import { isLight } from '@/theme/mode';
 import type { Fact } from '@/utils/factsData';
 
 // Ikona pixel-art KONKRETNEJ ciekawostki (2026-11-25, user: "tematyczne — mózg, sen z księżycem
@@ -21,13 +23,13 @@ export default memo(function FactIcon({ fact, px = 3 }: { fact: Pick<Fact, 'id' 
   return (
     <View style={{ width: size + sp, height: size + px }} pointerEvents="none">
       <Animated.View style={{ marginTop: px, transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -px] }) }] }}>
-        <Pix sprite={art.rows} palette={art.pal} px={px} />
+        <Pix sprite={art.rows} palette={isLight ? lightPal(art.pal) : art.pal} px={px} />
       </Animated.View>
       <Animated.View style={{
         position: 'absolute', right: 0, top: 0,
         opacity: wrap(blink, 0, 0, 1).interpolate({ inputRange: [0, 0.12, 0.26, 1], outputRange: [0, 1, 0, 0] }),
       }}>
-        <Pix sprite={SPARK} palette={SPARK_P} px={sp} />
+        <Pix sprite={SPARK} palette={isLight ? lightPal(SPARK_P) : SPARK_P} px={sp} />
       </Animated.View>
     </View>
   );

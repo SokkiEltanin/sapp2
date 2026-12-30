@@ -915,9 +915,10 @@ googleCalendarService.ts` + `src/utils/googleCalendarMap.ts` (Google Calendar RE
 wyżej.
 
 **Okno ciekawostki (2026-12-15):** bez zajawki i kafelków liczb — temat + akapity; `utils/factText.ts` `factRuns` (`**…**` w treści = wyróżnienie Inter_900Black; stare bez znaczników → liczby z jednostką) + `accentOf` (kolor z palety ikony, jasność wg motywu). Nowe ciekawostki pisz z `nums: []` i `**…**`; `FACT_ORDER` daje je przed starymi.
-Od 2026-12-15 WSZYSTKIE (146 z paczką 5) są w nowym formacie (4 akapity, jedno `**…**` na akapit, wyróżnienie Inter_700Bold, stonowany akcent) Paczka 6 (2026-12-20): +14, razem 160; tłumaczenia EN w `src/i18n/en/facts/pN.ts` (po id) — `__tests__/facts.test.ts` pilnuje, żeby każda miała EN z tą samą liczbą akapitów i wyróżnień.
+Od 2026-12-15 WSZYSTKIE (146 z paczką 5) są w nowym formacie (4 akapity, jedno `**…**` na akapit, wyróżnienie Inter_700Bold, stonowany akcent) Paczka 6 (2026-12-20): +14, razem 160; paczka 7 (2026-12-30): +28, razem 188, idzie jako pierwsza (`isNewest` w `utils/facts.ts`); tłumaczenia EN w `src/i18n/en/facts/pN.ts` (po id) — `__tests__/facts.test.ts` pilnuje, żeby każda miała EN z tą samą liczbą akapitów i wyróżnień.
 **Wykresy w ciekawostkach (2026-12-15):** `utils/factViz.ts` `VIZ_BY_FACT` (id → jeden wykres: `bars` porównanie / `log` dla rzędów wielkości, `waffle` kratka 10×10 = procent, `line` oś czasu 2–4 punkty), rysuje `components/daily/FactViz.tsx` po akapicie `at` (domyślnie drugim) w kolorze akcentu ikony. Liczby wykresu muszą wynikać z treści. Nowa ciekawostka = dopisz też wykres; `__tests__/factViz.test.ts` pilnuje id, zakresów i długości słów na osi czasu.
 
+**Jasny motyw (2026-12-30):** ikony przechodzą przez `lightPal` (`utils/factText.ts`), bo białe piksele znikały; liczby na wykresach po angielsku dostają kropkę w `FactViz.tsx`.
 **Ikony ciekawostek (2026-11-25):** `scripts/gen-fact-art.py` (kształty + automatyczne cieniowanie, 16×16) →
 `src/data/factArt.json`; `src/utils/factArt.ts` = ciekawostka → motyw (po id, potem słowa kluczowe, potem dziedzina);
 `components/daily/FactIcon.tsx` (animowana, okno + kafel Daily), na liście przeczytanych nieruchomy `Pix`.
@@ -2746,7 +2747,7 @@ więc nie ma nic do migracji/zachowania.
 - **Notatki na webie:** pole z formatowaniem ma własną historię Ctrl+Z / Ctrl+Y; cofanie rysunku pamięta całe listy kresek.
 - **Szybkość:** `syncMerge.itemHash` pamięta skrót obiektu w WeakMap — zmieniony element MUSI być nowym obiektem.
 - **Angielski:** `translate.ts` dzieli napisy na „ · ”, „, ” i „ — ”, więc kawałek wystarczy mieć w słowniku. `en/fixes.ts`
-  jest dołączony ostatni i wygrywa. `accessibilityLabel` owija wtyczka babel (`_trLabel`), w ekranach nie wołać `tr()`.
+  jest dołączony ostatni i wygrywa. `accessibilityLabel` owija wtyczka babel (`_trLabel`, tłumaczy też kawałki: `trPieces`); tekst już po angielsku = `RawText` z `i18n/rn`, w ekranach nie wołać `tr()`.
 
 **Znane luki (świadomie zostawione):** usunięcie ponad połowy listy offline potrafi wrócić z chmury (bezpiecznik przed
 utratą danych); duży rozjazd zegarów urządzeń; ta sama pozycja usunięta na jednym i zmieniona na drugim urządzeniu; ten sam

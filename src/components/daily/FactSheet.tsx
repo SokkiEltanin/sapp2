@@ -14,7 +14,8 @@ import FactIcon from './FactIcon';
 import { useFactTileStore } from '@/store/factTileStore';
 import { Pix } from '@/components/design/pixelAnim';
 import { artFor } from '@/utils/factArt';
-import { accentOf, factRuns } from '@/utils/factText';
+import { RawText } from '@/i18n/rn';
+import { accentOf, factRuns, lightPal } from '@/utils/factText';
 import { isLight } from '@/theme/mode';
 import FactViz from './FactViz';
 import { VIZ_BY_FACT } from '@/utils/factViz';
@@ -95,14 +96,14 @@ export default function FactSheet({ visible, onClose }: { visible: boolean; onCl
           {/* Bez zajawki i kafelków (2026-12-15, user: „nie czytam ich — więcej informacji, ważne w kolorze pixel artu”). */}
           {f.body.map((p, i) => (
             <View key={i}>
-              <Text style={[s.p, i === 0 && s.pFirst]}>
-                {factRuns(p).map((r, j) => (r.hi ? <Text key={j} style={[s.hi, accent ? { color: accent } : null]}>{r.t}</Text> : r.t))}
-              </Text>
+              <RawText style={[s.p, i === 0 && s.pFirst]}>
+                {factRuns(p.replace(/(\d) (?=r\.|°C|%|zł)/g, '$1\u00A0')).map((r, j) => (r.hi ? <RawText key={j} style={[s.hi, accent ? { color: accent } : null]}>{r.t}</RawText> : r.t))}
+              </RawText>
               {/* Wykres po wskazanym akapicie (2026-12-15, user: „nie sam tekst — wykresy, wizualizacje”). */}
               {viz && i === Math.min(viz.at ?? 1, f.body.length - 1) && <FactViz key={f.id} viz={viz} accent={accent} />}
             </View>
           ))}
-          <Text style={s.src}>Źródło: {f.src}</Text>
+          <Text style={s.src}>Źródło: <RawText>{f.src}</RawText></Text>
         </>
       ) : (
         <View style={s.empty}>
@@ -126,7 +127,7 @@ export default function FactSheet({ visible, onClose }: { visible: boolean; onCl
               const pf = FACT_BY_ID[pid];
               return (
                 <TouchableOpacity key={pid} style={[s.row, pid === view && s.rowOn]} onPress={() => openPast(pid)}>
-                  <Pix sprite={artFor(pf).rows} palette={artFor(pf).pal} px={1.5} />
+                  <Pix sprite={artFor(pf).rows} palette={isLight ? lightPal(artFor(pf).pal) : artFor(pf).pal} px={1.5} />
                   <Text style={s.rowT} numberOfLines={1}>{pf.topic}</Text>
                   <Text style={s.rowM}>{known.includes(pid) ? 'znam · ' : ''}{CAT_LABEL[pf.cat]}</Text>
                 </TouchableOpacity>
