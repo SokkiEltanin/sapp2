@@ -57,6 +57,8 @@ describe('vehicleStats', () => {
     expect(m.consumptionThisMonth).toBeNull();
     expect(m.consumptionMonths[1].value).toBeCloseTo(9);
     expect(m.consumptionMonths[1].km).toBe(500);
+    // 3 miesiące w styczniu = listopad, grudzień, styczeń (przez przełom roku), bez października
+    expect(m.consumptionQuarter).toBeCloseTo((50 + 45 + 5) / (500 + 500 + 50) * 100);
   });
 
   test('wiersze tankowań: najnowsze pierwsze, odcinkowe spalanie', () => {

@@ -1761,7 +1761,7 @@ OC z przypomnieniami, wymiany oleju; auto na środku, dookoła najważniejsze in
   w oknie przeglądu (`odometerKm`), ostrzeżenie, gdy nie pasuje do innych odczytów. Przebieg z KAŻDEGO wpisu serwisu
   liczy się do historii licznika: `utils/vehicleDeadlines.ts odometerReadings` (ręczne + tankowania + serwis) —
   jedno źródło dla `vehicleStats` (przebieg, km/mies.), `currentOdometer` i terminów oleju.
-- **Skąd te liczby, układ od 2026-12-30** (user: „nie wiem na co patrzeć”): karta Spalanie (ogólnie, ten miesiąc, słupki z `VehicleStats.consumptionMonths`,
+- **Skąd te liczby, układ od 2026-12-30** (user: „nie wiem na co patrzeć”): karta Spalanie (ogólnie, `consumptionQuarter` = bieżący i dwa poprzednie miesiące, ten miesiąc, słupki z `VehicleStats.consumptionMonths`,
   czyli `consumptionByMonth`: odcinek należy do miesiąca zamykającego tankowania), wiersze liczb z opisem po stuknięciu, wydatki (4 i „Pokaż wszystkie”),
   zwinięte odczyty. Stuknięty kafelek otwiera okno z rozwiniętą swoją pozycją (`InfoKey`, prop `focus`). Nowa liczba = wpis w `rows`.
 - **Praca, karta główna od 2026-12-30**: jedna duża kwota (`hero.main`) i godziny; liczby drugiego planu to tablica `facts` w karcie pod spodem.

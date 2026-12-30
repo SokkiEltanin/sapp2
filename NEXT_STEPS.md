@@ -100,9 +100,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
 - **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
   (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie.
-- **Auto: spalanie w miesiącach i czyste „Skąd te liczby” — ZROBIONE** (2026-12-30, OTA): ogólne obok bieżącego miesiąca, słupki do 6 miesięcy,
+- **Nowe zadanie: krótsze terminy — ZROBIONE** (2026-12-30, OTA): „Brak” i ikona kalendarza, wszystkie terminy w jednym rzędzie.
+- **Auto: spalanie w miesiącach i czyste „Skąd te liczby” — ZROBIONE** (2026-12-30, OTA): ogólne, 3 miesiące i bieżący miesiąc, słupki do 6 miesięcy,
   opis liczby dopiero po stuknięciu. Spalanie na trasach: z lokalizacji się nie da (brak danych o paliwie), dokładnie wychodzi z tankowania do pełna
-  przed trasą i po niej. Pomysł, niezrobiony: oznaczenie tankowania „trasa / miasto” i dwie osobne średnie.
+  przed trasą i po niej. Oznaczeń „trasa / miasto” nie robimy (user: zbędna komplikacja).
 - **Praca: wyróżniona karta główna — ZROBIONE** (2026-12-30, OTA): wypłata i godziny u góry, stawka, rok i ostatnia wypłata w karcie niżej.
 - **Finanse: małe przyciski znów same ikony — ZROBIONE** (2026-12-30, OTA): Produkty, Pojazdy, Wymiany i Budżety (podpisy ucinały ikony).
 - **Notatki jednym stuknięciem — ZROBIONE** (2026-12-29, OTA): w kaflu Daily małe kółko z ikoną notatki obok przełącznika, w otwartej notatce ikona listy obok strzałki wstecz (zamiast pozycji pod trzema kropkami). Bez przypiętej notatki kafel otwiera listę, nie nową pustą. Teksty pinezki mówią „w Daily”.

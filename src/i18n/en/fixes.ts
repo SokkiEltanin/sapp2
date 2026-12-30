@@ -145,7 +145,7 @@ export const FIXES: Record<string, string> = {
   'humor, zadania, opłaty, godziny i progi': 'mood, tasks, bills, times and limits', 'nic więcej w tym miesiącu': 'nothing more this month', 'terminy i przypomnienia': 'due dates and reminders',
   'zablokowane w telefonie, nic nie przyjdzie': 'blocked on the phone, nothing will arrive', '{0} {1} do końca miesiąca': '{0} {1} left this month', 'płatność': 'payment', 'płatności': 'payments',
   // — Skąd te liczby na czysto, spalanie w miesiącach (2026-12-30)
-  'Litry wlane do pełna dzielę przez kilometry od poprzedniego tankowania do pełna. Dolewki doliczam do następnego pełnego. Do miesiąca liczą się tankowania do pełna z tego miesiąca.': 'Litres to fill the tank divided by the kilometres since the previous full tank. Top-ups are added to the next full one. A month counts the full refuels made in it.',
+  'Litry wlane do pełna dzielę przez kilometry od poprzedniego tankowania do pełna. Dolewki doliczam do następnego pełnego. Do miesiąca liczą się tankowania do pełna z tego miesiąca, a 3 miesiące to bieżący i dwa poprzednie.': 'Litres to fill the tank divided by the kilometres since the previous full tank. Top-ups are added to the next full one. A month counts the full refuels made in it; 3 months means this one and the two before.',
   'Za mało jazdy: {0} od pełnego do pełnego, a liczę od {1} km. Jeśli któreś tankowanie nie było do pełna, oznacz je jako dolewkę.': 'Not enough driving: {0} full to full, and I count from {1} km. If a refuel wasn’t to full, mark it as a top-up.',
   'Wychodzi nierealny wynik: {0} l/100 km na {1}. Pewnie któreś tankowanie nie było do pełna albo przebieg jest źle wpisany.': 'The result is unrealistic: {0} l/100 km over {1}. A refuel probably wasn’t to full, or the mileage is wrong.',
   'Potrzeba dwóch tankowań do pełna z przebiegiem, na razie: {0}. Pierwsze to punkt startu.': 'Needs two full refuels with mileage, so far: {0}. The first is the starting point.',
@@ -159,7 +159,7 @@ export const FIXES: Record<string, string> = {
   'Wszystko na 100 km': 'Everything per 100 km',
   'Paliwo, serwis i części: {0} od {1} do {2} na {3}.': 'Fuel, service and parts: {0} from {1} to {2} over {3}.',
   'Paliwo, serwis i części razem. Policzę po {0}, bo na krótkim odcinku jedna naprawa psuje wynik.': 'Fuel, service and parts together. Counted after {0}, because over a short distance one repair skews the result.',
-  'Skąd te liczby': 'Where these come from', ' · Twoje od {0}': ' · Yours since {0}', 'Ogólnie': 'Overall', 'Jak to liczę': 'How it’s counted',
+  'Skąd te liczby': 'Where these come from', ' · Twoje od {0}': ' · Yours since {0}', 'Ogólnie': 'Overall', '3 miesiące': '3 months', '3 mies.': '3 mo', 'Jak to liczę': 'How it’s counted',
   'Wydatki w tym miesiącu': 'Spending this month', 'Jeszcze nic.': 'Nothing yet.', ', nie liczy się': ', doesn’t count', 'Odczyty licznika': 'Odometer readings',
   // — Tabela, logowanie, pierwszy start (2026-12-29)
   'Jak czytać tabelę?': 'How to read the table?',

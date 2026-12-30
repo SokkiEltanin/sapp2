@@ -158,14 +158,16 @@ export default function VehiclesScreen() {
   const showMileage = viewing ? vehicleHasOdometer(viewing) : true;
   const care = useMemo(() => (viewing && !showMileage ? careStats(viewing, new Date(), (id) => expenses.find((e) => e.id === id)?.payer) : null), [viewing, showMileage, expenses]);
 
-  // Pod ogólnym spalaniem: ostatni policzony miesiąc; przy dwóch paliwach także, którego paliwa to liczba.
+  // Pod ogólnym spalaniem: ostatni policzony miesiąc i 3 miesiące; przy dwóch paliwach także, którego paliwa to liczba.
   const consSub = useMemo(() => {
     if (!stats?.mainFuel) return undefined;
     const m = stats.consumptionMonths.find((x) => x.value != null);
     const fuel = FUEL_TYPE_LABEL[stats.mainFuel as FuelType];
     const month = m ? `${tr(MONTH_NOM[Number(m.ym.slice(5, 7)) - 1]).toLowerCase()} ${pl(m.value as number, 1)}` : null;
     const twoFuels = stats.fills.some((f) => f.fuelType !== stats.mainFuel);
-    return month ? (twoFuels ? `${tr(fuel)} · ${month}` : month) : fuel;
+    const quarter = stats.consumptionQuarter != null ? `${tr('3 mies.')} ${pl(stats.consumptionQuarter, 1)}` : null;
+    const top = [twoFuels || (!month && !quarter) ? tr(fuel) : null, month].filter(Boolean).join(' · ');
+    return [top, quarter].filter(Boolean).join('\n');
   }, [stats]);
 
   // Kafelki liczb — puste "—" z podpowiedzią, czego brakuje, zamiast znikać.

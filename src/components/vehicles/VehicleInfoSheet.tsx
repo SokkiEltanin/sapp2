@@ -13,6 +13,7 @@ import { dashOf, odometerReadings, ownReadings, type OdoReading } from '@/utils/
 import { kmThisMonthInfo, COST_MIN_KM, CONS_MIN_KM, type VehicleStats, type VehicleSummary } from '@/utils/vehicleMatch';
 import { isOthersMoney, payerLabel } from '@/utils/payer';
 import { FUEL_TYPE_LABEL, vehicleHasOdometer, vehicleUsesFuel, type FuelType, type Vehicle } from '@/types/vehicles';
+import { tr } from '@/i18n';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
 import { todayISO } from '@/utils/date';
@@ -20,7 +21,7 @@ import { todayISO } from '@/utils/date';
 // "Skąd te liczby" (2026-11-29, user: "pokazuje, że zrobiłem ponad 2500 km w miesiącu, a dopiero podjechałem pod
 // blok — jak kliknę, niech będzie informacja, skąd to się wzięło"). Od 2026-12-30 (user: „bardzo dużo zamieszania,
 // nie wiem na co patrzeć") najpierw same liczby, a opis „skąd" dopiero po stuknięciu wiersza; stuknięty kafelek
-// otwiera okno z rozwiniętą swoją pozycją (`focus`). Spalanie: ogólne, ten miesiąc i słupki poprzednich miesięcy.
+// otwiera okno z rozwiniętą swoją pozycją (`focus`). Spalanie: ogólne, 3 miesiące, ten miesiąc i słupki poprzednich miesięcy.
 
 export type InfoKey = 'cons' | 'odo' | 'month' | 'avg' | 'fuel100' | 'all100' | 'price' | 'spend';
 
@@ -87,7 +88,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
   const maxBar = Math.max(...bars.map((m) => m.value as number), 1);
   const why = stats?.consumptionWhy;
   const consWhy = cons != null
-    ? 'Litry wlane do pełna dzielę przez kilometry od poprzedniego tankowania do pełna. Dolewki doliczam do następnego pełnego. Do miesiąca liczą się tankowania do pełna z tego miesiąca.'
+    ? 'Litry wlane do pełna dzielę przez kilometry od poprzedniego tankowania do pełna. Dolewki doliczam do następnego pełnego. Do miesiąca liczą się tankowania do pełna z tego miesiąca, a 3 miesiące to bieżący i dwa poprzednie.'
     : why?.kind === 'short'
       ? `Za mało jazdy: ${km(why.km)} od pełnego do pełnego, a liczę od ${CONS_MIN_KM} km. Jeśli któreś tankowanie nie było do pełna, oznacz je jako dolewkę.`
       : why?.kind === 'odd'
@@ -132,13 +133,13 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
         <View style={s.card}>
           <View style={s.headRow}>
             <Text style={s.head}>Spalanie</Text>
-            {stats?.mainFuel ? <Text style={s.headNote}>{FUEL_TYPE_LABEL[stats.mainFuel as FuelType]}</Text> : null}
+            {stats?.mainFuel ? <Text style={s.headNote}>{`${tr(FUEL_TYPE_LABEL[stats.mainFuel as FuelType])} · l/100 km`}</Text> : null}
           </View>
           <View style={s.pair}>
-            {([['Ogólnie', cons], [MONTHS[Number(ym.slice(5, 7)) - 1], consMonth]] as [string, number | null][]).map(([lab, v]) => (
+            {([['Ogólnie', cons], ['3 miesiące', stats?.consumptionQuarter ?? null], [MONTHS[Number(ym.slice(5, 7)) - 1], consMonth]] as [string, number | null][]).map(([lab, v]) => (
               <View key={lab} style={s.half}>
                 <Text style={s.halfLab}>{lab}</Text>
-                <FitText style={[s.big, v == null && s.mut]} minimumFontScale={0.6}>{v != null ? l100(v) : '—'}<Text style={s.unit}> l/100 km</Text></FitText>
+                <FitText style={[s.big, v == null && s.mut]} minimumFontScale={0.6}>{v != null ? l100(v) : '—'}</FitText>
               </View>
             ))}
           </View>
@@ -241,7 +242,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   half: { flex: 1, minWidth: 0 },
   halfLab: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
   big: { fontSize: 30, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
-  unit: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, letterSpacing: 0 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing[2], marginTop: spacing[4] },
   barCol: { flex: 1, maxWidth: 56, alignItems: 'center', gap: 4 },
   bar: { width: '100%', borderRadius: 6, backgroundColor: c.ui.dim },
