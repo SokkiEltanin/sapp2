@@ -18,7 +18,7 @@ import type { WeatherToneKey } from '@/utils/weather';
 import type { CarLook } from '@/types/vehicles';
 import { C, T, F, R } from './theme';
 import { isLight } from '@/theme/mode';
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, splitTag, tagInk } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
@@ -417,7 +417,9 @@ export function DashboardScreen(d: DashData) {
   );
 }
 
-/** Ramka kafla jako pasek postępu: zielona linia biegnie zgodnie z zegarem od lewego górnego rogu. */
+const START = isLight ? '#0F5C2C' : '#17954A'; // strzałka startu: odrobinę ciemniejsza niż linia (C.ok)
+/** Ramka kafla jako pasek postępu: zielona linia biegnie zgodnie z zegarem od strzałki w lewym górnym rogu.
+ *  Własna ścieżka, nie Rect (2026-12-31): Android zaczyna Rect z rogami od lewego dołu, więc start wyglądał na losowy. */
 function ProgressBorder({ progress }: { progress: number }) {
   const [size, setSize] = React.useState<{ w: number; h: number } | null>(null);
   const sw = 2.5, i = sw / 2;
@@ -428,11 +430,13 @@ function ProgressBorder({ progress }: { progress: number }) {
         const w = size.w - sw, h = size.h - sw;
         const len = 2 * (w + h - 4 * r) + 2 * Math.PI * r;
         const p = Math.max(0, Math.min(1, progress));
+        const x0 = i + r, x1 = i + w - r, y0 = i + r, y1 = i + h - r, a = `A${r} ${r} 0 0 1`;
+        const d = `M${x0} ${i}H${x1}${a} ${i + w} ${y0}V${y1}${a} ${x1} ${i + h}H${x0}${a} ${i} ${y1}V${y0}${a} ${x0} ${i}`;
         return (
           <Svg width={size.w} height={size.h}>
-            <Rect x={i} y={i} width={w} height={h} rx={r} ry={r} fill="none" stroke={C.line} strokeWidth={sw} />
-            <Rect x={i} y={i} width={w} height={h} rx={r} ry={r} fill="none" stroke={C.ok} strokeWidth={sw}
-              strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />
+            <Path d={d} fill="none" stroke={C.line} strokeWidth={sw} />
+            {p > 0 && <Path d={d} fill="none" stroke={C.ok} strokeWidth={sw} strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />}
+            <Path d={`M${x0} 1.2L${x0 + 8} 5.4L${x0} 9.6Z`} fill={START} stroke={START} strokeWidth={1.6} strokeLinejoin="round" />
           </Svg>
         );
       })()}
