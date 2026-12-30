@@ -8,5 +8,6 @@ import { FACTS_P5 } from './p5';
 import { FACTS_P6 } from './p6';
 import { FACTS_P7 } from './p7';
 import { FACTS_P8 } from './p8';
+import { FACTS_P9 } from './p9';
 
-export const FACTS_EN: Record<string, FactEn> = { ...FACTS_P1, ...FACTS_P2, ...FACTS_P3, ...FACTS_P4, ...FACTS_P5, ...FACTS_P6, ...FACTS_P7, ...FACTS_P8 };
+export const FACTS_EN: Record<string, FactEn> = { ...FACTS_P1, ...FACTS_P2, ...FACTS_P3, ...FACTS_P4, ...FACTS_P5, ...FACTS_P6, ...FACTS_P7, ...FACTS_P8, ...FACTS_P9 };

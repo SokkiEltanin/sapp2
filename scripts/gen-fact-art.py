@@ -863,6 +863,107 @@ def shopbag(a):
     a.add(WHITE, U(rect(5, 6, 1, 1), rect(10, 6, 1, 1), seg(6, 10, 7.6, 11.6, 1), seg(7.6, 11.6, 10.6, 8.6, 1)), False)
 
 
+@motif
+def leg(a):
+    a.add(NAVY, U(rect(6, 1, 5, 8), rect(6, 9, 4, 2)))
+    a.add(SAND, rect(6, 11, 3, 2))
+    a.add(RED, U(rect(5, 13, 7, 2), rect(5, 12, 1, 1)))
+
+@motif
+def burger(a):
+    a.add(SAND, U(rect(4, 2, 8, 1), rect(2, 3, 12, 3)))
+    a.add(WHITE, U(rect(5, 3, 1, 1), rect(8, 4, 1, 1), rect(11, 3, 1, 1)), False)
+    a.add(GREEN, U(rect(1, 6, 14, 1), {(3, 7), (7, 7), (11, 7)}), False)
+    a.add(DBROWN, rect(2, 8, 12, 2))
+    a.add(YELLOW, U(rect(2, 7, 1, 1), rect(4, 7, 3, 1), rect(8, 7, 3, 1), rect(12, 7, 2, 1), {(5, 8), (9, 8)}), False)
+    a.add(SAND, U(rect(2, 10, 12, 2), rect(3, 12, 10, 1)))
+
+@motif
+def lemon(a):
+    a.add(YELLOW, U(ellipse(8, 9, 5.6, 4.6), rect(1, 8, 2, 2), rect(13, 8, 2, 2)))
+    a.add(GREEN, U(rect(8, 2, 1, 3), poly([(9, 3), (13, 1), (12, 4), (9, 5)])))
+    a.add('#F6E7B5', U(rect(5, 7, 2, 1), rect(4, 8, 1, 1)), False)
+
+@motif
+def glove(a):
+    a.add(CYAN, U(rect(4, 3, 2, 6), rect(6, 1, 2, 8), rect(8, 1, 2, 8), rect(10, 3, 2, 6), rect(4, 7, 8, 5), rect(12, 7, 2, 3), rect(5, 12, 6, 1)))
+    a.add(NAVY, U({(5, y) for y in range(4, 7)}, {(7, y) for y in range(2, 7)}, {(9, y) for y in range(2, 7)}), False)
+    a.add(ICE, rect(4, 13, 8, 2))
+
+@motif
+def pencil(a):
+    a.add(YELLOW, seg(5, 11, 12, 4, 3.6))
+    a.add(PINK, seg(12.4, 3.6, 13.2, 2.8, 3.6))
+    a.add(SAND, poly([(1.5, 14.5), (3.2, 9.6), (6.4, 12.8)]))
+    a.add(DGRAY, rect(1, 13, 2, 2), False)
+
+@motif
+def billiard(a):
+    a.add(DGRAY, disc(8, 8, 7), 'edge')
+    a.add(WHITE, disc(8, 7.5, 3.6), False)
+    a.add('#2B2725', bmp(6, 5, ['####', '#..#', '####', '#..#', '####']), False)
+
+@motif
+def geyser(a):
+    a.add(ICE, where(disc(8, 15, 7.4), lambda x, y: y > 9))
+    a.add(BLUE, U(seg(8, 10, 8, 2, 1.6), seg(7, 10, 4, 3, 1), seg(9, 10, 12, 3, 1), {(3, 1), (12, 1), (8, 0), (6, 2), (10, 1)}), False)
+    a.add(CYAN, U(rect(4, 12, 3, 1), rect(9, 13, 3, 1)), False)
+
+@motif
+def comet(a):
+    a.add(CYAN, poly([(15.5, .5), (3.2, 7.2), (8.8, 12.8)]), False)
+    a.add(ICE, poly([(13, 3), (4.4, 8.4), (7.6, 11.6)]), False)
+    a.add(GRAY, disc(5, 11, 3.6))
+    a.add(DGRAY, U(rect(4, 10, 1, 1), rect(5, 12, 2, 1)), False)
+    a.add(WHITE, U({(2, 3), (13, 12), (11, 14)}), False)
+
+@motif
+def elephant(a):
+    a.add(GRAY, U(ellipse(10, 7.5, 5, 4), rect(6, 10, 2, 5), rect(12, 10, 2, 5), disc(5, 6, 3.4), rect(1, 6, 2, 7), rect(2, 12, 2, 1), {(15, 8), (15, 9)}), 'edge')
+    a.add('#8E8782', U(rect(6, 4, 3, 4), rect(7, 8, 1, 1)), False)
+    a.add(WHITE, U(rect(3, 9, 1, 2)), False)
+    a.add('#2B2725', {(3, 5)}, False)
+
+@motif
+def drill(a):
+    a.add(ORANGE, U(seg(8, .5, 4, 9, 1), seg(8, .5, 12, 9, 1), rect(6, 4, 4, 1), rect(5, 7, 6, 1)), False)
+    a.add(GREEN, rect(1, 9, 14, 1), False)
+    a.add(BROWN, rect(1, 10, 14, 3), False)
+    a.add(DBROWN, rect(1, 13, 14, 3), False)
+    a.add(GRAY, rect(7, 2, 2, 12))
+    a.add(WHITE, rect(7, 14, 2, 1), False)
+
+@motif
+def bison(a):
+    a.add(BROWN, U(ellipse(6, 6.5, 5, 4), ellipse(11, 8, 4, 3.4), rect(4, 10, 2, 5), rect(12, 10, 2, 5), {(15, 8), (15, 9)}), 'edge')
+    a.add(DBROWN, U(ellipse(3.6, 8.5, 3, 3.4), rect(2, 11, 3, 2)), 'edge')
+    a.add(WHITE, U({(1, 4), (5, 4)}, rect(1, 5, 1, 1), rect(5, 5, 1, 1)), False)
+    a.add('#2B2725', {(2, 8), (4, 8)}, False)
+
+@motif
+def headphones(a):
+    a.add(PURPLE, where(ring(8, 8, 6.6, 1.6), lambda x, y: y < 9), False)
+    a.add(DGRAY, U(rect(1, 8, 3, 6), rect(12, 8, 3, 6)))
+    a.add(PURPLE, U(rect(4, 9, 1, 4), rect(11, 9, 1, 4)), False)
+
+@motif
+def pizza(a):
+    a.add(BROWN, poly([(1, 2), (15, 2), (15, 5), (1, 5)]))
+    a.add(YELLOW, poly([(2, 5), (14, 5), (8, 15.5)]))
+    a.add(RED, U(disc(5.6, 7, 1.3), disc(10, 6.8, 1.3), disc(8, 10.6, 1.3)), False)
+    a.add(GREEN, U({(7, 8), (9, 9), (8, 5)}), False)
+
+
+@motif
+def bubblewrap(a):
+    a.add(BLUE, rect(1, 1, 13, 13), False)
+    for y in range(3):
+        for x in range(3):
+            a.add(ICE, rect(2 + x * 4, 2 + y * 4, 3, 3), False)
+            a.add(WHITE, rect(2 + x * 4, 2 + y * 4, 1, 1), False)
+    a.cut(U(rect(12, 12, 2, 2), {(11, 13), (13, 11)}))
+
+
 def build():
     out = {}
     for name, fn in M.items():

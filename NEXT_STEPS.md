@@ -100,6 +100,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
 - **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
   (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie.
+- **Kolejne 28 ciekawostek (razem 216) + nowa buźka w „Twój rok” — ZROBIONE** (2026-12-30, OTA): PL i EN, każda z wykresem i ikoną (14 nowych motywów), obejrzane w obu językach i motywach na komputerze; ikonki pixel-art rysowane jedną ścieżką na kolor, więc bez poziomych kresek.
 - **„Twój rok”: pixel-art na stronach + sprawdzony w obu językach i motywach — ZROBIONE** (2026-12-30, OTA): ikony wspólne z ciekawostkami (`artByKey`,
   kategoria → `spendArtKey` w `utils/factArt.ts`), strona wyższa niż ekran zmniejsza się w całości, długie nazwy w kilku wierszach, liczby po angielsku.
 - **28 nowych ciekawostek (razem 188) + audyt po angielsku i w jasnym motywie — ZROBIONE** (2026-12-30, OTA): nowe ciekawostki idą pierwsze, każda ma

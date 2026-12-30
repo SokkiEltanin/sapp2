@@ -64,6 +64,13 @@ export const ART_BY_FACT: Record<string, string> = {
   // paczka 6
   'z6-halas': 'ear', 'z6-herbata': 'coffee', 'm6-helicobacter': 'bacteria', 'm6-lustro': 'brain', 'mat6-nierdzewna': 'spoon', 'mat6-ruperta': 'bubble', 'k6-plama': 'planet_red',
   'k6-nuta': 'blackhole', 's6-piasek': 'desert', 's6-chimborazo': 'volcano', 'l6-zakwasy': 'dumbbell', 'l6-nie-plucz': 'smile', 't6-2038': 'hourglass', 't6-mysz': 'monitor',
+  // paczka 8 (2026-12-30)
+  'z8-sila': 'dumbbell', 'z8-jedna-noga': 'leg', 'z8-filtr': 'sun', 'z8-przetworzone': 'burger', 'm8-polpasiec': 'syringe',
+  'm8-rozrusznik': 'heart', 'm8-szkorbut': 'lemon', 'm8-rekawiczki': 'glove', 'mat8-grafen': 'pencil', 'mat8-celuloid': 'billiard',
+  'mat8-niebieska': 'bulb', 'mat8-babelki': 'bubblewrap', 'k8-bennu': 'asteroid', 'k8-enceladus': 'geyser', 'k8-slonce': 'sun',
+  'k8-gosc': 'comet', 's8-slonie': 'elephant', 's8-hyperion': 'tree', 's8-kola': 'drill', 's8-zubr': 'bison',
+  'l8-plan': 'hourglass', 'l8-autostrada': 'pump', 'l8-kopia': 'floppy', 'l8-pokusa': 'headphones', 't8-aparat': 'phone',
+  't8-pizza': 'pizza', 't8-pole': 'monitor', 't8-spam': 'at',
   // paczka 7 (2026-12-30)
   'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 'm7-hpv': 'syringe',
   'm7-ors': 'bottle', 'm7-lista': 'checklist', 'm7-forssmann': 'heart', 'mat7-miedz': 'handle', 'mat7-goretex': 'jacket',

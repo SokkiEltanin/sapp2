@@ -10,7 +10,8 @@ const PHRASES: [string, string][] = [
   ['jądro Linux 5.6', 'Linux kernel 5.6'], ['dokumentacja MySQL', 'MySQL documentation'], ['badanie SSaSS', 'SSaSS trial'], ['poradniki o ciśnieniu', 'pressure guides'], ['regulamin ONZ nr 141', 'UN Regulation No. 141'],
   ['replikacja', 'replication'], ['aukcja 2021', 'auction 2021'], ['marzec 2018', 'March 2018'], ['fizyka 2014', 'Physics 2014'], ['norma EN 10088', 'standard EN 10088'], ['Regulamin EKG ONZ nr 43', 'UN ECE Regulation No. 43'],
   ['Uniwersytet w Bonn', 'University of Bonn'], ['Uniwersytet Cambridge', 'University of Cambridge'], ['Raport komisji J. L. Lionsa', 'Inquiry Board report (J. L. Lions)'],
-  ['europejskie stowarzyszenie producentów detergentów', 'European detergent makers’ association'], ['biografia W. Forssmanna', 'biography of W. Forssmann'], ['komunikat o wykryciu cieczy', 'liquid-detection alert'],
+  ['europejskie stowarzyszenie producentów detergentów', 'European detergent makers’ association'], ['biografia W. Forssmanna', 'biography of W. Forssmann'], ['Księga Rodowodowa Żubrów', 'European Bison Pedigree Book'], ['Polskie Radio', 'Polish Radio'],
+  ['komunikat o wykryciu cieczy', 'liquid-detection alert'],
 ];
 
 export function srcEn(src: string): string {

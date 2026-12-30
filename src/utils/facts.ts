@@ -38,7 +38,7 @@ const interleave = (list: typeof FACT_LIST) => {
 };
 const isRich = (f: (typeof FACT_LIST)[number]) => f.body.some((p) => p.includes('**'));
 // Najnowsza paczka (2026-12-30) na samym początku, żeby nie czekała za starszymi.
-const isNewest = (f: (typeof FACT_LIST)[number]) => /^[a-z]+7-/.test(f.id);
+const isNewest = (f: (typeof FACT_LIST)[number]) => /^[a-z]+8-/.test(f.id);
 export const FACT_ORDER: string[] = [
   ...interleave(FACT_LIST.filter(isNewest)),
   ...interleave(FACT_LIST.filter((f) => !isNewest(f) && isRich(f))),

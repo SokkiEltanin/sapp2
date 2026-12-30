@@ -1,0 +1,173 @@
+// Paczka 8 (2026-12-30).
+import type { FactEn } from './types';
+
+export const FACTS_P9: Record<string, FactEn> = {
+  'z8-sila': ["Half an hour of strength", "Strength training needs less time than one episode of a series. Per week.", [
+    "Japanese researchers combined the results of **16 long studies** on muscle-strengthening exercise: weights, bands, push-ups and squats with your own body weight.",
+    "People who did strength exercise had a **10–17% lower risk** of death, heart disease, diabetes and cancer than those who did not.",
+    "The best result came with **30–60 minutes a week**. Above an hour the gain stopped growing, and the researchers are not sure what even more would give.",
+    "The lowest risk was seen in people who combined strength with **movement that gets you out of breath**, such as brisk walking. These are observational studies, so they show a link, not proof.",
+  ]],
+  'z8-jedna-noga': ["Ten seconds of balance", "Stand on one leg and count to ten. One in five people over fifty cannot do it.", [
+    "Brazilian doctors asked **1,702 people** aged 51–75 to stand on one leg for 10 seconds with no support. Everyone had three attempts.",
+    "It was too much for **one person in five**. In the youngest group almost everyone managed, while past seventy about half failed the test.",
+    "Over the next 7 years **17.5% of those** who failed died, compared with 4.6% of those who passed. Part of the gap comes from age and illness, but the risk stayed clearly higher even after accounting for them.",
+    "The test neither cures nor condemns anyone, it only shows your shape. Balance **can be trained**: stand on one leg while brushing your teeth, with the counter within reach.",
+  ]],
+  'z8-filtr': ["Sunscreen every day", "People in an Australian town put on sunscreen daily for several years. Then their melanomas were counted.", [
+    "In Nambour, Australia, **1,621 people** were picked at random. Half were asked to put sunscreen on their face and arms every day, the rest did as they liked.",
+    "Ten years after the study ended there were **11 melanomas** in the daily group and 22 in the other. The numbers are small, so the result is promising but not fully certain.",
+    "Skin was checked along the way: in people who used it every day it looked clearly younger, with **24% less sign of ageing**.",
+    "The sun in Poland is weaker than in Australia. Put it on when the **UV index is 3 or more**, usually from April to September, and repeat every two hours outdoors.",
+  ]],
+  'z8-przetworzone': ["Food without brakes", "The same sugar, fat and calories on the table. Yet far more disappeared from one of the tables.", [
+    "20 people moved into a clinic for a month. For two weeks they got **ultra-processed** food, and for two weeks ordinary food cooked from simple ingredients. They could eat as much as they wanted.",
+    "The meals served had the same calories, sugar, fat and fibre. Even so, on the processed diet people ate **508 kcal a day more**.",
+    "After two weeks weight went up by **0.9 kg** on average, and on ordinary food it went down by the same amount.",
+    "A possible reason: such food is soft, so you eat it **faster than fullness kicks in**. A simple brake: eat more slowly and start with something you have to chew.",
+  ]],
+  'm8-polpasiec': ["A jab and memory", "One birth date split the Welsh into two groups. Seven years later the difference was visible.", [
+    "In 2013 Wales started vaccinating older people against shingles, but only those who **had not yet turned 80**. Anyone whose birthday came a few days too early never got the vaccine.",
+    "Researchers compared people born just before and just after that line. It is almost like a lottery, because **apart from the birth date** they did not differ in anything.",
+    "Over seven years the vaccinated had **about 20% fewer** new dementia diagnoses. The effect was stronger in women.",
+    "Why? The shingles virus lies dormant in the nerves and may **irritate the nervous system**, but this is still being studied. The jab makes sense anyway, because shingles can hurt for months.",
+  ]],
+  'm8-rozrusznik': ["Pacemaker number 26", "The first implanted pacemaker failed after a few hours. The patient outlived both of its makers.", [
+    "In 1958 the heart of 43-year-old Arne Larsson was stopping **many times a day**. His wife Else-Marie talked a surgeon and an engineer into trying something nobody had done before.",
+    "Rune Elmqvist built a device the size of a hockey puck, and according to a well-known story the resin was cast in a **shoe polish tin**. Åke Senning implanted it on 8 October.",
+    "The first one worked for **only a few hours**, so a spare was connected. More followed, each better than the last.",
+    "Larsson went through **26 pacemakers** in his life and died in 2001 at the age of 86, of an illness unrelated to his heart. Both makers had died before him.",
+  ]],
+  'm8-szkorbut': ["Twelve sailors", "Six pairs of patients, six ideas for a cure and one pair that quickly got out of bed.", [
+    "On long voyages sailors’ gums bled and old wounds opened again. **Scurvy** killed more men than battles did, and nobody knew why.",
+    "In 1747 the ship’s surgeon James Lind split **12 patients into six pairs**. Everyone ate the same food, but each pair got something different: cider, vinegar, sea water or fruit.",
+    "The pair with **oranges and lemons** recovered at lightning speed. One of the sailors was back on duty in under a week.",
+    "It is one of the first trials with comparison groups in history. The navy introduced lemon juice only in **1795**, almost half a century later. Today we know it was about vitamin C.",
+  ]],
+  'm8-rekawiczki': ["Gloves out of love", "Rubber gloves entered the operating room to protect the hands of one nurse.", [
+    "In the winter of 1889 Caroline Hampton, nurse to the surgeon William Halsted, got a **painful skin reaction on her hands** from a disinfectant. She wanted to quit.",
+    "Halsted ordered **thin rubber gloves** for her from the Goodyear company. They helped, and a few months later the two got married.",
+    "For years nobody thought about the patients. Only his assistant Joseph Bloodgood compared hundreds of hernia operations: infections fell from **over 17% to under 2%**.",
+    "He published the result in 1899. Today gloves are **taken for granted in every hospital**, and it all began with irritated skin.",
+  ]],
+  'mat8-grafen': ["Graphene from tape", "A material one atom thick was isolated with pencil graphite and ordinary sticky tape.", [
+    "Andre Geim and Konstantin Novoselov had a habit in Manchester: on **Friday evenings** they ran experiments with no plan and no link to their work.",
+    "In one of them they stuck tape to graphite, peeled it off and repeated it **a dozen times or more**. The flakes got thinner and thinner until one layer of atoms was left.",
+    "A millimetre of graphite is about **3 million such layers**. A one-square-metre hammock made of a single one would hold a cat and weigh as much as one of its whiskers.",
+    "The paper came out in 2004 and the Nobel followed as early as **2010**. You make graphene too: writing with a pencil leaves stacks of layers on the page, some of them very thin.",
+  ]],
+  'mat8-celuloid': ["A ball without elephants", "The prize for an artificial billiard ball was meant to save a business, not elephants. It helped start the age of plastic.", [
+    "In the 19th century billiard balls were made of **ivory**. It was running short, so a manufacturer offered a $10,000 prize for a substitute.",
+    "After years of trying, the printer John Wesley Hyatt combined nitrocellulose with camphor. In 1869 this gave **celluloid**, the first plastic that could be shaped on a mass scale.",
+    "The balls were so-so. The material is **highly flammable**, and a saloon owner is said to have complained that hard hits went off with a bang and guests reached for their guns.",
+    "Hyatt **never got the prize**, but celluloid went into combs, dolls and film. For half a century cinema ran on an invention from the billiard table.",
+  ]],
+  'mat8-niebieska': ["The missing blue light", "Red and green LEDs had been around since the 1960s. The world waited three decades for the blue one.", [
+    "For an LED to give white light, it needs a **blue ingredient**. Large companies tried to make one and most of them gave up.",
+    "The key is gallium nitride, from which nobody could grow a decent crystal. Akasaki and Amano in Nagoya managed it, as did **Nakamura from a small company** in Tokushima, in the early 1990s.",
+    "The Nobel came in 2014. The Academy showed a comparison: a light bulb gives **16 lumens per watt**, the best LED about 300.",
+    "Lighting then took roughly **a quarter of the world’s electricity**. A blue LED also glows in this screen: its colours are made of red, green and blue.",
+  ]],
+  'mat8-babelki': ["Wallpaper with bubbles", "The wrap everyone pops with their fingers was meant to hang on a living room wall.", [
+    "In 1957 two engineers from New Jersey sealed **two shower curtains** together. They wanted a trendy textured wallpaper. Nobody else did.",
+    "The second idea was **insulating greenhouses**. It did not catch on either, even though the wrap does hold heat, because the air in the bubbles conducts it poorly.",
+    "The breakthrough came with the **IBM 1401 computer**. It was expensive and fragile, and the company needed something to keep it in one piece on the road. Bubbles were a perfect match.",
+    "In 1960 the inventors founded **Sealed Air**, today worth billions. And bubble wrap on the window of an unheated garage or greenhouse is still a cheap trick for winter.",
+  ]],
+  'k8-bennu': ["A parcel from an asteroid", "A probe brought home a handful of black dust from space. It held the ingredients of DNA.", [
+    "OSIRIS-REx flew to the asteroid Bennu for two years, touched it for a few seconds and in September 2023 dropped a capsule with **121.6 grams** of rock and dust onto the Utah desert.",
+    "In the sample scientists found **14 of the 20 amino acids** that life on Earth is built from, and all five bases that make up DNA and RNA.",
+    "There were also salts left by **dried-up salty water** from about 4.5 billion years ago. Bennu is a crumb of a larger body that once held warm, salty puddles.",
+    "It is **not a trace of life**, only its building blocks. But it shows that they form in space by themselves and could have rained down on the young Earth.",
+  ]],
+  'k8-enceladus': ["A fountain on a moon", "A small moon of Saturn sprays water as far as from Warsaw to Los Angeles.", [
+    "Enceladus is **504 kilometres across**, so it would fit between Szczecin and Rzeszów. Under its icy crust it hides an ocean of salty water.",
+    "Through cracks near the south pole the water shoots into space: about **300 litres per second**. It would fill a bathtub in half a second.",
+    "In 2023 the Webb telescope saw that this mist reaches more than **9,600 kilometres**, almost 20 times the size of the moon itself.",
+    "The Cassini probe found **phosphorus** in the ice grains, which life needs for DNA. It is one of the most interesting places to look for neighbours in the Solar System.",
+  ]],
+  'k8-slonce': ["The Sun is losing weight", "Every second the Sun loses as much as several hundred big ships weigh. And you cannot tell.", [
+    "The middle of the Sun is at 15 million degrees, and every second about **600 million tonnes of hydrogen** turn into helium there.",
+    "Helium weighs a tiny bit less than the hydrogen it was made from. That difference, about **4 million tonnes per second**, vanishes and becomes light. This is E = mc² at work.",
+    "It sounds scary, but over 4.6 billion years the Sun has lost only **0.03% of its mass** this way. It has fuel for another 5 billion years or so.",
+    "The light you see now left the surface **8 minutes ago**. But the energy took thousands of years to work its way there from the centre.",
+  ]],
+  'k8-gosc': ["A guest from outside", "In 2025 a comet from another star flew through our backyard. It will never be back.", [
+    "The ATLAS telescope in Chile spotted it on **1 July 2025**. Its path was so straight that it could only have come from outside the Solar System.",
+    "It is only the **third such guest** in history, after Oumuamua in 2017 and Borisov in 2019. Hence the name 3I/ATLAS, where “I” stands for interstellar.",
+    "In late October it passed the Sun at **68 kilometres per second**. It would get from Warsaw to Kraków in under 4 seconds.",
+    "It did not come close to Earth and **we were never in danger**. Such comets are free samples from other systems, ones we will not reach ourselves for a long time.",
+  ]],
+  's8-slonie': ["Elephants have names", "Play an elephant a recorded call and she will turn around if it was meant for her.", [
+    "Researchers gathered **469 rumbles** of wild elephants in Kenya, recorded over 36 years. For each one they knew who was calling and whom.",
+    "A computer program guessed the addressee from the sound alone. It was right in **more than a quarter** of cases, far more often than by chance.",
+    "Then they played recordings to **17 elephants**. They reacted faster to calls meant for them: they walked up to the speaker and answered.",
+    "Dolphins and parrots imitate the other animal’s voice. Elephants probably do it **the way we do**, with a sound that imitates nothing. Nobody has yet managed to cut the “name” itself out of a rumble.",
+  ]],
+  's8-hyperion': ["The tallest tree on Earth", "It stands in California, has a name and an address the park will not reveal.", [
+    "The redwood Hyperion is **116 metres** tall, 40% taller than the tower of St Mary’s Church in Kraków. It was found only in 2006.",
+    "Why don’t trees grow taller? Water has to climb from the roots to the very top, and the higher it goes, the harder it is **pulled down**. The leaves up there are tiny, as if they grew in a desert.",
+    "Researchers climbed the tallest redwoods and worked out the limit: **122–130 metres**. The all-time record is not far off.",
+    "People trampled Hyperion’s roots, so the area is **closed to visitors** and the fine goes up to $5,000.",
+  ]],
+  's8-kola': ["The deepest hole on Earth", "The Russians drilled for almost 20 years. You could cover the hole with a plate.", [
+    "On the Kola Peninsula, beyond the Arctic Circle, drilling **for science**, not oil, began in 1970. In 1989 it reached 12,262 metres.",
+    "The hole is only **23 centimetres wide**. It goes deeper than the Mariana Trench, and today a rusty welded lid covers it.",
+    "Heat stopped them. It was **180 °C at the bottom instead of the expected 100**, and the rock turned soft and squeezed the hole shut.",
+    "It is still barely a scratch: the centre of the Earth is **6,371 kilometres** down. If the Earth were an apple, they would not even have got through the skin.",
+  ]],
+  's8-zubr': ["The bison came back", "A hundred years ago 54 European bison were left in the world, all behind fences. Today there are over 12,000.", [
+    "The last wild European bison was shot in the Caucasus in **1927**. Another 54 were alive in zoos and enclosures, and everything had to start again from them.",
+    "In autumn 1929 the first bison returned to **Białowieża**. Every animal had an entry in a pedigree book, so that close relatives would not be bred together.",
+    "In the 1950s they began to be released into the forest. In early 2025 there were **12,209** in the world, over 3,000 of them in Poland, more than anywhere else.",
+    "The whole species comes from a handful of animals, so it is **not very resistant to disease**. That is why foresters start new herds far apart. If you meet one, stay at least 50 metres away.",
+  ]],
+  'l8-plan': ["Add time to your plan", "Students were asked for the worst possible deadline. They still missed it.", [
+    "Canadian psychologists asked students when they would finish their thesis. The average answer: **in 34 days**. It really took them 55.",
+    "Then they asked for the dark scenario: what if everything goes wrong? The answer was **49 days**, still too few. Less than a third finished on time.",
+    "This is the **planning fallacy**: we picture everything going smoothly, not an illness, a queue and a broken printer. It applies to renovations and roads too.",
+    "Don’t ask “how long will it take me?” but **“how long did it take last time?”** And if you have nothing to compare with, add half to your plan.",
+  ]],
+  'l8-autostrada': ["Ten kilometres slower", "Going from 120 down to 110 km/h costs a few minutes, and clearly less leaves the tank.", [
+    "Air resistance grows **with the square of speed**. On a motorway most of the fuel goes on pushing air aside, not on rolling the car.",
+    "The European Environment Agency worked out that at 110 instead of 120 km/h a car burns **12–18% less** if you drive steadily. With jerky driving the gain shrinks to 2–3%.",
+    "On a 200 km trip you lose about **9 minutes** in return. Roughly one queue at the petrol station till.",
+    "For steady driving use **cruise control**. Things that cost no time help too: taking off the roof rack and keeping the tyres properly inflated.",
+  ]],
+  'l8-kopia': ["The 3-2-1 backup", "You will lose the phone, the drive will die, and nobody will retake your childhood photos.", [
+    "The rule was popularised by the photographer Peter Krogh, and the US cybersecurity agency recommends it too: **3 copies, 2 different media, 1 away from home**.",
+    "Three copies, because one is none. Two media, such as a phone and a drive, because they **rarely fail at once**. One away from home, because fire and thieves take everything that stands side by side.",
+    "Syncing alone **is not a backup**: if you delete a photo on your phone, it disappears from the cloud too. A backup is something deleting does not touch.",
+    "The simplest version: photos on the phone, in the cloud and **once a quarter on a drive** in a drawer at your parents’ place. Once a year check that they still open.",
+  ]],
+  'l8-pokusa': ["Pair it with a treat", "People who could listen to “The Hunger Games” only at the gym suddenly started going there.", [
+    "Researchers gave 226 people gripping audiobooks. One group could listen to them **only at the gym**, because the player stayed in a locker.",
+    "At first that group went to work out **51% more often** than the group without audiobooks. People who had to police themselves went 29% more often.",
+    "After the holiday break the effect was gone, so it is **a good starter**, not magic. Still, 61% of people wanted to pay to have their access restricted.",
+    "Make your own pair: a favourite podcast **only while washing up**, a series only on the exercise bike. After every longer break start again with something fresh.",
+  ]],
+  't8-aparat': ["The first phone photo", "A bored father in a maternity ward joined up a phone, a camera and a laptop. That is how sending photos began.", [
+    "On 11 June 1997 Philippe Kahn was waiting in a Californian hospital for his daughter to be born. He had **a laptop, a digital camera and a flip phone** with him.",
+    "He soldered them together with a cable from his car’s hands-free kit and wrote a simple program. The photo of little Sophie went straight to **more than 2,000 people**.",
+    "Strictly speaking, the camera was not yet **inside the phone** but next to it. Still, the “snap and send” idea was ready, and camera phones reached the shops a few years later.",
+    "Time magazine put this blurry picture on its list of the **100 most important photos** in history. Its star is a grown-up now.",
+  ]],
+  't8-pizza': ["The world’s priciest pizza", "Two pizzas for 10,000 bitcoins. Back then that was about 40 dollars.", [
+    "In May 2010 a programmer from Florida wrote on a forum that he would give **10,000 bitcoins** for two large pizzas, delivered. For a few days nobody replied.",
+    "On 22 May someone took him up on it and ordered two from Papa John’s. It is the first known purchase of **a real thing** with bitcoins, worth about $41 at the time.",
+    "In 2025 the same coins were worth **over a billion dollars**. The price jumps around, so today it may be much more or much less.",
+    "Laszlo Hanyecz says he **has no regrets**: someone had to show that you could pay with it. Every year on 22 May the internet celebrates Pizza Day.",
+  ]],
+  't8-pole': ["One field too many", "On a Friday morning airports, banks and hospitals went down. The twenty-first field was to blame.", [
+    "On 19 July 2024 the company CrowdStrike sent its customers a small update to a program that **protects against viruses**. Moments later computers began showing a blue screen.",
+    "The program expected 20 fields of data and **got 21**. It reached for the last one beyond its own memory and dragged the whole system down.",
+    "**8.5 million computers** went down. That is less than 1% of all Windows machines, but these stood in airports, banks and hospitals.",
+    "Every machine had to be started by hand and the file deleted. A lesson for everyone: an update goes **to a handful first**, and only then to the rest. And not on a Friday.",
+  ]],
+  't8-spam': ["The first spam", "An advert for a computer went to almost 400 people at once. The outrage came faster than the orders.", [
+    "On 3 May 1978 Gary Thuerk from DEC wanted to invite people to see a new computer. Instead of writing to each one, he sent **one message to 393 addresses**.",
+    "ARPANET, the ancestor of the internet, had only about **2,600 users** then. So the advert reached one in seven.",
+    "The list did not fit in the address field and **spilled into the message**. Complaints poured in, and the military, which ran the network, told him off.",
+    "The word “spam” was used for such mail only later, after **a Monty Python sketch** in which a choir drowns everyone out singing about tinned meat.",
+  ]],
+};
