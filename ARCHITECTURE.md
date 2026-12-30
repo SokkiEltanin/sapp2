@@ -2390,7 +2390,7 @@ podładować; paski naładowania zamiast Ciekawostki na Dashboardzie”.
   reszta była widoczna), „Ty” (`useYouTiles`, tylko włączone moduły), `changes`. Suma „było” tylko między pełnymi miesiącami.
   Udostępnianie: `MonthShareCard.tsx` (SVG, bez zakupów i bez „Ciała”) → `services/shareImage.ts` (telefon `toDataURL` +
   expo-sharing, komputer canvas z dołączonymi czcionkami). `AppBottomSheet.scrollKey` = powrót na górę przy zmianie miesiąca.
-  Lata w albumie = kafel „Twój rok” → `YearStory` (dawny `YearCardView` usunięty, `yearCard.ts` liczy dalej).
+  Lata w albumie = kafel „Twój rok” → `YearStory` (dawny `YearCardView` usunięty, `yearCard.ts` liczy dalej). Ikona strony = motyw z `factArt.json` (`add(…, motyw, px)`).
 - UI `components/daily/CollectionSheet.tsx` (zakładki Karty / Rekordy). Wejście: Cap kafla
   „Miesiąc” w Daily („karty N · rekordy ›”), przycisk w MonthPaceSheet; nowa karta otwiera się
   sama raz (Daily: latestCard > cardsSeen → highlight, zamknięcie = markSeen).

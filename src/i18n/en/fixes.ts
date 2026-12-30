@@ -167,6 +167,10 @@ export const FIXES: Record<string, string> = {
   '{0} w najbliższych dniach{1}': '{0} in the next few days{1}', 'Zadanie na {0}{1}': 'Task for {0}{1}',
   '{0} za duże': '{0} too large', 'za duże dla chmury, tylko na tym urządzeniu: {0}': 'too large for the cloud, only on this device: {0}',
   'Kalendarz z telefonu: {0} wydarzeń (od 45 dni wstecz do 180 dni w przód). Zmiany robisz na telefonie.': 'Calendar from your phone: {0} events (45 days back to 180 days ahead). Make changes on the phone.',
+  // Twój rok (2026-12-30)
+  '{0} {1} z zapisem, od {2}.': '{0} {1} with an entry, since {2}.', 
+  '{0} wydatek': '{0} expense', '{0} opłat': '{0} bills', '{0} wydatki': '{0} expenses', '{0} zł wydatków': '{0} zł spent',
+  ', {0} zrobione zadanie': ', {0} finished task', ', {0} zrobione zadania': ', {0} finished tasks', ', {0} zrobionych zadań': ', {0} finished tasks',
   // — Tabela, logowanie, pierwszy start (2026-12-29)
   'Jak czytać tabelę?': 'How to read the table?',
   'Jak to zrobić': 'How to do it',
@@ -341,7 +345,7 @@ export const FIXES: Record<string, string> = {
   'wypłata gotówki zmienia tylko saldo; wydatkiem są zakupy wpisane za gotówkę': 'taking out cash only changes the balance; what you buy with cash is the spending',
   'Opłaty razem': 'Bills together', 'kilka opłat tego samego dnia w jednym powiadomieniu': 'several bills on the same day in one notification',
   'Przelew własny: zmienia tylko saldo, nie liczy się do {0}.': 'Own transfer: only changes the balance, does not count as {0}.',
-  'przychodów': 'income', 'wydatków': 'spending',
+  'przychodów': 'income', 'wydatków': 'expenses',
   'przelew na Twoje inne konto — „Własny” nie liczy się do wydatków': 'transfer to your other account — “Own” does not count as spending',
   '{0} opłaty — {1}': '{0} bills — {1}', '{0} opłat — {1}': '{0} bills — {1}',
   '{0} opłaty — {1} · {2}': '{0} bills — {1} · {2}', '{0} opłat — {1} · {2}': '{0} bills — {1} · {2}',

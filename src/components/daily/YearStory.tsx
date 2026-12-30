@@ -5,6 +5,8 @@ import { X } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import FitText from '@/ui/FitText';
+import { ArtIcon } from '@/components/daily/FactIcon';
+import { artByKey, spendArtKey } from '@/utils/factArt';
 import CarSpin from '@/components/vehicles/CarSpin';
 import YearPixels from '@/components/mood/YearPixels';
 import { CALM_COLORS } from '@/types/mood';
@@ -27,7 +29,8 @@ import { plural } from '@/utils/plural';
 import { nextSheetId, sheetClosed, sheetOpened } from '@/services/undo';
 import { SheetIdCtx, seeTouch } from '@/services/rest';
 import { haptic } from '@/utils/haptics';
-import { DATE_LOCALE } from '@/i18n';
+import { DATE_LOCALE, isEn, tr } from '@/i18n';
+import { RawText } from '@/i18n/rn';
 
 // „Twój rok” (2026-12-26): podsumowanie roku na pełnym ekranie, jedna rzecz na stronę. Przesunięcie palcem albo stuknięcie
 // (prawa część = dalej, lewa = wstecz). Otwierane z Kolekcji („karty” w kaflu Miesiąc) i samo 31.12 / w styczniu.
@@ -35,6 +38,8 @@ import { DATE_LOCALE } from '@/i18n';
 const int = (n: number) => Math.round(n).toLocaleString('pl-PL');
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'long' });
 const EARTH_KM = 40075;
+/** „zł” i liczba przy dacie nie zostają same w następnym wierszu. */
+const nb = (v: string) => v.replace(/ zł/g, '\u00A0zł').replace(/(\d) (?=\p{L}+$)/u, '$1\u00A0');
 
 function useStory(year: number, on: boolean): Story | null {
   const expenses = useExpensesStore((st) => st.expenses);
@@ -94,7 +99,7 @@ export default function YearStory({ visible, year, onClose }: { visible: boolean
                 {pages.map((p, k) => (
                   <Pressable key={p.key} style={{ width: box.w, height: box.h, overflow: 'hidden' }} accessible={false}
                     onPress={(e) => go(e.nativeEvent.pageX < box.w * 0.3 ? k - 1 : k + 1)}>
-                    <Page on={k === i} still={Math.abs(k - i) > 1}>{p.node}</Page>
+                    <Page on={k === i} still={Math.abs(k - i) > 1} h={box.h}>{p.node}</Page>
                   </Pressable>
                 ))}
               </ScrollView>
@@ -110,8 +115,11 @@ export default function YearStory({ visible, year, onClose }: { visible: boolean
 }
 
 /** Wejście strony: treść lekko podjeżdża; dalsze strony niczego nie rysują (13 stron naraz ważyłoby za dużo). */
-function Page({ on, still, children }: { on: boolean; still: boolean; children: ReactNode }) {
+// Strona wyższa niż miejsce (mały telefon, duża czcionka) zmniejsza się w całości, zamiast uciekać za krawędź (2026-12-30).
+function Page({ on, still, h, children }: { on: boolean; still: boolean; h: number; children: ReactNode }) {
   const s = makeS();
+  const [ch, setCh] = useState(0);
+  const fit = ch > h && h > 0 ? h / ch : 1;
   const a = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
     if (!on) { a.setValue(0); return; }
@@ -119,7 +127,7 @@ function Page({ on, still, children }: { on: boolean; still: boolean; children: 
   }, [on, a]);
   return (
     <Animated.View style={[s.page, { opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }), transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }]}>
-      {still ? null : children}
+      {still ? null : <View onLayout={(e) => setCh(e.nativeEvent.layout.height)} style={[s.inner, fit < 1 && { transform: [{ scale: fit }] }]}>{children}</View>}
     </Animated.View>
   );
 }
@@ -128,18 +136,23 @@ type S = ReturnType<typeof makeS>;
 function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
   const c = y.card;
   const out: { key: string; node: ReactNode }[] = [];
-  const add = (key: string, node: ReactNode) => out.push({ key, node });
+  // Ikona strony = pixel-art z ciekawostek (2026-12-30, user: „dodaj pixelowe, żeby urozmaicić”); gęste strony mają mniejszą.
+  const add = (key: string, node: ReactNode, art?: string, px = 5) => out.push({ key, node: art ? <><View style={s.art}><ArtIcon art={artByKey(art)} px={px} /></View>{node}</> : node });
   const cap = (t: string) => <Text style={s.cap}>{t}</Text>;
   const big = (t: string, unit?: string) => <FitText style={s.big}>{t}{unit ? <Text style={s.unit}>{` ${unit}`}</Text> : null}</FitText>;
-  const line = (l: string, v: string) => <View key={l} style={s.line}><Text style={s.lineL}>{l}</Text><Text style={s.lineV}>{v}</Text></View>;
+  const line = (l: string, v: string) => <View key={l} style={s.line}><Text style={s.lineL}>{l}</Text><Text style={s.lineV}>{nb(v)}</Text></View>;
 
   add('start', (
     <>
       <Text style={s.year}>{y.year}</Text>
       <Text style={s.say}>{y.running ? 'Twój rok, na razie.' : 'Twój rok.'}</Text>
-      <Text style={s.txt}>{`${int(y.days)} ${plural(y.days, 'dzień', 'dni', 'dni')} z zapisem, od ${day(y.from)}. ${int(c.count)} ${plural(c.count, 'wydatek', 'wydatki', 'wydatków')}${c.tasksDone > 0 ? `, ${int(c.tasksDone)} ${plural(c.tasksDone, 'zrobione zadanie', 'zrobione zadania', 'zrobionych zadań')}` : ''}.`}</Text>
+      <Text style={s.txt}>
+        {`${int(y.days)} ${plural(y.days, 'dzień', 'dni', 'dni')} z zapisem, od ${day(y.from)}.`}{' '}
+        {`${int(c.count)} ${plural(c.count, 'wydatek', 'wydatki', 'wydatków')}`}
+        {c.tasksDone > 0 ? `, ${int(c.tasksDone)} ${plural(c.tasksDone, 'zrobione zadanie', 'zrobione zadania', 'zrobionych zadań')}` : ''}.
+      </Text>
     </>
-  ));
+  ), 'fireworks', 6);
 
   if (c.spent > 0) {
     const max = Math.max(...y.months.map((m) => m.spent), 1);
@@ -151,7 +164,8 @@ function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
           {y.months.map((m) => (
             <View key={m.label} style={s.chCol}>
               <View style={[s.chBar, { height: Math.max(3, (m.spent / max) * 150) }, m.label === y.dear?.label && s.chHi, !m.spent && s.chNone]} />
-              <Text style={[s.chLab, m.label === y.dear?.label && s.hi]}>{m.label}</Text>
+              {/* Jedna litera (2026-12-30): dwanaście skrótów zlewało się na małym telefonie i przy dużej czcionce. */}
+              <RawText style={[s.chLab, m.label === y.dear?.label && s.hi]}>{tr(m.label)[0].toUpperCase()}</RawText>
             </View>
           ))}
         </View>
@@ -160,7 +174,7 @@ function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
         {c.income > 0 && line('wpływy', `${money(c.income)} zł`)}
         {c.income > 0 && line(c.balance >= 0 ? 'zostało' : 'ponad wpływy', `${money(Math.abs(c.balance))} zł`)}
       </>
-    ));
+    ), 'wallet', 4);
   }
   if (c.top.length) {
     const max = Math.max(...c.top.map((t) => t.v), 1);
@@ -178,22 +192,22 @@ function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
           ))}
         </View>}
       </>
-    ));
+    ), spendArtKey(c.top[0].label), 5);
   }
   if (y.shop || y.product) add('shop', (
     <>
       {y.shop && <>
         {cap('Najczęściej zaglądasz do')}
-        <FitText style={s.big}>{y.shop.name}</FitText>
+        <RawText style={y.shop.name.length > 14 ? s.say : s.big} numberOfLines={3}>{y.shop.name}</RawText>
         <Text style={s.txt}>{`${y.shop.visits} dni z zakupami, razem ${money(y.shop.spent)} zł.`}</Text>
       </>}
       {y.product && <View style={y.shop ? s.second : undefined}>
         {cap('Najczęściej w koszyku')}
-        <FitText style={s.mid}>{y.product.name}</FitText>
+        <RawText style={y.product.name.length > 16 ? s.say : s.mid} numberOfLines={3}>{y.product.name}</RawText>
         <Text style={s.txt}>{`${y.product.times} razy, razem ${money(y.product.spent)} zł.`}</Text>
       </View>}
     </>
-  ));
+  ), y.shop ? 'shopbag' : 'cart', 4);
   if (y.work) add('work', (
     <>
       {cap('Zarobione')}
@@ -204,7 +218,7 @@ function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
         {y.work.rate != null && line('średnio za godzinę', `${money(y.work.rate)} zł`)}
       </View>
     </>
-  ));
+  ), 'briefcase');
   if (c.car) add('car', <CarPage y={y} />);
   if (c.steps != null || c.sleepMin != null) add('move', (
     <>
@@ -219,7 +233,7 @@ function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
         <Text style={s.txt}>średnio na noc</Text>
       </View>}
     </>
-  ));
+  ), y.totalSteps != null ? 'sneaker' : 'bed');
   if (y.mood) add('mood', (
     <>
       {cap('Humor')}
@@ -233,20 +247,20 @@ function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
       {c.bestMood && line('najlepszy miesiąc', c.bestMood.label.split(' ')[0])}
       {y.body && line('najczęściej bolało', `${y.body.label} · ${y.body.days} ${plural(y.body.days, 'dzień', 'dni', 'dni')}`)}
     </>
-  ));
+  ), 'smile', 4);
   if (y.goods.length) add('good', (
     <>
       {cap(`Dobre rzeczy · ${y.goodsCount}`)}
       <View style={{ gap: spacing[6], marginTop: spacing[4] }}>
         {y.goods.map((g) => (
           <View key={g.date}>
-            <Text style={s.quote} numberOfLines={3}>{g.text}</Text>
+            <RawText style={s.quote} numberOfLines={6}>{g.text}</RawText>
             <Text style={s.chLab}>{day(g.date)}</Text>
           </View>
         ))}
       </View>
     </>
-  ));
+  ), 'heart', 4);
   const r = c.records;
   const recs = [
     r.bigExpense && line('największy wydatek', `${money(r.bigExpense.value)} zł · ${day(r.bigExpense.date)}`),
@@ -261,13 +275,13 @@ function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
       <Text style={s.say}>Najbardziej w tym roku</Text>
       <View style={s.second}>{recs}</View>
     </>
-  ));
+  ), 'trophy');
   add('end', (
     <>
       <Text style={s.say}>{y.running ? 'Rok jeszcze trwa.' : `Do zobaczenia w ${y.year + 1}.`}</Text>
       <Text style={s.txt}>{y.running ? 'Pełne podsumowanie otworzy się 31 grudnia. Do tego czasu liczby jeszcze się zmienią.' : 'To podsumowanie zostaje w Daily → Miesiąc → karty.'}</Text>
     </>
-  ));
+  ), y.running ? 'hourglass' : 'calendar', 6);
   return out;
 }
 const NOOP = () => {};
@@ -282,7 +296,7 @@ function CarPage({ y }: { y: Story }) {
     <>
       <Text style={s.cap}>{v?.name ?? 'Auto'}</Text>
       <FitText style={s.big}>{car.km != null ? int(car.km) : money(car.cost)}<Text style={s.unit}>{car.km != null ? ' km' : ' zł'}</Text></FitText>
-      {round >= 0.05 && <Text style={s.txt}>{round >= 1 ? `To ${String(Math.round(round * 10) / 10).replace('.', ',')} raza dookoła Ziemi.` : `To ${Math.round(round * 100)}% drogi dookoła Ziemi.`}</Text>}
+      {round >= 0.05 && <Text style={s.txt}>{round >= 1 ? `To ${String(Math.round(round * 10) / 10).replace('.', isEn ? '.' : ',')} raza dookoła Ziemi.` : `To ${Math.round(round * 100)}% drogi dookoła Ziemi.`}</Text>}
       {v && bodyOf(v) && <View style={s.car} pointerEvents="none"><CarSpin paint={v.paint ?? DEFAULT_CAR_PAINT} gloss={v.gloss ?? 0} look={{ ...v, body: bodyOf(v) ?? undefined }} /></View>}
       <View style={s.second}>
         {car.km != null && car.cost > 0 && <View style={s.line}><Text style={s.lineL}>koszt</Text><Text style={s.lineV}>{money(car.cost)} zł</Text></View>}
@@ -296,10 +310,12 @@ const makeS = themedStyles((c) => StyleSheet.create({
   root: { flex: 1, backgroundColor: c.bg.primary },
   top: { width: '100%', maxWidth: 560, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing[5], height: 44 },
   bars: { flex: 1, flexDirection: 'row', gap: 4 },
-  barSeg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: c.ui.in2 },
+  barSeg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: c.ui.dim },
   barOn: { backgroundColor: c.text.primary },
   x: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
   page: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing[6], maxWidth: 560, width: '100%', alignSelf: 'center' },
+  inner: { flexShrink: 0 },
+  art: { marginBottom: spacing[4], marginLeft: -4 },
   year: { fontSize: 46, fontFamily: 'Inter_900Black', letterSpacing: -1.5, color: c.text.bright },
   say: { fontSize: 30, lineHeight: 36, fontFamily: 'Inter_900Black', letterSpacing: -0.6, color: c.text.bright },
   cap: { fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginBottom: 4 },

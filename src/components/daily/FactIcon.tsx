@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { View, Animated } from 'react-native';
 import { Pix, useLoop, wrap, useActive, type Sprite, type Palette } from '@/components/design/pixelAnim';
-import { artFor, ART_SIZE } from '@/utils/factArt';
+import { artFor, ART_SIZE, type ArtSprite } from '@/utils/factArt';
 import { lightPal } from '@/utils/factText';
 import { isLight } from '@/theme/mode';
 import type { Fact } from '@/utils/factsData';
@@ -14,10 +14,14 @@ const SPARK: Sprite = ['.W.', 'WWW', '.W.'];
 const SPARK_P: Palette = { W: '#F5F5F4' };
 
 export default memo(function FactIcon({ fact, px = 3 }: { fact: Pick<Fact, 'id' | 'cat' | 'topic' | 'teaser'>; px?: number }) {
+  return <ArtIcon art={artFor(fact)} px={px} />;
+});
+
+/** Ta sama ikona po motywie, bez ciekawostki (strony „Twojego roku”, 2026-12-30). */
+export const ArtIcon = memo(function ArtIcon({ art, px = 3 }: { art: ArtSprite; px?: number }) {
   const run = useActive();
   const bob = useLoop(2600, run, true);
   const blink = useLoop(3400, run);
-  const art = artFor(fact);
   const size = ART_SIZE * px;
   const sp = Math.max(1, px - 1);
   return (

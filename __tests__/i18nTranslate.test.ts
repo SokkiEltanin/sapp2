@@ -60,5 +60,6 @@ it('gotowe angielskie zdanie zostaje bez zmian (2026-12-30)', () => {
   const { EN, EN_WORDS } = require('../src/i18n/en');
   const { tr } = makeTranslator(EN, EN_WORDS);
   expect(tr('Buy 2 eggs, so we do not run out of it')).toBe('Buy 2 eggs, so we do not run out of it');
+  expect(tr('Tydzień w górach, a pogoda dopisała nam przez wszystkie dni')).toBe('Tydzień w górach, a pogoda dopisała nam przez wszystkie dni');
   expect(tr('So 12 gru')).toMatch(/^sat 12 Dec$/i);
 });

@@ -101,6 +101,16 @@ export function artKeyFor(f: Pick<Fact, 'id' | 'cat' | 'topic' | 'teaser'>): str
   return BY_CAT[f.cat] ?? 'bulb';
 }
 
+/** Motyw strony „Twój rok” dla kategorii, na którą poszło najwięcej; bez dopasowania koszyk. */
+const SPEND_ART: [RegExp, string][] = [
+  [/paliw|tankow/i, 'pump'], [/słodk|słodycz|lod/i, 'candy'], [/kaw|herbat/i, 'coffee'], [/piecz/i, 'bread'], [/napoj|alkohol|woda/i, 'bottle'],
+  [/auto|samoch|opon/i, 'tire'], [/dom|mieszk|najem|czynsz|remont|meble/i, 'house'], [/zdrow|lek|aptek/i, 'pill'], [/kosmet|higien|chemi/i, 'soap'],
+  [/sport|siłow/i, 'dumbbell'], [/elektron|telefon|abonam/i, 'phone'], [/ubran|buty|odzież/i, 'sneaker'], [/podróż|wakac/i, 'globe'], [/dzieci|rodzin|prezent/i, 'people'],
+];
+export const spendArtKey = (label: string): string => SPEND_ART.find(([re]) => re.test(label))?.[1] ?? 'cart';
+/** Motyw po nazwie. */
+export const artByKey = (key: string): ArtSprite => FACT_ART[key] ?? FACT_ART.bulb;
+
 export function artFor(f: Pick<Fact, 'id' | 'cat' | 'topic' | 'teaser'>): ArtSprite {
   return FACT_ART[artKeyFor(f)];
 }

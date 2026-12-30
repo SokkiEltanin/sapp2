@@ -91,6 +91,8 @@ export function makeTranslator(dict: Dict, words: Dict): Translator {
       if (joined && !p.re.source.includes(' · ') && lit(p) < 12) continue;
       const m = p.re.exec(s);
       if (!m) continue;
+      // Zdanie użytkownika („…pogoda dopisała przez wszystkie dni”) to nie „{0} dni” (2026-12-30).
+      if (lit(p) < 8 && m.slice(1).some((g) => (g?.trim().split(/\s+/).length ?? 0) > 6)) continue;
       return p.en.replace(/\{(\d)\}/g, (_, d) => one(m[Number(d) + 1] ?? '', depth + 1));
     }
     if (joined) return s.split(' · ').map((x) => one(x, depth + 1)).join(' · ');

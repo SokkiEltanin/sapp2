@@ -796,6 +796,70 @@ def lavalamp(a):
     a.add(GRAY, U(rect(6, 1, 4, 1), poly([(4.4, 11), (11.6, 11), (10, 13), (6, 13)]), poly([(6, 13), (10, 13), (12, 16), (4, 16)])))
 
 
+# ── „Twój rok” (2026-12-30): strony podsumowania biorą też motywy z ciekawostek ──
+@motif
+def fireworks(a):
+    a.add(YELLOW, U(*[seg(5 + 1.6 * math.cos(t * math.pi / 4), 5 + 1.6 * math.sin(t * math.pi / 4), 5 + 4.6 * math.cos(t * math.pi / 4), 5 + 4.6 * math.sin(t * math.pi / 4), 1) for t in range(8)]), False)
+    a.add(RED, U(*[seg(12 + 1 * math.cos(t * math.pi / 3), 9.5 + 1 * math.sin(t * math.pi / 3), 12 + 3.4 * math.cos(t * math.pi / 3), 9.5 + 3.4 * math.sin(t * math.pi / 3), 1) for t in range(6)]), False)
+    a.add(CYAN, U({(5, 13), (4, 14), (6, 14), (5, 15), (12, 2), (11, 1), (13, 1), (12, 0)}), False)
+
+@motif
+def wallet(a):
+    a.add(GREEN, rect(3, 2, 9, 5))
+    a.add(BROWN, U(rect(1, 5, 14, 9), rect(2, 4, 12, 1)))
+    a.add(DBROWN, rect(10, 8, 6, 3), False)
+    a.add(GOLD, rect(11, 9, 1, 1), False)
+
+@motif
+def cart(a):
+    a.add(GREEN, disc(8, 3.6, 2.2))
+    a.add(ORANGE, disc(11.4, 4, 1.8))
+    a.add(GRAY, U(poly([(4, 5), (15, 5), (13.4, 11), (5.4, 11)]), rect(1, 3, 3, 1), seg(3.5, 3.5, 5.4, 11.5, 1)))
+    a.add(DGRAY, U(rect(6, 7, 7, 1), rect(6, 9, 7, 1)), False)
+    a.add(DGRAY, U(rect(5, 13, 2, 2), rect(11, 13, 2, 2)), False)
+
+@motif
+def pump(a):
+    a.add(RED, rect(2, 2, 8, 12))
+    a.add(WHITE, rect(4, 4, 4, 3), False)
+    a.add(DGRAY, U(rect(1, 14, 10, 1), rect(10, 8, 2, 1), rect(12, 5, 1, 7), rect(13, 11, 2, 1), rect(14, 4, 1, 8), rect(12, 3, 2, 1)), False)
+    a.add(YELLOW, U(disc(6, 10.6, 1.4), {(5, 8)}), False)
+
+@motif
+def candy(a):
+    a.add(PINK, U(poly([(0, 4), (4, 7), (0, 12)]), poly([(16, 4), (12, 7), (16, 12)])))
+    a.add(RED, disc(8, 8, 4.4))
+    a.add(WHITE, U(seg(6, 11, 10, 5, 1.2)), False)
+
+@motif
+def house(a):
+    a.add(SAND, rect(3, 7, 10, 8))
+    a.add(RED, poly([(8, 0.6), (15.6, 8), (0.4, 8)]))
+    a.add(DGRAY, rect(12, 2, 2, 3), False)
+    a.add(DBROWN, rect(7, 10, 3, 5), False)
+    a.add(ICE, rect(4, 10, 2, 2), False)
+
+@motif
+def briefcase(a):
+    a.add(DGRAY, U(rect(5, 2, 6, 1), rect(5, 3, 1, 2), rect(10, 3, 1, 2)), False)
+    a.add(BROWN, rect(1, 5, 14, 9))
+    a.add(DBROWN, rect(1, 9, 14, 1), False)
+    a.add(GOLD, rect(7, 8, 2, 3), False)
+
+@motif
+def trophy(a):
+    a.add(GOLD, U(ring(4, 4.6, 2.8, 1), ring(12, 4.6, 2.8, 1)), False)
+    a.add(YELLOW, U(rect(4, 1, 8, 4), ellipse(8, 5, 4, 4.4) - rect(0, 0, 16, 2)))
+    a.add(GOLD, rect(7, 9, 2, 3), False)
+    a.add(BROWN, U(rect(5, 12, 6, 1), rect(4, 13, 8, 2)))
+
+@motif
+def shopbag(a):
+    a.add(DGRAY, ring(8, 4.6, 3.2, 1) - rect(0, 6, 16, 10), False)
+    a.add(BLUE, poly([(3, 5), (13, 5), (14.4, 15), (1.6, 15)]))
+    a.add(WHITE, U(rect(5, 6, 1, 1), rect(10, 6, 1, 1), seg(6, 10, 7.6, 11.6, 1), seg(7.6, 11.6, 10.6, 8.6, 1)), False)
+
+
 def build():
     out = {}
     for name, fn in M.items():
