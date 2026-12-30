@@ -405,6 +405,23 @@ export function avgFuelConsumption(v: Pick<Vehicle, 'fuelLog'>, fuelType?: strin
   return t.km > 0 ? plausibleConsumption(t.liters, t.km) : null;
 }
 
+// Spalanie miesiąc po miesiącu (2026-12-30, user: „spalanie ogólne jak teraz i miesięczne”). Odcinek należy do miesiąca,
+// w którym zamknęło go tankowanie do pełna, bo dopiero wtedy wiadomo, ile auto spaliło. Od najnowszego;
+// value = null, gdy w miesiącu jest za mało km (CONS_MIN_KM) albo wynik jest nierealny.
+export interface MonthConsumption { ym: string; liters: number; km: number; value: number | null }
+export function consumptionByMonth(v: Pick<Vehicle, 'fuelLog'>, fuelType: string): MonthConsumption[] {
+  const segs = fuelSegments(v, fuelType);
+  const by = new Map<string, { liters: number; km: number }>();
+  for (const f of v.fuelLog ?? []) {
+    const seg = segs.get(f.id);
+    if (!seg) continue;
+    const ym = f.date.slice(0, 7);
+    const m = by.get(ym) ?? { liters: 0, km: 0 };
+    by.set(ym, { liters: m.liters + seg.liters, km: m.km + seg.km });
+  }
+  return [...by].map(([ym, m]) => ({ ym, ...m, value: plausibleConsumption(m.liters, m.km) })).sort((a, b) => b.ym.localeCompare(a.ym));
+}
+
 // ── Widok "dane, nie konfiguracja" (2026-11-12, CLAUDE.md zasada 10) ─────────
 // User: "mało danych, np. z przebiegu ile km robię przy jakim spalaniu względem
 // wydatków". Jedno miejsce liczące wszystko, co ekran Pojazdy pokazuje na górze.
@@ -428,6 +445,7 @@ export interface VehicleStats {
   kmPerMonth: number | null;      // średnio, z całego okresu śledzenia (≥14 dni)
   consumption: number | null;     // l/100km, główne paliwo (najczęściej tankowane)
   consumptionThisMonth: number | null; // l/100km z tankowań w tym miesiącu (główne paliwo)
+  consumptionMonths: MonthConsumption[]; // spalanie miesiąc po miesiącu, od najnowszego (główne paliwo)
   consumptionWhy: { kind: 'short' | 'odd'; km: number; raw: number } | null; // czemu brak spalania mimo odcinków
   mainFuel: string | null;
   avgPricePerLiter: number | null; // z ostatnich 3 tankowań
@@ -447,7 +465,6 @@ export function vehicleStats(
   now: Date = new Date(),
 ): VehicleStats {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const monthStart = `${today.slice(0, 7)}-01`;
   const readings = odometerReadings(v); // + przebieg z wpisów serwisu (przegląd, olej…)
   const own = ownReadings(v);           // od zakupu (Vehicle.ownedSince) — średnie i km w miesiącu
   const odometer = readings.length ? Math.max(...readings.map((r) => r.km)) : null;
@@ -487,9 +504,8 @@ export function vehicleStats(
   const consumption = mainFuel ? avgFuelConsumption(v, mainFuel) : null;
 
   // Spalanie w tym miesiącu (2026-11-29, kafel auta na Dashboardzie): odcinki zakończone tankowaniem w tym miesiącu.
-  const monthRows = fills.filter((f) => f.fuelType === mainFuel && f.date.slice(0, 10) >= monthStart && f.seg);
-  const mKm = monthRows.reduce((s, f) => s + (f.seg?.km ?? 0), 0);
-  const consumptionThisMonth = mKm > 0 ? plausibleConsumption(monthRows.reduce((s, f) => s + (f.seg?.liters ?? 0), 0), mKm) : null;
+  const consumptionMonths = mainFuel ? consumptionByMonth(v, mainFuel) : [];
+  const consumptionThisMonth = consumptionMonths.find((m) => m.ym === today.slice(0, 7))?.value ?? null;
   // Dlaczego brak spalania (do „Skąd te liczby”): za krótko albo wynik nierealny (zwykle tankowanie nie do pełna).
   const tot = mainFuel ? fuelTotals(v, mainFuel) : { liters: 0, km: 0 };
   const consumptionWhy: VehicleStats['consumptionWhy'] = consumption != null || tot.km <= 0 ? null
@@ -514,7 +530,7 @@ export function vehicleStats(
   }
   const lastFillDaysAgo = fills.length ? dayDiff(fills[0].date, today) : null;
 
-  return { odometer, kmThisMonth, kmPerMonth, consumption, consumptionThisMonth, consumptionWhy, mainFuel, avgPricePerLiter, costPer100km, cost: cpk, fuelPer100km, lastFillDaysAgo, fills };
+  return { odometer, kmThisMonth, kmPerMonth, consumption, consumptionThisMonth, consumptionMonths, consumptionWhy, mainFuel, avgPricePerLiter, costPer100km, cost: cpk, fuelPer100km, lastFillDaysAgo, fills };
 }
 
 // Wydatki "na paliwo" tego pojazdu BEZ wpisu tankowania (np. złapane

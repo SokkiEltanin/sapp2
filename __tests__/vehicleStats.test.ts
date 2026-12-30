@@ -45,6 +45,20 @@ describe('vehicleStats', () => {
     expect(vehicleStats(v, [], 'a3', new Date(2026, 11, 3)).consumptionThisMonth).toBeNull(); // grudzień: brak tankowań
   });
 
+  test('spalanie miesiąc po miesiącu: od najnowszego, za krótki miesiąc bez liczby', () => {
+    const v3 = car({ fuelLog: [...v.fuelLog,
+      fill({ id: 'd', date: '2026-11-20', odometerKm: 101100, liters: 5, amount: 15, partial: true }), // dolewka do grudnia
+      fill({ id: 'f4', date: '2026-12-02', odometerKm: 101400, liters: 40, amount: 120 }),             // 45 l / 500 km
+      fill({ id: 'f5', date: '2027-01-02', odometerKm: 101450, liters: 5, amount: 15 }),               // tylko 50 km
+    ] });
+    const m = vehicleStats(v3, [], 'a3', new Date(2027, 0, 5));
+    expect(m.consumptionMonths.map((x) => x.ym)).toEqual(['2027-01', '2026-12', '2026-11', '2026-10']);
+    expect(m.consumptionMonths[0].value).toBeNull();
+    expect(m.consumptionThisMonth).toBeNull();
+    expect(m.consumptionMonths[1].value).toBeCloseTo(9);
+    expect(m.consumptionMonths[1].km).toBe(500);
+  });
+
   test('wiersze tankowań: najnowsze pierwsze, odcinkowe spalanie', () => {
     expect(st.fills.map((f) => f.id)).toEqual(['f3', 'f2', 'f1']);
     expect(st.fills[0].kmSincePrev).toBe(500);

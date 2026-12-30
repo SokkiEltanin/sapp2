@@ -1,36 +1,64 @@
-import AmountCol from '@/components/finances/AmountCol';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Gauge, Fuel, Wrench, Trash2, Key, RefreshCw } from 'lucide-react-native';
+import { ChevronDown, Fuel, Gauge, Key, RefreshCw, Trash2, Wrench } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
+import MoreToggle from '@/components/design/MoreToggle';
+import FitText from '@/ui/FitText';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { offerUndo } from '@/services/undo';
 import { dashOf, odometerReadings, ownReadings, type OdoReading } from '@/utils/vehicleDeadlines';
 import { kmThisMonthInfo, COST_MIN_KM, CONS_MIN_KM, type VehicleStats, type VehicleSummary } from '@/utils/vehicleMatch';
 import { isOthersMoney, payerLabel } from '@/utils/payer';
-import { FUEL_TYPE_LABEL, type FuelType, type Vehicle } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, vehicleHasOdometer, vehicleUsesFuel, type FuelType, type Vehicle } from '@/types/vehicles';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
 import { todayISO } from '@/utils/date';
 
 // "Skąd te liczby" (2026-11-29, user: "pokazuje, że zrobiłem ponad 2500 km w miesiącu, a dopiero podjechałem pod
-// blok — jak kliknę, niech będzie informacja, skąd to się wzięło"). Stuknięcie liczby w karcie auta w Pojazdach:
-// przebieg (najwyższy odczyt i skąd), km w tym miesiącu (od którego do którego odczytu albo czemu brak), średnio
-// km/mies., spalanie, wydatki tego miesiąca (z podziałem; podarowane osobno) i WSZYSTKIE odczyty licznika ze
-// źródłem — ręczny odczyt da się tu usunąć (literówka).
+// blok — jak kliknę, niech będzie informacja, skąd to się wzięło"). Od 2026-12-30 (user: „bardzo dużo zamieszania,
+// nie wiem na co patrzeć") najpierw same liczby, a opis „skąd" dopiero po stuknięciu wiersza; stuknięty kafelek
+// otwiera okno z rozwiniętą swoją pozycją (`focus`). Spalanie: ogólne, ten miesiąc i słupki poprzednich miesięcy.
+
+export type InfoKey = 'cons' | 'odo' | 'month' | 'avg' | 'fuel100' | 'all100' | 'price' | 'spend';
 
 const dmy = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}`;
 const km = (n: number) => `${Math.round(n).toLocaleString('pl-PL')} km`;
+const l100 = (n: number) => n.toFixed(1).replace('.', ',');
 const ICON = { odo: Gauge, fuel: Fuel, maint: Wrench, buy: Key, swap: RefreshCw } as const;
+const MONTHS = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
+const MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const BARS = 6;       // tyle miesięcy w słupkach
+const SPEND_ROWS = 4; // tyle wydatków, zanim „Pokaż wszystkie”
 
-export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClose }: {
-  vehicle: Vehicle | null; stats: VehicleStats | null; summary: VehicleSummary | null; open: boolean; onClose: () => void;
+/** Wiersz: nazwa i liczba; stuknięcie rozwija jedno krótkie wyjaśnienie. */
+function InfoRow({ label, value, why, open, onToggle, last }: { label: string; value: string; why: string; open: boolean; onToggle: () => void; last?: boolean }) {
+  const s = makeS();
+  return (
+    <TouchableOpacity style={[s.row, !last && s.line]} activeOpacity={0.7} onPress={() => { haptic.tap(); onToggle(); }}
+      accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${label}: ${value}`}>
+      <View style={s.rowTop}>
+        <Text style={s.rowLab} numberOfLines={2}>{label}</Text>
+        <Text style={[s.rowVal, value === '—' && s.mut]} numberOfLines={1}>{value}</Text>
+        <ChevronDown size={15} color={colors.text.muted} style={open ? s.up : undefined} />
+      </View>
+      {open && <Text style={s.why}>{why}</Text>}
+    </TouchableOpacity>
+  );
+}
+
+export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClose, focus }: {
+  vehicle: Vehicle | null; stats: VehicleStats | null; summary: VehicleSummary | null; open: boolean; onClose: () => void; focus?: InfoKey | null;
 }) {
   const s = makeS();
   const people = usePeopleStore((st) => st.people);
+  const [shown, setShown] = useState<InfoKey | null>(null);
+  const [allSpend, setAllSpend] = useState(false);
+  const [odoOpen, setOdoOpen] = useState(false);
+  useEffect(() => { if (open) { setShown(focus ?? null); setAllSpend(false); setOdoOpen(false); } }, [open, focus]);
+
   const readings = useMemo(() => (vehicle ? odometerReadings(vehicle) : []), [vehicle]);
   const own = useMemo(() => (vehicle ? ownReadings(vehicle) : []), [vehicle]);
   const month = useMemo(() => kmThisMonthInfo(own), [own]);
@@ -39,6 +67,8 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
   const since = vehicle?.ownedSince?.slice(0, 10);
   const ym = todayISO().slice(0, 7);
   const monthExp = (summary?.expenses ?? []).filter((e) => (e.date ?? '').slice(0, 7) === ym);
+  const hasFuel = vehicle ? vehicleUsesFuel(vehicle) : false;
+  const hasOdo = vehicle ? vehicleHasOdometer(vehicle) : false;
 
   const delOdo = (r: OdoReading) => {
     if (!vehicle || r.source !== 'odo') return;
@@ -48,93 +78,193 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
     if (entry) offerUndo(`Usunięto odczyt ${km(entry.km)}`, () => useVehiclesStore.getState().addOdometerReading(vehicle.id, { date: entry.date, km: entry.km }));
   };
 
-  const ref = (r?: OdoReading) => (r ? `${km(r.km)} · ${dmy(r.date)} · ${r.label}` : '—');
+  const ref = (r: OdoReading) => `${dmy(r.date)} (${km(r.km)})`;
+
+  // ── Spalanie ──
+  const cons = stats?.consumption ?? null;
+  const consMonth = stats?.consumptionThisMonth ?? null;
+  const bars = (stats?.consumptionMonths ?? []).filter((m) => m.value != null).slice(0, BARS).reverse();
+  const maxBar = Math.max(...bars.map((m) => m.value as number), 1);
+  const why = stats?.consumptionWhy;
+  const consWhy = cons != null
+    ? 'Litry wlane do pełna dzielę przez kilometry od poprzedniego tankowania do pełna. Dolewki doliczam do następnego pełnego. Do miesiąca liczą się tankowania do pełna z tego miesiąca.'
+    : why?.kind === 'short'
+      ? `Za mało jazdy: ${km(why.km)} od pełnego do pełnego, a liczę od ${CONS_MIN_KM} km. Jeśli któreś tankowanie nie było do pełna, oznacz je jako dolewkę.`
+      : why?.kind === 'odd'
+        ? `Wychodzi nierealny wynik: ${l100(why.raw)} l/100 km na ${km(why.km)}. Pewnie któreś tankowanie nie było do pełna albo przebieg jest źle wpisany.`
+        : `Potrzeba dwóch tankowań do pełna z przebiegiem, na razie: ${stats?.fills.filter((f) => !f.partial).length ?? 0}. Pierwsze to punkt startu.`;
+
+  // ── Pozostałe liczby ──
+  const rows: { k: InfoKey; label: string; value: string; why: string }[] = [];
+  if (hasOdo) {
+    const swapped = !!vehicle?.odoSwaps?.length && !!top;
+    rows.push({ k: 'odo', label: 'Przebieg', value: top ? km(top.km) : '—',
+      why: !top ? 'Brak odczytów licznika. Wpisz przebieg przez „Licznik” albo przy tankowaniu.'
+        : swapped ? `Najwyższy odczyt, z ${dmy(top.date)}. Licznik pokazuje ${km(dashOf(vehicle as Vehicle) ?? 0)}, bo był wymieniany; tu jest wszystko razem.`
+          : `Najwyższy odczyt, z ${dmy(top.date)}.` });
+    rows.push({ k: 'month', label: 'W tym miesiącu', value: month.km != null ? km(month.km) : '—',
+      why: month.km != null && month.base && month.top ? `Od ${ref(month.base)} do ${ref(month.top)}.` : month.note });
+    rows.push({ k: 'avg', label: 'Średnio na miesiąc', value: stats?.kmPerMonth != null ? km(stats.kmPerMonth) : '—',
+      why: stats?.kmPerMonth != null && first && last
+        ? (since ? `Od zakupu: od ${ref(first)} do ${ref(last)}.` : `Od ${ref(first)} do ${ref(last)}. Żeby liczyć od zakupu, ustaw „Moje od” w edycji auta.`)
+        : 'Potrzeba dwóch odczytów oddalonych o co najmniej 2 tygodnie.' });
+  }
+  if (hasFuel) {
+    rows.push({ k: 'price', label: 'Cena litra', value: stats?.avgPricePerLiter != null ? zl(stats.avgPricePerLiter) : '—', why: 'Średnia z 3 ostatnich tankowań.' });
+    rows.push({ k: 'fuel100', label: 'Paliwo na 100 km', value: stats?.fuelPer100km != null ? zl(stats.fuelPer100km) : '—',
+      why: stats?.fuelPer100km == null ? 'Potrzeba dwóch tankowań do pełna z przebiegiem.'
+        : stats.fills.some((f) => f.fuelType !== stats.mainFuel) ? 'Spalanie razy cena litra, suma wszystkich paliw.' : 'Spalanie razy cena litra.' });
+  }
+  if (hasOdo) rows.push({ k: 'all100', label: 'Wszystko na 100 km', value: stats?.cost ? zl(stats.costPer100km ?? 0) : '—',
+    why: stats?.cost
+      ? `Paliwo, serwis i części: ${zl(stats.cost.spendDelta)} od ${dmy(stats.cost.fromDate)} do ${dmy(stats.cost.toDate)} na ${km(stats.cost.kmDelta)}.`
+      : `Paliwo, serwis i części razem. Policzę po ${km(COST_MIN_KM)}, bo na krótkim odcinku jedna naprawa psuje wynik.` });
+
+  const spend = allSpend ? monthExp : monthExp.slice(0, SPEND_ROWS);
+  const toggle = (k: InfoKey) => setShown((x) => (x === k ? null : k));
 
   return (
     <AppBottomSheet visible={open && !!vehicle} onClose={onClose}>
-      <Text style={s.title}>Skąd te liczby · {vehicle?.name}</Text>
+      <Text style={s.title}>Skąd te liczby</Text>
+      <Text style={s.sub} numberOfLines={1}>{vehicle?.name}{since ? ` · Twoje od ${dmy(since)}` : ''}</Text>
 
-      {since ? <Text style={s.hint}>Twoje od {dmy(since)}{vehicle?.ownedKm ? ` (przebieg przy zakupie ${km(vehicle.ownedKm)})` : ''}. Średnie i km w miesiącu liczę od tej daty.</Text> : null}
-      <Text style={s.h}>Przebieg</Text>
-      {!!vehicle?.odoSwaps?.length && top && <Text style={s.p}>{`Licznik pokazuje ${km(dashOf(vehicle) ?? 0)}, a auto przejechało razem ${km(top.km)}. Niżej wszystko w km łącznie.`}</Text>}
-      <Text style={s.p}>{top ? `${km(top.km)} — najwyższy odczyt: ${dmy(top.date)}, ${top.label.toLowerCase()}.` : 'Brak odczytów licznika. Wpisz przez „Licznik”, tankowanie albo przy pracy przy aucie.'}</Text>
-
-      <Text style={s.h}>W tym miesiącu</Text>
-      <Text style={s.p}>{month.km != null ? `+${km(month.km)}: od ${ref(month.base)} do ${ref(month.top)}.` : 'Nie pokazuję.'} {month.note}</Text>
-
-      <Text style={s.h}>Średnio na miesiąc</Text>
-      <Text style={s.p}>
-        {stats?.kmPerMonth != null && first && last
-          ? `${km(stats.kmPerMonth)}/mies. — od pierwszego odczytu (${ref(first)}) do ostatniego (${ref(last)}). ${since ? `Liczę od zakupu (${dmy(since)}).` : 'Liczy całą wpisaną historię, także sprzed zakupu — ustaw „Moje od” w edycji auta.'}`
-          : 'Potrzeba dwóch odczytów oddalonych o co najmniej 2 tygodnie.'}
-      </Text>
-
-      <Text style={s.h}>Spalanie</Text>
-      <Text style={s.p}>
-        {stats?.consumption != null
-          ? `${stats.consumption.toFixed(1).replace('.', ',')} l/100 km${stats.mainFuel ? ` (${FUEL_TYPE_LABEL[stats.mainFuel as FuelType]})` : ''} — od pełnego do pełnego: litry wlane do pełna (plus dolewki po drodze) dzielone przez km od poprzedniego tankowania do pełna. Stanu baku nie znam — przy tankowaniu do pełna nie jest potrzebny.`
-          : stats?.consumptionWhy?.kind === 'short'
-            ? `Na razie za mało jazdy: ${stats.consumptionWhy.km} km od pełnego do pełnego (wyszłoby ${stats.consumptionWhy.raw.toFixed(1).replace('.', ',')} l/100). Liczę od ${CONS_MIN_KM} km — na krótkim odcinku każde niedolanie do pełna daje absurdalny wynik. Jeśli któreś tankowanie nie było do pełna, oznacz je jako dolewkę.`
-            : stats?.consumptionWhy?.kind === 'odd'
-              ? `Wynik wychodzi nierealny (${stats.consumptionWhy.raw.toFixed(1).replace('.', ',')} l/100 na ${stats.consumptionWhy.km} km) — pewnie któreś tankowanie nie było do pełna albo przebieg jest źle wpisany. Popraw je w tankowaniach (dolewka / przebieg).`
-              : `Potrzeba dwóch tankowań do pełna z przebiegiem (jest ${stats?.fills.filter((f) => !f.partial).length ?? 0}). Pierwsze to punkt startu — wlane wtedy litry nie mówią, ile spaliłeś wcześniej. Dolewki doliczam do następnego pełnego.`}
-      </Text>
-
-      <Text style={s.h}>Koszt 100 km</Text>
-      <Text style={s.p}>
-        {stats?.fuelPer100km != null
-          ? `Paliwo: ${zl(stats.fuelPer100km)} — spalanie × średnia cena litra z 3 ostatnich tankowań${stats.fills.some((f) => f.fuelType !== stats.mainFuel) ? ', suma wszystkich paliw' : ''}.`
-          : 'Paliwo: potrzeba dwóch tankowań z przebiegiem (jak spalanie).'}
-        {' '}
-        {stats?.cost
-          ? `Wszystko (paliwo, serwis, części): ${zl(stats.costPer100km ?? 0)} — ${zl(stats.cost.spendDelta)} wydane od ${dmy(stats.cost.fromDate)} do ${dmy(stats.cost.toDate)} na ${km(stats.cost.kmDelta)}.`
-          : `Wszystko (paliwo, serwis, części): liczę dopiero na odcinku min. ${km(COST_MIN_KM)} od pierwszego zapisanego wydatku auta — na krótkim jedna naprawa daje absurdalny wynik.`}
-      </Text>
-
-      <Text style={s.h}>Wydatki w tym miesiącu · {zl(summary?.thisMonth ?? 0)}</Text>
-      {monthExp.length === 0 ? <Text style={s.p}>Brak.</Text> : monthExp.map((e) => (
-        <View key={e.id} style={s.row}>
-          <AmountCol small text={zl(summary?.share[e.id] ?? e.amount)} style={isOthersMoney(e) && s.dim} />
-          <Text style={[s.rowMain, isOthersMoney(e) && s.dim]} numberOfLines={1}>{e.storeName || e.note || 'Wydatek'}</Text>
-          {isOthersMoney(e) && <Text style={s.rowNote}>{payerLabel(e.payer, people)} — nie liczy się</Text>}
-        </View>
-      ))}
-      <Text style={s.hint}>Wszystko, co jest podpięte do auta (tag, tankowanie, serwis) — lista „Wydatki” na dole ekranu.</Text>
-
-      <Text style={s.h}>Odczyty licznika · {readings.length}</Text>
-      {[...readings].reverse().map((r) => {
-        const Icon = ICON[r.source];
-        return (
-          <View key={`${r.source}:${r.id}`} style={s.odo}>
-            <Icon size={13} color={colors.text.muted} />
-            <Text style={s.odoDate}>{dmy(r.date)}</Text>
-            <Text style={s.odoKm}>{km(r.km)}</Text>
-            <Text style={[s.odoSrc, since && r.date < since && s.dim]} numberOfLines={1}>{r.label}{since && r.date < since ? ' · przed zakupem' : ''}</Text>
-            {r.source === 'odo' && (
-              <TouchableOpacity onPress={() => delOdo(r)} hitSlop={8} accessibilityLabel="Usuń odczyt">
-                <Trash2 size={13} color={colors.text.muted} />
+      {hasFuel && (
+        <View style={s.card}>
+          <View style={s.headRow}>
+            <Text style={s.head}>Spalanie</Text>
+            {stats?.mainFuel ? <Text style={s.headNote}>{FUEL_TYPE_LABEL[stats.mainFuel as FuelType]}</Text> : null}
+          </View>
+          <View style={s.pair}>
+            {([['Ogólnie', cons], [MONTHS[Number(ym.slice(5, 7)) - 1], consMonth]] as [string, number | null][]).map(([lab, v]) => (
+              <View key={lab} style={s.half}>
+                <Text style={s.halfLab}>{lab}</Text>
+                <FitText style={[s.big, v == null && s.mut]} minimumFontScale={0.6}>{v != null ? l100(v) : '—'}<Text style={s.unit}> l/100 km</Text></FitText>
+              </View>
+            ))}
+          </View>
+          {bars.length > 1 && (
+            <View style={s.bars}>
+              {bars.map((m) => (
+                <View key={m.ym} style={s.barCol} accessible accessibilityLabel={`${MONTHS[Number(m.ym.slice(5, 7)) - 1]}: ${l100(m.value as number)} l/100 km`}>
+                  <Text style={s.barVal}>{l100(m.value as number)}</Text>
+                  <View style={[s.bar, { height: Math.max(4, ((m.value as number) / maxBar) * 48) }, m.ym === ym && s.barNow]} />
+                  <Text style={s.barLab}>{MONTHS_SHORT[Number(m.ym.slice(5, 7)) - 1]}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+          {cons == null
+            ? <Text style={s.why}>{consWhy}</Text>
+            : (
+              <TouchableOpacity style={s.how} activeOpacity={0.7} onPress={() => { haptic.tap(); toggle('cons'); }} accessibilityRole="button" accessibilityState={{ expanded: shown === 'cons' }}>
+                <View style={s.rowTop}>
+                  <Text style={s.howLab}>Jak to liczę</Text>
+                  <ChevronDown size={15} color={colors.text.muted} style={shown === 'cons' ? s.up : undefined} />
+                </View>
+                {shown === 'cons' && <Text style={s.why}>{consWhy}</Text>}
               </TouchableOpacity>
             )}
-          </View>
-        );
-      })}
-      <Text style={s.hint}>Odczyty z tankowań i serwisu poprawiasz, stukając wpis na osi czasu.</Text>
+        </View>
+      )}
+
+      {rows.length > 0 && (
+        <View style={[s.card, s.cardRows]}>
+          {rows.map((r, i) => <InfoRow key={r.k} label={r.label} value={r.value} why={r.why} open={shown === r.k} onToggle={() => toggle(r.k)} last={i === rows.length - 1} />)}
+        </View>
+      )}
+
+      <View style={s.card}>
+        <View style={s.headRow}>
+          <Text style={[s.head, { flex: 1 }]}>Wydatki w tym miesiącu</Text>
+          <Text style={s.headVal}>{zl(summary?.thisMonth ?? 0)}</Text>
+        </View>
+        {monthExp.length === 0 && <Text style={s.why}>Jeszcze nic.</Text>}
+        {spend.map((e) => {
+          const others = isOthersMoney(e);
+          return (
+            <View key={e.id} style={s.exp}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[s.expName, others && s.mut]} numberOfLines={2}>{e.storeName || e.note || 'Wydatek'}</Text>
+                {others && <Text style={s.expNote}>{payerLabel(e.payer, people)}, nie liczy się</Text>}
+              </View>
+              <Text style={[s.expAmt, others && s.off]}>{zl(summary?.share[e.id] ?? e.amount)}</Text>
+            </View>
+          );
+        })}
+        {monthExp.length > SPEND_ROWS && <MoreToggle open={allSpend} onToggle={() => setAllSpend((x) => !x)} label={allSpend ? 'Zwiń' : `Pokaż wszystkie (${monthExp.length})`} />}
+      </View>
+
+      {readings.length > 0 && (
+        <View style={[s.card, s.cardRows]}>
+          <TouchableOpacity style={s.row} activeOpacity={0.7} onPress={() => { haptic.tap(); setOdoOpen((x) => !x); }} accessibilityRole="button" accessibilityState={{ expanded: odoOpen }}>
+            <View style={s.rowTop}>
+              <Text style={s.rowLab}>Odczyty licznika</Text>
+              <Text style={s.rowVal}>{readings.length}</Text>
+              <ChevronDown size={15} color={colors.text.muted} style={odoOpen ? s.up : undefined} />
+            </View>
+          </TouchableOpacity>
+          {odoOpen && [...readings].reverse().map((r) => {
+            const Icon = ICON[r.source];
+            const before = !!since && r.date < since;
+            return (
+              <View key={`${r.source}:${r.id}`} style={s.odo}>
+                <Icon size={15} color={colors.text.muted} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[s.odoKm, before && s.mut]}>{km(r.km)}</Text>
+                  <Text style={s.odoSrc} numberOfLines={1}>{dmy(r.date)} · {r.label}{before ? ' · przed zakupem' : ''}</Text>
+                </View>
+                {r.source === 'odo' && (
+                  <TouchableOpacity style={s.del} onPress={() => delOdo(r)} accessibilityRole="button" accessibilityLabel="Usuń odczyt">
+                    <Trash2 size={16} color={colors.text.muted} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            );
+          })}
+          {odoOpen && <Text style={[s.why, { marginBottom: spacing[3] }]}>Odczyty z tankowań i serwisu poprawiasz, stukając wpis na osi czasu.</Text>}
+        </View>
+      )}
     </AppBottomSheet>
   );
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: spacing[1] },
-  h: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[4] },
-  p: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_600SemiBold', color: c.text.primary, marginTop: 4 },
-  hint: { fontSize: 12, lineHeight: 15, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[2], paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: c.border.default },
-  rowMain: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
-  rowAmt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  rowNote: { width: '100%', fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.accent.orange },
-  dim: { color: c.text.muted, textDecorationLine: 'line-through' },
-  odo: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: c.border.default },
-  odoDate: { width: 78, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, fontVariant: ['tabular-nums'] },
-  odoKm: { width: 92, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  odoSrc: { flex: 1, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
+  sub: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
+  card: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[4], marginTop: spacing[3] },
+  cardRows: { paddingVertical: 0 },
+  headRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing[2] },
+  head: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  headNote: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  headVal: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  pair: { flexDirection: 'row', gap: spacing[3], marginTop: spacing[3] },
+  half: { flex: 1, minWidth: 0 },
+  halfLab: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  big: { fontSize: 30, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
+  unit: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, letterSpacing: 0 },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing[2], marginTop: spacing[4] },
+  barCol: { flex: 1, maxWidth: 56, alignItems: 'center', gap: 4 },
+  bar: { width: '100%', borderRadius: 6, backgroundColor: c.ui.dim },
+  barNow: { backgroundColor: c.text.secondary },
+  barVal: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  barLab: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
+  how: { marginTop: spacing[2], marginBottom: -spacing[2], minHeight: 40, justifyContent: 'center' },
+  howLab: { flex: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  row: { minHeight: 48, justifyContent: 'center', paddingVertical: spacing[3] },
+  line: { borderBottomWidth: 1, borderBottomColor: c.ui.in2 },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  rowLab: { flex: 1, fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  rowVal: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  up: { transform: [{ rotate: '180deg' }] },
+  why: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: spacing[2] },
+  mut: { color: c.text.muted },
+  off: { color: c.text.muted, textDecorationLine: 'line-through' },
+  exp: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], marginTop: spacing[3] },
+  expName: { fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.primary },
+  expNote: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
+  expAmt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  odo: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], minHeight: 48 },
+  odoKm: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary, fontVariant: ['tabular-nums'] },
+  odoSrc: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
+  del: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -spacing[3] },
 }));

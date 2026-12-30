@@ -100,6 +100,11 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
 - **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
   (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie.
+- **Auto: spalanie w miesiącach i czyste „Skąd te liczby” — ZROBIONE** (2026-12-30, OTA): ogólne obok bieżącego miesiąca, słupki do 6 miesięcy,
+  opis liczby dopiero po stuknięciu. Spalanie na trasach: z lokalizacji się nie da (brak danych o paliwie), dokładnie wychodzi z tankowania do pełna
+  przed trasą i po niej. Pomysł, niezrobiony: oznaczenie tankowania „trasa / miasto” i dwie osobne średnie.
+- **Praca: wyróżniona karta główna — ZROBIONE** (2026-12-30, OTA): wypłata i godziny u góry, stawka, rok i ostatnia wypłata w karcie niżej.
+- **Finanse: małe przyciski znów same ikony — ZROBIONE** (2026-12-30, OTA): Produkty, Pojazdy, Wymiany i Budżety (podpisy ucinały ikony).
 - **Notatki jednym stuknięciem — ZROBIONE** (2026-12-29, OTA): w kaflu Daily małe kółko z ikoną notatki obok przełącznika, w otwartej notatce ikona listy obok strzałki wstecz (zamiast pozycji pod trzema kropkami). Bez przypiętej notatki kafel otwiera listę, nie nową pustą. Teksty pinezki mówią „w Daily”.
 - **Paragon ze stacji Circle K — ZROBIONE** (2026-12-29, OTA): „26,71 litry * 6,75 zł”, opust z nazwą i numer pompy; prawdziwe zdjęcie zgadza się co do grosza na komputerze, litry idą do tankowania. „miles 95” to też paliwo.
 - **Pozostałe ekrany: czytelniejszy układ — seria skończona** (2026-12-29): tabela wydatków (start na bieżącym miesiącu, średnia pod nazwą, pełne kwoty, „Zwiń” wszystko), logowanie, pierwszy start, import z sapp, testy powiadomień i zdrowia. W tekstach „Start” zamiast „Dashboard”. Nic nie ubyło. Nie sprawdzone na telefonie; krok zgód w pierwszym starcie i logowanie oglądane tylko w podglądzie.
