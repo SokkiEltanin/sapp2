@@ -1,4 +1,4 @@
-import { makeTranslator } from '../src/i18n/translate';
+import { makeTranslator, trPieces } from '../src/i18n/translate';
 
 const t = makeTranslator({
   'Zadania': 'Tasks',
@@ -41,4 +41,24 @@ test('złożone napisy, spacje na brzegu klucza i tekst usera (2026-12-27)', () 
   expect(e.tr('do zatwierdzenia · dziś 11:23')).not.toMatch(/until|zatw/);
   expect(e.tr('Długi dzień, ale udało się wyjść')).toBe('Długi dzień, ale udało się wyjść');
   expect(e.tr('Seria 5 dni — zrób jedno zadanie')).toBe('5-day streak — do one task');
+});
+
+test('sklejane etykiety czytnika (2026-12-30)', () => {
+  const { EN, EN_WORDS } = jest.requireActual('../src/i18n/en');
+  const { tr } = makeTranslator(EN, EN_WORDS);
+  const l = (s: string) => trPieces(tr, s);
+  expect(l('Kwota: puste')).toBe('Amount: empty');
+  expect(l('Kwota: 87,40')).toBe('Amount: 87,40');
+  expect(l('Computer 100%, ładuje się')).toBe('Computer 100%, charging');
+  expect(l('Jak się spało? Tak sobie')).toMatch(/^How .*\? So-so$/);
+  expect(l('Rozrywka: 0%, zostało 500,00 zł')).toMatch(/: 0%, 500,00 zł left$/);
+  expect(l('Dodaj')).toBe(tr('Dodaj'));
+});
+
+it('gotowe angielskie zdanie zostaje bez zmian (2026-12-30)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { EN, EN_WORDS } = require('../src/i18n/en');
+  const { tr } = makeTranslator(EN, EN_WORDS);
+  expect(tr('Buy 2 eggs, so we do not run out of it')).toBe('Buy 2 eggs, so we do not run out of it');
+  expect(tr('So 12 gru')).toMatch(/^sat 12 Dec$/i);
 });

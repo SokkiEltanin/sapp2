@@ -8,7 +8,7 @@ export type HolidayMode = 'off' | 'free' | 'all';
 export type HolidayKind = 'off' | 'obs';
 export interface Holiday { date: string; name: string; kind: HolidayKind }
 
-export const HOLIDAY_COLOR_OFF = '#D9534F';
+export const HOLIDAY_COLOR_OFF = '#C94743';
 export const HOLIDAY_COLOR_OBS = '#8E7CC3';
 
 const pad = (n: number) => String(n).padStart(2, '0');

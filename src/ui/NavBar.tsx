@@ -6,6 +6,7 @@ import { Settings, LayoutGrid, Activity, CreditCard, CalendarDays, Search, Bell,
 import { router } from 'expo-router';
 import { haptic } from '@/utils/haptics';
 import { C, R } from './theme';
+import FitText from './FitText';
 import { useBell } from '@/hooks/useBell';
 import { spot } from '@/services/spots';
 import { usePopupStore } from '@/store/popupStore';
@@ -77,7 +78,7 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
             <Pressable key={r.key} onPress={() => go(r.name)} style={[st.btn, on && st.on]}
               accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={TAB_LABEL[r.name] ?? r.name}>
               <Icon size={labels ? 19 : 20} strokeWidth={2.2} color={on ? C.inv : C.mut} />
-              {labels && <Text style={[st.lab, on && { color: C.inv }]} numberOfLines={1} allowFontScaling={false}>{TAB_LABEL[r.name] ?? r.name}</Text>}
+              {labels && <FitText style={[st.lab, on && { color: C.inv }]} minimumFontScale={0.85} allowFontScaling={false}>{TAB_LABEL[r.name] ?? r.name}</FitText>}
             </Pressable>
           );
         })}
@@ -93,6 +94,6 @@ const st = StyleSheet.create({
   dot: { position: 'absolute', top: 14, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: C.txt },
   group: { flex: 1, height: 62, flexDirection: 'row', gap: 2, padding: 5, borderRadius: R.tile, backgroundColor: C.tile },
   btn: { flex: 1, borderRadius: 13, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  lab: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: C.mut, letterSpacing: -0.3 },
+  lab: { maxWidth: '100%', paddingHorizontal: 2, fontSize: 11, fontFamily: 'Inter_600SemiBold', color: C.mut, letterSpacing: -0.3 },
   on: { backgroundColor: C.txt },
 });

@@ -22,7 +22,7 @@ import Svg, { Rect } from 'react-native-svg';
 import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, splitTag, tagInk } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
-import { DATE_LOCALE, isEn } from '@/i18n';
+import { DATE_LOCALE, isEn, tr } from '@/i18n';
 import { zl } from '@/utils/money';
 
 /**
@@ -263,7 +263,7 @@ export function DashboardScreen(d: DashData) {
                       <Text style={T.num} numberOfLines={1}>{d.weather.feels}</Text>
                     </View>
                     <View style={st.wxFeels}>
-                      <Text style={[T.unit, { marginTop: 0 }]} numberOfLines={1}>odczuwalna</Text>
+                      <FitText style={[T.unit, { marginTop: 0, flexShrink: 1 }]} minimumFontScale={0.75}>odczuwalna</FitText>
                       <View style={st.wxThermo}>
                         <Thermometer size={11} color={C.mut} />
                         <Text style={T.small} numberOfLines={1}>{d.weather.temp}</Text>
@@ -271,7 +271,7 @@ export function DashboardScreen(d: DashData) {
                     </View>
                   </View>
                   <View style={st.wxFoot}>
-                    <Text style={[T.small, { flex: 1 }]} numberOfLines={1}>{d.weather.rain}</Text>
+                    <FitText style={[T.small, { flex: 1 }]} minimumFontScale={0.75}>{d.weather.rain}</FitText>
                     {d.weather.aqi && (
                       <View style={st.wxAqi}>
                         <View style={[st.wxDot, { backgroundColor: d.weather.aqi.color }]} />
@@ -472,9 +472,9 @@ function ScreenTileBody({ sc }: { sc: DashData['screen'] }) {
           </View>
           <View style={st.scMeta}>
             <LockOpen size={10} color={C.mut} />
-            <Text style={T.small} numberOfLines={1}>{sc.unlocks} odblok.</Text>
+            <FitText style={[T.small, { flexShrink: 1 }]} minimumFontScale={0.75}>{sc.unlocks} odblok.</FitText>
             {vs != null && Math.abs(vs) >= 5 ? (
-              <Text style={[T.small, { color: vs > 10 ? WARM : vs < -10 ? C.ok : C.mut }]} numberOfLines={1}>
+              <Text style={[T.small, { flexShrink: 0, color: vs > 10 ? WARM : vs < -10 ? C.ok : C.mut }]} numberOfLines={1}>
                 {vs > 0 ? '▲' : '▼'} {Math.abs(vs)}%
               </Text>
             ) : null}
@@ -511,7 +511,7 @@ function BatteryRow({ icon, b, lowPct, at }: { icon: 'phone' | 'watch' | 'laptop
   // odczyt starszy niż godzina — mały dopisek; na komputerze zawsze (dane z telefonu, user: "z datą zaczytania")
   const stale = at != null && (Platform.OS === 'web' || Date.now() - at > 60 * 60000);
   return (
-    <View style={[st.batRow, low && st.batRowLow]} accessibilityLabel={`${icon === 'phone' ? 'Telefon' : icon === 'watch' ? 'Zegarek' : 'Komputer'} ${b ? `${b.level}%` : 'brak danych'}${b?.charging ? ', ładuje się' : ''}`}>
+    <View style={[st.batRow, low && st.batRowLow]} accessibilityLabel={`${tr(icon === 'phone' ? 'Telefon' : icon === 'watch' ? 'Zegarek' : 'Komputer')} ${b ? `${b.level}%` : 'brak danych'}${b?.charging ? ', ładuje się' : ''}`}>
       <Icon size={15} color={low ? BAT_TONE.low : b ? C.txt : C.dim} />
       <View style={st.batTrack}>
         {b ? <View style={[st.batFill, { width: `${Math.max(3, b.level)}%`, backgroundColor: tone }]} /> : null}

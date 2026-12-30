@@ -21,6 +21,6 @@ export default function CalChipText({ title, roomy }: { title: string; roomy: bo
 }
 
 const s = StyleSheet.create({
-  tag: { fontSize: 10, fontFamily: 'Inter_900Black', color: '#FFFFFF', lineHeight: 11, opacity: 0.85 },
+  tag: { fontSize: 10, fontFamily: 'Inter_900Black', color: '#FFFFFF', lineHeight: 11 },
   label: { fontSize: 10, fontFamily: 'Inter_700Bold', color: '#FFFFFF', lineHeight: 11 },
 });

@@ -915,7 +915,7 @@ export default function AddExpenseModal({
               return (
                 <TouchableOpacity key={c.tag} style={[s.chip, on && { backgroundColor: c.color, borderColor: c.color }, on && !incomeCategory && { opacity: 0.75 }]}
                   onPress={() => { haptic.tap(); setIncomeCategory(incomeCategory === c.tag ? undefined : c.tag); }} activeOpacity={0.7}>
-                  <Text style={[s.chipLabel, on && s.chipLabelActive]}>{c.label}</Text>
+                  <Text style={[s.chipLabel, on && { color: '#111' }]}>{c.label}</Text>
                 </TouchableOpacity>
               );
             })}

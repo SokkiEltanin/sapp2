@@ -160,8 +160,13 @@ export const FIXES: Record<string, string> = {
   'Paliwo, serwis i części: {0} od {1} do {2} na {3}.': 'Fuel, service and parts: {0} from {1} to {2} over {3}.',
   'Paliwo, serwis i części razem. Policzę po {0}, bo na krótkim odcinku jedna naprawa psuje wynik.': 'Fuel, service and parts together. Counted after {0}, because over a short distance one repair skews the result.',
   'Skąd te liczby': 'Where these come from', ' · Twoje od {0}': ' · Yours since {0}', 'Ogólnie': 'Overall', '3 miesiące': '3 months', '3 mies.': '3 mo', 'Jak to liczę': 'How it’s counted',
-  'na razie': 'so far', 'w tym': 'incl.',
+  'na razie': 'so far', 'w tym': 'incl.', 'ładuje się': 'charging', 'godzina {0} — zmień': 'time {0} — change',
   'Wydatki w tym miesiącu': 'Spending this month', 'Jeszcze nic.': 'Nothing yet.', ', nie liczy się': ', doesn’t count', 'Odczyty licznika': 'Odometer readings',
+  // — Audyt po angielsku (2026-12-30)
+  'części {0}': 'parts {0}', 'Usuwam dane z chmury… ({0})': 'Deleting cloud data… ({0})', 'Brak części danych {0}': 'Some data is missing: {0}',
+  '{0} w najbliższych dniach{1}': '{0} in the next few days{1}', 'Zadanie na {0}{1}': 'Task for {0}{1}',
+  '{0} za duże': '{0} too large', 'za duże dla chmury, tylko na tym urządzeniu: {0}': 'too large for the cloud, only on this device: {0}',
+  'Kalendarz z telefonu: {0} wydarzeń (od 45 dni wstecz do 180 dni w przód). Zmiany robisz na telefonie.': 'Calendar from your phone: {0} events (45 days back to 180 days ahead). Make changes on the phone.',
   // — Tabela, logowanie, pierwszy start (2026-12-29)
   'Jak czytać tabelę?': 'How to read the table?',
   'Jak to zrobić': 'How to do it',

@@ -193,7 +193,7 @@ function FitHint({ hidden, ref }: { hidden: number; ref: React.Ref<{ set: (shown
   const [shown, setShown] = useState(0); // ile wierszy przewinięto
   useImperativeHandle(ref, () => ({ set: setShown }), []);
   const left = Math.max(0, hidden - shown);
-  return <Text style={[T.small, st.fitHint]} numberOfLines={1}>{left > 0 ? `przewiń · jeszcze ${left}` : 'koniec listy'}</Text>;
+  return <Text style={[T.small, st.fitHint]} numberOfLines={1} maxFontSizeMultiplier={1}>{left > 0 ? `przewiń · jeszcze ${left}` : 'koniec listy'}</Text>;
 }
 
 /* ------------------------------------------------------------------

@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { bgForWhiteText } from '@/utils/readableColor';
 import { View, Text, StyleSheet, TouchableOpacity, PanResponder } from 'react-native';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { isDayOffHoliday, HOLIDAY_COLOR_OFF } from '@/utils/holidays';
+import { isDayOffHoliday } from '@/utils/holidays';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { ymd, todayISO } from '@/utils/date';
@@ -132,7 +132,7 @@ export default function WeekMonthCalendar({
             >
               <Text style={s.dayLabel}>{DAY_LABELS[(d.getDay() + 6) % 7]}</Text>
               <View style={[s.dayNumWrap, isToday && s.cellToday, isSelected && s.cellSelected]}>
-                <Text style={[s.dayNum, s.weekDayNum, !isToday && dayEvents.some(isDayOffHoliday) && { color: HOLIDAY_COLOR_OFF }, isToday && s.dayNumToday]}>{d.getDate()}</Text>
+                <Text style={[s.dayNum, s.weekDayNum, !isToday && dayEvents.some(isDayOffHoliday) && { color: colors.accent.redTxt }, isToday && s.dayNumToday]}>{d.getDate()}</Text>
                 {taskDays.has(dateYMD) && <View style={s.dot} accessibilityLabel="Zadanie" />}
               </View>
               <View style={s.chips}>

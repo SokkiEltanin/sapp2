@@ -269,7 +269,7 @@ export default function ReceiptItemRow({
                     setTagPickerOpen(false);
                   }}
                 >
-                  <View style={[s.chipDot, { backgroundColor: on ? colors.bg.primary : sc.color }]} />
+                  <View style={[s.chipDot, { backgroundColor: on ? '#111' : sc.color }]} />
                   <Text style={[s.pickerChipLabel, on && s.pickerChipLabelActive]}>{sc.label}</Text>
                 </TouchableOpacity>
               );
@@ -355,5 +355,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
     backgroundColor: c.bg.card, borderRadius: radius.sm, paddingHorizontal: spacing[2], paddingVertical: 6,
   },
   pickerChipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  pickerChipLabelActive: { color: c.bg.primary },
+  pickerChipLabelActive: { color: '#111' }, // na kolorze kategorii, w obu motywach
 }));

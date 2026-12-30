@@ -57,7 +57,9 @@ export function makeTranslator(dict: Dict, words: Dict): Translator {
   const wordRe = wordKeys.length
     ? new RegExp(`(^|[^\\p{L}])(${wordKeys.map(esc).join('|')})(?=$|[^\\p{L}])`, 'gu')
     : null;
-  const wordPass = (s: string) => (wordRe ? s.replace(wordRe, (_, pre, w) => pre + words[w]) : s);
+  // Zdanie już po angielsku (notatka, ciekawostka) zostaje: „so” to nie sobota, „do” to nie „to” (2026-12-30).
+  const ENGLISH = /(^|[^\p{L}])(the|and|of|is|it|you|your|with|not|are|was|have|this|that|for)(?=$|[^\p{L}])/iu;
+  const wordPass = (s: string) => (wordRe && !ENGLISH.test(s) ? s.replace(wordRe, (_, pre, w) => pre + words[w]) : s);
 
   const cache = new Map<string, string>();
 
@@ -117,4 +119,12 @@ export function makeTranslator(dict: Dict, words: Dict): Translator {
   }
 
   return { tr, size: exact.size };
+}
+
+/** Etykiety czytnika są sklejane („Kwota: puste”, „Jak się spało? Dobrze”): po całości tłumaczymy jeszcze kawałki
+ *  między „: ”, „, ” i „? ” (2026-12-30). Tylko dla etykiet — w widocznym tekście ruszyłoby to treść użytkownika. */
+export function trPieces(tr: (s: string) => string, s: string): string {
+  const t = tr(s);
+  if (!/[:,?] /.test(t)) return t;
+  return t.split(/(: |, |(?<=\?) )/).map((p, i) => (i % 2 ? p : tr(p))).join('');
 }

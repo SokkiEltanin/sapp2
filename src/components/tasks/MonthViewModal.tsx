@@ -4,7 +4,7 @@ import { bgForWhiteText } from '@/utils/readableColor';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import CalChipText from './CalChipText';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { isDayOffHoliday, HOLIDAY_COLOR_OFF } from '@/utils/holidays';
+import { isDayOffHoliday } from '@/utils/holidays';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { ymd, todayISO } from '@/utils/date';
@@ -167,7 +167,7 @@ export default function MonthViewModal({
                   {/* "+N" obok numeru dnia — nie zabiera miejsca chipowi */}
                   <View style={s.dayHead}>
                     <View style={[s.dayNumWrap, isToday && s.dayNumToday]}>
-                      <Text style={[s.dayNum, !isToday && dayEvents.some(isDayOffHoliday) && { color: HOLIDAY_COLOR_OFF }, isToday && s.dayNumTextToday]}>{d.getDate()}</Text>
+                      <Text style={[s.dayNum, !isToday && dayEvents.some(isDayOffHoliday) && { color: colors.accent.redTxt }, isToday && s.dayNumTextToday]}>{d.getDate()}</Text>
                     </View>
                     {taskDays.has(dateYMD) && <View style={s.dot} accessibilityLabel="Zadanie" />}
                     {overflow > 0 && <Text style={s.moreLabel}>+{overflow}</Text>}
