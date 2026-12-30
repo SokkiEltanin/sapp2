@@ -72,7 +72,7 @@ export const FACTS_P1: Record<string, FactEn> = {
     "The GRAM study (The Lancet, 2022) calculated that in 2019 bacterial resistance directly caused **1.27 million deaths** and contributed to 4.95 million. That is more than HIV (about 860,000) or malaria (about 640,000).",
     "Every use of an antibiotic gives an edge to the bacteria that happened to survive. Taking antibiotics **for viral infections** (colds, flu), on which they have no effect at all, is especially harmful.",
     "A huge share of the world’s antibiotics goes not to people but to **livestock farming**. The European Union banned giving them “for weight gain” in 2006.",
-    "New classes of antibiotics hardly ever appear — the last widely used new class was discovered **in the late 1980s**. That is why finishing a course and not taking drugs “just in case” matters so much.",
+    "New classes of antibiotics hardly ever appear — the last widely used new class was discovered **in the late 1980s**. So take an antibiotic exactly as prescribed, never “just in case” and never from leftovers.",
   ]],
   'm-rtg': ["The first X-ray", "The first X-ray image in history shows the hand of the discoverer’s wife — wedding ring included.", [
     "In November **1895** Wilhelm Röntgen was experimenting with cathode tubes and noticed that a screen in a dark room glowed even though the tube was covered with black cardboard. He called the unknown rays “X”.",

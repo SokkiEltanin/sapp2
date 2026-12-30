@@ -97,6 +97,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Auto: prognoza na rok i spalanie bez tankowań nie do pełna — ZROBIONE** (2026-12-30, OTA): ARCHITECTURE „PROGNOZA AUTA”. Oglądane w wersji webowej
+  w obu językach i motywach. OC i przegląd wejdą do prognozy dopiero z kwotą.
+- **Ciekawostki o zdrowiu sprawdzone w źródłach — ZROBIONE** (2026-12-30, OTA): poprawione: ruch a depresja (Cochrane 2026), tempo chodu, krwotok z nosa
+  (15 minut), antybiotyki „tak, jak zapisał lekarz”, muchomor, wykres śmierci łóżeczkowej (39 w 2015 r.).
 - **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
 - **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
   (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie.

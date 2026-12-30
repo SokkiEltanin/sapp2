@@ -80,7 +80,7 @@ export const FACTS_P5: Record<string, FactEn> = {
     "Important: **all water** counts, not just from a glass. Coffee, tea, soups, fruit and vegetables provide a lot — and metabolism itself produces about 0.3 litres a day.",
     "In practice: a healthy person can go by **thirst and urine colour** (pale straw = fine). The exceptions are heat, exercise and older people, whose thirst weakens.",
   ]],
-  'z4-tempo-chodu': ["Walking speed", "How fast you walk predicts lifespan better than many blood tests.", [
+  'z4-tempo-chodu': ["Walking speed", "After 65 your walking speed says as much about health as a list of illnesses, blood pressure and smoking together.", [
     "Studenski and colleagues pooled data from 9 studies covering **more than 34,000 people over 65**. They measured normal, comfortable walking speed over a short distance.",
     "Every **0.1 m/s faster** was linked with about a 12% lower risk of death in the following years. People walking faster than 1 m/s lived clearly longer than tables predicted for their age and sex.",
     "Walking is a “whole-body test” at once: heart, lungs, muscles, joints, balance and the nervous system must work together. When one weakens, speed drops — often before a diagnosis appears.",

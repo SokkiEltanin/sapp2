@@ -178,7 +178,7 @@ export const FACT_LIST: Fact[] = [
       'Badanie GRAM (The Lancet, 2022) policzyło, że w 2019 r. oporność bakterii bezpośrednio spowodowała **1,27 mln zgonów**, a przyczyniła się do 4,95 mln. To więcej niż HIV (ok. 860 tys.) czy malaria (ok. 640 tys.).',
       'Każde użycie antybiotyku daje przewagę bakteriom, które przypadkiem przeżyły. Szczególnie szkodzi branie antybiotyków **na infekcje wirusowe** (przeziębienie, grypa), na które w ogóle nie działają.',
       'Ogromna część antybiotyków na świecie trafia nie do ludzi, tylko do **hodowli zwierząt**. Unia Europejska zakazała ich podawania „na przyrost masy” w 2006 r.',
-      'Nowych klas antybiotyków prawie nie przybywa — ostatnią szeroko stosowaną nową klasę odkryto **pod koniec lat 80.** Dlatego tak ważne jest dokończenie kuracji i niebranie leków „na zapas”.',
+      'Nowych klas antybiotyków prawie nie przybywa — ostatnią szeroko stosowaną nową klasę odkryto **pod koniec lat 80.** Dlatego antybiotyk bierz dokładnie tak, jak zapisał lekarz, i nigdy „na zapas” ani z resztek.',
     ],
     src: 'Antimicrobial Resistance Collaborators, The Lancet 2022',
   },
@@ -677,15 +677,15 @@ export const FACT_LIST: Fact[] = [
   },
   {
     id: 'z2-ruch-depresja', cat: 'zdrowie', topic: 'Ruch na nastrój',
-    teaser: 'Największy przegląd badań wyszedł z wnioskiem, że ruch działa na depresję mocniej niż popularne leki czy rozmowa z terapeutą.',
+    teaser: 'Najnowsze zestawienie badań mówi, że ruch pomaga na depresję podobnie jak rozmowa z terapeutą.',
     nums: [],
     body: [
-      'Singh i in. (British Journal of Sports Medicine 2023) zebrali 97 przeglądów obejmujących **1 039 badań** i ok. 128 tysięcy osób — to największe takie zestawienie.',
-      'Aktywność fizyczna zmniejszała objawy depresji, lęku i stresu średnio **ok. 1,5 raza skuteczniej** niż terapia rozmową czy najczęściej stosowane leki.',
-      'Najlepsze efekty dawał ruch o średniej i wysokiej intensywności, **już po 12 tygodniach**. Krótsze programy działały lepiej niż bardzo długie — prawdopodobnie łatwiej je było utrzymać.',
+      'Przegląd Cochrane z 2026 r. zebrał **73 badania**, w których prawie 5 tysięcy osób z depresją losowo przydzielono do ruchu albo do innego leczenia.',
+      'Ruch łagodził objawy wyraźnie lepiej niż nicnierobienie i **podobnie jak terapia rozmową**. Z lekami też wyszło podobnie, ale tu dowody są słabsze.',
+      'Starszy przegląd z 2023 r. pokazał, że efekt widać **już w pierwszych 12 tygodniach**. Nie wiadomo za to dobrze, ile zostaje, gdy ktoś przestanie ćwiczyć.',
       'To nie znaczy, że trzeba odstawić leczenie — ruch **świetnie je uzupełnia**. Liczy się każdy rodzaj: marsz, siłownia, joga, taniec.',
     ],
-    src: 'Singh i in., British Journal of Sports Medicine 2023',
+    src: 'Cochrane 2026; Singh i in., British Journal of Sports Medicine 2023',
   },
   {
     id: 'z2-relacje', cat: 'zdrowie', topic: 'Ludzie przedłużają życie',
@@ -1408,7 +1408,7 @@ export const FACT_LIST: Fact[] = [
   },
   {
     id: 'z4-tempo-chodu', cat: 'zdrowie', topic: 'Tempo marszu',
-    teaser: 'To, jak szybko chodzisz, przewiduje długość życia lepiej niż wiele badań krwi.',
+    teaser: 'Po 65. roku życia tempo chodu mówi o zdrowiu tyle, co lista chorób, ciśnienie i palenie razem.',
     nums: [],
     body: [
       'Studenski i współpracownicy połączyli dane z 9 badań obejmujących **ponad 34 tysiące osób po 65. roku życia**. Mierzyli zwykłe, swobodne tempo chodu na krótkim odcinku.',
@@ -4207,7 +4207,7 @@ export const FACT_LIST: Fact[] = [
       'Gdy leci krew z nosa, a głowę odchylisz do tyłu, krew **spływa do żołądka**. Mdli od niej, można zwymiotować albo się zachłysnąć, a krwawienie i tak trwa.',
       'Usiądź, **pochyl się do przodu** i ściśnij miękką część nosa, tuż pod kością. Oddychaj ustami. Nie puszczaj, żeby sprawdzić.',
       'Trzymaj **10–15 minut z zegarkiem**. To najczęstszy błąd: ludzie puszczają po minucie. Waty nie wpychaj, bo wyrwiesz z nią strup.',
-      'Do szpitala, gdy krew leci **ponad pół godziny**, po uderzeniu w głowę albo gdy bierzesz leki na krzepliwość. Częste krwotoki w zimie? Zwykle winne jest suche powietrze: pomaga maść i wilgoć.',
+      'Do szpitala, gdy **15 minut ucisku** nie pomaga, po uderzeniu w głowę albo gdy bierzesz leki na krzepliwość. Częste krwotoki w zimie? Zwykle winne jest suche powietrze: pomaga maść i wilgoć.',
     ],
     src: 'NHS; Tunkel i in. 2020',
   },
@@ -5973,7 +5973,7 @@ export const FACT_LIST: Fact[] = [
     teaser: 'Najpierw bolało. Potem przeszło. I właśnie to jest najgorsze.',
     nums: [],
     body: [
-      'Muchomor zielonawy, zwany sromotnikowym, odpowiada za **około 90% śmierci po grzybach**. Smakuje podobno dobrze. Zabić może jeden kapelusz.',
+      'Muchomor zielonawy, zwany sromotnikowym, odpowiada za **większość śmierci po grzybach**. Smakuje podobno dobrze. Zabić może jeden kapelusz.',
       'Objawy przychodzą późno, **po 6–24 godzinach**: gwałtowne wymioty i biegunka. Drugiego dnia człowiek czuje się lepiej, a w tym czasie ginie wątroba.',
       'Nie pomoże gotowanie, suszenie, próba cebuli ani **srebrna łyżka**. Ślimaki też go jedzą. Pierścień, białe blaszki i bulwa w „pochwie” przy ziemi to trzy znaki, by zostawić.',
       'Zbieraj tylko z **gąbką pod kapeluszem**, jeśli nie jesteś pewien. Źle po grzybach, nawet nazajutrz? Od razu szpital, a ze sobą zabierz resztki, obierki, a nawet zawartość kosza. W Polsce sanepid sprawdza grzyby za darmo.',

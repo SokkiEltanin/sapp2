@@ -10,7 +10,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { offerUndo } from '@/services/undo';
 import { dashOf, odometerReadings, ownReadings, type OdoReading } from '@/utils/vehicleDeadlines';
-import { kmThisMonthInfo, COST_MIN_KM, CONS_MIN_KM, type VehicleStats, type VehicleSummary } from '@/utils/vehicleMatch';
+import { kmThisMonthInfo, COST_MIN_KM, CONS_MIN_KM, roughYear, FORECAST_MIN_DAYS, type VehicleStats, type VehicleSummary, type VehicleYearForecast } from '@/utils/vehicleMatch';
 import { isOthersMoney, payerLabel } from '@/utils/payer';
 import { FUEL_TYPE_LABEL, vehicleHasOdometer, vehicleUsesFuel, type FuelType, type Vehicle } from '@/types/vehicles';
 import { tr } from '@/i18n';
@@ -23,7 +23,7 @@ import { todayISO } from '@/utils/date';
 // nie wiem na co patrzeć") najpierw same liczby, a opis „skąd" dopiero po stuknięciu wiersza; stuknięty kafelek
 // otwiera okno z rozwiniętą swoją pozycją (`focus`). Spalanie: ogólne, 3 miesiące, ten miesiąc i słupki poprzednich miesięcy.
 
-export type InfoKey = 'cons' | 'odo' | 'month' | 'avg' | 'fuel100' | 'all100' | 'price' | 'spend';
+export type InfoKey = 'cons' | 'odo' | 'month' | 'avg' | 'fuel100' | 'all100' | 'price' | 'spend' | 'year' | 'yearServ' | 'last12';
 
 const dmy = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}`;
 const km = (n: number) => `${Math.round(n).toLocaleString('pl-PL')} km`;
@@ -50,8 +50,8 @@ function InfoRow({ label, value, why, open, onToggle, last }: { label: string; v
   );
 }
 
-export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClose, focus }: {
-  vehicle: Vehicle | null; stats: VehicleStats | null; summary: VehicleSummary | null; open: boolean; onClose: () => void; focus?: InfoKey | null;
+export default function VehicleInfoSheet({ vehicle, stats, summary, forecast, last12 = 0, open, onClose, focus }: {
+  vehicle: Vehicle | null; stats: VehicleStats | null; summary: VehicleSummary | null; forecast?: VehicleYearForecast | null; last12?: number; open: boolean; onClose: () => void; focus?: InfoKey | null;
 }) {
   const s = makeS();
   const people = usePeopleStore((st) => st.people);
@@ -87,8 +87,10 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
   const bars = (stats?.consumptionMonths ?? []).filter((m) => m.value != null).slice(0, BARS).reverse();
   const maxBar = Math.max(...bars.map((m) => m.value as number), 1);
   const why = stats?.consumptionWhy;
+  const odd = (stats?.fills ?? []).filter((f) => f.odd && f.seg && f.fuelType === stats?.mainFuel).slice(0, 3);
+  const oddNote = odd.length ? `\n\n${tr('Poza średnią:')} ${odd.map((f) => tr(`${dmy(f.date).slice(0, 5)} (${l100(f.seg!.liters)} l po ${km(f.seg!.km)})`)).join(', ')}. ${tr('Tyle auto nie spala, więc to albo poprzednie tankowanie nie było do pełna. Oznacz je jako dolewkę, a policzę dokładniej.')}` : '';
   const consWhy = cons != null
-    ? 'Litry wlane do pełna dzielę przez kilometry od poprzedniego tankowania do pełna. Dolewki doliczam do następnego pełnego. Do miesiąca liczą się tankowania do pełna z tego miesiąca, a 3 miesiące to bieżący i dwa poprzednie.'
+    ? `${tr('Litry wlane do pełna dzielę przez kilometry od poprzedniego tankowania do pełna. Dolewki doliczam do następnego pełnego. Do miesiąca liczą się tankowania do pełna z tego miesiąca, a 3 miesiące to bieżący i dwa poprzednie.')}${oddNote}`
     : why?.kind === 'short'
       ? `Za mało jazdy: ${km(why.km)} od pełnego do pełnego, a liczę od ${CONS_MIN_KM} km. Jeśli któreś tankowanie nie było do pełna, oznacz je jako dolewkę.`
       : why?.kind === 'odd'
@@ -111,7 +113,8 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
         : 'Potrzeba dwóch odczytów oddalonych o co najmniej 2 tygodnie.' });
   }
   if (hasFuel) {
-    rows.push({ k: 'price', label: 'Cena litra', value: stats?.avgPricePerLiter != null ? zl(stats.avgPricePerLiter) : '—', why: 'Średnia z 3 ostatnich tankowań.' });
+    rows.push({ k: 'price', label: 'Cena litra', value: stats?.lastPricePerLiter != null ? zl(stats.lastPricePerLiter) : '—', why: stats?.lastPricePerLiter != null && stats.avgPricePerLiter != null
+      ? `Z ostatniego tankowania. Koszt 100 km liczę ze średniej 3 ostatnich: ${zl(stats.avgPricePerLiter)}.` : 'Z ostatniego tankowania.' });
     rows.push({ k: 'fuel100', label: 'Paliwo na 100 km', value: stats?.fuelPer100km != null ? zl(stats.fuelPer100km) : '—',
       why: stats?.fuelPer100km == null ? 'Potrzeba dwóch tankowań do pełna z przebiegiem.'
         : stats.fills.some((f) => f.fuelType !== stats.mainFuel) ? 'Spalanie razy cena litra, suma wszystkich paliw.' : 'Spalanie razy cena litra.' });
@@ -120,6 +123,26 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
     why: stats?.cost
       ? `Paliwo, serwis i części: ${zl(stats.cost.spendDelta)} od ${dmy(stats.cost.fromDate)} do ${dmy(stats.cost.toDate)} na ${km(stats.cost.kmDelta)}.`
       : `Paliwo, serwis i części razem. Policzę po ${km(COST_MIN_KM)}, bo na krótkim odcinku jedna naprawa psuje wynik.` });
+
+  // ── Prognoza na rok ── (zdania tłumaczone osobno, bo sklejają się zależnie od danych)
+  const yearRows: { k: InfoKey; label: string; value: string; why: string }[] = [];
+  if (forecast) {
+    const pct = Math.round(Math.abs(forecast.season) * 100);
+    yearRows.push({ k: 'year', label: 'Paliwo', value: zl(roughYear(forecast.fuel)), why: [
+      tr(`${km(forecast.kmYear)} w rok, ${l100(forecast.consumption)} l/100 km, ${zl(forecast.price)} za litr.`),
+      tr(`Kilometry przeliczam z ${forecast.days} dni jazdy.`),
+      pct < 1 ? '' : forecast.season > 0
+        ? tr(`Spalanie obniżam o ${pct}%, bo zmierzone zimą: mróz i zimowe opony podnoszą je ponad średnią.`)
+        : tr(`Spalanie podnoszę o ${pct}%, bo zmierzone w ciepłych miesiącach, a zimą auto pali więcej.`),
+    ].filter(Boolean).join(' ') });
+    yearRows.push({ k: 'yearServ', label: 'Serwis', value: zl(roughYear(forecast.service)), why: [
+      ...forecast.services.map((x) => `${tr(x.label)}: ${zl(x.cost)}${Math.abs(x.perYear - 1) > 0.05 ? ` × ${l100(x.perYear)}` : ''}.`),
+      tr(forecast.services.length ? 'Każda praca tyle razy, ile wypada w roku.' : 'Żadna praca z terminem nie ma jeszcze kwoty.'),
+      forecast.noCost.length ? `${tr('Bez kwoty, więc poza prognozą:')} ${forecast.noCost.map((x) => tr(x)).join(', ')}.` : '',
+      tr('Jednorazowych zakupów i napraw nie liczę.'),
+    ].filter(Boolean).join(' ') });
+  }
+  if (last12 > 0) yearRows.push({ k: 'last12', label: 'Ostatnie 12 miesięcy', value: zl(last12), why: 'Wszystko, co naprawdę poszło na auto, razem z jednorazowymi zakupami.' });
 
   const spend = allSpend ? monthExp : monthExp.slice(0, SPEND_ROWS);
   const toggle = (k: InfoKey) => setShown((x) => (x === k ? null : k));
@@ -171,6 +194,17 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, open, onClos
       {rows.length > 0 && (
         <View style={[s.card, s.cardRows]}>
           {rows.map((r, i) => <InfoRow key={r.k} label={r.label} value={r.value} why={r.why} open={shown === r.k} onToggle={() => toggle(r.k)} last={i === rows.length - 1} />)}
+        </View>
+      )}
+
+      {hasFuel && !vehicle?.soldOn && (forecast || yearRows.length > 0) && (
+        <View style={[s.card, s.cardRows]}>
+          <View style={[s.headRow, s.yearHead]}>
+            <Text style={[s.head, { flex: 1 }]}>Prognoza na rok</Text>
+            <Text style={s.headVal}>{forecast ? `ok. ${zl(roughYear(forecast.total))}` : '—'}</Text>
+          </View>
+          {!forecast && <Text style={s.why}>{`Policzę, gdy będą ${FORECAST_MIN_DAYS / 7} tygodnie odczytów licznika i spalanie.`}</Text>}
+          {yearRows.map((r, i) => <InfoRow key={r.k} label={r.label} value={r.value} why={r.why} open={shown === r.k} onToggle={() => toggle(r.k)} last={i === yearRows.length - 1} />)}
         </View>
       )}
 
@@ -234,6 +268,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sub: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 2 },
   card: { backgroundColor: c.ui.in, borderRadius: radius.lg, padding: spacing[4], marginTop: spacing[3] },
   cardRows: { paddingVertical: 0 },
+  yearHead: { paddingTop: spacing[3] },
   headRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing[2] },
   head: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   headNote: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },

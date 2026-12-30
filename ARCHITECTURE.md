@@ -1543,6 +1543,16 @@ ręcznie wkleił ten sam paragon PÓŹNIEJ — zero sprawdzenia przy zapisie.
   potwierdzony → realny zapis).
 
 **PRACA** [PE] — ZBUDOWANA (2026-11-09), patrz `## PRACA [PE]` niżej, po pełny
+## PROGNOZA AUTA (2026-12-30)
+User: „grudzień × 12 to za mała próbka, oleje i filtry raz do roku, więcej liczyć paliwo, z poprawką na zimę”. Wszystko w `utils/vehicleMatch.ts`:
+- `oddSegments` / `trustedSegments`: odcinki poza 2–30 l/100 albo (od 3) 1,8× inne niż typowy nie wchodzą do spalania; para „niezaznaczona dolewka
+  + pełne” zostaje, bo razem jest prawdziwa. Auto na dwa paliwa: odpada tylko wynik ponad 30.
+  Na osi czasu „poza średnią”, powód w „Jak to liczę”. `consumptionWhy` liczy ze wszystkich.
+- `vehicleYearForecast`: km z licznika w skali roku (od `FORECAST_MIN_DAYS` = 28 dni) × spalanie / `seasonFactor` (`FUEL_SEASON`) × cena litra, plus prace
+  z interwałem tyle razy, ile wypada w roku. Bez interwału (akumulator, zakup auta) = nie liczę; bez kwoty = wypisane jako pominięte.
+- Kafel miesiąca: „rok ok. X zł” (do 10 zł, `roughYear`); suma ostatnich 12 miesięcy jest w „Skąd te liczby”. Kafel „Cena litra” = ostatnie
+  tankowanie, średnia z 3 dalej liczy koszt 100 km.
+
 opis. **POJAZDY** [PE] — ZBUDOWANA (2026-11-09), patrz `## POJAZDY [PE]`
 
 **Układ ekranu (2026-12-13, szkic usera):** chipy pojazdów → karta główna (auto: spalanie + paliwo na 100 km, licznik

@@ -141,7 +141,7 @@ export const FACTS_P19: Record<string, FactEn> = {
     "The effect lasts about **two weeks** after stopping. When asked “do you take any medicines”, list herbs, supplements and drops as well. “Natural” only means it grew.",
   ]],
   'p18-muchomor': ["The day of false hope", "First it hurt. Then it passed. And that is the worst sign.", [
-    "The death cap causes **around 90% of deaths from mushrooms**. It is said to taste good. A single cap can kill.",
+    "The death cap causes **most deaths from mushrooms**. It is said to taste good. A single cap can kill.",
     "Symptoms come late, **after 6–24 hours**: violent vomiting and diarrhoea. On the second day you feel better, while the liver is dying.",
     "Boiling, drying, the onion test and **a silver spoon** won’t help. Slugs eat it too. A ring, white gills and a bulb in a “sack” at the base are three signs to leave it.",
     "If unsure, pick only those with **a sponge under the cap**. Ill after mushrooms, even next day? Hospital at once, with leftovers, peelings, even what’s in the bin. In Poland the sanitary office checks mushrooms free.",

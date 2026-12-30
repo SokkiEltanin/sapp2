@@ -35,7 +35,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import {
   vehicleMatchReason, detachPatch,
-  mainCarId, summarizeVehicle, vehicleYearSummary, vehicleStats, unlinkedFuelExpenses, COST_MIN_KM,
+  mainCarId, summarizeVehicle, vehicleYearSummary, vehicleYearForecast, roughYear, vehicleStats, unlinkedFuelExpenses, COST_MIN_KM,
 } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, VEHICLE_KIND_LABEL, vehicleHasFuel, vehicleUsesFuel, vehicleHasOdometer, maintKindsFor, DEFAULT_CAR_PAINT, bodyOf, type VehicleKind, type FuelType, type Vehicle, type MaintKind, type VehicleMaintenance, type FuelLog } from '@/types/vehicles';
 import CarSpin from '@/components/vehicles/CarSpin';
@@ -157,14 +157,17 @@ export default function VehiclesScreen() {
   const showMileage = viewing ? vehicleHasOdometer(viewing) : true;
   const care = useMemo(() => (viewing && !showMileage ? careStats(viewing, new Date(), (id) => expenses.find((e) => e.id === id)?.payer) : null), [viewing, showMileage, expenses]);
 
+  const forecast = useMemo(() => (viewing && stats && !viewing.soldOn ? vehicleYearForecast(viewing, stats) : null), [viewing, stats]);
   // Pod ogólnym spalaniem: ostatni policzony miesiąc i 3 miesiące; przy dwóch paliwach także, którego paliwa to liczba.
   const consSub = useMemo(() => {
     if (!stats?.mainFuel) return undefined;
     const m = stats.consumptionMonths.find((x) => x.value != null);
     const fuel = FUEL_TYPE_LABEL[stats.mainFuel as FuelType];
-    const month = m ? `${tr(MONTH_NOM[Number(m.ym.slice(5, 7)) - 1]).toLowerCase()} ${pl(m.value as number, 1)}` : null;
+    // Jeden miesiąc danych = ta sama liczba co ogólnie, więc podpis dopiero od dwóch.
+    const many = stats.consumptionMonths.filter((x) => x.value != null).length > 1;
+    const month = m && many ? `${tr(MONTH_NOM[Number(m.ym.slice(5, 7)) - 1]).toLowerCase()} ${pl(m.value as number, 1)}` : null;
     const twoFuels = stats.fills.some((f) => f.fuelType !== stats.mainFuel);
-    const quarter = stats.consumptionQuarter != null ? `${tr('3 mies.')} ${pl(stats.consumptionQuarter, 1)}` : null;
+    const quarter = stats.consumptionQuarter != null && many ? `${tr('3 mies.')} ${pl(stats.consumptionQuarter, 1)}` : null;
     const top = [twoFuels || (!month && !quarter) ? tr(fuel) : null, month].filter(Boolean).join(' · ');
     return [top, quarter].filter(Boolean).join('\n');
   }, [stats]);
@@ -179,7 +182,7 @@ export default function VehiclesScreen() {
     }
     if (hasFuel) {
       t.push({ k: 'cons', l: 'Spalanie', v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l/100 km', sub: stats.consumption != null ? consSub : 'potrzeba 2 do pełna' });
-      t.push({ k: 'ppl', l: 'Cena litra', v: stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—', u: 'zł', sub: stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : `${stats.lastFillDaysAgo} dni temu`}` : undefined });
+      t.push({ k: 'ppl', l: 'Cena litra', v: stats.lastPricePerLiter != null ? money(stats.lastPricePerLiter) : '—', u: 'zł', sub: stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : `${stats.lastFillDaysAgo} dni temu`}` : undefined });
     }
     if (showMileage) {
       t.push({ k: 'c100', l: 'Koszt 100 km', v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł', sub: stats.cost ? `wszystko · ${pl(stats.cost.kmDelta)} km` : `wszystko · potrzeba ${pl(COST_MIN_KM)} km` });
@@ -271,6 +274,7 @@ export default function VehiclesScreen() {
     return filterBook(serviceBook(viewing, { withFuel: bookFilter !== 'service', payerOf: (id) => byId.get(id) }), bookFilter);
   }, [viewing, bookFilter, expenses]);
   // spalanie przy tankowaniu na osi czasu
+  const oddFills = useMemo(() => new Set((stats?.fills ?? []).filter((f) => f.odd).map((f) => f.id)), [stats]);
   const consById = useMemo(() => new Map((stats?.fills ?? []).filter((f) => f.consumption != null).map((f) => [f.id, f.consumption as number])), [stats]);
   const bookFlat = useMemo(() => book.flatMap((y) => y.items), [book]);
   const bookCount = bookFlat.length;
@@ -338,8 +342,8 @@ export default function VehiclesScreen() {
                   <Stat label="Paliwo na 100 km" value={stats.fuelPer100km != null ? money(stats.fuelPer100km) : '—'} unit="zł"
                     sub={stats.fuelPer100km == null ? 'po 2 tankowaniach' : undefined} onPress={() => openInfo('fuel100')} />
                   <Stat label={MONTH_NOM[new Date().getMonth()]} value={money(summary.thisMonth)} unit="zł"
-                    sub={year && year.total > 0 ? `${zl(year.total)} w rok` : undefined} onPress={() => openInfo('spend')} />
-                  <Stat label="Cena litra" value={stats.avgPricePerLiter != null ? money(stats.avgPricePerLiter) : '—'} unit="zł"
+                    sub={forecast ? `rok ok. ${zl(roughYear(forecast.total))}` : year && year.total > 0 ? `12 mies.: ${zl(year.total)}` : undefined} onPress={() => openInfo(forecast ? 'year' : 'spend')} />
+                  <Stat label="Cena litra" value={stats.lastPricePerLiter != null ? money(stats.lastPricePerLiter) : '—'} unit="zł"
                     sub={stats.lastFillDaysAgo == null ? undefined : stats.lastFillDaysAgo === 0 ? 'tankowane dziś' : stats.lastFillDaysAgo === 1 ? 'tankowane wczoraj' : `tankowane ${stats.lastFillDaysAgo} dni temu`} onPress={() => openInfo('price')} />
                 </View>
               </>
@@ -461,7 +465,7 @@ export default function VehiclesScreen() {
                                 {it.cost ? <Text style={s.bookCost}>{zl(it.cost)}</Text> : null}
                               </View>
                               {it.type !== 'sold' && <Text style={s.logSub} numberOfLines={2}>
-                                {[it.dashKm != null ? `${pl(it.dashKm)} km` : null, ...it.lines, cons != null ? `${pl(cons, 1)}\u00a0l/100` : null].filter(Boolean).join(' · ')}
+                                {[it.dashKm != null ? `${pl(it.dashKm)} km` : null, ...it.lines, cons != null ? `${pl(cons, 1)}\u00a0l/100` : oddFills.has(it.id) ? 'poza średnią' : null].filter(Boolean).join(' · ')}
                               </Text>}
                               {it.beforeOwned && <Text style={s.bookBefore}>przed zakupem · poprzedni właściciel (poza sumami)</Text>}
                               {it.payer && it.payer !== 'me' && <Text style={s.bookPayer} numberOfLines={2}>zapłacił: {payerLabel(it.payer, people)}{isOthersMoney({ payer: it.payer }) ? ' (poza Twoimi wydatkami)' : ''}</Text>}
@@ -606,7 +610,7 @@ export default function VehiclesScreen() {
       </LazyMount>
       <FuelSheet vehicle={fuelFor?.vehicle ?? null} prefill={fuelFor?.prefill} entry={fuelFor?.entry} onClose={() => setFuelFor(null)} />
       <PartSheet vehicle={viewing} part={partFor?.name ?? null} open={!!partFor} onClose={() => setPartFor(null)} />
-      <VehicleInfoSheet focus={infoFocus} vehicle={viewing} stats={stats} summary={summary} open={infoOpen} onClose={() => setInfoOpen(false)} />
+      <VehicleInfoSheet focus={infoFocus} vehicle={viewing} stats={stats} summary={summary} forecast={forecast} last12={year?.total ?? 0} open={infoOpen} onClose={() => setInfoOpen(false)} />
       <DeadlineSheet vehicle={deadlineFor ? viewing : null} kind={deadlineFor?.kind ?? null} editEntry={deadlineFor?.entry ?? null} startNew={deadlineFor?.startNew} onClose={() => setDeadlineFor(null)} />
 
       <NumPadSheet visible={odoOpen && !!viewing} onClose={() => setOdoOpen(false)} title="Odczyt licznika" label="Przebieg" unit="km" lastKm={viewing ? lastDash(viewing, todayISO()) : null}

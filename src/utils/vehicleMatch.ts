@@ -395,11 +395,53 @@ export function plausibleConsumption(liters: number, km: number): number | null 
   const c = (liters / km) * 100;
   return c >= CONS_RANGE[0] && c <= CONS_RANGE[1] ? c : null;
 }
-export function fuelTotals(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): { liters: number; km: number } {
-  let liters = 0, km = 0;
-  for (const seg of fuelSegments(v, fuelType).values()) { liters += seg.liters; km += seg.km; }
-  return { liters, km };
+const perHundred = (s: { liters: number; km: number }) => (s.liters / s.km) * 100;
+const inRange = (c: number) => c >= CONS_RANGE[0] && c <= CONS_RANGE[1];
+/** Ile razy odcinek może odbiegać od typowego, zanim uznam, że któreś tankowanie nie było do pełna. */
+export const CONS_ODD_FACTOR = 1.8;
+/**
+ * Odcinki, których nie wliczam do spalania (2026-12-30: 17 l po 34 km podnosiło średnią z 7,6 na 9,6 l/100): wynik poza
+ * CONS_RANGE albo (od 3 odcinków) 1,8 raza inny niż typowy. Wyjątek: niezaznaczona dolewka daje odcinek „za mało” i zaraz
+ * po nim „za dużo”; razem są prawdziwe, więc taka para zostaje. Auto na dwa paliwa (gaz + benzyna na rozruch) dzieli km
+ * między paliwa, więc małe i nierówne wyniki są tam normalne: odpada tylko wynik ponad CONS_RANGE. Klucz = id tankowania, które zamknęło odcinek.
+ */
+export function oddSegments(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): Set<string> {
+  if (!fuelType) return new Set([...new Set((v.fuelLog ?? []).map((f) => f.fuelType))].flatMap((t) => [...oddSegments(v, t)]));
+  const segs = [...fuelSegments(v, fuelType)];
+  const sane = segs.map(([, s]) => ({ c: perHundred(s), km: s.km })).filter((x) => inRange(x.c)).sort((a, b) => a.c - b.c);
+  const half = sane.reduce((n, x) => n + x.km, 0) / 2;
+  let acc = 0, mid: number | null = null;
+  if (sane.length >= 3) for (const x of sane) { acc += x.km; if (acc >= half) { mid = x.c; break; } }
+  const twoFuels = new Set((v.fuelLog ?? []).map((f) => f.fuelType)).size > 1;
+  const side = (c: number): -1 | 0 | 1 => {
+    if (twoFuels) return c > CONS_RANGE[1] ? 1 : 0;
+    if (mid != null) return c > mid * CONS_ODD_FACTOR ? 1 : c < mid / CONS_ODD_FACTOR ? -1 : 0;
+    return c > CONS_RANGE[1] ? 1 : c < CONS_RANGE[0] ? -1 : 0;
+  };
+  const odd = new Set<string>();
+  for (let i = 0; i < segs.length; i++) {
+    const here = side(perHundred(segs[i][1]));
+    if (!here) continue;
+    const next = segs[i + 1];
+    if (here === -1 && next && perHundred(next[1]) > perHundred(segs[i][1])) {
+      const pair = perHundred({ liters: segs[i][1].liters + next[1].liters, km: segs[i][1].km + next[1].km });
+      if (inRange(pair) && side(pair) === 0) { i++; continue; }
+    }
+    odd.add(segs[i][0]);
+  }
+  return odd;
 }
+/** Odcinki wliczane do spalania (bez oddSegments). */
+export function trustedSegments(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): Map<string, FuelSegment> {
+  const odd = oddSegments(v, fuelType);
+  return new Map([...fuelSegments(v, fuelType)].filter(([id]) => !odd.has(id)));
+}
+const sumSegments = (segs: Iterable<FuelSegment>) => {
+  let liters = 0, km = 0;
+  for (const seg of segs) { liters += seg.liters; km += seg.km; }
+  return { liters, km };
+};
+export const fuelTotals = (v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): { liters: number; km: number } => sumSegments(trustedSegments(v, fuelType).values());
 export function avgFuelConsumption(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): number | null {
   const t = fuelTotals(v, fuelType);
   return t.km > 0 ? plausibleConsumption(t.liters, t.km) : null;
@@ -410,7 +452,7 @@ export function avgFuelConsumption(v: Pick<Vehicle, 'fuelLog'>, fuelType?: strin
 // value = null, gdy w miesiącu jest za mało km (CONS_MIN_KM) albo wynik jest nierealny.
 export interface MonthConsumption { ym: string; liters: number; km: number; value: number | null }
 export function consumptionByMonth(v: Pick<Vehicle, 'fuelLog'>, fuelType: string): MonthConsumption[] {
-  const segs = fuelSegments(v, fuelType);
+  const segs = trustedSegments(v, fuelType);
   const by = new Map<string, { liters: number; km: number }>();
   for (const f of v.fuelLog ?? []) {
     const seg = segs.get(f.id);
@@ -435,6 +477,7 @@ export interface FuelFillRow {
   pricePerLiter: number | null;
   kmSincePrev: number | null;   // od poprzedniego tankowania TEGO typu
   consumption: number | null;   // l/100km odcinka "pełny → pełny" (null: dolewka albo punkt startu)
+  odd: boolean;                 // odcinek niewliczany do spalania (oddSegments)
   partial: boolean;             // dolewka, nie do pełna
   seg: FuelSegment | null;      // odcinek zamknięty tym tankowaniem (litry z dolewkami, km)
 }
@@ -450,6 +493,7 @@ export interface VehicleStats {
   consumptionWhy: { kind: 'short' | 'odd'; km: number; raw: number } | null; // czemu brak spalania mimo odcinków
   mainFuel: string | null;
   avgPricePerLiter: number | null; // z ostatnich 3 tankowań
+  lastPricePerLiter: number | null; // z ostatniego tankowania (główne paliwo)
   costPer100km: number | null;    // wszystkie wydatki pojazdu / km × 100 (okno ≥ COST_MIN_KM)
   cost: CostPerKm | null;         // skąd costPer100km (okno, km, kwota)
   fuelPer100km: number | null;    // samo paliwo: spalanie × cena litra
@@ -482,6 +526,7 @@ export function vehicleStats(
   // Wiersze tankowań z odcinkowym spalaniem (metoda "od pełnego do pełnego", fuelSegments).
   const segs = fuelSegments(v);
   const byKm = [...(v.fuelLog ?? [])].sort((a, b) => a.odometerKm - b.odometerKm);
+  const oddIds = oddSegments(v);
   const lastKmByType: Record<string, number> = {};
   const rows: FuelFillRow[] = byKm.map((f) => {
     const prev = lastKmByType[f.fuelType];
@@ -492,7 +537,8 @@ export function vehicleStats(
       id: f.id, date: f.date, odometerKm: f.odometerKm, fuelType: f.fuelType, liters: f.liters, amount: f.amount,
       pricePerLiter: f.liters > 0 ? f.amount / f.liters : null,
       kmSincePrev,
-      consumption: seg ? (seg.liters / seg.km) * 100 : null,
+      consumption: seg && !oddIds.has(f.id) ? perHundred(seg) : null,
+      odd: oddIds.has(f.id),
       partial: !!f.partial,
       seg,
     };
@@ -512,7 +558,7 @@ export function vehicleStats(
   const inQuarter = consumptionMonths.filter((m) => m.ym >= quarterFrom && m.ym <= today.slice(0, 7));
   const consumptionQuarter = plausibleConsumption(inQuarter.reduce((s, m) => s + m.liters, 0), inQuarter.reduce((s, m) => s + m.km, 0));
   // Dlaczego brak spalania (do „Skąd te liczby”): za krótko albo wynik nierealny (zwykle tankowanie nie do pełna).
-  const tot = mainFuel ? fuelTotals(v, mainFuel) : { liters: 0, km: 0 };
+  const tot = mainFuel ? sumSegments(fuelSegments(v, mainFuel).values()) : { liters: 0, km: 0 };
   const consumptionWhy: VehicleStats['consumptionWhy'] = consumption != null || tot.km <= 0 ? null
     : tot.km < CONS_MIN_KM ? { kind: 'short', km: tot.km, raw: (tot.liters / tot.km) * 100 }
     : { kind: 'odd', km: tot.km, raw: (tot.liters / tot.km) * 100 };
@@ -535,7 +581,76 @@ export function vehicleStats(
   }
   const lastFillDaysAgo = fills.length ? dayDiff(fills[0].date, today) : null;
 
-  return { odometer, kmThisMonth, kmPerMonth, consumption, consumptionThisMonth, consumptionQuarter, consumptionMonths, consumptionWhy, mainFuel, avgPricePerLiter, costPer100km, cost: cpk, fuelPer100km, lastFillDaysAgo, fills };
+  return { odometer, kmThisMonth, kmPerMonth, consumption, consumptionThisMonth, consumptionQuarter, consumptionMonths, consumptionWhy, mainFuel, avgPricePerLiter, lastPricePerLiter: recentMain[0]?.pricePerLiter ?? null, costPer100km, cost: cpk, fuelPer100km, lastFillDaysAgo, fills };
+}
+
+// ── Prognoza na rok (2026-12-30, user: „grudzień × 12 to za mała próbka, oleje i filtry zmienia się raz do roku, powinno
+// liczyć bardziej paliwo z poprawką na zimę”) ─────────────────────────────────────────────────────
+// Paliwo: km z licznika w skali roku × spalanie sprowadzone do średniej rocznej × cena litra. Serwis: ostatni koszt pracy
+// z interwałem tyle razy, ile wypada w roku. Zakupy i naprawy bez interwału (akumulator, zakup auta) nie wchodzą.
+/**
+ * Zużycie w miesiącu względem średniej rocznej. Amerykański DOE: benzyna w mieście ok. 15% gorzej przy −7°C niż przy 25°C,
+ * na trasie mniej; polska zima jest łagodniejsza, opony zimowe dokładają 1–2%. Stąd zima ok. 5% nad średnią, lato 4% pod.
+ */
+export const FUEL_SEASON = [1.05, 1.05, 1.02, 1, 0.98, 0.96, 0.96, 0.96, 0.98, 1, 1.02, 1.05];
+const ELECTRIC_SEASON = 2.5; // prąd: ogrzewanie z baterii, wahania dużo większe
+export const seasonFactor = (month: number, fuelType?: string): number =>
+  1 + ((FUEL_SEASON[month - 1] ?? 1) - 1) * (fuelType === 'elektryczny' ? ELECTRIC_SEASON : 1);
+/** Najkrótszy okres z licznikiem, z którego przeliczam km na rok. */
+export const FORECAST_MIN_DAYS = 28;
+
+/** Prognoza to przybliżenie: do 10 zł, żeby nie udawała dokładności. */
+export const roughYear = (n: number): number => Math.round(n / 10) * 10;
+
+export interface ForecastService { label: string; cost: number; perYear: number }
+export interface VehicleYearForecast {
+  total: number; fuel: number; service: number;
+  kmYear: number; days: number;     // z ilu dni z licznikiem
+  consumption: number;              // po poprawce na porę roku
+  season: number;                   // o ile (ułamek) zmierzone jest nad średnią roczną; 0 = pełny rok albo wiosna/jesień
+  price: number;
+  services: ForecastService[];
+  noCost: string[];                 // prace z interwałem albo terminem, ale bez kwoty: nie są wliczone
+}
+export function vehicleYearForecast(
+  v: Pick<Vehicle, 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'maintenance' | 'ownedSince' | 'ownedKm' | 'odoSwaps'>>,
+  stats: Pick<VehicleStats, 'mainFuel' | 'consumption' | 'avgPricePerLiter' | 'fuelPer100km'>,
+): VehicleYearForecast | null {
+  const own = ownReadings(v);
+  if (own.length < 2 || !stats.mainFuel || stats.consumption == null || stats.avgPricePerLiter == null || stats.fuelPer100km == null) return null;
+  const first = own[0], last = own[own.length - 1];
+  const days = dayDiff(first.date, last.date);
+  if (days < FORECAST_MIN_DAYS || last.km <= first.km) return null;
+  const kmYear = ((last.km - first.km) / days) * 365;
+
+  // Litry dzielone przez km ważone porą roku: rok danych sam się wyrównuje, jeden zimny miesiąc dostaje poprawkę.
+  const segs = trustedSegments(v, stats.mainFuel);
+  let km = 0, weighted = 0;
+  for (const f of v.fuelLog ?? []) {
+    const seg = segs.get(f.id);
+    if (!seg) continue;
+    km += seg.km; weighted += seg.km * seasonFactor(Number(f.date.slice(5, 7)), stats.mainFuel);
+  }
+  const season = km > 0 ? weighted / km : 1;
+  const consumption = stats.consumption / season;
+  const fuel = (kmYear / 100) * (stats.fuelPer100km / season);
+
+  const seen = new Set<string>(), services: ForecastService[] = [], noCost: string[] = [];
+  const maint = [...(v.maintenance ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+  for (const m of maint) {
+    const key = m.kind ?? m.label.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    const yearly = m.kind === 'oc' || m.kind === 'przeglad'; // termin bez interwału: raz w roku
+    const months = m.intervalMonths ?? (yearly ? 12 : undefined);
+    if (!months && !m.intervalKm) continue;
+    seen.add(key);
+    // Ostatni wpis bywa bez kwoty (np. sprzed zakupu), wtedy szukam wcześniejszego z kwotą.
+    const cost = maint.find((x) => (x.kind ?? x.label.trim().toLowerCase()) === key && (x.cost ?? 0) > 0 && !(v.ownedSince && x.date.slice(0, 10) < v.ownedSince.slice(0, 10)))?.cost;
+    if (!cost) { noCost.push(m.label); continue; }
+    services.push({ label: m.label, cost, perYear: Math.max(months ? 12 / months : 0, m.intervalKm ? kmYear / m.intervalKm : 0) });
+  }
+  const service = services.reduce((s, x) => s + x.cost * x.perYear, 0);
+  return { total: fuel + service, fuel, service, kmYear, days, consumption, season: season - 1, price: stats.avgPricePerLiter, services, noCost };
 }
 
 // Wydatki "na paliwo" tego pojazdu BEZ wpisu tankowania (np. złapane

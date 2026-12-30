@@ -162,7 +162,7 @@ export const FACTS_P14: Record<string, FactEn> = {
     "If your nose bleeds and you tip your head back, the blood **runs into the stomach**. It makes you sick, you may vomit or choke, and the bleeding goes on.",
     "Sit down, **lean forward** and pinch the soft part of the nose, just below the bone. Breathe through your mouth. Don’t let go to check.",
     "Hold for **10–15 minutes by the clock**. That is the most common mistake: people let go after a minute. Don’t stuff in cotton, as it will tear out the scab.",
-    "Go to hospital if it bleeds for **over half an hour**, after a blow to the head or if you take blood thinners. Frequent nosebleeds in winter? Usually dry air: ointment and moisture help.",
+    "Go to hospital if **15 minutes of pressure** doesn’t help, after a blow to the head or if you take blood thinners. Frequent nosebleeds in winter? Usually dry air: ointment and moisture help.",
   ]],
   'p13-padaczka': ["Nothing in the mouth", "In a seizure a spoon between the teeth is the worst idea. The best is a watch.", [
     "You **cannot swallow your tongue**. But an object pushed in breaks teeth and can end up in the throat, and your fingers get bitten.",

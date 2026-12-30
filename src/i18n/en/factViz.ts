@@ -478,7 +478,7 @@ export const FACT_VIZ: Dict = {
   'w ciężkim stanie': 'in a serious state', 'złapane wcześniej': 'caught earlier', 'Co robi dziurawiec': 'What St John’s wort does', 'przyspiesza': 'speeds up',
   'tabletka': 'pill', 'za szybko znika': 'gone too soon', 'wraca norma': 'back to normal', 'Zdradliwe godziny': 'Treacherous hours',
   'wymioty': 'vomiting', 'pozorna poprawa': 'false recovery', 'dzień 3–4': 'day 3–4', 'ginie wątroba': 'the liver fails',
-  'Nagłe śmierci w USA (na 100 tys.)': 'US cot deaths (per 100,000)', 'Przed kampanią, 1990': 'Before, 1990', 'Po kampanii, 2010': 'After, 2010', 'ok. 52': 'about 52',
+  'Nagłe śmierci w USA (na 100 tys.)': 'US cot deaths (per 100,000)', 'Przed kampanią, 1990': 'Before, 1990', 'Po kampanii, 2015': 'After, 2015', 'Badania w przeglądzie Cochrane': 'Trials in the Cochrane review', 'Wcześniej': 'Earlier',
   'Żyje 5 lat po diagnozie': 'Alive 5 years on', 'Wykryty późno': 'Found late', 'ok. 30%': 'about 30%', 'Wykryty wcześnie': 'Found early',
   'ponad 90%': 'over 90%', 'Poranek z tabletką': 'A morning with the pill', 'tabletka i woda': 'pill and water', 'kawa i śniadanie': 'coffee, breakfast',
   'żelazo, wapń': 'iron, calcium', 'Trzy minuty dziś': 'Three minutes today', 'choroby i leki': 'illnesses, medicines', 'numer do bliskich': 'a loved one’s number',

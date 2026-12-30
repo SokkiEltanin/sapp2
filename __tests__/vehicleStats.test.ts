@@ -88,3 +88,53 @@ describe('unlinkedFuelExpenses', () => {
     expect(unlinkedFuelExpenses(v, [orlen, linked, myjnia], 'a3', 90, now).map((x) => x.id)).toEqual(['o']);
   });
 });
+
+// Prognoza na rok i tankowania nie do pełna (2026-12-30, user: „grudzień × 12 to za mała próbka”).
+describe('odcinki poza średnią i prognoza na rok', () => {
+  const { oddSegments, vehicleYearForecast, FUEL_SEASON } = require('@/utils/vehicleMatch');
+  const fill = (id: string, date: string, odometerKm: number, liters: number, extra = {}) => ({ id, date, odometerKm, liters, amount: liters * 6, fuelType: 'benzyna', ...extra });
+  const car = (fuelLog: any[], extra = {}): any => ({ id: 'v', kind: 'car', tag: 'auto', odometerLog: [], fuelLog, ...extra });
+  const now = new Date('2026-12-30T12:00:00');
+
+  it('17 l po 34 km nie podnosi średniej', () => {
+    const v = car([fill('a', '2026-12-02', 1000, 17), fill('b', '2026-12-12', 1034, 17), fill('c', '2026-12-27', 1334, 24), fill('d', '2026-12-30', 1734, 28)]);
+    const st = vehicleStats(v, [], undefined, now);
+    expect([...oddSegments(v, 'benzyna')]).toEqual(['b']);
+    expect(st.consumption).toBeCloseTo((52 / 700) * 100, 5);
+    expect(st.consumptionThisMonth).toBeCloseTo(st.consumption!, 5);
+    expect(st.fills.find((f) => f.id === 'b')).toMatchObject({ odd: true, consumption: null });
+  });
+
+  it('niezaznaczona dolewka i pełne po niej zostają razem', () => {
+    const v = car([fill('a', '2026-10-01', 0, 40), fill('b', '2026-10-10', 500, 35), fill('c', '2026-10-20', 1000, 35), fill('d', '2026-10-25', 1500, 10), fill('e', '2026-10-30', 1700, 39)]);
+    expect(oddSegments(v, 'benzyna').size).toBe(0);
+    expect(vehicleStats(v, [], undefined, now).consumption).toBeCloseTo(7, 5);
+  });
+
+  it('zwykła różnica miasto i trasa nie wypada', () => {
+    const v = car([fill('a', '2026-10-01', 0, 40), fill('b', '2026-10-10', 400, 36), fill('c', '2026-10-20', 1000, 36), fill('d', '2026-10-30', 1400, 38)]);
+    expect(oddSegments(v, 'benzyna').size).toBe(0);
+  });
+
+  it('paliwo z poprawką na zimę, olej raz w roku, akumulator wcale', () => {
+    const v = car([fill('a', '2026-12-01', 1000, 30), fill('b', '2026-12-31', 1600, 48)], {
+      maintenance: [
+        { id: 'o', label: 'Wymiana oleju', kind: 'olej', date: '2026-12-10', cost: 200, intervalMonths: 12, intervalKm: 10000 },
+        { id: 'k', label: 'Akumulator', date: '2026-12-05', cost: 390 },
+        { id: 'oc', label: 'OC', kind: 'oc', date: '2026-12-05' },
+      ],
+    });
+    const f = vehicleYearForecast(v, vehicleStats(v, [], undefined, now));
+    expect(f.kmYear).toBeCloseTo(7300, 3);
+    expect(f.consumption).toBeCloseTo(8 / 1.05, 5);
+    expect(f.service).toBeCloseTo(200, 5);
+    expect(f.noCost).toEqual(['OC']);
+    expect(f.total).toBeCloseTo(73 * (8 / 1.05) * 6 + 200, 3);
+  });
+
+  it('bez czterech tygodni licznika nie zgaduje, a pory roku się równoważą', () => {
+    const v = car([fill('a', '2026-12-10', 1000, 30), fill('b', '2026-12-30', 1600, 48)]);
+    expect(vehicleYearForecast(v, vehicleStats(v, [], undefined, now))).toBeNull();
+    expect(FUEL_SEASON.reduce((a: number, b: number) => a + b, 0) / 12).toBeCloseTo(1, 2);
+  });
+});

@@ -20,10 +20,10 @@ export const FACTS_P3: Record<string, FactEn> = {
     "Working leg muscles take glucose from the blood **without extra insulin**. This matters most for people with insulin resistance and diabetes.",
     "It is best to move within **60–90 minutes** of a meal, when sugar rises fastest. Washing up, a short dog walk or the stairs are enough.",
   ]],
-  'z2-ruch-depresja': ["Exercise for mood", "The largest review of studies concluded that exercise works on depression better than common drugs or talking therapy.", [
-    "Singh et al. (British Journal of Sports Medicine 2023) pooled 97 reviews covering **1,039 trials** and about 128,000 people — the largest such analysis.",
-    "Physical activity reduced symptoms of depression, anxiety and stress on average **about 1.5 times more effectively** than talking therapy or the most common drugs.",
-    "Moderate and high intensity exercise gave the best results, **after just 12 weeks**. Shorter programmes worked better than very long ones — probably because they were easier to stick to.",
+  'z2-ruch-depresja': ["Exercise for mood", "The latest pooling of studies says exercise helps depression about as much as talking therapy.", [
+    "A 2026 Cochrane review pooled **73 trials** in which nearly 5,000 people with depression were randomly given exercise or another treatment.",
+    "Exercise eased symptoms clearly better than doing nothing and **about as well as talking therapy**. Compared with drugs the result was similar too, but that evidence is weaker.",
+    "An earlier review from 2023 showed the effect appears **within the first 12 weeks**. How much of it stays after people stop exercising is not well known.",
     "This does not mean dropping treatment — exercise **complements it very well**. Every kind counts: walking, the gym, yoga, dancing.",
   ]],
   'z2-relacje': ["People extend your life", "Strong ties with people affect lifespan as much as quitting smoking.", [
