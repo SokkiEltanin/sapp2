@@ -320,17 +320,17 @@ export default function FinancesScreen() {
         </Tile>
         <View style={s.sideCol} ref={spot('fin-side')} collapsable={false}>
           <Tile span={1} center style={s.sideBtn} onPress={() => setProductsOpen(true)} accessibilityLabel="Produkty">
-            <Package size={15} color={C.txt} /><FitText style={s.sideTxt} minimumFontScale={0.75} allowFontScaling={false}>Produkty</FitText>
+            <Package size={18} color={C.txt} />
           </Tile>
           {carOn && (
             <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/vehicles')} accessibilityLabel="Pojazdy">
-              <Car size={15} color={C.txt} /><FitText style={s.sideTxt} minimumFontScale={0.75} allowFontScaling={false}>Pojazdy</FitText>
+              <Car size={18} color={C.txt} />
             </Tile>
           )}
           {/* Wymiany domowe (2026-11-13): filtry, końcówki szczoteczki… — zakupy z
               paragonów podpowiadają wymianę, stąd przy Finansach (jak Pojazdy). */}
           <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/replacements' as any)} accessibilityLabel="Wymiany">
-            <RefreshCw size={15} color={C.txt} /><FitText style={s.sideTxt} minimumFontScale={0.75} allowFontScaling={false}>Wymiany</FitText>
+            <RefreshCw size={18} color={C.txt} />
           </Tile>
         </View>
       </Row>
@@ -346,8 +346,7 @@ export default function FinancesScreen() {
             <View style={{ flex: 1 }} />
             <FitText style={s.wxTotal} minimumFontScale={0.7}>{money(splitTotal)} zł</FitText>
             <TouchableOpacity onPress={() => { haptic.tap(); setBudgetOpen(true); }} hitSlop={8} style={s.wxIcon} accessibilityLabel={budOver ? 'Limity (budżety), limit przekroczony' : 'Limity (budżety)'}>
-              <Target size={14} color={C.mut} />
-              {winW >= 345 && <Text style={s.wxIconTxt} numberOfLines={1}>Budżety</Text>}
+              <Target size={16} color={C.mut} />
               {budOver && <View style={s.budDot} />}
             </TouchableOpacity>
           </View>
@@ -624,7 +623,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
 
   sideCol: { gap: S.gap },
   budgetOf: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
-  sideBtn: { flex: 1, width: 62, padding: 4, gap: 2 },
+  sideBtn: { flex: 1, width: 48, padding: 4 },
   balanceTile: { flex: 1, width: undefined, minWidth: 0 },
 
   workEmpty: { marginTop: spacing[3] },
@@ -664,10 +663,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   minusTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   wxHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   wxTotal: { fontSize: 13, fontFamily: 'Inter_900Black', color: C.hi, fontVariant: ['tabular-nums'] },
-  // Podpisy przy ikonach (2026-12-29, user: „czytelne”): sam celownik i trzy ikony obok salda nic nowej osobie nie mówiły.
-  wxIcon: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 9, borderRadius: 13, backgroundColor: C.in },
-  wxIconTxt: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
-  sideTxt: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: C.mut, letterSpacing: -0.2 },
+  // Same ikony na małych przyciskach (2026-12-30, user: „miały być same ikony”). Podpisy nie mieściły się i ucinały ikonę;
+  // co robią, mówi podpowiedź „Skróty” z przewodnika i etykieta dla czytnika ekranu.
+  wxIcon: { width: 32, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: C.in },
   grpRow: { flexDirection: 'row', gap: 6, marginTop: 8 },
   grp: { flex: 1, paddingVertical: 6, paddingHorizontal: 8, borderRadius: 10, backgroundColor: C.in },
   grpTop: { flexDirection: 'row', alignItems: 'center', gap: 5 },
