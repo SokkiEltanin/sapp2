@@ -1,0 +1,161 @@
+// Paczka 10 (2026-12-31).
+import type { FactEn } from './types';
+
+export const FACTS_P11: Record<string, FactEn> = {
+  'c10-berlinski': ["The Berlin patient", "He had HIV and leukaemia. One donor cured him of both.", [
+    "Timothy Ray Brown lived in Berlin and had taken HIV drugs for years when he developed **acute leukaemia**. He needed a transplant of blood-forming cells.",
+    "Doctor Gero Hütter had an idea: find a donor with a rare mutation of the **CCR5** gene. Without that handle on the cell surface most strains of HIV cannot get in.",
+    "After two transplants the leukaemia and the virus were gone, even though he **stopped taking the drugs**. He was the first person ever cured of HIV.",
+    "It has since been repeated in **about ten people**, always with blood cancer. The transplant itself can be fatal, so for everyone else ordinary pills are better: with them people live almost as long as without HIV.",
+  ]],
+  'c10-zlota-reka': ["The golden arm", "He was afraid of needles, yet gave plasma 1,173 times. He always looked away.", [
+    "James Harrison from Australia survived surgery at 14 thanks to other people’s blood. He decided to repay it and **started donating** as soon as he turned 18.",
+    "It turned out his plasma held a rare antibody. It is used to make **anti-D**, a drug for pregnant women with a negative blood type whose body might attack the baby’s blood.",
+    "He donated **1,173 times** from 1954 to 2018, almost always from his right arm. Australia’s blood service estimates it went into 2.4 million doses.",
+    "He died in 2025 aged 88. If you are **Rh negative** and pregnant, this jab is one of the important ones. In Poland too it is made from donors’ plasma.",
+  ]],
+  'c10-bez-bolu': ["A life without pain", "She knew she was burning herself only from the smell. She learned of her mutation in her sixties.", [
+    "Jo Cameron from Scotland had painful hand surgery and **wanted no painkillers**. The puzzled anaesthetist sent her to geneticists.",
+    "They found two changes, one in a previously unknown gene they named **FAAH-OUT**. It had been considered junk DNA. Because of it her body clears its own “drug” against pain and fear more slowly.",
+    "She also knows no fear or panic and **heals faster**. She scored zero on anxiety and depression scales, but forgets words and keys more often.",
+    "It sounds like a superpower, but pain is an alarm. People born without it often **break bones and miss infections**. Scientists only want to borrow the mechanism for new drugs.",
+  ]],
+  'c10-zapach-parkinsona': ["The smell of Parkinson’s", "She got one of twelve T-shirts wrong. Eight months later it turned out she had not.", [
+    "The Scottish nurse Joy Milne noticed that her husband had started to smell different, musky. Only **about 12 years later** did doctors diagnose him with Parkinson’s disease.",
+    "At a patients’ meeting she noticed **the same smell** on many people at once. She told researchers in Edinburgh.",
+    "They gave her 12 T-shirts to smell: six from patients, six from healthy people. She got **11 of 12**, calling one healthy man ill. Eight months later he was diagnosed too.",
+    "The smell sits in the **oil on the skin**, mostly on the back. A swab test is being developed. For now it works in the lab, not in the clinic.",
+  ]],
+  'c10-tyfusowa-mary': ["Typhoid Mary", "She never felt ill. People in the homes where she cooked fell ill one after another.", [
+    "Mary Mallon cooked for wealthy families in New York. In 1907 a sanitary investigator noticed that **typhoid followed the cook**.",
+    "She was the first **healthy carrier** identified in America: the bacteria lived in her without any symptoms. She did not believe it and chased the officials off with a fork.",
+    "She was released on condition that she would not cook. She changed her name and **went to work in a hospital kitchen**. About 53 cases and three deaths are attributed to her.",
+    "She spent **about 26 years** in total in isolation on an island, though other carriers were left alone. Her story still returns whenever we ask how much may be taken from a healthy person to protect others.",
+  ]],
+  'c10-kj': ["A drug for one", "A drug was designed from scratch for a single baby. It took half a year.", [
+    "KJ was born in 2024 with a defect that stops the liver clearing **ammonia** after protein is digested. Ammonia destroys the brain, and many such babies do not live to get a transplant.",
+    "A team in Philadelphia found one wrong letter in his DNA and built **an editor that fixes only that one**. Such a drug normally takes years.",
+    "In February 2025, aged about 6 months, he got the first infusion. After three doses he could eat **more protein** and take fewer drugs. He went home.",
+    "The doctors don’t say “cured”, and will follow him **for the rest of his life**. But they showed a drug can be made for a disease with no market, because one person has it.",
+  ]],
+  'c10-19-lat': ["He woke after years", "After 19 years he said “Mom”. In his head it was still 1984.", [
+    "In 1984 a car with 19-year-old Terry Wallis in it went off a bridge. He was left in a **minimally conscious** state: he reacted at times but did not speak.",
+    "In 2003 he suddenly spoke to his mother, then asked for a Pepsi. He thought **Reagan was still president** and that he was 19.",
+    "Scans showed something unexpected: **connections between cells** in his brain had probably been regrowing, slowly, over all those years.",
+    "It is an extreme exception, and a minimally conscious state is **not the same as a coma** or brain death. Since this story doctors are more careful about saying “there is no hope”.",
+  ]],
+  'c10-fagi': ["A virus against bacteria", "No antibiotic worked. His wife found a forgotten cure online: viruses from sewage.", [
+    "In 2015 the psychologist Tom Patterson picked up a bacterium in Egypt that was **resistant to every drug**. Back in San Diego he slipped into a coma.",
+    "His wife, the epidemiologist Steffanie Strathdee, remembered **bacteriophages**, viruses that attack only bacteria. She wrote to strangers in science asking for help.",
+    "A mix was matched within weeks, and the regulator gave special permission. **Three days** after phages went into his blood Tom opened his eyes.",
+    "Phages have been used in Georgia for a hundred years, and one of Europe’s **oldest phage therapy centres** works in Wrocław, Poland. It is still a last resort, not a replacement for antibiotics.",
+  ]],
+  'c10-inkubatory': ["Babies for a ticket", "On Coney Island you could look at newborns for 25 cents. Those tickets saved their lives.", [
+    "In the early 20th century hospitals saw premature babies as **doomed** and rarely fought for them. Incubators were costly and considered a toy.",
+    "Martin Couney set them up in an **amusement park**, next to the rides. Parents paid nothing: tickets covered the nurses, wet nurses and electricity.",
+    "He ran the shows for about 40 years, until 1943. He is credited with saving **about 6,500 babies**, though nobody counted exactly. Some visited him as adults.",
+    "Strangest of all, he was probably **never a doctor**. He closed down once hospitals finally opened their own wards for premature babies.",
+  ]],
+  'c10-insulina': ["The boy and insulin", "He weighed 29 kilograms and was going to die. The first injection failed, the second changed medicine.", [
+    "Until 1922 type 1 diabetes was a **death sentence**. The only treatment was a starvation diet that bought a few months.",
+    "On 11 January 1922 in Toronto 13-year-old Leonard Thompson was given an extract of animal pancreas. It was impure: his sugar fell a little, and the boy **had an allergic reaction**.",
+    "The biochemist James Collip worked day and night to purify it. **The second injection, on 23 January,** worked: his sugar fell almost to normal and the boy got up.",
+    "Leonard lived for another **13 years**. The discoverers sold the patent to the university for a symbolic dollar, so that everyone could have it.",
+  ]],
+  'c10-browar': ["A brewery in the belly", "The breath test showed 0.37%. The man swore he had not been drinking, and he was telling the truth.", [
+    "In Texas a man came to A&E with **0.37%** alcohol in his blood. Doctors thought he drank in secret. They kept him for a day, searched him and fed him carbohydrates.",
+    "The alcohol rose by itself. His gut held an excess of **brewer’s yeast** turning bread and pasta into ethanol. This is auto-brewery syndrome.",
+    "It often starts after **antibiotics**, which wipe out bacteria and make room for yeast. It is treated with antifungals and a low-carbohydrate diet.",
+    "It is **very rare**, with few people described worldwide. The usual “I haven’t had a drink” at a roadside check mostly has a simpler explanation.",
+  ]],
+  'c10-emily': ["Trained cells", "She was six and leukaemia had come back twice. Her own cells saved her after a bit of training.", [
+    "In 2012 the standard treatment had failed Emily Whitehead. Doctors in Philadelphia offered something **no child had ever received**.",
+    "They took her T cells, added a gene that lets them **recognise leukaemia**, multiplied them and poured them back. That is how CAR-T therapy works.",
+    "The response was so violent that she ended up in intensive care. **23 days** after the infusion no trace of cancer was found.",
+    "She has been healthy for over ten years, and CAR-T is now used in Poland too, for selected **leukaemias and lymphomas**. It does not work for everyone or for every cancer.",
+  ]],
+  'c10-zamrozona': ["Frozen stiff", "They found her on the snow in the morning, stiff as a board. By evening she was talking to her family.", [
+    "In December 1980 the car of 19-year-old Jean Hilliard slid into a ditch in Minnesota. She walked to a friend’s house at **−30 °C** and fell a few metres from his door.",
+    "She lay there for about **six hours**. Her skin was so hard that a needle would not go in, and her pulse was a dozen beats a minute.",
+    "The small hospital had only **heating pads**. After a few hours she began to move, and she left almost unscathed.",
+    "The body did not freeze right through, nobody survives that. The muscles went stiff, and the cold **slowed the need for oxygen**. That is why a chilled person is warmed slowly and kept lying flat, without rubbing.",
+  ]],
+  'c10-sahara': ["Nine days of Sahara", "A sandstorm led a marathon runner astray. He lived on bats and his own urine, and the organisers don’t believe him.", [
+    "In 1994 the Italian Mauro Prosperi was running across Morocco in the Marathon of the Sands. After an eight-hour storm **the course was gone**, and he set off the wrong way.",
+    "He sheltered in a small shrine, where he ate **bats**. Then he walked in the morning and evening and lay in the shade in the heat. After nine days nomads found him in Algeria.",
+    "He was almost **300 km** off course and had lost about 16 kilograms. The race director and some physiologists say it is impossible without water and that the story is embellished.",
+    "The advice that remains: when lost, **stop and wait in the shade**. Prosperi himself said he walked away from where they were searching. He came back to the race six more times.",
+  ]],
+  'c10-slepowidzenie': ["Blind, yet dodging chairs", "He saw nothing. He walked a corridor full of obstacles and never touched one.", [
+    "After two strokes patient T.N. lost his **entire visual cortex**. His eyes were healthy, but the brain no longer made an image. He used a white cane.",
+    "Researchers asked him to walk down a corridor without the cane. They did not tell him about the **boxes and chairs** there. He dodged them all and could not explain why he had walked that way.",
+    "This is blindsight: part of the signal from the eyes takes an **older route** that bypasses the cortex. It is enough not to collide, but gives no sense of seeing.",
+    "You use it too when you **duck from a ball** before you know what is coming. The brain does a lot of things it never tells us about.",
+  ]],
+  'c10-waterman': ["He lost his body", "When the lights go out he falls. He does not know where his legs are unless he looks at them.", [
+    "Ian Waterman was 19 when, after an infection, his body destroyed his sensory nerves from the neck down. The muscles worked, but he lost a **sixth sense**: feeling where the body is.",
+    "Close your eyes and touch your nose. You managed thanks to **proprioception**. Without looking he would miss, and at first he could not even sit up.",
+    "Doctors predicted a wheelchair. He learned from scratch, **steering every movement with his eyes** and thoughts. After over a year he walked, and later he drove a car.",
+    "For him a walk is what a **daily marathon of attention** would be for us. We get it for free, but the sense fades with age. Standing on one leg and dancing train it.",
+  ]],
+  'p10-uciskaj': ["Push, don’t blow", "Can’t do rescue breaths? Then don’t. Pressing the chest alone also doubles the odds.", [
+    "Swedes looked at **30,445 cardiac arrests** with witnesses. Those who got any help before the ambulance were about twice as likely to survive.",
+    "Compressions alone, without breaths, worked in adults **almost as well** as full CPR. There is still some oxygen in the blood, it only needs pumping.",
+    "Not responding and not breathing normally? Call 112 on speaker and press the **middle of the chest**, 5–6 cm deep, 100–120 times a minute, to the beat of “Stayin’ Alive”. A broken rib will heal.",
+    "Rare fish-like gasps are **not breathing**, they are a sign of arrest. For children and drowning victims breaths matter, because there oxygen is what is missing.",
+  ]],
+  'p10-sepsa': ["Sepsis mimics flu", "It kills 11 million people a year. It starts like an ordinary infection, except the person fades before your eyes.", [
+    "Sepsis is not “blood poisoning” but a **panic of the immune system**, which wrecks its own organs while fighting an infection. It can start with a tooth, urine or a cut.",
+    "In 2017 there were 48.9 million cases and 11 million deaths worldwide. That is **one death in five** on Earth, twice as many as thought before.",
+    "Red flags with an infection: **confusion, fast breathing**, shivering, mottled or cold skin, very little urine, “I have never felt this ill”.",
+    "Then call 112 or go to A&E and say one sentence: “**Could this be sepsis?**” Hours matter. The best protection is vaccines, clean wounds and treated teeth.",
+  ]],
+  'p10-auto-piekarnik': ["A car like an oven", "It is 22 degrees outside, and 47 in the car after an hour. A cracked window changes nothing.", [
+    "Researchers at Stanford measured the temperature in a parked car on **16 sunny days**. In an hour it got about 22 degrees hotter inside on average.",
+    "The start is the worst: **80% of the rise** comes in the first half hour. “I’ll just pop in for a moment” is exactly that moment.",
+    "Opening the windows 4 cm **did not help**. And a small child’s body heats up several times faster than an adult’s.",
+    "Anyone can forget a sleeping child, because the brain runs on autopilot. Put your **bag or phone on the back seat**. If you see a child or dog in a hot car, call 112.",
+  ]],
+  'p10-pasy-z-tylu': ["Belts in the back", "Whoever sits in the back unbelted is dangerous to those in front who are belted.", [
+    "In a crash the body keeps moving at the speed of the car. A person from the back seat slams into the seat in front **with the force of several tonnes**, straight at the driver.",
+    "Japanese researchers analysed crashes from 1995–1999. The risk of death for belted people in front was **almost five times higher** when someone in the back was unbelted.",
+    "Newer US data are milder: in head-on crashes the driver’s risk rose **about twofold**. The direction is the same.",
+    "It also applies to a short trip to the shop, taxis and **loose things in the cabin**: a bottle or laptop on the rear shelf becomes a projectile too.",
+  ]],
+  'p10-kosci-mezczyzn': ["Men’s bones too", "Osteoporosis is seen as a grandmothers’ disease. Men die twice as often after a hip fracture.", [
+    "According to the International Osteoporosis Foundation, a fracture from weak bones awaits **one in five men** over fifty. Among women it is one in three.",
+    "Within a year of a hip fracture **up to 37%** of men die, twice as many as women. They are usually older, sicker and less often treated for their bones.",
+    "Signs: a fracture after a **fall from standing height**, losing more than 3–4 cm of height, stooping. It is not “just age”.",
+    "Smoking, alcohol, steroids and low testosterone raise the risk. A **bone density** scan takes a few minutes. Weights, protein, calcium and vitamin D strengthen bones.",
+  ]],
+  'p10-wzw-c': ["A curable virus", "Hepatitis C is cured with pills in a few weeks. You only have to know you have it.", [
+    "The HCV virus can live in the liver for **20–30 years without symptoms**, quietly turning it into scar. Many people find out only at the cirrhosis stage.",
+    "Treatment used to take a year and was harsh. Today it is pills, and in a Polish study **97.9% of patients** got rid of the virus.",
+    "In Poland the drugs have been covered **by public insurance since 2015**. It is one of the few chronic viral diseases that can be fully cured.",
+    "Get a blood test for **anti-HCV** once in your life, especially if you had a transfusion before 1992, operations or a tattoo in a random place. There is no vaccine for type C, there is for A and B.",
+  ]],
+  'p10-anafilaksja': ["Adrenaline first", "In a severe allergy you have minutes. An allergy pill is too little, too late.", [
+    "The British collected every fatal allergic reaction since 1992. Breathing or the heart stopped a median of **30 minutes after food** and 15 after a sting.",
+    "Adrenaline was given to 62% of them, but **only to 14% before the arrest**. Usually people waited to see if it would pass.",
+    "Hives together with **breathlessness, hoarseness, vomiting or faintness** is anaphylaxis. Use the auto-injector on the outer thigh, through clothes if needed, then call 112.",
+    "Lay the person down with **legs raised** (sitting if breathless) and don’t let them stand up. Anyone who has had a strong reaction should carry two injectors and see an allergist.",
+  ]],
+  'p10-rumien': ["The tick rash", "A blood test right after a bite tells you nothing. Watch your skin for a month.", [
+    "In 2024 Poland recorded **over 29,000** cases of Lyme disease. The most common sign, in about three out of four patients, is a spreading rash.",
+    "It usually appears after a few days to a few weeks and **slowly grows beyond 5 cm**. It does not itch much and need not look like a target.",
+    "A spot that appears at once and fades in two days is just a local reaction. **The rash is treated without blood tests**, because antibodies take weeks to appear.",
+    "Pull a tick out at once with tweezers close to the skin, **without butter or alcohol**. Take a photo and note the date. There is a vaccine against tick-borne encephalitis, best started in winter.",
+  ]],
+  'p10-tetniak': ["A balloon in the belly", "A single ultrasound after the 65th birthday cut deaths from a burst aorta almost by half.", [
+    "The main artery in the belly can **swell like a balloon** over the years. It usually does not hurt, and when it bursts most patients die, many before reaching hospital.",
+    "The British MASS trial covered men aged 65–74. In the group invited for **one ultrasound** there were 48% fewer deaths from this cause after 10 years.",
+    "Most at risk are **men who smoke or used to**, with high blood pressure or an aneurysm in a father or brother.",
+    "A belly ultrasound is painless and takes a few minutes. Ask your GP to have the **aorta checked**. A small aneurysm is watched, a large one can be repaired before it bursts.",
+  ]],
+  'p10-znamie': ["The ugly duckling", "A mole that doesn’t match the others deserves a visit. Caught early, melanoma rarely kills.", [
+    "In the USA **over 99%** of people with melanoma that has not left the skin live five years. Once it has spread far, only 36%.",
+    "The ABCDE rule: **asymmetry, border** ragged, colour uneven, diameter over 6 mm, and evolution, meaning change. The last letter matters most.",
+    "Most melanomas are a **new spot**, not an old mole. They also appear under a nail, on a foot and on the scalp. In men often on the back, where nobody looks.",
+    "Once a month check yourself in a mirror or **take phone photos** and compare. A dermatologist looks at moles with a dermatoscope, which is painless and takes about a quarter of an hour.",
+  ]],
+};

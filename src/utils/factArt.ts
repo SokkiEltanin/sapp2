@@ -78,6 +78,13 @@ export const ART_BY_FACT: Record<string, string> = {
   'p9-kolonoskopia': 'checklist', 'p9-bezdech': 'bed', 'p9-radon': 'house', 'p9-czad': 'detector', 'p9-bateryjka': 'battery',
   'p9-paracetamol': 'pill', 'p9-grejpfrut': 'grapefruit', 'p9-skret-jadra': 'clock', 'p9-demencja': 'brain', 'p9-toniecie': 'lifebuoy',
   'p9-bol-od-tabletek': 'pill', 'p9-grypa-serce': 'syringe', 'p9-nerki': 'kidneys',
+  // paczka 10 (2026-12-31)
+  'c10-berlinski': 'virus', 'c10-zlota-reka': 'blood', 'c10-bez-bolu': 'candy', 'c10-zapach-parkinsona': 'nose', 'c10-tyfusowa-mary': 'spoon',
+  'c10-kj': 'dna', 'c10-19-lat': 'clock', 'c10-fagi': 'virus', 'c10-inkubatory': 'baby', 'c10-insulina': 'syringe',
+  'c10-browar': 'burr', 'c10-emily': 'dna', 'c10-zamrozona': 'snowflake', 'c10-sahara': 'desert', 'c10-slepowidzenie': 'eye',
+  'c10-waterman': 'leg', 'p10-uciskaj': 'heart', 'p10-sepsa': 'thermo', 'p10-auto-piekarnik': 'car', 'p10-pasy-z-tylu': 'car',
+  'p10-kosci-mezczyzn': 'bone', 'p10-wzw-c': 'liver', 'p10-anafilaksja': 'bee', 'p10-rumien': 'tick', 'p10-tetniak': 'heart',
+  'p10-znamie': 'eye',
   // paczka 7 (2026-12-30)
   'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 'm7-hpv': 'syringe',
   'm7-ors': 'bottle', 'm7-lista': 'checklist', 'm7-forssmann': 'heart', 'mat7-miedz': 'handle', 'mat7-goretex': 'jacket',
