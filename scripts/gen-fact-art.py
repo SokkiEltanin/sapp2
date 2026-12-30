@@ -472,6 +472,19 @@ def smile(a):
     a.add('#4A3B2E', U(rect(5, 5, 1, 3), rect(10, 5, 1, 3)), False)
     a.add('#4A3B2E', U({(5, 10), (10, 10)}, rect(6, 11, 4, 1)), False)
 
+# gorszy rok w „Twój rok” (2026-12-31): ta sama buźka, bez rumieńców
+@motif
+def neutralface(a):
+    a.add(YELLOW, disc(8, 8, 7), 'edge')
+    a.add('#4A3B2E', U(rect(5, 5, 1, 3), rect(10, 5, 1, 3), rect(5, 11, 6, 1)), False)
+
+@motif
+def sadface(a):
+    a.add(BLUE, disc(8, 8, 7), 'edge')
+    a.add('#34455F', U(rect(5, 6, 1, 2), rect(10, 6, 1, 2), {(6, 5), (9, 5)}), False)
+    a.add('#34455F', U(rect(6, 10, 4, 1), {(5, 11), (10, 11)}), False)
+    a.add(ICE, rect(11, 9, 1, 2), False)
+
 @motif
 def people(a):
     a.add(BLUE, where(ellipse(5, 13, 3.6, 4), lambda x, y: y < 15.5))
@@ -962,6 +975,141 @@ def bubblewrap(a):
             a.add(ICE, rect(2 + x * 4, 2 + y * 4, 3, 3), False)
             a.add(WHITE, rect(2 + x * 4, 2 + y * 4, 1, 1), False)
     a.cut(U(rect(12, 12, 2, 2), {(11, 13), (13, 11)}))
+
+
+# działy „Przypadki medyczne” i „Łatwo przeoczyć” (2026-12-31)
+@motif
+def skull(a):
+    a.add(WHITE, U(disc(8, 6.5, 5.6), rect(5, 11, 6, 3)), 'edge')
+    a.add('#2B2725', U(rect(4, 6, 3, 3), rect(9, 6, 3, 3), rect(7, 10, 2, 1), rect(6, 13, 1, 1), rect(9, 13, 1, 1)), False)
+
+@motif
+def eye(a):
+    a.add(WHITE, ellipse(8, 8, 7.2, 4.4), 'edge')
+    a.add(BLUE, disc(8, 8, 3.2), 'edge')
+    a.add('#2B2725', rect(7, 7, 2, 2), False)
+    a.add(WHITE, {(9, 6)}, False)
+
+@motif
+def scalpel(a):
+    a.add(GRAY, seg(8, 8, 13, 3, 2.6))
+    a.add(ICE, poly([(1, 15), (8.4, 5.6), (10.4, 7.6), (5, 13)]))
+
+@motif
+def bat(a):
+    a.add(PURPLE, U(poly([(8, 6), (0, 3), (1, 10), (4, 8.5), (8, 12)]), poly([(8, 6), (16, 3), (15, 10), (12, 8.5), (8, 12)])))
+    a.add('#6B5B95', U(rect(6, 5, 4, 7), {(6, 4), (9, 4)}), False)
+    a.add(WHITE, {(6, 6), (9, 6)}, False)
+
+@motif
+def plane(a):
+    a.add(WHITE, seg(3, 13, 13, 3, 3))
+    a.add(BLUE, U(poly([(6, 7), (1, 3), (4, 2.4), (10, 5)]), poly([(9, 10), (13, 15), (13.6, 12), (11, 6)]), poly([(3, 13), (1, 10), (3, 10), (5, 12)])))
+
+@motif
+def atom(a):
+    a.add(CYAN, U(where(ellipse(8, 8, 7.4, 3.2), lambda x, y: ((x - 8) / 6.2) ** 2 + ((y - 8) / 2.1) ** 2 > 1), where(ellipse(8, 8, 3.2, 7.4), lambda x, y: ((x - 8) / 2.1) ** 2 + ((y - 8) / 6.2) ** 2 > 1)), False)
+    a.add(RED, rect(7, 7, 2, 2), False)
+    a.add(YELLOW, U({(1, 7), (14, 8), (8, 1)}), False)
+
+@motif
+def kidneys(a):
+    a.add(RED, U(ellipse(4.6, 7, 3, 4.6), ellipse(11.4, 7, 3, 4.6)) - U(rect(6, 6, 2, 2), rect(8, 6, 2, 2)))
+    a.add(PINK, U(rect(6, 7, 1, 4), rect(9, 7, 1, 4), rect(6, 11, 1, 3), rect(9, 11, 1, 3)), False)
+
+@motif
+def tooth(a):
+    a.add(WHITE, U(rect(3, 2, 10, 7), rect(4, 1, 3, 1), rect(9, 1, 3, 1), rect(4, 9, 3, 5), rect(9, 9, 3, 5)), 'edge')
+    a.add(ICE, rect(5, 3, 2, 2), False)
+
+@motif
+def thermo(a):
+    a.add(WHITE, U(rect(6, 1, 4, 10), disc(8, 12, 3.2)), 'edge')
+    a.add(RED, U(rect(7, 5, 2, 7), disc(8, 12, 2)), False)
+    a.add(GRAY, U({(11, 3), (11, 5), (11, 7)}), False)
+
+@motif
+def blood(a):
+    a.add(RED, U(disc(8, 10, 4.8), poly([(8, 0.5), (12.2, 8), (3.8, 8)])), 'edge')
+    a.add(WHITE, U({(6, 9), (5, 10), (5, 11)}), False)
+
+@motif
+def bolt(a):
+    a.add(YELLOW, poly([(9.5, 0), (3, 9), (7.4, 9), (5.5, 16), (13, 6), (8.6, 6), (11.5, 0)]))
+
+@motif
+def detector(a):
+    a.add(WHITE, disc(8, 7, 5.8), 'edge')
+    a.add(GRAY, U(rect(6, 4, 4, 1), rect(5, 6, 6, 1), rect(6, 8, 4, 1)), False)
+    a.add(RED, rect(7, 10, 2, 1), False)
+    a.add(ORANGE, U(seg(2, 15, 4, 13.6, 1), seg(14, 15, 12, 13.6, 1), rect(7, 14, 2, 1)), False)
+
+@motif
+def grapefruit(a):
+    a.add(ORANGE, disc(8, 8, 7), 'edge')
+    a.add('#F6E7D5', disc(8, 8, 5.6), False)
+    a.add(RED, where(disc(8, 8, 4.8), lambda x, y: abs(x - 8) > .8 and abs(y - 8) > .8), False)
+
+@motif
+def car(a):
+    a.add(RED, U(rect(1, 8, 14, 4), poly([(3, 8), (5, 4), (11, 4), (13, 8)])), 'edge')
+    a.add(ICE, U(rect(5, 5, 2, 3), rect(8, 5, 3, 3)), False)
+    a.add(DGRAY, U(disc(4.5, 12.5, 1.9), disc(11.5, 12.5, 1.9)), False)
+    a.add(YELLOW, rect(14, 9, 1, 1), False)
+
+@motif
+def stomach(a):
+    a.add(PINK, U(rect(8, 0, 2, 5), ellipse(9, 8.4, 4.4, 4.6), ellipse(5.4, 11.4, 3.4, 2.8), rect(1, 10, 2, 5)), 'edge')
+    a.add(RED, U(rect(8, 6, 1, 4), rect(10, 6, 1, 4)), False)
+
+@motif
+def lifebuoy(a):
+    a.add(WHITE, disc(8, 8, 7) - disc(8, 8, 3), 'edge')
+    a.add(RED, where(disc(8, 8, 7) - disc(8, 8, 3), lambda x, y: abs(abs(x - 8) - abs(y - 8)) < 1.8), False)
+
+@motif
+def tick(a):
+    a.add(DBROWN, U(ellipse(8, 9.5, 4, 4.6), rect(7, 3, 2, 2)), 'edge')
+    a.add(DGRAY, U(seg(4.5, 7, 1, 4, 1), seg(4, 10, .5, 10, 1), seg(4.6, 12, 2, 15, 1), seg(11.5, 7, 15, 4, 1), seg(12, 10, 15.5, 10, 1), seg(11.4, 12, 14, 15, 1), {(6, 2), (9, 2)}), False)
+    a.add(BROWN, rect(6, 6, 4, 2), False)
+
+@motif
+def baby(a):
+    a.add('#F2D3B0', disc(8, 7.5, 5.8), 'edge')
+    a.add(BROWN, U({(8, 1), (9, 2), (7, 2)}), False)
+    a.add('#4A3B2E', U({(5, 7), (10, 7)}, rect(7, 10, 2, 1)), False)
+    a.add(PINK, U({(4, 9), (11, 9)}), False)
+    a.add(BLUE, rect(4, 13, 8, 3))
+
+@motif
+def dog(a):
+    a.add(SAND, U(rect(4, 4, 8, 8), rect(5, 12, 6, 2)), 'edge')
+    a.add(BROWN, U(rect(2, 3, 2, 6), rect(12, 3, 2, 6)))
+    a.add('#2B2725', U({(6, 7), (9, 7)}, rect(7, 9, 2, 1)), False)
+    a.add(PINK, rect(7, 11, 2, 2), False)
+
+@motif
+def nose(a):
+    a.add('#F2D3B0', U(poly([(8, 1), (11, 9), (13, 12), (3, 12), (5, 9)]), rect(3, 11, 10, 2)), 'edge')
+    a.add(DBROWN, U(rect(5, 12, 2, 1), rect(9, 12, 2, 1)), False)
+    a.add(CYAN, U({(12, 14), (4, 14)}), False)
+
+@motif
+def liver(a):
+    a.add('#B5654A', U(ellipse(6.5, 7.5, 6, 4.6), poly([(8, 3.4), (15.4, 4.4), (9, 11)])), 'edge')
+    a.add(GREEN, ellipse(6.4, 12.4, 1.4, 2), False)
+
+@motif
+def bee(a):
+    a.add(ICE, U(ellipse(6, 4.4, 2, 3), ellipse(10, 4.4, 2, 3)), False)
+    a.add(YELLOW, ellipse(8, 9.4, 6, 3.8), 'edge')
+    a.add('#2B2725', U(rect(5, 6, 1, 7), rect(8, 6, 1, 7), rect(11, 7, 1, 5), {(3, 8), (14, 9)}), False)
+
+@motif
+def mirror(a):
+    a.add(BROWN, U(ellipse(8, 6, 5.6, 6), rect(7, 11, 2, 5)))
+    a.add(ICE, ellipse(8, 6, 4.2, 4.6), False)
+    a.add(WHITE, U(seg(6, 7, 9, 4, 1), seg(8, 8, 10, 6, 1)), False)
 
 
 def build():

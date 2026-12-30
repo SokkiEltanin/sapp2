@@ -1,0 +1,173 @@
+// Paczka 9 (2026-12-31).
+import type { FactEn } from './types';
+
+export const FACTS_P10: Record<string, FactEn> = {
+  'c9-gage': ["A rod through the head", "A metre-long iron rod flew through his skull. Moments later he sat up and started talking.", [
+    "On 13 September 1848 Phineas Gage was packing gunpowder on a railway site in the USA. A spark shot a **six-kilogram rod** through his cheek and out of the top of his head.",
+    "He survived, though he lost an eye and a large part of the **left frontal lobe**. The doctor noted that he talked to him normally the same day.",
+    "His friends said he was “no longer Gage”: he became short-tempered and fickle. It was one of the first signs that **character lives in the brain**.",
+    "Textbooks like to exaggerate. Gage lived for **almost 12 more years** and worked, so some of the changes may have faded. His skull and the rod are now in a museum at Harvard.",
+  ]],
+  'c9-pod-lodem': ["Eighty minutes in ice", "Her body was at 13.7 °C and her heart was not beating. The doctors decided to warm her up anyway.", [
+    "In 1999 the doctor Anna Bågenholm fell under the ice of a mountain stream while skiing in Norway. She was stuck there for **80 minutes**, breathing from an air pocket for the first 40.",
+    "She reached hospital with no pulse and a temperature of **13.7 °C**. They connected her to a heart-lung machine that slowly warmed the blood outside her body.",
+    "Her heart restarted more than **two and a half hours** after she was pulled out. Recovery took a long time, but she went back to work as a radiologist at the same hospital.",
+    "The cold was killing her and it saved her: a chilled brain needs **far less oxygen**. Hence the rescuers’ rule: nobody is dead until they are warm and dead.",
+  ]],
+  'c9-cienki-mozg': ["The nearly brainless clerk", "He came in because his leg was weak. On the scan the doctors saw mostly fluid where the brain should be.", [
+    "In 2007 French doctors scanned a **44-year-old civil servant**, a father of two. The skull was filled with fluid, and the brain was a thin layer along its walls.",
+    "It was **hydrocephalus** from childhood: fluid drained too slowly and pushed the brain aside for years. It happened so slowly that the rest had time to adapt.",
+    "His IQ was **75**, below average, but he had a job and a family and nobody suspected anything.",
+    "Headlines wrote about “a man without a brain”, which is an exaggeration: the tissue was **squeezed, not erased**. Once the drainage was fixed, the leg recovered.",
+  ]],
+  'c9-bez-strachu': ["The woman without fear", "She picks up snakes and laughs at horror films. Only the air from a mask terrified her.", [
+    "A patient known as S.M. has a rare disease that destroyed **both her amygdalae**, small brain structures that sound the alarm.",
+    "Researchers took her to an exotic pet shop and a haunted house. She was **afraid of nothing**, and described being held at knifepoint like an ordinary chat.",
+    "In 2013 they gave her one breath of air with **35% carbon dioxide**. Her brain decided she was suffocating and she had the first panic attack of her life.",
+    "The conclusion: fear has **more than one switch**. Threats from outside go through the amygdala, while an alarm from inside the body can ring without it.",
+  ]],
+  'c9-rogozow': ["Surgery on himself", "The only doctor at a polar station got appendicitis. The nearest help was across the ocean.", [
+    "In spring 1961 the 27-year-old Leonid Rogozov was wintering at a Soviet station in Antarctica. He diagnosed his own **appendicitis**, and no plane could land in the blizzard.",
+    "He operated on himself, half lying down, under **local anaesthetic**. A meteorologist handed him the instruments, and a driver held the mirror and lamp.",
+    "The mirror was confusing because it showed everything reversed, so he worked mostly **by touch, with bare hands**. He rested every few minutes because he felt faint.",
+    "After about **two weeks** he was back at his normal duties. Today some polar stations take people whose appendix was removed in advance.",
+  ]],
+  'c9-wscieklizna': ["She survived rabies", "Without the vaccine, rabies with symptoms ends in death. A teenager from Wisconsin was the exception.", [
+    "In 2004 Jeanna Giese was bitten by a **bat** in a church. The wound was tiny, so nobody went to a doctor. Symptoms came 37 days later.",
+    "Doctors tried something new: they put her into a **coma** to shield the brain until her body made antibodies by itself. She was the first person in the world to survive without a vaccine.",
+    "The method was repeated on others, but of about 40 patients **only a few** survived. Maybe Jeanna had a weaker virus or exceptional immunity.",
+    "So the simple thing matters: after a bite or contact with a bat, wash the wound for **15 minutes with soap and water** and go for the vaccine. Given before symptoms it works almost every time.",
+  ]],
+  'c9-koepcke': ["She fell from the sky", "Three kilometres down, strapped to her seat. Then eleven days of walking through the jungle.", [
+    "On Christmas Eve 1971 lightning broke up a plane over Peru. Juliane Koepcke, 17, fell **3 kilometres** with a row of seats. Of 92 people she alone survived.",
+    "Updrafts in the storm, seats spinning like a wing and the **dense treetops** probably helped. She had a broken collarbone and wounds.",
+    "Her parents were biologists and had taught her one thing: **follow water downstream**, because people live by rivers. She walked like that for 11 days.",
+    "She poured petrol from a boat on a maggot-infested wound, as she had seen her father do for a dog. She later became **a biologist studying bats** in that same jungle.",
+  ]],
+  'c9-hm': ["The man without tomorrow", "After surgery every day was his first. He taught us where memory lives in the brain.", [
+    "In 1953 a surgeon removed pieces of brain on both sides from 27-year-old Henry Molaison to stop **severe epilepsy**. The seizures eased, but something else happened.",
+    "He stopped making memories. To a researcher who worked with him for decades he introduced himself **anew every time**. He remembered his childhood well.",
+    "And yet he learned movements. Tracing a star in a mirror he kept getting better, though **each time he said it was his first**. Memory for facts and memory in the hands are two different things.",
+    "He died in 2008, and his brain was cut into very thin slices and **photographed for science**. He is the most closely studied patient in history.",
+  ]],
+  'c9-okno-zoladek': ["A window to the stomach", "An accidental shot left a hole in his belly. A doctor began putting food through it on a string.", [
+    "In 1822 the young trapper Alexis St. Martin was shot **with buckshot at close range**. The wound healed, but the stomach fused with the skin and left an opening.",
+    "Doctor William Beaumont lowered pieces of meat and bread on a silk thread and **checked what was left of them**. He ran more than 200 such experiments.",
+    "That is how we learned that digestion is chemistry, not grinding, and that **hydrochloric acid** does it. He also noticed that anger slows digestion.",
+    "Nobody would allow it today: St. Martin was poor, could not read and **signed a contract** as a servant. He lived to about 80, and the family delayed the funeral so that nobody would steal the body.",
+  ]],
+  'c9-382-dni': ["A year without food", "A Scotsman did not eat for 382 days. Under doctors’ supervision he lost 125 kilograms and kept it off.", [
+    "In 1965 Angus Barbieri, 27, weighed **207 kilograms** and came to a hospital in Dundee. It was meant to be a short fast, but he did not want to stop.",
+    "He drank water, tea and coffee and got **vitamins, potassium and sodium**. Doctors kept testing his blood, and his sugar was so low that a healthy person would have fainted.",
+    "After 382 days he weighed **82 kilograms**. Five years later just 7 more. He lived off his stores: a kilogram of fat holds about 7,000 kcal.",
+    "This is **not a recipe**. Other people on similar fasts died of heart failure, because the body digests muscle too. Barbieri was under constant hospital care.",
+  ]],
+  'c9-demoniczny-rdzen': ["Screwdriver and plutonium", "He kept a bomb in check with an ordinary screwdriver. The screwdriver slipped.", [
+    "On 21 May 1946 the physicist Louis Slotin showed colleagues how to bring two half-shells around a **ball of plutonium** without closing them. He kept the gap with the tip of a screwdriver.",
+    "The blade slid, the shell dropped and **blue light** flashed in the room. Slotin knocked it off by hand in an instant and shielded the others with his body.",
+    "He died **nine days later** of radiation sickness. The same ball had already killed Harry Daghlian, so it was called the demon core.",
+    "From that day nobody at Los Alamos ran such tests **by hand**: they were controlled from a distance. Overconfidence is a risk factor too.",
+  ]],
+  'c9-bugorski': ["Head in an accelerator", "He leaned over the machine and saw a flash “brighter than a thousand suns”. Nothing hurt.", [
+    "In 1978 the physicist Anatoli Bugorski was checking a faulty detector in a Soviet accelerator. The safeguards failed and a **proton beam** went through his head.",
+    "The dose was hundreds of times what would kill a whole body. What saved him was that the beam was **as thin as a pencil** and hit only a narrow tunnel.",
+    "Half his face swelled and then stayed **paralysed**. Oddly, for years it aged more slowly: without expressions there are no wrinkles.",
+    "Despite seizures and fatigue he finished his PhD and **went back to the same machine**. A targeted proton beam treats cancer today, just at a far smaller dose.",
+  ]],
+  'p9-udar': ["Time is brain", "In a stroke almost two million brain cells vanish every minute. Calling 112 matters more than lying down.", [
+    "The neurologist Jeffrey Saver worked out that in an untreated stroke the brain loses **1.9 million neurons a minute**. An hour is like ageing it by 3.6 years.",
+    "Ask the person to smile, raise both arms and say a sentence. **A crooked face, a drooping arm, slurred speech**: call 112, even if it has passed.",
+    "The clot-dissolving drug is usually given within **4.5 hours** of the start, so remember when the person was last well. It is the doctor’s first question.",
+    "The most common mistake is “**I’ll sleep on it**”. Don’t give aspirin on your own either, because some strokes are bleeds.",
+  ]],
+  'p9-zawal-kobiet': ["A painless heart attack", "Almost half of women having a heart attack felt no chest pain while it was happening.", [
+    "American nurses asked **515 women** after a heart attack what had happened before it. Only 30% had felt discomfort in the chest beforehand.",
+    "More than a month before the attack 71% felt **unusual fatigue**, 48% slept badly and 42% were short of breath.",
+    "During the attack itself **43% had no chest pain**. Instead there was breathlessness, weakness, sweating, nausea, back or jaw pain.",
+    "Fatigue has a thousand causes, so it is no verdict. But sudden breathlessness with sweating and nausea is **a reason to call 112**, not to make herbal tea. It happens to men too.",
+  ]],
+  'p9-nadcisnienie': ["Blood pressure doesn’t hurt", "High blood pressure affects 1.4 billion adults. Fewer than one in four have it under control.", [
+    "According to the WHO **1.4 billion people** aged 30–79 have high blood pressure. Fewer than half are treated, and 23% have it well controlled.",
+    "The trouble is that you usually **feel nothing**. Vessels and heart wear out quietly for years, and the first symptom can be a stroke or heart attack.",
+    "Measure at home: sit for **5 minutes**, back supported, arm at heart level, no talking. Two readings in the morning and two in the evening for a week say more than one at the doctor’s.",
+    "A home average of **135/85 or more** is a reason to see a doctor. What helps most is less salt and alcohol, exercise, losing weight and pills taken daily, not “when it jumps”.",
+  ]],
+  'p9-kolonoskopia': ["A cancer that waits", "This cancer usually grows for years as a harmless polyp. It can be cut out before it turns into cancer.", [
+    "Bowel cancer almost always starts as a **polyp**. The road from a small lump to cancer usually takes about 10 years and gives no symptoms.",
+    "During a colonoscopy the doctor removes the polyp on the spot. In an American study people treated this way died of this cancer **53% less often** than figures for the whole population would suggest.",
+    "In Poland the test is **free and needs no referral** for people aged 50–65, and from 40 if a parent or sibling had it. You can ask for sedation.",
+    "Whatever your age, don’t wait if you have **blood in your stool**, unexplained anaemia or a lasting change in bowel habits. Piles are a common cause, but not the only one.",
+  ]],
+  'p9-bezdech': ["Snoring with pauses", "Almost a billion people stop breathing in their sleep. Most learn about it from the person next to them.", [
+    "Sleep apnoea is the throat collapsing: breathing stops for **10 seconds or more**, the brain wakes briefly and it all starts again. Up to dozens of times an hour.",
+    "According to an analysis in The Lancet, **936 million** adults have it, 425 million of them in a form usually worth treating. Most are undiagnosed.",
+    "Signs: loud snoring with silence and a gasp, morning headache, dry mouth and **sleepiness at the wheel**. It often goes with high blood pressure that will not come down.",
+    "Record your sleep on your phone and show a doctor. The test is done **at home in one night**. Losing weight, sleeping on your side and a mask machine all help.",
+  ]],
+  'p9-radon': ["Gas from the basement", "No smell, no colour. After cigarettes it is one of the main causes of lung cancer.", [
+    "Radon forms in the ground from decaying uranium and enters a house through **cracks in the floor**, around pipes and drains. It builds up in basements and on the ground floor.",
+    "The WHO calls it the **second cause after smoking** of lung cancer in many countries. Every 100 becquerels per cubic metre of air raises the risk by 16%.",
+    "The combination is the worst: for a smoker the risk from the same amount of radon is about **25 times greater** than for a non-smoker.",
+    "In Poland there tends to be more of it in the **Sudetes and the south**. A detector is left for a few months and sent to a lab. Airing and sealing the floor help.",
+  ]],
+  'p9-czad': ["Carbon monoxide is odourless", "In one heating season carbon monoxide killed 42 people in Poland. A detector costs about as much as a family pizza.", [
+    "Carbon monoxide binds to blood **over 200 times more readily** than oxygen. The blood keeps flowing but has nothing to deliver.",
+    "In the 2024/2025 season firefighters recorded 2,539 incidents, **1,087 people harmed and 42 deaths**. In 2010/2011 it was 111 deaths.",
+    "The symptoms mimic flu: headache, nausea, weakness. It is suspicious when **everyone at home feels ill at once** and gets better outside.",
+    "A detector near the boiler and the bedroom, a yearly chimney check, **vents left unblocked**. When it goes off: open the windows, get out and call 112.",
+  ]],
+  'p9-bateryjka': ["A swallowed button battery", "A button cell from a remote can burn through a child’s gullet in two hours. With no crying and no blood at first.", [
+    "A flat battery stuck in the gullet closes a circuit through moist tissue. It creates **caustic lye**, not a “battery leak”.",
+    "Serious burns can appear **after just 2 hours**. The most dangerous are the large lithium ones, the size of a coin, such as the CR2032.",
+    "Do you suspect one was swallowed? **Go to A&E or call 112 at once**, don’t wait for symptoms and don’t induce vomiting. An X-ray is needed.",
+    "On the way, a child **over one year old** can be given honey, two teaspoons every 10 minutes. It slows the burn but does not replace removal. Check that the remotes at home have screwed-down lids.",
+  ]],
+  'p9-paracetamol': ["Ordinary paracetamol", "The most ordinary pill in the drawer is the most common cause of sudden liver failure in the USA.", [
+    "At the recommended dose paracetamol is safe. Trouble starts **above 4 grams a day**, and earlier in people who drink, are very thin or have liver disease.",
+    "It is easy to overdose by accident, because it hides in **flu sachets**, sinus tablets and painkillers with codeine. Read the ingredients, not the name.",
+    "In the USA it accounts for about **half of all cases** of acute liver failure. The tricky part is that for the first day a person can feel fine.",
+    "There is an antidote and it works very well if given **within 8 hours**. After too large a dose go to hospital right away, even with no symptoms at all.",
+  ]],
+  'p9-grejpfrut': ["Grapefruit and pills", "One glass of juice can turn one pill into several. And for many hours.", [
+    "Grapefruit blocks an enzyme in the gut that normally **breaks down part of a drug** before it reaches the blood. Without that brake far more gets in.",
+    "A 2013 review lists more than **85 drugs** that react with it, including 43 where it can end badly.",
+    "An example: after three days with a daily glass of juice the level of simvastatin in the blood reached **330%** of normal. It is a popular cholesterol drug.",
+    "Spacing them a few hours apart **does not help**, because the enzyme has to be rebuilt. Pomelo and bitter orange act in a similar way. Check the leaflet or ask at the pharmacy.",
+  ]],
+  'p9-skret-jadra': ["A teenager’s six hours", "Boys are too embarrassed to mention it. But a testicle can be saved only if they speak up fast.", [
+    "Testicular torsion is a sudden twist of the cord that **cuts off the blood**. It is most common between 12 and 18, sometimes at night or after exercise.",
+    "Within 6 hours the testicle is saved in **97% of patients**. After more than a day in only about 18%.",
+    "The symptom: sudden, severe pain in the testicle, often with **nausea or stomach ache**. Sometimes a teenager mentions only his stomach, because the rest is awkward.",
+    "There is no ointment for it and no waiting until morning. **Straight to A&E with a surgeon or urologist.** It is worth telling your son before it ever happens.",
+  ]],
+  'p9-demencja': ["Fourteen levers", "Almost half of dementia cases could be prevented or delayed. One of the ways is a hearing aid.", [
+    "In 2024 the Lancet Commission gathered the evidence and pointed to **14 things** we can influence. Together they account for about 45% of dementia cases worldwide.",
+    "At the top are two at 7% each: untreated **hearing loss** and high LDL cholesterol in midlife. Then loneliness and little schooling, at 5% each.",
+    "Why hearing? A brain that keeps guessing words **has less energy for the rest**, and a person who cannot hear drops out of conversations.",
+    "The others include blood pressure, smoking, diabetes, eyesight, head injuries, alcohol and lack of exercise. It is **no guarantee**, only better odds, but they help the heart too.",
+  ]],
+  'p9-toniecie': ["Drowning is quiet", "Someone who waves and shouts still has strength. Real drowning looks like climbing a ladder.", [
+    "The lifeguard Frank Pia described a reflex seen in drowning people. A person **cannot call out**, because the mouth is under water one moment and above the next, with barely time to breathe.",
+    "The arms press sideways on the water by themselves, the body is **upright**, the head tilted back. At the surface it lasts 20 to 60 seconds.",
+    "Ask: “Are you all right?” Anyone who answers is usually safe. Someone who stares glassily and says nothing has **maybe half a minute**.",
+    "Children in water make noise. **When it goes quiet, go and check.** Hand over something that floats before you jump in, because a drowning person drags the rescuer down.",
+  ]],
+  'p9-bol-od-tabletek': ["Pain from painkillers", "A headache pill taken too often starts causing headaches itself.", [
+    "It has a name: **medication-overuse headache**. It affects 1–2% of people, mostly those with migraine or tension headache.",
+    "The limit is **15 days a month** for paracetamol, ibuprofen and aspirin, but only 10 days for triptans, codeine and combined pills with caffeine. For more than three months.",
+    "The vicious circle looks harmless: the pill helps, in the morning it hurts again, so you take another. **Days count, not pills.**",
+    "Write down the days with pain and with a pill. If you are nearing the limit, see a doctor: stopping can be hard for **a few days to 2 weeks**, but then it usually gets clearly better.",
+  ]],
+  'p9-grypa-serce': ["A vaccine for the heart", "An ordinary flu jab after a heart attack cut cardiac deaths by 41%.", [
+    "Flu is not just a runny nose. Inflammation thickens the blood and **can rupture a plaque** in an artery, which is why there are more heart attacks in flu season.",
+    "In the IAMI trial **2,571 people** were randomised shortly after a heart attack: half got the vaccine, half a saline jab. Nobody knew which.",
+    "After a year **2.7% of the vaccinated** had died of heart causes, against 4.5% in the other group. Few heart pills do that well.",
+    "The jab is repeated **every autumn**, because the virus changes. In Poland older people and some patients get it free or at a discount, also at the pharmacy.",
+  ]],
+  'p9-nerki': ["Kidneys keep quiet", "Nine in ten people with kidney disease do not know they have it. A urine sample is enough.", [
+    "The US CDC estimates that **1 in 7 adults** have chronic kidney disease, and as many as 9 in 10 of them do not know it.",
+    "Kidneys have a huge reserve, so they **don’t hurt or give signs** until most of their power is gone. Tiredness and swollen ankles come late.",
+    "Two cheap tests are enough: **creatinine with eGFR** in the blood and albumin in the urine (ACR). The second is often skipped, yet it finds the problem earlier.",
+    "Get tested once a year if you have **diabetes, high blood pressure** or kidney disease in the family. And watch out for ibuprofen taken for weeks, because kidneys don’t like it.",
+  ]],
+};

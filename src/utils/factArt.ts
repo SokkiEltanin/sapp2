@@ -71,6 +71,13 @@ export const ART_BY_FACT: Record<string, string> = {
   'k8-gosc': 'comet', 's8-slonie': 'elephant', 's8-hyperion': 'tree', 's8-kola': 'drill', 's8-zubr': 'bison',
   'l8-plan': 'hourglass', 'l8-autostrada': 'pump', 'l8-kopia': 'floppy', 'l8-pokusa': 'headphones', 't8-aparat': 'phone',
   't8-pizza': 'pizza', 't8-pole': 'monitor', 't8-spam': 'at',
+  // paczka 9 (2026-12-31)
+  'c9-gage': 'skull', 'c9-pod-lodem': 'snowflake', 'c9-cienki-mozg': 'brain', 'c9-bez-strachu': 'brain', 'c9-rogozow': 'scalpel',
+  'c9-wscieklizna': 'bat', 'c9-koepcke': 'plane', 'c9-hm': 'brain', 'c9-okno-zoladek': 'stomach', 'c9-382-dni': 'plate',
+  'c9-demoniczny-rdzen': 'atom', 'c9-bugorski': 'atom', 'p9-udar': 'brain', 'p9-zawal-kobiet': 'heart', 'p9-nadcisnienie': 'heart',
+  'p9-kolonoskopia': 'checklist', 'p9-bezdech': 'bed', 'p9-radon': 'house', 'p9-czad': 'detector', 'p9-bateryjka': 'battery',
+  'p9-paracetamol': 'pill', 'p9-grejpfrut': 'grapefruit', 'p9-skret-jadra': 'clock', 'p9-demencja': 'brain', 'p9-toniecie': 'lifebuoy',
+  'p9-bol-od-tabletek': 'pill', 'p9-grypa-serce': 'syringe', 'p9-nerki': 'kidneys',
   // paczka 7 (2026-12-30)
   'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 'm7-hpv': 'syringe',
   'm7-ors': 'bottle', 'm7-lista': 'checklist', 'm7-forssmann': 'heart', 'mat7-miedz': 'handle', 'mat7-goretex': 'jacket',
@@ -96,7 +103,7 @@ const KEYWORDS: [RegExp, string][] = [
 ];
 
 const BY_CAT: Record<FactCat, string> = {
-  zdrowie: 'heart', medycyna: 'pill', materialy: 'diamond', kosmos: 'star', swiat: 'tree', lifehacki: 'bulb', tech: 'chip',
+  zdrowie: 'heart', medycyna: 'pill', przypadki: 'bone', wazne: 'checklist', materialy: 'diamond', kosmos: 'star', swiat: 'tree', lifehacki: 'bulb', tech: 'chip',
 };
 
 export function artKeyFor(f: Pick<Fact, 'id' | 'cat' | 'topic' | 'teaser'>): string {
@@ -114,6 +121,12 @@ const SPEND_ART: [RegExp, string][] = [
   [/auto|samoch|opon/i, 'tire'], [/dom|mieszk|najem|czynsz|remont|meble/i, 'house'], [/zdrow|lek|aptek/i, 'pill'], [/kosmet|higien|chemi/i, 'soap'],
   [/sport|siłow/i, 'dumbbell'], [/elektron|telefon|abonam/i, 'phone'], [/ubran|buty|odzież/i, 'sneaker'], [/podróż|wakac/i, 'globe'], [/dzieci|rodzin|prezent/i, 'people'],
 ];
+/** Buźka do podsumowania humoru: wesoła, neutralna przy remisie (40–60% dobrych), smutna, gdy gorszych dni było więcej. */
+export function moodArt(good: number, bad: number): string {
+  const p = good + bad ? good / (good + bad) : 0.5;
+  return p >= 0.6 ? 'smile' : p >= 0.4 ? 'neutralface' : 'sadface';
+}
+
 export const spendArtKey = (label: string): string => SPEND_ART.find(([re]) => re.test(label))?.[1] ?? 'cart';
 /** Motyw po nazwie. */
 export const artByKey = (key: string): ArtSprite => FACT_ART[key] ?? FACT_ART.bulb;

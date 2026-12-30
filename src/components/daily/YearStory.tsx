@@ -6,7 +6,7 @@ import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import FitText from '@/ui/FitText';
 import { ArtIcon } from '@/components/daily/FactIcon';
-import { artByKey, spendArtKey } from '@/utils/factArt';
+import { artByKey, moodArt, spendArtKey } from '@/utils/factArt';
 import CarSpin from '@/components/vehicles/CarSpin';
 import YearPixels from '@/components/mood/YearPixels';
 import { CALM_COLORS } from '@/types/mood';
@@ -247,7 +247,7 @@ function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
       {c.bestMood && line('najlepszy miesiąc', c.bestMood.label.split(' ')[0])}
       {y.body && line('najczęściej bolało', `${y.body.label} · ${y.body.days} ${plural(y.body.days, 'dzień', 'dni', 'dni')}`)}
     </>
-  ), 'smile', 4);
+  ), moodArt(y.mood.good, y.mood.bad), 4);
   if (y.goods.length) add('good', (
     <>
       {cap(`Dobre rzeczy · ${y.goodsCount}`)}

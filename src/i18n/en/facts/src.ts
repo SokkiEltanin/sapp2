@@ -11,6 +11,7 @@ const PHRASES: [string, string][] = [
   ['replikacja', 'replication'], ['aukcja 2021', 'auction 2021'], ['marzec 2018', 'March 2018'], ['fizyka 2014', 'Physics 2014'], ['norma EN 10088', 'standard EN 10088'], ['Regulamin EKG ONZ nr 43', 'UN ECE Regulation No. 43'],
   ['Uniwersytet w Bonn', 'University of Bonn'], ['Uniwersytet Cambridge', 'University of Cambridge'], ['Raport komisji J. L. Lionsa', 'Inquiry Board report (J. L. Lions)'],
   ['europejskie stowarzyszenie producentów detergentów', 'European detergent makers’ association'], ['biografia W. Forssmanna', 'biography of W. Forssmann'], ['Księga Rodowodowa Żubrów', 'European Bison Pedigree Book'], ['Polskie Radio', 'Polish Radio'],
+  ['Państwowa Straż Pożarna: sezony grzewcze', 'State Fire Service (Poland): heating seasons'],
   ['komunikat o wykryciu cieczy', 'liquid-detection alert'],
 ];
 
