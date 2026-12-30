@@ -100,7 +100,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Pojazdy: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „POJAZDY [PE]”. Bez zabierania funkcji.
 - **Formularz wydatku: czytelniejszy układ — ZROBIONE** (2026-12-29, OTA): ARCHITECTURE „Układ (2026-12-29, uproszczenie)”. Sprawdzone w wersji webowej
   (360 i 320 px); przycisk „Zdjęcie” widać tylko na telefonie.
-- **Droga do 500 ciekawostek — W TOKU** (OTA): paczki 9–14 (razem 382), dwie nowe dziedziny „Przypadki medyczne” i „Łatwo przeoczyć”, 23 nowe motywy pixel-art; w „Twój rok” buźka neutralna (40–60% dobrych dni) i smutna.
+- **Droga do 500 ciekawostek — W TOKU** (OTA): paczki 9–15 (razem 412), dwie nowe dziedziny „Przypadki medyczne” i „Łatwo przeoczyć”, 23 nowe motywy pixel-art; w „Twój rok” buźka neutralna (40–60% dobrych dni) i smutna.
 - **Kafel trwającego wydarzenia: jaśniejsza kreska na starcie ramki — ZROBIONE** (2026-12-31, OTA): linia zawsze startuje w lewym górnym rogu; własna ścieżka, bo Android zaczynał `Rect` od lewego dołu.
 - **Kolejne 28 ciekawostek (razem 216) + nowa buźka w „Twój rok” — ZROBIONE** (2026-12-30, OTA): PL i EN, każda z wykresem i ikoną (14 nowych motywów), obejrzane w obu językach i motywach na komputerze; ikonki pixel-art rysowane jedną ścieżką na kolor, więc bez poziomych kresek.
 - **„Twój rok”: pixel-art na stronach + sprawdzony w obu językach i motywach — ZROBIONE** (2026-12-30, OTA): ikony wspólne z ciekawostkami (`artByKey`,

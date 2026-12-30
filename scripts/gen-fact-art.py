@@ -1375,6 +1375,11 @@ def tower(a):
     a.add(BROWN, U(poly([(7, 1), (9, 1), (10, 8), (14, 15), (10.6, 15), (8, 11.4), (5.4, 15), (2, 15), (6, 8)]), rect(5, 7, 6, 1), rect(7, 0, 2, 2)), 'edge')
     a.add(SAND, rect(4, 11, 8, 1), False)
 
+@motif
+def spade(a):
+    a.add(BROWN, U(seg(12, 2, 7, 8, 1.6), seg(10.4, 1, 14, 4.4, 1.6)), 'edge')
+    a.add(GRAY, poly([(8.6, 5.4), (11, 9), (6, 14), (1.4, 14.8), (2, 10)]), 'edge')
+
 
 def build():
     out = {}

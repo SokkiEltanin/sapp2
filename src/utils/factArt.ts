@@ -113,6 +113,13 @@ export const ART_BY_FACT: Record<string, string> = {
   's14-metuszelach': 'tree', 's14-jonathan': 'turtle', 's14-catatumbo': 'bolt', 's14-tunguska': 'cloud', 's14-banan-klon': 'banana',
   's14-krewetka': 'shrimp', 's14-aksolotl': 'lizard', 's14-atakama': 'cactus', 's14-wostok': 'drill', 's14-lodowce-kot': 'cat',
   's14-pingwin-lista': 'penguin', 's14-baarle': 'flag', 's14-wieza-rosnie': 'tower',
+  // paczka 15 (2026-12-31)
+  'mat15-damast': 'sword', 'mat15-porcelana': 'cup', 'mat15-nylon': 'stocking', 'mat15-nadprzewodnik': 'magnet', 'mat15-ferrofluid': 'flask',
+  'mat15-neodym': 'magnet', 'mat15-hel': 'balloon', 'mat15-inwar': 'clock', 'mat15-azbest': 'house', 'mat15-korek': 'tree',
+  'mat15-bambus': 'bamboo', 'mat15-zloto-kostka': 'goldring', 'mat15-zielen-arsen': 'leaf', 'mat15-benzyna-olow': 'car', 'mat15-pet-bakteria': 'bacteria',
+  't15-lamarr': 'star', 't15-haslo-dlugie': 'key', 't15-knight': 'shopbag', 't15-ariane': 'rocket', 't15-morris': 'bug',
+  't15-tetris': 'gamepad', 't15-qwerty': 'keyboard', 't15-ctrl-alt-del': 'keyboard', 't15-bluetooth': 'tooth', 't15-faks': 'notebook',
+  't15-lopata': 'spade', 't15-ruch-37': 'billiard', 't15-auto-1900': 'car', 't15-gps-dla-ludzi': 'satellite', 't15-kopiuj': 'floppy',
   // paczka 7 (2026-12-30)
   'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 'm7-hpv': 'syringe',
   'm7-ors': 'bottle', 'm7-lista': 'checklist', 'm7-forssmann': 'heart', 'mat7-miedz': 'handle', 'mat7-goretex': 'jacket',
