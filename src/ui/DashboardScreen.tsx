@@ -417,8 +417,8 @@ export function DashboardScreen(d: DashData) {
   );
 }
 
-const START = isLight ? '#0F5C2C' : '#17954A'; // strzałka startu: odrobinę ciemniejsza niż linia (C.ok)
-/** Ramka kafla jako pasek postępu: zielona linia biegnie zgodnie z zegarem od strzałki w lewym górnym rogu.
+const START = isLight ? '#7FD6A0' : '#E3FCEC'; // start paska: krótka kreska jaśniejsza niż linia (C.ok)
+/** Ramka kafla jako pasek postępu: zielona linia biegnie zgodnie z zegarem od jaśniejszej kreski w lewym górnym rogu.
  *  Własna ścieżka, nie Rect (2026-12-31): Android zaczyna Rect z rogami od lewego dołu, więc start wyglądał na losowy. */
 function ProgressBorder({ progress }: { progress: number }) {
   const [size, setSize] = React.useState<{ w: number; h: number } | null>(null);
@@ -436,7 +436,7 @@ function ProgressBorder({ progress }: { progress: number }) {
           <Svg width={size.w} height={size.h}>
             <Path d={d} fill="none" stroke={C.line} strokeWidth={sw} />
             {p > 0 && <Path d={d} fill="none" stroke={C.ok} strokeWidth={sw} strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />}
-            <Path d={`M${x0} 1.2L${x0 + 8} 5.4L${x0} 9.6Z`} fill={START} stroke={START} strokeWidth={1.6} strokeLinejoin="round" />
+            <Path d={`M${x0} ${i}h7`} fill="none" stroke={START} strokeWidth={sw} strokeLinecap="round" />
           </Svg>
         );
       })()}
