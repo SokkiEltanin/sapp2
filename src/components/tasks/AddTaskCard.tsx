@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { removeTaskTag } from '@/services/taskTags';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { openPicker } from '@/services/picker';
-import { X, Check, ChevronDown, ChevronUp, Trash2, CalendarClock, Minus, Plus } from 'lucide-react-native';
+import { X, Check, ChevronDown, ChevronUp, Trash2, CalendarClock, CalendarDays, Minus, Plus } from 'lucide-react-native';
 import StepsEditor from './StepsEditor';
 import { newStep } from '@/utils/taskProgress';
 import ColorPicker from '@/components/notes/ColorPicker';
@@ -57,7 +57,7 @@ import { plural } from '@/utils/plural';
 // na Samsungu z One UI to WŁAŚNIE jest "styl Samsunga" (systemowy dialog, nie
 // jego imitacja).
 const DEADLINE_OPTIONS = [
-  { key: 'none', label: 'Bez terminu' },
+  { key: 'none', label: 'Brak' }, // krótko (2026-12-30), żeby wszystkie terminy mieściły się w jednym rzędzie
   { key: 'today', label: 'Dziś' },
   { key: 'tomorrow', label: 'Jutro' },
   { key: 'week', label: 'Za tydzień' },
@@ -430,11 +430,11 @@ export default function AddTaskCard({
         </View>
       )}
       <Text style={s.sectionLabel}>Termin</Text>
-      <View style={s.chips}>
+      <View style={[s.chips, s.dueRow]}>
         {DEADLINE_OPTIONS.map((opt) => (
           <TouchableOpacity
             key={opt.key}
-            style={[s.chip, !when && deadlineChoice === opt.key && s.chipActive]}
+            style={[s.chip, s.dueChip, !when && deadlineChoice === opt.key && s.chipActive]}
             onPress={() => { haptic.tap(); setDeadlineChoice(opt.key); if (opt.key === 'none') setRepeat(undefined); }}
             activeOpacity={0.7}
           >
@@ -442,13 +442,15 @@ export default function AddTaskCard({
           </TouchableOpacity>
         ))}
         <TouchableOpacity
-          style={[s.chip, deadlineChoice === 'custom' && s.chipActive]}
+          style={[s.chip, s.dueChip, s.chipDate, deadlineChoice === 'custom' && s.chipActive]}
           onPress={pickCustomDeadline}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Dokładny termin"
         >
-          <Text style={[s.chipLabel, deadlineChoice === 'custom' && s.chipLabelActive]}>
-            {deadlineChoice === 'custom' && customDeadline ? formatCustomLabel(customDeadline, customHasTime) : 'Dokładny termin'}
-          </Text>
+          {/* Sam kalendarz; po wybraniu obok niego data. */}
+          <CalendarDays size={18} color={deadlineChoice === 'custom' ? colors.bg.primary : colors.text.secondary} />
+          {deadlineChoice === 'custom' && customDeadline && <Text style={[s.chipLabel, s.chipLabelActive]}>{formatCustomLabel(customDeadline, customHasTime)}</Text>}
         </TouchableOpacity>
       </View>
       {isQuick && (
@@ -637,6 +639,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   colorPeekLabel: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginLeft: 2 },
   sectionLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: spacing[1] },
   chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in },
+  dueRow: { gap: 6 }, // pięć przycisków w jednym rzędzie także na wąskim telefonie
+  dueChip: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 8 },
+  chipDate: { flexDirection: 'row', gap: 6 },
   chipActive: { backgroundColor: c.text.bright },
   repeatOpts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   repeatOpt: { flexGrow: 1, flexShrink: 0, alignItems: 'center', paddingHorizontal: spacing[2] },
