@@ -915,7 +915,7 @@ googleCalendarService.ts` + `src/utils/googleCalendarMap.ts` (Google Calendar RE
 wyżej.
 
 **Okno ciekawostki (2026-12-15):** bez zajawki i kafelków liczb — temat + akapity; `utils/factText.ts` `factRuns` (`**…**` w treści = wyróżnienie Inter_900Black; stare bez znaczników → liczby z jednostką) + `accentOf` (kolor z palety ikony, jasność wg motywu). Nowe ciekawostki pisz z `nums: []` i `**…**`; `FACT_ORDER` daje je przed starymi.
-Od 2026-12-15 WSZYSTKIE (146 z paczką 5) są w nowym formacie (4 akapity, jedno `**…**` na akapit, wyróżnienie Inter_700Bold, stonowany akcent) Paczka 6 (2026-12-20): +14, razem 160; paczka 7 (2026-12-30): +28, razem 188; paczka 8 (2026-12-30, EN w `p9.ts`): +28, razem 216; paczki 9–15 (od 2026-12-31): razem 412, dziedziny `przypadki` i `wazne`; paczki od 8 idą jako pierwsze (`isNewest` w `utils/facts.ts`); tłumaczenia EN w `src/i18n/en/facts/pN.ts` (po id) — `__tests__/facts.test.ts` pilnuje, żeby każda miała EN z tą samą liczbą akapitów i wyróżnień.
+Od 2026-12-15 WSZYSTKIE (146 z paczką 5) są w nowym formacie (4 akapity, jedno `**…**` na akapit, wyróżnienie Inter_700Bold, stonowany akcent) Paczka 6 (2026-12-20): +14, razem 160; paczka 7 (2026-12-30): +28, razem 188; paczka 8 (2026-12-30, EN w `p9.ts`): +28, razem 216; paczki 9–18 (od 2026-12-31): razem 500, dziedziny `przypadki` i `wazne`; paczki od 8 idą jako pierwsze (`isNewest` w `utils/facts.ts`); tłumaczenia EN w `src/i18n/en/facts/pN.ts` (po id) — `__tests__/facts.test.ts` pilnuje, żeby każda miała EN z tą samą liczbą akapitów i wyróżnień.
 **Wykresy w ciekawostkach (2026-12-15):** `utils/factViz.ts` `VIZ_BY_FACT` (id → jeden wykres: `bars` porównanie / `log` dla rzędów wielkości, `waffle` kratka 10×10 = procent, `line` oś czasu 2–4 punkty), rysuje `components/daily/FactViz.tsx` po akapicie `at` (domyślnie drugim) w kolorze akcentu ikony. Liczby wykresu muszą wynikać z treści. Nowa ciekawostka = dopisz też wykres; `__tests__/factViz.test.ts` pilnuje id, zakresów i długości słów na osi czasu.
 
 **Jasny motyw (2026-12-30):** ikony przechodzą przez `lightPal` (`utils/factText.ts`), bo białe piksele znikały; liczby na wykresach po angielsku dostają kropkę w `FactViz.tsx`.
@@ -923,7 +923,7 @@ Od 2026-12-15 WSZYSTKIE (146 z paczką 5) są w nowym formacie (4 akapity, jedno
 `src/data/factArt.json`; `src/utils/factArt.ts` = ciekawostka → motyw (po id, potem słowa kluczowe, potem dziedzina);
 `components/daily/FactIcon.tsx` (animowana, okno + kafel Daily), na liście przeczytanych nieruchomy `Pix`.
 Nowa ciekawostka: dopisz id → motyw w `ART_BY_FACT` (test `__tests__/factArt.test.ts` pilnuje), nowy motyw = funkcja
-`@motif` w generatorze + `python3 scripts/gen-fact-art.py`.
+`@motif` w generatorze + `python3 scripts/gen-fact-art.py`. Test „żadne dwie nie opowiadają o tym samym” (`__tests__/facts.test.ts`, podobieństwo słów > 0,3) odrzuca powtórkę tematu.
 
 **Auto na Dashboardzie + notatka na kaflu Ciekawostki (2026-11-29):** rząd Dashboardu `note` (id bez zmian,
 zapisane układy) = kafel auta + odliczanie. Auto: `components/vehicles/CarSpin.tsx` pokazuje 24 widoki z

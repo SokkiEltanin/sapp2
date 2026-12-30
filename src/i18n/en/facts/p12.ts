@@ -2,12 +2,6 @@
 import type { FactEn } from './types';
 
 export const FACTS_P12: Record<string, FactEn> = {
-  't11-crowdstrike': ["An update stopped the world", "One bad file knocked out 8.5 million computers. Planes were grounded and hospitals went back to paper.", [
-    "On 19 July 2024 CrowdStrike sent customers a small update to software that **protects against hackers**. It had a bug, and Windows crashed at every start.",
-    "Microsoft counted **8.5 million** broken computers. That is under 1% of all Windows machines, but they stood in banks, airports and hospitals.",
-    "The fix was simple and awful: someone had to **walk up to each one** and delete a single file by hand. Parametrix put the losses of the largest US firms at $5.4 billion.",
-    "A lesson for everyone: update, but **not everything at once**. On your only computer before an important day, leave the big update until the evening after it.",
-  ]],
   't11-pietrow': ["The man who doubted", "The computer screamed that nuclear missiles were coming. The duty officer decided the computer was wrong.", [
     "On the night of 26 September 1983 the Soviet satellite system reported the launch of **American missiles**: one, then four more. Stanislav Petrov was on duty.",
     "Something did not add up. Who starts a nuclear war with **five missiles**? The system was new, and ground radar saw nothing. He reported a false alarm.",
@@ -56,12 +50,6 @@ export const FACTS_P12: Record<string, FactEn> = {
     "Two other tests had shown the error, but they were **considered less accurate** and ignored. The mirror could not be replaced in space.",
     "So in December 1993 astronauts fitted it with a corrector, something like **glasses**. The error was known so exactly that it could be reversed perfectly. Hubble still works today.",
   ]],
-  'k11-foton': ["The Sun’s old light", "A sunbeam takes eight minutes to reach us. Before that it wandered inside for thousands of years.", [
-    "Light is born in the very core of the Sun, where hydrogen turns into helium. **700,000 kilometres** separate it from the surface.",
-    "In a vacuum that is two seconds of flight. But the inside is so dense that a photon keeps **bouncing in a random direction**, like a drunk in a crowd.",
-    "Estimates of the journey out vary, most often **10 to 170 thousand years**. After that it is only 8 minutes and 20 seconds to Earth.",
-    "So the warmth on your face was made when people were **painting mammoths in caves**, or even earlier. If the Sun were switched off today, it would go on shining for a long time.",
-  ]],
   's11-megatsunami': ["Nine days of ringing", "For nine days sensors around the world heard a steady hum. Nobody knew where it came from.", [
     "In September 2023 seismographs from the Arctic to Antarctica recorded an odd signal: one pulse **every 92 seconds** for nine days. Earthquakes do not look like that.",
     "It took 68 scientists to solve it. In a Greenland fjord **25 million cubic metres** of rock and ice had collapsed. The wave was 200 metres high.",
@@ -92,35 +80,17 @@ export const FACTS_P12: Record<string, FactEn> = {
     "The pressure wave, no longer audible, **circled the Earth several times**. Barometers around the world twitched for five days.",
     "More than 36,000 people died, almost all from the **tsunami**, not lava. The seaside rule is simple: when the water suddenly pulls back, run uphill, don’t watch.",
   ]],
-  's11-rybitwa': ["The two-summer bird", "It weighs as much as a chocolate bar and each year flies almost twice around the Earth.", [
-    "The Arctic tern nests in the Arctic and for winter flies **to the other end of the world**, off Antarctica. So it gets two summers a year and more daylight than any other animal.",
-    "In 2010 researchers fitted birds with sensors lighter than a coin. The average route: **70,900 kilometres** a year. Not straight, but in curves, with the wind.",
-    "A tern can live 30 years. That adds up to **about three trips** to the Moon and back.",
-    "It weighs 100–120 grams, and a good part of that is fuel. After such a flight we look for a charger; it **catches fish** along the way.",
-  ]],
   's11-najzimniej': ["The coldest place", "Minus 89 degrees was measured on the ground. A satellite found a spot almost ten degrees colder.", [
     "On 21 July 1983 at the Soviet Vostok station in Antarctica the thermometer showed **−89.2 °C**. That is the official record.",
     "Later satellites spotted hollows on the plateau where the snow itself is about **−98 °C**. It is not a record, because it measures the surface, not the air, but it can hardly get any colder.",
     "Why there? It is high, dry, cloudless and **without sun for months**. Cold air flows into the hollows like water and keeps cooling.",
     "In such air you breathe through a mask, and **carbon dioxide freezes** already at −78.5. Poland’s record is −41.0 °C, Siedlce, 1940.",
   ]],
-  'mat11-aluminium': ["Silver from clay", "The emperor ate with aluminium cutlery and gave his guests gold. Aluminium was more precious.", [
-    "Aluminium is the most common metal in the Earth’s crust, but it clings to oxygen so tightly that until the 19th century **nobody had seen it**. The first lumps cost as much as jewels.",
-    "Napoleon III is said to have kept aluminium tableware for his **most important guests**. In 1884 a piece of the metal was used to cap the Washington Monument.",
-    "Two years later two 22-year-olds, Hall in the USA and Héroult in France, **independently** worked out how to pull it out with electricity. The price collapsed.",
-    "It takes a huge amount of power, but remelting a can uses **only about 5%** of that energy. That is why a can is the best thing you can put in the recycling.",
-  ]],
   'mat11-smola': ["Nine drops of pitch", "The experiment has run since 1927. Nine drops have fallen, and nobody saw a single one live.", [
     "Pitch looks like rock and shatters under a hammer. And yet it **is a liquid**. Professor Thomas Parnell in Australia proved it by pouring some into a funnel.",
     "Since 1930 it has been dripping, one drop every **8–13 years**. By calculation pitch is about 230 billion times more viscous than water.",
     "In 1988 the custodian went for a drink and missed the drop. In 2000 **the camera failed**. In 2014 the ninth touched the eighth before it broke off.",
     "Glass, on the other hand, **does not flow**, whatever people say about old windows. The pitch has outlived two custodians and there is enough left for over a century of dripping.",
-  ]],
-  'mat11-kevlar': ["Kevlar’s cloudy soup", "The solution looked spoiled. The chemist insisted on spinning it anyway.", [
-    "In 1964 Stephanie Kwolek was looking for a light fibre for tyres at DuPont. One solution came out **thin and cloudy**, while good ones are thick and clear. Normally you pour those away.",
-    "The colleague running the machine refused, afraid it would clog the nozzles. She talked him round for days. The result was a thread **five times stronger than steel** of the same weight.",
-    "The cloudiness came from molecules **lining up neatly**, like matches in a box. A flaw to the eye, an advantage in a thread.",
-    "Today Kevlar is in vests, helmets, ropes and kitchen gloves. Kwolek said nothing pleased her more than **a saved life**. The vests have done their job in thousands of shootings.",
   ]],
   'mat11-bakelit': ["The first true plastic", "He was after a substitute for insect resin. He made a material that changed the world.", [
     "Electric wires were once insulated with shellac, a resin **scraped from trees after insects**. A pound took some fifteen thousand bugs half a year to make.",

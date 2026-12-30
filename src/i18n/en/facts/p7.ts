@@ -26,12 +26,6 @@ export const FACTS_P7: Record<string, FactEn> = {
     "In a small study (NEJM 2007), after 4 weeks pain decreased in **6 of 6 people** practising with the mirror, but in only 1 of 6 with a covered mirror.",
     "The brain holds a **map of the body** that rearranges itself after an amputation, and conflicting signals (the arm “is there” but cannot be seen) may keep the pain going. The mirror gives it the missing picture for pennies.",
   ]],
-  'mat6-nierdzewna': ["The stainless secret", "Stainless steel is covered with an oxide layer thinner than a wave of light — and the layer repairs itself.", [
-    "In 1913 Harry Brearley of Sheffield was looking for a gun-barrel steel that would wear more slowly. He noticed that samples with about **13% chromium** would not etch in acid and did not rust.",
-    "The secret is chromium: at **10.5%** or more, a chromium oxide layer **a few nanometres** thick forms on the surface. When scratched, it rebuilds itself on contact with oxygen.",
-    "The **18/10** mark on cutlery means 18% chromium and 10% nickel; the rest, about 72%, is mostly iron. Nickel stabilises the steel’s structure and improves its resistance.",
-    "“Stainless” does not mean indestructible: chlorides from salt and bleach can break through the protective layer. Rusty dots are often **specks of ordinary iron** from other pans that can be wiped off.",
-  ]],
   'mat6-ruperta': ["Prince Rupert’s drops", "A glass drop survives a hammer blow, but snapping its tail turns it to dust faster than a bullet flies.", [
     "A drop of molten glass let into cold water sets into a tadpole shape. Its head survives **hammer blows**, but snap the thin tail and the whole drop bursts into powder.",
     "The surface cools first and ends up **compressed** — measurements showed stresses of up to about **700 MPa**. The core, cooling later, pulls it inwards. A crack that reaches the core releases all that energy at once.",

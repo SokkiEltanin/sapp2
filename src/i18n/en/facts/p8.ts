@@ -26,12 +26,6 @@ export const FACTS_P8: Record<string, FactEn> = {
     "It works from two sides: less sodium and more potassium, and **both lower blood pressure**. The taste differs only slightly, so people did not have to change how they cook.",
     "You can buy this salt in shops too (look for “low sodium” or “potassium salt”). **Not for everyone**: with kidney disease and some blood pressure drugs potassium can do harm, so ask a doctor first.",
   ]],
-  'm7-hpv': ["A cancer to erase", "Scotland looked for cervical cancer in women vaccinated at 12–13. It did not find a single case.", [
-    "Almost every cervical cancer starts with the **HPV virus**, which most people catch at some point. It usually clears by itself, but sometimes it stays for years and changes the cells.",
-    "The Scots checked the records of almost 448,000 women. Among those vaccinated at 12–13 there were **zero cases** of invasive cancer, no matter how many doses they had.",
-    "The vaccine works best **before first contact** with the virus. Given later (at 14–22) it also helped: 3.2 cases per 100,000 instead of 8.4.",
-    "HPV also causes throat cancers, which is why boys are vaccinated too. In Poland the vaccine is **free for teenagers**, and screening is still needed because the vaccine does not cover every type of the virus.",
-  ]],
   'm7-ors': ["Sugar, salt, water", "Three kitchen ingredients saved millions of people because one camp had run out of drips.", [
     "In 1971 **cholera** broke out in a refugee camp on the border of India and Bangladesh. About 30% of patients were dying, mostly of dehydration, and the drips had run out.",
     "Doctor Dilip Mahalanabis had water mixed with sugar and salt in drums, and families gave it to patients from cups. Mortality fell to **3.6%**.",

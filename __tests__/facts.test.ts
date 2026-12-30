@@ -27,6 +27,28 @@ describe('treść ciekawostek', () => {
       expect([f.id, en[2].join(' ').split('**').length]).toEqual([f.id, f.body.join(' ').split('**').length]);
     }
   });
+  // 2026-12-30: przy 412 wyszło 13 par o tym samym (kevlar, aluminium, rybitwa…) — podobieństwo słów pilnuje nowych.
+  it('żadne dwie nie opowiadają o tym samym', () => {
+    const words = FACT_LIST.map((f) => {
+      const m = new Map<string, number>();
+      for (const w of `${f.topic} ${f.teaser} ${f.body.join(' ')}`.toLowerCase().match(/[a-ząćęłńóśźż]{4,}/g) ?? []) m.set(w.slice(0, 6), (m.get(w.slice(0, 6)) ?? 0) + 1);
+      return m;
+    });
+    const df = new Map<string, number>();
+    for (const m of words) for (const w of m.keys()) df.set(w, (df.get(w) ?? 0) + 1);
+    const vec = words.map((m) => {
+      const v = [...m].filter(([w]) => df.get(w)! < FACT_LIST.length / 8).map(([w, k]) => [w, (1 + Math.log(k)) * Math.log(FACT_LIST.length / df.get(w)!)] as const);
+      const len = Math.hypot(...v.map(([, x]) => x));
+      return new Map(v.map(([w, x]) => [w, x / len]));
+    });
+    const same: string[] = [];
+    for (let a = 0; a < vec.length; a++) for (let b = a + 1; b < vec.length; b++) {
+      let s = 0;
+      for (const [w, x] of vec[a]) s += x * (vec[b].get(w) ?? 0);
+      if (s > 0.3) same.push(`${FACT_LIST[a].id} ~ ${FACT_LIST[b].id} ${s.toFixed(2)}`);
+    }
+    expect(same).toEqual([]);
+  });
   it('kolejność przeplata dziedziny i zawiera wszystkie', () => {
     expect(FACT_ORDER.length).toBe(FACT_LIST.length);
     const cats = FACT_ORDER.slice(0, FACT_CATS.length).map((id) => FACT_LIST.find((f) => f.id === id)!.cat);

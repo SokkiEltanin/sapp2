@@ -21,7 +21,7 @@ export const ART_BY_FACT: Record<string, string> = {
   'z2-relacje': 'people', 'z2-orzechy': 'acorn', 'z2-witamina-d': 'sun', 'z2-jetlag-spoleczny': 'alarmclock',
   // medycyna
   'm-ospa': 'virus', 'm-mrna': 'syringe', 'm-crispr': 'dna', 'm-placebo': 'pill', 'm-opornosc': 'bacteria',
-  'm-rtg': 'bone', 'm-serce': 'heart', 'm-insulina': 'syringe',
+  'm-rtg': 'bone', 'm-serce': 'heart', 
   'm2-narkoza': 'flask', 'm2-semmelweis': 'soap', 'm2-genom': 'dna', 'm2-polio': 'syringe',
   'm2-sluch': 'ear', 'm2-mikrobiom': 'bacteria', 'm2-przeszczep-serca': 'heart',
   // materiały
@@ -42,7 +42,7 @@ export const ART_BY_FACT: Record<string, string> = {
   // lifehacki
   'l-2min': 'hourglass', 'l-chlodzenie': 'icecube', 'l-bateria': 'battery', 'l-cebula': 'onion',
   'l-powtorki': 'brain', 'l-telefon-obok': 'phone',
-  'l2-jesli-to': 'signpost', 'l2-spacer-kreatywnosc': 'bulb', 'l2-temperatura-sypialni': 'bed', 'l2-66-dni': 'calendar',
+  'l2-jesli-to': 'signpost', 'l2-spacer-kreatywnosc': 'bulb', 'l2-66-dni': 'calendar',
   'l2-drzemka-kawowa': 'coffee', 'l2-lodowka': 'fridge', 'l2-pranie-30': 'washer',
   // technologie
   't-tranzystory': 'chip', 't-nanometry': 'chip', 't-gps': 'pin', 't-sms': 'bubble', 't-li-ion': 'battery',
@@ -62,7 +62,7 @@ export const ART_BY_FACT: Record<string, string> = {
   // paczka 5
   'z5-sauna': 'heart', 'z5-kroki': 'sneaker', 'm5-wyrostek': 'bacteria', 'm5-stetoskop': 'heart', 'mat5-kevlar': 'spring', 'mat5-aluminium': 'pan', 'k5-sl9': 'planet_red', 'k5-foton': 'sun', 's5-bambus': 'tree', 's5-wrony': 'brain', 'l5-20-20-20': 'monitor', 'l5-rozmrazanie': 'icecube', 't5-emoji': 'smile', 't5-captcha': 'web',
   // paczka 6
-  'z6-halas': 'ear', 'z6-herbata': 'coffee', 'm6-helicobacter': 'bacteria', 'm6-lustro': 'brain', 'mat6-nierdzewna': 'spoon', 'mat6-ruperta': 'bubble', 'k6-plama': 'planet_red',
+  'z6-halas': 'ear', 'z6-herbata': 'coffee', 'm6-helicobacter': 'bacteria', 'm6-lustro': 'brain', 'mat6-ruperta': 'bubble', 'k6-plama': 'planet_red',
   'k6-nuta': 'blackhole', 's6-piasek': 'desert', 's6-chimborazo': 'volcano', 'l6-zakwasy': 'dumbbell', 'l6-nie-plucz': 'smile', 't6-2038': 'hourglass', 't6-mysz': 'monitor',
   // paczka 8 (2026-12-30)
   'z8-sila': 'dumbbell', 'z8-jedna-noga': 'leg', 'z8-filtr': 'sun', 'z8-przetworzone': 'burger', 'm8-polpasiec': 'syringe',
@@ -86,10 +86,10 @@ export const ART_BY_FACT: Record<string, string> = {
   'p10-kosci-mezczyzn': 'bone', 'p10-wzw-c': 'liver', 'p10-anafilaksja': 'bee', 'p10-rumien': 'tick', 'p10-tetniak': 'heart',
   'p10-znamie': 'eye',
   // paczka 11 (2026-12-31)
-  't11-crowdstrike': 'monitor', 't11-pietrow': 'rocket', 't11-therac': 'bug', 't11-gimli': 'plane', 'k11-orbiter': 'planet_red',
-  'k11-artemis': 'moon', 'k11-rubin': 'camera', 'k11-kropka': 'star', 'k11-hubble': 'satellite', 'k11-foton': 'sun',
+  't11-pietrow': 'rocket', 't11-therac': 'bug', 't11-gimli': 'plane', 'k11-orbiter': 'planet_red',
+  'k11-artemis': 'moon', 'k11-rubin': 'camera', 'k11-kropka': 'star', 'k11-hubble': 'satellite', 
   's11-megatsunami': 'wave', 's11-wiosna-dinozaurow': 'fish', 's11-zamrozona-zaba': 'frog', 's11-rok-bez-lata': 'volcano', 's11-krakatau': 'radio',
-  's11-rybitwa': 'feather', 's11-najzimniej': 'icecube', 'mat11-aluminium': 'crown', 'mat11-smola': 'hourglass', 'mat11-kevlar': 'jacket',
+  's11-najzimniej': 'icecube', 'mat11-smola': 'hourglass', 
   'mat11-bakelit': 'phone', 'mat11-lego': 'lego', 'mat11-zapalki': 'match', 'z11-rzucenie': 'cigarette', 'z11-alkohol-rak': 'wine',
   'z11-witamina-c': 'lemon', 'z11-mycie-rak': 'soap', 'z11-betakaroten': 'pill',
   // paczka 12 (2026-12-31)
@@ -116,12 +116,36 @@ export const ART_BY_FACT: Record<string, string> = {
   // paczka 15 (2026-12-31)
   'mat15-damast': 'sword', 'mat15-porcelana': 'cup', 'mat15-nylon': 'stocking', 'mat15-nadprzewodnik': 'magnet', 'mat15-ferrofluid': 'flask',
   'mat15-neodym': 'magnet', 'mat15-hel': 'balloon', 'mat15-inwar': 'clock', 'mat15-azbest': 'house', 'mat15-korek': 'tree',
-  'mat15-bambus': 'bamboo', 'mat15-zloto-kostka': 'goldring', 'mat15-zielen-arsen': 'leaf', 'mat15-benzyna-olow': 'car', 'mat15-pet-bakteria': 'bacteria',
-  't15-lamarr': 'star', 't15-haslo-dlugie': 'key', 't15-knight': 'shopbag', 't15-ariane': 'rocket', 't15-morris': 'bug',
-  't15-tetris': 'gamepad', 't15-qwerty': 'keyboard', 't15-ctrl-alt-del': 'keyboard', 't15-bluetooth': 'tooth', 't15-faks': 'notebook',
+  'mat15-zloto-kostka': 'goldring', 'mat15-zielen-arsen': 'leaf', 'mat15-benzyna-olow': 'car', 'mat15-pet-bakteria': 'bacteria',
+  't15-lamarr': 'star', 't15-knight': 'shopbag', 't15-morris': 'bug',
+  't15-tetris': 'gamepad', 't15-qwerty': 'keyboard', 't15-ctrl-alt-del': 'keyboard', 't15-faks': 'notebook',
   't15-lopata': 'spade', 't15-ruch-37': 'billiard', 't15-auto-1900': 'car', 't15-gps-dla-ludzi': 'satellite', 't15-kopiuj': 'floppy',
+  // paczka 16 (2026-12-31)
+  'z16-telefon-wc': 'phone', 'z16-samotnosc': 'people', 'z16-dziasla': 'tooth', 'z16-kreatyna': 'dumbbell', 'z16-oliwa': 'bottle',
+  'z16-wedliny': 'burger', 'z16-cbti': 'bed', 'z16-kawa': 'coffee', 'z16-kuchenka': 'match', 'z16-omega': 'fish',
+  'z16-multiwitamina': 'pill', 'z16-natura-120': 'tree', 'z16-nocna-zmiana': 'moon', 'z16-podloga': 'leg', 'z16-piec-porcji': 'grapefruit',
+  'z16-razowiec': 'bread', 'z16-sniadanie': 'egg', 'z16-detoks': 'liver', 'z16-plecy': 'chair', 'z16-miod': 'bee',
+  'l16-rosliny': 'leaf', 'l16-automat': 'coin', 'l16-karta': 'wallet', 'l16-ryz': 'spoon', 'l16-etylen': 'banana',
+  'l16-stopien': 'thermo', 'l16-szary': 'phone', 'l16-palac': 'house', 'l16-kurczak': 'bacteria', 'l16-kotwica': 'cart',
+  'mat16-fosfor': 'match', 't16-ada': 'notebook', 't16-glos': 'phone', 't16-y2k': 'calendar',
+  // paczka 17 (2026-12-31)
+  'c17-tan': 'brain', 'c17-sullivan': 'bolt', 'c17-price': 'calendar', 'c17-capgras': 'people', 'c17-obca-reka': 'glove',
+  'c17-niebieski': 'bottle', 'c17-poon-lim': 'lifebuoy', 'c17-twarz-nowa': 'mirror', 'c17-desilva': 'dna', 'c17-radowe': 'clock',
+  'c17-zelazne-pluco': 'lungs', 'c17-cotard': 'skull', 'c17-peek': 'book', 'c17-akcent': 'radio', 'c17-przebudzenia': 'sleep',
+  'm17-daltonizm': 'eye', 'm17-raynaud': 'glove', 'm17-pelagra': 'corn', 'm17-beriberi': 'bird', 'm17-jad-captopril': 'snake',
+  'm17-lit': 'battery', 'm17-viagra': 'pill', 'm17-botoks': 'syringe', 'm17-trad': 'bacteria', 'm17-luszczyca': 'soap',
+  'p17-ferrytyna': 'blood', 'p17-upadki': 'stairs', 'p17-splatanie': 'sadface', 'p17-omdlenie': 'heart', 'p17-zgaga': 'stomach',
+  'p17-hipotermia': 'icecube', 'p17-rak-jadra': 'tap', 'p17-wybity-zab': 'tooth', 'p17-wstrzasnienie': 'brain',
+  // paczka 18 (2026-12-31)
+  's18-wyspa-smieci': 'turtle', 's18-nyos': 'cow', 's18-heimaey': 'volcano', 's18-wieliczka': 'salt', 's18-nasiona': 'acorn',
+  's18-eratostenes': 'sun', 's18-centralia': 'house', 's18-meduza': 'jelly', 's18-slon-rak': 'elephant', 's18-aral': 'ship',
+  's18-wikingowie': 'tree', 's18-antykithira': 'gear', 's18-golec': 'mole', 'k18-ligo': 'wave', 'k18-gaia': 'galaxy',
+  'k18-polacy': 'astronaut', 'k18-pluton': 'planet_gray', 'k18-czelabinsk': 'asteroid', 'k18-betelgeza': 'star', 'k18-ciemna-materia': 'blackhole',
+  'k18-lajka': 'dog', 'p18-cukrzyca-dziecko': 'tap', 'p18-dziurawiec': 'flask', 'p18-muchomor': 'mushroom', 'p18-na-plecach': 'baby',
+  'p18-piers': 'mirror', 'p18-tarczyca': 'thermo', 'p18-telefon-ratunek': 'phone', 'm18-weigl': 'bug', 'm18-religa': 'heart',
+  'm18-soczewki': 'eye', 'm18-ilizarow': 'bone', 'm18-koprowski': 'spoon',
   // paczka 7 (2026-12-30)
-  'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 'm7-hpv': 'syringe',
+  'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 
   'm7-ors': 'bottle', 'm7-lista': 'checklist', 'm7-forssmann': 'heart', 'mat7-miedz': 'handle', 'mat7-goretex': 'jacket',
   'mat7-sztylet': 'dagger', 'mat7-wd40': 'spray', 'k7-dart': 'asteroid', 'k7-parker': 'sun', 'k7-ingenuity': 'helicopter',
   'k7-zloto': 'goldring', 's7-rybitwa': 'bird', 's7-rekin': 'shark', 's7-pando': 'tree', 's7-chmura': 'cloud',

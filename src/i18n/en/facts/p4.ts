@@ -68,12 +68,6 @@ export const FACTS_P4: Record<string, FactEn> = {
     "The effect lasted **for a while after the walk**.",
     "Walking did not help with tasks that have one correct answer. It works for **brainstorming**, not for sums.",
   ]],
-  'l2-temperatura-sypialni': ["A cool bedroom", "You sleep best at a temperature that would feel too cold during the day.", [
-    "To fall asleep, the body has to lower its core temperature **by about 1 °C**. In a warm room that is harder.",
-    "Sleep specialists recommend **about 16–19 °C** in the bedroom.",
-    "A warm shower 1–2 hours before bed helps. It widens the vessels in the hands and feet, through which the body then **loses heat faster**.",
-    "Haghayegh et al. (2019) showed that such a bath shortens the time to fall asleep by **about 10 minutes** on average.",
-  ]],
   'l2-66-dni': ["Habits: 66 days", "A habit does not form in 21 days. On average it takes more than two months — and that is good news.", [
     "The 21-day figure comes from a 1960s book by a plastic surgeon about getting used to a new appearance — **not from research** on habits.",
     "Lally et al. (2010) followed people adopting one new behaviour. It took them **66 days** on average to make it automatic.",

@@ -62,12 +62,6 @@ export const FACTS_P16: Record<string, FactEn> = {
     "A piece of cork the size of a small dice holds about **40 million cells** full of air. That is why it floats, springs back, insulates and has even been used on rocket shields.",
     "It was in cork that Robert Hooke saw little chambers in 1665 and called them **cells**, as they reminded him of monks’ rooms. The vocabulary of biology began with a stopper.",
   ]],
-  'mat15-bambus': ["You can hear it grow", "A grass that can grow by a metre in a single day.", [
-    "Bamboo is not a tree but a grass. Record species grow up to **91 centimetres a day**, almost 4 cm an hour. That beats the hour hand of a clock.",
-    "It can do it because the shoot leaves the ground **already thick**, with ready-made segments, and just stretches like a telescope. After a few weeks it has its full height for life.",
-    "In tension it rivals **mild steel** at a fraction of the weight. In Hong Kong skyscrapers were long built from bamboo scaffolding.",
-    "Some species flower **once in 60–120 years**, all over the world at once, and die. Nobody knows how they keep count. In a garden beware of running types: they will come up at your neighbour’s.",
-  ]],
   'mat15-zloto-kostka': ["All the world’s gold", "Everything people have dug up in 6,000 years would fit inside one block of flats.", [
     "By the end of 2025 about **220,000 tonnes** of gold had been mined. Melted down, it would make a cube just 22 metres on a side, like a seven-storey block.",
     "Two thirds was dug up **after 1950**. Gold never rusts and has always been recycled, so your ring may hold atoms from a Roman coin.",
@@ -98,23 +92,11 @@ export const FACTS_P16: Record<string, FactEn> = {
     "The composer George Antheil helped: they put the rhythm on **a player-piano roll**. The navy shelved the 1942 patent and advised the actress to sell war bonds.",
     "**Bluetooth** hops in a similar way today, about 1,600 times a second. She did not invent it alone and never earned a cent, and she entered the inventors’ hall of fame only after her death.",
   ]],
-  't15-haslo-dlugie': ["A password like a sentence", "The author of the “capital, digit and symbol” rule apologised for it years later.", [
-    "In 2003 Bill Burr wrote American guidelines: odd characters and a new password **every 90 days**. In 2017 he admitted: “Much of what I did I now regret.”",
-    "People simply turned “Spring1!” into “Spring2!”, which a computer guesses **at once**. New guidance says the opposite: don’t force symbols or changes without a reason.",
-    "What counts is **length, ideally 15 characters or more**. Four random words, like “giraffe fence jelly bicycle”, beat “P@ssw0rd!” and you can remember them.",
-    "Most important: **a different password for your email** than anywhere else, because everything else is reset through it. Add a password manager and a code on your phone. It takes one evening.",
-  ]],
   't15-knight': ["A very costly morning", "One forgotten server. Forty-five minutes. The firm is gone.", [
     "On 1 August 2012 Knight Capital switched on new share-trading software. A technician put it on seven servers and **forgot the eighth**.",
     "On the eighth, years-old code woke up that **bought high and sold low**, because it had once been made for tests. It did so thousands of times a second.",
     "By the time the cause was found, about 45 minutes and **440 million dollars** had gone. That morning the system sent 97 warning emails, but nobody read them.",
     "The firm was **taken over** soon after. Two tips for home as well: remove old things you no longer use, and have one off switch everyone knows about.",
-  ]],
-  't15-ariane': ["The costliest rounding", "A rocket blew up after 40 seconds because a number did not fit its box.", [
-    "On 4 June 1996 the first Ariane 5 took off, the fruit of **ten years’ work**. Inside were four satellites, uninsured.",
-    "The navigation program had been carried over from the older Ariane 4. The new rocket flew faster, so one number passed **32,767**, the most that memory slot could hold.",
-    "The computer gave up, and the backup had **the same bug** and did the same. The rocket took the error message for flight data, swerved and broke up. About 370 million dollars was lost.",
-    "The saddest part: after lift-off that piece of software **served no purpose at all**. A copy of something that worked need not work in a new place.",
   ]],
   't15-morris': ["A student’s worm", "He wanted to count the computers on the internet. He knocked out one in ten.", [
     "On 2 November 1988 the student Robert Morris released a program that **jumped from computer to computer** by itself. It was meant to be invisible and harmless.",
@@ -139,12 +121,6 @@ export const FACTS_P16: Record<string, FactEn> = {
     "He chose keys so far apart that **you couldn’t press them by accident** with one hand. Users were never meant to know.",
     "Then Windows began to freeze and everyone found out. At an anniversary Bradley said beside Gates: “**I may have invented it, but Bill made it famous.**”",
     "More useful today is **Ctrl+Shift+Esc**: it opens Task Manager straight away. And Ctrl+Shift+T in a browser brings back a closed tab.",
-  ]],
-  't15-bluetooth': ["The king with a blue tooth", "Your headphones carry a Viking’s name. And the logo is his initials.", [
-    "Harald, a 10th-century king of Denmark, was nicknamed **Bluetooth**, supposedly for a dead tooth. He united quarrelling tribes of Denmark and Norway.",
-    "A thousand years later companies were arguing over cable-free links. Jim Kardach of Intel was just reading **a novel about Vikings** and suggested a working name: let it unite like Harald.",
-    "Marketing came up with something better but **had no time to clear the trademark**. So it stayed forever. The logo is two runes, H and B, merged into one.",
-    "Harald had Polish ties too: some sources make a **daughter of Mieszko I**, Poland’s first ruler, his daughter-in-law. In strange places, switch off your phone’s visibility unless you are pairing something.",
   ]],
   't15-faks': ["A fax before the phone", "A picture was sent by wire before anyone had talked over one.", [
     "The Scottish clockmaker Alexander Bain patented a “copying telegraph” in **1843**. Bell’s telephone came 33 years later.",

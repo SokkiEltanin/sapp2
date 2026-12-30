@@ -1380,6 +1380,30 @@ def spade(a):
     a.add(BROWN, U(seg(12, 2, 7, 8, 1.6), seg(10.4, 1, 14, 4.4, 1.6)), 'edge')
     a.add(GRAY, poly([(8.6, 5.4), (11, 9), (6, 14), (1.4, 14.8), (2, 10)]), 'edge')
 
+@motif
+def coin(a):
+    a.add(GOLD, disc(8, 8, 6), 'edge')
+    a.add(YELLOW, disc(8, 8, 4.2))
+    a.add(BROWN, seg(8, 6, 8, 10, 1.4))
+
+@motif
+def corn(a):
+    a.add(YELLOW, U(disc(8, 5, 3), disc(8, 8, 3.2), disc(8, 10.5, 2.8)), 'edge')
+    a.add(GOLD, {(7, 4), (9, 4), (6, 6), (8, 6), (10, 6), (7, 8), (9, 8), (8, 10)}, False)
+    a.add(GREEN, U(poly([(2.6, 6), (7.4, 14.6), (4.4, 14)]), poly([(13.4, 6), (8.6, 14.6), (11.6, 14)])), 'edge')
+
+@motif
+def jelly(a):
+    a.add(ICE, U(seg(5, 8, 4, 14, 1), seg(8, 8, 8.4, 14.6, 1), seg(11, 8, 12, 14, 1)))
+    a.add(PINK, {p for p in disc(8, 7, 6) if p[1] <= 8}, 'edge')
+    a.add(WHITE, {(5, 4), (6, 3)}, False)
+
+@motif
+def mole(a):
+    a.add(PINK, U(disc(6, 9.5, 4.4), disc(10.6, 8.6, 3.4), seg(1, 11, 3, 11, 1), seg(4, 13, 4, 14.4, 1.4), seg(9, 12, 9, 14.4, 1.4)), 'edge')
+    a.add(WHITE, seg(13.6, 10, 14.4, 11.6, 1.2))
+    a.add(DBROWN, {(12, 7)}, False)
+
 
 def build():
     out = {}

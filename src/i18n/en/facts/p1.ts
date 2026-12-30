@@ -86,12 +86,6 @@ export const FACTS_P1: Record<string, FactEn> = {
     "The heart has its own pacemaker — the **sinoatrial node** — so it beats even when cut off from the nerves. That is why a transplanted heart works although it is not connected to the brain.",
     "Heart muscle cells barely renew — in an adult **less than 1% a year** is replaced. That is why a heart attack leaves a permanent scar.",
   ]],
-  'm-insulina': ["A patent for a dollar", "The inventors of insulin sold the patent for 1 dollar because they believed a life-saving drug should belong to everyone.", [
-    "Before insulin, type 1 diabetes was a death sentence: children died within months, and the only “treatment” was an **extreme starvation diet** that merely delayed the end.",
-    "In January **1922** in Toronto, 14-year-old Leonard Thompson got the first injection of purified insulin from calf pancreas. His blood sugar dropped and the boy lived another 13 years.",
-    "Frederick Banting, Charles Best and James Collip sold the patent to the University of Toronto **for a symbolic dollar** each. Banting said: “Insulin does not belong to me, it belongs to the world.”",
-    "In 1923 Banting and Macleod already received the Nobel — one of the fastest ever. Today insulin is made by **genetically modified bacteria and yeast**, not animal pancreases.",
-  ]],
   'mat-beton-rzymski': ["Self-healing concrete", "Roman concrete patches its own cracks — which is why the Pantheon has stood for almost 1,900 years.", [
     "White lumps of lime have long been seen in Roman concrete and were blamed on careless mixing. An MIT team (Seymour et al., Science Advances 2023) showed they are **a deliberate ingredient**.",
     "The Romans mixed concrete “hot” with quicklime. When a crack appears and water gets in, the lumps dissolve and crystallizing calcium carbonate **seals the crack on its own**.",
