@@ -1,0 +1,173 @@
+// Paczka 12 (2026-12-31).
+import type { FactEn } from './types';
+
+export const FACTS_P13: Record<string, FactEn> = {
+  'c12-hela': ["Immortal cells", "She died in 1951. Her cells are still alive today in laboratories around the world.", [
+    "Henrietta Lacks came to a Baltimore hospital with **cervical cancer**. Doctors took a piece of the tumour and sent it to a lab without asking her.",
+    "Ordinary human cells quickly died in glass. Hers **doubled every day** and never stopped. They were called HeLa and posted around the world.",
+    "They helped with the polio vaccine, cancer drugs, HIV and COVID-19 research. The family found out **more than 20 years later** and received nothing.",
+    "In 2023 her relatives reached **a settlement** with a company that profits from them. Partly because of this story, informed consent is a must today, and you can refuse.",
+  ]],
+  'c12-banka': ["The boy in the bubble", "Twelve years behind plastic. His mother first touched him without a glove two weeks before the end.", [
+    "David Vetter was born in Texas in 1971 **with no immune system**. A cold could have killed him, so 20 seconds after birth he went into a sterile bubble.",
+    "Toys, clothes and food were sterilised with gas. NASA made him **a suit** to go outside in. He wore it a few times.",
+    "In 1983 he received his sister’s bone marrow. Hidden in it was the **Epstein-Barr virus**, harmless to almost everyone. David developed cancer and died four months later.",
+    "Today such babies are found **from a heel-prick blood drop**, in Poland too, and treated with a transplant or gene therapy in the first months. Most grow up normally.",
+  ]],
+  'c12-bezsenna-rodzina': ["The sleepless family", "In one Italian family people around fifty stopped sleeping. For good.", [
+    "First sweating and tiny pupils, then insomnia that **no pill can touch**. After a few months the person neither sleeps nor is truly awake.",
+    "This is fatal familial insomnia. One gene change makes the **prion** protein misfold and destroys the thalamus, the brain’s gate to sleep.",
+    "It starts on average **around the age of 50** and usually lasts from seven months to three years. About 70 families are known worldwide.",
+    "Ordinary insomnia, even lasting years, **is not this disease** and does not kill like that. It is best treated with CBT-I therapy, not sleeping pills.",
+  ]],
+  'c12-vesna': ["A ten-kilometre fall", "The plane broke up at 10,160 metres. A flight attendant survived without a parachute.", [
+    "On 26 January 1972 a bomb went off in a Yugoslav DC-9 over Czechoslovakia. Of 28 people only the 22-year-old **Vesna Vulović** survived.",
+    "A **food trolley** probably pinned her so that she was not sucked out. A chunk of the fuselage came down on trees and snow on a steep slope.",
+    "She was found by a villager who had been **a medic** in the war and kept her alive until help came. She had a fractured skull and broken vertebrae.",
+    "She did not remember the flight and later **flew without fear** as a passenger. She was not meant to be aboard: the airline had confused her with another Vesna. The Guinness record still stands.",
+  ]],
+  'c12-auguste': ["Alzheimer’s first patient", "She could not recall her husband’s name. The doctor wrote down every answer, and the notes surfaced 90 years later.", [
+    "In November 1901 Auguste Deter, **about 50**, was admitted to a hospital in Frankfurt. She was jealous of her husband, confused and hid things around the house.",
+    "Alois Alzheimer asked: “What is your name?” “Auguste.” “And your husband’s?” “**Auguste, I think.**” After her death he examined her brain and found deposits and tangled fibres.",
+    "At a 1906 meeting **nobody asked a question**. It was thought a rarity of the young. Only decades later did it turn out to be the most common cause of dementia in the old.",
+    "The file was found in the hospital basement in 1996. Such an early form is rare. Everyone forgets where the keys are; it is worrying when someone **does not know what they are for**.",
+  ]],
+  'c12-swinska-nerka': ["A kidney from a pig", "For 271 days a pig’s kidney cleaned his blood. Then he got a human one.", [
+    "People wait years for a kidney, and many never get one. So pigs are bred with **edited genes**, so that our body does not attack the foreign organ at once.",
+    "In January 2025 Tim Andrews from the USA received such a kidney. It worked for **271 days**, with no dialysis. When it weakened he was given a human one.",
+    "Earlier patients lived with a pig’s organ **from weeks to a few months**. The first heart, in 2022, beat for two months.",
+    "For now it is a bridge to a human organ, not a replacement. Poland has **presumed consent**: unless you object, you can be a donor. Tell your family what you want, because they will be asked anyway.",
+  ]],
+  'c12-czkawka': ["A lifetime of hiccups", "It began while he was weighing a pig. It ended 68 years later.", [
+    "In 1922 Charles Osborne, a farmer from Iowa, lifted the animal, fell over and **got hiccups**. At first 40 a minute, later about 20.",
+    "No doctor helped, nor did thousands of tips by post. He learned to hiccup **almost silently**, married twice and had eight children.",
+    "In June 1990 the hiccups **simply stopped**. He had just under a year without them. It is estimated he hiccupped 430 million times.",
+    "Ordinary ones pass by themselves. Holding your breath helps, because **carbon dioxide calms the diaphragm**. If they last over 48 hours see a doctor: reflux, a drug or a nerve can be to blame.",
+  ]],
+  'c12-kuru': ["The laughing death", "They honoured their dead by eating them. The disease came decades later.", [
+    "The Fore people of Papua New Guinea **ate the bodies of loved ones** at funerals, out of love, so that worms would not. The brain usually went to women and children.",
+    "In the 1950s kuru killed **up to 2% of people** each year: shaking, loss of balance and bursts of laughter for no reason. Some villages almost ran out of women.",
+    "The culprit was a prion, a protein that **spreads by its shape**. It has no genes and survives cooking. Sometimes it waited more than 50 years.",
+    "The custom was banned and the disease vanished. And some Fore were found to carry a gene change, and **no carrier ever fell ill**. Evolution managed it in a few generations.",
+  ]],
+  'c12-kish': ["He sees by clicking", "He has had no eyes since infancy. He rides a bike and hears where the tree stands.", [
+    "Daniel Kish lost his eyes to cancer before he was eighteen months old. He found out by himself that **clicking his tongue** came back to him as a picture of his surroundings.",
+    "From the echo he can tell whether something is hard, soft, sparse like a bush or smooth like a car. He does what a **bat** does, just with a lower sound.",
+    "In a scanner two such people were played recordings of clicks with echoes. Their **visual cortex** lit up, not the hearing area. The brain gave the empty room to a new tenant.",
+    "Sighted people can learn it too, in **about 10 weeks**. Try it: close your eyes, say “shhh” and slowly bring your hand to your mouth. You will hear the wall before you touch it.",
+  ]],
+  'c12-stapp': ["The man on the rocket", "From over a thousand kilometres an hour to zero in 1.4 seconds. He tested on himself what a person can take.", [
+    "In 1954 the military doctor John Stapp strapped himself to a sled with nine rockets. It reached **1,017 km/h**, faster than bullets from some pistols.",
+    "Water stopped him in 1.4 seconds. For a moment he weighed **46 times more** than usual. Blood vessels burst in his eyes and he went blind for a while.",
+    "Before, it was thought a person dies at 18 g, so cockpits were built weakly. Stapp showed that in a good harness people **survive far more**.",
+    "Then he noticed the air force lost more pilots **in cars than in planes**, and pushed for seat belts in cars. He died peacefully at home aged 89.",
+  ]],
+  'c12-macica': ["Born from a transplant", "She carried a baby in a womb given to her by a family friend.", [
+    "About one woman in 5,000 is born **without a womb**, and others lose it to cancer. For a long time that meant no pregnancy of their own.",
+    "In September 2014 Vincent was born in Gothenburg, the first child from a **transplanted womb**. The donor was 61 and past menopause.",
+    "It is the only transplant **with an end date**: after one or two births the womb is removed, so that the woman need not take immune-weakening drugs for life.",
+    "By 2025 **over 70 children** had been born this way worldwide after more than 130 operations. It does not always work, and some transplants have to be removed early.",
+  ]],
+  'p12-trojka-lekow': ["A risky trio", "Two blood pressure drugs and ibuprofen for the back. Fine apart, together they can shut down the kidneys.", [
+    "Many people with high blood pressure take a drug ending in **-pril or -sartan** plus a diuretic. That is a good combination.",
+    "Trouble comes with a third, over-the-counter guest: **ibuprofen, ketoprofen, naproxen or diclofenac**. Each of the three lowers pressure in the kidney’s filter from a different side.",
+    "In a study of almost 500,000 people the trio raised the risk of acute kidney injury by 31%, and in **the first month by 82%**. Pairs were safer.",
+    "With these drugs **paracetamol** or a gel is often the better painkiller. With vomiting, diarrhoea or a heatwave ask a doctor whether to pause the pills for a day or two.",
+  ]],
+  'p12-jaskra': ["The silent sight thief", "Half of people with glaucoma do not know it. The brain fills in the missing patches by itself.", [
+    "Glaucoma destroys the optic nerve, usually **starting at the sides**. It does not hurt or blur the middle, so for a long time all seems well.",
+    "About **80 million people** worldwide have it. It is the main cause of blindness that cannot be reversed: a cataract can be operated on, a dead nerve cannot.",
+    "A glasses check at the optician **is not enough**. The back of the eye, the eye pressure and the visual field must be examined. Ordinary drops can halt it for years.",
+    "See an eye doctor after **forty**, or earlier if a parent or sibling had it, you are very short-sighted or take steroids. Then every year or two.",
+  ]],
+  'p12-lpa': ["Cholesterol from genes", "One test, once in a lifetime. One person in five has a result worth knowing.", [
+    "Lipoprotein(a), or **Lp(a)**, is a particle similar to bad cholesterol, only stickier. An ordinary lipid test does not show it.",
+    "**About 1 in 5 people** have it raised. Genes decide, so diet and running barely move it, and the level stays similar for life.",
+    "It is one explanation for heart attacks in **slim non-smokers** in their forties. European cardiologists recommend measuring it once in every adult.",
+    "A drug for Lp(a) itself is still being sought. But a high result is a signal to **watch the rest harder**: blood pressure, LDL, smoking and sugar. Tell your siblings and children.",
+  ]],
+  'p12-przedcukrzyca': ["Diabetes, still stoppable", "A few kilograms and walks worked almost twice as well as a drug.", [
+    "Before type 2 diabetes arrives, sugar is **a little too high** for years: 100–125 mg/dl fasting. Nothing hurts, so nobody worries.",
+    "In an American trial 3,234 such people were randomised. The group that lost about 7% of their weight and moved 150 minutes a week got diabetes **58% less often**.",
+    "Metformin, a popular drug, gave **31%**. In people over sixty exercise worked even better: 71%.",
+    "The effect fades with time, but the disease comes later. Test your **fasting glucose** every three years after 45, and yearly if you are overweight, had diabetes in pregnancy or have it in the family.",
+  ]],
+  'p12-zakrzep-lot': ["A clot after travel", "A sore calf a few days after a long flight is not necessarily stiffness.", [
+    "When you sit for hours, blood stands in the calves. The WHO found that after a trip longer than **four hours** the risk of a clot roughly doubles. By car and coach too.",
+    "For a healthy person it is still small: **1 case in 6,000** long flights. It rises with the pill, pregnancy, obesity, after surgery and in very tall people.",
+    "It is suspicious when **one** leg swells, hurts and feels warmer. Mostly in the first two weeks. Sudden breathlessness or chest pain: call 112.",
+    "Get up every hour or two, circle your feet, **flex your calves** under the seat. You don’t need aspirin just in case, and at high risk a doctor will pick stockings or an injection.",
+  ]],
+  'p12-po-porodzie': ["Sadness after birth", "It is not a lack of love for the baby. It is an illness that about one mother in seven has.", [
+    "Most women are tearful in the first days, and it **passes within two weeks**. Postpartum depression lasts longer and can begin any time in the first year.",
+    "In studies it affects **13–15% of mothers** and about 10% of fathers, whom almost nobody asks. The cause is a mix of hormones, lack of sleep and loneliness.",
+    "Signs: emptiness instead of joy, sleeplessness **even when the baby sleeps**, a feeling that “they would be better off without me”. That last one needs help the same day.",
+    "It is very treatable, often **without stopping breastfeeding**. A midwife or doctor has a short questionnaire. Round-the-clock support line in Poland: 800 70 2222. To family: ask about her, not only the baby.",
+  ]],
+  'p12-kwas-foliowy': ["A pill before pregnancy", "The crucial moment passes before the test shows two lines.", [
+    "A baby’s spinal cord closes like a zip in the **fourth week** after conception. Many women do not yet know they are pregnant.",
+    "If it does not close, the result is spina bifida. In a 1991 trial **folic acid** cut the recurrence of these defects by 72%. The trial was stopped so that everyone could have it.",
+    "The usual dose is **400 micrograms a day**, from at least one month, better three, before pregnancy and through the first 12 weeks. A doctor sets higher doses, e.g. after an earlier defect.",
+    "Half of pregnancies are unplanned, so in more than 60 countries it is added **to flour**. Not in Poland, so that leaves a cheap pill.",
+  ]],
+  'p12-zapytaj': ["Ask directly", "Asking about suicidal thoughts does not plant them. Research says it rather brings relief.", [
+    "We are afraid to ask in case we “give them the idea”. Researchers checked 13 studies and **in none of them** did asking make such thoughts stronger.",
+    "Newer analyses even show a small drop. Someone bottling it up gets a signal: **I can talk about it** and nobody will run away.",
+    "Ask calmly and directly: “**Are you thinking about taking your own life?**” Then listen. Don’t judge, don’t force cheerfulness, don’t promise secrecy.",
+    "Stay with the person and help them call. In Poland: **116 123** for adults, 116 111 for children, 800 70 2222 round the clock. If there is danger now: 112. These numbers are for you too.",
+  ]],
+  'p12-czujka-dymu': ["Smoke won’t wake you", "You don’t smell in your sleep. A smoke alarm halves the risk of dying in a fire.", [
+    "Most victims of home fires die from smoke, not flames, and **often at night**. Your nose sleeps with you, and smoke makes you sleep deeper.",
+    "US data show that in homes with **a working alarm** the risk of dying in a fire is about 54% lower. Almost half of the alarms that failed had a missing or dead battery.",
+    "In Poland a smoke alarm will be **compulsory in every home** from 2030. It costs little, so there is no point waiting.",
+    "Put it on the ceiling between bedroom and kitchen and **press the test button** once a month. Shut the bedroom door at night: an ordinary door can hold back fire for many minutes.",
+  ]],
+  'm12-endometrioza': ["Seven years of pain", "They hear “it’s just how you are”. It takes seven years on average before someone finds the cause.", [
+    "Endometriosis is tissue like the lining of the womb growing **where it should not**: on ovaries, bowel, bladder. Every month it inflames and scars.",
+    "According to the WHO **about 10% of women** of reproductive age have it, 190 million worldwide. It is about as common as diabetes.",
+    "Pain that **keeps you home from work or school**, pain during sex or on the toilet during a period, and trouble getting pregnant are signs, not normal.",
+    "A normal routine ultrasound **does not rule it out**. Look for a gynaecologist who specialises in it. Hormones or surgery do not always remove the disease, but usually ease the pain clearly.",
+  ]],
+  'm12-celiakia': ["Seven years of gluten", "Coeliac disease is not a fad. In adults it more often means fatigue than stomach ache.", [
+    "In about **1% of people** gluten from wheat, rye and barley makes the immune system attack their own gut. The tiny folds that absorb food disappear.",
+    "In Poland it takes on average **7.3 years** from the first symptoms to diagnosis. In adults the most common one is chronic fatigue (74.5%), not diarrhoea.",
+    "Other clues are **anaemia that iron won’t fix**, weak bones, mouth ulcers, a rash on the elbows and trouble getting pregnant.",
+    "First a blood test (**tTG antibodies**), then the diet. Cutting out gluten beforehand spoils the result. The treatment is a lifelong diet, and crumbs really do matter.",
+  ]],
+  'm12-takotsubo': ["A broken heart is real", "It looks like a heart attack and hurts like one, but the arteries are clear.", [
+    "After a death in the family, an accident or a row, the heart can suddenly **weaken and change shape**. Its tip balloons out and barely works.",
+    "The Japanese described it in 1990 and named it **takotsubo**, after a clay octopus pot of the same shape. A surge of stress hormones is to blame.",
+    "It mostly strikes **women after menopause**. It also happens after happy events: a wedding, a surprise party, the birth of a grandchild.",
+    "The heart usually recovers within **a few weeks**, though it can be dangerous at first. You cannot tell it from a heart attack yourself, so with chest pain always call 112, even after a row.",
+  ]],
+  'm12-snow': ["The map that healed", "He marked deaths as lines on a street map. They all led to one pump.", [
+    "In 1854 cholera killed **over 600 people** in London’s Soho in a few weeks. Scholars were sure foul air was to blame.",
+    "Doctor John Snow went door to door asking where people got their water. Deaths clustered around **the Broad Street pump**.",
+    "The exceptions convinced him: at the nearby brewery **almost nobody fell ill**, because the workers drank beer. And far from Soho a woman died who had water from that pump delivered because she liked its taste.",
+    "The pump handle was removed. A leaking cesspit stood by the well. The bacterium was accepted only **decades later**. First came the data, then the explanation.",
+  ]],
+  'm12-jod': ["Iodine in salt", "A pinch in the salt raised the IQ of whole regions. It costs a few pence per person a year.", [
+    "The thyroid needs iodine, and it is scarce in mountains and far from the sea. In the past **a swollen neck** (goitre) was a common sight in the Alps and southern Poland.",
+    "What you cannot see is worse: a shortage in pregnancy damages the baby’s brain. The WHO calls it **the most common preventable cause** of brain damage.",
+    "Switzerland began adding iodine to salt in 1922. In Poland table salt has been iodised **by law since 1997**. Goitre in children has almost vanished.",
+    "Pink Himalayan and sea salt usually have **almost no iodine**. If you use them, eat fish, eggs and dairy, and in pregnancy ask your doctor about a 150–200 microgram pill.",
+  ]],
+  'm12-sierpowata': ["A flaw that protects", "One faulty gene protects against malaria. Two of them mean a serious disease.", [
+    "In sickle cell disease red cells **bend into sickles** and block vessels. It happens when the changed gene comes from both parents.",
+    "A person with just one is usually healthy and has an unexpected gift: severe malaria is **about 90% rarer**. The parasite lives poorly in such cells.",
+    "That is why the gene survived where there are mosquitoes: in Africa, India and around the Mediterranean. It is the textbook example of **evolution counting costs**.",
+    "In late 2023 it became the first disease with an approved **CRISPR gene-editing** drug. It works very well but costs millions, and most patients live in Nigeria.",
+  ]],
+  'm12-twarze': ["He can’t place faces", "He sees eyes, nose and mouth but not whose they are. Sometimes he misses himself in a photo.", [
+    "Prosopagnosia is **face blindness**. Eyesight is fine, memory too, but the brain does not assemble features into “ah, it’s Anna”. Such a person goes by voice, walk and jacket.",
+    "It can follow a stroke, but is more often inborn. Studies suggest **2–3% of people** have it to some degree, and many think they are simply forgetful.",
+    "The neurologist **Oliver Sacks** had it: he apologised to his own reflection. Brad Pitt suspects he has it too, and says people take it for arrogance.",
+    "At the other end are **super-recognisers**, who know someone years later from one glance. Police employ them. If someone passes you without a word, they may simply not have recognised you.",
+  ]],
+  'm12-synestezja': ["The taste of Thursday", "For some people the letter A is red and the name Mark tastes of cheese. They are not making it up.", [
+    "Synaesthesia means **joined senses**: a sound has a colour, a number a place in space, a word a taste. It happens by itself and always the same way.",
+    "It can be tested. Asked months later for the colour of each letter, a synaesthete answers **almost identically**. Anyone making it up slips all the time.",
+    "A Scottish test of hundreds of people found some form in **about 4%**. It runs in families and is not an illness, more a different wiring.",
+    "Kandinsky and Nabokov had it. We all have a bit: show people a spiky and a round shape, and almost everyone calls the spiky one **“kiki” and the round one “bouba”**.",
+  ]],
+};

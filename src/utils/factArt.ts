@@ -92,6 +92,13 @@ export const ART_BY_FACT: Record<string, string> = {
   's11-rybitwa': 'feather', 's11-najzimniej': 'icecube', 'mat11-aluminium': 'crown', 'mat11-smola': 'hourglass', 'mat11-kevlar': 'jacket',
   'mat11-bakelit': 'phone', 'mat11-lego': 'lego', 'mat11-zapalki': 'match', 'z11-rzucenie': 'cigarette', 'z11-alkohol-rak': 'wine',
   'z11-witamina-c': 'lemon', 'z11-mycie-rak': 'soap', 'z11-betakaroten': 'pill',
+  // paczka 12 (2026-12-31)
+  'c12-hela': 'bacteria', 'c12-banka': 'bubblewrap', 'c12-bezsenna-rodzina': 'bed', 'c12-vesna': 'plane', 'c12-auguste': 'brain',
+  'c12-swinska-nerka': 'kidneys', 'c12-czkawka': 'stomach', 'c12-kuru': 'brain', 'c12-kish': 'ear', 'c12-stapp': 'rocket',
+  'c12-macica': 'baby', 'p12-trojka-lekow': 'kidneys', 'p12-jaskra': 'eye', 'p12-lpa': 'blood', 'p12-przedcukrzyca': 'candy',
+  'p12-zakrzep-lot': 'plane', 'p12-po-porodzie': 'baby', 'p12-kwas-foliowy': 'baby', 'p12-zapytaj': 'heart', 'p12-czujka-dymu': 'detector',
+  'm12-endometrioza': 'calendar', 'm12-celiakia': 'bread', 'm12-takotsubo': 'heart', 'm12-snow': 'signpost', 'm12-jod': 'salt',
+  'm12-sierpowata': 'blood', 'm12-twarze': 'mirror', 'm12-synestezja': 'bulb',
   // paczka 7 (2026-12-30)
   'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 'm7-hpv': 'syringe',
   'm7-ors': 'bottle', 'm7-lista': 'checklist', 'm7-forssmann': 'heart', 'mat7-miedz': 'handle', 'mat7-goretex': 'jacket',
