@@ -106,6 +106,13 @@ export const ART_BY_FACT: Record<string, string> = {
   'm13-koniczyna-krew': 'leaf', 'm13-jad-jaszczurki': 'syringe', 'm13-kelsey': 'pill', 'p13-hpv': 'syringe', 'p13-polpasiec': 'bolt',
   'p13-b12': 'pill', 'p13-tezec': 'bolt', 'p13-krople-nos': 'nose', 'p13-zadlawienie': 'lungs', 'p13-kzm': 'tick',
   'p13-oparzenie': 'tap', 'p13-krwotok-nos': 'nose', 'p13-padaczka': 'hourglass',
+  // paczka 14 (2026-12-31)
+  'k14-bumerang': 'icecube', 'k14-uran': 'ringplanet', 'k14-tytan': 'wave', 'k14-io': 'volcano', 'k14-szum': 'tv',
+  'k14-stacja': 'satellite', 'k14-leonow': 'astronaut', 'k14-apollo13': 'bubblewrap', 'k14-trappist': 'planet_red', 'k14-wow': 'dish',
+  'k14-carrington': 'sun', 'k14-blizniak': 'people', 'k14-plyta': 'crown', 'k14-enceladus-sol': 'galaxy', 's14-nurek': 'whale',
+  's14-metuszelach': 'tree', 's14-jonathan': 'turtle', 's14-catatumbo': 'bolt', 's14-tunguska': 'cloud', 's14-banan-klon': 'banana',
+  's14-krewetka': 'shrimp', 's14-aksolotl': 'lizard', 's14-atakama': 'cactus', 's14-wostok': 'drill', 's14-lodowce-kot': 'cat',
+  's14-pingwin-lista': 'penguin', 's14-baarle': 'flag', 's14-wieza-rosnie': 'tower',
   // paczka 7 (2026-12-30)
   'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 'm7-hpv': 'syringe',
   'm7-ors': 'bottle', 'm7-lista': 'checklist', 'm7-forssmann': 'heart', 'mat7-miedz': 'handle', 'mat7-goretex': 'jacket',

@@ -1,0 +1,173 @@
+// Paczka 14 (2026-12-31).
+import type { FactEn } from './types';
+
+export const FACTS_P15: Record<string, FactEn> = {
+  'k14-bumerang': ["The coldest nebula", "There is a place colder than empty space. It expands like gas from a deodorant can.", [
+    "Space is nowhere completely cold. The echo of the Big Bang lingers everywhere: **−270.4°C**, just under 3 degrees above absolute zero.",
+    "The Boomerang Nebula is at **about one degree**. It is the only known natural place colder than that background, 5,000 light years away.",
+    "A dying star throws out gas so fast that it **expands suddenly and cools**. A deodorant can gets cold the same way when you spray for long.",
+    "Only **labs on Earth** get colder, where lasers cool atoms to billionths of a degree. So the cold record belongs to people.",
+  ]],
+  'k14-uran': ["A planet on its side", "Uranus rolls along its orbit like a ball. A night there can last 42 years.", [
+    "Earth is tilted by 23 degrees, and that is why we have seasons. Uranus is knocked over by **98 degrees**: its pole points almost straight at the Sun.",
+    "A year there lasts 84 Earth years. At the pole that makes **42 years of day, then 42 years of night**.",
+    "Most likely something **bigger than Earth** hit it when it was young. Its rings and moons also circle “upright”, like a dartboard.",
+    "Only one probe ever visited, Voyager 2 in 1986, and only **for a few hours**. We know less about a planet four times wider than Earth than about many moons.",
+  ]],
+  'k14-tytan': ["A beach on Titan", "There are lakes, rivers and rain. Only it is cooker gas, not water.", [
+    "Titan, a moon of Saturn, is the only place beyond Earth where **liquid stands** on the surface. At −179°C methane and ethane flow like water.",
+    "The largest lake, Kraken Mare, is bigger than **the Caspian Sea**. Around it stand mountains of ice hard as rock.",
+    "The air is thicker than ours and gravity weaker than on the Moon. If you strapped on wings, **you could fly** by flapping your arms.",
+    "NASA is building **Dragonfly**, a car-sized drone with eight rotors. It is due to launch in 2028 and land around 2034, looking for the chemistry life may have come from.",
+  ]],
+  'k14-io': ["The pizza moon", "Jupiter kneads it like dough, and it spits lava in reply.", [
+    "Io is the size of our Moon but yellow and orange with sulphur. It has **about 400 active volcanoes** and not one impact crater, because lava covers everything.",
+    "Where does the heat come from? Jupiter pulls on one side, neighbouring moons on the other. The rock flexes **by some 100 metres** up and down, like a bent wire.",
+    "Some eruptions throw sulphur **hundreds of kilometres** up. They can be seen even through telescopes on Earth.",
+    "Volcanoes beyond Earth were found by accident. In 1979 **Linda Morabito** was checking Voyager’s position on a photo and saw a cloud above the moon’s edge.",
+  ]],
+  'k14-szum': ["The Bang in your TV", "The snow on an old TV showed, among other things, the beginning of the universe.", [
+    "In 1964 two American engineers could not get rid of a hiss in their antenna. They checked the cables and even scrubbed out **pigeon droppings**. The hiss stayed, the same from all over the sky.",
+    "It was light from **13.8 billion years ago**, stretched into microwaves. It dates from when the universe was 380,000 years old and became transparent for the first time.",
+    "Nearby another team was just building an antenna to find it. When the phone rang, its head said: “**Boys, we’ve been scooped.**”",
+    "About **1% of the “snow”** on an old TV with no signal came from there. Penzias and Wilson got a Nobel Prize for what they had first only wanted to get rid of.",
+  ]],
+  'k14-stacja': ["Sixteen sunrises a day", "Since November 2000 someone has always lived off the Earth. Without a day’s break.", [
+    "The space station circles Earth in **an hour and a half**, so the crew see 16 sunrises and 16 sunsets a day. Their watches run on Greenwich time.",
+    "It flies 400 km up, closer than **Warsaw to Gdańsk and back**. It is as big as a football pitch and races at almost 28,000 km/h.",
+    "Up there they drink **yesterday’s coffee**: sweat, breath and urine go back into the loop, and the station recovers about 98% of its water.",
+    "You can see it with the naked eye: a bright dot that **does not blink** and glides for about five minutes, just after dusk or before dawn. NASA has a free flyover calendar, “Spot the Station”.",
+  ]],
+  'k14-leonow': ["A suit like a balloon", "The first spacewalk lasted 12 minutes. Getting back in very nearly failed.", [
+    "On 18 March 1965 Alexei Leonov floated out on a tether. In the vacuum his suit **swelled like a balloon**: his hands slipped out of the gloves and his feet out of the boots.",
+    "He did not fit into the airlock. Without asking the ground he opened a valve and **let air out of the suit**, risking the bends. He squeezed in head first.",
+    "Then the automatic landing failed. They came down by hand in the snowbound **taiga of the Urals**, far off target, and waited for rescue in the frost among wolves and bears.",
+    "Leonov was also a painter. He took **crayons tied with string** and drew the sunrise over Earth. It is the first picture made in space.",
+  ]],
+  'k14-apollo13': ["A sock and duct tape", "They had a day to make a square filter fit a round hole. Using what was on board.", [
+    "In April 1970 on Apollo 13, 320,000 km from Earth, **an oxygen tank** exploded. Three astronauts took refuge in a lander built for two people for two days.",
+    "There was enough oxygen. What began to kill them was **their own breath**: carbon dioxide rose, and the spare filters were square while the sockets were round.",
+    "Engineers in Houston tipped out on a table what the crew had: **a bag, a manual cover, a sock and tape**. They dictated the recipe by radio, and the level fell.",
+    "They came home safe. The ground helped **not by genius but by practice**: similar failures had been rehearsed in simulators. When all goes wrong, first count what is on the table.",
+  ]],
+  'k14-trappist': ["Seven Earth-like sisters", "Seven rocky planets so close that a neighbour hangs in the sky bigger than our Moon.", [
+    "The star TRAPPIST-1 is tiny, little bigger than Jupiter, and lies **40 light years** away. Seven Earth-sized planets circle it.",
+    "A year there lasts **from one and a half to 19 days**. The whole system would easily fit inside Mercury’s orbit.",
+    "Planet “e” could have **liquid water**. The Webb telescope is looking for its air. The first results from 2025 rule out neither a thin atmosphere nor bare rock.",
+    "The planets probably always show the star **the same face**: endless day on one side, endless night on the other. The nicest spot would be the border, in eternal twilight.",
+  ]],
+  'k14-wow': ["Seventy-two seconds", "An astronomer circled the printout in red pen and wrote “Wow!”. Nobody has explained it.", [
+    "On 15 August 1977 a radio telescope in Ohio caught a signal **30 times stronger** than the background. It lasted 72 seconds, exactly how long the sky drifts past a fixed antenna.",
+    "The frequency matched **hydrogen**, the most common element. That is exactly where scientists advised looking for a message from someone who knows this too.",
+    "It was sought dozens of times later, **without success**. A newer idea is a hydrogen cloud lit up for a moment by a flare from a dead star.",
+    "One signal that never repeats **is not proof**, however lovely. That is why “Wow!” is still a curiosity and not a discovery.",
+  ]],
+  'k14-carrington': ["A storm from the Sun", "In 1859 auroras shone over the Caribbean and telegraphs threw sparks.", [
+    "The astronomer Richard Carrington was watching sunspots and saw **two white flashes**. Some seventeen hours later a cloud of charged particles hit the Earth.",
+    "Telegraph operators got shocks, paper caught fire, and some unplugged the batteries and kept sending **on the aurora’s current alone**.",
+    "In July 2012 a similar storm **missed the Earth**: it crossed our orbit about a week after we had been there. Today it would threaten transformers, satellites and navigation.",
+    "We get between some hours and a few days of warning. The storm of May 2024 was weaker, and still **auroras were seen all over Poland**. Some water, a torch and a little cash at home do no harm.",
+  ]],
+  'k14-blizniak': ["The twin in space", "One brother spent a year in orbit, the other on Earth. Same genome, two different bodies.", [
+    "Scott Kelly spent **340 days** on the station, while his twin Mark, also an astronaut, stayed home. NASA studied them both, day by day.",
+    "In space Scott lost weight, his neck artery thickened and **his chromosome tips grew longer**, though they normally shorten with age. Nobody expected that.",
+    "He did not grow younger. Back on Earth the tips shrank within **two days**, and after six months most changes were gone. Tests of thinking speed went worse.",
+    "Without load, bones **weaken month by month**, so crews train about two hours a day. The same law works on Earth, just slower: a sofa is a bit like orbit.",
+  ]],
+  'k14-plyta': ["A record for aliens", "It holds laughter, Mozart, a whale’s song and the brainwaves of a woman in love.", [
+    "Both Voyager probes carry **a gold-plated record**. It holds greetings in 55 languages, Polish included, 115 pictures and ninety minutes of music.",
+    "Ann Druyan recorded her brainwaves for it. A few days earlier she had got engaged by phone to Carl Sagan, and **she was thinking about what it is to love**.",
+    "The cover is engraved with instructions and a map to the Sun. A needle is included too. There is **a dab of uranium**, so that a finder can work out its age.",
+    "The probe will pass near another star in **about 40,000 years**. The record will last a billion. It is more of a letter to ourselves: what would we say with just one side?",
+  ]],
+  'k14-enceladus-sol': ["When galaxies collide", "Andromeda is heading our way. Hardly any star will hit another.", [
+    "The neighbouring galaxy approaches at **110 kilometres a second**. It is the farthest thing you can see with the naked eye: its light has travelled 2.5 million years.",
+    "For years a collision was called certain. More precise calculations from 2025 give it **about 50%** over the next 10 billion years. Otherwise they pass each other.",
+    "Even if they do, stars are as far apart as **ping-pong balls hundreds of kilometres from each other**. The galaxies would pass through one another like two swarms.",
+    "Want to see it? A moonless **autumn night**, away from the city: a fuzzy patch near the constellation Cassiopeia. Clear even in ordinary binoculars.",
+  ]],
+  's14-nurek': ["Nearly four hours", "A whale held its breath for 222 minutes. Nobody knows how.", [
+    "Cuvier’s beaked whale looks modest, but it is **the best diver** among mammals. Biologists tagged 23 of them off the US coast.",
+    "An ordinary hunt takes about an hour. One animal stayed down for **3 hours and 42 minutes**. By calculation its oxygen should have run out after 33 minutes.",
+    "Another went down to **2,992 metres**. The pressure there is almost 300 times that on the beach, so the lungs fold up in advance and oxygen sits in muscle and blood.",
+    "Military **sonar** can panic it: it surfaces too fast and dies on a beach. That is why sonar exercises were restricted in some areas.",
+  ]],
+  's14-metuszelach': ["A tree with a secret address", "It was already growing when the pyramids went up. Rangers won’t say which one it is.", [
+    "In the mountains of California stands Methuselah, a bristlecone pine **over 4,800 years** old. It was counted from a thin core of wood, without felling.",
+    "The spot is kept from tourists because another such pine was **cut down in 1964**. A student’s borer got stuck, he got permission for a saw, and only then counted almost 4,900 rings.",
+    "They live long because **life is hard**: cold, wind and barren rock. They add a sheet of paper’s thickness a year, and the wood is dense and full of resin, too tough for beetles.",
+    "Their rings revealed the weather of thousands of years ago and **corrected the clock** archaeologists use for dating. Poland’s oldest is the yew of Henryków, about 1,300 years old.",
+  ]],
+  's14-jonathan': ["Born before the light bulb", "Jonathan the tortoise is about 194. He would remember Chopin’s times.", [
+    "He lives on the island of St Helena, in the governor’s garden. In a photo from the 1880s he is already **fully grown**, so he must have hatched around 1832.",
+    "He has outlived more than 30 governors. He is nearly blind and has no sense of smell, so a vet hand-feeds him **bananas and lettuce**.",
+    "Giant tortoises age so slowly that their risk of dying **barely rises with age**. They have excellent DNA repair and extra genes against cancer.",
+    "In spring 2026 the internet announced his death. **It was a hoax**: Jonathan was busy eating. Before you pass on sad news, check who wrote it.",
+  ]],
+  's14-catatumbo': ["A lighthouse of lightning", "In one place on Earth it thunders three hundred nights a year. Always in the same spot.", [
+    "Over Lake Maracaibo in Venezuela, warm moist air from the water meets cold air from the Andes each evening. It ends in a storm **almost 300 nights a year**.",
+    "A NASA satellite counted flashes for 16 years. Each square kilometre gets about **233** a year. In Poland it is a few.",
+    "Fishermen and sailors used the flashes like **a lighthouse**: they are visible hundreds of kilometres away. Hence the name “Maracaibo beacon”.",
+    "Lightning deserves respect, so count seconds from flash to thunder: **three seconds is a kilometre**. Under thirty seconds, get into a house or car and wait half an hour.",
+  ]],
+  's14-tunguska': ["A forest laid flat", "Eighty million trees knocked over in seconds. There is no crater.", [
+    "On 30 June 1908 something flashed over Siberia. A man sitting on a porch 65 km away was **thrown from his chair**, and his shirt burned his back.",
+    "A rock the size of a tower block broke up **several kilometres above ground**. The blast flattened a forest four times the size of Warsaw, while trees right below stayed upright, stripped of branches.",
+    "Scientists reached the site only **19 years later**. Had the Earth turned a few hours more, the blast would have come over St Petersburg.",
+    "In 2013 a smaller rock burst over Chelyabinsk and injured over a thousand people, mostly **by window glass**. If you see a flash in the sky, step away from the window: the boom comes a minute or two later.",
+  ]],
+  's14-banan-klon': ["One banana everywhere", "The banana in the shop is a clone. Every one is a copy of the same plant.", [
+    "Shop bananas have no seeds, so growers plant **a piece of the old plant**. All Cavendish bananas in the world are practically twins.",
+    "Until the 1950s people ate another variety, **Gros Michel**, said to be tastier. A soil fungus wiped out its plantations: if one plant was defenceless, they all were.",
+    "Now a new strain of the fungus, **TR4**, is killing Cavendish in Asia, Africa and South America. No spray works, and it sits in the soil for decades.",
+    "Bananas probably won’t vanish: resistant and gene-edited varieties exist. But it is a good lesson, for your wallet too: **a single bet is a single risk**.",
+  ]],
+  's14-krewetka': ["The shrimp’s punch", "It strikes so fast that the water around it boils. It can crack aquarium glass.", [
+    "The peacock mantis shrimp is under 20 cm long and has clubs instead of pincers. The blow accelerates **like a bullet** and takes about a fiftieth of a blink.",
+    "The water can’t keep up and vapour bubbles form. As they burst they hit **a second time**, and for an instant there are thousands of degrees and a flash of light inside.",
+    "It also has nature’s strangest eyes: **12–16 kinds** of colour sensors to our three. And yet it tells shades apart worse than we do, because it uses them differently.",
+    "The club survives thousands of blows because its fibres are laid **like a spiral staircase**. Engineers copy the pattern in helmets and aircraft bodies.",
+  ]],
+  's14-aksolotl': ["The animal that regrows", "A leg bitten off? A new one in weeks. With bone, nerves and fingers.", [
+    "The axolotl rebuilds legs, tail, bits of the heart and even **brain and spinal cord**, without a scar. We make a scar there and that is that.",
+    "It stays a child all its life: it has feathery gills and **never goes ashore**. Its genome is ten times longer than ours.",
+    "Hundreds of thousands live in labs, while in the wild, in the canals of **Mexico City**, hardly any remain. In 1998 there were 6,000 per square kilometre, in 2014 fewer than 35.",
+    "Researchers are looking for a switch that is off in us. There is a trace: small children can regrow **a fingertip** if the wound is not sewn up.",
+  ]],
+  's14-atakama': ["A desert like Mars", "There are places where almost no rain has fallen for centuries.", [
+    "The Atacama in Chile is **the driest desert** outside the poles. The Andes shield it on one side, a cold ocean current that gives off no moisture on the other.",
+    "The town of Arica gets on average **under a millimetre** of rain a year. Warsaw gets about 550.",
+    "NASA tests rovers there because the soil is **almost as sterile as on Mars**. And the sky is so clear that some of the world’s largest telescopes stand there.",
+    "Locals collect water **from fog**: they hang nets on which droplets settle. And when it rains every few years, within weeks the desert blooms purple.",
+  ]],
+  's14-wostok': ["A lake under the ice", "Under nearly four kilometres of ice lies a lake the size of a small country. It doesn’t freeze.", [
+    "More than 400 lakes have been found under Antarctica’s ice. The largest, Vostok, is **250 km long** and has not seen the sun for millions of years.",
+    "Why is it liquid? The ice acts as **a duvet**, the Earth warms it from below, and the huge weight means water freezes only at −3°C.",
+    "Russians drilled for **over 20 years** and reached it in 2012. Everyone now fears one thing: letting in bacteria from above.",
+    "In another such lake, Whillans, they found **a whole world without light**: bacteria that feed on rock. It is a dress rehearsal for seeking life under the ice of Jupiter’s and Saturn’s moons.",
+  ]],
+  's14-lodowce-kot': ["A cat is a liquid", "A scientist proved it on paper and won a prize. Read on to see which.", [
+    "A liquid is something that **takes the shape of its container**. A cat in a bowl, a jar or a sink does exactly that. The question is how long you watch.",
+    "The physicist Marc-Antoine Fardin worked it out seriously with a formula used for glaciers and ketchup. In 2017 he won **an Ig Nobel**, a prize for research that first makes you laugh, then think.",
+    "Cats squeeze through gaps because their collarbones **float in muscle** and don’t join the rest of the skeleton. Where the head goes, the rest follows.",
+    "The formula is real: everything flows if you **wait long enough**. A glacier in a year, the rocks under the Alps in millions, and a cat in fifteen minutes, provided the box is small enough.",
+  ]],
+  's14-pingwin-lista': ["Penguin fathers", "Two months without food, in the frost, with an egg on his feet.", [
+    "The female emperor penguin lays an egg and heads for the sea. The male holds it on his feet under a fold of skin for **about 65 days**, in the depth of the Antarctic winter.",
+    "In all he goes without food for almost **four months** and loses nearly half his weight. If the egg drops onto the ice, it freezes in a minute or two.",
+    "Thousands of fathers stand packed and keep **taking tiny steps**, as in a queue. So everyone in turn warms up in the middle, where it can exceed 30°C.",
+    "An adult dives to **over 500 metres**. The threat is different: when the ice breaks too early, chicks without waterproof feathers drown. In 2022 one region lost the young of four colonies out of five.",
+  ]],
+  's14-baarle': ["A border in the kitchen", "A house has two numbers and two countries. The front door decides on taxes.", [
+    "The town of Baarle lies in the Netherlands but holds **22 pieces of Belgium**. And within those are pieces of the Netherlands. It goes back to knights’ deals 800 years ago.",
+    "The border is marked **with crosses on the pavement**. It runs through shops, cafés and bedrooms. A house belongs to the country its front door is in.",
+    "When one owner preferred the other country, he simply **moved the door**. In the pandemic half of one shop was closed and half was open.",
+    "There are two police forces, two town halls and two post offices, and yet the town works. You cross most European borders just as casually, thanks to **the Schengen area**.",
+  ]],
+  's14-wieza-rosnie': ["A tower that grows", "In a heatwave the Eiffel Tower is over ten centimetres taller than in winter.", [
+    "Metal swells when heated. Three hundred metres of iron grow **12–15 centimetres** over a 40°C difference. The sun also makes the tower lean, as one side is warmer.",
+    "It was meant to stand for **20 years**. Artists signed petitions that it disfigured Paris. An antenna saved it: the army found it was superb for radio.",
+    "Wind barely moves it: in the worst gale it sways by **a few centimetres**. It is so airy that, melted down, its iron would cover its base to a height of just 6 cm.",
+    "The same force bends rails and cracks pavements, which is why bridges have **toothed gaps** your wheels clatter over. A jar stuck tight? Run hot water over the lid: metal grows faster than glass.",
+  ]],
+};

@@ -1364,6 +1364,17 @@ def flag(a):
     a.add(RED, rect(4, 6, 10, 4), 'edge')
     a.add(BROWN, rect(2, 1, 2, 15), False)
 
+@motif
+def lizard(a):
+    a.add(PINK, U(ellipse(5, 6, 4, 3.4), poly([(6, 4), (11, 6), (15, 12), (14, 14), (9, 10), (5, 9)]), rect(4, 9, 2, 3), rect(8, 10, 2, 3)), 'edge')
+    a.add(RED, U(seg(1, 3, 0, 1, 1), seg(8, 3, 9.6, .6, 1), {(0, 4), (10, 4)}), False)
+    a.add('#2B2725', {(3, 5), (6, 5)}, False)
+
+@motif
+def tower(a):
+    a.add(BROWN, U(poly([(7, 1), (9, 1), (10, 8), (14, 15), (10.6, 15), (8, 11.4), (5.4, 15), (2, 15), (6, 8)]), rect(5, 7, 6, 1), rect(7, 0, 2, 2)), 'edge')
+    a.add(SAND, rect(4, 11, 8, 1), False)
+
 
 def build():
     out = {}
