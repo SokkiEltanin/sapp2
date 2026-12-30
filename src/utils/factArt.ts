@@ -85,6 +85,13 @@ export const ART_BY_FACT: Record<string, string> = {
   'c10-waterman': 'leg', 'p10-uciskaj': 'heart', 'p10-sepsa': 'thermo', 'p10-auto-piekarnik': 'car', 'p10-pasy-z-tylu': 'car',
   'p10-kosci-mezczyzn': 'bone', 'p10-wzw-c': 'liver', 'p10-anafilaksja': 'bee', 'p10-rumien': 'tick', 'p10-tetniak': 'heart',
   'p10-znamie': 'eye',
+  // paczka 11 (2026-12-31)
+  't11-crowdstrike': 'monitor', 't11-pietrow': 'rocket', 't11-therac': 'bug', 't11-gimli': 'plane', 'k11-orbiter': 'planet_red',
+  'k11-artemis': 'moon', 'k11-rubin': 'camera', 'k11-kropka': 'star', 'k11-hubble': 'satellite', 'k11-foton': 'sun',
+  's11-megatsunami': 'wave', 's11-wiosna-dinozaurow': 'fish', 's11-zamrozona-zaba': 'frog', 's11-rok-bez-lata': 'volcano', 's11-krakatau': 'radio',
+  's11-rybitwa': 'feather', 's11-najzimniej': 'icecube', 'mat11-aluminium': 'crown', 'mat11-smola': 'hourglass', 'mat11-kevlar': 'jacket',
+  'mat11-bakelit': 'phone', 'mat11-lego': 'lego', 'mat11-zapalki': 'match', 'z11-rzucenie': 'cigarette', 'z11-alkohol-rak': 'wine',
+  'z11-witamina-c': 'lemon', 'z11-mycie-rak': 'soap', 'z11-betakaroten': 'pill',
   // paczka 7 (2026-12-30)
   'z7-schody': 'stairs', 'z7-blonnik': 'bread', 'z7-regularny-sen': 'alarmclock', 'z7-sol-potas': 'salt', 'm7-hpv': 'syringe',
   'm7-ors': 'bottle', 'm7-lista': 'checklist', 'm7-forssmann': 'heart', 'mat7-miedz': 'handle', 'mat7-goretex': 'jacket',

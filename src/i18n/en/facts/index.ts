@@ -11,5 +11,6 @@ import { FACTS_P8 } from './p8';
 import { FACTS_P9 } from './p9';
 import { FACTS_P10 } from './p10';
 import { FACTS_P11 } from './p11';
+import { FACTS_P12 } from './p12';
 
-export const FACTS_EN: Record<string, FactEn> = { ...FACTS_P1, ...FACTS_P2, ...FACTS_P3, ...FACTS_P4, ...FACTS_P5, ...FACTS_P6, ...FACTS_P7, ...FACTS_P8, ...FACTS_P9, ...FACTS_P10, ...FACTS_P11 };
+export const FACTS_EN: Record<string, FactEn> = { ...FACTS_P1, ...FACTS_P2, ...FACTS_P3, ...FACTS_P4, ...FACTS_P5, ...FACTS_P6, ...FACTS_P7, ...FACTS_P8, ...FACTS_P9, ...FACTS_P10, ...FACTS_P11, ...FACTS_P12 };

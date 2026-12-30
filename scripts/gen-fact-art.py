@@ -1112,6 +1112,115 @@ def mirror(a):
     a.add(WHITE, U(seg(6, 7, 9, 4, 1), seg(8, 8, 10, 6, 1)), False)
 
 
+# zapas na paczki 11+ (2026-12-31)
+@motif
+def frog(a):
+    a.add(GREEN, U(ellipse(8, 10, 6.6, 4.4), disc(4.4, 5.4, 2.2), disc(11.6, 5.4, 2.2)), 'edge')
+    a.add(WHITE, U(rect(4, 5, 2, 2), rect(10, 5, 2, 2)), False)
+    a.add('#2B2725', U({(5, 6), (10, 6)}, rect(5, 10, 6, 1), {(4, 9), (11, 9)}), False)
+
+@motif
+def feather(a):
+    a.add(CYAN, poly([(14, 1), (13, 8), (6, 13), (4, 11), (7, 4)]), 'edge')
+    a.add(WHITE, seg(2, 15, 12, 4, 1), False)
+
+@motif
+def lego(a):
+    a.add(RED, rect(1, 6, 14, 8), 'edge')
+    a.add(RED, U(rect(2, 3, 3, 3), rect(7, 3, 3, 3), rect(12, 3, 3, 3)) - rect(15, 0, 1, 16), 'edge')
+
+@motif
+def match(a):
+    a.add(SAND, seg(8, 7, 8, 16, 2))
+    a.add(ORANGE, U(ellipse(8, 5, 3, 4.6), poly([(8, 0), (10, 4), (6, 4)])), 'edge')
+    a.add(YELLOW, ellipse(8, 6.4, 1.5, 2.4), False)
+
+@motif
+def cigarette(a):
+    a.add(WHITE, rect(4, 9, 10, 3))
+    a.add(ORANGE, rect(0, 9, 4, 3))
+    a.add(RED, rect(14, 9, 2, 3), False)
+    a.add(GRAY, U({(14, 7), (13, 6), (13, 5), (14, 4), (14, 3), (13, 2)}), False)
+
+@motif
+def wine(a):
+    a.add(ICE, U(rect(3, 1, 10, 6), rect(4, 7, 8, 1), rect(6, 8, 4, 1)), 'edge')
+    a.add(RED, U(rect(4, 4, 8, 3), rect(5, 7, 6, 1)), False)
+    a.add(ICE, U(rect(7, 9, 2, 5), rect(4, 14, 8, 1)), False)
+
+@motif
+def ship(a):
+    a.add(BROWN, poly([(0, 10), (16, 10), (13, 15), (3, 15)]), 'edge')
+    a.add(WHITE, U(poly([(7, 1), (7, 9), (1, 9)]), poly([(9, 2), (14, 9), (9, 9)])), 'edge')
+    a.add(DBROWN, rect(7, 1, 1, 9), False)
+
+@motif
+def cat(a):
+    a.add(ORANGE, U(ellipse(8, 9.4, 6.2, 5.4), poly([(2, 1), (7, 5), (2, 9)]), poly([(14, 1), (9, 5), (14, 9)])), 'edge')
+    a.add('#2B2725', U({(5, 8), (10, 8)}, rect(7, 11, 2, 1)), False)
+    a.add(WHITE, U(rect(0, 10, 3, 1), rect(13, 10, 3, 1), rect(6, 12, 4, 2)), False)
+
+@motif
+def magnet(a):
+    a.add(RED, U(ring(8, 9, 6.6, 2.6)) - rect(0, 9, 16, 8), 'edge')
+    a.add(RED, U(rect(1, 9, 5, 3), rect(10, 9, 5, 3)), 'edge')
+    a.add(WHITE, U(rect(1, 12, 5, 3), rect(10, 12, 5, 3)), 'edge')
+
+@motif
+def candle(a):
+    a.add(WHITE, rect(5, 7, 6, 9), 'edge')
+    a.add(DBROWN, rect(8, 5, 1, 2), False)
+    a.add(ORANGE, ellipse(8.4, 3, 2, 3), 'edge')
+    a.add(YELLOW, rect(8, 3, 1, 2), False)
+
+@motif
+def egg(a):
+    a.add('#F6E7D5', U(ellipse(8, 9, 5, 6.4)), 'edge')
+    a.add(WHITE, {(6, 5), (5, 6), (5, 7)}, False)
+
+@motif
+def banana(a):
+    a.add(YELLOW, disc(6, 5, 9.4) - disc(4.4, 1.4, 9), 'edge')
+    a.add(DBROWN, U({(14, 1), (14, 2)}, rect(1, 12, 1, 2)), False)
+
+@motif
+def snake(a):
+    a.add(GREEN, U(rect(2, 12, 12, 3), rect(11, 8, 3, 4), rect(3, 8, 9, 3), rect(3, 4, 3, 5), rect(3, 2, 7, 3)), 'edge')
+    a.add('#2B2725', {(8, 3)}, False)
+    a.add(RED, rect(10, 4, 3, 1), False)
+
+@motif
+def book(a):
+    a.add(BLUE, rect(2, 1, 12, 14), 'edge')
+    a.add(WHITE, U(rect(3, 13, 11, 1), rect(5, 4, 6, 1), rect(5, 6, 4, 1)), False)
+
+@motif
+def tv(a):
+    a.add(BROWN, rect(1, 4, 14, 10), 'edge')
+    a.add(ICE, rect(3, 6, 8, 6), False)
+    a.add(YELLOW, U({(13, 7), (13, 9)}), False)
+    a.add(GRAY, U(seg(8, 3.6, 4.6, .6, 1), seg(8, 3.6, 11.4, .6, 1), rect(3, 14, 2, 1), rect(11, 14, 2, 1)), False)
+
+@motif
+def camera(a):
+    a.add(GRAY, U(rect(1, 4, 14, 10), rect(5, 2, 6, 2)), 'edge')
+    a.add(ICE, disc(8, 9, 3.4), 'edge')
+    a.add('#2B2725', disc(8, 9, 1.6), False)
+    a.add(RED, {(13, 6)}, False)
+
+@motif
+def crown(a):
+    a.add(YELLOW, U(rect(2, 10, 12, 4), poly([(2, 10), (1, 3), (6, 10)]), poly([(4, 10), (8, 1.4), (12, 10)]), poly([(14, 10), (15, 3), (10, 10)])), 'edge')
+    a.add(RED, U({(4, 12), (11, 12)}, rect(7, 11, 2, 2)), False)
+
+@motif
+def radio(a):
+    a.add(BROWN, rect(1, 5, 14, 9), 'edge')
+    a.add(ICE, disc(5, 9.6, 2.8), False)
+    a.add(YELLOW, U(rect(10, 7, 4, 1), {(10, 11), (13, 11)}), False)
+    a.add(GRAY, seg(3, 4.6, 12, .6, 1), False)
+
+
 def build():
     out = {}
     for name, fn in M.items():
