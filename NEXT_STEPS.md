@@ -1995,7 +1995,7 @@ Dodane:
   tagów/kcal (sapp-specific, nieaktualne w nowym modelu).
 - `src/utils/merchantMemory.ts` — zaufanie/auto-akceptacja sprzedawców, port 1:1,
   `category`→`tags`, `guessCategory`→`guessTags`.
-- `src/store/expensesStore.ts` + `src/services/expensesService.ts` — ten sam wzorzec
+- `src/store/expensesStore.ts` + `expensesService.ts` (usunięty 2026-12-30) — ten sam wzorzec
   co `calendarStore`/`calendarService` (offline-first AsyncStorage + osobna ręczna
   warstwa Firestore).
 - **Testy** (user potwierdził: "posortować testy" = portować) — `jest`/`@types/jest`/

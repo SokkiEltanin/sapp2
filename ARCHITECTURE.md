@@ -1199,7 +1199,7 @@ banku... plus szablony wyłapywań")
 1. **Fundament danych — ZROBIONE (2026-10-31)**. `src/types/finances.ts` +
    `fixedVariable.ts`/`food.ts`/`recurringBills.ts`/`productMemory.ts`/
    `merchantMemory.ts` portowane jako czysta logika (zero UI), `expensesStore.ts` +
-   `expensesService.ts` (wzorzec `calendarStore`/`calendarService`). Jest
+   `expensesService.ts` (usunięty 2026-12-30: nieużywany, chmurą zajmuje się `cloudSync`). Jest
    skonfigurowany, 68 portowanych testów zielonych. Szczegóły: NEXT_STEPS.md "Faza
    2.1 UKOŃCZONA".
 2. **Parser + ręczne dodawanie — ZROBIONE (2026-10-31)**. `receiptParser.ts`

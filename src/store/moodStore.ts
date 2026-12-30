@@ -7,7 +7,7 @@ import { cleanMoodEntries } from '@/utils/moodClean';
 // Ten sam wzorzec co `calendarStore.ts`/`expensesStore.ts`: offline-first AsyncStorage,
 // Firestore sync jako osobna, ręczna warstwa (serwis), NIE auto-sync przy każdym CRUD.
 // sapp's `moodStore` miał wbudowany `pendingSync`+Firestore prosto w akcjach store'a —
-// świadomie NIE portowane, sapp2 trzyma tę granicę gdzie indziej (patrz expensesService).
+// świadomie NIE portowane, sapp2 trzyma tę granicę gdzie indziej (patrz cloudSync).
 interface MoodState {
   entries: MoodEntry[];
   isLoading: boolean;
