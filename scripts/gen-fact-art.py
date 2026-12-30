@@ -104,7 +104,8 @@ class Art:
         for (x, y), i in owner.items():
             _, color, shade = self.layers[i]
             if shade:
-                same = lambda dx, dy: owner.get((x + dx, y + dy)) == i
+                # 'edge' = cień tylko na obrysie (buźka: cień wokół oczu wyglądał jak z horroru, 2026-12-30)
+                same = (lambda dx, dy: (x + dx, y + dy) in owner) if shade == 'edge' else (lambda dx, dy: owner.get((x + dx, y + dy)) == i)
                 if not same(0, -1) or not same(-1, 0):
                     color = light(color)
                 elif not same(0, 1) or not same(1, 0):
@@ -466,8 +467,10 @@ def sneaker(a):
 
 @motif
 def smile(a):
-    a.add(YELLOW, disc(8, 8, 6.6))
-    a.add(DGRAY, U(rect(5, 5, 2, 2), rect(9, 5, 2, 2), where(ring(8, 8, 4.2, 1.2), lambda x, y: y > 9.3)), False)
+    a.add(YELLOW, disc(8, 8, 7), 'edge')
+    a.add(PINK, U(rect(2, 8, 2, 2), rect(12, 8, 2, 2)), False)
+    a.add('#4A3B2E', U(rect(5, 5, 1, 3), rect(10, 5, 1, 3)), False)
+    a.add('#4A3B2E', U({(5, 10), (10, 10)}, rect(6, 11, 4, 1)), False)
 
 @motif
 def people(a):

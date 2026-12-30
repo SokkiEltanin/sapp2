@@ -1,6 +1,6 @@
 import { memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, AppState, AccessibilityInfo, Platform } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { NavigationContext } from '@react-navigation/native';
 import { spriteRects } from '@/utils/pixelSprite';
 import { useAnimStore } from '@/store/animStore';
@@ -30,11 +30,16 @@ export function rng(seed: number) {
 }
 
 export const Pix = memo(function Pix({ sprite, palette, px }: { sprite: Sprite; palette: Palette; px: number }) {
-  const rects = useMemo(() => spriteRects(sprite), [sprite]);
+  // Jedna ścieżka na kolor (2026-12-30): osobne prostokąty wierszy zostawiały jasne poziome kreski między pikselami.
+  const paths = useMemo(() => {
+    const by = new Map<string, string>();
+    for (const r of spriteRects(sprite)) by.set(r.ch, `${by.get(r.ch) ?? ''}M${r.x * px} ${r.y * px}h${r.w * px}v${px}h${-r.w * px}z`);
+    return [...by];
+  }, [sprite, px]);
   const w = sprite[0].length * px, h = sprite.length * px;
   return (
     <Svg width={w} height={h}>
-      {rects.map((r, i) => <Rect key={i} x={r.x * px} y={r.y * px} width={r.w * px} height={px} fill={palette[r.ch] ?? '#FFF'} />)}
+      {paths.map(([ch, d]) => <Path key={ch} d={d} fill={palette[ch] ?? '#FFF'} />)}
     </Svg>
   );
 });
