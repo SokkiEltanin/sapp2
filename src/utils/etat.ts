@@ -122,10 +122,10 @@ export function employerPaychecks(expenses: Expense[], emp: PayEmp): EtatPay[] {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** Pensja: mediana ostatnich ≤3 wypłat (wpływy), bez nich 0. */
+/** Pensja: mediana ostatnich ≤3 wypłat (wpływy), bez nich kwota wpisana na start albo 0. */
 export function etatSalary(emp: Employer, pays: EtatPay[], now: Date = new Date()): { amount: number; source: 'wypłaty' | 'umowa' | 'brak' } {
-  // Tylko z wpływów (2026-12-07): bez kwoty z umowy / nadpisania — "wypłata musi się liczyć z wpływu z Finansów".
-  void emp; void now;
+  // Z wpływów (2026-12-07: "wypłata musi się liczyć z wpływu z Finansów"). Wpisana `startSalary` tylko, póki nie ma żadnego (2026-12-31).
+  void now;
   // Miesiącami, nie przelewami: pensja w dwóch przelewach to jedna pensja (2026-12-26).
   const sums = new Map<string, number>();
   for (const p of pays) sums.set(p.month, (sums.get(p.month) ?? 0) + p.amount);
@@ -136,6 +136,7 @@ export function etatSalary(emp: Employer, pays: EtatPay[], now: Date = new Date(
   const whole = all.filter(([ym]) => part(ym) >= 0.999 || part(ym) <= 0);
   const use = whole.length ? whole.slice(0, 3).map(([, x]) => x) : all.slice(0, 3).map(([ym, x]) => x / part(ym));
   if (use.length) return { amount: Math.round(median(use) * 100) / 100, source: 'wypłaty' };
+  if ((emp.startSalary ?? 0) > 0) return { amount: emp.startSalary!, source: 'umowa' };
   return { amount: 0, source: 'brak' };
 }
 
@@ -179,6 +180,8 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
     const payDay = pays.length ? Math.round(median(pays.slice(0, 3).map((p) => (emp.payTiming !== 'same' && p.month === p.date.slice(0, 7) ? 1 : Number(p.date.slice(8, 10)))))) : 10;
     const prevYm = ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
     const paidPrev = pays.some((p) => p.month === prevYm);
+    // Bez żadnej wypłaty w appce nie ma „spóźnionej”: po dniu wypłaty czekamy na następną (2026-12-31).
+    const missed = !pays.length && now.getDate() > payDay;
     const workedPrev = normHours(emp, prevYm) > 0;
     const dim = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
     if (emp.payTiming === 'same') {
@@ -188,11 +191,11 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
       if (workedPrev && !paidPrev && pays.length && now.getDate() <= 10) {
         nextPay = { date: `${prevYm}-${pad(Math.min(payDay, dim(now.getFullYear(), now.getMonth() - 1)))}`, month: prevYm, amount: sal.amount, late: true };
       } else {
-        const n = paidCur ? new Date(now.getFullYear(), now.getMonth() + 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
+        const n = paidCur || missed ? new Date(now.getFullYear(), now.getMonth() + 1, 1) : new Date(now.getFullYear(), now.getMonth(), 1);
         const date = `${ymOf(n)}-${pad(Math.min(payDay, dim(n.getFullYear(), n.getMonth())))}`;
         if (!former || !paidCur) nextPay = { date, month: ymOf(n), amount: sal.amount, late: date < today };
       }
-    } else if (workedPrev && !paidPrev) {
+    } else if (workedPrev && !paidPrev && !missed) {
       const date = `${ym}-${pad(Math.min(payDay, dim(now.getFullYear(), now.getMonth())))}`;
       nextPay = { date, month: prevYm, amount: sal.amount, late: date < today };
     } else if (!former) {

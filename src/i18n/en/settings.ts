@@ -323,6 +323,11 @@ export const SETTINGS: Dict = {
   'Do tego jedno małe zadanie i dzień zaliczony.': 'Plus one small task and the day counts.',
   'motyw, język, animacje, klawiatura': 'theme, language, animations, keypad',
   'Klawiatura do liczb': 'Number keypad', 'w oknie': 'in the sheet', 'z telefonu': 'phone keyboard', 'kwoty, przebieg, waga, limity': 'amounts, mileage, weight, limits',
+  'Ile dostajesz na rękę': 'Your take-home pay', 'zł miesięcznie, np. 5000': 'zł a month, e.g. 5000', 'Pensja na rękę': 'Take-home pay',
+  'Tylko do pierwszej wypłaty. Potem kwota idzie z przelewów.': 'Only until your first paycheck. After that it comes from your transfers.',
+  'Jeszcze żadnej wypłaty. Nadawcę możesz wskazać, gdy przyjdzie przelew.': 'No paychecks yet. You can set the sender once a transfer arrives.',
+  'brak pensji — wpisz kwotę': 'no salary — enter an amount', ' (wpisane)': ' (entered)',
+  'Wpisz licznik albo tankowanie, a pokażę przebieg i spalanie': 'Enter the odometer or a refuel to see mileage and consumption',
   // Moduły i układ ekranów dla innych osób (2026-12-31)
   'jak minął dzień, rano jak się spało, przypomnienie wieczorem': 'how the day went, how you slept in the morning, evening reminder',
   'co boli i jak długo, zaznaczane na ludziku': 'what hurts and for how long, marked on a figure',

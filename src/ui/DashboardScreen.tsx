@@ -127,6 +127,7 @@ export function DashboardScreen(d: DashData) {
   // Moduły (2026-12-12): wyłączony „Czas z telefonem” chowa cały rząd; auto/zegarek — tylko swój kafel.
   // Kafle bez danych (2026-12-31, „żeby nie było pusto”): auto, wzorce, czas z telefonem i odliczanie pojawiają się dopiero, gdy
   // mają co pokazać. Dojście do nich zostaje: Finanse → Pojazdy, szczegóły wydarzenia → odliczanie, Przewodnik.
+  const freshCar = !!d.car && !d.car.alt && d.car.odometer == null && d.car.cons == null && d.car.kmMonth == null;
   const carOn = mods.vehicles !== false && !!d.car, watchOn = mods.watch !== false;
   const insOn = mods.insights !== false && !d.insight.empty;
   const shown = visibleSections(order, hidden).filter((id) => !(id === 'screen' && (mods.screenTime === false || d.screen.never)) && !(id === 'note' && !carOn && !d.countdown));
@@ -329,7 +330,7 @@ export function DashboardScreen(d: DashData) {
               <View style={st.carStage}>
                 <CarSpin onTap={() => d.onOpen('car')} paint={d.car?.paint} gloss={d.car?.gloss} look={d.car?.look} />
               </View>
-              {(wideCar || !d.car) && <Text style={st.carName} numberOfLines={1}>{d.car?.name ?? 'Auto'}</Text>}
+              {(wideCar || !d.car || freshCar) && <Text style={st.carName} numberOfLines={1}>{d.car?.name ?? 'Auto'}</Text>}
               {d.car?.alt ? (
                 <>
                   {/* Rower/hulajnoga (2026-12-13): zamiast przebiegu i spalania — łańcuch, części, wydatki. */}
@@ -345,6 +346,10 @@ export function DashboardScreen(d: DashData) {
                 </>
               ) : d.car ? (
                 <>
+                  {/* Świeże auto bez licznika i tankowań (2026-12-31): jedna podpowiedź zamiast czterech kresek. */}
+                  {freshCar ? (
+                    <Text style={[T.small, st.carEmpty]} pointerEvents="none">Wpisz licznik albo tankowanie, a pokażę przebieg i spalanie</Text>
+                  ) : (<>
                   <View style={[st.carCorner, st.carTL]} pointerEvents="none">
                     <Text style={st.carBig} numberOfLines={1}>{d.car.odometer != null ? fmtInt(d.car.odometer) : '—'}<Text style={st.carUnit}> km</Text></Text>
                     <Text style={T.unit} numberOfLines={1}>przebieg</Text>
@@ -361,6 +366,7 @@ export function DashboardScreen(d: DashData) {
                     <Text style={[st.carBig, st.carRight]} numberOfLines={1}>{fmtL(d.car.consMonth)}<Text style={st.carUnit}> l/100</Text></Text>
                     <Text style={[T.unit, st.carRight]} numberOfLines={1}>{tinyCar ? 'teraz' : 'ten miesiąc'}</Text>
                   </View>
+                  </>)}
                   {/* Lewa krawędź: kontrolki jak na desce (2026-11-29, user: "zamiast napisu świecą się kontrolki
                       oleju, warsztatu…"); prawa krawędź między spalaniami: tankowanie wprost do formularza. */}
                   <View style={st.lampsL} pointerEvents="none" accessibilityLabel={d.car.lampsText}>

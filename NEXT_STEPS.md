@@ -102,6 +102,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Appka dla innych osób, cz. 1 31.12 — ZROBIONE** (OTA): kafle bez danych chowają się same (auto, odliczanie, wzorce, czas z telefonem, Sen, Kroki, Miesiąc, Wydatki);
   osobne przełączniki Ciała, Ciekawostek i Wzorców; kolejność i ukrywanie rzędów także w Daily i Finansach (Ustawienia → Ekrany i moduły → Układ ekranów).
   „Jak się spało?” z powiadomienia otwiera formularz ze snem (otwierało Ciało, które o sen nie pyta).
+- **Pierwszy dzień nowej osoby 31.12 — ZROBIONE** (OTA): praca na etacie ma pole „Ile dostajesz na rękę” (`Employer.startSalary`), liczone tylko do pierwszej prawdziwej wypłaty;
+  bez żadnej wypłaty appka nie pokazuje „spóźnionej”; świeże auto na Starcie ma jedną podpowiedź zamiast czterech kresek.
 - **Podatek, ZUS i brutto/netto — NIE robić** (decyzje usera 7.12 i 31.12): zarobek idzie z prawdziwych wypłat albo ze stawki na rękę. Nieużywany `payCalc.ts` usunięty.
 - **Konto Google zostaje wymagane** (decyzja usera 31.12: bez niego nie ma zapisu i synchronizacji) — nie robić trybu bez konta.
 - **Audyt synchronizacji 31.12 — ZROBIONE** (OTA): zmiany z dwóch urządzeń w tym samym aucie, pracy, opłacie i zadaniu łączą się pole po polu; zmiana z ostatnich 300 ms nie ginie;

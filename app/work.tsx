@@ -273,6 +273,7 @@ export default function WorkScreen() {
   // Etat (2026-12-06, utils/etat.ts): wymiar miesiąca, zarobione do teraz, wypłaty po nadawcy.
   const etat = !!viewing && isEtat(viewing);
   const em = useMemo(() => (viewing && etat ? etatMonth(viewing, expenses, now) : null), [viewing, etat, expenses, now]);
+  const hasIncome = useMemo(() => expenses.some((e) => e.type === 'income'), [expenses]);
   const allPays = useMemo(() => (viewing ? employerPaychecks(expenses, viewing) : []), [viewing, expenses]);
   const etatPays = useMemo(() => (etat ? allPays : []), [etat, allPays]);
   // Wypłaty w jednym układzie (2026-12-25): kwota po lewej, reszta (miesiąc, stawka, zmiany) po stuknięciu w PayMonthSheet.
@@ -326,18 +327,28 @@ export default function WorkScreen() {
   // Liczby w ustawieniach (2026-12-25): klawiatura arkusza, zapis na bieżąco jak reszta tego formularza.
   const [rateText, setRateText] = useState('');
   const [hoursText, setHoursText] = useState('');
-  useEffect(() => { if (editOpen && viewing) { setRateText(padText(viewing.hourlyRate, 2)); setHoursText(padText(viewing.hoursPerMonth, 0)); setDedText(''); setDedEdit(null); } }, [editOpen, viewing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [startText, setStartText] = useState('');
+  useEffect(() => { if (editOpen && viewing) { setRateText(padText(viewing.hourlyRate, 2)); setHoursText(padText(viewing.hoursPerMonth, 0)); setStartText(padText(viewing.startSalary, 2)); setDedText(''); setDedEdit(null); } }, [editOpen, viewing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const live = (cur: string, set: (t: string) => void, save: (n: number) => void) => (a: string | ((t: string) => string)) => { const t = typeof a === 'function' ? a(cur) : a; set(t); save(padValue(t) ?? 0); };
   const pad = usePadForm(editOpen, {
     rate: { label: 'Stawka za godzinę', unit: 'zł', text: rateText, set: live(rateText, setRateText, (n) => viewing && updateEmployer(viewing.id, { hourlyRate: n })), decimals: 2, maxInt: 4 },
     hours: { label: 'Godzin w miesiącu', unit: 'h', text: hoursText, set: live(hoursText, setHoursText, (n) => viewing && updateEmployer(viewing.id, { hoursPerMonth: n })), maxInt: 3 },
+    start: { label: 'Pensja na rękę', unit: 'zł', text: startText, set: live(startText, setStartText, (n) => viewing && updateEmployer(viewing.id, { startSalary: n > 0 ? n : undefined })), decimals: 2, maxInt: 5 },
     ded: { label: 'Potrącane co miesiąc', unit: 'zł', text: dedText, set: setDedText, decimals: 2, maxInt: 5 },
     dedNew: { label: 'Nowa kwota potrącenia', unit: 'zł', text: dedNew, set: setDedNew, decimals: 2, maxInt: 5 },
   });
-  const numBox = (k: 'rate' | 'hours' | 'ded' | 'dedNew', text: string, placeholder: string, unit: string, flex?: boolean) => (
+  const numBox = (k: 'rate' | 'hours' | 'start' | 'ded' | 'dedNew', text: string, placeholder: string, unit: string, flex?: boolean) => (
     <TouchableOpacity style={[s.input, s.numBox, flex && { flex: 1 }, pad.active === k && s.numBoxOn]} activeOpacity={0.8} onPress={() => { haptic.select(); pad.open(k); }} accessibilityLabel={placeholder}>
       <Text style={[s.numBoxTxt, !text && { color: colors.text.muted }]} numberOfLines={1}>{text ? `${text} ${unit}` : placeholder}</Text>
     </TouchableOpacity>
+  );
+  // Pensja przed pierwszą wypłatą (2026-12-31, nowa osoba: etat bez historii nic nie pokazywał). Po pierwszym wpływie znika i liczą się wpływy.
+  const startBox = () => (
+    <>
+      <Text style={s.fieldLabel}>Ile dostajesz na rękę</Text>
+      {numBox('start', startText, 'zł miesięcznie, np. 5000', 'zł')}
+      <Text style={s.stepHint}>Tylko do pierwszej wypłaty. Potem kwota idzie z przelewów.</Text>
+    </>
   );
   // Zmiana kwoty (2026-12-27): od najbliższej wypłaty, poprzednie miesiące zostają ze starą.
   const saveDeduction = (id: string, amount: number) => {
@@ -400,7 +411,7 @@ export default function WorkScreen() {
   const hero = etat && em
     ? {
       main: em.former ? money(allPays.reduce((a, p) => a + p.amount, 0)) : em.salary > 0 ? `≈${money(em.earned)}` : '—',
-      mainSub: em.former ? 'zarobione łącznie' : em.salary > 0 ? `zarobione w ${MONTHS_LOC[Number(em.ym.slice(5, 7)) - 1]} z ${zl(em.salary)}${em.salarySource === 'umowa' ? ' (z umowy)' : ''}` : 'brak pensji — przypisz wypłatę',
+      mainSub: em.former ? 'zarobione łącznie' : em.salary > 0 ? `zarobione w ${MONTHS_LOC[Number(em.ym.slice(5, 7)) - 1]} z ${zl(em.salary)}${em.salarySource === 'umowa' ? ' (wpisane)' : ''}` : (hasIncome ? 'brak pensji — przypisz wypłatę' : 'brak pensji — wpisz kwotę'),
       rate: em.former ? null : em.rate,
       done: em.hoursDone as number | null, planned: em.former ? 0 : em.hoursTotal, hoursNote: `${em.daysDone} z ${em.daysTotal} dni roboczych`,
       next: em.nextPay ? `≈${money(em.nextPay.amount)}` : null,
@@ -638,6 +649,7 @@ export default function WorkScreen() {
             {/* 1. Wypłata */}
             <View style={[s.step, s.spaced]}>
               <Text style={s.stepTitle}>1 · Wypłata</Text>
+              {etat && !allPays.length && startBox()}
               <Text style={s.stepHint}>Appka znajdzie wypłatę po nadawcy przelewu albo po znaku w jego tytule.</Text>
               <Text style={s.fieldLabel}>Kto przelewa wypłatę</Text>
               <View style={s.chipRow}>
@@ -662,10 +674,10 @@ export default function WorkScreen() {
               </View>
               <Text style={s.fieldLabel}>Znak w kalendarzu i tytule przelewu</Text>
               <DraftInput key={`${viewing.id}p`} value={viewing.workPrefix ?? ''} onCommit={(t) => updateEmployer(viewing.id, { workPrefix: t })} style={s.input} placeholder="np. [PRACA]" placeholderTextColor={colors.text.muted} autoCapitalize="characters" />
-              <Text style={[s.status, !allPays.length && { color: colors.accent.orange }]}>
+              <Text style={[s.status, !allPays.length && { color: hasIncome ? colors.accent.orange : colors.text.muted }]}>
                 {allPays.length
                   ? `Znalezione: ${allPays.length} ${allPays.length === 1 ? 'wypłata' : allPays.length < 5 ? 'wypłaty' : 'wypłat'} · ostatnia ${zl(allPays[0].amount)} (${dmy(allPays[0].date).slice(0, 5)})`
-                  : 'Jeszcze żadnej wypłaty — wskaż nadawcę albo znak.'}
+                  : hasIncome ? 'Jeszcze żadnej wypłaty — wskaż nadawcę albo znak.' : 'Jeszcze żadnej wypłaty. Nadawcę możesz wskazać, gdy przyjdzie przelew.'}
               </Text>
             </View>
 
@@ -732,7 +744,8 @@ export default function WorkScreen() {
                       <Text style={s.stepHint}>{`Zarobek = godziny × ta stawka.${summary.avgRate != null ? ` Z wypłat wychodzi ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
                     </>
                   ) : rateMode === 'salary' ? (
-                    <Text style={s.stepHint}>{`Co miesiąc ta sama wypłata, niezależnie od godzin${fixedSalary(viewing, expenses) != null ? ` (${zl(fixedSalary(viewing, expenses)!)})` : ' (jeszcze żadnej)'}.`}</Text>
+                    <>{!allPays.length && startBox()}
+                    <Text style={s.stepHint}>{`Co miesiąc ta sama wypłata, niezależnie od godzin${fixedSalary(viewing, expenses) != null ? ` (${zl(fixedSalary(viewing, expenses)!)})` : ' (jeszcze żadnej)'}.`}</Text></>
                   ) : (
                     <Text style={s.stepHint}>{`Wypłaty ÷ godziny.${summary.avgRate != null ? ` Teraz ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
                   )}

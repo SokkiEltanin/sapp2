@@ -59,6 +59,8 @@ export interface Employer {
   // Odrzucone podpowiedzi prefiksu z kalendarza (2026-12-20, utils/workPrefixGuess.ts) — małymi literami.
   prefixGuessOff?: string[];
   hidden?: boolean; // wyłączony z ŁĄCZNYCH statystyk (dane zostają, można odkryć z powrotem)
+  // Pensja na rękę wpisana ręcznie, liczona TYLKO do pierwszej prawdziwej wypłaty (2026-12-31, nowa osoba bez historii).
+  startSalary?: number;
   // Etat (2026-12-06, utils/etat.ts): stała pensja, liczona po dniach roboczych, nie po godzinach z kalendarza.
   // undefined = 'hourly' (stary tryb: kalendarz/ręczny + stawka).
   payKind?: 'etat' | 'hourly';
