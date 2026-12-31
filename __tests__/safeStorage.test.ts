@@ -64,4 +64,30 @@ describe('pamięć odporna na duże wartości', () => {
     const u = await storageUsage();
     expect(u.biggest[0]).toEqual({ key: 'big', size: CHUNK_CHARS + 10 + '__chunks__:2'.length });
   });
+  it('zmiana przed końcem pierwszego wczytania nie nadpisuje danych pustym stanem', async () => {
+    mockMem.set('zad', 'stare');
+    const r = safeStorage.getItem('zad');
+    const w = safeStorage.setItem('zad', 'puste');
+    expect(await r).toBe('stare');
+    await w;
+    expect(mockMem.get('zad')).toBe('stare');
+    await safeStorage.setItem('zad', 'nowe');
+    expect(mockMem.get('zad')).toBe('nowe');
+  });
+  it('pierwszy start (dysk pusty): wczesny zapis nie ginie', async () => {
+    const r = safeStorage.getItem('nowy');
+    const w = safeStorage.setItem('nowy', 'x');
+    expect(await r).toBeNull();
+    await w;
+    expect(mockMem.get('nowy')).toBe('x');
+  });
+  it('nieudany odczyt: pusty stan z pamięci nie zastępuje danych na dysku', async () => {
+    mockMem.set('err', 'dane');
+    const A = jest.requireMock('@react-native-async-storage/async-storage').default, was = A.getItem;
+    A.getItem = async () => { throw new Error('baza zajęta'); };
+    await expect(safeStorage.getItem('err')).rejects.toThrow('baza zajęta');
+    A.getItem = was;
+    await safeStorage.setItem('err', 'puste').catch(() => {});
+    expect(mockMem.get('err')).toBe('dane');
+  });
 });

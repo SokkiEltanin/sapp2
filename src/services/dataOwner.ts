@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import * as Updates from 'expo-updates';
 import { freezeStores } from './safeStorage';
 import { markReload } from './launchGuard';
+import { bigClear } from '@/services/webBigStore';
 
 // Czyje dane leżą w telefonie (2026-12-13, NEXT_STEPS pkt 10). Wylogowanie zostawia dane lokalne (to samo konto
 // po ponownym logowaniu ma wszystko od razu, także to, co nie zdążyło do chmury). Ale gdy na tym samym telefonie
@@ -35,6 +36,7 @@ export async function ensureDataOwner(uid: string): Promise<OwnerCheck> {
   freezeStores(true); // store'y mają w pamięci dane poprzedniej osoby — do restartu nic nie zapisują
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => !KEEP.has(k) && !k.startsWith('firebase:')); // sesja właśnie zalogowanego konta zostaje
   await AsyncStorage.multiRemove(keys);
+  await bigClear().catch(() => {});
   await wipeLocalFiles();
   await AsyncStorage.setItem(KEY, uid);
   return 'wiped';

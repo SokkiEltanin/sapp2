@@ -43,7 +43,7 @@ import { getBalanceOffset } from '@/utils/balance';
 import { gcalMirror } from '@/utils/gcalMirror';
 import { isWorkEvent } from '@/utils/workEvents';
 import { Platform } from 'react-native';
-import { storeWritten, brokenKeys, clearBroken, BROKEN_KEY } from '@/services/safeStorage';
+import { safeStorage, storeWritten, brokenKeys, clearBroken, BROKEN_KEY } from '@/services/safeStorage';
 import { logError } from '@/services/errorLog';
 import { repairList, type ShapeName } from '@/utils/repairEntries';
 import {
@@ -454,7 +454,7 @@ class CollectionSync<T extends SyncItem> {
 
   private async loadState() {
     try {
-      const raw = await AsyncStorage.getItem(colKey(this.b.name));
+      const raw = await safeStorage.read(colKey(this.b.name)); // skróty tysięcy wydatków też bywają duże (kawałki / IndexedDB)
       const st: ColState | null = raw ? JSON.parse(raw) : null;
       // Stan istnieje (znacznik albo skróty) → przyrostowo. Bez znacznika (appka
       // zamknięta przed potwierdzeniem z serwera) pobieramy wszystko z `_s`, ale
@@ -795,7 +795,7 @@ class CollectionSync<T extends SyncItem> {
     // starcie wyglądałyby jak usunięcia (2026-12-26).
     if (!(await storeWritten(this.b.store.persist.getOptions().name)) || this.epoch !== epoch) return;
     const st: ColState = { hw: this.hw, hashes: Object.fromEntries(this.committed), ...(this.b.sub ? { subs: Object.fromEntries(this.b.lazyBase ? [...this.subs].filter(([id]) => this.queue.has(id)) : this.subs) } : {}) };
-    AsyncStorage.setItem(colKey(this.b.name), JSON.stringify(st)).catch(() => {});
+    safeStorage.write(colKey(this.b.name), JSON.stringify(st)).catch(() => {});
   }
 }
 
@@ -1059,7 +1059,7 @@ async function forgetBroken(): Promise<void> {
   const broken = new Set(await brokenKeys());
   if (!broken.size) return;
   const nameOf = (st: AnyStore) => st.persist.getOptions().name ?? '';
-  await AsyncStorage.multiRemove(bindings.filter((b) => broken.has(nameOf(b.store))).map((b) => colKey(b.name)));
+  await Promise.all(bindings.filter((b) => broken.has(nameOf(b.store))).map((b) => safeStorage.removeItem(colKey(b.name))));
   for (const d of docBindings) if (d.stores.some((st) => broken.has(nameOf(st)))) { delete docHashes[d.name]; delete docFields[d.name]; }
   saveDocHashes();
   await clearBroken();

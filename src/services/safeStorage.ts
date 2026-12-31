@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { bigGet, bigRemove, bigSet, hasBig } from '@/services/webBigStore';
 import { chunkString, isChunkKey, chunkKey, CHUNK_MARK, parseChunkMark, CHUNK_CHARS } from '@/utils/storageChunks';
 
 // Pamięć odporna na duże wartości (2026-11-25, user: "żeby apka była samowystarczalna na długo").
@@ -9,6 +10,14 @@ import { chunkString, isChunkKey, chunkKey, CHUNK_MARK, parseChunkMark, CHUNK_CH
 // wersja zostaje, 2026-12-27). Zapisy tego samego klucza czekają na siebie — dwa naraz przy progu gubiły cały klucz.
 // Małe wartości bez zmian (zgodne wstecz). Store'y: createJSONStorage(() => safeStorage).
 // Kopie (cloudBackup/localBackup) czytają i piszą przez readLogical/writeLogical.
+// Komputer (2026-12-31): wartość ponad BIG_WEB idzie do IndexedDB (services/webBigStore.ts), a pod kluczem zostaje BIG_MARK.
+// Kolejność: najpierw baza, potem znacznik, więc przerwany zapis zostawia poprzednią całą wersję.
+// Znacznik ma numer zapisu: zdarzenie `storage` (hooks/useCloudSync.ts, dwie karty) przychodzi tylko przy ZMIENIONEJ wartości.
+export const BIG_MARK = '__idb__:';
+const isBig = (v: string | null) => !!v && v.length < 60 && v.startsWith(BIG_MARK);
+let stamp = 0;
+const BIG_WEB = 60_000;
+const inBig = new Set<string>(); // klucze, których wartość siedzi w IndexedDB
 const known = new Map<string, number>(); // klucz → ile kawałków ma teraz (0 = zwykła wartość)
 
 async function dropChunks(key: string, from: number, to: number) {
@@ -45,20 +54,46 @@ let frozen = false;
 export const freezeStores = (on: boolean) => { frozen = on; };
 
 class BrokenValue extends Error {}
+
+// Pierwsze wczytanie store'a (2026-12-31): zmiana stanu PRZED jego końcem (np. wydarzenia z pamięci podręcznej kalendarza)
+// zapisywała na dysk pusty stan początkowy, a synchronizacja przy następnym starcie widziała same usunięcia. Taki zapis czeka:
+// na dysku coś było → przepada (store i tak bierze stan z dysku), dysk pusty → zapisuje się po wczytaniu. Nieudany odczyt
+// zostawia klucz zamknięty do restartu, bo pamięć jest wtedy pusta, a dane na dysku mogą być całe.
+const loads = new Map<string, Promise<string | null>>();
+const loaded = new Set<string>();
+async function load(key: string): Promise<string | null> {
+  try { return await safeStorage.read(key); } catch (e) {
+    if (!(e instanceof BrokenValue)) throw e;
+    await markBroken(key);
+    return null;
+  }
+}
 const queues = new Map<string, Promise<void>>();
 
 export const safeStorage = {
   /** Dla store'ów: uszkodzona wartość = pusty start i klucz na liście do pobrania z chmury. */
   async getItem(key: string): Promise<string | null> {
-    try { return await safeStorage.read(key); } catch (e) {
-      if (!(e instanceof BrokenValue)) throw e;
-      await markBroken(key);
-      return null;
-    }
+    if (loaded.has(key)) return load(key);
+    const p = load(key);
+    loads.set(key, p);
+    try {
+      const v = await p;
+      loaded.add(key);
+      return v;
+    } catch (e) {
+      import('@/services/errorLog').then((m) => m.logError(`odczyt danych ${key}`, e)).catch(() => {});
+      throw e;
+    } finally { if (loaded.has(key)) loads.delete(key); }
   },
   async read(key: string): Promise<string | null> {
     await queues.get(key)?.catch(() => {}); // nie czytaj w połowie zapisu
     const v = await AsyncStorage.getItem(key);
+    if (isBig(v)) {
+      const big = await bigGet(key).catch(() => null);
+      if (big == null) throw new BrokenValue(`Brak danych ${key}`);
+      inBig.add(key);
+      return big;
+    }
     const n = parseChunkMark(v);
     if (n == null) { known.set(key, 0); return v; }
     const parts = await AsyncStorage.multiGet(Array.from({ length: n }, (_, i) => chunkKey(key, i)));
@@ -68,7 +103,8 @@ export const safeStorage = {
   },
   setItem(key: string, value: string): Promise<void> {
     if (frozen) return Promise.resolve();
-    const w = safeStorage.write(key, value);
+    const first = loads.get(key);
+    const w = first ? first.then((v) => (v == null && !frozen ? safeStorage.write(key, value) : undefined)) : safeStorage.write(key, value);
     writes.set(key, w.then(() => true, (e) => { if (!full.has(key)) { full.add(key); import('@/services/errorLog').then((m) => m.logError(`zapis danych ${key}`, e)).catch(() => {}); } return false; }));
     return w;
   },
@@ -80,6 +116,7 @@ export const safeStorage = {
   },
   async removeItem(key: string): Promise<void> {
     const v = await AsyncStorage.getItem(key);
+    if (isBig(v) || inBig.has(key)) { await bigRemove(key).catch(() => {}); inBig.delete(key); }
     const n = parseChunkMark(v) ?? known.get(key) ?? 0;
     await AsyncStorage.removeItem(key);
     await dropChunks(key, 0, n);
@@ -89,6 +126,21 @@ export const safeStorage = {
 
 async function put(key: string, value: string): Promise<void> {
   const prev = known.get(key) ?? 0;
+  if (value.length > BIG_WEB && hasBig()) {
+    try {
+      await bigSet(key, value);
+      await AsyncStorage.setItem(key, `${BIG_MARK}${Date.now().toString(36)}-${++stamp}`); // zawsze: druga karta mogła w międzyczasie wpisać tu małą wartość
+      inBig.add(key);
+      await dropChunks(key, 0, prev);
+      known.set(key, 0);
+      return;
+    } catch { inBig.delete(key); /* baza niedostępna (np. okno prywatne): po staremu do localStorage */ }
+  } else if (inBig.has(key)) {
+    await AsyncStorage.setItem(key, value);
+    inBig.delete(key);
+    await bigRemove(key).catch(() => {});
+    return;
+  }
   if (value.length <= CHUNK_CHARS) {
     await AsyncStorage.setItem(key, value);
     await dropChunks(key, 0, prev);
@@ -117,14 +169,17 @@ export async function writeLogical(pairs: [string, string][]): Promise<void> {
 }
 
 /** Rozmiar danych (znaki ≈ bajty dla tekstu bez polskich liter) — Stan appki / strażnik. */
-export async function storageUsage(): Promise<{ total: number; biggest: { key: string; size: number }[] }> {
+export async function storageUsage(): Promise<{ total: number; local: number; biggest: { key: string; size: number }[] }> {
   const keys = await AsyncStorage.getAllKeys();
   const sizes = new Map<string, number>();
+  let local = 0; // bez IndexedDB: tylko to ma w przeglądarce ciasny limit
   for (const k of keys) {
     const v = await AsyncStorage.getItem(k);
+    local += v?.length ?? 0;
+    if (isBig(v)) { sizes.set(k, (await bigGet(k).catch(() => null))?.length ?? 0); continue; }
     const base = isChunkKey(k) ? k.replace(/__c\d+$/, '') : k;
     sizes.set(base, (sizes.get(base) ?? 0) + (v?.length ?? 0));
   }
   const all = [...sizes.entries()].map(([key, size]) => ({ key, size })).sort((a, b) => b.size - a.size);
-  return { total: all.reduce((a, b) => a + b.size, 0), biggest: all.slice(0, 5) };
+  return { total: all.reduce((a, b) => a + b.size, 0), local, biggest: all.slice(0, 5) };
 }

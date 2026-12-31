@@ -19,7 +19,7 @@ export interface HealthInput {
   // Strażnik (2026-11-25, user: "samowystarczalna na długo") — opcjonalne, żeby stare wywołania działały:
   bank?: { enabled: boolean; times: number[] };          // kiedy appka złapała powiadomienia z banku (ms)
   background?: { interval: number; lastRun: number };     // Android: odświeżanie w tle (min, 0 = wył.)
-  storage?: { total: number; biggest: { key: string; size: number }[] }; // znaki w pamięci appki
+  storage?: { total: number; local?: number; biggest: { key: string; size: number }[] }; // znaki w pamięci appki
 }
 
 /** Typowy odstęp między płatnościami z banku (mediana, dni) — z ostatnich 30 wpisów. */
@@ -103,14 +103,15 @@ export function appHealth(i: HealthInput, now: number = Date.now()): HealthRow[]
         : { key: 'background', label: 'Odświeżanie w tle', level: 'ok', detail: ago(late) });
   }
 
-  // Pamięć: komputer (przeglądarka) ma ~5 MB na stronę; telefon po nowym APK 512 MB.
+  // Pamięć: komputer ma ~5 MB na localStorage (`local`), duże wartości idą do IndexedDB (safeStorage BIG_WEB); telefon po nowym APK 512 MB.
   if (i.storage) {
     const st = i.storage;
     const [warn, bad] = i.web ? [3_500_000, 4_500_000] : [300_000_000, 450_000_000];
+    const used = i.web ? st.local ?? st.total : st.total;
     const top = st.biggest[0];
     const detail = `${fmtSize(st.total)}${top ? ` · najwięcej: ${KEY_LABEL[top.key] ?? top.key} ${fmtSize(top.size)}` : ''}`;
-    rows.push({ key: 'storage', label: 'Miejsce na dane', level: st.total > bad ? 'bad' : st.total > warn ? 'warn' : 'ok', detail,
-      fix: st.total > warn ? 'usuń stare rysunki albo zrób kopię i wyczyść stare dane' : undefined });
+    rows.push({ key: 'storage', label: 'Miejsce na dane', level: used > bad ? 'bad' : used > warn ? 'warn' : 'ok', detail,
+      fix: used > warn ? 'usuń stare rysunki albo zrób kopię i wyczyść stare dane' : undefined });
   }
 
   if (i.bankPending > 0) rows.push({ key: 'bank', label: 'Płatności z banku', level: 'warn', detail: `${i.bankPending} czeka`, fix: 'zatwierdź', route: '/bank-review' });

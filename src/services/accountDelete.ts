@@ -6,6 +6,7 @@ import { blockCloudSync, syncCollectionNames } from './cloudSync';
 import { signInWithGoogle, signOutGoogle } from './googleAuth';
 import { restartApp, wipeLocalFiles } from './dataOwner';
 import { freezeStores } from './safeStorage';
+import { bigClear } from '@/services/webBigStore';
 
 // Usuwanie konta (2026-12-13, NEXT_STEPS pkt 9 — RODO). Kolejność: ponowne logowanie Google (Firebase wymaga
 // świeżego logowania do usunięcia konta, a dane chcemy kasować dopiero, gdy wiadomo, że konto też zniknie) →
@@ -56,6 +57,7 @@ async function wipeAccount(uid: string, onStep: (msg: string) => void): Promise<
   onStep('Czyszczę telefon…');
   freezeStores(true); // store'y w pamięci nie wpiszą danych z powrotem przed restartem
   await AsyncStorage.clear();
+  await bigClear().catch(() => {});
   await wipeLocalFiles();
   await restartApp();
 }
