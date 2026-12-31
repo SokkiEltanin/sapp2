@@ -116,6 +116,7 @@ import {
 
 import { BUILD_INFO, buildSections, fmtBackupDate, backupErrorText, describeSummary, type SettingsItem, SETTINGS_GROUPS } from '@/components/settings/settingsSections';
 import { DATE_LOCALE, isEn } from '@/i18n';
+import { netFetch } from '@/utils/netFetch';
 
 const PRIVACY_URL = 'https://sokkieltanin.github.io/sapp2/privacy.html';
 const TERMS_URL = 'https://sokkieltanin.github.io/sapp2/terms.html';
@@ -519,7 +520,7 @@ export default function SettingsScreen() {
     try {
       const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
       const tokens = await GoogleSignin.getTokens();
-      const resp = await fetch(
+      const resp = await netFetch(
         'https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=5',
         { headers: { Authorization: `Bearer ${tokens.accessToken}` } },
       );

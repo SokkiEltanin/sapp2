@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import * as Updates from 'expo-updates';
 import { markReload } from '@/services/launchGuard';
 import { apkFromRelease, type ApkInfo } from '@/utils/appVersion';
+import { netFetch } from '@/utils/netFetch';
 
 // Aktualizacje (2026-11-14, user: "możemy zrobić szybkie update przez tego OTA??" +
 // plan "appka ma sobie poradzić sama"). Dwie drogi:
@@ -45,7 +46,7 @@ async function checkOta(): Promise<boolean> {
 
 async function checkApk(): Promise<ApkInfo | null> {
   if (Platform.OS === 'web') return null;
-  const r = await fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
+  const r = await netFetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
   if (!r.ok) throw new Error(`GitHub ${r.status}`);
   return apkFromRelease(await r.json(), currentBuild());
 }

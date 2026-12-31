@@ -4,6 +4,7 @@ import type { CalendarEvent } from '@/types/calendar';
 import { calendarConnected, configureGoogle } from './googleAuth';
 import { canSplit, endBefore, followingBody, hasCount, isFirst, type GMaster } from '@/utils/seriesSplit';
 import { seriesPatch, seriesTimeMoved, mapEvent, localTz, buildEventBody, type GCalEvent, type EventInput } from '@/utils/googleCalendarMap';
+import { netFetch } from '@/utils/netFetch';
 
 // Port z sapp (src/services/googleCalendarService.ts), logika 1:1 — JEDNA świadoma
 // różnica: sapp importuje `GoogleSignin` STATYCZNIE na górze pliku, co jest u NAS
@@ -20,11 +21,11 @@ function realId(appId: string): string {
 }
 
 async function doFetch(token: string, params: URLSearchParams): Promise<Response> {
-  return fetch(`${BASE}?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+  return netFetch(`${BASE}?${params}`, { headers: { Authorization: `Bearer ${token}` } });
 }
 
 async function apiFetch(token: string, path: string, method: string, body?: object): Promise<Response> {
-  return fetch(path ? `${BASE}/${path}` : BASE, {
+  return netFetch(path ? `${BASE}/${path}` : BASE, {
     method,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -99,7 +100,7 @@ export const googleCalendarService = {
       body.end = { dateTime: `${opts.date}T${opts.endTime || opts.startTime}:00`, timeZone: tz };
     }
 
-    let resp = await fetch(BASE, {
+    let resp = await netFetch(BASE, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -108,7 +109,7 @@ export const googleCalendarService = {
     if (resp.status === 401) {
       const fresh = await this.refreshToken(token);
       if (!fresh) return null;
-      resp = await fetch(BASE, {
+      resp = await netFetch(BASE, {
         method: 'POST',
         headers: { Authorization: `Bearer ${fresh}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -169,7 +170,7 @@ export const googleCalendarService = {
     const body = buildEventBody(input, undefined, !!appId);
     const send = (t: string) => (appId
       ? apiFetch(t, realId(appId), 'PATCH', body)
-      : fetch(BASE, { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+      : netFetch(BASE, { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
     let resp = await send(token);
     if (resp.status === 401) {
       const fresh = await this.refreshToken(token);

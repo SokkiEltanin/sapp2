@@ -2,6 +2,7 @@ import type { Task } from '@/types/calendar';
 import { normText } from './categoryRules';
 import { deadlineLabel } from './taskDeadline';
 import { todayISO } from './date';
+import { ymdLocal } from '@/utils/dateMath';
 
 // Szukanie i filtry zadań (2026-11-14, z listy "czego brakuje" — wzór: Finanse →
 // Transakcje). Też jedyne miejsce, gdzie widać UKOŃCZONE zadania (wcześniej znikały
@@ -16,7 +17,7 @@ export const EMPTY_TASK_FILTER: TaskFilter = { q: '', status: 'pending', due: 'a
 const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T12:00:00`);
   d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
+  return ymdLocal(d);
 };
 
 export function matchesDue(t: Task, due: TaskDueFilter, today: string): boolean {

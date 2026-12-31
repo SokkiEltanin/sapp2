@@ -1,4 +1,5 @@
 import { parseWeather, type WeatherData } from '@/utils/weather';
+import { netFetch } from '@/utils/netFetch';
 
 // Open-Meteo — darmowe, bez klucza (2026-11-13). Prognoza + jakość powietrza
 // równolegle; brak danych o powietrzu nie blokuje pogody.
@@ -6,16 +7,10 @@ const FC = 'https://api.open-meteo.com/v1/forecast';
 const AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const GEO = 'https://geocoding-api.open-meteo.com/v1/search';
 
-async function getJson(url: string, timeoutMs = 12000): Promise<any> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
-  } finally {
-    clearTimeout(t);
-  }
+async function getJson(url: string): Promise<any> {
+  const res = await netFetch(url, {}, 12000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
 }
 
 export async function fetchWeather(lat: number, lon: number, place: string): Promise<WeatherData> {

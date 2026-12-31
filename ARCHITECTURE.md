@@ -3152,6 +3152,9 @@ User: „co sugerujesz, żeby apka była samowystarczalna na długo” → „da
   (`utils/storageChunks.ts`) w kawałkach `klucz__cN` + znacznik `__chunks__:N` (najpierw kawałki, potem znacznik; brak
   kawałka = błąd, nie pusty stan). `readLogical`/`writeLogical` dla kopii (cloudBackup `collectEntries`/`applyEntries`),
   `storageUsage` dla Stanu appki. Reguła 11 w CLAUDE.md.
+  Komputer: wartość > 60 tys. znaków → IndexedDB (`services/webBigStore.ts`), pod kluczem znacznik `__idb__:<zapis>` (nowy przy każdym
+  zapisie, żeby druga karta dostała zdarzenie `storage`). Zapis przed końcem pierwszego odczytu czeka i przepada, gdy na dysku coś było.
+  Sieć: zawsze `utils/netFetch.ts` (limit czasu), nigdy goły `fetch`. Zmiana strefy: `services/dueReminders.ts` planuje wszystko od nowa.
 - **Stan appki** (`utils/appHealth.ts`) + nowe wiersze: `bankCapture` (bank milczy dłużej niż max(4 dni, 4× mediana
   odstępów, `usualGapDays`)), `background` (tło stoi > max(1 dzień, 8× interwał)), `storage` (komputer warn 3,5 MB /
   bad 4,5 MB; telefon 300/450 MB). Ustawienia → Stan appki pokazuje je; `/settings?health=1` otwiera od razu.

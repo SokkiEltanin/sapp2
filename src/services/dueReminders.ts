@@ -3,8 +3,11 @@ import { ymd } from '@/utils/date';
 // Opłaty i wymiany mają zaplanowane tylko NAJBLIŻSZE przypomnienie. Plan powstawał przy starcie ekranów, więc w appce
 // nieubijanej tygodniami przychodziło pierwsze i koniec (2026-12-27). Raz na dzień liczy go też powrót do appki i tło.
 let lastDay = '';
+// Podróż (2026-12-31): plan to chwile bezwzględne, więc po zmianie strefy „9:00” przyszłoby o 3:00 w nocy. Inna strefa = wszystko od nowa.
+let lastZone = new Date().getTimezoneOffset();
 export async function syncDueReminders(force = false): Promise<void> {
-  const day = ymd(new Date());
+  const day = ymd(new Date()), zone = new Date().getTimezoneOffset();
+  if (zone !== lastZone) { lastZone = zone; try { await replanAll(); } catch (e) { lastZone = NaN; throw e; } return; }
   if (!force && day === lastDay) return;
   lastDay = day;
   try { await plan(); } catch (e) { lastDay = ''; throw e; } // nieudana próba nie zabiera całego dnia

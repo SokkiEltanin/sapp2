@@ -97,6 +97,14 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+
+- **2026-12-31 — audyty: brak internetu, strefy czasowe, 5 lat danych (zrobione, sprawdzone w wersji web, nie na telefonie).**
+  - Pierwsze wczytanie: zmiana store'a przed końcem odczytu z dysku zapisywała pusty stan (kalendarz na ekranie Zadania). `safeStorage`
+    wstrzymuje taki zapis; nieudany odczyt zamyka klucz do restartu.
+  - Komputer: wartości ponad 60 tys. znaków idą do IndexedDB (`services/webBigStore.ts`), bo localStorage ma ~5 MB na wszystko.
+  - Każde zapytanie do sieci idzie przez `utils/netFetch.ts` (limit czasu); goły `fetch` blokuje test.
+  - Zmiana strefy czasowej planuje przypomnienia od nowa (`services/dueReminders.ts`).
+  - Pomiar na 11 tys. wydatków, 4 tys. zadań i 5 tys. wydarzeń: start bez zmian, najwolniejsze Pojazdy i Praca ok. 1 s przy CPU ×2.
 - **Notatki: jedna zamiast trzech rodzajów 31.12 — ZROBIONE** (OTA): tekst, listy i rysunek w jednej notatce, tryb na dole (niebieski / zielony / biały);
   lista staje pod wierszem z kursorem, może ich być kilka; rysunek zjeżdża razem z treścią; lista notatek jako karty w dwóch kolumnach. Stare notatki otwierają się bez zmian.
 - **Appka dla innych osób, cz. 1 31.12 — ZROBIONE** (OTA): kafle bez danych chowają się same (auto, odliczanie, wzorce, czas z telefonem, Sen, Kroki, Miesiąc, Wydatki);
