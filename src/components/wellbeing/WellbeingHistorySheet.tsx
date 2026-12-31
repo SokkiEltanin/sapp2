@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { plural } from '@/utils/plural';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -188,7 +189,7 @@ export default function WellbeingHistorySheet({ visible, onClose, onEdit, day }:
             <View style={s.section}>
               <View style={s.cardTop}>
                 <Text style={[s.cap, { flex: 1 }]}>Najczęściej</Text>
-                <Text style={s.meta}>{`${painDays} dni z bólem`}</Text>
+                <Text style={s.meta}>{`${painDays} ${plural(painDays, 'dzień', 'dni', 'dni')} z bólem`}</Text>
               </View>
               {places.length === 0
                 ? <Text style={s.meta}>{zoomed ? 'W tym miejscu nic nie zapisano.' : 'W tym okresie nic nie bolało.'}</Text>

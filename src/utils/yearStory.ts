@@ -2,7 +2,7 @@ import { completedDay } from './taskProgress';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
 import type { MoodEntry } from '@/types/mood';
-import type { GoodThing } from './goodThings';
+import { isGoodEntry, type GoodThing } from './goodThings';
 import type { Pain } from '@/types/wellbeing';
 import { isOthersMoney } from './payer';
 import { buildYearCard, type YearCard, type YearCardInput } from './yearCard';
@@ -48,8 +48,6 @@ export interface YearStoryInput extends YearCardInput {
 export const storyYear = (now: Date = new Date()): number | null =>
   now.getMonth() === 11 && now.getDate() >= 20 ? now.getFullYear() : now.getMonth() === 0 ? now.getFullYear() - 1 : null;
 
-/** Wpis o bólu czy kłótni w polu „dobra rzecz” zostaje w historii, ale nie w podsumowaniu roku (2026-12-31). */
-const NOT_GOOD = /(^|[^\p{L}])(boli|bolał|bolal|ból|zabol|chor(y|a|ob|ował)|smut|źle|zle |kłót|klot|płacz|umar|zmar|pogrzeb|okropn|fataln|beznadziej)/iu;
 const NOT_PRODUCT = /kaucj|reklam|torba|torebk|siatk|opakowan|rabat|usług/i;
 
 export function buildYearStory(year: number, d: YearStoryInput, now: Date = new Date()): YearStory | null {
@@ -135,7 +133,7 @@ export function buildYearStory(year: number, d: YearStoryInput, now: Date = new 
   const vals = pixels.flat().filter((v): v is number => v != null);
   const hurt = placeStats(d.pains.map((p) => ({ ...p, days: Object.fromEntries(Object.entries(p.days).filter(([k]) => inY(k))) })), null).find((x) => !x.soft);
 
-  const goods = d.goods.filter((g) => inY(g.date) && g.text?.trim() && !NOT_GOOD.test(g.text)).sort((a, b) => a.date.localeCompare(b.date));
+  const goods = d.goods.filter((g) => inY(g.date) && isGoodEntry(g.text ?? '')).sort((a, b) => a.date.localeCompare(b.date));
   const stepVals = Object.entries(d.log).filter(([k, [st]]) => inY(k) && !!st).map(([, [st]]) => st as number);
   const stepsAll = stepVals.reduce((a, b) => a + b, 0);
 

@@ -46,11 +46,14 @@ async function drainMood(): Promise<void> {
   if (add.length) useMoodStore.getState().addEntries(add);
 }
 
-let running = false;
+// Wspólna obietnica: drugie powiadomienie z tej samej godziny czeka na koniec, zamiast wrócić, zanim odhaczenia się zapiszą (2026-12-31).
+let running: Promise<void> | null = null;
+export function drainWidgetToggleQueue(): Promise<void> {
+  return (running ??= drain().finally(() => { running = null; }));
+}
 
-export async function drainWidgetToggleQueue(): Promise<void> {
-  if (Platform.OS !== 'android' || running || !FileSystem.documentDirectory) return;
-  running = true;
+async function drain(): Promise<void> {
+  if (Platform.OS !== 'android' || !FileSystem.documentDirectory) return;
   try {
     await drainMood().catch(() => {});
     // Zadania muszą być wczytane, zanim wyczyścimy kolejkę — przy wolnym starcie odhaczenie ginęło (2026-12-27).
@@ -73,8 +76,5 @@ export async function drainWidgetToggleQueue(): Promise<void> {
       if (t && t.status === 'pending') st.updateTask(t.id, { status: 'done', completedAt: now });
     }
     syncTasksWidget(useCalendarStore.getState().tasks).catch(() => {});
-  } catch {
-  } finally {
-    running = false;
-  }
+  } catch { /* kolejka opcjonalna */ }
 }

@@ -72,8 +72,17 @@ export function bankDateISO(body: string, at?: number): string {
 
 /** Tylko prośba o potwierdzenie albo nieudana płatność: pieniądze nie wyszły (2026-12-26). */
 const lead = (b: string) => { const m = b.match(/^(.*?\d[.,]\d{2})/); const h = m ? m[1] : b; return /zap[łl]acono|zap[łl]aci[łl]/i.test(h) && !/w\s+tym\s+(?:tyg|mies)/i.test(h) ? '' : h.replace(/\sw\s+[A-ZŻŹĆŁŚÓ0-9].*$/, ''); };
+// Prośby, reklamy, zapowiedzi i podsumowania z kwotą — nic nie wyszło ani nie wpłynęło (audyt 2026-12-31). `EARLY` = zdanie mówi, że już się stało.
+const EARLY = (b: string) => /zap[łl]acono|zap[łl]aci[łl]|wykonano|pobrano|obci[ąa][żz]on|wp[łl]yn[ęe]/i.test(b);
+const notMoney = (b: string) =>
+  /pro[śs]b\S*\s+o\s+(?:przelew|p[łl]atno|blik)|\bprosi\s+(?:ci[ęe]\s+)?o\b|poprosi[łl]/i.test(b)
+  || /\blimit\S*\s+(?:p[łl]atno|transakc|kart|dzienn|blik)/i.test(b) && /zmieni|nowy\s+limit|ustawi/i.test(b)
+  || /wycofan|reklamacj|podejrzan\S*\s+(?:transakc|p[łl]atno)/i.test(b)
+  || !EARLY(b) && /czeka\s+(?:w\s+aplikacji|na\s+(?:twoj|potwierdz|akcept|autoryz))|do\s+(?:potwierdzenia|zatwierdzenia|odebrania)\b|zostanie\s+(?:pobran|wykonan|zrealizowan)|\bjutro\s+(?:pobierz|wykona|obci)|\bzgarnij|zdob[ąa]d[źz]/i.test(b)
+  || /(?:\bwe[źz]\s|ofert|dla\s+ciebie)/i.test(b) && /po[żz]yczk|kredyt/i.test(b)
+  || /podsumowani|\b(?:twoje|wszystkie)\s+wydatki|\d+\s+razy\b|tw[óo]j\s+(?:stycz|lut|mar|kwie|maj|czerw|lip|sier|wrze|pa[źz]dz|listop|grud)/i.test(b);
 export const isNotDone = (body: string) =>
-  /odrzucon|odmow[aęyi]\b|odm[óo]wion|nieudan|nie\s+powiod|brak\s+(?:wystarczaj\S*\s+)?[śs]rodk[óo]w|declined|niezrealizowan|nie\s+zosta[łl]\S*\s+(?:zrealizowan|wykonan)|nie\s+uda[łl]o|zosta[łl]\S*\s+zablokowan|zablokowali[śs]my|niepowodzeni/i.test(body)
+  notMoney(body) || /odrzucon|odmow[aęyi]\b|odm[óo]wion|nieudan|nie\s+powiod|brak\s+(?:wystarczaj\S*\s+)?[śs]rodk[óo]w|declined|niezrealizowan|nie\s+zosta[łl]\S*\s+(?:zrealizowan|wykonan)|nie\s+uda[łl]o|zosta[łl]\S*\s+zablokowan|zablokowali[śs]my|niepowodzeni/i.test(body)
   // anulowana płatność tak, ale „zwrot za anulowaną rezerwację” to prawdziwe pieniądze
   || (/anulowan/i.test(body) && !/zwr[óo]/i.test(body))
   // reklamy i podsumowania (2026-12-27): „Zyskaj do 300 zł za płatności kartą”, „Wydatki w tym tygodniu: 340 zł”
@@ -111,6 +120,7 @@ function shopName(title: string, body: string, afterAmount: string): string {
       .replace(/\s*(POL|POLSKA)\s*$/i, '')
       .replace(/[\s\-–—.,;:*]+$/, '')
       .replace(/^[\s\-–—.,;:*]+/, '')
+      .replace(/^(?:sklepie|punkcie|serwisie)\s+/i, '')
       .trim();
   }
   // Inne banki (2026-12-12): sprzedawca zaraz po kwocie („Zakup kartą: -25,99 PLN, BIEDRONKA 123 WARSZAWA. Dostępne…”,
@@ -179,7 +189,7 @@ export function parseBankNotification(title: string, text: string, at?: number):
   const head = cut > 0 && /kart|p[łl]atno|transakc|zakup|zap[łl]ac|autoryz|obci[ąa][żz]|blokad|zwr[óo]|blik/i.test(body.slice(0, cut)) ? body.slice(0, cut) + (/[-–:,]\s*(zwrot\b.*)$/.exec(body.slice(cut))?.[0] ?? '') : body;
   // Pieniądze na pewno wróciły albo wpłynęły: „Zwrócono 45,00”, „Przelew z konta JAN…: wpłynęło 70,00”, „na telefon … od MAREK”.
   const mineOut = /wykonano\s+przelew|zlecono\s+przelew|przelew\s+wychodz/i.test(head);
-  const back = !mineOut && (/zwr[óo]con|zwr[óo]ci[łl]|wp[łl]yn[ęe][łl]|wys[łl]a[łl]a?\s+ci\b|\breceived\b/i.test(head)
+  const back = !mineOut && (/zwr[óo]con|zwr[óo]ci[łl]|wp[łl]yn[ęe][łl]|(?:wys|przes)[łl]a[łl]a?\s+ci\b|dosta[łl]e?[śa]?\S*\s+(?:przelew|\d)|przysz\S*\s+przelew|\breceived\b/i.test(head) || /p[łl]atno\S*.*zosta[łl]\S*\s+zwr[óo]con/i.test(body)
     || /\+\s?$/.test(body.slice(0, amtAt))
     || (/na\s+telefon/i.test(body) && /\sod\s+[A-ZŁŚŻĆŃÓĄĘ]/.test(body) && !/wykonano|zlecono|wys[łl]a/i.test(body)));
   // „Przelew … na konto … został wysłany / zrealizowany” — „na konto” samo wyglądało jak wpływ.

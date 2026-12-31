@@ -272,7 +272,7 @@ export default function WorkScreen() {
 
   // Etat (2026-12-06, utils/etat.ts): wymiar miesiąca, zarobione do teraz, wypłaty po nadawcy.
   const etat = !!viewing && isEtat(viewing);
-  const em = useMemo(() => (viewing && etat ? etatMonth(viewing, expenses) : null), [viewing, etat, expenses, dayKey]);
+  const em = useMemo(() => (viewing && etat ? etatMonth(viewing, expenses, now) : null), [viewing, etat, expenses, now]);
   const allPays = useMemo(() => (viewing ? employerPaychecks(expenses, viewing) : []), [viewing, expenses]);
   const etatPays = useMemo(() => (etat ? allPays : []), [etat, allPays]);
   // Wypłaty w jednym układzie (2026-12-25): kwota po lewej, reszta (miesiąc, stawka, zmiany) po stuknięciu w PayMonthSheet.

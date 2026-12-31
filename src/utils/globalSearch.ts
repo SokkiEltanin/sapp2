@@ -37,18 +37,21 @@ export interface SearchData {
 const dueText = (t: string) => (/^(Zaległe|Overdue)/.test(t) ? t : `termin ${t.charAt(0).toLowerCase()}${t.slice(1)}`);
 const words = (q: string) => normText(q).split(' ').filter(Boolean);
 const matches = (hay: string, ws: string[]) => { const h = normText(hay); return ws.every((w) => h.includes(w)); };
-const amountQuery = (q: string) => { const m = /^(\d+(?:[.,]\d{1,2})?)\s*(zł|zl)?$/i.exec(q.trim()); return m ? Number(m[1].replace(',', '.')) : null; };
+const amountQuery = (q: string) => { const m = /^[-−–+]?(\d+(?:[.,]\d{1,2})?)(?:zł|zl|pln)?$/i.exec(q.replace(/\s/g, '')); return m ? Number(m[1].replace(',', '.')) : null; };
 
 // Pytania o ciało po ludzku: „kiedy ostatnio bolał mnie brzuch” → [brzuch], „ból głowy” → [glow]. Odmiana = początek
 // słowa bez końcówki; „boli/ból” zostaje, gdy nie ma nic więcej (wtedy wszystkie bóle).
-const ASK = new Set(['kiedy', 'ostatnio', 'ostatni', 'mnie', 'mi', 'mam', 'mialem', 'mialam', 'czy', 'w', 'we', 'na', 'z', 'i', 'sie', 'jak', 'czesto', 'ile', 'razy', 'bylo', 'byl', 'byla',
+const ASK = new Set(['co', 'kiedy', 'ostatnio', 'ostatni', 'mnie', 'mi', 'mam', 'mialem', 'mialam', 'czy', 'w', 'we', 'na', 'z', 'i', 'sie', 'jak', 'czesto', 'ile', 'razy', 'bylo', 'byl', 'byla',
   'when', 'did', 'last', 'my', 'the', 'have', 'had', 'how', 'often', 'time']);
 const HURT = /^b(ol|oli|ole|olu|olal|olala|olalo|olaly|olem|olow)$|^(pain|hurts?|aches?)$/;
+// Odmiana zmienia środek słowa (audyt 2026-12-31): „ręce” → ręka, „oczy” → oko; „ząb” to zęby, ale nie żebra.
+const ODD: [RegExp, string][] = [[/^z(?:ab|eb(?:a|y|ow|em|ie|ami|ach)?)$/, 'zeb'], [/^(?:rec|rek|rak)/, 'rek'], [/^no(?:g|dz)/, 'nog'], [/^ocz/, 'oko'], [/^usz/, 'uch'], [/^lokc/, 'loki'], [/^palc/, 'pale']];
+const stemAny = (w: string) => ODD.find(([re]) => re.test(w))?.[1] ?? stem(w);
 const stem = (w: string) => (w.length <= 3 ? w : w.length === 4 ? w.slice(0, 3) : w.length <= 6 ? w.slice(0, 4) : w.slice(0, w.length - 2));
 export function bodyWords(q: string): string[] {
   const ws = normText(q).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter((w) => w && !ASK.has(w));
   const rest = ws.filter((w) => !HURT.test(w));
-  return rest.length ? rest.map(stem) : ws.length ? ['bol'] : [];
+  return rest.length ? rest.map(stemAny) : ws.length ? ['bol'] : [];
 }
 const starts = (hay: string, ws: string[]) => { const h = normText(hay).split(/[^\p{L}\p{N}]+/u); return ws.length > 0 && ws.every((w) => h.some((x) => x.startsWith(w))); };
 
@@ -58,13 +61,15 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
   if (!ws.length || normText(q).length < 2) return out;
   const amt = amountQuery(q);
 
+  const exact = (e: Expense) => amt != null && Math.abs(e.amount - amt) < 0.005;
   const exp = d.expenses
     .filter((e) => {
-      if (amt != null && Math.abs(e.amount - amt) < 0.005) return true;
+      if (exact(e)) return true;
       const items = (e.receiptItems ?? []).map((i) => i.name).join(' ');
       return matches(`${e.storeName ?? ''} ${e.note} ${e.description ?? ''} ${e.tags.join(' ')} ${items}`, ws);
     })
-    .sort((a, b) => b.date.localeCompare(a.date));
+    // Dokładna kwota przed „250g” z paragonów (2026-12-31)
+    .sort((a, b) => Number(exact(b)) - Number(exact(a)) || b.date.localeCompare(a.date));
   out.expense = exp.slice(0, perKind).map((e) => {
     const item = (e.receiptItems ?? []).find((i) => matches(i.name, ws));
     return {

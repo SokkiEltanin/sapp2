@@ -106,13 +106,13 @@ export function allHave(runs: TextRun[], start: number, end: number, key: 'b' | 
 /**
  * Aktualizacja odcinków po edycji tekstu: wspólny początek/koniec starego i nowego
  * tekstu, środek usunięty, wstawione znaki dostają `typing` (styl przy kursorze albo
- * ustawiony z paska przed pisaniem).
+ * ustawiony z paska przed pisaniem). `from` = gdzie był kursor: wstawiona spacja przed spacją pasuje w dwóch miejscach.
  */
-export function onTextEdit(oldText: string, newText: string, runs: TextRun[], typing: RunStyle): TextRun[] {
+export function onTextEdit(oldText: string, newText: string, runs: TextRun[], typing: RunStyle, from = Infinity): TextRun[] {
   if (oldText === newText) return runs;
   let p = 0;
   const max = Math.min(oldText.length, newText.length);
-  while (p < max && oldText[p] === newText[p]) p++;
+  while (p < max && p < from && oldText[p] === newText[p]) p++;
   let sfx = 0;
   while (sfx < max - p && oldText[oldText.length - 1 - sfx] === newText[newText.length - 1 - sfx]) sfx++;
   const delEnd = oldText.length - sfx;

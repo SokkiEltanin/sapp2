@@ -97,6 +97,11 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Audyt agentów 31.12 (paragony, bank, przypomnienia, opłaty, auto, praca, szukanie, szybkość) — ZROBIONE** (OTA; filtr banków spoza listy w Kotlinie wymaga nowego APK):
+  rabat na cały paragon i „PODSUMA”, obca waluta, gotówka z kartą sklepu, podobne nazwy produktów osobno; prośby i reklamy banków to nie wydatki;
+  nieodhaczone powtarzalne zadanie przypomina dalej; opłata zaległa nie przeskakuje, dzień 29–31; LPG + benzyna razem; historia sprzedanego auta;
+  historia zadań i pamiętnik po kawałku. Reguły Firestore wgrane i sprawdzone. Testy: `audit4Rest.test.ts`, `audit4Money.test.ts`.
+- Znane, odłożone: uszkodzony wpis (opłata bez nazwy, serwis bez etykiety) wywaliłby ekran; normalnej drogi do takich danych nie ma.
 - **Lista Transakcje: płynny nagłówek dnia — ZROBIONE** (2026-12-31, OTA, nagranie usera): data znikała na telefonie (`flex: 1` + `flexBasis: 'auto'` = szerokość 0),
   pasek jest niski i jednowierszowy, jedzie natywnie z listą (`TxList` w `TransactionsModal.tsx`, wiersze o znanej wysokości).
 - **Audyt pieniędzy 31.12 — ZROBIONE** (OTA): sumy zgodne na wszystkich ekranach; poprawione kategorie po pozycji za 0 zł, „rok temu” i średnie po starcie appki
@@ -178,7 +183,6 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   „KOLEKCJA”). Bez sprawdzenia na telefonie: „Udostępnij” (obrazek z SVG przez systemowe okno).
 
 **Do decyzji usera po nocnym audycie (2026-12-27)**
-- Wkleić nowe `firestore.rules` w Firebase Console (limity raportów błędów, `_test/ping`).
 - Historia gita w publicznym repo zawiera stare przykłady z nazwiskiem nadawcy przelewu — przepisać historię czy zostawić.
 - Wzorce: zostawiony próg „do 10% przypadkowych”. Ostrzejszy (5%) pokaże mniej fałszywych, ale i mniej prawdziwych.
 - Wyłączony bank: natywny nasłuch i tak trzyma lokalnie ostatnie 50 płatności, żeby pokazać je po włączeniu. Kasować?

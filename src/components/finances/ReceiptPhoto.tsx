@@ -9,6 +9,7 @@ import { pickReceiptPhoto, readReceiptPhoto, receiptPdfAvailable, type ReceiptSo
 import { logError } from '@/services/errorLog';
 import { useExpensesStore } from '@/store/expensesStore';
 import { knownNames } from '@/utils/receiptNames';
+import { foreignCurrency } from '@/utils/receiptParser';
 import { photoReceipts, type PhotoReceipt } from '@/utils/receiptPhotoText';
 
 export type PhotoState = { kind: 'idle' } | { kind: 'reading' } | { kind: 'error'; text: string } | { kind: 'done'; all: PhotoReceipt[]; at: number };
@@ -99,7 +100,8 @@ export function PhotoStatus({ state, choose, mismatch, seen }: { state: PhotoSta
   if (state.kind === 'error') return <View style={s.status} accessibilityLiveRegion="polite"><Text style={s.statusText}>{state.text}</Text></View>;
   const r = state.all[state.at];
   // Różnicę pokazuje już formularz („Na paragonie… różnica…”), liczoną na bieżąco po poprawkach.
-  const note = r.total <= 0 && !seen ? 'Nie widać sumy na zdjęciu, sprawdź kwotę.' : r.sure && !mismatch ? 'Pozycje zgadzają się z sumą na paragonie.' : null;
+  const foreign = foreignCurrency(r.text);
+  const note = foreign ? `Paragon w ${foreign}: wpisz kwotę w złotych.` : r.total <= 0 && !seen ? 'Nie widać sumy na zdjęciu, sprawdź kwotę.' : r.sure && !mismatch ? 'Pozycje zgadzają się z sumą na paragonie.' : null;
   if (!note && state.all.length < 2) return null;
   return (
     <View style={s.done}>

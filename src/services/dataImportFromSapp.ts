@@ -185,7 +185,7 @@ export function mapSubscription(s: SappSubscription, today: string): Subscriptio
   // Zaległa data z eksportu (plik mógł leżeć tygodniami) → najbliższy PRZYSZŁY
   // termin od razu przy imporcie. `missedCycles` NIE dolicza tych przesunięć —
   // przerwa wynika z przenosin między appkami, nie z niezapłaconych cykli.
-  const rolled = rollOverdueSubscription({ nextBillingDate: s.nextBillingDate, billingCycle, missedCycles: 0 }, today);
+  const rolled = rollOverdueSubscription({ nextBillingDate: s.nextBillingDate, billingCycle, missedCycles: 0 }, today, true);
   const base: Subscription = {
     id: `sapp_${s.id}`,
     name: s.name,

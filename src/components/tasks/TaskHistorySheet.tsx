@@ -24,8 +24,11 @@ function whenLabel(iso: string | undefined, now = Date.now()): string {
   const hm = d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
   if (d.getTime() >= start.getTime()) return `dziś ${hm}`;
   if (d.getTime() >= start.getTime() - DAY) return `wczoraj ${hm}`;
+  if (d.getFullYear() !== start.getFullYear()) return d.toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
   return d.toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' }) + ` ${hm}`;
 }
+
+const PAGE = 60; // dwa lata zadań naraz blokowały ekran na ponad sekundę (2026-12-31)
 
 export default function TaskHistorySheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const s = makeS();
@@ -34,6 +37,7 @@ export default function TaskHistorySheet({ visible, onClose }: { visible: boolea
   const deleteTask = useCalendarStore((st) => st.deleteTask);
   const [tab, setTab] = useState<'done' | 'deleted'>('done');
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [shown, setShown] = useState(PAGE);
 
   const done = useMemo(() => tasks.filter((t) => t.status === 'done')
     .sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt)), [tasks]);
@@ -48,11 +52,11 @@ export default function TaskHistorySheet({ visible, onClose }: { visible: boolea
   };
 
   return (
-    <AppBottomSheet fixedHeight visible={visible} onClose={() => { setConfirm(null); onClose(); }} maxHeightRatio={0.9}
+    <AppBottomSheet fixedHeight visible={visible} onClose={() => { setConfirm(null); setShown(PAGE); onClose(); }} maxHeightRatio={0.9}
       header={<Text style={s.title}>Historia zadań</Text>}>
       <View style={s.tabs}>
         {([['done', `Zrobione · ${done.length}`], ['deleted', `Kosz · ${trash.length}`]] as const).map(([k, l]) => (
-          <TouchableOpacity key={k} style={[s.tab, tab === k && s.tabOn]} onPress={() => { haptic.select(); setTab(k); setConfirm(null); }}>
+          <TouchableOpacity key={k} style={[s.tab, tab === k && s.tabOn]} onPress={() => { haptic.select(); setTab(k); setConfirm(null); setShown(PAGE); }}>
             <Text style={[s.tabTxt, tab === k && s.tabTxtOn]}>{l}</Text>
           </TouchableOpacity>
         ))}
@@ -60,7 +64,7 @@ export default function TaskHistorySheet({ visible, onClose }: { visible: boolea
       {tab === 'deleted' && <Text style={s.note}>Usunięte zadania czekają tu 30 dni, potem znikają na stałe.</Text>}
 
       {list.length === 0 && <Text style={s.empty}>{tab === 'done' ? 'Jeszcze nic nie odhaczone.' : 'Kosz jest pusty.'}</Text>}
-      {list.map((t) => {
+      {list.slice(0, shown).map((t) => {
         const p = taskProgress(t);
         const at = tab === 'done' ? t.completedAt ?? t.updatedAt : t.deletedAt ?? t.updatedAt;
         const left = tab === 'deleted' ? Math.max(0, 30 - Math.floor((Date.now() - Date.parse(at)) / DAY)) : null;
@@ -85,6 +89,11 @@ export default function TaskHistorySheet({ visible, onClose }: { visible: boolea
           </View>
         );
       })}
+      {list.length > shown && (
+        <TouchableOpacity style={s.more} onPress={() => { haptic.tap(); setShown((n) => n + PAGE); }}>
+          <Text style={s.restoreTxt}>Pokaż więcej ({list.length - shown})</Text>
+        </TouchableOpacity>
+      )}
       {confirm && <Text style={s.note}>Stuknij czerwony kosz jeszcze raz, żeby usunąć na zawsze.</Text>}
     </AppBottomSheet>
   );
@@ -105,5 +114,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   iconBtn: { width: 36, height: 36, borderRadius: radius.md, borderWidth: 1, borderColor: c.accent.red + '55', alignItems: 'center', justifyContent: 'center' },
   iconBtnDanger: { backgroundColor: c.accent.red, borderColor: c.accent.red },
   restore: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 36, borderRadius: radius.md, backgroundColor: c.ui.in2 },
+  more: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in, marginTop: spacing[3] },
   restoreTxt: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
 }));

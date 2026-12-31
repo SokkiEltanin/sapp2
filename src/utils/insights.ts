@@ -358,8 +358,8 @@ export function fmtVal(v: number, u: Unit): string {
 
 function compare(hiRaw: number, loRaw: number, u: Unit): string {
   // proporcje z liczb, które user widzi w zdaniu (zaokrąglonych), żeby się zgadzały
-  const hi = u === 'zł' || u === 'min' || u === 'razy' ? Math.round(hiRaw) : hiRaw;
-  const lo = u === 'zł' || u === 'min' || u === 'razy' ? Math.round(loRaw) : loRaw;
+  const seen = (x: number) => (u === 'pkt' ? Number(x.toFixed(1)) : u === 'zł' || u === 'min' || u === 'razy' ? Math.round(x) : x);
+  const hi = seen(hiRaw), lo = seen(loRaw);
   if (u === 'pkt') { const d = hi - lo; return `${d > 0 ? 'o' : 'o'} ${Math.abs(d).toFixed(1).replace('.', ',')} pkt ${d > 0 ? 'więcej' : 'mniej'}`; }
   if (lo > 0 && hi / lo >= 1.8) return `${(hi / lo).toFixed(1).replace('.', ',')}× więcej`;
   if (hi > 0 && lo / hi >= 1.8) return `${(lo / hi).toFixed(1).replace('.', ',')}× mniej`;
@@ -498,7 +498,7 @@ export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPe
     cand.push({
       id: p.id, group: p.group, x: p.x, y: p.y,
       text: `${tr(hiL)} ${tr(VERB[p.y](fmtVal(mh, u)))}, ${tr(loL)} ${tr(fmtVal(ml, u))} — ${tr(compare(mh, ml, u))}.`,
-      short: `${tr(hiL)}: ${tr(OUTCOME[p.y])} ${tr(compare(mh, ml, u))}`,
+      short: `${tr(hiL).replace(/,$/, '')}: ${tr(OUTCOME[p.y])} ${tr(compare(mh, ml, u))}`,
       hi: { mean: mh, n: hi.length, label: (p.label?.short ?? split.short)[0] }, lo: { mean: ml, n: lo.length, label: (p.label?.short ?? split.short)[1] },
       d, strength: 'słaby', tone, unit: u, p: pv,
     });

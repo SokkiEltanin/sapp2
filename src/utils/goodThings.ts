@@ -13,6 +13,16 @@ export function goodList(items: GoodThing[]): GoodThing[] {
   return items.filter((g) => g.text.trim()).sort((a, b) => b.date.localeCompare(a.date));
 }
 
+const SAD = '(?:(?:roz)?bol(?:i|ą|ał|ało|ała|ały|ące|ący|ąca)|ból|bólu|zabol|(?:roz)?chor(?:y|a|ob|ow)|smut|źle|zle(?!\\p{L})|(?:po)?k[łl][óo][tc]|(?:roz)?płak|płacz|umar|zmar[łl]|śmierć|pogrzeb|okropn|fataln|beznadziej|gorączk|gryp|migren|przeziębi|wypadek|stłuczk|awari|szpital|depresj|wymiot|zły(?!\\p{L})|wkurz|masakr|tragedi|najgorsz|kiepsk|funeral|headache|awful|terrible|passed away|died)';
+const IS_SAD = new RegExp(`(?<!\\p{L})${SAD}`, 'iu');
+/** „nic mnie nie boli”, „umarłem ze śmiechu”, „zmarznięty, ale szczęśliwy” to dalej dobre rzeczy. */
+const STILL_GOOD = new RegExp(`ze (?:śmiech|szczęśc|wzrusz)|(?<!\\p{L})(?:nie|bez|koniec|przesta\\p{L}*|po|już po)(?:\\s+\\p{L}+){0,2}\\s+${SAD}|(?<!\\p{L})(?:min(?:ął|ęł)\\p{L}*|wyzdrow\\p{L}*|pogodzi\\p{L}*|ale (?:\\p{L}+ ){0,2}(?:szczęśl|wygra|wypali|piękn|super|fajn))|dobrze skończy|zgodą`, 'iu');
+/** Wpis o bólu czy kłótni w polu „dobra rzecz” zostaje w historii, ale nie wraca jako wspomnienie ani w „Twoim roku” (2026-12-31). */
+export const isGoodEntry = (text: string): boolean => {
+  const t = text.trim();
+  return !!t && !/^(?:nic|brak|nie ma|nothing|none|[-–.?]+)[.!]*$/i.test(t) && (!IS_SAD.test(t) || STILL_GOOD.test(t));
+};
+
 /** Ile dni z rzędu (do dziś albo do wczoraj, jeśli dziś jeszcze nie ma) jest dobra rzecz. */
 export function goodStreak(items: GoodThing[], today: string): number {
   const have = new Set(goodList(items).map((g) => g.date));
@@ -32,7 +42,7 @@ export function goodMemory(items: GoodThing[], today: string): GoodThing | null 
   const cut = new Date(`${today}T12:00:00`);
   cut.setDate(cut.getDate() - 3);
   const cutS = `${cut.getFullYear()}-${String(cut.getMonth() + 1).padStart(2, '0')}-${String(cut.getDate()).padStart(2, '0')}`;
-  const old = goodList(items).filter((g) => g.date <= cutS);
+  const old = goodList(items).filter((g) => g.date <= cutS && isGoodEntry(g.text));
   if (!old.length) return null;
   let h = 0;
   for (const ch of today) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

@@ -119,9 +119,13 @@ export default function RichTextEditor({ text, runs, onChange, autoFocus, page, 
     const max = Math.min(text.length, t.length);
     while (at < max && text[at] === t[at]) at++;
     const { start } = sel.current;
+    // Znak taki sam jak następny („a” przed „auto”): miejsce wstawienia z kursora, nie z porównania tekstów (2026-12-31).
+    const ins = t.length - text.length;
+    const spot = ins > 0 ? [start, start - ins].find((p) => p >= 0 && p <= at && text.slice(p) === t.slice(p + ins)) : undefined;
+    if (spot != null) at = spot;
     const live = pending && (pending.at === at || pending.at === start) ? pending : null;
     const typing = live ? live.st : styleAt(fitted, at);
-    const next = onTextEdit(text, t, fitted, typing);
+    const next = onTextEdit(text, t, fitted, typing, spot ?? Infinity);
     if (live) setPending({ at: at + Math.max(0, t.length - text.length), st: live.st });
     else if (pending) setPending(null);
     remember(t);

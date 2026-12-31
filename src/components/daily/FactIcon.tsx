@@ -1,9 +1,10 @@
-import { memo } from 'react';
+import { memo, useContext } from 'react';
 import { View, Animated } from 'react-native';
 import { Pix, useLoop, wrap, useActive, type Sprite, type Palette } from '@/components/design/pixelAnim';
 import { artFor, ART_SIZE, type ArtSprite } from '@/utils/factArt';
 import { lightPal } from '@/utils/factText';
 import { isLight } from '@/theme/mode';
+import { PageCtx } from '@/components/daily/yearAnim';
 import type { Fact } from '@/utils/factsData';
 
 // Ikona pixel-art KONKRETNEJ ciekawostki (2026-11-25, user: "tematyczne — mózg, sen z księżycem
@@ -19,7 +20,8 @@ export default memo(function FactIcon({ fact, px = 3 }: { fact: Pick<Fact, 'id' 
 
 /** Ta sama ikona po motywie, bez ciekawostki (strony „Twojego roku”, 2026-12-30). */
 export const ArtIcon = memo(function ArtIcon({ art, px = 3 }: { art: ArtSprite; px?: number }) {
-  const run = useActive();
+  const page = useContext(PageCtx).on;
+  const run = useActive() && page; // sąsiednie strony „Twojego roku” stoją
   const bob = useLoop(2600, run, true);
   const blink = useLoop(3400, run);
   const size = ART_SIZE * px;

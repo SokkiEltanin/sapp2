@@ -306,6 +306,7 @@ export const FIXES: Record<string, string> = {
   'Nie udało się odczytać zdjęcia. Spróbuj jeszcze raz.': 'Could not read the photo. Try again.',
   'Nie udało się otworzyć aparatu.': 'Could not open the camera.',
   'Nie udało się otworzyć galerii.': 'Could not open the gallery.',
+  'Paragon w {0}: wpisz kwotę w złotych.': 'Receipt in {0}: enter the amount in złoty.', 'Pokaż starsze': 'Show older',
   'Nie widać sumy na zdjęciu, sprawdź kwotę.': 'The total is not visible in the photo, check the amount.',
   'Pozycje zgadzają się z sumą na paragonie.': 'Items match the receipt total.',
   'Paragon {0}': 'Receipt {0}',
@@ -439,7 +440,7 @@ export const FIXES: Record<string, string> = {
   // — liczba mnoga i gramatyka
   'Seria {0} dni — wpisz, żeby jej nie przerwać.': '{0}-day streak — log it to keep it going.', 'Seria 1 dzień — wpisz, żeby jej nie przerwać.': '1-day streak — log it to keep it going.',
   'Seria {0} dni — zrób jedno zadanie': '{0}-day streak — do one task', 'Seria 1 dzień — zrób jedno zadanie': '1-day streak — do one task',
-  'Zostało {0} zł na 1 dni ({1} zł dziennie).': '{0} zł left for the last day.', 'płatn. ·': 'due ·', 'z': 'of',
+  'Zostało {0} zł na dziś.': '{0} zł left for today.', 'płatn. ·': 'due ·', 'z': 'of',
   // — złe tłumaczenia istniejących kluczy
   'Twoje urodziny — {0} lat': 'Your birthday — you turn {0}', 'fatalne': 'very bad', 'Strona notatki': 'Page',
   // — druga tura nocnego audytu (2026-12-27)

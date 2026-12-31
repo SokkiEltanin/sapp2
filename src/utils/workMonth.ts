@@ -66,7 +66,12 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
       const waits = since <= 45 && !employerPaychecks(expenses, emp).some((p) => p.month === last);
       return { rate: wr.rate, hoursDone: null, hoursPlanned: last === ym ? planned : null, nextPay: amount > 0 && waits ? { month: last, amount } : null, isCalendarMode: false };
     }
-    return { rate: wr.rate, hoursDone: null, hoursPlanned: planned, nextPay: amount > 0 ? { month: ym, amount } : null, isCalendarMode: false };
+    // Za który miesiąc (2026-12-31): 5 stycznia bez wypłaty za grudzień to dalej „za grudzień”; opłacony bieżący = następny.
+    const paid = new Set(employerPaychecks(expenses, emp).map((p) => p.month));
+    const shift = (n: number) => ymOf(new Date(now.getFullYear(), now.getMonth() + n, 1));
+    const late = paid.size > 0 && !paid.has(shift(-1)) && (!emp.startDate || emp.startDate.slice(0, 7) <= shift(-1)) && (emp.payTiming !== 'same' || now.getDate() <= 10);
+    const month = late ? shift(-1) : paid.has(ym) ? shift(1) : ym;
+    return { rate: wr.rate, hoursDone: null, hoursPlanned: planned, nextPay: amount > 0 ? { month, amount } : null, isCalendarMode: false };
   }
 
   const shifts = shiftsForEmployerInMonth(events, emp, ym);

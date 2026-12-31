@@ -110,11 +110,13 @@ class ${SERVICE_CLASS} : NotificationListenerService() {
   private fun looksLikeBankPayment(body: String): Boolean {
     val b = body.lowercase().replace('\\u00a0', ' ').replace('\\u202f', ' ') // twarda spacja przed „zł”
     if (b.contains("pekao") || b.contains("peopay")) return true
-    val money = b.contains("pln") || b.contains("eur") || b.contains(" zł")
+    val money = b.contains("pln") || b.contains("eur") || Regex("[0-9] ?zł").containsMatchIn(b)
     // + inne banki (2026-12-12): „Zakup kartą”, „Wpływ”, „Autoryzacja” — parser JS i tak odrzuca resztę
     val ctx = b.contains("kwot") || b.contains("konto") || b.contains("transakcj") ||
       b.contains("blik") || b.contains("przelew") || b.contains("kartą") || b.contains("wpływ") ||
-      b.contains("zakup") || b.contains("autoryzac")
+      b.contains("zakup") || b.contains("autoryzac") ||
+      // „Zapłacono 45,20 PLN w…”, „Płatność…”, „Obciążenie rachunku…”, „Wpłynęło…” z banków spoza listy (2026-12-31)
+      b.contains("zapłac") || b.contains("płatno") || b.contains("obciąż") || b.contains("wpłyn")
     return money && ctx
   }
 

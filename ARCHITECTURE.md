@@ -3884,3 +3884,14 @@ User: „starting guide dla ludzi, żeby wiedzieli, co jest”, i czytelniej bez
   Nowa funkcja, której ktoś mógłby szukać → dopisz do `WANTS`.
 - **Podpisy:** dolny pasek („Start”, „Daily”, „Finanse”, „Zadania”; od 345 px, wyłącznik `popupStore.navLabels`), „Produkty / Pojazdy / Wymiany” i „Budżety” w Finansach.
 Test: `tours` (każde miejsce istnieje w kodzie, dymek mieści się w oknie).
+
+## Audyt 2026-12-31: gdzie są nowe zasady
+- **Lista Transakcje** (`components/finances/TransactionsModal.tsx`): `TxList` = `Animated.FlatList` z `getItemLayout` (stałe wysokości z `useRowSizes`), przyklejony
+  nagłówek to osobna warstwa `StickyHead` jadąca z `scrollY`. Nie łączyć `flex: 1` z `flexBasis: 'auto'`: na telefonie daje szerokość 0, w przeglądarce wygląda dobrze.
+- **Rabat z paragonu**: jedna funkcja `takeOff` (`receiptParser.ts`): mieści się w ostatniej pozycji → na nią, większy albo pod „PODSUMA” → na wszystkie.
+  `foreignCurrency` = suma w obcej walucie (komunikat w `ReceiptPhoto`). `NOT_FOOD` = rzeczy z jedzeniem w nazwie. Rozmyty alias nazwy tylko przez `sameProduct`.
+- **Bank**: `notMoney` w `bankNotification.ts` (prośby, limity, reklamy, zapowiedzi). Filtr w Kotlinie (`withBankNotificationListener.js`) ma być szerszy niż parser.
+- **Przypomnienia**: nieodhaczone powtarzalne → `again` w `planTaskReminders`. `drainWidgetToggleQueue` ma wspólną obietnicę.
+- **Opłaty**: `rollOverdueSubscription` przesuwa tylko do okna `OVERDUE_GRACE_DAYS`; dzień wykrytego rachunku 1–31 (`dayOfBill`, `dueIn`).
+- **Auto**: `wasMain` (było główne) → `SoldSheet` oddaje dawne paliwo. **Dobre rzeczy**: `isGoodEntry` dla „Pamiętasz?” i „Twojego roku”.
+

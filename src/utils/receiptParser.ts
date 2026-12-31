@@ -1,5 +1,6 @@
 import type { ReceiptItem, PaymentMethod } from '@/types/finances';
 import { FOOD_SUBCATS } from './food';
+import { applyReceiptDiscount } from './receiptDiscount';
 
 // Port z sapp (src/utils/receiptParser.ts) 1:1 dla całej struktury parsowania (detekcja
 // sklepu/daty/płatności, rozwijanie skrótów, obsługa rabatów/kaucji/wagi, router
@@ -35,7 +36,11 @@ export interface ParsedReceipt {
 // marker shows up; otherwise default to card (most shopping is card).
 const CARD_RE = /karta|kart[ąa]\b|p[łl]atno[śs][ćc]\s*(?:kart|bezgot|elektron)|bezgot[óo]wkow|zbli[żz]eniow|visa|mastercard|maestro|\bblik\b|terminal|autoryzacj|p[łl]atno[śs][ćc]\s*mobiln|aps\b|płatność\s*kartą/i;
 const CASH_RE = /got[óo]wk|wp[łl]at[ay]\s*got|reszta\b|got[óo]wka\s*pln/i;
+/** „Karta Moja Biedronka”, „Karta stałego klienta” to nie płatność; gotówka obniża Saldo, więc musi wygrać (2026-12-31). */
+const CASH_PAID_RE = /^.*got[óo]wk[^\n\d]*\d+\s?[.,]\s?\d{2}/im;
+const cardPaid = (text: string) => text.split('\n').some((l) => CARD_RE.test(l) && /\d\s?[.,]\s?\d{2}(?!\d)/.test(l) && !/moja\s|sta[łl]ego|lojaln|lidl\s*plus|rabat|kupon|[-–]\s*\d+[.,]\d{2}\s*$/i.test(l));
 export function detectPaymentMethod(text: string): PaymentMethod {
+  if (CASH_PAID_RE.test(text) && !cardPaid(text)) return 'cash';
   if (CARD_RE.test(text)) return 'card';
   if (CASH_RE.test(text)) return 'cash';
   return 'card';
@@ -112,14 +117,14 @@ const FOOD_TAG_MAP: [string, string[]][] = [
   ['mięso',      [
     'polędwica','schab','szynka','boczek','kiełbas','wędlin','drób','kurczak',
     'indyk','wieprzow','wołow','mielona','pasztet','salami','kabanos','parówk',
-    'mortadel','krakowsk','karkówk','golonk','udziec','łopatk','żeberk',
+    'mortadel','krakowsk','karkówk','mięso','mięsn','mielonk','kotlet','golonk','udziec','łopatk','żeberk',
     'prosciutto','chorizo','kaszank','krupniok',
   ]],
   ['nabiał', ['camembert','cheddar','bez laktoz']],
   ['nabiał',     [
     'mleko','ser','jogurt','kefir','śmietana','twaróg','masło','śmietank',
     'maślanka','mascarpone','ricotta','brie','camembert','gouda','edam',
-    'mozzarella','parmezan','feta','topiony','skyr','cottage',
+    'actimel','activia','danio','mozzarella','parmezan','feta','topiony','skyr','cottage',
   ]],
   ['jajka',      ['jaj','jajca','jajko','jajek']],
   ['ryby',       [
@@ -129,15 +134,15 @@ const FOOD_TAG_MAP: [string, string[]][] = [
   ]],
   ['warzywa',    [
     'ogórek','pomidor','marchew','ziemniak','cebula','papryka','sałat','kapust',
-    'brokuł','szpinak','pietruszk','por','kalafior','seler','buraki','rzodkiewk',
+    'burac','pieczark','czosnek','brokuł','szpinak','pietruszk','por','kalafior','seler','buraki','rzodkiewk',
     'kukurydza','fasola','groszek','szparagi','dynia','cukinia','bakłażan',
     'bataty','jarmuż','rukola','botwinka','natka','koperek',
   ]],
   ['owoce',      [
-    'jabłk','banan','pomarańcz','gruszk','truskawk','malina','winogrono',
-    'śliwk','cytryna','mango','kiwi','ananas','arbuz','melon','czereśni',
+    'jabłk','banan','pomarańcz','gruszk','truskawk','malina','maliny','winogron',
+    'śliwk','cytryna','cytryny','mango','kiwi','ananas','arbuz','melon','czereśni',
     'wiśni','morel','brzoskwini','figi','daktyl','borówk','jeżyn','agrest',
-    'porzeczk','granat','papaja','awokado','limonka','grejpfrut',
+    'porzeczk','granat','papaja','awokado','limonka','limonki','grejpfrut',
     // 2026-11-21 (paragon Lidl: "Kaki szt." bez kategorii)
     'kaki','persymon','marakuj','liczi','mandarynk','klementynk','nektaryn','pomelo',
   ]],
@@ -160,7 +165,7 @@ const FOOD_TAG_MAP: [string, string[]][] = [
   ['pieczywo',   [
     'rog 7d','7 days','chleb','bułk','bagietk','tost','graham','pumpernik','orkiszow','rustykalna',
     'żytni','razow','brioche','focaccia','ciabatt','croissant','rogal',
-    'drożdżówk','kajzerek','pączek','chałka','sucharki','pieczywo chrup',
+    'drożdżówk','kajzer','pączek','pączki','tortilla','chałka','sucharki','pieczywo chrup',
   ]],
   ['makarony',   [
     'makaron','spaghetti','penne','fusilli','tagliatelle','tortellini','ravioli',
@@ -170,7 +175,7 @@ const FOOD_TAG_MAP: [string, string[]][] = [
     'ryż','kasza','kuskus','kus kus','bulgur','komosa','quinoa',
   ]],
   ['mąka i produkty sypkie', [
-    'ciasto francus','mąka','cukier','sól','otręby','płatki owsian','musli','muesli','skrobia',
+    'ciasto francus','mąka','cukier','sól','otręby','płatki owsian','płatki kukur','płatki śniad','corn flakes','owsiank','musli','muesli','skrobia',
     'drożdż','proszek do piecz','żelatyn',
   ]],
   ['oleje i tłuszcze', [
@@ -206,18 +211,18 @@ const FOOD_TAG_MAP: [string, string[]][] = [
     'mieszanka studencka',
   ]],
   ['konserwy i przetwory', [
-    'konserw','przetw','dżem','powidł','kompot','marynat','kiszon','oliwki','passata',
+    'konserw','przetw','miód','hummus','dżem','powidł','kompot','marynat','kiszon','oliwki','passata',
     'koncentrat pomidor',
   ]],
   ['sosy',       [
     'sos','ketchup','majonez','musztard','chrzan','dresing','dressing','pesto',
     'sos sojow','sos worcest','tabasco','sriracha',
   ]],
-  ['dania gotowe',['pierogi','naleśnik','pizza mrożon','gotow','zupa gotow',
+  ['dania gotowe',['pierogi','naleśnik','pizza','gotow','zupa',
     'obiad gotow','potrawa gotow','danie gotow','kotlet gotow','lasagna',
     'gnocchi','risotto','paella','tikka masala','curry gotow',
   ]],
-  ['mrożonki',   ['mrożon']],
+  ['mrożonki',   ['mrożon','frytki']],
 ];
 
 /** Słowa ze słownika kategorii — do poprawiania liter w nazwach ze zdjęcia (receiptNames.ts). */
@@ -231,7 +236,19 @@ const KW_LETTER = 'a-z0-9ąćęłńóśźż';
 // innych kategorii ("ser" w "Serwis samochodowy", "por" w "Sport") — krótkie trzony
 // wymagają granicy z LEWEJ strony, prawa strona bez ochrony u wszystkich długości (trzony
 // celowo łapią polskie końcówki fleksyjne: "ser"→"serek"/"sery", "jaj"→"jajko"/"jajka").
+const HIT: Record<string, RegExp> = Object.fromEntries(Object.entries({
+  // krótkie słowo wewnątrz innego (audyt 2026-12-31): winogrona to nie wino, portfel nie por, Karpatka nie karp
+  wino: 'wino(?!gron)', por: '(?:por(?![a-ząćęłńóśźż])|pory(?![a-ząćęłńóśźż]))', rum: 'rum(?![a-ząćęłńóśźż])', gin: 'gin(?![a-ząćęłńóśźż])', karp: 'karp(?!at|ack)', tost: 'tost(?!er)',
+  tortilla: 'tortilla(?!\\s*chip)',
+}).map(([k, v]) => [k, new RegExp(`(^|[^${KW_LETTER}])${v}`)]));
+/** Rzeczy, które mają w nazwie jedzenie: olej napędowy, masło do ciała, płatki kosmetyczne. */
+const NOT_FOOD = /olej(?:ek)?\s+(?:nap[ęe]d|silnik|[łl]a[ńn]c|hydraul|przek[łl]ad|do\s+(?:drewna|k[ąa]piel|cia|w[łl]os|masa[żz]|silnik|brody))|\b(?:on|diesel)\s+b7\b|do\s+(?:cia[łl]a|k[ąa]pieli|[żz]elaz|r[ąa]k|st[óo]p|twarzy|w[łl]os[óo]w|naczy[ńn]|prania|pod[łl][óo]g)|destylowan|demineraliz|kosmetyczn|portfel|toster|\bkubek\b|figi\s+(?:dams|baw|m[ęe]s)|dla\s+(?:psa|kota|ps[óo]w|kot[óo]w)|\bkarma\s/i;
 function foodKeywordHit(lower: string, kw: string): boolean {
+  if (HIT[kw]) return HIT[kw].test(lower);
+  // „Przyprawa do mięsa” to przyprawa
+  if (kw === 'mięso' || kw === 'mięsn') return lower.includes(kw) && !/przypr|marynat|sos |do mi[ęe]s/.test(lower);
+  if (kw === 'mielona') return /mielon[ae]/.test(lower) && !/kardamon|papryk|pieprz|kaw|cynamon|kmin|siemi|imbir|ga[łl]k|przypraw/.test(lower);
+  if (kw === 'wanili') return lower.includes(kw) && !/lod|jogurt|serek|pudding|budy|deser|mlek|skyr|ciast|napój|cola/.test(lower);
   // "cukier" (produkty sypkie) NIE w "cukierki"/"cukierek" (słodycze) — 2026-11-21
   if (kw === 'cukier') return /cukier(?!e?k)/.test(lower);
   if (kw === 'sos') return new RegExp(`(^|[^${KW_LETTER}])sos(?!er)`).test(lower); // „Hochland Soser” to ser w plastrach
@@ -252,6 +269,7 @@ const PLAIN_TAGS: [string, string[]][] = FOOD_TAG_MAP.map(([tag, kws]) => [tag, 
 export const splitGlued = (name: string) => name.replace(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Ll}{3})(?=\d)|(?<=\p{Ll}\p{Lu})(?=\p{Lu}\p{Ll})/gu, ' ');
 
 export function getFoodTags(name: string): string[] {
+  if (NOT_FOOD.test(name)) return [];
   const apart = splitGlued(name);
   if (apart !== name) { const hits = new Set([...tagsOf(name), ...tagsOf(apart)]); return FOOD_TAG_MAP.map(([t]) => t).filter((t, i, all) => hits.has(t) && all.indexOf(t) === i); }
   return tagsOf(name);
@@ -328,7 +346,7 @@ const TRAIL_NEG_RE = /[-–]\s*(\d+[.,]\d{1,2})\s*$/;
 const DEPOSIT_CHARGE_RE = /\bkaucj/i;
 const TRAIL_POS_RE = /(\d+[.,]\d{1,2})\s*$/;
 
-const SKIP_RE = /^(SUMA|RAZEM|DO ZAP[ŁL]ATY|[ŁL][AĄ]CZNIE|PTU|KWOTA|VAT\s+[A-E]|PARAGON|DZIE[NK]UJEMY|DZIE[NK]\.?|THANK|KOD\s|NIP|DATA\s|KASJER|ZAPRASZAMY|ZMIANA|GOT[ÓO]WKA|KARTA|P[ŁL]ATNO|FISKALNY|WYDRUK|POKWITOWANIE|ORYGINA[ŁL]|KOPIA|NUMER|TERMINAL|TRANSAKCJA|APPROVED|AUTORYZ|POWROT|POWRÓT|CASHBACK|SPRZEDAŻ|SPRZEDAZ|SALDO|ODBIÓR|ODBIORY|SERIA|KASY|KAS\s|CZĄSTK|CZASTK|SUMA\s+CZĄSTK|NADRUK|PARAGON FISKALN|KOPIĘ|NIEFISKALN)/i;
+const SKIP_RE = /^(SUMA|PODSUM|WARTO[ŚS][ĆC]\s+PARAGONU|TOTAL\b|SUMME\b|GESAMT|BEZAHLT|CELKEM\b|PLATBA\b|RAZEM|DO ZAP[ŁL]ATY|[ŁL][AĄ]CZNIE|PTU|KWOTA|VAT\s+[A-E]|PARAGON|DZIE[NK]UJEMY|DZIE[NK]\.?|THANK|KOD\s|NIP|DATA\s|KASJER|ZAPRASZAMY|ZMIANA|GOT[ÓO]WKA|KARTA|P[ŁL]ATNO|FISKALNY|WYDRUK|POKWITOWANIE|ORYGINA[ŁL]|KOPIA|NUMER(?!K)|TERMINAL|TRANSAKCJA|APPROVED|AUTORYZ|POWROT|POWRÓT|CASHBACK|SPRZEDAŻ|SPRZEDAZ|SALDO|ODBIÓR|ODBIORY|SERIA(?!L)|KASY|KAS\s|CZĄSTK|CZASTK|SUMA\s+CZĄSTK|NADRUK|PARAGON FISKALN|KOPIĘ|NIEFISKALN)/i;
 
 // ─── Abbreviation expansion ───────────────────────────────────────────────────
 
@@ -404,9 +422,11 @@ const ABBR_MAP: [RegExp, string][] = [
   [/\.{1,2}\s*$/, ''],   // strip trailing dots
 ];
 
+// `\b` nie widzi polskich liter („Kurczę” → „Kurczakę”) i zostawiał kropkę („naturalny. 400g”), 2026-12-31
+const ABBR: [RegExp, string][] = ABBR_MAP.map(([re, to]) => [new RegExp(re.source.replace(/\\\.\?\\b$/, '(?:\\.|(?![\\p{L}\\d]))').replace(/\\b$/, '(?![\\p{L}\\d])'), 'iu'), to]);
 function expandAbbreviations(name: string): string {
   let s = name;
-  for (const [pattern, replacement] of ABBR_MAP) {
+  for (const [pattern, replacement] of ABBR) {
     s = s.replace(pattern, replacement);
   }
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -450,14 +470,11 @@ function detectStoreName(text: string, lines: string[]): string | undefined {
 }
 
 function detectDate(text: string): string | undefined {
-  const isoMatch = text.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-  if (isoMatch) return isoMatch[1];
-  const dmyMatch = text.match(/\b(\d{2}[./-]\d{2}[./-]\d{4})\b/);
-  if (dmyMatch) {
-    const p = dmyMatch[1].split(/[./-]/);
-    return `${p[2]}-${p[1]}-${p[0]}`;
-  }
-  return undefined;
+  const iso = [...text.matchAll(/\b(\d{4}-\d{2}-\d{2})\b/g)].map((m) => m[1]);
+  const dmy = [...text.matchAll(/\b(\d{2})[./-](\d{2})[./-](\d{4})\b/g)].map((m) => `${m[3]}-${m[2]}-${m[1]}`);
+  // „ZWROT DO 2027-01-20” to nie dzień zakupu (2026-12-31): najpierw daty do jutra
+  const all = [...iso, ...dmy], limit = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+  return all.find((d) => d <= limit) ?? all[0];
 }
 
 /** Kwota z linii „Płatność …”. Kilka płatności (bon + karta) albo reszta z gotówki → 0, wtedy liczy się „SUMA PLN”. */
@@ -480,8 +497,9 @@ function detectTotal(text: string): number {
     /RAZEM\s+(?:PLN\s+)?(\d+\s*[.,]\s*\d{2})/i,
     /SUMA\s*:?\s*(\d+\s*[.,]\s*\d{2})/i,
     /[ŁL][AĄ]CZNIE\s+(?:PLN\s+)?(\d+\s*[.,]\s*\d{2})/i,
+    /(?:SUMME|GESAMT\S*|CELKEM|BEZAHLT)[^\d\n]*(\d+\s*[.,]\s*\d{2})/i,
     /TOTAL\s+PLN\s+(\d+\s*[.,]\s*\d{2})/i,
-    /TOTAL\s+(?:PLN\s+)?(\d+\s*[.,]\s*\d{2})/i,
+    /TOTAL\s+(?:PLN\s+|EUR\s+|[€£$]\s*)?(\d+\s*[.,]\s*\d{2})/i,
   ];
   for (const pat of totalPatterns) {
     const m = text.match(pat);
@@ -493,6 +511,31 @@ function detectTotal(text: string): number {
 /** Suma wydrukowana na paragonie; 0 = nie widać (`ParsedReceipt.total` daje wtedy sumę pozycji, która zawsze „się zgadza”). */
 export function printedTotal(rawText: string): number {
   return detectTotal(normalizeTotals(rawText));
+}
+
+/**
+ * Rabat pod pozycją (2026-12-31). Mieści się w ostatniej → na nią. Większy od niej albo pod „PODSUMA” (`whole`) dotyczy całego
+ * paragonu, więc dzieli się na wszystkie: wcześniej był ucinany do zera i wydatek wychodził za drogi. Zwraca, ile zdjął.
+ */
+function takeOff(items: ReceiptItem[], disc: number, whole = false, label?: string): number {
+  const li = items[items.length - 1];
+  if (!li || !(disc > 0)) return 0;
+  if (!whole && disc <= li.price + 0.005) {
+    li.discount = Math.round(((li.discount ?? 0) + disc) * 100) / 100;
+    li.price = Math.max(0, Math.round((li.price - disc) * 100) / 100);
+    li.promotion = li.promotion ?? label ?? `−${disc.toFixed(2).replace('.', ',')} zł`;
+    return disc;
+  }
+  const sum = (a: ReceiptItem[]) => a.reduce((x, it) => x + it.price, 0), before = sum(items);
+  applyReceiptDiscount(items, disc).forEach((it, i) => Object.assign(items[i], it));
+  return Math.round((before - sum(items)) * 100) / 100;
+}
+const SUBTOTAL_RE = /^\s*(?:podsum|warto[śs][ćc]\s+paragonu)/i;
+const FOREIGN_RE = /(?:summe|gesamt|bezahlt|celkem|platba|total|suma|to\s+pay)[^\d\n]*\b(EUR|CZK|HUF|GBP|USD|DKK|SEK|NOK|K[čc])\b|(?:summe|gesamt|bezahlt|total|to\s+pay)[^\d\n]*([€£$])/i;
+/** Suma w obcej walucie i nigdzie PLN: kwota nie jest w złotych. */
+export function foreignCurrency(text: string): string | null {
+  const m = /\bPLN\b|\d\s?z[łl]\b/i.test(text) ? null : text.match(FOREIGN_RE);
+  return m ? ({ 'KČ': 'CZK', KC: 'CZK', '€': 'EUR', '£': 'GBP', $: 'USD' } as Record<string, string>)[(m[1] ?? m[2]).toUpperCase()] ?? (m[1] ?? m[2]).toUpperCase() : null;
 }
 
 function isDepositName(s: string): boolean {
@@ -515,7 +558,11 @@ function parseByStore(text: string): ParsedReceipt {
   }
 }
 
-const normalizeTotals = (t: string) => stripPrintMarkup(t).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?\s*/gi, 'DO ZAPŁATY ').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ');
+const normalizeTotals = (t: string) => stripPrintMarkup(t).replace(/\bDO\s+ZAP[ŁLK]ATY\s*:?\s*/gi, 'DO ZAPŁATY ').replace(/^(\s*SUMA)\s*:\s*(?=PLN)/gim, '$1 ')
+  // „SUMA PLN: 52,00”, „Razem: 52,00”, „DO ZAPŁATY (PLN) 33,20”: dwukropek i nawias chowały sumę (2026-12-31)
+  .replace(/^([^\S\n]*(?:SUMA|RAZEM|TOTAL|[ŁL][AĄ]CZNIE|DO ZAPŁATY))[^\S\n]*:?[^\S\n]*(?:\((PLN)\)|(PLN))?[^\S\n]*:?[^\S\n]*(?=\d)/gim, (_, a, p, q) => `${a} ${p || q ? 'PLN ' : ''}`)
+  // Tysiące z odstępem: „SUMA PLN 1 249,00”
+  .replace(/((?:SUMA|RAZEM|ZAP[ŁL]ATY|P[ŁL]ATNO[ŚS][ĆC]|TOTAL)[^\d\n]*)(\d{1,3}) (\d{3}[.,]\d{2})(?!\d)/gi, '$1$2$3');
 
 // „26,71 litry * 6,75 zł 180,29 B” (Circle K, 2026-12-29): pełne słowo i waluta przy cenie; ze zdjęcia „1itry” i „z”.
 const FISCAL_ITEM = /^(.*?)\s*(\d+(?:[.,]\d{1,3})?)\s?(?:kg|szt(?:uk[ai]?)?|[l1I|]itr(?:y|[óo]w|a)?|l|m2|mb|m|g|op|opak|kpl|par)?[.,]?\s{0,3}[x×*]\s?(\d+[.,]\d{2})\s?(?:z[łl]?|PLN)?\s?=?\s*(\d+[.,]\d{2})\s?[A-G8]?$/i;
@@ -603,7 +650,7 @@ export function parseReceiptText(rawText: string): ParsedReceipt {
   // Tysiące z odstępem (2026-12-27: „SUMA PLN 1 249,00” czytało się jako 249). Suma bez wątpliwości, przy pozycjach
   // „Woda 1 249,00” może znaczyć 1 szt. — bierzemy odczyt bliższy sumie z paragonu.
   // „SUMA: PLN 16.98”, „DO ZAPŁATY: 16.98” (kasy Orlen, Action, 2026-12-28): dwukropek psuł sumę, a linia wchodziła jako produkt.
-  let text = normalizeTotals(rawText).replace(/((?:SUMA|RAZEM|ZAP[ŁL]ATY|P[ŁL]ATNO[ŚS][ĆC]|TOTAL)[^\d\n]*)(\d{1,3}) (\d{3}[.,]\d{2})(?!\d)/gi, '$1$2$3');
+  let text = normalizeTotals(rawText);
   if (ZABKA.test(text)) text = text.replace(/(?<=[\p{L}\d.%]) ?-[A-G](?=\s+[-\d]|\s*$)/gmu, ''); // „COLA 1,5l-A” = litera VAT przy nazwie
   let r = parseByStore(text);
   const off = (x: ParsedReceipt) => Math.abs(x.items.reduce((a, it) => a + it.price, 0) - x.total);
@@ -887,7 +934,7 @@ const BIE_PRINTED_RE = /^(.{2,}?)\s+([A-D])\s*(\d+(?:[.,]\d{1,3})?)\s*[x×*]\s*(
 const BIE_NO_X_RE = /^(.{2,}?)\s+([A-D])\s+(\d+[.,]\d{3})\s+(\d+[.,]\d{2})\s+(\d+[.,]\d{2})(?:\s*[A-D])?$/;
 function parseBiedronkaPrinted(lines: string[]): ReceiptItem[] {
   const items: ReceiptItem[] = [];
-  let any = false, prev = '';
+  let any = false, prev = '', sub = false;
   for (const l of lines) {
     const above = prev;
     prev = l;
@@ -903,12 +950,12 @@ function parseBiedronkaPrinted(lines: string[]): ReceiptItem[] {
       if (name.length >= 2 && price > 0) items.push({ name, quantity, unitPrice, price, foodSubcat: categorizeFoodSubcat(name) });
       continue;
     }
+    if (SUBTOTAL_RE.test(l)) sub = true;
     const d = l.match(/^(?:rabat|opust|upust|zni[żz]k)\D*(\d+[.,]\d{2})/i), li = items[items.length - 1];
     if (d && li && !DISCOUNT_SUM_RE.test(l)) { // „OPUSTY ŁĄCZNIE” powtarza rabaty, nie jest kolejnym
-      const disc = Math.min(li.price, parsePrice(d[1]));
-      li.discount = Math.round(((li.discount ?? 0) + disc) * 100) / 100;
-      li.price = Math.round((li.price - disc) * 100) / 100;
-      li.promotion = `−${li.discount.toFixed(2).replace('.', ',')} zł`;
+      const more = li.discount != null;
+      takeOff(items, parsePrice(d[1]), sub);
+      if (more && !sub) li.promotion = `−${li.discount!.toFixed(2).replace('.', ',')} zł`;
     }
   }
   return any ? items : [];
@@ -940,12 +987,7 @@ function parseBiedronka(text: string): ParsedReceipt {
       if (!li) return;
       for (const d of seg.matchAll(BIE_DISC)) {
         if (DISCOUNT_SUM_RE.test(d[0]) || /[łl][ąa]czn\S*\s*$|udzielono\s*$/i.test(seg.slice(0, d.index))) continue;
-        const disc = Math.min(li.price, parseFloat(d[1].replace(',', '.')));
-        if (!(disc > 0)) continue;
-        li.discount = Math.round(((li.discount ?? 0) + disc) * 100) / 100;
-        li.price = Math.round((li.price - disc) * 100) / 100;
-        li.promotion = li.promotion ?? `−${disc.toFixed(2).replace('.', ',')} zł`;
-        totalDiscount += disc;
+        totalDiscount += takeOff(items, parseFloat(d[1].replace(',', '.')), /podsum/i.test(seg.slice(0, d.index)));
       }
     };
     while ((m = BIE_ITEM_RE.exec(flat)) !== null) {
@@ -988,7 +1030,6 @@ function parseGeneric(text: string): ParsedReceipt {
   let subtotal = 0;
   let totalDiscount = 0;
   let storeName: string | undefined;
-  let date: string | undefined;
   let lastItem: ReceiptItem | null = null;
   let pendingName: string | null = null;
 
@@ -1002,14 +1043,7 @@ function parseGeneric(text: string): ParsedReceipt {
     }
   }
 
-  const isoMatch = text.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-  const dmyMatch = text.match(/\b(\d{2}[./-]\d{2}[./-]\d{4})\b/);
-  if (isoMatch) {
-    date = isoMatch[1];
-  } else if (dmyMatch) {
-    const parts = dmyMatch[1].split(/[./-]/);
-    date = `${parts[2]}-${parts[1]}-${parts[0]}`;
-  }
+  const date = detectDate(text);
 
   const total = detectTotal(text);
 
@@ -1028,6 +1062,7 @@ function parseGeneric(text: string): ParsedReceipt {
     subtotal += it.price;
   };
 
+  let subSeen = false; // po „PODSUMA” rabat jest na cały paragon
   let totalSeen = false; // za linią sumy, gdy pozycje już się zgadzają: rabaty niżej to tylko podsumowanie
   for (let idx = 0; idx < lines.length; idx++) {
     const raw = lines[idx];
@@ -1063,6 +1098,7 @@ function parseGeneric(text: string): ParsedReceipt {
 
     const line = stripVatCode(raw);
 
+    if (SUBTOTAL_RE.test(line)) subSeen = true;
     if (SKIP_RE.test(line) || /\bPTU\s+[A-E]\s+\d+\s*%/i.test(line)) continue;
     if (/^\d{8,}$/.test(line)) continue;
     if (/^\d{2}:\d{2}(:\d{2})?$/.test(line)) continue;
@@ -1106,12 +1142,10 @@ function parseGeneric(text: string): ParsedReceipt {
       const li   = lastItem as ReceiptItem;
       const dkmVal = dkm ? (dkm[2] ?? dkm[1]) : undefined;
       const disc = parseFloat((dkmVal ?? (dlm ?? dnm ?? dim)![1]).replace(',', '.'));
-      if (disc > 0) {
-        li.discount   = (li.discount ?? 0) + disc;
-        li.price      = Math.max(0, Math.round((li.price - disc) * 100) / 100);
-        li.promotion  = li.promotion ?? detectPromotion(raw) ?? `−${disc.toFixed(2).replace(".", ",")} zł`;
-        subtotal      -= disc;
-        totalDiscount += disc;
+      if (disc > 0 && li) {
+        const off = takeOff(items, disc, subSeen, detectPromotion(raw));
+        subtotal -= off;
+        totalDiscount += off;
       }
       pendingName = null;
       continue;

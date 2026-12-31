@@ -82,6 +82,8 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
   const allDisplayTags = [...tags.filter((t) => !PRESET_TAGS.includes(t)), ...sortedPresetTags];
   // Zawinięte zamiast paska w bok (2026-12-29): 8 najbardziej pasujących + zaznaczone, reszta pod „więcej”.
   const [allTags, setAllTags] = useState(false);
+  const [shownDays, setShownDays] = useState(30); // cały pamiętnik naraz blokował ekran na sekundę (2026-12-31)
+  const goodBy = useMemo(() => new Map(goodItems.map((g) => [g.date, g.text])), [goodItems]);
   const shortTags = allDisplayTags.filter((t, i) => i < 8 || tags.includes(t));
 
   const resetForm = () => {
@@ -297,10 +299,10 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
           {byDay.length === 0 ? (
             <Text style={s.empty}>Pamiętnik jest jeszcze pusty — zapisz pierwszy nastrój.</Text>
           ) : (
-            byDay.map(([date, list]) => (
+            byDay.slice(0, shownDays).map(([date, list]) => (
               <View key={date} style={s.daySection}>
                 <Text style={s.dayHeader}>DZIEŃ · {formatDiaryDate(date)}</Text>
-                {goodItems.find((g) => g.date === date)?.text ? <Text style={s.diaryGood}>✦ {goodItems.find((g) => g.date === date)!.text}</Text> : null}
+                {goodBy.get(date) ? <Text style={s.diaryGood}>✦ {goodBy.get(date)}</Text> : null}
                 {list.map((e) => (
                   <TouchableOpacity key={e.id} style={s.entryCard} onPress={() => openForEdit(e)} activeOpacity={0.7}>
                     <View style={s.entryTopRow}>
@@ -321,6 +323,11 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
               </View>
             ))
           )}
+          {byDay.length > shownDays && (
+            <TouchableOpacity style={s.more} onPress={() => setShownDays((n) => n + 30)}>
+              <Text style={s.moreTxt}>Pokaż starsze</Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
     </AppBottomSheet>
@@ -339,6 +346,8 @@ function formatDiaryDate(dateYmd: string): string {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   flex1: { flex: 1 },
+  more: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
+  moreTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   header: {
     flexDirection: 'row', alignItems: 'flex-start', gap: spacing[2],
     paddingBottom: spacing[2],

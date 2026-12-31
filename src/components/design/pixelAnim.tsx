@@ -98,11 +98,18 @@ function useFocusedSafe(): boolean {
   return focused;
 }
 
+/** „Usuń animacje” w telefonie: stan teraz i każda zmiana (działało dopiero po restarcie appki, 2026-12-31). */
+function watchReduce(set: (on: boolean) => void): () => void {
+  AccessibilityInfo.isReduceMotionEnabled?.().then(set).catch(() => {});
+  const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', set);
+  return () => sub?.remove?.();
+}
+
 /** Czy wolno animować w ogóle: przełącznik „Animacje kafli” i „ogranicz ruch” telefonu, bez pytania o fokus. */
 export function useMoves(): boolean {
   const mode = useAnimStore((st) => st.mode);
   const [reduce, setReduce] = useState(false);
-  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled?.().then(setReduce).catch(() => {}); }, []);
+  useEffect(() => watchReduce(setReduce), []);
   return !(mode === 'off' || (mode === 'system' && reduce));
 }
 
@@ -120,8 +127,8 @@ export function useActive({ rest = true }: { rest?: boolean } = {}): boolean {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { setFg(s === 'active'); if (s === 'active') touched(); });
     touched();
-    AccessibilityInfo.isReduceMotionEnabled?.().then(setReduce).catch(() => {});
-    return () => sub.remove();
+    const off = watchReduce(setReduce);
+    return () => { sub.remove(); off(); };
   }, []);
   // "ogranicz ruch" systemu tylko w trybie "według systemu" (Ustawienia → Aplikacja → Animacje kafli)
   const still = mode === 'off' || (mode === 'system' && reduce);

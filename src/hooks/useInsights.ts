@@ -44,6 +44,7 @@ export function useInsights() {
     for (const e of expenses) {
       if (e.type !== 'expense' || !e.date) continue;
       const d = e.date.slice(0, 10);
+      if (d < days[0] && spendFrom && spendFrom < days[0]) continue; // starsze mówią tylko, od kiedy są dane
       const fv = fvSplitOf(e);
       if (fv.food + fv.variable <= 0) continue;
       if (!spendFrom || d < spendFrom) spendFrom = d;

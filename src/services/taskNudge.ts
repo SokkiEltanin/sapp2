@@ -58,6 +58,6 @@ export async function dropTaskNudgeIfDone(notificationId: string): Promise<boole
     const notifee = (await import('@notifee/react-native')).default;
     await notifee.cancelDisplayedNotification(notificationId);
   } catch { /* brak modułu */ }
-  return true;
   await (await import('./moodReminders')).syncMoodReminders();
+  return true;
 }

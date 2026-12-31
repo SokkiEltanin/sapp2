@@ -39,10 +39,11 @@ export function useCollectionData() {
   const expenses = useExpensesStore((st) => st.expenses);
   const tasks = useCalendarStore((st) => st.tasks);
   const log = useCollectionStore((st) => st.healthLog);
-  const cards = useMemo(() => buildMonthCards(expenses, log), [expenses, log]);
   // Album pokazuje też bieżący miesiąc („trwa”); rekordy i lata liczą się tylko z zakończonych. Sam wpływ to nie karta.
   const today = useToday();
-  const album = useMemo(() => buildMonthCards(expenses, log, new Date(), true).filter((c) => c.spent > 0), [expenses, log, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useMemo(() => buildMonthCards(expenses, log, new Date(), true), [expenses, log, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cards = useMemo(() => all.filter((c) => !c.running), [all]);
+  const album = useMemo(() => all.filter((c) => c.spent > 0), [all]);
   const records = useMemo(() => computeRecords(expenses, log, tasks, cards), [expenses, log, tasks, cards]);
   const moods = useMoodStore((st) => st.entries);
   const vehicles = useVehiclesStore((st) => st.vehicles);

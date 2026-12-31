@@ -62,7 +62,7 @@ export const useVehiclesStore = create<VehiclesState>()(
       // wydatki, patrz utils/vehicleMatch.ts's mainCarId) — ustawienie nowego czyści
       // flagę ze wszystkich pozostałych; sprzedany zostaje głównym za swoich czasów (vehicleMatch.ts mainFor).
       setMainCar: (id) => set((s) => ({
-        vehicles: s.vehicles.map((v) => ({ ...v, isMainCar: v.id === id || (!!v.soldOn && !!v.isMainCar), updatedAt: v.id === id || v.isMainCar ? Date.now() : v.updatedAt })),
+        vehicles: s.vehicles.map((v) => ({ ...v, isMainCar: v.id === id || (!!v.soldOn && !!v.isMainCar), ...(v.isMainCar && v.id !== id ? { wasMain: true } : {}), updatedAt: v.id === id || v.isMainCar ? Date.now() : v.updatedAt })),
       })),
 
       addMaintenance: (vehicleId, entry) => {

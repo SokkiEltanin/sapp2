@@ -109,7 +109,7 @@ export function expenseMatchesVehicle(e: Expense, v: Pick<Vehicle, 'id' | 'kind'
     if (txt.includes(`#${tag}`) || txt.includes(`[${tag[0]}]`)) return true;
   }
   if (otherTagged(e, v)) return false; // „Orlen #moto” to nie paliwo głównego auta
-  if (v.id === mainFor(e, mainCarId) && v.kind === 'car' && looksLikeFuel(e)) return true;
+  if (v.id === mainFor(e, mainCarId) && v.kind === 'car' && looksLikeFuel(e) && !((v as Vehicle).ownedSince && dayOf(e) < (v as Vehicle).ownedSince!.slice(0, 10))) return true;
   if (partsEligible(e, v, mainCarId) && e.expenseCategory === PARTS_CATEGORY) return true;
   return false;
 }
@@ -427,7 +427,7 @@ export const CONS_ODD_FACTOR = 1.8;
  * między paliwa, więc małe i nierówne wyniki są tam normalne: odpada tylko wynik ponad CONS_RANGE. Klucz = id tankowania, które zamknęło odcinek.
  */
 export function oddSegments(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): Set<string> {
-  if (!fuelType) return new Set([...new Set((v.fuelLog ?? []).map((f) => f.fuelType))].flatMap((t) => [...oddSegments(v, t)]));
+  if (!fuelType) return new Set([...new Set((v.fuelLog ?? []).map((f) => f.fuelType))].filter(Boolean).flatMap((t) => [...oddSegments(v, t)]));
   const segs = [...fuelSegments(v, fuelType)];
   const sane = segs.map(([, s]) => ({ c: perHundred(s), km: s.km })).filter((x) => inRange(x.c)).sort((a, b) => a.c - b.c);
   const half = sane.reduce((n, x) => n + x.km, 0) / 2;
@@ -585,7 +585,10 @@ export function vehicleStats(
 
   const typeCount: Record<string, number> = {};
   for (const f of v.fuelLog ?? []) typeCount[f.fuelType] = (typeCount[f.fuelType] ?? 0) + 1;
-  const mainFuel = Object.entries(typeCount).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  // Główne paliwo z ostatnich 10 tankowań (2026-12-31): auto przerobione na gaz liczyło się dalej jak benzynowe.
+  const recent: Record<string, number> = {};
+  for (const f of [...(v.fuelLog ?? [])].sort((x, y) => y.odometerKm - x.odometerKm).slice(0, 10)) recent[f.fuelType] = (recent[f.fuelType] ?? 0) + 1;
+  const mainFuel = Object.entries(recent).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   const consumption = mainFuel ? avgFuelConsumption(v, mainFuel) : null;
 
   // Spalanie w tym miesiącu (2026-11-29, kafel auta na Dashboardzie): odcinki zakończone tankowaniem w tym miesiącu.
@@ -612,10 +615,11 @@ export function vehicleStats(
   let fuelPer100km = consumption != null && avgPricePerLiter != null ? (consumption * avgPricePerLiter) : null;
   if (fuelPer100km != null) for (const type of Object.keys(typeCount)) {
     if (type === mainFuel) continue;
-    const t = fuelTotals(v, type);
-    const priced = fills.filter((f) => f.fuelType === type && f.pricePerLiter != null).slice(0, 3);
-    const l = priced.reduce((s, f) => s + f.liters, 0);
-    if (t.km >= CONS_MIN_KM && l > 0 && (t.liters / t.km) * 100 <= CONS_RANGE[1]) fuelPer100km += (t.liters / t.km) * 100 * (priced.reduce((s, f) => s + f.amount, 0) / l);
+    // Drugie paliwo = jego kwoty wydane w czasie odcinków głównego ÷ te same km (sama dolewana benzyna nie liczyła się wcale).
+    const segs = [...fuelSegments(v, mainFuel!).entries()].map(([id, g]) => ({ km: g.km, end: v.fuelLog.find((x) => x.id === id)!.odometerKm }));
+    const kmM = segs.reduce((q, g) => q + g.km, 0);
+    const inWin = v.fuelLog.filter((f) => f.fuelType === type && segs.some((g) => f.odometerKm > g.end - g.km && f.odometerKm <= g.end));
+    if (kmM >= CONS_MIN_KM) fuelPer100km += (inWin.reduce((q, f) => q + f.amount, 0) / kmM) * 100;
   }
   const lastFillDaysAgo = fills.length ? dayDiff(fills[0].date, today) : null;
 
@@ -679,7 +683,9 @@ export function vehicleYearForecast(
     const key = m.kind ?? m.label.trim().toLowerCase();
     if (seen.has(key)) continue;
     const yearly = m.kind === 'oc' || m.kind === 'przeglad'; // termin bez interwału: raz w roku
-    const months = m.intervalMonths ?? (yearly ? 12 : undefined);
+    // OC na pół roku albo przegląd ważny 3 lata: okres z samych dat
+    const span = yearly && m.dueDate ? Math.round((Date.parse(m.dueDate.slice(0, 10)) - Date.parse(m.date.slice(0, 10))) / 864e5 / 30.44) : 0;
+    const months = m.intervalMonths ?? (yearly ? (span > 0 ? span : 12) : undefined);
     if (!months && !m.intervalKm) continue;
     seen.add(key);
     // Ostatni wpis bywa bez kwoty (np. sprzed zakupu), wtedy szukam wcześniejszego z kwotą.

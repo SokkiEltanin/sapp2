@@ -28,7 +28,7 @@ export default function SoldSheet({ vehicle, isMain, open, onClose }: { vehicle:
     const before = vehicle, st = useVehiclesStore.getState();
     const km = odo ? odometerFromText(vehicle, date, odo) : 0;
     // Główne auto zostaje głównym za swoich czasów: jego paliwo sprzed sprzedaży nie przejdzie na następne.
-    st.updateVehicle(vehicle.id, { soldOn: date, isMainCar: isMain || vehicle.isMainCar });
+    st.updateVehicle(vehicle.id, { soldOn: date, isMainCar: isMain || vehicle.isMainCar || vehicle.wasMain });
     if (km > 0) st.addOdometerReading(vehicle.id, { date, km });
     offerUndo(`Sprzedany: ${vehicle.name}`, () => st.updateVehicle(before.id, { soldOn: before.soldOn, isMainCar: before.isMainCar, odometerLog: before.odometerLog }));
     onClose();

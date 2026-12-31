@@ -200,6 +200,8 @@ export interface Vehicle {
   // Przypomnienia dla części (2026-11-29, user: "przypomnienia dla części, np. filtr kabinowy co rok"):
   // nazwa części (jak w `VehicleMaintenance.parts`) → co ile miesięcy / km. Termin od ostatniej wymiany tej części.
   partIntervals?: Record<string, { months?: number; km?: number }>;
+  /** Było główne, zanim ustawiono inne — po sprzedaży odzyskuje swoje dawne paliwo (SoldSheet, 2026-12-31). */
+  wasMain?: boolean;
   isMainCar?: boolean;          // ten samochód łapie generyczne "wygląda na paliwo" wydatki
   fuelTypes?: FuelType[];       // co pije (kreator) — puste/undefined dla roweru
   maintenance: VehicleMaintenance[];

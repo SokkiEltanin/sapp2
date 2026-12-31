@@ -127,7 +127,7 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, onBody
                 <Text style={s.dayHead}>{dayName(sel)}</Text>
                 {picked.mood == null && picked.sleep == null && !picked.pains.length && !picked.good
                   ? <Text style={s.sub}>{sel > today ? 'Ten dzień dopiero będzie' : 'Bez zapisów'}</Text> : null}
-                {picked.mood && <Text style={s.dayMain}>{MOOD_LABELS[roundLevel(picked.mood.mood)]}<Text style={s.daySide}>{`  energia: ${ENERGY_LABELS[roundLevel(picked.mood.energy)].toLowerCase()}`}</Text></Text>}
+                {picked.mood && <Text style={s.dayMain}>{MOOD_LABELS[roundLevel(picked.mood.mood)]}{picked.mood.energyKnown !== false && <Text style={s.daySide}>{`  energia: ${ENERGY_LABELS[roundLevel(picked.mood.energy)].toLowerCase()}`}</Text>}</Text>}
                 {picked.sleep != null && <Text style={s.dayLine}>{`Sen: ${SLEEP_LABELS[roundLevel(picked.sleep)].toLowerCase()}`}</Text>}
                 {picked.entries.map((e) => (
                   <Text key={e.id} style={s.dayLine}>{[e.note?.trim(), e.tags.map((t) => `#${t}`).join(' ')].filter(Boolean).join('  ')}</Text>
@@ -157,7 +157,7 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, onBody
 
           <SheetCard title="Co idzie w parze z humorem">
             {!links.up.length && !links.down.length && !links.same.length ? (
-              <Text style={s.empty}>Za mało danych — zależności pojawią się, gdy będzie po kilka dni w każdej grupie (sen, kroki, wydatki, słodycze, czas z telefonem, dobra rzecz dnia, weekend).</Text>
+              <Text style={s.empty}>{days.size >= 14 ? 'Na razie nic nie robi wyraźnej różnicy.' : 'Za mało danych — zależności pojawią się, gdy będzie po kilka dni w każdej grupie (sen, kroki, wydatki, słodycze, czas z telefonem, dobra rzecz dnia, weekend).'}</Text>
             ) : (
               <>
                 <Links title="Lepszy, gdy" rows={links.up} />

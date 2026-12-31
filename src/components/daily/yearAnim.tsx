@@ -14,13 +14,14 @@ export const PageCtx = createContext<{ on: boolean; move: boolean }>({ on: true,
 function useEnter(delay: number, ms: number): Animated.Value {
   const { on, move } = useContext(PageCtx);
   const a = useRef(new Animated.Value(move ? 0 : 1)).current;
+  const played = useRef(false); // strona, z której schodzimy, zostaje na ekranie (2026-12-31: znikała od razu po „Dalej”)
   useEffect(() => {
     if (!move) { a.setValue(1); return; }
-    a.setValue(0);
-    if (!on) return;
+    if (!on || played.current) return;
+    a.setValue(0); played.current = true;
     const t = Animated.timing(a, { toValue: 1, duration: ms, delay, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE });
     t.start();
-    return () => t.stop();
+    return () => { t.stop(); a.setValue(1); };
   }, [on, move, a, delay, ms]);
   return a;
 }
@@ -44,10 +45,12 @@ export const Count = memo(function Count({ v, fmt, unit, style, unitStyle, delay
 }) {
   const { on, move } = useContext(PageCtx);
   const [n, setN] = useState(move ? 0 : v);
+  const played = useRef(false);
   useEffect(() => {
     if (!move) { setN(v); return; }
-    setN(0);
     if (!on) return;
+    if (played.current) { setN(v); return; }
+    played.current = true; setN(0);
     let raf = 0;
     const t0 = Date.now() + delay;
     const tick = () => {
@@ -56,7 +59,7 @@ export const Count = memo(function Count({ v, fmt, unit, style, unitStyle, delay
       if (p < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); setN(v); };
   }, [on, move, v, delay, ms]);
   const label = `${fmt(v)}${unit ? ` ${unit}` : ''}`;
   const body = <>{fmt(n)}{unit ? <RawText style={unitStyle}>{` ${unit}`}</RawText> : null}</>;

@@ -124,6 +124,7 @@ export const OVERDUE_GRACE_DAYS = 10;
 export function rollOverdueSubscription(
   sub: Pick<Subscription, 'nextBillingDate' | 'billingCycle' | 'missedCycles' | 'billingDay'>,
   todayISO: string,
+  toFuture = false, // import z innej appki: bez zaległości, od razu najbliższy przyszły termin
 ): { nextBillingDate: string; missedCycles: number; billingDay?: number } | null {
   // Termin z ostatnich OVERDUE_GRACE_DAYS (łącznie z dzisiejszym) zostaje — nieopłacony ma wisieć jako
   // „zaległy”, a nie cicho przeskakiwać na kolejny miesiąc (2026-12-10, user: „prąd dziś nieopłacony,
@@ -133,7 +134,7 @@ export function rollOverdueSubscription(
   let next = sub.nextBillingDate;
   let missed = 0;
   const day = billingDayOf(sub);
-  do { next = advanceNextBillingDate(next, sub.billingCycle, day); missed++; } while (next <= todayISO);
+  do { next = advanceNextBillingDate(next, sub.billingCycle, day); missed++; } while (toFuture ? next <= todayISO : next < ymdLocal(grace));
   return { nextBillingDate: next, missedCycles: (sub.missedCycles ?? 0) + missed, ...(day > 28 ? { billingDay: day } : {}) };
 }
 
@@ -252,8 +253,15 @@ const everyOfService = (months: Set<string>): number => {
   const every = everyOf(months);
   return gaps.filter((g) => g === every).length >= 2 ? every : 1;
 };
+/** Dzień rachunku 1–31 (2026-12-31: czynsz płacony ostatniego dnia miał zawsze termin 28.). 28 lutego po 31 stycznia to dalej 31. */
+const dayOfBill = (g: { lastDate: string; prevDate?: string }): number => {
+  const n = (x?: string) => (x ? Number(x.slice(8, 10)) : 0);
+  const d = n(g.lastDate) || 10;
+  return d === daysIn(new Date(`${g.lastDate}T00:00:00`)) ? Math.max(d, n(g.prevDate)) : d;
+};
+const dueIn = (y: number, m: number, day: number) => new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()));
 export function detectRecurringBills(expenses: Expense[], subs: Subscription[], dismissed: readonly string[] = [], now: Date = new Date()): BillCandidate[] {
-  const byTag: Record<string, { months: Set<string>; lastDate: string; lastAmount: number }> = {};
+  const byTag: Record<string, { months: Set<string>; lastDate: string; prevDate?: string; lastAmount: number }> = {};
   const raw: Record<string, { date: string; amount: number }[]> = {};
   for (const e of expenses) {
     if (e.type === 'income' || e.fvOverride === 'transfer' || e.payroll) continue; // przelew własny to nie rachunek
@@ -272,7 +280,7 @@ export function detectRecurringBills(expenses: Expense[], subs: Subscription[], 
       if (list.length >= 3 && med > 0 && (x.amount < med * 0.4 || x.amount > med * 2.5)) continue;
       const g = (byTag[tag] ??= { months: new Set(), lastDate: '', lastAmount: 0 });
       g.months.add(x.date.slice(0, 7));
-      if (x.date > g.lastDate) { g.lastDate = x.date; g.lastAmount = x.amount; }
+      if (x.date > g.lastDate) { g.prevDate = g.lastDate; g.lastDate = x.date; g.lastAmount = x.amount; }
     }
   }
 
@@ -281,13 +289,13 @@ export function detectRecurringBills(expenses: Expense[], subs: Subscription[], 
     const g = byTag[t.tag];
     if (!g || g.months.size < 2) continue;
     if (dismissed.includes(t.tag)) continue; // user: "to nie stała opłata"
-    if (subs.some((s) => s.active && ((s.tags ?? []).includes(t.tag) || s.name.toLowerCase().includes(t.tag)))) continue;
+    if (subs.some((s) => s.active && ((s.tags ?? []).includes(t.tag) || s.name.toLowerCase().includes(t.tag) || billTypeOf(s.name)?.tag === t.tag))) continue;
     // Rzadsze rachunki (ubezpieczenie raz w roku) przewidywało co miesiąc; dawno nieopłacane — wciąż (2026-12-26).
     const every = everyOf(g.months);
     if (now.getTime() - new Date(`${g.lastDate}T12:00:00`).getTime() > (every + 1) * 31 * DAY_MS) continue;
     out.push({
       tag: t.tag, name: t.name, icon: t.icon, lastAmount: g.lastAmount, months: g.months.size, ...(every > 1 ? { everyMonths: every } : {}),
-      lastDate: g.lastDate, dayOfMonth: Math.min(28, Math.max(1, parseInt(g.lastDate.slice(8, 10), 10) || 10)),
+      lastDate: g.lastDate, dayOfMonth: dayOfBill(g),
       kind: 'bill',
     });
   }
@@ -301,8 +309,8 @@ export function detectRecurringBills(expenses: Expense[], subs: Subscription[], 
 function detectRecurringSubscriptions(expenses: Expense[], subs: Subscription[], dismissed: readonly string[], now: Date): BillCandidate[] {
   const recentCut = new Date(now.getTime() - 62 * DAY_MS).toISOString().slice(0, 10);
   const covered = (tag: string, name: string) => subs.some((sb) => sb.active && (
-    (sb.tags ?? []).some((t) => t.toLowerCase() === tag) || sb.name.toLowerCase().includes(tag) || sb.name.toLowerCase().includes(name.toLowerCase())));
-  type G = { name: string; icon: string; months: Set<string>; count: number; amounts: number[]; lastDate: string; lastAmount: number };
+    (sb.tags ?? []).some((t) => t.toLowerCase() === tag) || subServiceFor({ note: sb.name })?.tag === tag || sb.name.toLowerCase().includes(tag) || sb.name.toLowerCase().includes(name.toLowerCase())));
+  type G = { name: string; icon: string; months: Set<string>; count: number; amounts: number[]; lastDate: string; prevDate?: string; lastAmount: number };
   const known: Record<string, G> = {};
   const generic: Record<string, G> = {};
   for (const e of expenses) {
@@ -320,12 +328,12 @@ function detectRecurringSubscriptions(expenses: Expense[], subs: Subscription[],
       g = (generic[key] ??= { name: store.split(/\s+/).slice(0, 2).join(' '), icon: 'Repeat', months: new Set(), count: 0, amounts: [], lastDate: '', lastAmount: 0 });
     }
     g.months.add(date.slice(0, 7)); g.count++; g.amounts.push(e.amount);
-    if (date > g.lastDate) { g.lastDate = date; g.lastAmount = e.amount; }
+    if (date > g.lastDate) { g.prevDate = g.lastDate; g.lastDate = date; g.lastAmount = e.amount; }
   }
   const out: BillCandidate[] = [];
   const push = (tag: string, g: G, every = everyOf(g.months)) => out.push({
     tag, name: g.name, icon: g.icon, lastAmount: g.lastAmount, months: g.months.size, lastDate: g.lastDate, ...(every > 1 ? { everyMonths: every } : {}),
-    dayOfMonth: Math.min(28, Math.max(1, parseInt(g.lastDate.slice(8, 10), 10) || 10)), kind: 'subscription',
+    dayOfMonth: dayOfBill(g), kind: 'subscription',
   });
   for (const [tag, g] of Object.entries(known)) {
     // Serwis płacony raz w roku (2026-12-27: Amazon Prime przewidywany co miesiąc) — świeżość liczona od jego odstępu.
@@ -354,8 +362,8 @@ export const billNextDue = (b: BillCandidate, now: Date = new Date()): string =>
   b.everyMonths ? ymdLocal(addMonthsClipped(new Date(`${b.lastDate}T00:00:00`), b.everyMonths)) : nextBillingDate(b.dayOfMonth, now);
 
 export function nextBillingDate(dayOfMonth: number, now: Date = new Date()): string {
-  const d = new Date(now.getFullYear(), now.getMonth(), dayOfMonth);
-  if (d.getTime() <= now.getTime()) d.setMonth(d.getMonth() + 1);
+  let d = dueIn(now.getFullYear(), now.getMonth(), dayOfMonth);
+  if (d.getTime() <= now.getTime()) d = dueIn(now.getFullYear(), now.getMonth() + 1, dayOfMonth);
   return ymdLocal(d);
 }
 
@@ -464,6 +472,10 @@ export function nextUnpaidDue(expenses: Expense[], sub: Subscription, today: Dat
   const used = new Set<string>();
   const day = billingDayOf(sub);
   let due = sub.nextBillingDate, paid: Expense | null = null;
+  // Starsze niż najdłuższe okno płatności nic nie zamkną; bez tego każda zmiana wydatku przeliczała całą historię (2026-12-31).
+  const cut = new Date(`${due}T00:00:00`); cut.setDate(cut.getDate() - (sub.missedCycles ? 420 : 46));
+  const cutS = ymdLocal(cut);
+  expenses = expenses.filter((e) => (e.date ?? '') >= cutS);
   for (let i = 0; i < 60; i++) { // opłata tygodniowa: rok bez wejścia w Stałe opłaty
     const e = paidBy(expenses, due, today, sub, used, rivals);
     if (!e) break;
@@ -501,12 +513,13 @@ export function upcomingPayments(expenses: Expense[], subs: Subscription[], now:
     const bm = { name: b.name, amount: b.lastAmount, billTag: b.kind === 'bill' ? b.tag : undefined };
     // Termin w tym miesiącu (też dzisiejszy i zaległy do OVERDUE_GRACE_DAYS) zostaje, dopóki nie ma płatności —
     // wcześniej w dniu terminu skakał na następny miesiąc, jakby był opłacony (2026-12-10).
-    let dueDate = ymdLocal(new Date(today.getFullYear(), today.getMonth(), b.dayOfMonth));
-    const prev = ymdLocal(new Date(today.getFullYear(), today.getMonth() - 1, b.dayOfMonth));
+    let dueDate = ymdLocal(dueIn(today.getFullYear(), today.getMonth(), b.dayOfMonth));
+    const prev = ymdLocal(dueIn(today.getFullYear(), today.getMonth() - 1, b.dayOfMonth));
     if (days(prev) >= -OVERDUE_GRACE_DAYS && !paidInCycle(expenses, prev, today, bm)) dueDate = prev;
     else if (days(dueDate) < -OVERDUE_GRACE_DAYS) dueDate = nextBillingDate(b.dayOfMonth, today);
     if (paidInCycle(expenses, dueDate, today, bm)) {
-      dueDate = ymdLocal(addMonthsClipped(new Date(`${dueDate}T00:00:00`), 1));
+      const p = new Date(`${dueDate}T00:00:00`);
+      dueDate = ymdLocal(dueIn(p.getFullYear(), p.getMonth() + 1, b.dayOfMonth));
     }
     out.push({ id: `bill_${b.tag}`, kind: 'bill', name: b.name, amount: b.lastAmount, daysUntil: days(dueDate), dueDate, icon: b.icon });
   }

@@ -126,7 +126,7 @@ export function newBudgetAlerts(
       title: s.level === 'over' ? `Budżet przekroczony: ${name}` : `Budżet ${Math.round(s.pct * 100)}%: ${name}`,
       body: s.level === 'over'
         ? `Wydane ${fmt(s.spent)} z ${fmt(s.budget.limit)} zł — ${fmt(-s.left)} zł ponad limit.`
-        : `Zostało ${fmt(s.left)} zł na ${s.daysLeft} dni (${fmt(s.perDay)} zł dziennie).`,
+        : s.daysLeft <= 1 ? `Zostało ${fmt(s.left)} zł na dziś.` : `Zostało ${fmt(s.left)} zł na ${s.daysLeft} dni (${fmt(s.perDay)} zł dziennie).`,
     });
   }
   return out;

@@ -321,7 +321,8 @@ function findInList<T extends { tokens: string[] }>(key: string, list: T[]): T |
   return undefined;
 }
 
-const matchBrand = (key: string) => findInList(key, BRAND_CANON);
+// „Paluszki rybne”, „Chrupki dla psa”, roślina „Monstera” to nie te marki (2026-12-31)
+const matchBrand = (key: string) => (/rybn|krab|surimi|dla (?:psa|kota)|monstera/.test(key) ? undefined : findInList(key, BRAND_CANON));
 
 // Podkategoria jedzenia sugerowana przez rozpoznaną markę/markę sklepu — fallback
 // gdy dopasowanie po słowach kluczowych (receiptParser.ts, Faza 2.2) nic nie znalazło.
@@ -330,6 +331,19 @@ export function brandFoodSubcat(raw: string): string | undefined {
   return matchBrand(key)?.tag ?? findInList(key, STORE_LABELS)?.tag;
 }
 
+/**
+ * Rozmyty alias tylko dla literówek (audyt 2026-12-31): „Papryka zielona” nie jest „czerwoną”, „niegazowana” „gazowaną”, „3,2%” „2%”.
+ * Tyle samo słów, te same liczby, każde słowo niemal takie samo.
+ */
+function sameProduct(a: string, b: string): boolean {
+  const x = a.split(' '), y = b.split(' ');
+  return x.length === y.length && x.every((w, i) => {
+    const v = y[i];
+    if (w === v) return true;
+    if (/\d/.test(w + v) || w.replace(/^(?:nie|bez)/, '') === v || v.replace(/^(?:nie|bez)/, '') === w) return false;
+    return trigramSimilarity(w, v) >= 0.5;
+  });
+}
 export function canonicalProductName(raw: string, aliases: NameAliases): string {
   const key = normalizeProductName(raw);
   if (aliases[key]) return aliases[key];
@@ -339,7 +353,7 @@ export function canonicalProductName(raw: string, aliases: NameAliases): string 
   for (const k of Object.keys(aliases)) {
     if (k.replace(/ /g, '') === flat) return aliases[k];
   }
-  const fuzzy = findFuzzyMatch(key, aliases);
+  const fuzzy = findFuzzyMatch(key, Object.fromEntries(Object.entries(aliases).filter(([k]) => sameProduct(key, k))));
   if (fuzzy) return fuzzy;
   return raw.trim();
 }
