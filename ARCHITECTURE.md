@@ -2980,7 +2980,7 @@ przestawiają się dopiero po otwarciu appki.
   W kalendarzu (Zadania). Akcje otwierające inne okno idą przez `onClosed`. Wybór „Odliczanie do…” pogrupowany po
   dniach (`countdownDays` w `app/(tabs)/index.tsx`: nagłówek dnia + dziś/jutro/za N dni, godzina po lewej, tag jako pigułka).
 
-### Praca — umowa i wypłata (2026-12-02)
+### Praca — umowa i wypłata (2026-12-02; USUNIĘTE z UI 2026-12-07, `payCalc.ts` nieużywany)
 - `components/work/ContractCard.tsx` w edycji pracodawcy (`app/work.tsx`): rodzaj umowy (o pracę / zlecenie),
   pensja + netto/brutto (`Employer.salaryBasis`; druga kwota liczona), „student do [data]” (`Employer.studentUntil`)
   i nadchodzące zmiany netto (koniec studiów, 26. urodziny z `profileStore.birthDate`). Liczenie: `utils/payCalc.ts`

@@ -728,7 +728,7 @@ export default function WorkScreen() {
                   </View>
                   {rateMode === 'fixed' ? (
                     <>
-                      {numBox('rate', rateText, 'zł za godzinę, np. 31,40', 'zł')}
+                      {numBox('rate', rateText, 'na rękę za godzinę, np. 25', 'zł')}
                       <Text style={s.stepHint}>{`Zarobek = godziny × ta stawka.${summary.avgRate != null ? ` Z wypłat wychodzi ${money(summary.avgRate)} zł/h.` : ''}`}</Text>
                     </>
                   ) : rateMode === 'salary' ? (

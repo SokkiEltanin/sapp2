@@ -8,7 +8,9 @@ import type { Employer } from '@/types/work';
 //    zdrowotna 9%, koszty 20%, PIT 12% bez kwoty zmniejszającej; do 26 lat PIT 0.
 // Status studenta kończy się datą `studentUntil` albo 26. urodzinami (co pierwsze). Data urodzenia z profilu —
 // rejestrowana przez profileStore (`setPayBirthDate`), żeby czyste funkcje stawki jej nie przekazywały.
-// Testy: __tests__/payCalc.test.ts. UI: app/work.tsx (sekcja "Umowa i wypłata").
+// Stopy na 2027 bez zmian (sprawdzone 31.12.2026: 13,71% / 9% / 12% i 32% / 300 zł / 250 zł).
+// UWAGA: od 2026-12-07 NIC tego nie używa — user usunął brutto/netto z formularza pracy, stawka idzie z wypłat.
+// Testy: __tests__/payCalc.test.ts.
 
 export type Contract = 'uop' | 'zlecenie';
 export interface PayStatus { under26: boolean; student: boolean }

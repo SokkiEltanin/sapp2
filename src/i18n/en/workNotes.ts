@@ -97,7 +97,7 @@ export const WORK_NOTES: Dict = {
   'Z kalendarza': 'From calendar', 'Ręcznie': 'Manual', 'Dni robocze (pn–pt bez świąt) × 8 h — w tym miesiącu': 'Working days (Mon–Fri excl. holidays) × 8 h — this month',
   'h. Zarobione = pensja × przepracowane ÷ wymiar.': 'h. Earned = salary × worked ÷ full time.', 'h/dzień': 'h/day',
   'Wydarzenia zaczynające się od {0}, godziny z tytułu, np. „{1} 8:00-16:00”. W tym miesiącu: {2} h.': 'Events starting with {0}, hours from the title, e.g. “{1} 8:00-16:00”. This month: {2} h.',
-  'Z wypłat': 'From pay', 'Stała zł/h': 'Fixed zł/h', 'zł za godzinę, np. 31,40': 'zł per hour, e.g. 31,40', 'stała': 'fixed',
+  'Z wypłat': 'From pay', 'Stała zł/h': 'Fixed zł/h', 'na rękę za godzinę, np. 25': 'take-home per hour, e.g. 25', 'stała': 'fixed',
   'Zarobek i przewidywana wypłata = godziny × ta stawka.{0}': 'Earnings and expected pay = hours × this rate.{0}', ' Z wypłat wychodzi {0} zł/h.': ' Paychecks give {0} zł/h.',
   'Stawka = wypłaty (złapane z banku albo wpisane jako wpływ) ÷ godziny.{0}': 'Rate = paychecks (caught from the bank or entered as income) ÷ hours.{0}', ' Teraz {0} zł/h.': ' Now {0} zł/h.',
   'Brak stawki — wskaż wypłatę albo wpisz stałą stawkę w Edytuj, a policzę zarobek na żywo': 'No rate — pick a paycheck or enter a fixed rate in Edit and I\'ll count earnings live',
