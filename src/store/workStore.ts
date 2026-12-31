@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { setKnownJobs } from '@/utils/etat';
 import type { Employer } from '@/types/work';
 import { safeStorage } from '@/services/safeStorage';
+import { repairOnLoad } from '@/utils/repairEntries';
 
 function genEmployerId(): string {
   return `emp_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -53,7 +54,7 @@ export const useWorkStore = create<WorkState>()(
         return { employers, activeEmployerId: s.activeEmployerId === id ? employers[0]?.id ?? null : s.activeEmployerId };
       }),
     }),
-    { name: 'work-storage', storage: createJSONStorage(() => safeStorage) },
+    { name: 'work-storage', storage: createJSONStorage(() => safeStorage), merge: repairOnLoad({ employers: 'employer' }) },
   ),
 );
 

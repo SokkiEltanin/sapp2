@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { goodId, type GoodThing } from '@/utils/goodThings';
 import { safeStorage } from '@/services/safeStorage';
+import { repairOnLoad } from '@/utils/repairEntries';
 
 // Jedna dobra rzecz z dnia (2026-11-22) — synchronizowana (services/cloudSync.ts sync_good),
 // w kopii zapasowej. Pusty tekst = usunięcie wpisu dnia.
@@ -24,6 +25,6 @@ export const useGoodThingsStore = create<GoodState>()(
         return { items: [...st.items, { id, date, text: t, createdAt: now, updatedAt: now }] };
       }),
     }),
-    { name: 'good-things-v1', storage: createJSONStorage(() => safeStorage), partialize: (st) => ({ items: st.items }) },
+    { name: 'good-things-v1', storage: createJSONStorage(() => safeStorage), merge: repairOnLoad({ items: 'good' }), partialize: (st) => ({ items: st.items }) },
   ),
 );

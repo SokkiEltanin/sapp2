@@ -342,7 +342,7 @@ export function buildSections(
   // a testy/diagnostyka/build-info (rzadko potrzebne) nie zajmowały pierwszego ekranu.
   {
     id: 'alerty', title: 'Powiadomienia', icon: Bell, group: 'funkcje',
-    summary: notifAllowed === false ? 'zablokowane w telefonie, nic nie przyjdzie' : 'humor, zadania, opłaty, godziny i progi',
+    summary: notifAllowed === false ? 'zablokowane w telefonie, nic nie przyjdzie' : on('mood') ? 'humor, zadania, opłaty, godziny i progi' : 'zadania, opłaty, godziny i progi',
     items: [
       // Od 2026-11-17 jeden wpis → osobny ekran testów (app/notify-test.tsx): 5 testów
       // w kolorach, po JEDNYM powiadomieniu (stare odpalały się podwójnie), zgody na górze.

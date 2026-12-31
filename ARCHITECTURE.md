@@ -1976,6 +1976,9 @@ dostęp w Ustawieniach. Humor: kafel w Daily, przypomnienia (`syncMoodReminders`
 Ustawienia → Ekrany i moduły (przełączniki `mod-<klucz>`); puste sekcje Ustawień znikają. NOWY moduł = klucz w MODULES +
 wszystkie miejsca wyżej (zasada „bez dead-endów”).
 Pensja przed pierwszą wypłatą (2026-12-31): `Employer.startSalary` → `etatSalary` źródło `umowa`, tylko gdy praca nie ma żadnego wpływu (etat i `rateMode: 'salary'`).
+Uszkodzone wpisy (2026-12-31): `utils/repairEntries.ts` — `SHAPES` (wymagane pola i wartości zastępcze), `repairOnLoad` w `merge` magazynów z listami,
+`repairList` jako `clean` w `listBinding` (cloudSync). Nigdy nie wyrzuca wpisu z id (dla synchronizacji byłoby to usunięcie), nie rusza nieznanych wartości
+z nowszej wersji, zdrowa lista = ta sama referencja. NOWE wymagane pole w typie wpisu = dopisz je do `SHAPES`.
 Pierwsze uruchomienie (2026-12-12, pod sprzedaż): `app/onboarding.tsx` — imię (profileStore) → moduły → uprawnienia (powiadomienia, bank, Health Connect, czas z telefonem; tylko Android, tylko włączone moduły) → gotowe. `store/onboardingStore.ts` (`onboarding-v1`, `done`). Bramka `useAuthGate` w `app/_layout.tsx` po zalogowaniu czeka na odczyt onboarding/expenses/profile z dysku; istniejąca instalacja (są wydatki lub imię) dostaje `done` bez przewodnika, nowa idzie na `/onboarding`. Nowe uprawnienie/moduł z pytaniem na start → `PERMS` w onboarding.tsx. „✓” przy powiadomieniach i dokładnych alarmach = prawdziwy stan (`notifyStatus`, też po powrocie z ustawień, 2026-12-20); bank i czas z telefonu nie mają odczytu zgody w JS (optymistyczne „✓”).
 Moduły i puste kafle (2026-12-31, user: „bez samochodu, bez zegarka, żeby nie było pusto”): doszły `body` (wydzielone z `mood`; `withBody` =
 kto miał wyłączony Humor, nie dostaje ludzika), `facts` i `insights`. Wyłączony moduł nie wchodzi też do Wzorców (`useInsights`). Kafel bez danych

@@ -328,6 +328,7 @@ export const SETTINGS: Dict = {
   'Jeszcze żadnej wypłaty. Nadawcę możesz wskazać, gdy przyjdzie przelew.': 'No paychecks yet. You can set the sender once a transfer arrives.',
   'brak pensji — wpisz kwotę': 'no salary — enter an amount', ' (wpisane)': ' (entered)',
   'Wpisz licznik albo tankowanie, a pokażę przebieg i spalanie': 'Enter the odometer or a refuel to see mileage and consumption',
+  'sen': 'sleep', 'ciało': 'body', 'zadania, opłaty, godziny i progi': 'tasks, bills, times and limits',
   // Moduły i układ ekranów dla innych osób (2026-12-31)
   'jak minął dzień, rano jak się spało, przypomnienie wieczorem': 'how the day went, how you slept in the morning, evening reminder',
   'co boli i jak długo, zaznaczane na ludziku': 'what hurts and for how long, marked on a figure',

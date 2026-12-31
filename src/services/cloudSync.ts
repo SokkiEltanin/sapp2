@@ -45,6 +45,7 @@ import { isWorkEvent } from '@/utils/workEvents';
 import { Platform } from 'react-native';
 import { storeWritten, brokenKeys, clearBroken, BROKEN_KEY } from '@/services/safeStorage';
 import { logError } from '@/services/errorLog';
+import { repairList, type ShapeName } from '@/utils/repairEntries';
 import {
   planInitialMerge, applyRemote, diffByHash, itemHash, planDocMerge, stripMeta, groupHash, localTime, mergeItem, subBaseOf, mergeFields, mergeDeep, deepHashes, fieldHashes,
   type SyncItem, type RemoteDoc, type SubBase, type FieldMerge,
@@ -142,23 +143,25 @@ const tidyReplacement = (merged: any, mine: any, theirs: any, base: SubBase | un
 };
 // Wystąpienie powtarzalnego utworzone samym odhaczeniem i nietknięte ustępuje temu z chmury, które jest już zrobione (2026-12-31).
 const tidyTask = (merged: any, mine: any, theirs: any) => (mine.repeat?.seq > 1 && mine.status === 'pending' && mine.createdAt === mine.updatedAt && theirs.status !== 'pending' ? theirs : merged);
+/** Wpis z chmury bez wymaganego pola nie może wywrócić ekranu (utils/repairEntries.ts, 2026-12-31). */
+const fix = (n: ShapeName) => (xs: any[]) => repairList(xs, n);
 const bindings: Binding<any>[] = [
-  { ...listBinding('sync_tasks', S(useCalendarStore), 'tasks', undefined, ['*', 'subtasks']), tidy: tidyTask as never },
-  listBinding('sync_events', S(useCalendarStore), 'events'),
+  { ...listBinding('sync_tasks', S(useCalendarStore), 'tasks', fix('task'), ['*', 'subtasks']), tidy: tidyTask as never },
+  listBinding('sync_events', S(useCalendarStore), 'events', fix('event')),
   // Humor z komputera też przez porządek wpisów (utils/moodClean.ts, 2026-11-25).
   listBinding('sync_mood', S(useMoodStore), 'entries', (xs) => cleanMoodEntries(xs as never) as never),
   // Kwota z telefonu, kategoria z komputera: zostaje jedno i drugie (2026-12-31).
-  { ...listBinding('sync_expenses', S(useExpensesStore), 'expenses', undefined, ['*']), lazyBase: true },
-  listBinding('sync_subscriptions', S(useSubscriptionsStore), 'subscriptions', undefined, ['*']),
-  { ...listBinding('sync_replacements', S(useReplacementsStore), 'items', undefined, ['*', 'history']), tidy: tidyReplacement as never },
+  { ...listBinding('sync_expenses', S(useExpensesStore), 'expenses', fix('expense'), ['*']), lazyBase: true },
+  listBinding('sync_subscriptions', S(useSubscriptionsStore), 'subscriptions', fix('subscription'), ['*']),
+  { ...listBinding('sync_replacements', S(useReplacementsStore), 'items', fix('replacement'), ['*', 'history']), tidy: tidyReplacement as never },
   // Bez zdublowanych wpisów serwisu (store/vehiclesStore.ts cleanVehicles, 2026-11-29).
   listBinding('sync_vehicles', S(useVehiclesStore), 'vehicles', (xs) => cleanVehicles(xs as never) as never, ['*', 'fuelLog', 'maintenance', 'odometerLog', 'partIntervals', 'odoSwaps']),
-  listBinding('sync_employers', S(useWorkStore), 'employers', undefined, ['*', 'shiftEdits', 'confirmedMonths', 'deductions']),
-  listBinding('sync_budgets', S(useBudgetsStore), 'budgets'),
-  listBinding('sync_notes', S(useNotesStore), 'notes', undefined, ['*', 'items']),
-  listBinding('sync_note_folders', S(useNotesStore), 'folders'),
+  listBinding('sync_employers', S(useWorkStore), 'employers', fix('employer'), ['*', 'shiftEdits', 'confirmedMonths', 'deductions']),
+  listBinding('sync_budgets', S(useBudgetsStore), 'budgets', fix('budget')),
+  listBinding('sync_notes', S(useNotesStore), 'notes', fix('note'), ['*', 'items']),
+  listBinding('sync_note_folders', S(useNotesStore), 'folders', fix('folder')),
   listBinding('sync_rules', S(useCategoryRulesStore), 'rules'),
-  listBinding('sync_good', S(useGoodThingsStore), 'items'), // jedna dobra rzecz z dnia (2026-11-22)
+  listBinding('sync_good', S(useGoodThingsStore), 'items', fix('good')), // jedna dobra rzecz z dnia (2026-11-22)
   // Samopoczucie (2026-12-21): dni (sen, samopoczucie, objawy) i epizody bólu.
   listBinding('sync_wellbeing', S(useWellbeingStore), 'days', (xs) => cleanWellDays(xs as never) as never, ['*', 'symptoms']),
   listBinding('sync_pains', S(useWellbeingStore), 'pains', (xs) => cleanPains(xs as never) as never, ['*', 'days'], true),

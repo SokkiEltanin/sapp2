@@ -4,6 +4,7 @@ import type { CalendarEvent, Task } from '@/types/calendar';
 import { todayISO, ymd } from '@/utils/date';
 import { nextId, nextTask } from '@/utils/taskRepeat';
 import { safeStorage } from '@/services/safeStorage';
+import { repairOnLoad } from '@/utils/repairEntries';
 
 // Port z sapp (src/store/calendarStore.ts), logika 1:1 — JEDNA świadoma różnica:
 // standardowy `createJSONStorage(() => safeStorage)` zamiast sapp'owego
@@ -120,7 +121,7 @@ export const useCalendarStore = create<CalendarState>()(
     }),
     {
       name: 'calendar-store-v1',
-      storage: createJSONStorage(() => safeStorage),
+      storage: createJSONStorage(() => safeStorage), merge: repairOnLoad({ events: 'event', tasks: 'task' }),
       partialize: (state) => ({ events: state.events, tasks: state.tasks }),
     },
   ),

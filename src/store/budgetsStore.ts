@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Budget, BudgetScope } from '@/types/budgets';
 import { safeStorage } from '@/services/safeStorage';
+import { repairOnLoad } from '@/utils/repairEntries';
 
 // Budżety miesięczne (2026-11-13). Logika: utils/budgets.ts; UI: kafel w
 // Finansach + components/budgets/BudgetSheet.tsx; ostrzeżenia:
@@ -36,6 +37,6 @@ export const useBudgetsStore = create<BudgetsState>()(
         notified: { ...Object.fromEntries(Object.entries(st.notified).filter(([k]) => !ids.includes(k))), ...Object.fromEntries(now.map((n) => [n.id, { month: n.month, level: n.level }])) },
       })),
     }),
-    { name: 'budgets-v1', storage: createJSONStorage(() => safeStorage) },
+    { name: 'budgets-v1', storage: createJSONStorage(() => safeStorage), merge: repairOnLoad({ budgets: 'budget' }) },
   ),
 );

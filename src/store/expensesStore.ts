@@ -5,6 +5,7 @@ import { useCategoryRulesStore } from './categoryRulesStore';
 import { applyCategoryRules } from '@/utils/categoryRules';
 import { safeStorage } from '@/services/safeStorage';
 import { setRefundIndex } from '@/utils/refund';
+import { repairOnLoad } from '@/utils/repairEntries';
 
 // Finanse — Faza 2.1 (2026-10-31), ten sam wzorzec co `calendarStore.ts`:
 // offline-first, AsyncStorage-persystowany, Firestore sync jako OSOBNA, ręczna
@@ -66,7 +67,7 @@ export const useExpensesStore = create<ExpensesState>()(
     }),
     {
       name: 'expenses-store-v1',
-      storage: createJSONStorage(() => safeStorage),
+      storage: createJSONStorage(() => safeStorage), merge: repairOnLoad({ expenses: 'expense' }),
       partialize: (state) => ({ expenses: state.expenses }),
     },
   ),

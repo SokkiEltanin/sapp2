@@ -21,6 +21,7 @@ import { usePopupStore } from '@/store/popupStore';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { tabFromPath } from '@/utils/desktopColumns';
 import { haptic } from '@/utils/haptics';
+import { tr } from '@/i18n';
 
 /** Przewodnik (2026-12-29, user: „starting guide, żeby wiedzieli, co jest”): Ustawienia → Przewodnik, Szukaj, koniec pierwszego startu. */
 export default function GuideScreen() {
@@ -34,6 +35,8 @@ export default function GuideScreen() {
   const bank = useBankQueue((x) => x.enabled);
   const watch = useHealthStore((x) => x.connected);
   const screen = useScreenTimeStore((x) => Object.keys(x.days).length > 0);
+  // Daily opisane tym, co jest włączone (2026-12-31).
+  const dailyWhat = [mods.watch !== false && 'sen', mods.mood !== false && 'humor', mods.body !== false && 'ciało', 'notatki'].filter(Boolean).map((x) => tr(x as string)).join(', ');
   const [backup, setBackup] = useState(false);
   useEffect(() => { void refreshCalendarLink(); getLastBackupAt().then((v) => setBackup(!!v)).catch(() => {}); }, []);
   const native = Platform.OS !== 'web';
@@ -80,7 +83,7 @@ export default function GuideScreen() {
             <TouchableOpacity key={x.tab} style={s.tile} onPress={() => { haptic.tap(); useTour.setState({ ask: x.tab }); if (tabFromPath(x.path)) openTab(x.path as '/'); else router.push(x.path as any); }} activeOpacity={0.7} accessibilityRole="button">
               <x.icon size={20} color={colors.text.primary} />
               <Text style={s.name}>{x.name}</Text>
-              <Text style={s.sub}>{x.what}</Text>
+              <Text style={s.sub}>{x.path === '/daily' ? dailyWhat : x.what}</Text>
             </TouchableOpacity>
           ))}
         </View>

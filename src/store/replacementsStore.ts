@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { ReplaceItem } from '@/types/replacements';
 import { markReplaced, undoLastReplace } from '@/utils/replacements';
 import { safeStorage } from '@/services/safeStorage';
+import { repairOnLoad } from '@/utils/repairEntries';
 
 // Wymiany domowe (2026-11-13) — filtry, końcówki szczoteczek itd. Logika w
 // utils/replacements.ts; ekran app/replacements.tsx; przypomnienia
@@ -39,6 +40,6 @@ export const useReplacementsStore = create<ReplacementsState>()(
         items: st.items.map((x) => (x.id === id ? { ...x, dismissedBuys: [...(x.dismissedBuys ?? []), expenseId].slice(-100), updatedAt: new Date().toISOString() } : x)),
       })),
     }),
-    { name: 'replacements-v1', storage: createJSONStorage(() => safeStorage), partialize: (st) => ({ items: st.items }) },
+    { name: 'replacements-v1', storage: createJSONStorage(() => safeStorage), merge: repairOnLoad({ items: 'replacement' }), partialize: (st) => ({ items: st.items }) },
   ),
 );

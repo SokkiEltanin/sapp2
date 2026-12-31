@@ -102,6 +102,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Appka dla innych osób, cz. 1 31.12 — ZROBIONE** (OTA): kafle bez danych chowają się same (auto, odliczanie, wzorce, czas z telefonem, Sen, Kroki, Miesiąc, Wydatki);
   osobne przełączniki Ciała, Ciekawostek i Wzorców; kolejność i ukrywanie rzędów także w Daily i Finansach (Ustawienia → Ekrany i moduły → Układ ekranów).
   „Jak się spało?” z powiadomienia otwiera formularz ze snem (otwierało Ciało, które o sen nie pyta).
+- **Pięć nowych audytów 31.12 — ZROBIONE** (OTA): (1) dojścia z powiadomień, skrótów i szukania; (2) uszkodzone wpisy: brak daty, kwoty, tagów itd. nie blokuje już appki,
+  pole dostaje bezpieczną wartość przy wczytaniu i z chmury (`utils/repairEntries.ts`); (3) wyłączone moduły; (4) każdy przełącznik w Ustawieniach ma działanie;
+  (5) polityka prywatności: dopisane samopoczucie i ból, paragony, zegarek, kalendarze telefonu i podgląd na komputerze, Expo.
 - **Pierwszy dzień nowej osoby 31.12 — ZROBIONE** (OTA): praca na etacie ma pole „Ile dostajesz na rękę” (`Employer.startSalary`), liczone tylko do pierwszej prawdziwej wypłaty;
   bez żadnej wypłaty appka nie pokazuje „spóźnionej”; świeże auto na Starcie ma jedną podpowiedź zamiast czterech kresek.
 - **Podatek, ZUS i brutto/netto — NIE robić** (decyzje usera 7.12 i 31.12): zarobek idzie z prawdziwych wypłat albo ze stawki na rękę. Nieużywany `payCalc.ts` usunięty.
@@ -116,7 +119,6 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   rabat na cały paragon i „PODSUMA”, obca waluta, gotówka z kartą sklepu, podobne nazwy produktów osobno; prośby i reklamy banków to nie wydatki;
   nieodhaczone powtarzalne zadanie przypomina dalej; opłata zaległa nie przeskakuje, dzień 29–31; LPG + benzyna razem; historia sprzedanego auta;
   historia zadań i pamiętnik po kawałku. Reguły Firestore wgrane i sprawdzone. Testy: `audit4Rest.test.ts`, `audit4Money.test.ts`.
-- Znane, odłożone: uszkodzony wpis (opłata bez nazwy, serwis bez etykiety) wywaliłby ekran; normalnej drogi do takich danych nie ma.
 - **Lista Transakcje: płynny nagłówek dnia — ZROBIONE** (2026-12-31, OTA, nagranie usera): data znikała na telefonie (`flex: 1` + `flexBasis: 'auto'` = szerokość 0),
   pasek jest niski i jednowierszowy, jedzie natywnie z listą (`TxList` w `TransactionsModal.tsx`, wiersze o znanej wysokości).
 - **Audyt pieniędzy 31.12 — ZROBIONE** (OTA): sumy zgodne na wszystkich ekranach; poprawione kategorie po pozycji za 0 zł, „rok temu” i średnie po starcie appki
