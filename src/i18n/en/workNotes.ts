@@ -142,4 +142,9 @@ export const WORK_NOTES: Dict = {
   'Ustaw {0} zł/h': 'Set {0} zł/h',
   'Stała stawka: {0}': 'Fixed rate: {0}',
   'wypłacone': 'paid out',
+  // Jedna notatka: tekst + listy + rysunek (2026-12-31)
+  'Rysuj': 'Draw', 'Pisz dalej…': 'Keep writing…', 'Usuń odhaczone': 'Delete ticked', 'Odhaczone na dół': 'Move ticked down', 'Usuń listę': 'Delete list',
+  'Nowa lista niżej': 'New list below', 'Usunięto listę': 'List deleted', 'Linia kafelka w Daily': 'Daily tile line', 'widać': 'shown', 'ukryta': 'hidden',
+  'Tekst, listy i rysunek w jednej notatce. Narzędzie wybierasz na dole.': 'Text, lists and a drawing in one note. Pick the tool at the bottom.',
+  'Tekst, listy i rysunek w jednej notatce. Pinezka przypina ją w Daily.': 'Text, lists and a drawing in one note. The pin puts it in Daily.',
 };

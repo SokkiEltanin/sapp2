@@ -2298,24 +2298,31 @@ wynik → `/tasks?day=YYYY-MM-DD` (tasks.tsx `dayParam` → `DayDetailModal`).
   zmienił się gdzie indziej). Edytor `components/notes/RichTextEditor.tsx`
   (TextInput z dziećmi <Text>; web: zwykłe pole), przybornik na dole (adjustResize =
   nad klawiaturą): B/I/U, wielkość (S/M/L/XL), kolor (paleta + #hex), zakreślacz,
-  wyczyść. Podgląd: `NotePreview` (`richStyle.runTextStyle`, skala 0.75).
+  wyczyść. Podgląd: `NoteCard` (`richStyle.runTextStyle`, skala 0.8).
 - **Pędzel S-Pen**: `NoteStroke.w` (mnożnik grubości na punkt). `DrawingCanvas`
   (`tool.kind === 'brush'`): nacisk z `stylusData.pressure` (gesture-handler, rysik na Androidzie),
   palcem z szybkości (`utils/notes.ts` brushFactor + smoothFactor), rysowanie jako
   wypełniony kontur (`brushOutline`). Pasek: Pióro/Pędzel + odczyt nacisku na żywo
   (`onPressure`, test rysika).
-- **Tekst + rysunek w jednej notatce** (2026-11-15): kind `text` i `drawing` mają ten
-  sam edytor w `app/note.tsx` — przełącznik Tekst/Rysunek na dole (`mode`; `drawing` i
-  notatka z samymi kreskami startują w Rysunku). `RichTextEditor` z `page` = pole
-  rośnie z treścią w ScrollView, a nad nim warstwa kresek (`DrawingCanvas` w trybie
-  Rysunek, `StrokesLayer` bez dotyku w trybie Tekst) — kreski przewijają się z
-  tekstem; strona rośnie pod najniższą kreskę (`strokesBottom`). W trybie Rysunek
-  przewijanie i edycja tekstu wyłączone. Podgląd: tekst + miniatura kresek.
+- **Jedna notatka: tekst + listy + rysunek** (2026-12-31, wcześniej trzy rodzaje): `kind` zostaje tylko dla starych
+  notatek i starszych wersji; co jest w środku, mówi `noteHas` (`utils/noteBlocks.ts`, testy `noteBlocks.test.ts`).
+  `Note.text` to dalej JEDEN ciąg, `Note.lists: {id, at}[]` = miejsca w tekście, w których stoją listy (brak + pozycje
+  = jedna lista pod tekstem), `NoteItem.l` = do której listy należy pozycja. `splitNote`/`joinNote` robią z tego pola
+  edytora i z powrotem, `insertList`/`removeList` wstawiają i sklejają. Sync: `lists` w `COUPLED` z `text` (syncMerge).
+  Edytor `app/note.tsx`: tryby `text`/`list`/`draw` na dole (`MODES`, `modeColor` — kolor biorą narzędzia i kursor),
+  `RichTextEditor` ma wiele pól (`parts`, `active`, `control`; układ strony w `children(field, bar)`), listy rysuje
+  `ListBlock` (wysokość NIE zależy od trybu, wymiary `LIST_GEO` wspólne z `NotePage`), pióro `DrawTools`. Kreski leżą nad całą
+  stroną; gdy treść po edycji zmieni wysokość, te pod nią jadą razem (`mark` przed zmianą → `onBodyLayout` → `shiftStrokes`,
+  także historia cofania). Wyjście sprząta puste pozycje i listy (`tidyRef`).
+- **Lista notatek** (2026-12-31): `NoteCard` w dwóch kolumnach (`twoColumns`), przypięta na całą szerokość; tytuł z
+  `cardTitle` (lista/rysunek bez tytułu nie dostają podpisu), rysunek przycięty `drawingCrop` (pomija zabłąkane kropki),
+  znaczki T/lista/pióro w kolorach trybów. Szukanie i „+” na dole. `NotePreview` = już tylko sama lista na kaflu Daily.
+  Widget: notatka mieszana idzie jako tekst z „☐ / ✓”, sama lista jako lista (bez zmian w Kotlinie).
 - **Linia „widoczne na Dashboardzie”** (2026-11-15): kafel Dashboardu pokazuje notatkę
   tekst/rysunek jako pomniejszoną stronę 1:1 (`components/notes/NotePage.tsx`, stałe =
-  styl pola edytora; lista — dalej `NotePreview`). Kafel zapisuje swój rozmiar, edytor
+  styl pola edytora i listy; sama lista — `NotePreview`). Kafel zapisuje swój rozmiar, edytor
   szerokość strony (`store/noteViewStore.ts`, lokalnie, bez sync) → linia przerywana na
-  `tileCutY` = h_kafla × szer_strony / szer_kafla. Oko przy „Tekst | Rysunek” włącza/
+  `tileCutY` = h_kafla × szer_strony / szer_kafla. Menu „…” → „Linia kafelka w Daily” włącza/
   wyłącza (`guide`, zapamiętane).
 - **Moja paleta**: `notesStore.palette` (+ addColor/removeColor/replaceColor, sync w
   `prefs` jako `notePalette`), `components/notes/ColorPicker.tsx` (podstawowe + moja
@@ -2329,7 +2336,7 @@ wynik → `/tasks?day=YYYY-MM-DD` (tasks.tsx `dayParam` → `DayDetailModal`).
   tylko wyświetla. Render czeka, aż model dogoni DOM (`typed`), żeby szybkie pisanie
   nie cofało kursora. Panel `/note` na komputerze szerszy (≤ 900 px).
 - **Narzędzia** (2026-11-22): `DrawTool.kind` = `PenKind` pen / brush / pencil / marker
-  (panel pióra 2×2 w `app/note.tsx`, `PEN_KINDS`). Kreska niesie rodzaj w `NoteStroke.t`
+  (panel pióra 2×2 w `components/notes/DrawTools.tsx`, `PEN_KINDS`). Kreska niesie rodzaj w `NoteStroke.t`
   ('pencil' | 'marker'; pióro bez `t`, pędzel = `w`). Rysowanie w JEDNYM miejscu:
   `DrawingCanvas.tsx` `strokeEl` (gotowe kreski, bieżąca kreska, podglądy) — ołówek cieńszy
   i półprzezroczysty, zakreślacz ×2,6 szerszy, 38 % krycia, płaskie końce. Nowe narzędzie =
@@ -2339,10 +2346,10 @@ wynik → `/tasks?day=YYYY-MM-DD` (tasks.tsx `dayParam` → `DayDetailModal`).
   kolory tekstu/wzoru dla tła, `inkOn` — prawie-biały tusz na jasnej stronie rysuje się
   jako czarny, `patternPath` — linie/kratka/kropki jako jedna ścieżka; testy
   `__tests__/notePage.test.ts`). Wzór: `components/notes/PagePattern.tsx`, krok = wiersz
-  tekstu (natywnie 22 px od 8, komputer 24 px od 12 — `ROW` w `app/note.tsx`), linie pod
+  tekstu (22 px od 5 — `ROW` w `app/note.tsx`), linie pod
   wierszami. Podpięte: edytor (tło + wzór pod polem, `RichTextEditor page.ink` → kolor
   tekstu/placeholdera, web `WebRichField ink`), `StrokesLayer`/`DrawingCanvas` `light`,
-  kafel Dashboardu `NotePage` (×k), lista `NotePreview` (miniatura na tle strony,
+  kafel Dashboardu `NotePage` (×k), lista `NoteCard` (karta w kolorze strony,
   skalowana do wysokości podglądu). Panel: ikona wiadra w nagłówku notatki (nie w listach).
   Widget notatki na pulpicie — bez tła strony (natywny, osobny APK; patrz NEXT_STEPS).
 - **Wejście do listy (2026-12-29, aktualne)**: kafel Daily ma w nagłówku małe kółko z ikoną notatki (bez paska na dole, żeby nie zabierać miejsca notatce), otwarta notatka ikonę listy obok „Wstecz” (`allNotes` w `app/note.tsx`). Bez przypiętej notatki kafel prowadzi do listy. Wcześniejsze:

@@ -18,6 +18,7 @@ import { useFactTileStore } from '@/store/factTileStore';
 import { useNotesStore } from '@/store/notesStore';
 import NotePreview from '@/components/notes/NotePreview';
 import NotePage from '@/components/notes/NotePage';
+import { onlyList } from '@/utils/noteBlocks';
 import { noteTitle } from '@/utils/notes';
 import { openNote, openNewNote } from '@/services/notesNav';
 import CollectionSheet, { useNewCards } from '@/components/daily/CollectionSheet';
@@ -169,7 +170,7 @@ export default function DailyScreen() {
     if (tileMode === 'fact') setFactOpen(true);
     else if (pinnedNote) openNote(pinnedNote.id);
     else if (notesCount > 0) router.push('/notes' as any); // nic nieprzypięte: lista, nie kolejna pusta notatka
-    else openNewNote('text', true);
+    else openNewNote(true);
   };
   const expenses = useExpensesStore((st) => st.expenses);
   const [bodyOpen, setBodyOpen] = useState(false);
@@ -303,9 +304,9 @@ export default function DailyScreen() {
           {tileMode === 'note' ? (
             pinnedNote ? (
               <View style={{ flex: 1, minHeight: 0, marginTop: 2, overflow: 'hidden' }}>
-                {pinnedNote.kind === 'list'
-                  ? <NotePreview note={pinnedNote} maxLines={9} compact onToggle={(itemId) => { haptic.select(); useNotesStore.getState().toggleItem(pinnedNote.id, itemId); }} />
-                  : <NotePage note={pinnedNote} />}
+                {onlyList(pinnedNote)
+                  ? <NotePreview note={pinnedNote} maxLines={9} onToggle={(itemId) => { haptic.select(); useNotesStore.getState().toggleItem(pinnedNote.id, itemId); }} />
+                  : <NotePage note={pinnedNote} onToggle={(itemId) => { haptic.select(); useNotesStore.getState().toggleItem(pinnedNote.id, itemId); }} />}
               </View>
             ) : (
               <View style={st.noteEmpty}>

@@ -2,7 +2,7 @@
 // bold, kursywa, kolory, podkreślenia"). Tekst zostaje zwykłym stringiem (`Note.text`
 // — szukanie, synchronizacja, podgląd działają jak dotąd), style to "odcinki" (runs)
 // pokrywające tekst po kolei: suma `n` = długość tekstu. Czyste funkcje —
-// testy __tests__/richText.test.ts. Edytor: app/note.tsx, podgląd: NotePreview.
+// testy __tests__/richText.test.ts. Edytor: app/note.tsx, podgląd: NoteCard.
 // 2026-11-16 (user: "wielkość zmienną"): oprócz presetów dowolny rozmiar w px (10–48).
 export type TextSize = 's' | 'm' | 'l' | 'xl' | number;
 export interface RunStyle { b?: boolean; i?: boolean; u?: boolean; c?: string; h?: string; z?: TextSize }
@@ -78,6 +78,12 @@ export function applyStyle(runs: TextRun[], start: number, end: number, patch: P
     return inside ? { ...r, ...patch } : r;
   });
   return normalize(out);
+}
+
+/** Odcinki fragmentu [start, end). */
+export function sliceRuns(runs: TextRun[], start: number, end: number): TextRun[] {
+  let at = 0;
+  return splitAt(splitAt(runs, start), end).filter((r) => { const a = at; at += r.n; return a >= start && a + r.n <= end; });
 }
 
 /** Styl w punkcie (znak przed kursorem — tak dziedziczy pisanie). */

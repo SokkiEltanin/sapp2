@@ -1,6 +1,6 @@
 // Ustawienia strony notatki (2026-11-22, user: "kolor strony customowy, z presetów np. linie do
 // pisania ręcznego, kratki do rysowania"). Czysta logika — edytor (app/note.tsx), kafel
-// Dashboardu (NotePage) i lista (NotePreview) liczą to samo.
+// Dashboardu (NotePage) i lista (NoteCard) liczą to samo.
 import type { NotePageStyle, NotePattern } from '@/types/notes';
 import { isLight } from '@/theme/mode';
 

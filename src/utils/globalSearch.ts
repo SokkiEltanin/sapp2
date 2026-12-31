@@ -1,3 +1,4 @@
+import { onlyList } from '@/utils/noteBlocks';
 import { todayISO } from './date';
 import type { Expense } from '@/types/finances';
 import type { Note } from '@/types/notes';
@@ -81,7 +82,7 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
 
   out.note = d.notes.filter((n) => matches(`${n.title} ${n.text} ${n.items.map((i) => i.text).join(' ')}`, ws))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, perKind)
-    .map((n) => ({ kind: 'note', id: n.id, title: noteTitle(n), sub: n.kind === 'list' ? 'lista' : n.kind === 'drawing' ? 'rysunek' : n.text.replace(/\s+/g, ' ').slice(0, 80) }));
+    .map((n) => ({ kind: 'note', id: n.id, title: noteTitle(n), sub: onlyList(n) ? 'lista' : !n.text.trim() ? 'rysunek' : n.text.trim().replace(/\s+/g, ' ').slice(0, 80) }));
 
   out.task = d.tasks.filter((t) => t.status !== 'deleted' && matches(`${t.title} ${t.description ?? ''} ${t.tags.join(' ')} ${(t.subtasks ?? []).map((x) => x.title).join(' ')}`, ws))
     .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || b.updatedAt.localeCompare(a.updatedAt)).slice(0, perKind)

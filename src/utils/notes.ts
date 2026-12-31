@@ -2,12 +2,13 @@ import type { Note, NoteStroke, NoteFolder } from '@/types/notes';
 
 // Czyste pomocniki notatek (2026-11-14) — testy __tests__/notes.test.ts.
 
-export function noteTitle(n: Pick<Note, 'title' | 'text' | 'items' | 'kind'>): string {
+export function noteTitle(n: Pick<Note, 'title' | 'text' | 'items' | 'kind'> & Partial<Pick<Note, 'strokes'>>): string {
   if (n.title.trim()) return n.title.trim();
   if (n.kind === 'list') return n.items.find((i) => i.text.trim())?.text.trim() ?? 'Lista';
-  if (n.kind === 'drawing') return 'Rysunek';
   const first = n.text.split('\n').find((l) => l.trim());
-  return first ? first.trim().slice(0, 60) : 'Notatka';
+  if (first) return first.trim().slice(0, 60);
+  const item = n.items.find((i) => i.text.trim());
+  return item ? item.text.trim() : n.kind === 'drawing' || n.strokes?.length ? 'Rysunek' : 'Notatka';
 }
 
 export function isEmptyNote(n: Pick<Note, 'title' | 'text' | 'items' | 'strokes'>): boolean {

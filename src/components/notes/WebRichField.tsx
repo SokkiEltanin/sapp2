@@ -73,7 +73,8 @@ function setSel(el: HTMLElement, sel: Sel) {
   s.addRange(r);
 }
 
-export default function WebRichField({ segs, text, onInput, onSelect, onKey, onUndo, editable, minHeight, autoFocus, focusTick, placeholder, ink }: {
+export default function WebRichField({ segs, text, onInput, onSelect, onKey, onUndo, editable, minHeight, autoFocus, focusTick, placeholder, ink, caret, onFocus }: {
+  caret?: string; onFocus?: () => void;
   segs: Seg[];
   text: string;
   ink?: { text: string; muted: string; light: boolean }; // kolor strony notatki
@@ -160,7 +161,7 @@ export default function WebRichField({ segs, text, onInput, onSelect, onKey, onU
 
   return createElement('div', { style: { position: 'relative' } },
     !text && placeholder ? createElement('div', {
-      style: { position: 'absolute', left: 16, top: 12, color: ink?.muted ?? colors.text.muted, pointerEvents: 'none', fontSize: 15, fontFamily: 'Inter_500Medium, system-ui, sans-serif' },
+      style: { position: 'absolute', left: 16, top: 5, color: ink?.muted ?? colors.text.muted, pointerEvents: 'none', fontSize: 15, fontFamily: 'Inter_500Medium, system-ui, sans-serif' },
     }, tr(placeholder)) : null,
     createElement('div', {
       ref,
@@ -171,9 +172,10 @@ export default function WebRichField({ segs, text, onInput, onSelect, onKey, onU
       'aria-multiline': true,
       style: {
         minHeight, outline: 'none', whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-        padding: '12px 16px 40px', color: ink?.text ?? colors.text.primary, fontSize: 15, lineHeight: '24px',
-        fontFamily: 'Inter_500Medium, system-ui, sans-serif', caretColor: ink?.light ? '#1A1A1A' : '#F2F2F2', cursor: editable ? 'text' : 'default',
+        padding: '5px 16px', color: ink?.text ?? colors.text.primary, fontSize: 15, lineHeight: '22px',
+        fontFamily: 'Inter_500Medium, system-ui, sans-serif', caretColor: caret ?? (ink?.light ? '#1A1A1A' : '#F2F2F2'), cursor: editable ? 'text' : 'default',
       },
+      onFocus,
       onInput: () => {
         const el = ref.current;
         if (!el || composing.current) return;

@@ -1,5 +1,6 @@
 import type { Note } from '@/types/notes';
 import { noteTitle } from './notes';
+import { noteRows, onlyList } from './noteBlocks';
 import { fitRuns, sizePx, SIZE_PX, type TextRun } from './richText';
 import { tr } from '@/i18n';
 
@@ -120,7 +121,7 @@ export function buildNoteWidgetSnapshot(note: Note | null | undefined): NoteWidg
   if (!note) return { id: '', // nie null: Android czyta go jako napis "null" i otwierał nieistniejącą notatkę
      title: tr('NOTATKA'), kind: 'none', text: tr('Przypnij notatkę pinezką w appce — pojawi się tutaj.'), rows: [], more: 0 };
   const title = noteTitle(note).toUpperCase();
-  if (note.kind === 'list') {
+  if (onlyList(note)) {
     const items = note.items.filter((i) => i.text.trim());
     const sorted = [...items.filter((i) => !i.done), ...items.filter((i) => i.done)];
     const rows = sorted.slice(0, NOTE_WIDGET_ROWS).map((i) => ({ text: i.text.trim(), done: i.done }));
@@ -130,7 +131,19 @@ export function buildNoteWidgetSnapshot(note: Note | null | undefined): NoteWidg
   // Rysunek (2026-11-17, user: "na widgecie nie widać rysunku, tylko tekst — ma się
   // pokazywać już narysowany"): kreski idą w snapshocie, provider maluje je do bitmapy.
   const drawing = buildNoteWidgetDrawing(note.strokes ?? []);
-  const { text, spans } = widgetText(note.text, note.runs);
+  // Listy w tekście (2026-12-31): widget dostaje je jako wiersze „☐ / ✓” na swoim miejscu.
+  let body = note.text, runs = note.runs;
+  if (note.items.some((i) => i.text.trim())) {
+    const out: TextRun[] = [];
+    body = noteRows(note).map((r, i) => {
+      const t = 'item' in r ? `${r.item.done ? '✓' : '☐'} ${r.item.text.trim()}` : r.t;
+      if (i) out.push({ n: 1 });
+      out.push(...('item' in r ? [{ n: t.length }] : fitRuns(r.runs, t.length)));
+      return t;
+    }).join('\n');
+    runs = out;
+  }
+  const { text, spans } = widgetText(body, runs);
   const sp = spans.length ? { spans } : {};
   if (note.kind === 'drawing') return { id: note.id, title, kind: 'drawing', text: drawing ? text : text || 'Pusty rysunek', ...(text ? sp : {}), rows: [], more: 0, drawing };
   return { id: note.id, title, kind: 'text', text: text || (drawing ? '' : 'Pusta notatka'), ...(text ? sp : {}), rows: [], more: 0, drawing };

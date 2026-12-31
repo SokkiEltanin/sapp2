@@ -442,7 +442,7 @@ export default function Dashboard() {
       else if (what === 'insights') setInsOpen(true);
       else if (what === 'foodMonth') { setWydatkiTab('food'); setWydatkiOpen(true); }
       else if (what === 'note' && id) openNote(id);
-      else if (what === 'noteNew') openNewNote('text', true);
+      else if (what === 'noteNew') openNewNote(true);
       else if (what === 'notes') router.push('/notes' as any);
       else if (what === 'car') router.push('/vehicles' as any);
       else if (what === 'fuel') { const v = useVehiclesStore.getState().vehicles.find((x) => x.id === car?.id); if (v) setFuelVehicle(v); }

@@ -1,14 +1,12 @@
 import { goBack } from '@/services/nav';
-import { create } from 'zustand';
 import { offerUndo, removeWithUndo } from '@/services/undo';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Platform, type LayoutChangeEvent } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Keyboard, View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Platform, Pressable, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, Pin, PinOff, Trash2, Check, X, Plus, Undo2, Share2, Eraser, Pencil, Folder, Brush, PenLine, Type, NotebookText, Eye, EyeOff, Hand, Highlighter, PaintBucket, EllipsisVertical } from 'lucide-react-native';
+import { ChevronLeft, Pin, PinOff, Trash2, Plus, Share2, Folder, PenLine, Type, NotebookText, Eye, PaintBucket, EllipsisVertical, ListChecks, ListPlus, ListEnd, ListX } from 'lucide-react-native';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
-import ColorPicker from '@/components/notes/ColorPicker';
 import ColorCreator from '@/components/notes/ColorCreator';
 import PagePattern from '@/components/notes/PagePattern';
 import { PAGE_PRESETS, PATTERNS, pageInk } from '@/utils/notePage';
@@ -22,31 +20,31 @@ import { spacing, radius, themedStyles } from '@/theme';
 import { useNotesStore, genNoteId } from '@/store/notesStore';
 import type { Note, NoteItem, NoteStroke } from '@/types/notes';
 import { isEmptyNote } from '@/utils/notes';
-import DrawingCanvas, { type DrawTool, type PressureInfo, type PenKind } from '@/components/notes/DrawingCanvas';
-import RichTextEditor from '@/components/notes/RichTextEditor';
-import { hasFormatting, type TextRun } from '@/utils/richText';
+import { emptyLists, insertList, itemsIn, joinNote, noteHas, removeList, shiftStrokes, splitNote, type NoteBody } from '@/utils/noteBlocks';
+import DrawingCanvas, { type DrawTool } from '@/components/notes/DrawingCanvas';
+import DrawTools, { PEN_COLORS, PEN_WIDTHS, usePressure, type DrawPanel } from '@/components/notes/DrawTools';
+import ListBlock, { LIST_GEO } from '@/components/notes/ListBlock';
+import RichTextEditor, { type RichControl } from '@/components/notes/RichTextEditor';
+import { isEn } from '@/i18n';
 import { haptic } from '@/utils/haptics';
 import { ScrollView as GHScrollView } from 'react-native-gesture-handler';
 import { usePenStore } from '@/store/penStore';
 
+// Jedna notatka zamiast trzech rodzajów (2026-12-31, user: „jeden taki sandbox”): tekst z listami w środku i rysunek na tej
+// samej stronie. Tryb wybiera się na dole, a jego kolor biorą narzędzia i kursor (niebieski tekst, zielona lista, biały
+// rysunek); stuknięcie w treść samo przełącza tryb. Układ treści: utils/noteBlocks.ts.
 // Edytor notatki (2026-11-14). Pełny ekran (rysowanie potrzebuje miejsca).
 // Zapis: tekst/lista lokalnie w stanie, do store'a z opóźnieniem 400 ms (pisanie
 // nie zapisuje persist przy każdej literze); rysunek — po każdej kresce. Wyjście z
 // pustą notatką = notatka znika (bez śmieciowych pustych wpisów).
-const PEN_COLORS = ['#F2F2F2', '#EF4444', '#FBBF24', '#22C55E', '#60A5FA', '#A78BFA'];
-// Grubości (2026-11-18): 5 do wyboru w panelu pióra — kółko w podglądzie ma realny rozmiar kreski.
-const PEN_WIDTHS = [2, 4, 6, 9, 14];
-// Narzędzia (2026-11-22, user: "więcej pędzli / ołówków"): rysowanie w DrawingCanvas's strokeEl.
-const PEN_KINDS: [PenKind, string, string, typeof PenLine][] = [
-  ['pen', 'Pióro', 'stała grubość', PenLine],
-  ['brush', 'Pędzel', 'nacisk = grubość', Brush],
-  ['pencil', 'Ołówek', 'cienki, jak grafit', Pencil],
-  ['marker', 'Zakreślacz', 'przezroczysty', Highlighter],
-];
-const kindIcon = (k: PenKind) => (PEN_KINDS.find((x) => x[0] === k) ?? PEN_KINDS[0])[3];
-// Wiersz tekstu strony (RichTextEditor: natywnie 15/22 od 8 px, komputer 16/24 od 12 px) —
+// Wiersz tekstu strony (RichTextEditor: 15/22 od 5 px) —
 // linie wzoru wypadają pod wierszami.
-const ROW = Platform.OS === 'web' ? { step: 24, top: 12 } : { step: 22, top: 8 };
+const ROW = { step: 22, top: 5 };
+type Mode = 'text' | 'list' | 'draw';
+const MODES: [Mode, string, typeof Type][] = [['text', 'Tekst', Type], ['list', 'Lista', ListChecks], ['draw', 'Rysuj', PenLine]];
+const modeColor = (m: Mode) => (m === 'text' ? colors.accent.blue : m === 'list' ? colors.accent.green : colors.text.bright);
+type Doc = Pick<Note, 'text' | 'runs' | 'lists' | 'items'>;
+const docOf = (n?: Note): Doc => ({ text: n?.text ?? '', runs: n?.runs, lists: n?.lists, items: n?.items ?? [] });
 
 // Dolna krawędź rysunku w px (kreski trzymane w jednostkach szerokości) — strona
 // rośnie, żeby było miejsce pod najniższą kreską.
@@ -67,19 +65,14 @@ export default function NoteScreen() {
   const [folderSheet, setFolderSheet] = useState<FolderSheetMode | null>(null);
 
   const [title, setTitle] = useState(note?.title ?? '');
-  const [text, setText] = useState(note?.text ?? '');
-  const [runs, setRuns] = useState<TextRun[] | undefined>(note?.runs);
-  const [items, setItems] = useState<NoteItem[]>(note?.items ?? []);
+  // Treść w jednym miejscu; `docRef` = najnowsza wersja dla szybkich zmian pod rząd (Enter, Enter).
+  const [doc, setDocState] = useState<Doc>(() => docOf(note));
+  const docRef = useRef(doc);
+  const setDoc = (d: Doc) => { docRef.current = d; setDocState(d); };
+  const kind = note?.kind ?? 'text';
+  const body = useMemo(() => splitNote({ kind, ...doc }), [kind, doc]);
   const [tool, setTool] = useState<DrawTool>({ color: PEN_COLORS[0], width: PEN_WIDTHS[1], eraser: false, kind: 'pen' });
-  // Odczyt nacisku (2026-11-18, user: "rysowanie laguje"): stan w małym store poza ekranem —
-  // wcześniej useState tutaj przerysowywał CAŁY ekran notatki (edytor tekstu!) 10×/s w trakcie
-  // rysowania. Teraz odświeża się tylko <PressureLabel>. Ostatni odczyt zostaje 2 s.
-  const pressureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const setPressure = useCallback((p: PressureInfo | null) => {
-    if (pressureTimer.current) clearTimeout(pressureTimer.current);
-    if (p) usePressureLive.setState({ p });
-    else pressureTimer.current = setTimeout(() => usePressureLive.setState({ p: null }), 2000);
-  }, []);
+  const setPressure = usePressure();
   // Tekst + rysunek w jednej notatce (2026-11-15, user: "połączyć TEKST RYSUNEK... po
   // prostu narzędzie wybrać tekst albo rysunek"): przełącznik narzędzia na dole, kreski
   // leżą na tej samej "stronie" co tekst i przewijają się razem z nim.
@@ -93,7 +86,14 @@ export default function NoteScreen() {
   const pageScroll = useRef<any>(null);
   const pageY = useRef(0);
   const pageY0 = useRef(0);
-  const [mode, setMode] = useState<'text' | 'draw'>(note?.kind === 'drawing' || (!!note && !note.text && note.strokes.length > 0) ? 'draw' : 'text');
+  const [mode, setMode] = useState<Mode>(() => {
+    if (!note) return 'text';
+    const h = noteHas(note);
+    return note.kind === 'drawing' && !h.text && !h.list ? 'draw' : note.kind === 'list' && !h.text ? 'list' : h.draw && !h.text && !h.list ? 'draw' : 'text';
+  });
+  const [part, setPart] = useState(0);            // pole tekstu z kursorem
+  const [list, setList] = useState<string | null>(null); // lista, na której działa pasek
+  const rich = useRef<RichControl | null>(null);
 
   // Cofnij / ponów kreskę (2026-11-24, user: "na komputerze Ctrl+Z, żeby cofało ostatnią linię").
   // Przycisk Cofnij i skróty robią to samo; cofnięte kreski czekają na "ponów" (Ctrl+Y /
@@ -154,8 +154,7 @@ export default function NoteScreen() {
   const toggleGuide = useNoteViewStore((st) => st.toggleGuide);
   const setStorePageW = useNoteViewStore((st) => st.setPageW);
   const cutY = tileCutY(tile, pageW);
-  const [showColors, setShowColors] = useState(false);
-  const [showPen, setShowPen] = useState(false); // panel: pióro/pędzel + grubość
+  const [drawPanel, setDrawPanel] = useState<DrawPanel>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const afterMenu = useRef<(() => void) | null>(null); // następne okno dopiero po zamknięciu tego
   // Eksport rysunku jako obraz (2026-11-24): komputer = PNG z <canvas>, telefon = niewidoczny
@@ -210,8 +209,11 @@ export default function NoteScreen() {
     if (!note) return;
     const p = pending.current;
     if (!('title' in p)) setTitle(note.title ?? '');
-    if (!('text' in p)) { setText(note.text ?? ''); setRuns(note.runs); }
-    if (!('items' in p)) setItems(note.items ?? []);
+    // Miejsca list idą razem z tekstem.
+    if (!('text' in p) || !('items' in p)) {
+      const cur = docRef.current;
+      setDoc({ ...('text' in p ? { text: cur.text, runs: cur.runs, lists: cur.lists } : { text: note.text ?? '', runs: note.runs, lists: note.lists }), items: 'items' in p ? cur.items : note.items ?? [] });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [note?.updatedAt]);
 
@@ -228,11 +230,68 @@ export default function NoteScreen() {
 
   // Wyjście: dopisz zaległe zmiany; pusta notatka znika.
   useEffect(() => () => {
-    flush();
+    tidyRef.current();
     const n = useNotesStore.getState().notes.find((x) => x.id === id);
     if (n && isEmptyNote(n)) useNotesStore.getState().remove(n.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ── Rysunek jedzie z treścią ── Zmiana wysokości po edycji (nowy wiersz, pozycja, lista) przesuwa kreski leżące pod nią.
+  const boxes = useRef(new Map<string, { y: number; h: number }>());
+  const bodyH = useRef(0);
+  const edit = useRef({ from: 0, until: 0 });
+  const mark = (key: string) => {
+    const b = boxes.current.get(key);
+    if (b) edit.current = { from: b.y + b.h - 6, until: Date.now() + 1200 };
+  };
+  const moveDrawing = (from: number, dy: number) => {
+    const n = useNotesStore.getState().notes.find((x) => x.id === id);
+    if (!n || !n.strokes.length || pageW <= 0) return;
+    const go = (st: NoteStroke[]) => shiftStrokes(st, from / pageW, dy / pageW);
+    const next = go(n.strokes);
+    if (next === n.strokes) return;
+    const h = hist.current;
+    hist.current = { past: h.past.map(go), future: h.future.map(go), cur: h.cur === n.strokes ? next : h.cur };
+    useNotesStore.getState().update(n.id, { strokes: next });
+  };
+  const onBodyLayout = (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height, dy = h - bodyH.current, first = !bodyH.current;
+    bodyH.current = h;
+    if (first || Math.abs(dy) < 1 || Date.now() > edit.current.until) return;
+    moveDrawing(edit.current.from, dy);
+    edit.current.from += dy;
+  };
+  const place = (key: string) => (e: LayoutChangeEvent) => { const { y, height } = e.nativeEvent.layout; boxes.current.set(key, { y, h: height }); };
+
+  // ── Treść ──
+  const nowBody = () => splitNote({ kind, ...docRef.current });
+  const putBody = (b: NoteBody, items = docRef.current.items) => {
+    const j = joinNote(b);
+    // Stara notatka „lista” bez list w środku (usunięta) nie może udawać, że nadal ją ma.
+    const patch: Partial<Note> = { ...j, items, ...(kind === 'list' && !j.lists ? { kind: 'text' } : {}) };
+    setDoc({ ...j, items });
+    save(patch);
+  };
+  const setItems = (items: NoteItem[]) => putBody(nowBody(), items);
+  // Wyjście: listy bez pozycji znikają, rysunek pod nimi podjeżdża.
+  const tidyRef = useRef(() => {});
+  tidyRef.current = () => {
+    let b = nowBody(), items = docRef.current.items;
+    const before = items, gone = emptyLists(b.lists, items);
+    // Od dołu, żeby pozycje wyższych list były jeszcze aktualne.
+    for (const l of docRef.current.lists || items.length ? [...b.lists].reverse() : []) {
+      const blank = itemsIn(items, b.lists, l).filter((x) => !x.text.trim()), at = boxes.current.get(`l${l}`), whole = gone.includes(l);
+      if (!whole && !blank.length) continue;
+      // Ze znikającą listą schodzą się teksty nad i pod nią, więc znika też puste pole obok.
+      const near = [b.parts[b.lists.indexOf(l) + 1], b.parts[b.lists.indexOf(l)]].find((x) => !x.text);
+      const gap = whole && near ? boxes.current.get(`p${near.id}`)?.h ?? 0 : 0;
+      if (at) moveDrawing(at.y + at.h - 6, whole ? -at.h - gap : -LIST_GEO.row * blank.length);
+      items = items.filter((x) => !blank.includes(x));
+      if (whole) b = removeList(b, l);
+    }
+    if (gone.length ? b.lists.length < nowBody().lists.length : items !== before) putBody(b, items);
+    flush();
+  };
 
   if (!note) {
     return (
@@ -245,13 +304,13 @@ export default function NoteScreen() {
     );
   }
 
-  const setItemsSave = (next: NoteItem[]) => { setItems(next); save({ items: next }); };
   // „Cofnij” wstawia tylko usunięte pozycje na ich miejsca — to, co dopisano po usunięciu, zostaje (2026-12-27).
   const removeItems = (gone: NoteItem[], label: string | null) => {
     const ids = new Set(gone.map((x) => x.id));
+    const items = docRef.current.items;
     const at = new Map(items.map((x, i) => [x.id, i]));
-    const whole = { ...note, title: note.title, items };
-    setItemsSave(items.filter((x) => !ids.has(x.id)));
+    const whole = { ...note, ...docRef.current };
+    setItems(items.filter((x) => !ids.has(x.id)));
     if (!label) return;
     flushRef.current(); // zapis od razu: dzwoneczek porównuje store sprzed i po
     offerUndo(label, () => {
@@ -262,19 +321,81 @@ export default function NoteScreen() {
       if (!n) { useNotesStore.setState({ notes: [...st.notes, { ...whole, items: gone, updatedAt: new Date().toISOString() }] }); return; }
       const next = [...n.items];
       for (const g of gone) if (!next.some((x) => x.id === g.id)) next.splice(Math.min(at.get(g.id) ?? next.length, next.length), 0, g);
+      const lists = nowBody().lists;
+      mark(`l${gone[0]?.l && lists.includes(gone[0].l) ? gone[0].l : lists[0]}`);
       st.update(n.id, { items: next });
-      setItems(next);
+      setDoc({ ...docRef.current, items: next });
     });
   };
-  const addItem = (afterIdx?: number) => {
-    const it: NoteItem = { id: genNoteId('it'), text: '', done: false };
+  const newItem = (l: string): NoteItem => ({ id: genNoteId('it'), text: '', done: false, l });
+  const addItem = (l: string, afterId: string | null) => {
+    mark(`l${l}`);
+    const items = docRef.current.items, mine = itemsIn(items, nowBody().lists, l);
+    const it = newItem(l);
+    const i = items.findIndex((x) => x.id === (afterId ?? mine[mine.length - 1]?.id));
     const next = [...items];
-    next.splice(afterIdx == null ? next.length : afterIdx + 1, 0, it);
-    setItemsSave(next);
-    setFocusId(it.id);
+    next.splice(i < 0 ? next.length : i + 1, 0, it);
+    setItems(next);
+    setMode('list'); setList(l); setFocusId(it.id);
+  };
+  const removeItem = (l: string, it: NoteItem, focusPrev?: boolean) => {
+    mark(`l${l}`);
+    const mine = itemsIn(docRef.current.items, nowBody().lists, l);
+    const i = mine.findIndex((x) => x.id === it.id);
+    if (focusPrev) {
+      if (i > 0) setFocusId(mine[i - 1].id);
+      else if (mine.length === 1) { dropList(l, false); return; }
+    }
+    removeItems([it], it.text.trim() ? `Usunięto: ${it.text.trim()}` : null);
+  };
+  /** Nowa lista pod wierszem z kursorem (w trybie Lista: pod bieżącą), od razu z pierwszą pozycją. */
+  const newList = () => {
+    const b = nowBody();
+    const c = mode === 'list' && curList ? { part: b.lists.indexOf(curList) + 1, at: 0 } : rich.current?.cursor() ?? { part: b.parts.length - 1, at: 0 };
+    const at = Math.min(c.part, b.parts.length - 1), l = genNoteId('l');
+    mark(`p${b.parts[at].id}`);
+    const it = newItem(l);
+    putBody(insertList(b, at, c.at, l), [...docRef.current.items, it]);
+    setMode('list'); setList(l); setFocusId(it.id);
+  };
+  const dropList = (l: string, undo: boolean) => {
+    const b = nowBody(), i = b.lists.indexOf(l);
+    if (i < 0) return;
+    mark(`l${l}`);
+    const mine = itemsIn(docRef.current.items, b.lists, l), before = docRef.current;
+    putBody(removeList(b, l), before.items.filter((x) => !mine.includes(x)));
+    setList(null); setMode('text'); rich.current?.focus(i);
+    if (!undo || !mine.some((x) => x.text.trim())) return;
+    flushRef.current();
+    offerUndo('Usunięto listę', () => {
+      flushRef.current();
+      const st = useNotesStore.getState(), n = st.notes.find((x) => x.id === note.id);
+      if (!n) { useNotesStore.setState({ notes: [...st.notes, { ...note, ...before, updatedAt: new Date().toISOString() }] }); return; }
+      // Tekst dopisany po usunięciu zostaje: lista wraca na koniec, gdy notatka się zmieniła, inaczej na swoje miejsce.
+      const same = n.text === joinNote(removeList(b, l)).text;
+      const back = same ? joinNote(b) : joinNote({ parts: [...splitNote(n).parts, { id: l, text: '', runs: [] }], lists: [...splitNote(n).lists, l] });
+      const items = [...n.items, ...mine.map((x) => ({ ...x, l })).filter((x) => !n.items.some((y) => y.id === x.id))];
+      mark(`p${b.parts[i].id}`);
+      st.update(n.id, { ...back, items });
+      setDoc({ ...back, items });
+    });
+  };
+  const curList = list && body.lists.includes(list) ? list : body.lists[Math.min(part, body.lists.length - 1)] ?? null;
+  const curItems = curList ? itemsIn(doc.items, body.lists, curList) : [];
+  const go = (m: Mode) => {
+    haptic.tap(); flush(); setDrawPanel(null);
+    if (m === 'draw') { Keyboard.dismiss(); if (Platform.OS === 'web') (document.activeElement as HTMLElement | null)?.blur?.(); setMode(m); return; }
+    if (m === 'list') {
+      if (!body.lists.length) { newList(); return; }
+      setMode(m); setList(curList);
+      if (curList && !curItems.length) addItem(curList, null);
+      return;
+    }
+    setMode(m);
+    rich.current?.focus(Math.min(part, body.parts.length - 1));
   };
   // Nowa kreska zamyka wysunięte panele narzędzi (2026-11-24, user: "zakładka pędzli zostaje").
-  const strokesChange = (strokes: NoteStroke[]) => { putStrokes(strokes); if (showPen) setShowPen(false); if (showColors) setShowColors(false); };
+  const strokesChange = (strokes: NoteStroke[]) => { putStrokes(strokes); if (drawPanel) setDrawPanel(null); };
   const exportDrawing = () => {
     haptic.tap();
     const bg = note.page?.bg ?? colors.bg.primary;
@@ -312,7 +433,7 @@ export default function NoteScreen() {
 
   /** Do listy; pusta, dopiero co otwarta notatka nie zostaje po drodze. */
   const allNotes = () => {
-    flush();
+    tidyRef.current();
     const n = useNotesStore.getState().notes.find((x) => x.id === note.id);
     if (n && isEmptyNote(n)) useNotesStore.getState().remove(n.id);
     router.dismissTo('/notes' as any);
@@ -327,7 +448,7 @@ export default function NoteScreen() {
         <TextInput
           value={title}
           onChangeText={(t) => { setTitle(t); save({ title: t }); }}
-          placeholder={note.kind === 'list' ? 'Lista' : note.kind === 'drawing' ? 'Rysunek' : 'Tytuł'}
+          placeholder="Tytuł"
           placeholderTextColor={colors.text.muted}
           style={s.titleInput}
         />
@@ -340,7 +461,7 @@ export default function NoteScreen() {
         </TouchableOpacity>
       </View>
 
-      {showPage && note.kind !== 'list' && (
+      {showPage && (
         <View style={s.pagePanel}>
           <Text style={s.pageLabel}>Kolor strony</Text>
           <View style={s.pageRow}>
@@ -374,213 +495,148 @@ export default function NoteScreen() {
         </View>
       )}
 
-      {(note.kind === 'text' || note.kind === 'drawing') && (
-        // Klawiatura (2026-11-15, user: "klawiatura zasłania pisanie"): RN 0.81 na
-        // Androidzie jest edge-to-edge — okno nie kurczy się pod klawiaturę, a
-        // KeyboardAvoidingView bez `behavior` nic nie robi. Realna wysokość klawiatury
-        // jako padding — pasek formatowania i przełącznik Tekst/Rysunek nad nią.
-        <View style={{ flex: 1, paddingBottom: kb }}>
-          <View style={[{ flex: 1 }, pg?.bg ? { backgroundColor: pg.bg } : null]} onLayout={(e: LayoutChangeEvent) => setViewH(e.nativeEvent.layout.height)}>
-            {viewH > 0 && (
-              <RichTextEditor
-                text={text}
-                runs={runs}
-                onChange={(t, r) => { setText(t); setRuns(r); save({ text: t, runs: hasFormatting(r) ? r : undefined }); }}
-                autoFocus={mode === 'text' && !note.text && note.strokes.length === 0}
-                editable={mode === 'text'}
-                toolbar={mode === 'text'}
-                page={{
-                  ink: ink.text ? { text: ink.text, muted: ink.muted!, light: ink.light } : undefined,
-                  // Nieskończona strona (2026-11-18): "+ strona" na dole dokłada wysokość ekranu.
-                  minHeight: Math.max(viewH - 54, strokesBottom(note.strokes, pageW) + 160) + extraPages * Math.max(1, viewH - 54),
-                  wrap: (field) => (
-                    // GH ScrollView: rysik aktywuje gest kreski (scroll się nie rusza), palec przy
-                    // `fingerScroll` odpada z gestu i przewija stronę.
-                    // W trybie rysunku przewija gest płótna (dwa palce / palec przy S-Penie) przez
-                    // scrollTo — natywny scroll wyłączony, bo wygrywał z kreską (2026-11-18).
-                    <GHScrollView ref={pageScroll} style={{ flex: 1 }} scrollEnabled={mode === 'text'} keyboardShouldPersistTaps="handled"
-                      scrollEventThrottle={16} onScroll={(e) => { pageY.current = e.nativeEvent.contentOffset.y; }}>
-                      <View onLayout={(e: LayoutChangeEvent) => { setPageW(e.nativeEvent.layout.width); setPageH(e.nativeEvent.layout.height); setStorePageW(e.nativeEvent.layout.width); }}>
-                        {!!pg?.pattern && pageW > 0 && (
-                          <PagePattern pattern={pg.pattern} width={pageW} height={pageH} step={ROW.step} top={pg.pattern === 'lines' ? ROW.top + ROW.step : ROW.top} color={ink.pattern ?? colors.ui.line} />
-                        )}
-                        {field}
-                        {guide && cutY != null && (
-                          <View style={[s.guide, { top: cutY }]} pointerEvents="none">
-                            <Text style={s.guideLabel}>widoczne w Daily ↑</Text>
-                          </View>
-                        )}
-                        {mode === 'draw' ? (
-                          <View style={StyleSheet.absoluteFill}>
-                            <DrawingCanvas strokes={note.strokes} onChange={strokesChange} tool={tool} light={ink.light} onPressure={setPressure} fingerScroll={penScroll} buttonEraser={penButton}
-                              onScrollStart={() => { pageY0.current = pageY.current; }}
-                              onScrollBy={(dy) => pageScroll.current?.scrollTo({ y: Math.max(0, pageY0.current - dy), animated: false })} />
-                          </View>
-                        ) : note.strokes.length > 0 && pageW > 0 ? (
-                          <View style={StyleSheet.absoluteFill} pointerEvents="none">
-                            <StrokesLayer strokes={note.strokes} width={pageW} height={Math.max(viewH, strokesBottom(note.strokes, pageW) + 160)} light={ink.light} />
-                          </View>
-                        ) : null}
+      {/* Klawiatura (2026-11-15, user: "klawiatura zasłania pisanie"): RN 0.81 na Androidzie jest edge-to-edge — okno nie
+          kurczy się pod klawiaturę. Realna wysokość jako padding: narzędzia i tryby stoją nad nią. */}
+      <View style={{ flex: 1, paddingBottom: kb }}>
+        <RichTextEditor
+          parts={body.parts}
+          active={part}
+          onActive={(i) => { setPart(i); setMode('text'); }}
+          onChange={(i, t, r) => {
+            const b = nowBody();
+            if (!b.parts[i]) return;
+            if (t.split('\n').length !== b.parts[i].text.split('\n').length || t.length !== b.parts[i].text.length) mark(`p${b.parts[i].id}`);
+            putBody({ ...b, parts: b.parts.map((x, k) => (k === i ? { ...x, text: t, runs: r } : x)) });
+          }}
+          autoFocus={mode === 'text' && isEmptyNote(note)}
+          control={rich}
+          editable={mode !== 'draw'}
+          ink={ink.text ? { text: ink.text, muted: ink.muted!, light: ink.light } : undefined}
+          accent={modeColor('text')}
+          placeholder={(i) => (mode === 'draw' ? '' : body.parts.length === 1 ? 'Pisz…' : i === body.parts.length - 1 ? 'Pisz dalej…' : '')}
+        >
+          {(field, bar) => (
+            <>
+              <View style={[{ flex: 1 }, pg?.bg ? { backgroundColor: pg.bg } : null]} onLayout={(e: LayoutChangeEvent) => setViewH(e.nativeEvent.layout.height)}>
+                {/* GH ScrollView: w trybie rysunku przewija gest płótna (dwa palce / palec przy S-Penie) przez scrollTo —
+                    natywny scroll wyłączony, bo wygrywał z kreską (2026-11-18). */}
+                <GHScrollView ref={pageScroll} style={{ flex: 1 }} scrollEnabled={mode !== 'draw'} keyboardShouldPersistTaps="handled"
+                  scrollEventThrottle={16} onScroll={(e) => { pageY.current = e.nativeEvent.contentOffset.y; }}>
+                  <View style={{ minHeight: Math.max(viewH, note.strokes.length ? strokesBottom(note.strokes, pageW) + 160 : 0) + extraPages * viewH }}
+                    onLayout={(e: LayoutChangeEvent) => { setPageW(e.nativeEvent.layout.width); setPageH(e.nativeEvent.layout.height); setStorePageW(e.nativeEvent.layout.width); }}>
+                    {!!pg?.pattern && pageW > 0 && (
+                      <PagePattern pattern={pg.pattern} width={pageW} height={pageH} step={ROW.step} top={pg.pattern === 'lines' ? ROW.top + ROW.step : ROW.top} color={ink.pattern ?? colors.ui.line} />
+                    )}
+                    <View onLayout={onBodyLayout}>
+                      {body.parts.map((p, i) => {
+                        const l = body.lists[i];
+                        return [
+                          <View key={`p${p.id}`} onLayout={place(`p${p.id}`)}>{field(i)}</View>,
+                          l ? (
+                            <View key={`l${l}`} onLayout={place(`l${l}`)}>
+                              <ListBlock items={itemsIn(doc.items, body.lists, l)} on={mode === 'list' && curList === l} drawing={mode === 'draw'} accent={modeColor('list')}
+                                ink={ink.text ? { text: ink.text, muted: ink.muted! } : undefined} focusId={focusId}
+                                onFocus={(x) => { setMode('list'); setList(l); setFocusId(x); }}
+                                onText={(x, t) => { mark(`l${l}`); setItems(docRef.current.items.map((y) => (y.id === x ? { ...y, text: t } : y))); }}
+                                onToggle={(x) => setItems(docRef.current.items.map((y) => (y.id === x.id ? { ...y, done: !y.done } : y)))}
+                                onAdd={(after) => addItem(l, after)}
+                                onRemove={(x, prev) => removeItem(l, x, prev)}
+                                onLeave={(x) => {
+                                  mark(`l${l}`);
+                                  setItems(docRef.current.items.filter((y) => y.id !== x.id));
+                                  setMode('text'); rich.current?.focus(i + 1);
+                                }} />
+                            </View>
+                          ) : null,
+                        ];
+                      })}
+                    </View>
+                    {/* Pusta reszta strony: stuknięcie = piszesz na końcu. */}
+                    <Pressable style={{ flex: 1, minHeight: 60 }} onPress={() => rich.current?.focus(body.parts.length - 1)} accessible={false} />
+                    {guide && note.pinned && cutY != null && (
+                      <View style={[s.guide, { top: cutY }]} pointerEvents="none">
+                        <Text style={s.guideLabel}>widoczne w Daily ↑</Text>
                       </View>
-                      {mode === 'draw' && (
-                        <TouchableOpacity style={s.addPage} onPress={() => { haptic.tap(); setExtraPages((n) => n + 1); }} accessibilityLabel="Dodaj stronę">
-                          <Plus size={16} color={colors.text.secondary} />
-                          <Text style={s.addPageTxt}>strona niżej</Text>
+                    )}
+                    {mode === 'draw' ? (
+                      <View style={StyleSheet.absoluteFill}>
+                        <DrawingCanvas strokes={note.strokes} onChange={strokesChange} tool={tool} light={ink.light} onPressure={setPressure} fingerScroll={penScroll} buttonEraser={penButton}
+                          onScrollStart={() => { pageY0.current = pageY.current; }}
+                          onScrollBy={(dy) => pageScroll.current?.scrollTo({ y: Math.max(0, pageY0.current - dy), animated: false })} />
+                      </View>
+                    ) : note.strokes.length > 0 && pageW > 0 ? (
+                      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                        <StrokesLayer strokes={note.strokes} width={pageW} height={Math.max(viewH, strokesBottom(note.strokes, pageW) + 160)} light={ink.light} />
+                      </View>
+                    ) : null}
+                  </View>
+                  {mode === 'draw' && (
+                    <TouchableOpacity style={s.addPage} onPress={() => { haptic.tap(); setExtraPages((n) => n + 1); }} accessibilityLabel="Dodaj stronę">
+                      <Plus size={16} color={colors.text.secondary} />
+                      <Text style={s.addPageTxt}>strona niżej</Text>
+                    </TouchableOpacity>
+                  )}
+                </GHScrollView>
+              </View>
+              <View style={s.dock}>
+                {mode === 'text' ? bar : mode === 'draw' ? (
+                  <DrawTools tool={tool} setTool={setTool} panel={drawPanel} setPanel={setDrawPanel} canUndo={note.strokes.length > 0} onUndo={undoStroke} />
+                ) : (
+                  <View style={s.listBar}>
+                    <TouchableOpacity style={[s.tool, { backgroundColor: `${modeColor('list')}2E` }]} onPress={() => { haptic.tap(); if (curList) addItem(curList, null); else newList(); }} accessibilityLabel="Dodaj pozycję">
+                      <Plus size={20} strokeWidth={2.4} color={modeColor('list')} />
+                    </TouchableOpacity>
+                    <TouchableOpacity style={s.tool} onPress={() => { haptic.tap(); newList(); }} accessibilityLabel="Nowa lista niżej">
+                      <ListPlus size={19} color={colors.text.primary} />
+                    </TouchableOpacity>
+                    <Text style={s.listCount} numberOfLines={1}>{curItems.some((x) => x.text.trim()) ? `${curItems.filter((x) => x.done).length} ${isEn ? 'of' : 'z'} ${curItems.filter((x) => x.text.trim()).length}` : ''}</Text>
+                    {curItems.some((x) => x.done) && (
+                      <>
+                        <TouchableOpacity style={s.tool} accessibilityLabel="Odhaczone na dół" onPress={() => {
+                          haptic.tap();
+                          const mine = new Set(curItems.map((x) => x.id)), all = docRef.current.items;
+                          setItems([...all.filter((x) => !mine.has(x.id)), ...curItems.filter((x) => !x.done), ...curItems.filter((x) => x.done)]);
+                        }}>
+                          <ListEnd size={19} color={colors.text.primary} />
                         </TouchableOpacity>
-                      )}
-                    </GHScrollView>
-                  ),
-                }}
-              />
-            )}
-          </View>
-          {/* Dolny pasek (2026-11-18, user: "navbar za duży — pióro/pędzel mniejsze, pisanie obok
-              jako T"): JEDEN niski rząd ikon — T/✎ (tekst albo rysunek), przy rysunku: pióro,
-              pędzel, palec, gumka, cofnij; oko = linia kafla. Kolory i grubości rząd niżej. */}
-          {mode === 'draw' && showColors && (
-            <View style={s.colorPanel}>
-              <ColorPicker base={PEN_COLORS} value={tool.color} onPick={(c) => setTool((t) => ({ ...t, color: c, eraser: false }))} size={26} />
-            </View>
-          )}
-          {/* Panel narzędzia (2026-11-18, user: "pędzel/pióro jako jedno, po kliknięciu wybór i
-              wielkość kółeczka z wizualizacją"): rodzaj + grubość z podglądem w bieżącym kolorze. */}
-          {mode === 'draw' && showPen && (
-            <View style={s.penPanel}>
-              <View style={s.penKinds}>
-                {PEN_KINDS.map(([k, label, desc, Icon]) => {
-                  const on = tool.kind === k;
-                  return (
-                    <TouchableOpacity key={k} onPress={() => { haptic.tap(); setTool((t) => ({ ...t, kind: k, eraser: false })); setShowPen(false); }} style={[s.penKind, on && s.penKindOn]} accessibilityLabel={label}>
-                      <Icon size={16} color={on ? colors.bg.primary : colors.text.primary} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={[s.penKindTxt, on && { color: colors.bg.primary }]}>{label}</Text>
-                        <Text style={[s.penKindDesc, on && { color: colors.bg.primary, opacity: 0.7 }]} numberOfLines={1}>{desc}</Text>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-              <View style={s.penWidths}>
-                {PEN_WIDTHS.map((w) => {
-                  const on = tool.width === w;
-                  const d = Math.max(4, w * 1.6);
-                  return (
-                    <TouchableOpacity key={w} onPress={() => { haptic.tap(); setTool((t) => ({ ...t, width: w, eraser: false })); setShowPen(false); }} style={[s.penWidth, on && s.penWidthOn]} accessibilityLabel={`Grubość ${w}`}>
-                      <View style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: tool.color }} />
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-              <PressureLabel brush={tool.kind === 'brush'} style={s.penPressure} />
-            </View>
-          )}
-          {mode === 'draw' && (
-            <View style={s.toolbar}>
-              {PEN_COLORS.slice(0, 4).map((c) => (
-                <TouchableOpacity key={c} onPress={() => { haptic.tap(); setTool((t) => ({ ...t, color: c, eraser: false })); }}
-                  style={[s.swatch, { backgroundColor: c }, !tool.eraser && tool.color === c && s.swatchOn]} accessibilityLabel={`Kolor ${c}`} />
-              ))}
-              <TouchableOpacity onPress={() => { haptic.tap(); setShowPen(false); setShowColors((v) => !v); }}
-                style={[s.swatch, s.moreColors, !PEN_COLORS.slice(0, 4).includes(tool.color) && { backgroundColor: tool.color }, showColors && s.swatchOn]} accessibilityLabel="Więcej kolorów i moja paleta">
-                {PEN_COLORS.slice(0, 4).includes(tool.color) ? <Plus size={13} color={colors.text.primary} /> : null}
-              </TouchableOpacity>
-            </View>
-          )}
-          <View style={s.modeSwitch}>
-            <View style={s.seg}>
-              {([['text', 'Tekst', Type], ['draw', 'Rysunek', PenLine]] as const).map(([m, label, Icon]) => {
-                const on = mode === m;
-                return (
-                  <TouchableOpacity key={m} onPress={() => { haptic.tap(); flush(); setMode(m); setShowColors(false); setShowPen(false); }} style={[s.segBtn, on && s.toolOn]} accessibilityLabel={`Narzędzie: ${label}`}>
-                    <Icon size={15} color={on ? colors.bg.primary : colors.text.primary} />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-            {mode === 'draw' && (
-              <>
-                <View style={s.sep} />
-                {/* Jedno narzędzie: ikona pióra/pędzla + kropka w kolorze i grubości; stuknięcie = panel. */}
-                <TouchableOpacity onPress={() => { haptic.tap(); setShowColors(false); setShowPen((v) => !v); if (tool.eraser) setTool((t) => ({ ...t, eraser: false })); }}
-                  style={[s.penBtn, !tool.eraser && s.toolOn]} accessibilityLabel={`${PEN_KINDS.find((x) => x[0] === tool.kind)?.[1] ?? 'Pióro'} — zmień narzędzie i grubość`}>
-                  {(() => { const KIcon = kindIcon(tool.kind); return <KIcon size={15} color={!tool.eraser ? colors.bg.primary : colors.text.primary} />; })()}
-                  <View style={{ width: Math.max(4, tool.width * 0.9), height: Math.max(4, tool.width * 0.9), borderRadius: 8, backgroundColor: tool.color, borderWidth: 1, borderColor: 'rgba(127,127,127,0.6)' }} />
-                </TouchableOpacity>
-                {/* Palec rysuje / przewija — gdy appka wykryła S-Pena (inaczej palec zawsze rysuje). */}
-                {penSeen && (
-                  <TouchableOpacity onPress={() => { haptic.tap(); usePenStore.getState().set({ fingerScroll: !penFinger }); }}
-                    style={[s.iconBtn, !penFinger && s.toolOn]} accessibilityLabel={penFinger ? 'Palec przewija — stuknij, żeby rysował' : 'Palec rysuje — stuknij, żeby przewijał'}>
-                    <Hand size={15} color={!penFinger ? colors.bg.primary : colors.text.primary} />
-                  </TouchableOpacity>
+                        <TouchableOpacity style={s.tool} accessibilityLabel="Usuń odhaczone" onPress={() => { haptic.tap(); if (curList) mark(`l${curList}`); removeItems(curItems.filter((x) => x.done), 'Usunięto odhaczone'); }}>
+                          <ListX size={19} color={colors.text.primary} />
+                        </TouchableOpacity>
+                      </>
+                    )}
+                    {curList && (
+                      <TouchableOpacity style={s.tool} accessibilityLabel="Usuń listę" onPress={() => { haptic.tap(); dropList(curList, true); }}>
+                        <Trash2 size={18} color={colors.text.muted} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 )}
-                <TouchableOpacity onPress={() => { haptic.tap(); setTool((t) => ({ ...t, eraser: !t.eraser })); }} style={[s.iconBtn, tool.eraser && s.toolOn]} accessibilityLabel="Gumka">
-                  <Eraser size={15} color={tool.eraser ? colors.bg.primary : colors.text.primary} />
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => { haptic.tap(); undoStroke(); }} style={s.iconBtn} accessibilityLabel={Platform.OS === 'web' ? 'Cofnij (Ctrl+Z)' : 'Cofnij'}>
-                  <Undo2 size={15} color={note.strokes.length ? colors.text.primary : colors.text.muted} />
-                </TouchableOpacity>
-                <TouchableOpacity onPress={exportDrawing} disabled={!note.strokes.length} style={s.iconBtn}
-                  accessibilityLabel={Platform.OS === 'web' ? 'Zapisz rysunek jako obraz' : 'Udostępnij rysunek jako obraz'}>
-                  <Share2 size={15} color={note.strokes.length ? colors.text.primary : colors.text.muted} />
-                </TouchableOpacity>
-              </>
-            )}
-            <View style={{ flex: 1 }} />
-            <TouchableOpacity onPress={() => { haptic.tap(); toggleGuide(); }} style={[s.iconBtn, mode === 'text' && s.guideWide, guide && s.guideBtnOn]}
-              accessibilityLabel={guide ? 'Ukryj linię kafelka w Daily' : 'Pokaż linię kafelka w Daily'}>
-              {guide ? <Eye size={15} color={colors.text.primary} /> : <EyeOff size={15} color={colors.text.muted} />}
-              {mode === 'text' && <Text style={s.guideTxt}>linia kafelka</Text>}
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
-
-      {note.kind === 'list' && (
-        <ScrollView style={{ marginBottom: kb }} contentContainerStyle={s.listWrap} keyboardShouldPersistTaps="handled">
-          {items.map((it, idx) => (
-            <View key={it.id} style={s.itemRow}>
-              <TouchableOpacity
-                style={[s.check, it.done && s.checkOn]}
-                onPress={() => { haptic.toggle(!it.done); setItemsSave(items.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x))); }}
-                hitSlop={6}
-               accessibilityLabel={`Odhacz ${it.text || 'pozycję'}`} accessibilityRole="checkbox" accessibilityState={{ checked: it.done }}>
-                {it.done && <Check size={14} color={colors.bg.primary} />}
-              </TouchableOpacity>
-              <TextInput
-                value={it.text}
-                onChangeText={(t) => setItemsSave(items.map((x) => (x.id === it.id ? { ...x, text: t } : x)))}
-                onSubmitEditing={() => addItem(idx)}
-                multiline={Platform.OS !== 'web'} // web: multiline = Enter łamie wiersz i pole jest dwa razy za wysokie
-                submitBehavior="submit"
-                autoFocus={focusId === it.id}
-                placeholder="Pozycja"
-                placeholderTextColor={colors.text.muted}
-                style={[s.itemInput, it.done && s.itemDone]}
-                returnKeyType="next"
-              />
-              <TouchableOpacity onPress={() => { haptic.tap(); removeItems([it], it.text.trim() ? `Usunięto: ${it.text.trim()}` : null); }} hitSlop={12} accessibilityLabel={`Usuń pozycję ${it.text}`}>
-                <X size={15} color={colors.text.muted} />
-              </TouchableOpacity>
-            </View>
-          ))}
-          <TouchableOpacity style={s.addRow} onPress={() => { haptic.tap(); addItem(); }} activeOpacity={0.7}>
-            <Plus size={16} color={colors.text.secondary} />
-            <Text style={s.addLabel}>Dodaj pozycję</Text>
-          </TouchableOpacity>
-          {items.some((i) => i.done) && (
-            <TouchableOpacity onPress={() => { haptic.tap(); removeItems(items.filter((i) => i.done), 'Usunięto odhaczone'); }} style={s.clearDone} hitSlop={10}>
-              <Text style={s.clearDoneLabel}>Usuń odhaczone ({items.filter((i) => i.done).length})</Text>
-            </TouchableOpacity>
+                <View style={s.modes}>
+                  {MODES.map(([m, label, Icon]) => {
+                    const on = mode === m;
+                    return (
+                      <TouchableOpacity key={m} style={[s.mode, on && { backgroundColor: modeColor(m) }]} onPress={() => go(m)} activeOpacity={0.8}
+                        accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Narzędzie: ${label}`}>
+                        <Icon size={18} strokeWidth={2.4} color={on ? colors.bg.primary : modeColor(m)} />
+                        <Text style={[s.modeTxt, on && { color: colors.bg.primary }]} numberOfLines={1}>{label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            </>
           )}
-        </ScrollView>
-      )}
+        </RichTextEditor>
+      </View>
 
       <AppBottomSheet visible={menuOpen} onClose={() => setMenuOpen(false)} scrollable={false}
         onClosed={() => { const a = afterMenu.current; afterMenu.current = null; a?.(); }}>
         <View style={s.menu}>
           {([
             ['Katalog', folders.find((f) => f.id === note.folderId)?.name ?? 'bez katalogu', Folder, folders.find((f) => f.id === note.folderId)?.color, () => setFolderSheet({ kind: 'pick', noteId: note.id, current: note.folderId ?? null })],
-            ...(note.kind !== 'list' ? [['Strona notatki', 'kolor i wzór', PaintBucket, pg?.bg, () => setShowPage((v) => !v)]] : []),
+            ['Strona notatki', 'kolor i wzór', PaintBucket, pg?.bg, () => setShowPage((v) => !v)],
+            ...(note.strokes.length ? [[Platform.OS === 'web' ? 'Zapisz rysunek jako obraz' : 'Udostępnij rysunek', '', Share2, undefined, exportDrawing]] : []),
+            ...(note.pinned ? [['Linia kafelka w Daily', guide ? 'widać' : 'ukryta', Eye, undefined, toggleGuide]] : []),
             ['Usuń notatkę', '', Trash2, colors.accent.redTxt, () => { removeWithUndo(useNotesStore, 'notes', note, `Usunięto notatkę${note.title ? `: ${note.title}` : ''}`); goBack(); }],
           ] as [string, string, typeof Folder, string | undefined, () => void][]).map(([label, val, Icon, tint, act]) => (
             <TouchableOpacity key={label} style={s.menuRow} activeOpacity={0.7} onPress={() => { haptic.tap(); afterMenu.current = act; setMenuOpen(false); }}>
@@ -632,57 +688,15 @@ const makeS = themedStyles((c) => StyleSheet.create({
   titleInput: { flex: 1, minWidth: 0, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary, paddingVertical: 6 },
   missing: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, padding: spacing[4] },
 
-  listWrap: { paddingHorizontal: spacing[4], paddingBottom: 60 },
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: c.ui.line },
-  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: c.text.secondary, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: c.accent.green, borderColor: c.accent.green },
-  itemInput: { flex: 1, fontSize: 15, fontFamily: 'Inter_600SemiBold', color: c.text.primary, paddingVertical: 9 },
-  itemDone: { color: c.text.muted, textDecorationLine: 'line-through' },
-  addRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: spacing[3] },
-  addLabel: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  clearDone: { alignSelf: 'flex-start', marginTop: spacing[2] },
-  clearDoneLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textDecorationLine: 'underline' },
-
+  dock: { paddingHorizontal: spacing[3], paddingTop: spacing[2], paddingBottom: spacing[2], gap: spacing[2] },
+  listBar: { height: 50, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 5, borderRadius: radius.lg, backgroundColor: c.bg.card },
+  tool: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  listCount: { flex: 1, minWidth: 0, textAlign: 'center', fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted },
+  modes: { flexDirection: 'row', gap: spacing[2] },
+  mode: { flex: 1, minWidth: 0, height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: radius.lg, backgroundColor: c.bg.card },
+  modeTxt: { flexShrink: 1, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   addPage: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginHorizontal: spacing[3], marginVertical: spacing[3], paddingVertical: 12, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border.default },
   addPageTxt: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  pressure: { flex: 1, textAlign: 'right', fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing[3], paddingVertical: 6 },
-  swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: 'transparent' },
-  swatchOn: { borderColor: c.text.bright, transform: [{ scale: 1.12 }] },
-  sep: { width: 1, height: 22, backgroundColor: c.ui.line, marginHorizontal: 4 },
-  toolOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  moreColors: { borderColor: c.border.default, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
-  colorPanel: { paddingHorizontal: spacing[3], paddingBottom: spacing[2] },
-  penPanel: { marginHorizontal: spacing[3], marginBottom: 6, padding: spacing[3], gap: spacing[3], borderRadius: radius.lg, backgroundColor: c.bg.card, borderWidth: 1, borderColor: c.border.default },
-  penKinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  penKind: { flexGrow: 1, flexBasis: '46%', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  penKindOn: { backgroundColor: c.text.bright, borderColor: c.text.bright },
-  penKindTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
-  penKindDesc: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
-  penWidths: { flexDirection: 'row', justifyContent: 'space-between' },
-  penWidth: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent' },
-  penWidthOn: { borderColor: c.text.bright, backgroundColor: c.ui.in2 },
-  penPressure: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textAlign: 'center', marginTop: -4 },
-  penBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 9, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
   guide: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.text.muted, opacity: 0.45 },
   guideLabel: { position: 'absolute', right: spacing[3], top: -16, fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  guideWide: { width: 'auto', flexDirection: 'row', gap: 6, paddingHorizontal: 10 },
-  guideTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  guideBtnOn: { borderColor: c.text.muted },
-  modeSwitch: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing[3], paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.ui.line },
-  seg: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default },
-  segBtn: { width: 32, height: 28, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  iconBtn: { width: 32, height: 32, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border.default },
 }));
-
-const usePressureLive = create<{ p: PressureInfo | null }>(() => ({ p: null }));
-function PressureLabel({ brush, style }: { brush: boolean; style: any }) {
-  const pressure = usePressureLive((st) => st.p);
-  return (
-    <Text style={style} numberOfLines={1}>
-      {pressure
-        ? (pressure.stylus ? `Nacisk rysika ${Math.round((pressure.pressure ?? 0) * 100)}% · ×${pressure.factor.toFixed(2).replace('.', ',')}` : `Palec · grubość z szybkości ×${pressure.factor.toFixed(2).replace('.', ',')}`)
-        : brush ? 'Rysuj S-Penem — mocniej = grubiej' : ''}
-    </Text>
-  );
-}

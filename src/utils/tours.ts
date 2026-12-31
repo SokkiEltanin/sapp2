@@ -51,7 +51,7 @@ export const TOURS: Record<TourKey, TourStep[]> = {
   notes: [
     { spot: 'note-dirs', title: 'Katalogi', text: 'Stuknij, żeby zobaczyć jeden katalog. Drugie stuknięcie zmienia jego nazwę i kolor.' },
     { spot: 'note-card', title: 'Notatka', text: 'Pozycje listy odhaczysz bez otwierania. Pinezka w środku przypina notatkę w Daily.' },
-    { spot: 'note-new', title: 'Nowa notatka', text: 'Tekst, lista do odhaczania albo rysunek. W tekście też możesz rysować.' },
+    { spot: 'note-new', title: 'Nowa notatka', text: 'Tekst, listy i rysunek w jednej notatce. Narzędzie wybierasz na dole.' },
   ],
   bank: [
     { spot: 'bank-card', title: 'Płatność z banku', text: 'Wybierz kategorię i zatwierdź. Pod spodem tagi, szablon i poprawa odczytu.' },

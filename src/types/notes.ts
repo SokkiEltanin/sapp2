@@ -3,9 +3,15 @@
 // wydatków. Rysunek = kreski (punkty), nie obrazek — lekkie i synchronizowane.
 import type { TextRun } from '@/utils/richText';
 
+// Rodzaj zostaje dla starych notatek i starszych wersji; co jest w środku, mówi `noteHas` (utils/noteBlocks.ts).
 export type NoteKind = 'text' | 'list' | 'drawing';
 
-export interface NoteItem { id: string; text: string; done: boolean }
+// `l` = do której listy w notatce należy (NoteList.id); brak = do pierwszej.
+export interface NoteItem { id: string; text: string; done: boolean; l?: string }
+
+// Lista stojąca w tekście (2026-12-31, jedna notatka zamiast trzech rodzajów): `at` = miejsce w `Note.text`, w którym tekst
+// się dla niej rozchodzi. Tekst zostaje jednym ciągiem — szukanie, widget i starsze wersje czytają go jak dotąd.
+export interface NoteList { id: string; at: number }
 
 // Punkty w jednostkach SZEROKOŚCI płótna (x i y / szerokość) — rysunek wygląda tak
 // samo na telefonie i komputerze. `p` = płaska lista [x0, y0, x1, y1, …].
@@ -28,7 +34,8 @@ export interface Note {
   title: string;
   text: string;        // treść (tekst) / opis
   runs?: TextRun[];    // formatowanie treści (utils/richText.ts) — brak = zwykły tekst
-  items: NoteItem[];   // lista
+  items: NoteItem[];   // pozycje wszystkich list
+  lists?: NoteList[];  // gdzie stoją listy (utils/noteBlocks.ts); brak przy starych notatkach
   strokes: NoteStroke[]; // rysunek
   page?: NotePageStyle;   // tło i wzór strony (utils/notePage.ts)
   canvasRatio?: number;  // wysokość / szerokość płótna (rysunek)
