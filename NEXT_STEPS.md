@@ -102,7 +102,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Appka dla innych osób, cz. 1 31.12 — ZROBIONE** (OTA): kafle bez danych chowają się same (auto, odliczanie, wzorce, czas z telefonem, Sen, Kroki, Miesiąc, Wydatki);
   osobne przełączniki Ciała, Ciekawostek i Wzorców; kolejność i ukrywanie rzędów także w Daily i Finansach (Ustawienia → Ekrany i moduły → Układ ekranów).
   „Jak się spało?” z powiadomienia otwiera formularz ze snem (otwierało Ciało, które o sen nie pyta).
-- **Następne dla innych osób:** praca bez konta Google; potem stawki podatku i ZUS w ustawieniach (dziś na sztywno w `utils/payCalc.ts`).
+- **Następne dla innych osób:** stawki podatku i ZUS w ustawieniach (dziś na sztywno w `utils/payCalc.ts`).
+- **Konto Google zostaje wymagane** (decyzja usera 31.12: bez niego nie ma zapisu i synchronizacji) — nie robić trybu bez konta.
 - **Audyt synchronizacji 31.12 — ZROBIONE** (OTA): zmiany z dwóch urządzeń w tym samym aucie, pracy, opłacie i zadaniu łączą się pole po polu; zmiana z ostatnich 300 ms nie ginie;
   usunięta waga i osoba nie wracają; usuwanie konta blokuje synchronizację; komputer przed przywróceniem pobiera kopię obecnych danych.
   Także wydatek zmieniony na dwóch urządzeniach łączy się pole po polu, a wpis usunięty tuż przed ubiciem appki nie wraca. To samo POLE zmienione tu i tam: wygrywa nowsza edycja.
