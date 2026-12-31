@@ -14,10 +14,10 @@ import { useReplacementsStore } from '@/store/replacementsStore';
 import { useVehiclesStore, cleanVehicles } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { useCountdownStore } from '@/store/countdownStore';
-import { useModulesStore } from '@/store/modulesStore';
+import { useModulesStore, withBody } from '@/store/modulesStore';
 import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
 import { useTagPrefsStore } from '@/store/tagPrefsStore';
-import { DEFAULT_ORDER, DEFAULT_HIDDEN } from '@/utils/dashboardLayout';
+import { DEFAULT_ORDER, DEFAULT_HIDDEN, cleanPart, defaultPart } from '@/utils/dashboardLayout';
 import { useWorkStore } from '@/store/workStore';
 import { useHealthStore } from '@/store/healthStore';
 import { useDeviceBatteryStore } from '@/store/deviceBatteryStore';
@@ -281,13 +281,17 @@ const docBindings: DocBinding[] = [
       modules: useModulesStore.getState().on,
       dashOrder: useDashboardLayoutStore.getState().order,
       dashHidden: useDashboardLayoutStore.getState().hidden,
+      dailyLayout: useDashboardLayoutStore.getState().daily,
+      finLayout: useDashboardLayoutStore.getState().fin,
       highlightTags: useTagPrefsStore.getState().highlight,
       holidays: useTagPrefsStore.getState().holidays,
       declined: useTagPrefsStore.getState().declined,
     }),
     set: (v) => {
-      if (v.modules && typeof v.modules === 'object') useModulesStore.getState().setAll(v.modules);
+      if (v.modules && typeof v.modules === 'object') useModulesStore.getState().setAll(withBody(v.modules));
       if (Array.isArray(v.dashOrder) && Array.isArray(v.dashHidden)) useDashboardLayoutStore.setState({ order: v.dashOrder, hidden: v.dashHidden });
+      if (v.dailyLayout) useDashboardLayoutStore.setState({ daily: cleanPart('daily', v.dailyLayout) });
+      if (v.finLayout) useDashboardLayoutStore.setState({ fin: cleanPart('fin', v.finLayout) });
       if (Array.isArray(v.highlightTags)) useTagPrefsStore.setState({ highlight: v.highlightTags.filter((t: unknown) => typeof t === 'string'), seeded: true });
       if (v.holidays === 'off' || v.holidays === 'free' || v.holidays === 'all') useTagPrefsStore.setState({ holidays: v.holidays });
       if (typeof v.declined === 'boolean') useTagPrefsStore.setState({ declined: v.declined });
@@ -295,6 +299,7 @@ const docBindings: DocBinding[] = [
     isEmpty: (v) => Object.values(v.modules ?? {}).every((x) => x !== false)
       && JSON.stringify(v.dashOrder ?? DEFAULT_ORDER) === JSON.stringify(DEFAULT_ORDER)
       && JSON.stringify(v.dashHidden ?? DEFAULT_HIDDEN) === JSON.stringify(DEFAULT_HIDDEN)
+      && (['daily', 'fin'] as const).every((k) => JSON.stringify(cleanPart(k, v[`${k}Layout`])) === JSON.stringify(defaultPart(k)))
       && !(v.highlightTags ?? []).length && (v.holidays ?? 'free') === 'free' && !v.declined,
     stamp: () => 0,
   },

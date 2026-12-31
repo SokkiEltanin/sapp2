@@ -1,7 +1,7 @@
 import { isEn } from '@/i18n';
 import FitText from '@/ui/FitText';
 import MoneyScene, { useMoneyReaction, useCountUp, type MoneyReaction } from '@/components/finances/MoneyScene';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import GlassAddButton from '@/ui/GlassAddButton';
@@ -30,6 +30,8 @@ import { useCategoriesVersion } from '@/store/categoriesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { useModule } from '@/store/modulesStore';
+import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
+import { shownIn } from '@/utils/dashboardLayout';
 import { payerLabel } from '@/utils/payer';
 import { useShareReceiptStore } from '@/store/shareReceiptStore';
 import { useWorkStore } from '@/store/workStore';
@@ -226,6 +228,7 @@ export default function FinancesScreen() {
   // Moduły (2026-12-12): bez Pojazdów znika przycisk auta, bez Pracy kafel Praca (opłata zajmuje cały rząd).
   const carOn = useModule('vehicles');
   const workOn = useModule('work');
+  const layout = useDashboardLayoutStore((st) => st.fin);
   const recent = useMemo(
     () => [...expenses].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [expenses],
@@ -289,23 +292,16 @@ export default function FinancesScreen() {
   useCategoriesVersion(); // nazwy kategorii w podpisach transakcji
   const budOver = budgetStats.some((b) => b.level === 'over');
 
-  return (
-    <Screen
-      title="Finanse"
-      right={(
-        <Text style={T.small} numberOfLines={1}>
-          {(isEn ? now.toLocaleDateString('en-US', { month: 'long' }) : wydatkiData.month).toUpperCase()} {now.getFullYear()}
-        </Text>
-      )}
-    >
-      {/* Saldo na 3 kolumny + po prawej Produkty/Pojazdy (2026-11-11, user: "w
-          JEDZENIE KATEGORIE w kafelku są randomowo PRODUKTY I POJAZDY bez sensu...
-          już wolę po prawej skrócić kafelek SUMY KONTA i po prawej zrobić dwa
-          przyciski"). Wcześniej dwa malutkie linki pod nagłówkiem kafla Jedzenia —
-          ani nie pasowały tematycznie (Pojazdy ≠ jedzenie), ani nie dało się w
-          nie wygodnie trafić. Kolumna bez własnej szerokości: dwa `Tile span={1}`
-          ją wyznaczają, `alignItems:'stretch'` Row'a daje jej wysokość Salda.
-          2026-12-25 (user: „mniejsze, bo to tylko buttony”): kolumna ma stałe 48, resztę szerokości bierze Saldo. */}
+  // ── Rzędy (kolejność i ukrywanie: Ustawienia → Układ ekranów, `utils/dashboardLayout.ts` LAYOUTS.fin) ──
+  // Saldo na 3 kolumny + po prawej Produkty/Pojazdy (2026-11-11, user: "w
+  // JEDZENIE KATEGORIE w kafelku są randomowo PRODUKTY I POJAZDY bez sensu...
+  // już wolę po prawej skrócić kafelek SUMY KONTA i po prawej zrobić dwa
+  // przyciski"). Wcześniej dwa malutkie linki pod nagłówkiem kafla Jedzenia —
+  // ani nie pasowały tematycznie (Pojazdy ≠ jedzenie), ani nie dało się w
+  // nie wygodnie trafić. Kolumna bez własnej szerokości: dwa `Tile span={1}`
+  // ją wyznaczają, `alignItems:'stretch'` Row'a daje jej wysokość Salda.
+  // 2026-12-25 (user: „mniejsze, bo to tylko buttony”): kolumna ma stałe 48, resztę szerokości bierze Saldo.
+  const balanceRow = () => (
       <Row>
         <Tile spot="fin-balance" style={s.balanceTile} onPress={openEditBalance}>
           {/* Stosiki monet (2026-11-24) — za kwotą, w prawym dolnym rogu kafla. */}
@@ -334,11 +330,13 @@ export default function FinancesScreen() {
           </Tile>
         </View>
       </Row>
+  );
 
-      {/* Wydatki — JEDEN kafel (2026-11-22 merge; 2026-11-23, user: "zostawić tylko Zmienne vs
-          Jedzenie vs Stałe, 3 odcienie i tyle — szczegóły dopiero po wejściu"): pasek w 3 szarościach
-          + 3 kolumny (kwota i udział). Stuknięcie kolumny = okno Wydatki na tej grupie, reszta
-          kafla = okno na Jedzeniu (gdy jest co pokazać); 🎯 = limity. */}
+  // Wydatki — JEDEN kafel (2026-11-22 merge; 2026-11-23, user: "zostawić tylko Zmienne vs
+  // Jedzenie vs Stałe, 3 odcienie i tyle — szczegóły dopiero po wejściu"): pasek w 3 szarościach
+  // + 3 kolumny (kwota i udział). Stuknięcie kolumny = okno Wydatki na tej grupie, reszta
+  // kafla = okno na Jedzeniu (gdy jest co pokazać); 🎯 = limity.
+  const spendRow = () => (
       <Row>
         <Tile spot="fin-spend" span={4} onPress={() => { setWydatkiTab(parseZl(wydatkiData.food.total) > 0 ? 'food' : parseZl(wydatkiData.variable.total) > 0 ? 'variable' : 'fixed'); setWydatkiOpen(true); }} accessibilityLabel="Wydatki — szczegóły">
           <View style={s.wxHead}>
@@ -369,7 +367,9 @@ export default function FinancesScreen() {
           </View>
         </Tile>
       </Row>
+  );
 
+  const workRow = () => (
       <Row>
         {/* Praca z danymi w rogach jak auto w Pojazdach, opłata wąska (2026-12-25, user: „w lewym górnym kwota, trochę
             mniejsza, później czas pracy, progres na dole… a następna płatność mniejsza, bo to w większości pusty kafelek”). */}
@@ -435,7 +435,9 @@ export default function FinancesScreen() {
           )}
         </Tile>
       </Row>
+  );
 
+  const recentRow = () => (
       <Row flex={1}>
         <Tile span={4}>
           <TouchableOpacity
@@ -552,6 +554,21 @@ export default function FinancesScreen() {
           </View>
         </Tile>
       </Row>
+  );
+  const rows: Record<string, () => ReactNode> = { balance: balanceRow, spend: spendRow, work: workRow, recent: recentRow };
+  // Bez ani jednego wydatku pasek z samymi zerami tylko zajmuje miejsce.
+  const shown = shownIn('fin', layout).filter((id) => id !== 'spend' || expenses.length > 0);
+
+  return (
+    <Screen
+      title="Finanse"
+      right={(
+        <Text style={T.small} numberOfLines={1}>
+          {(isEn ? now.toLocaleDateString('en-US', { month: 'long' }) : wydatkiData.month).toUpperCase()} {now.getFullYear()}
+        </Text>
+      )}
+    >
+      {shown.map((id) => <Fragment key={id}>{rows[id]()}</Fragment>)}
 
       <PayEmployerSheet sender={payFor?.store ?? null} current={payFor?.isPaycheck ? payFor.paycheckEmployerId ?? null : null}
         onPick={(id) => payFor && updatePending(payFor.id, id ? { isPaycheck: true, paycheckEmployerId: id } : { isPaycheck: false, paycheckEmployerId: undefined })}

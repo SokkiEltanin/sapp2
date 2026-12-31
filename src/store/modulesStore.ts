@@ -5,13 +5,16 @@ import { safeStorage } from '@/services/safeStorage';
 // Moduły (2026-12-12, pod sprzedaż): części appki, które nie każdemu są potrzebne. Wyłączony moduł znika z
 // Dashboardu, Finansów, Daily i Ustawień — bez pustych kafli (sąsiedni kafel zajmuje miejsce). Domyślnie wszystko
 // włączone (istniejące instalacje bez zmian); nowy użytkownik wybiera w pierwszym uruchomieniu.
-export type ModuleKey = 'vehicles' | 'work' | 'watch' | 'screenTime' | 'mood';
+export type ModuleKey = 'vehicles' | 'work' | 'watch' | 'screenTime' | 'mood' | 'body' | 'facts' | 'insights';
 export const MODULES: { key: ModuleKey; label: string; hint: string }[] = [
   { key: 'vehicles', label: 'Pojazdy', hint: 'auto/rower: przebieg, spalanie, tankowania, terminy OC i przeglądu' },
   { key: 'work', label: 'Praca', hint: 'godziny, zmiany z kalendarza, wypłaty' },
   { key: 'watch', label: 'Zegarek i zdrowie', hint: 'zegarek lub opaska (Health Connect): kroki, sen, bateria zegarka' },
   { key: 'screenTime', label: 'Czas z telefonem', hint: 'ile czasu w appkach, odblokowania' },
-  { key: 'mood', label: 'Humor i samopoczucie', hint: 'humor od 12:00, rano sen, samopoczucie i bóle, przypomnienie wieczorem' },
+  { key: 'mood', label: 'Humor', hint: 'jak minął dzień, rano jak się spało, przypomnienie wieczorem' },
+  { key: 'body', label: 'Ciało', hint: 'co boli i jak długo, zaznaczane na ludziku' },
+  { key: 'facts', label: 'Ciekawostki', hint: 'jedna dziennie w Daily; wyłączone = w tym miejscu tylko notatka' },
+  { key: 'insights', label: 'Wzorce', hint: 'co wpływa na Twój sen, humor i wydatki' },
 ];
 
 interface ModulesState {
@@ -25,7 +28,10 @@ interface ModulesState {
   setDev: (v: boolean) => void;
 }
 
-const ALL_ON: Record<ModuleKey, boolean> = { vehicles: true, work: true, watch: true, screenTime: true, mood: true };
+const ALL_ON: Record<ModuleKey, boolean> = { vehicles: true, work: true, watch: true, screenTime: true, mood: true, body: true, facts: true, insights: true };
+/** Ciało było do 2026-12-31 częścią Humoru: kto go wyłączył, nie dostaje ludzika z powrotem. */
+export const withBody = (on: Partial<Record<ModuleKey, boolean>>): Partial<Record<ModuleKey, boolean>> =>
+  (on.body === undefined && on.mood === false ? { ...on, body: false } : on);
 
 export const useModulesStore = create<ModulesState>()(
   persist(
@@ -38,7 +44,7 @@ export const useModulesStore = create<ModulesState>()(
     }),
     {
       name: 'modules-v1', storage: createJSONStorage(() => safeStorage),
-      merge: (p: any, cur) => ({ ...cur, on: { ...ALL_ON, ...(p?.on ?? {}) }, dev: p?.dev === true }),
+      merge: (p: any, cur) => ({ ...cur, on: { ...ALL_ON, ...withBody(p?.on ?? {}) }, dev: p?.dev === true }),
     },
   ),
 );

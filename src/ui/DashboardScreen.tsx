@@ -49,6 +49,7 @@ export type DashData = {
   // Czas z telefonem (2026-11-22) — rząd "screen" zamiast #JedzeniePerMiesiąc (ten domyślnie ukryty).
   screen: {
     state: 'ok' | 'noAccess' | 'noModule' | 'empty';
+    never?: boolean;                            // jeszcze ani jednego dnia z danymi → bez rzędu
     total: number; unlocks: number; first: string | null;
     vsPct: number | null;                       // vs zwykle do tej pory (dziś)
     week: { label: string; value: number }[];   // 7 dni, minuty
@@ -79,7 +80,7 @@ export type DashData = {
   } | null;
   // Lewy górny kafel (2026-11-22, user: "zamiast WYMIAN na Dashboardzie dać zależności"): najsilniejszy
   // wzorzec zachowań (utils/insights.ts). Wymiany: przycisk w Finansach + wyszukiwarka.
-  insight: { text: string | null; tone: 'good' | 'bad' | 'neutral'; strength: string | null; count: number; days?: number; isNew?: boolean };
+  insight: { text: string | null; tone: 'good' | 'bad' | 'neutral'; strength: string | null; count: number; days?: number; isNew?: boolean; empty?: boolean };
   upcomingTotal?: number; // ile w ogóle; `upcoming` ma najbliższe 30
   upcoming: { id: string; when: string; title: string; kind: 'event' | 'deadline' | 'bill'; color: string; minutes?: number; amount?: number; fx?: { amount: number; currency: string }; steps?: string; urgent?: boolean }[];
   onOpen: (what: string, id?: string) => void; // otwiera bottom sheet
@@ -124,8 +125,11 @@ export function DashboardScreen(d: DashData) {
   const wideCar = winW >= 400, tinyCar = winW < 345; // 320 px: podpisy w rogach nachodziły na siebie
   const mods = useModulesStore((st) => st.on);
   // Moduły (2026-12-12): wyłączony „Czas z telefonem” chowa cały rząd; auto/zegarek — tylko swój kafel.
-  const shown = visibleSections(order, hidden).filter((id) => !(id === 'screen' && mods.screenTime === false));
-  const carOn = mods.vehicles !== false, watchOn = mods.watch !== false;
+  // Kafle bez danych (2026-12-31, „żeby nie było pusto”): auto, wzorce, czas z telefonem i odliczanie pojawiają się dopiero, gdy
+  // mają co pokazać. Dojście do nich zostaje: Finanse → Pojazdy, szczegóły wydarzenia → odliczanie, Przewodnik.
+  const carOn = mods.vehicles !== false && !!d.car, watchOn = mods.watch !== false;
+  const insOn = mods.insights !== false && !d.insight.empty;
+  const shown = visibleSections(order, hidden).filter((id) => !(id === 'screen' && (mods.screenTime === false || d.screen.never)) && !(id === 'note' && !carOn && !d.countdown));
   // 2026-11-08, user: "kafelek ten biały w prawym gornym musi pokazywać tag
   // tez" — `splitTag` już wyciągał tag ([UR]/[PUR] itp. prefiks tytułu), ale
   // kafelek renderował TYLKO `.title`, tag po prostu znikał bez śladu.
@@ -154,7 +158,7 @@ export function DashboardScreen(d: DashData) {
               wymiana" z Pojazdów — patrz `nextMaintenance` w `DashData` wyżej.
               Tap → ekran Wymiany (2026-11-15). */}
           <Row>
-            <Tile span={2} style={st.insTile} onPress={() => d.onOpen('insights')} accessibilityLabel="Twoje wzorce">
+            {insOn && <Tile span={2} style={st.insTile} onPress={() => d.onOpen('insights')} accessibilityLabel="Twoje wzorce">
               <View style={st.insHead}>
                 <Waypoints size={12} color={d.insight.text ? INS_TONE[d.insight.tone] : C.dim} />
                 <Text style={[T.cap, { flex: 1 }]} numberOfLines={1}>Wzorce</Text>
@@ -172,8 +176,8 @@ export function DashboardScreen(d: DashData) {
                   {d.insight.days ? <Text style={st.insFoot} numberOfLines={1}>{d.insight.days} dni danych</Text> : null}
                 </>
               )}
-            </Tile>
-            <Tile spot="dash-next" span={2} hot={!!d.next && !during} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen(!d.next && d.calLink ? 'calLink' : 'next')}>
+            </Tile>}
+            <Tile spot="dash-next" span={insOn ? 2 : 4} hot={!!d.next && !during} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen(!d.next && d.calLink ? 'calLink' : 'next')}>
               {d.next ? (
                 <>
                   {/* Trwający event = delikatna zielona poświata (2026-12-17, user: "soft green gradient
@@ -314,8 +318,9 @@ export function DashboardScreen(d: DashData) {
           </Row>
     </>,
     note: <>
-          <Row flex={1}>
-            {carOn && <Tile span={3} onPress={() => { if (!carRecentlyDragged()) d.onOpen('car'); }} style={{ overflow: 'hidden' }} accessibilityLabel={d.car ? `Auto ${d.car.name}` : 'Auto — dodaj w Pojazdach'}>
+          {/* Bez auta odliczanie to niski, szeroki pasek zamiast wielkiego, prawie pustego kafla (2026-12-31). */}
+          <Row flex={carOn ? 1 : undefined}>
+            {carOn && <Tile span={d.countdown ? 3 : 4} onPress={() => { if (!carRecentlyDragged()) d.onOpen('car'); }} style={{ overflow: 'hidden' }} accessibilityLabel={d.car ? `Auto ${d.car.name}` : 'Auto — dodaj w Pojazdach'}>
               {/* Grafitowa Octavia w pixel-arcie (components/vehicles/CarSpin.tsx: przeciągnij = obrót, stuknij =
                   Pojazdy), dane w rogach (2026-11-29, user: "informacje w każdym rogu"): lewy górny przebieg,
                   prawy górny spalanie średnio, lewy dolny km w tym miesiącu, prawy dolny spalanie w tym miesiącu. */}
@@ -372,9 +377,9 @@ export function DashboardScreen(d: DashData) {
               )}
               </TextScaleCtx.Provider>
             </Tile>}
-            <Tile span={carOn ? 1 : 4} onPress={() => d.onOpen('countdown')} style={{ paddingHorizontal: 10 }}>
-              <CountdownBody c={d.countdown} />
-            </Tile>
+            {d.countdown && <Tile span={carOn ? 1 : 4} onPress={() => d.onOpen('countdown')} style={{ paddingHorizontal: 10 }}>
+              {carOn ? <CountdownBody c={d.countdown} /> : <CountdownWide c={d.countdown} />}
+            </Tile>}
           </Row>
     </>,
     upcoming: <>
@@ -388,6 +393,7 @@ export function DashboardScreen(d: DashData) {
                 maxRowH={48}
                 emptyText="Dodaj pierwsze zadanie"
                 onEmptyPress={() => d.onOpen('add-task')}
+                emptyAlt={{ text: 'Zobacz, co umie appka', onPress: () => d.onOpen('guide') }}
                 renderItem={(x) => {
                   const { tag, title } = splitTag(x.title);
                   // Czytelnie (2026-12-12, user: „za dużo kresek i kolorów”): biel, kolor tylko w prefiksie (kolor
@@ -533,18 +539,22 @@ function BatteryRow({ icon, b, lowPct, at }: { icon: 'phone' | 'watch' | 'laptop
 // Odliczanie (2026-11-22, user: "kafel wysoki, nie wykorzystujemy tego, wszystko zbite na
 // środku"): pionowo — nagłówek u góry, OGROMNA liczba (dni → godziny → minuty) z jednostką,
 // pod nią reszta (np. "11 h"), data i godzina eventu; na dole tag-pigułka + tytuł.
-function CountdownBody({ c }: { c: DashData['countdown'] }) {
-  if (!c) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'space-between' }}>
-        {/* Wąski kafel (1/4 szerokości): na małym telefonie „Odliczanie” i „wydarzenie” łamały się w środku
-            słowa (zrzut 320 px, 2026-12-13) — nagłówek dopasowuje rozmiar, podpis to dwa krótkie słowa. */}
-        <FitText style={T.cap} numberOfLines={1} minimumFontScale={0.5}>Odliczanie</FitText>
-        <Text style={[T.num, { fontSize: 34, color: C.dim }]}>—</Text>
-        <Text style={T.small}>Stuknij,{'\n'}wybierz</Text>
+/** Szerokie odliczanie: liczba po lewej, wydarzenie obok. */
+function CountdownWide({ c }: { c: NonNullable<DashData['countdown']> }) {
+  const accent = c.color || C.txt;
+  return (
+    <View style={st.cdWide}>
+      <FitText style={[T.num, st.cdWideNum, c.phase === 'after' && { color: C.mut }]} minimumFontScale={0.6}>{c.text}</FitText>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={T.rowHi} numberOfLines={2}>{c.eventTitle}</Text>
+        <Text style={T.small} numberOfLines={1}>{c.when}</Text>
       </View>
-    );
-  }
+      {!!c.tag && <View style={[st.cdTag, { backgroundColor: accent + '33', marginBottom: 0 }]}><Text style={[st.cdTagTxt, { color: /^#[0-9a-f]{6}$/i.test(accent) ? tagInk(accent) : accent }]} numberOfLines={1}>{c.tag}</Text></View>}
+    </View>
+  );
+}
+
+function CountdownBody({ c }: { c: NonNullable<DashData['countdown']> }) {
   const p = c.parts;
   const after = c.phase === 'after';
   const [big, unit, rest] = !p ? [c.text, '', '']
@@ -591,6 +601,8 @@ function CountdownBody({ c }: { c: DashData['countdown'] }) {
 
 
 const st = StyleSheet.create({
+  cdWide: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 6 },
+  cdWideNum: { flexShrink: 1, maxWidth: '45%', color: C.hi },
   cdBig: { fontSize: 46, lineHeight: 50, letterSpacing: -1.5, color: C.hi },
   cdBigLow: { fontSize: 34, lineHeight: 37 },
   cdBigPast: { color: C.mut, fontSize: 34, lineHeight: 38 },

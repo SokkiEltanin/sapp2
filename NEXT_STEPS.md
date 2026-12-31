@@ -99,8 +99,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 ## Do zrobienia / sprawdzenia
 - **Notatki: jedna zamiast trzech rodzajów 31.12 — ZROBIONE** (OTA): tekst, listy i rysunek w jednej notatce, tryb na dole (niebieski / zielony / biały);
   lista staje pod wierszem z kursorem, może ich być kilka; rysunek zjeżdża razem z treścią; lista notatek jako karty w dwóch kolumnach. Stare notatki otwierają się bez zmian.
-- **Następne: appka dla innych osób** — chować puste kafle do pierwszych danych (Odliczanie bez auta, Sen/Kroki bez zegarka), osobne przełączniki Ciekawostek, Wzorców i Ciała,
-  kolejność i chowanie kafli także w Daily i Finansach; potem praca bez konta; potem stawki podatku/ZUS w ustawieniach.
+- **Appka dla innych osób, cz. 1 31.12 — ZROBIONE** (OTA): kafle bez danych chowają się same (auto, odliczanie, wzorce, czas z telefonem, Sen, Kroki, Miesiąc, Wydatki);
+  osobne przełączniki Ciała, Ciekawostek i Wzorców; kolejność i ukrywanie rzędów także w Daily i Finansach (Ustawienia → Ekrany i moduły → Układ ekranów).
+  „Jak się spało?” z powiadomienia otwiera formularz ze snem (otwierało Ciało, które o sen nie pyta).
+- **Następne dla innych osób:** praca bez konta Google; potem stawki podatku i ZUS w ustawieniach (dziś na sztywno w `utils/payCalc.ts`).
 - **Audyt synchronizacji 31.12 — ZROBIONE** (OTA): zmiany z dwóch urządzeń w tym samym aucie, pracy, opłacie i zadaniu łączą się pole po polu; zmiana z ostatnich 300 ms nie ginie;
   usunięta waga i osoba nie wracają; usuwanie konta blokuje synchronizację; komputer przed przywróceniem pobiera kopię obecnych danych.
   Także wydatek zmieniony na dwóch urządzeniach łączy się pole po polu, a wpis usunięty tuż przed ubiciem appki nie wraca. To samo POLE zmienione tu i tam: wygrywa nowsza edycja.

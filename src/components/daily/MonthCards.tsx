@@ -103,7 +103,7 @@ export function useMonthDetail(key: string | null, cards: MonthCard[]): MonthDet
 export interface YouTile { l: string; v: string; unit?: string; sub: string | null }
 /** Kafle „Ty”: tylko to, co ma dane i włączony moduł. Wspólne dla karty i obrazka do udostępnienia. */
 export function useYouTiles(m: MonthDetail | null): YouTile[] {
-  const watch = useModule('watch'), mood = useModule('mood'), car = useModule('vehicles');
+  const watch = useModule('watch'), mood = useModule('mood'), car = useModule('vehicles'), body = useModule('body');
   return useMemo(() => {
     if (!m) return [];
     const out: YouTile[] = [];
@@ -112,9 +112,9 @@ export function useYouTiles(m: MonthDetail | null): YouTile[] {
     if (mood && m.mood) out.push({ l: 'Humor', v: dec(m.mood.avg), unit: '/ 5', sub: m.mood.prev != null ? `było ${dec(m.mood.prev)}` : `${m.mood.days} ${plural(m.mood.days, 'dzień', 'dni', 'dni')} z wpisem` });
     if (m.tasks) out.push({ l: 'Zadania', v: String(m.tasks.n), sub: m.tasks.prev != null ? `zrobione, było ${m.tasks.prev}` : 'zrobione' });
     if (car && m.car) out.push({ l: 'Auto', v: int(m.car.km), unit: 'km', sub: m.car.cons != null ? `${dec(m.car.cons)} l na 100 km` : m.car.prev != null ? `było ${int(m.car.prev)} km` : null });
-    if (mood && m.body) out.push({ l: 'Ciało', v: String(m.body.days), unit: plural(m.body.days, 'dzień bólu', 'dni bólu', 'dni bólu'), sub: m.body.place ? `najczęściej: ${m.body.place}` : null });
+    if (body && m.body) out.push({ l: 'Ciało', v: String(m.body.days), unit: plural(m.body.days, 'dzień bólu', 'dni bólu', 'dni bólu'), sub: m.body.place ? `najczęściej: ${m.body.place}` : null });
     return out;
-  }, [m, watch, mood, car]);
+  }, [m, watch, mood, car, body]);
 }
 
 /** Zdanie pod kwotą: [zwykły tekst, pogrubiony, zwykły]. */

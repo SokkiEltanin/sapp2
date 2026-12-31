@@ -10,6 +10,9 @@ import YearPixels from '@/components/mood/YearPixels';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { SLEEP_LABELS, isRealPain } from '@/types/wellbeing';
 import { painLabel } from '@/utils/wellbeing';
+import { useModule } from '@/store/modulesStore';
+import type { Pain } from '@/types/wellbeing';
+
 import { useMoodStore } from '@/store/moodStore';
 import { useCollectionStore } from '@/store/collectionStore';
 import { useScreenTimeStore } from '@/store/screenTimeStore';
@@ -22,6 +25,8 @@ import { dailyMood, moodSummary, lastDays, weekdayMood, oddWeekday, yearPixels, 
 import { haptic } from '@/utils/haptics';
 import { plural } from '@/utils/plural';
 import { DATE_LOCALE } from '@/i18n';
+
+const NO_PAINS: Pain[] = [];
 
 // Zakładka humoru (2026-11-18, user: "przy humorze mini przycisk do zakładki — średnia, pixel year i wykresy, może
 // zależności od zakupów"). Logika: utils/moodStats.ts. Otwierana przyciskiem w kaflu Samopoczucie w Daily.
@@ -54,7 +59,9 @@ export default function MoodStatsSheet({ visible, onClose, onAdd, onGood, onBody
   const tags = useMemo(() => tagMood(entries), [entries]);
   // Sen (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu”): jakość snu z rana.
   const wellDays = useWellbeingStore((st) => st.days);
-  const pains = useWellbeingStore((st) => st.pains);
+  const bodyOn = useModule('body');
+  const allPains = useWellbeingStore((st) => st.pains);
+  const pains = bodyOn ? allPains : NO_PAINS;
   const sleepBy = useMemo(() => new Map(wellDays.filter((d) => d.sleepQ != null).map((d) => [d.date, d.sleepQ as number])), [wellDays]);
   const sleep = useMemo(() => {
     const list = month.map(({ date }) => sleepBy.get(date) ?? null);

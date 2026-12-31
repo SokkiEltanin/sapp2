@@ -202,7 +202,7 @@ function FitHint({ hidden, ref }: { hidden: number; ref: React.Ref<{ set: (shown
  * równo. Puste sloty = "ghost" wiersze, więc kafelek z 1 transakcją
  * nie wygląda jak dziura.
  * ------------------------------------------------------------------ */
-export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, renderItem, emptyText, onEmptyPress, scroll = false, dropTight }: {
+export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, renderItem, emptyText, onEmptyPress, scroll = false, dropTight, emptyAlt }: {
   data: I[];
   minRowH?: number;
   maxRowH?: number;
@@ -211,6 +211,8 @@ export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, r
   emptyText?: string;
   /** Pusty stan z akcją (2026-12-13): pierwszy pusty wiersz = przycisk „+ emptyText”. */
   onEmptyPress?: () => void;
+  /** Druga podpowiedź pod pierwszą, np. przewodnik dla nowej osoby (2026-12-31). */
+  emptyAlt?: { text: string; onPress: () => void };
   // Przewijanie w kaflu (2026-11-23, user: "jak jest więcej zadań, daj strzałki / zmianę strony
   // albo scroll kafelka"): gdy elementów jest więcej niż się mieści, lista przewija się palcem
   // (te same wysokości wierszy), a pod nią linijka "przewiń · jeszcze N".
@@ -239,7 +241,8 @@ export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, r
     );
   }
   const items = data.slice(0, n);
-  const ghosts = Math.max(0, n - items.length);
+  // Pusta lista = same podpowiedzi, bez rzędu szarych wierszy do samego dołu (2026-12-31).
+  const ghosts = data.length === 0 ? Math.min(n, 1) : Math.max(0, n - items.length);
   // `overflow: hidden` (2026-12-25, user: „plus klika transakcję, która jest pod nim”): gdy lista się skurczy, stare wiersze
   // przez moment wystawałyby pod stopkę kafla i łapały dotyk.
   return (
@@ -259,6 +262,12 @@ export function FitList<I>({ data, minRowH = 30, maxRowH = 44, gap = S.rowGap, r
           </View>
         )
       ))}
+      {data.length === 0 && emptyAlt && n > 1 && (
+        <Pressable onPress={() => { haptic.tap(); emptyAlt.onPress(); }} accessibilityRole="button" accessibilityLabel={emptyAlt.text}
+          style={({ pressed }) => [st.ghost, { height: rowH }, pressed && { opacity: 0.6 }]}>
+          <Text style={T.small} numberOfLines={1}>{emptyAlt.text}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

@@ -21,8 +21,8 @@ export function openNotification(data: Record<string, unknown> | undefined): voi
     case 'bank-missed': router.push({ pathname: '/settings', params: { missed: '1' } } as any); break;
     // strażnik (2026-11-25) → Ustawienia z otwartym Stanem appki
     case 'health': router.push({ pathname: '/settings', params: { health: '1' } } as any); break;
-    // Humor → Daily z otwartym wpisem; „Jak się spało?” → formularz samopoczucia; wczorajsze pytanie dotyczy wczoraj (2026-12-27).
-    case 'daily': openTab('/daily', { [data.ask === 'sleep' ? 'wellbeing' : 'mood']: `${Date.now()}_${str('moodDate')}` }); break;
+    // Humor i „Jak się spało?” → ten sam formularz humoru (sen jest w nim od 2026-12-21, w Ciele go nie ma); wczorajsze pytanie dotyczy wczoraj.
+    case 'daily': openTab('/daily', { mood: `${Date.now()}_${str('moodDate')}` }); break;
     case 'tasks': openTab('/tasks', str('taskId') ? { task: str('taskId') } : undefined); break;
     default: if (str('route').startsWith('/')) router.push(str('route') as any); // wpis dzwoneczka z własną ścieżką
   }

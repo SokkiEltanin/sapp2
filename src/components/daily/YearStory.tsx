@@ -62,7 +62,7 @@ function useStory(year: number, on: boolean): Story | null {
       expenses, log: off('watch') ? {} : log, tasks: c.tasks, moods: off('mood') ? [] : useMoodStore.getState().entries,
       vehicles: off('vehicles') ? [] : useVehiclesStore.getState().vehicles, cards: buildMonthCards(expenses, log),
       events: [...c.events, ...c.gcalEvents], employers: off('work') ? [] : useWorkStore.getState().employers,
-      goods: off('mood') ? [] : useGoodThingsStore.getState().items, pains: off('mood') ? [] : useWellbeingStore.getState().pains,
+      goods: off('mood') ? [] : useGoodThingsStore.getState().items, pains: off('body') ? [] : useWellbeingStore.getState().pains,
     });
   }, [year, on, expenses]);
 }

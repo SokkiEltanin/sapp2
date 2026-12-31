@@ -18,6 +18,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { useHealthStore } from '@/store/healthStore';
 import { useModulesStore } from '@/store/modulesStore';
 import { usePopupStore } from '@/store/popupStore';
+import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { tabFromPath } from '@/utils/desktopColumns';
 import { haptic } from '@/utils/haptics';
 
@@ -32,6 +33,7 @@ export default function GuideScreen() {
   const calendar = useCalendarLink((x) => x.connected);
   const bank = useBankQueue((x) => x.enabled);
   const watch = useHealthStore((x) => x.connected);
+  const screen = useScreenTimeStore((x) => Object.keys(x.days).length > 0);
   const [backup, setBackup] = useState(false);
   useEffect(() => { void refreshCalendarLink(); getLastBackupAt().then((v) => setBackup(!!v)).catch(() => {}); }, []);
   const native = Platform.OS !== 'web';
@@ -44,6 +46,7 @@ export default function GuideScreen() {
       { label: 'Połącz Kalendarz Google', why: 'wydarzenia i zmiany w pracy w appce', ok: !!calendar, go: () => settings('polaczenia') },
       { label: 'Włącz płatności z banku', why: 'wydatki dopisują się z powiadomień', ok: bank, go: () => settings('finanse') },
       ...(mods.watch !== false ? [{ label: 'Połącz zegarek', why: 'kroki i sen', ok: watch, go: () => settings('polaczenia') }] : []),
+      ...(mods.screenTime !== false ? [{ label: 'Włącz czas z telefonem', why: 'ile czasu w appkach', ok: screen, go: () => settings('polaczenia') }] : []),
     ] : []),
     { label: 'Zrób kopię zapasową', why: 'dane wrócą na nowym telefonie', ok: backup, go: () => settings('dane') },
   ];

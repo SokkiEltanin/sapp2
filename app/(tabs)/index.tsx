@@ -310,7 +310,8 @@ export default function Dashboard() {
   const [batteryOpen, setBatteryOpen] = useState(false); // szczegóły baterii (2026-11-17)
   const [screenOpen, setScreenOpen] = useState(false); // czas z telefonem (2026-11-22)
   // Kliknięcie widgetu "Pogoda" na pulpicie → app/weather.tsx → tu z ?weather=1.
-  const { weather: weatherParam } = useLocalSearchParams<{ weather?: string }>();
+  const { weather: weatherParam, countdown: countdownParam } = useLocalSearchParams<{ weather?: string; countdown?: string }>();
+  useEffect(() => { if (countdownParam) { setCountdownPickerOpen(true); clearParams('countdown'); } }, [countdownParam]);
   useEffect(() => {
     if (weatherParam !== '1') return;
     setWeatherOpen(true);
@@ -381,7 +382,7 @@ export default function Dashboard() {
     const top = pick.index >= 0 ? insights[pick.index] : undefined;
     return top
       ? { text: top.short, tone: top.tone, strength: top.strength, count: insights.length, isNew: pick.isNew }
-      : { text: null, tone: 'neutral', strength: null, count: 0, days: Number.isFinite(days) ? days : 0 };
+      : { text: null, tone: 'neutral', strength: null, count: 0, days: Number.isFinite(days) ? days : 0, empty: !Object.keys(seen).length };
   }, [insights, insCoverage, seen, today]);
 
   // Czas z telefonem (2026-11-22): store odświeża services/screenTime.ts (co 5 min / po powrocie).
@@ -397,7 +398,7 @@ export default function Dashboard() {
       : Platform.OS === 'android' && screenAccess === false ? 'noAccess'
       : today ? 'ok' : 'empty';
     return {
-      state,
+      state, never: !Object.keys(screenDays).length,
       total: today?.total ?? 0, unlocks: today?.unlocks ?? 0, first: today?.first ?? null,
       vsPct: vsUsual(screenDays, now)?.pct ?? null,
       week,
@@ -440,6 +441,7 @@ export default function Dashboard() {
       else if (what === 'screen') setScreenOpen(true);
       else if (what === 'add-task') router.push({ pathname: '/tasks', params: { add: '1' } } as any);
       else if (what === 'insights') setInsOpen(true);
+      else if (what === 'guide') router.push('/guide' as any);
       else if (what === 'foodMonth') { setWydatkiTab('food'); setWydatkiOpen(true); }
       else if (what === 'note' && id) openNote(id);
       else if (what === 'noteNew') openNewNote(true);

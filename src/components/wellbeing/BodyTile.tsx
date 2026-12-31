@@ -103,7 +103,7 @@ const makeS = themedStyles(() => StyleSheet.create({
   btn: { width: 22, height: 22, borderRadius: 7, backgroundColor: C.in2, alignItems: 'center', justifyContent: 'center' },
   fig: { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 4, minHeight: 96 },
   figIn: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  dots: { flexDirection: 'row', marginTop: 8, height: 14, alignItems: 'center' },
+  dots: { flexDirection: 'row', marginTop: 'auto', paddingTop: 8, height: 22, alignItems: 'center' },
   dotCol: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },
   dotToday: { width: 10, height: 10, borderRadius: 5 },

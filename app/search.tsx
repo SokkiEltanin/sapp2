@@ -74,6 +74,7 @@ export default function SearchScreen() {
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const good = useGoodThingsStore((st) => st.items);
   const moodOn = useModule('mood');
+  const bodyOn = useModule('body');
   const carOn = useModule('vehicles');
   const pains = useWellbeingStore((st) => st.pains);
   const wellDays = useWellbeingStore((st) => st.days);
@@ -81,8 +82,8 @@ export default function SearchScreen() {
   const ownEvents = useCalendarStore((st) => st.events);
   const gcalEvents = useCalendarStore((st) => st.gcalEvents);
   const res = useMemo(
-    () => globalSearch({ expenses, notes, tasks, subscriptions, replacements, vehicles: carOn ? vehicles : [], good, events: [...ownEvents, ...gcalEvents], ...(moodOn ? { pains, wellDays, moods } : null) }, dq),
-    [dq, expenses, notes, tasks, subscriptions, replacements, vehicles, good, ownEvents, gcalEvents, moodOn, carOn, pains, wellDays, moods],
+    () => globalSearch({ expenses, notes, tasks, subscriptions, replacements, vehicles: carOn ? vehicles : [], good, events: [...ownEvents, ...gcalEvents], ...(bodyOn ? { pains, wellDays } : null), ...(moodOn ? { moods } : null) }, dq),
+    [dq, expenses, notes, tasks, subscriptions, replacements, vehicles, good, ownEvents, gcalEvents, moodOn, bodyOn, carOn, pains, wellDays, moods],
   );
 
   const bell = usePopupStore((st) => st.history);
@@ -150,7 +151,7 @@ export default function SearchScreen() {
                 ))}
               </View>
             </View>
-            <Text style={s.hint}>{moodOn ? 'Szukasz też po kwocie, produkcie z paragonu albo pytaniem „kiedy bolała głowa”.' : 'Szukasz też po kwocie albo produkcie z paragonu.'}</Text>
+            <Text style={s.hint}>{bodyOn ? 'Szukasz też po kwocie, produkcie z paragonu albo pytaniem „kiedy bolała głowa”.' : 'Szukasz też po kwocie albo produkcie z paragonu.'}</Text>
           </>
         ) : (<>
         {places.length > 0 && !active && (

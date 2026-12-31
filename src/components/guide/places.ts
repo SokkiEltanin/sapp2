@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import {
-  Activity, Bell, Briefcase, CalendarDays, Car, CloudSun, CloudUpload, Compass, CreditCard, Landmark, LayoutGrid, PersonStanding, ReceiptText, RefreshCw, Repeat, Smile, StickyNote, Table2, Target,
+  Activity, Bell, Briefcase, CalendarDays, Car, CloudSun, CloudUpload, Compass, CreditCard, Hourglass, Landmark, LayoutGrid, PersonStanding, ReceiptText, RefreshCw, Repeat, Smile, StickyNote, Table2, Target,
   type LucideIcon,
 } from 'lucide-react-native';
 import { openTab } from '@/services/nav';
@@ -36,7 +36,8 @@ export const WANTS: Want[] = [
   { icon: Briefcase, label: 'Zobaczyć, ile zarobię', kw: 'wypłata pensja stawka zarobki pay salary', go: () => router.push('/work'), module: 'work' },
   { icon: Car, label: 'Zapisać tankowanie albo serwis', kw: 'zatankuj paliwo olej naprawa fuel service', go: () => router.push('/vehicles'), module: 'vehicles' },
   { icon: Smile, label: 'Zapisać humor', kw: 'nastrój samopoczucie dziennik mood', go: () => openTab('/daily', { mood: now() }), module: 'mood' },
-  { icon: PersonStanding, label: 'Zaznaczyć, że coś boli', kw: 'ból ciało objawy pain body', go: () => openTab('/daily', { wellbeing: now() }), module: 'mood' },
+  { icon: PersonStanding, label: 'Zaznaczyć, że coś boli', kw: 'ból ciało objawy pain body', go: () => openTab('/daily', { wellbeing: now() }), module: 'body' },
+  { icon: Hourglass, label: 'Odliczać do wydarzenia', kw: 'odliczanie ile dni zostało wakacje countdown', go: () => openTab('/', { countdown: '1' }) },
   { icon: StickyNote, label: 'Napisać notatkę', kw: 'lista rysunek note', go: () => router.push('/notes' as any) },
   { icon: Bell, label: 'Cofnąć pomyłkę', kw: 'cofnij przywróć usunięte dzwonek powiadomienia undo', go: () => useHistoryOpen.setState({ open: true }), bell: true },
   { icon: LayoutGrid, label: 'Zmienić układ albo ukryć, czego nie używam', kw: 'kafle kafelki ekrany moduły layout hide', go: () => settings('ekrany') },

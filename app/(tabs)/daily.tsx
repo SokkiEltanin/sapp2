@@ -1,6 +1,6 @@
 import { todayISO } from '@/utils/date';
 import FitText from '@/ui/FitText';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, Platform, TouchableOpacity, Pressable } from 'react-native';
 import { Screen, Row, Tile, Cap, StackBar } from '@/ui/layout';
@@ -49,7 +49,9 @@ import { moodColor, moodTextColor, MOOD_LABELS, ENERGY_LABELS, roundLevel } from
 import { moodStreak } from '@/utils/moodReminder';
 import { useToday } from '@/hooks/useMinuteClock';
 import { useMoodStore } from '@/store/moodStore';
-import { useModule } from '@/store/modulesStore';
+import { useModulesStore } from '@/store/modulesStore';
+import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
+import { dailyBlocks, hasLately, shownIn, type DailyBlock, type DayTile } from '@/utils/dashboardLayout';
 import { useHealthStore } from '@/store/healthStore';
 import { useHealthSync } from '@/hooks/useHealthSync';
 import { useProfileStore } from '@/store/profileStore';
@@ -91,8 +93,8 @@ export default function DailyScreen() {
   // 0 = nie mieści się ani jedna cała linijka — sam temat (2026-12-26: linijka wychodziła przycięta w pół).
   const factLines = factBox.body > 0 ? Math.max(0, Math.min(5, Math.floor((factBox.body - factBox.head - 10) / 22))) : 5;
   // Moduły (2026-12-12): kroki = Zegarek i zdrowie, humor = Humor; jeden wyłączony → drugi na cały rząd.
-  const watchOn = useModule('watch');
-  const moodOn = useModule('mood');
+  const mods = useModulesStore((x) => x.on);
+  const factsOn = mods.facts !== false;
   // Stuknięcie w przypomnienie o humorze → Daily z otwartym wpisem (hooks/useNotifeeAlertLaunch.ts).
   const { mood: moodParam, good: goodParam } = useLocalSearchParams<{ mood?: string; good?: string }>();
   useEffect(() => { if (moodParam) { setMoodDate(dayParam(moodParam)); setMoodOpen(true); clearParams('mood'); } }, [moodParam]);
@@ -164,7 +166,7 @@ export default function DailyScreen() {
   const readFactId = useFactTileStore((st) => st.readId);
   const [modeFor, setModeFor] = useState<{ id: string | null; mode: 'fact' | 'note' } | null>(null);
   const autoMode: 'fact' | 'note' = fact && readFactId === fact.id ? 'note' : 'fact';
-  const tileMode = modeFor && modeFor.id === (fact?.id ?? null) ? modeFor.mode : autoMode;
+  const tileMode = !factsOn ? 'note' : modeFor && modeFor.id === (fact?.id ?? null) ? modeFor.mode : autoMode;
   const onFactTilePress = () => {
     haptic.tap();
     if (tileMode === 'fact') setFactOpen(true);
@@ -180,10 +182,18 @@ export default function DailyScreen() {
   const paceNow = useMemo(() => new Date(), [today]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ciekawostka dnia — dopiero po wczytaniu stanu z pamięci (inaczej wylosowałaby od zera).
   useEffect(() => {
+    if (!factsOn) return;
     const go = () => useFactsStore.getState().ensureDay(today);
     if (useFactsStore.persist.hasHydrated()) go();
     return useFactsStore.persist.onFinishHydration(go);
-  }, [today]);
+  }, [today, factsOn]);
+
+  const layout = useDashboardLayoutStore((x) => x.daily);
+  const hasSpend = useMemo(() => expenses.some((e) => e.type === 'expense'), [expenses]);
+  const blocks = useMemo(() => {
+    const all = { ...history, ...(health ? { [health.date]: health } : {}) };
+    return dailyBlocks(shownIn('daily', layout), mods, { sleep: hasLately(all, today, (d) => sleepSummary(d)), steps: hasLately(all, today, (d) => d.steps != null && d.steps > 0), spend: hasSpend });
+  }, [layout, mods, history, health, today, hasSpend]);
 
   const dayLabel = new Date().toLocaleDateString(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
   const sleep = useMemo(() => (health && health.date === today ? sleepSummary(health) : null), [health, today]);
@@ -232,10 +242,10 @@ export default function DailyScreen() {
     });
   }, [okEntries, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return (
-    <Screen title="Daily" right={<Text style={T.small} numberOfLines={1}>{dayLabel}</Text>}>
-      {/* SEN — kompaktowo (szczegóły, hipnogram i 7 nocy w SleepSheet). */}
-      {watchOn && <Row>
+  // ── Kafle (kolejność i ukrywanie: Ustawienia → Układ ekranów, `utils/dashboardLayout.ts` dailyBlocks) ──
+  // SEN — kompaktowo (szczegóły, hipnogram i 7 nocy w SleepSheet).
+  const sleepRow = () => (
+      <Row>
         <Tile span={4} onPress={() => setSleepOpen(true)}>
           <Cap l="Sen" r={sleep ? (cmp ?? 'szczegóły') : undefined} />
           {sleep ? (
@@ -270,13 +280,15 @@ export default function DailyScreen() {
             </View>
           )}
         </Tile>
-      </Row>}
+      </Row>
+  );
 
-      {/* CIEKAWOSTKA (2026-11-16; 2.0: "temat max 3 słowa, treść zachęcająca jako skrót,
-          po kliknięciu rozszerzone info", "znam to", "każda tylko raz", ta sama na tel i komp).
-          Jedna na dzień — utils/facts.ts + store/factsStore.ts; tap → FactSheet.
-          Od 2026-11-29 ten sam kafel pokazuje też przypiętą notatkę (z Dashboardu przeszło tam auto):
-          przełącznik w nagłówku; po "Przeczytane" w oknie ciekawostki domyślnie notatka, aż przyjdzie nowa. */}
+  // CIEKAWOSTKA (2026-11-16; 2.0: "temat max 3 słowa, treść zachęcająca jako skrót,
+  //    po kliknięciu rozszerzone info", "znam to", "każda tylko raz", ta sama na tel i komp).
+  //    Jedna na dzień — utils/facts.ts + store/factsStore.ts; tap → FactSheet.
+  //    Od 2026-11-29 ten sam kafel pokazuje też przypiętą notatkę (z Dashboardu przeszło tam auto):
+  //    przełącznik w nagłówku; po "Przeczytane" w oknie ciekawostki domyślnie notatka, aż przyjdzie nowa.
+  const factRow = () => (
       <Row flex={1}>
         <Tile spot="daily-fact" span={4} onPress={onFactTilePress} style={st.factTile}
           accessibilityLabel={tileMode === 'note' ? (pinnedNote ? `Notatka ${noteTitle(pinnedNote)}` : notesCount > 0 ? 'Notatki' : 'Nowa notatka') : 'Ciekawostka'}>
@@ -292,14 +304,14 @@ export default function DailyScreen() {
                 <StickyNote size={15} color={C.hi} />
               </Pressable>
             )}
-            <View style={st.modeSwitch}>
+            {factsOn && <View style={st.modeSwitch}>
               {(['fact', 'note'] as const).map((m) => (
                 <Pressable key={m} hitSlop={6} onPress={() => { haptic.tap(); setModeFor({ id: fact?.id ?? null, mode: m }); }}
                   style={[st.modeBtn, tileMode === m && st.modeBtnOn]} accessibilityLabel={m === 'fact' ? 'Pokaż ciekawostkę' : 'Pokaż notatkę'}>
                   <Text style={[st.modeTxt, tileMode === m && st.modeTxtOn]}>{m === 'fact' ? 'ciekawostka' : 'notatka'}</Text>
                 </Pressable>
               ))}
-            </View>
+            </View>}
           </View>
           {tileMode === 'note' ? (
             pinnedNote ? (
@@ -336,22 +348,11 @@ export default function DailyScreen() {
           </View>}
         </Tile>
       </Row>
+  );
 
-      {/* MIESIĄC DO DZIŚ (2026-11-16, user: "duży kafelek podzielić... progress miesiąca,
-          porównuje pierwsze dni ostatnich miesięcy do pierwszych dni tego... prąd").
-          components/daily/MonthPace.tsx, logika utils/monthPace.ts. */}
-      {/* Ciało wysokie obok zwężonego Miesiąca (2026-12-21, user: „Miesiąc skondensowany, bez pasków, procenty;
-          Ciało rozszerzyć i zrobić podgląd, co boli, na szybko”). Bez Samopoczucia — stary układ. */}
-      {moodOn ? (
-        <Row>
-          <View style={{ gap: S.gap }}>
-        <Tile span={2.5} spot="daily-month" onPress={() => setPaceOpen(true)}>
-          <Cap l={`Miesiąc · ${windowDays(paceNow)}`} r={`karty${cardCount != null ? ` ${cardCount}` : ''} ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
-          <MonthPaceRows expenses={expenses} now={paceNow} compact />
-        </Tile>
-            <Row>
-        {watchOn && <Tile span={1} onPress={() => setBodyOpen(true)}>
-          <Cap l="Kroki" r={moodOn ? undefined : stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
+  const stepsTile = (span: 1 | 2 | 2.5 | 4) => (
+        <Tile span={span} onPress={() => setBodyOpen(true)}>
+          <Cap l="Kroki" r={span !== 4 ? undefined : stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
           <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString('pl-PL') : '—'}</FitText>
           <View style={st.stepsBars}>
             {stepsWeek.map((x, i) => (
@@ -362,12 +363,15 @@ export default function DailyScreen() {
               </View>
             ))}
           </View>
-        </Tile>}
-        {/* Kafel znikał po szybkim wpisie wieczorem (2026-11-25 i 11-30): w jednej chwili znikała zielona ramka
-            wieczoru i podmieniała się cała zawartość, a kafel ma natywną animację wciśnięcia — Android (Fabric)
-            gubił wtedy zawartość. Ramka ma teraz zawsze ten sam kształt (zmienia się tylko kolor), a przejście
-            "bez wpisu → z wpisem" buduje kafel od nowa (`key`). */}
-        {moodOn && <Tile spot="daily-mood" key={lastToday ? 'mood-logged' : moodLocked ? (sleepQ != null ? 'mood-slept' : 'mood-locked') : 'mood-empty'} span={watchOn ? 1.5 : 2.5} onPress={() => setMoodOpen(true)} style={[st.moodFrame, (moodEvening || (moodLocked && sleepQ == null)) && st.moodEvening]}>
+        </Tile>
+  );
+
+  // Kafel znikał po szybkim wpisie wieczorem (2026-11-25 i 11-30): w jednej chwili znikała zielona ramka
+  // wieczoru i podmieniała się cała zawartość, a kafel ma natywną animację wciśnięcia — Android (Fabric)
+  // gubił wtedy zawartość. Ramka ma teraz zawsze ten sam kształt (zmienia się tylko kolor), a przejście
+  // "bez wpisu → z wpisem" buduje kafel od nowa (`key`).
+  const moodTile = (span: 1.5 | 2 | 2.5 | 4) => (
+        <Tile spot="daily-mood" key={lastToday ? 'mood-logged' : moodLocked ? (sleepQ != null ? 'mood-slept' : 'mood-locked') : 'mood-empty'} span={span} onPress={() => setMoodOpen(true)} style={[st.moodFrame, (moodEvening || (moodLocked && sleepQ == null)) && st.moodEvening]}>
           {/* Mini przycisk → zakładka humoru (2026-11-18): średnia, rok w pikselach, zależności.
               Reszta kafla dalej = zapisz humor. */}
           <View style={st.moodCap}>
@@ -401,36 +405,49 @@ export default function DailyScreen() {
               </View>
             ))}
           </View>
-        </Tile>}
-            </Row>
-          </View>
-          <BodyTile tall span={1.5} today={today} onOpen={() => setWb({ open: true, date: null })} onHistory={() => setWbHistOpen(true)} />
-        </Row>
-      ) : (
-        <>
-      <Row>
-        <Tile span={4} spot="daily-month" onPress={() => setPaceOpen(true)}>
-          <Cap l={`Miesiąc · ${windowLabel(paceNow)}`} r={`karty${cardCount != null ? ` ${cardCount}` : ''} · rekordy ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
-          <MonthPaceRows expenses={expenses} now={paceNow} />
         </Tile>
+  );
+
+  // MIESIĄC DO DZIŚ (2026-11-16): components/daily/MonthPace.tsx, logika utils/monthPace.ts.
+  const monthTile = (compact: boolean) => (
+    <Tile span={compact ? 2.5 : 4} spot="daily-month" onPress={() => setPaceOpen(true)}>
+      <Cap l={`Miesiąc · ${compact ? windowDays(paceNow) : windowLabel(paceNow)}`} r={`karty${cardCount != null ? ` ${cardCount}` : ''}${compact ? '' : ' · rekordy'} ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
+      <MonthPaceRows expenses={expenses} now={paceNow} compact={compact} />
+    </Tile>
+  );
+  const bodyTile = (span: 1.5 | 2 | 4, tall = false) => <BodyTile tall={tall} span={span} today={today} onOpen={() => setWb({ open: true, date: null })} onHistory={() => setWbHistOpen(true)} />;
+  const stepsMood = (tiles: DayTile[], wide: 2.5 | 4) => {
+    const k = tiles.includes('steps'), m = tiles.includes('mood');
+    if (!k && !m) return null;
+    return <Row>{k && stepsTile(!m ? wide : wide === 4 ? 2 : 1)}{m && moodTile(!k ? wide : wide === 4 ? 2 : 1.5)}</Row>;
+  };
+  // Ciało wysokie obok zwężonego Miesiąca (2026-12-21, user: „Miesiąc skondensowany, bez pasków, procenty; Ciało
+  // rozszerzyć i zrobić podgląd, co boli, na szybko”). Bez sąsiedztwa Miesiąca — zwykły rząd.
+  const dayRow = (tiles: DayTile[]) => {
+    if (!tiles.includes('body')) return stepsMood(tiles, 4);
+    if (tiles.length === 3) return <Row>{stepsTile(1)}{moodTile(1.5)}{bodyTile(1.5)}</Row>;
+    return <Row>{tiles.includes('steps') && stepsTile(2)}{tiles.includes('mood') && moodTile(2)}{bodyTile(tiles.length === 1 ? 4 : 2)}</Row>;
+  };
+  const block = (b: DailyBlock) => {
+    if (b.kind === 'sleep') return sleepRow();
+    if (b.kind === 'fact') return factRow();
+    if (b.kind === 'month') return <Row>{monthTile(false)}</Row>;
+    if (b.kind === 'day') return dayRow(b.tiles);
+    return (
+      <Row>
+        <View style={{ gap: S.gap }}>
+          {b.monthFirst && monthTile(true)}
+          {stepsMood(b.tiles, 2.5)}
+          {!b.monthFirst && monthTile(true)}
+        </View>
+        {bodyTile(1.5, true)}
       </Row>
-          {watchOn && <Row>
-        {watchOn && <Tile span={4} onPress={() => setBodyOpen(true)}>
-          <Cap l="Kroki" r={moodOn ? undefined : stepsToday != null ? `${Math.round((stepsToday / stepsGoal) * 100)}% celu` : 'więcej'} />
-          <FitText style={[T.num, stepsToday == null && { color: C.dim }]} numberOfLines={1}>{stepsToday != null ? stepsToday.toLocaleString('pl-PL') : '—'}</FitText>
-          <View style={st.stepsBars}>
-            {stepsWeek.map((x, i) => (
-              <View key={x.key} style={st.stepCol}>
-                {x.steps != null
-                  ? <View style={[st.stepBar, { height: `${Math.max(8, (x.steps / maxSteps) * 100)}%` }, i === 6 && { backgroundColor: C.hi }, x.steps >= stepsGoal && { backgroundColor: C.ok }]} />
-                  : <View style={st.dotEmpty} />}
-              </View>
-            ))}
-          </View>
-        </Tile>}
-          </Row>}
-        </>
-      )}
+    );
+  };
+
+  return (
+    <Screen title="Daily" right={<Text style={T.small} numberOfLines={1}>{dayLabel}</Text>}>
+      {blocks.map((b) => <Fragment key={b.kind === 'combo' ? 'day' : b.kind}>{block(b)}</Fragment>)}
 
       <LazyMount visible={good.open}>
         <GoodThingSheet visible={good.open} date={good.date} onClose={() => setGood({ open: false, date: null })} />
@@ -508,7 +525,7 @@ const st = StyleSheet.create({
   dotEmpty: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.dim },
   stepsBars: { flexDirection: 'row', gap: 3, height: 26, marginTop: 6, alignItems: 'flex-end' },
   stepCol: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' },
-  stepBar: { width: '75%', borderRadius: 2, backgroundColor: C.mut },
+  stepBar: { width: '75%', maxWidth: 14, borderRadius: 2, backgroundColor: C.mut },
   moodCap: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8, marginTop: -6 },
   moodStatsBtn: { width: 22, height: 22, borderRadius: 7, backgroundColor: C.in2, alignItems: 'center', justifyContent: 'center' },
   moodFrame: { borderWidth: 1, borderColor: 'transparent' },
