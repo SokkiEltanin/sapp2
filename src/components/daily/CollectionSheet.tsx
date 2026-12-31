@@ -23,6 +23,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { useMoodStore } from '@/store/moodStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { buildYearCard, yearCardYears, type YearCard } from '@/utils/yearCard';
+import { storyYear } from '@/utils/yearStory';
 import { useCollectionStore } from '@/store/collectionStore';
 import { buildMonthCards, monthLabel } from '@/utils/monthCards';
 import { computeRecords, bestRecord, recordSig, RECORD_DEFS, type RecordDef, type RecordKey, type Rec } from '@/utils/records';
@@ -35,6 +36,7 @@ import { zl, money } from '@/utils/money';
 // Kolekcja (2026-11-17, album od 2026-12-27): Karty miesięcy (MonthCards.tsx, utils/monthCards.ts + monthDetail.ts) i Rekordy (utils/records.ts).
 // Otwierana z kafla "Miesiąc" w Daily (przycisk "karty") i SAMA 1. dnia miesiąca, gdy
 // jest nowa karta (`highlight` = od razu otwarty ten miesiąc).
+const otherDates = (log: Record<string, unknown>, tasks: { completedAt?: string }[], moods: { date: string }[]) => [...Object.keys(log), ...tasks.map((t) => t.completedAt ?? ''), ...moods.map((m) => m.date)];
 export function useCollectionData() {
   const expenses = useExpensesStore((st) => st.expenses);
   const tasks = useCalendarStore((st) => st.tasks);
@@ -48,10 +50,13 @@ export function useCollectionData() {
   const moods = useMoodStore((st) => st.entries);
   const vehicles = useVehiclesStore((st) => st.vehicles);
   // Karty roku (utils/yearCard.ts) — od 31.12 danego roku, najnowsza pierwsza.
-  const years = useMemo(() => yearCardYears(expenses)
+  const years = useMemo(() => yearCardYears(expenses, new Date(), otherDates(log, tasks, moods))
     .map((y) => buildYearCard(y, { expenses, log, tasks, moods, vehicles, cards }))
     .filter((y): y is YearCard => !!y), [expenses, log, tasks, moods, vehicles, cards]);
-  return { album, records, years };
+  // Trwający rok („na razie”) tylko, gdy jest już co pokazać (2026-12-31: pusty ekran z samym „Gotowe”).
+  const running = storyYear();
+  const runningReady = useMemo(() => running != null && !!buildYearCard(running, { expenses, log, tasks, moods, vehicles, cards }), [running, expenses, log, tasks, moods, vehicles, cards]);
+  return { album, records, years, runningReady };
 }
 
 /** Daily: tylko „czy jest nowa karta” (2026-12-26). Pełne rekordy i karty lat liczy dopiero otwarty arkusz — na Daily
@@ -65,7 +70,7 @@ export function useNewCards(popupYear: number | null): { latest: string | null; 
   return useMemo(() => {
     if (!on) return { latest: null, count: null, yearReady: false };
     const cards = buildMonthCards(expenses, log);
-    const y = popupYear != null && yearCardYears(expenses).includes(popupYear)
+    const y = popupYear != null && yearCardYears(expenses, new Date(), otherDates(log, useCalendarStore.getState().tasks, useMoodStore.getState().entries)).includes(popupYear)
       ? buildYearCard(popupYear, { expenses, log, tasks: useCalendarStore.getState().tasks, moods: useMoodStore.getState().entries, vehicles: useVehiclesStore.getState().vehicles, cards })
       : null;
     return { latest: cards[0]?.key ?? null, count: cards.length, yearReady: !!y };
@@ -90,7 +95,7 @@ export default function CollectionSheet({ visible, onClose, highlight, running, 
   const [tab, setTab] = useState<'cards' | 'records'>('cards');
   const [month, setMonth] = useState<string | null>(highlight ?? null); // null = album
   useEffect(() => { if (visible) { setMonth(highlight ?? null); if (highlight) setTab('cards'); } }, [visible, highlight]);
-  const { album, records, years } = useCollectionData();
+  const { album, records, years, runningReady } = useCollectionData();
   const detail = useMonthDetail(month, album);
   const tiles = useYouTiles(detail);
   const [txKey, setTxKey] = useState<string | null>(null);
@@ -115,7 +120,7 @@ export default function CollectionSheet({ visible, onClose, highlight, running, 
   useEffect(() => { setShareErr(false); }, [month]);
 
   const yearRows = [
-    ...(running != null && !years.some((y) => y.year === running) ? [{ year: running, sub: 'na razie, całość 31 grudnia' }] : []),
+    ...(running != null && runningReady && !years.some((y) => y.year === running) ? [{ year: running, sub: 'na razie, całość 31 grudnia' }] : []),
     ...years.map((y) => ({ year: y.year, sub: `${zl(y.spent)} wydatków` })),
   ];
 

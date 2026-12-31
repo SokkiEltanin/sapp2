@@ -320,9 +320,10 @@ export default function VehiclesScreen() {
       ) : (
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* 1. Karta główna (2026-12-29, uproszczenie): licznik nad autem, auto, podpisane kontrolki, cztery podpisane liczby. */}
-          <View style={[s.card, s.clip]} ref={spot('veh-main')} collapsable={false}>
+          <View style={[s.card, s.clip]} >
             {hero && stats && summary ? (
               <>
+                <View ref={spot('veh-main')} collapsable={false}>
                 <TouchableOpacity style={s.hTop} activeOpacity={0.7} onPress={() => { haptic.tap(); if (viewing.soldOn) { setInfoFocus('odo'); setInfoOpen(true); } else setOdoOpen(true); }} accessibilityLabel={`Licznik: ${stats.odometer != null ? pl(stats.odometer) : 'brak'} km — stuknij, żeby wpisać`}>
                   <OdoDigits km={dash} />
                   <View style={s.hRight}>
@@ -332,6 +333,7 @@ export default function VehiclesScreen() {
                     {!!viewing.odoSwaps?.length && stats.odometer != null && <Text style={s.hLab} numberOfLines={1}>razem <Text style={s.hLabB}>{pl(stats.odometer)}</Text> km</Text>}
                   </View>
                 </TouchableOpacity>
+                </View>
                 <View style={s.hStage}>
                   <CarSpin paint={viewing.paint ?? DEFAULT_CAR_PAINT} gloss={viewing.gloss ?? 0} look={{ ...viewing, body: bodyOf(viewing) ?? undefined, urgent: viewUrgent }} />
                 </View>
@@ -342,7 +344,7 @@ export default function VehiclesScreen() {
                   <Stat label="Paliwo na 100 km" value={stats.fuelPer100km != null ? money(stats.fuelPer100km) : '—'} unit="zł"
                     sub={stats.fuelPer100km == null ? 'po 2 tankowaniach' : undefined} onPress={() => openInfo('fuel100')} />
                   <Stat label={MONTH_NOM[new Date().getMonth()]} value={money(summary.thisMonth)} unit="zł"
-                    sub={forecast ? `rok ok. ${zl(roughYear(forecast.total))}` : year && year.total > 0 ? `12 mies.: ${zl(year.total)}` : undefined} onPress={() => openInfo(forecast ? 'year' : 'spend')} />
+                    sub={forecast ? `rok ok. ${zl(roughYear(forecast.total))}` : year && year.total > 0 ? `12 mies.: ${zl(year.total)}` : undefined} onPress={() => openInfo('spend')} />
                   <Stat label="Cena litra" value={stats.lastPricePerLiter != null ? money(stats.lastPricePerLiter) : '—'} unit="zł"
                     sub={stats.lastFillDaysAgo == null ? undefined : stats.lastFillDaysAgo === 0 ? 'tankowane dziś' : stats.lastFillDaysAgo === 1 ? 'tankowane wczoraj' : `tankowane ${stats.lastFillDaysAgo} dni temu`} onPress={() => openInfo('price')} />
                 </View>

@@ -17,9 +17,11 @@ describe('grupowanie transakcji', () => {
   });
   it('tygodnie od poniedziałku, miesiące, lata', () => {
     expect(groupTransactions(hits, 'week', NOW).map((x) => x.label)).toEqual(['Ten tydzień', '9–15 lis', '26 paź – 1 lis']);
-    expect(groupTransactions(hits, 'month', NOW).map((x) => x.label)).toEqual(['listopad 2026', 'październik 2026']);
+    expect(groupTransactions(hits, 'month', NOW).map((x) => x.label)).toEqual(['listopad', 'październik']);
     expect(groupTransactions(hits, 'year', NOW)[0].out).toBe(60);
-    expect(groupLabel('2025-03-03', 'day', NOW)).toBe('poniedziałek, 3 mar 2025');
+    expect(groupLabel('2025-03-03', 'day', NOW)).toBe('pon., 3 mar 2025');
+    expect(['2026-12-28', '2025-12-28'].map((k) => groupLabel(k, 'day', new Date(2027, 0, 5)))).toEqual(['poniedziałek, 28 gru', 'niedz., 28 gru 2025']);
+    expect(['2026-12', '2025-12'].map((k) => groupLabel(k, 'month', new Date(2027, 0, 5)))).toEqual(['grudzień', 'gru 2025']);
   });
   it('szczegóły: paragon → kategorie pozycji; bez paragonu → opis, kategoria, tagi', () => {
     const r = E('r', '2026-11-17', 50, { storeName: 'Lidl', receiptItems: [

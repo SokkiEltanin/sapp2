@@ -132,7 +132,7 @@ export default function YearStory({ visible, year, onClose }: { visible: boolean
 function Page({ on, move, still, h, children }: { on: boolean; move: boolean; still: boolean; h: number; children: ReactNode }) {
   const s = makeS();
   const [ch, setCh] = useState(0);
-  const fit = ch > h && h > 0 ? h / ch : 1;
+  const fit = ch > h - 12 && h > 0 ? (h - 12) / ch : 1;
   const ctx = useMemo(() => ({ on, move }), [on, move]);
   return (
     <PageCtx.Provider value={ctx}>
@@ -207,7 +207,7 @@ function storyPages(y: Story, s: S): StoryPage[] {
       </>
     ), 'wallet', 5);
   }
-  if (y.groups.length) {
+  if (y.groups.length && !(y.groups.length === 1 && y.groups[0].label === 'Bez kategorii')) {
     const g = y.groups, max = Math.max(...g.map((t) => t.v), 1);
     add('top', HUE.amber, (
       <>

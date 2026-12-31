@@ -1,3 +1,4 @@
+import { isEn } from '@/i18n';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Check, Pencil, Wrench, Cog, Filter, Disc, CircleDot, BatteryLow, Droplets, Snowflake, Zap, Flame, Ruler, Link } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
@@ -51,7 +52,7 @@ export function WorkDueSheet({ vehicle, lamp, onClose, onEdit }: {
     logMaintenance(vehicle.id, renewMaintenance(m, todayISO(), odometerOf(vehicle)));
     onClose();
   };
-  const every = m ? [m.intervalKm ? `${pl(m.intervalKm)} km` : null, m.intervalMonths ? `${m.intervalMonths} mies.` : null].filter(Boolean).join(' albo ') : '';
+  const every = m ? [m.intervalKm ? `${pl(m.intervalKm)} km` : null, m.intervalMonths ? `${m.intervalMonths} mies.` : null].filter(Boolean).join(isEn ? ' or ' : ' albo ') : '';
   return (
     <AppBottomSheet visible={!!m && !!vehicle} onClose={onClose} footer={
       <TouchableOpacity style={s.saveBtn} onPress={done} activeOpacity={0.85}>

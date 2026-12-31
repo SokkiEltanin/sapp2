@@ -7,6 +7,7 @@ import { planTaskReminders } from '@/utils/taskReminders';
 import { detectRecurringBills, rollOverdueSubscription } from '@/utils/recurringBills';
 import { vehicleStats } from '@/utils/vehicleMatch';
 import { workMonthProgress } from '@/utils/workMonth';
+import { yearCardYears } from '@/utils/yearCard';
 import { onTextEdit } from '@/utils/richText';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 
@@ -107,4 +108,9 @@ test('praca, godziny ręcznie: niewypłacony grudzień to dalej grudzień', () =
 test('notatka: pogrubiona spacja przed spacją', () => {
   const r = onTextEdit('mam auto', 'mam  auto', [], { b: true }, 3);
   expect(r).toEqual([{ n: 3 }, { n: 1, b: true }, { n: 5 }]);
+});
+
+test('karty roku: sam humor bez wydatków też ma swój rok', () => {
+  expect(yearCardYears([], new Date(2026, 11, 31), ['2026-06-01'])).toEqual([2026]);
+  expect(yearCardYears([], new Date(2026, 11, 31))).toEqual([]);
 });

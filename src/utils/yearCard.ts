@@ -131,9 +131,10 @@ export function buildYearCard(year: number, d: YearCardInput, now: Date = new Da
   };
 }
 
-/** Lata do pokazania w Kolekcji (najnowszy pierwszy): od pierwszego roku z wydatkami, tylko dostępne. */
-export function yearCardYears(expenses: Expense[], now: Date = new Date()): number[] {
-  const first = expenses.reduce((m, e) => { const y = Number((e.date ?? '').slice(0, 4)); return y > 2000 && y < m ? y : m; }, Infinity);
+/** Lata do pokazania w Kolekcji (najnowszy pierwszy), tylko dostępne: od pierwszego wydatku albo innego zapisu (`dates`: humor, kroki, zadania). */
+export function yearCardYears(expenses: Expense[], now: Date = new Date(), dates: string[] = []): number[] {
+  const older = (m: number, d?: string) => { const y = Number((d ?? '').slice(0, 4)); return y > 2000 && y < m ? y : m; };
+  const first = dates.reduce(older, expenses.reduce((m, e) => older(m, e.date), Infinity));
   if (!Number.isFinite(first)) return [];
   const out: number[] = [];
   for (let y = now.getFullYear(); y >= first; y--) if (yearCardAvailable(y, now)) out.push(y);

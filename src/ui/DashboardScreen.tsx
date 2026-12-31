@@ -251,7 +251,7 @@ export function DashboardScreen(d: DashData) {
                   <LinearGradient
                     // jasny motyw (2026-12-13): dół rozjaśniony pod ciemny tekst zamiast przyciemniony
                     colors={isLight ? ['rgba(255,255,255,0)', 'rgba(255,255,255,0.88)'] : ['transparent', 'rgba(8,8,8,0.8)']}
-                    start={{ x: 0, y: 0.38 }}
+                    start={{ x: 0, y: isLight ? 0.38 : 0.26 }}
                     end={{ x: 0, y: 1 }}
                     style={StyleSheet.absoluteFill}
                     pointerEvents="none"
@@ -395,7 +395,7 @@ export function DashboardScreen(d: DashData) {
                   const urgent = !!x.urgent;
                   return (
                     <Item onPress={() => d.onOpen(x.kind, x.id)} accent={urgent ? C.warn : undefined}>
-                      <Text style={[st.when, urgent && { color: C.warnTxt }]} numberOfLines={1}>{x.kind === 'deadline' ? byWhen(x.when) : x.when}</Text>
+                      <View style={{ width: 78 }}><FitText style={[st.when, urgent && { color: C.warnTxt }]} minimumFontScale={0.75}>{x.kind === 'deadline' ? byWhen(x.when) : x.when}</FitText></View>
                       {tag ? <Tag label={tag} kind={isHl(tag) ? 'ur' : 'default'} color={isHl(tag) ? undefined : x.color} max={72} /> : null}
                       <Text style={[T.row, { flex: 1 }, urgent && { color: C.hi, fontFamily: F.xb }]} numberOfLines={2}>{title}</Text>
                       {x.minutes != null && x.minutes < 60 ? <Tag label={`${x.minutes} MIN`} kind="warn" /> : null}
@@ -622,7 +622,7 @@ const st = StyleSheet.create({
   icoL: { position: 'absolute', top: 10, left: 10 },
   icoR: { position: 'absolute', top: 10, right: 10 },
   billAmt: { fontFamily: F.xb, fontSize: 12, color: C.mut, fontVariant: ['tabular-nums'] },
-  when: { width: 78, fontFamily: F.xb, fontSize: 11, color: C.mut, fontVariant: ['tabular-nums'] },
+  when: { fontFamily: F.xb, fontSize: 11, color: C.mut, fontVariant: ['tabular-nums'] },
   kindIcon: { marginRight: 1 },
   // Układ jak kafel snu (2026-11-11): odliczanie+kiedy na górze, tytuł na
   // dole (`space-between`, jak sen ma pasek), tag w prawym górnym rogu.

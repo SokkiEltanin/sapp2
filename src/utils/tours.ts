@@ -23,7 +23,7 @@ export const TOURS: Record<TourKey, TourStep[]> = {
   daily: [
     { spot: 'daily-fact', title: 'Ciekawostka albo notatka', text: 'Przełącznik u góry zmienia, co tu widać. Pinezka w notatce przypina ją w tym miejscu.' },
     { spot: 'daily-month', title: 'Miesiąc', text: 'Ile wydajesz na tle tych samych dni poprzednich miesięcy. „karty” to podsumowania.' },
-    { spot: 'daily-mood', title: 'Humor', text: 'Stuknij kolor i gotowe. Z czasem appka pokaże, co ma na niego wpływ.' },
+    { spot: 'daily-mood', title: 'Humor', text: 'Stuknij kafelek i zapisz nastrój. Z czasem appka pokaże, co ma na niego wpływ.' },
     { spot: 'daily-body', title: 'Ciało', text: 'Coś boli? Zaznacz miejsce na ludziku, a appka zapamięta, kiedy i jak długo.' },
   ],
   finances: [

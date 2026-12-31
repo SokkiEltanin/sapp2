@@ -11,7 +11,7 @@ import FitText from '@/ui/FitText';
 import type { CalendarEvent } from '@/types/calendar';
 import { eventEnd, countdownPhase, agoParts } from '@/utils/countdown';
 import { haptic } from '@/utils/haptics';
-import { DATE_LOCALE } from '@/i18n';
+import { DATE_LOCALE, isEn } from '@/i18n';
 
 // Szczegóły wydarzenia (2026-11-30, user: "klikam w prawy górny [kafel] — lepszy ten ekran: odliczanie
 // szczegółowe, albo jak trwa, ile do końca, notatki eventu z kalendarza itp., a teraz tylko tytuł i godzina").
@@ -159,7 +159,7 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
               </>
             )}
             {info.phase === 'before' && (
-              <Text style={s.cdAt}>start {info.start.toLocaleDateString(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })}{ev.startTime ? ` o ${hm(info.start)}` : ''}</Text>
+              <Text style={s.cdAt}>start {info.start.toLocaleDateString(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })}{ev.startTime ? ` ${isEn ? 'at' : 'o'} ${hm(info.start)}` : ''}</Text>
             )}
           </View>
 

@@ -32,7 +32,7 @@ export default function PadField({ label, note, bad, text, prefix = '', unit, on
           {!full && !on && placeholder ? <Text style={{ color: colors.text.muted }}>{placeholder}</Text> : null}
         </Text>
         {on && !(selected && text) ? <View style={s.caret} /> : null}
-        <Text style={s.unit}>{unit}</Text>
+        <Text style={s.unit} numberOfLines={1}>{unit}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -47,6 +47,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   right: { flexDirection: 'row', alignItems: 'center' },
   val: { fontSize: 24, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'], borderRadius: 4 },
   sel: { backgroundColor: c.ui.dim },
-  unit: { width: 24, marginLeft: 6, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.muted },
+  unit: { minWidth: 24, marginLeft: 6, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.muted },
   caret: { width: 2, height: 24, marginLeft: 2, borderRadius: 1, backgroundColor: c.text.bright },
 }));

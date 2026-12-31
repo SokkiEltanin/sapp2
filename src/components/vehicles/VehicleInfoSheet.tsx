@@ -152,10 +152,35 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, forecast, la
   const spend = allSpend ? monthExp : monthExp.slice(0, SPEND_ROWS);
   const toggle = (k: InfoKey) => setShown((x) => (x === k ? null : k));
 
+  // Po stuknięciu „Grudzień 245,10 zł” ta karta jest pierwsza, inaczej na końcu (2026-12-31: trzeba było jej szukać).
+  const spendCard = (
+    <View style={s.card}>
+      <View style={s.headRow}>
+        <Text style={[s.head, { flex: 1 }]}>Wydatki w tym miesiącu</Text>
+        <Text style={s.headVal}>{zl(summary?.thisMonth ?? 0)}</Text>
+      </View>
+      {monthExp.length === 0 && <Text style={s.why}>Jeszcze nic.</Text>}
+      {spend.map((e) => {
+        const others = isOthersMoney(e);
+        return (
+          <View key={e.id} style={s.exp}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[s.expName, others && s.mut]} numberOfLines={2}>{e.storeName || e.note || 'Wydatek'}</Text>
+              {others && <Text style={s.expNote}>{payerLabel(e.payer, people)}, nie liczy się</Text>}
+            </View>
+            <Text style={[s.expAmt, others && s.off]}>{zl(summary?.share[e.id] ?? e.amount)}</Text>
+          </View>
+        );
+      })}
+      {monthExp.length > SPEND_ROWS && <MoreToggle open={allSpend} onToggle={() => setAllSpend((x) => !x)} label={allSpend ? 'Zwiń' : `Pokaż wszystkie (${monthExp.length})`} />}
+    </View>
+  );
   return (
     <AppBottomSheet visible={open && !!vehicle} onClose={onClose}>
       <Text style={s.title}>Skąd te liczby</Text>
       <Text style={s.sub} numberOfLines={1}>{vehicle?.name}{since ? ` · Twoje od ${dmy(since)}` : ''}</Text>
+
+      {focus === 'spend' && spendCard}
 
       {hasFuel && (
         <View style={s.card}>
@@ -213,26 +238,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, forecast, la
         </View>
       )}
 
-      <View style={s.card}>
-        <View style={s.headRow}>
-          <Text style={[s.head, { flex: 1 }]}>Wydatki w tym miesiącu</Text>
-          <Text style={s.headVal}>{zl(summary?.thisMonth ?? 0)}</Text>
-        </View>
-        {monthExp.length === 0 && <Text style={s.why}>Jeszcze nic.</Text>}
-        {spend.map((e) => {
-          const others = isOthersMoney(e);
-          return (
-            <View key={e.id} style={s.exp}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[s.expName, others && s.mut]} numberOfLines={2}>{e.storeName || e.note || 'Wydatek'}</Text>
-                {others && <Text style={s.expNote}>{payerLabel(e.payer, people)}, nie liczy się</Text>}
-              </View>
-              <Text style={[s.expAmt, others && s.off]}>{zl(summary?.share[e.id] ?? e.amount)}</Text>
-            </View>
-          );
-        })}
-        {monthExp.length > SPEND_ROWS && <MoreToggle open={allSpend} onToggle={() => setAllSpend((x) => !x)} label={allSpend ? 'Zwiń' : `Pokaż wszystkie (${monthExp.length})`} />}
-      </View>
+      {focus !== 'spend' && spendCard}
 
       {readings.length > 0 && (
         <View style={[s.card, s.cardRows]}>

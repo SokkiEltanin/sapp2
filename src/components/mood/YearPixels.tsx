@@ -34,7 +34,7 @@ export default memo(function YearPixels({ rows, year, sel, onSelect, wrap }: {
   const grid = useMemo(() => cw > 0 && rows.map((row, m) => {
     const line = (
       <View style={[s.row, { height: ch }]}>
-        <Text style={s.label}>{MONTHS[m]}</Text>
+        <Text style={s.label} numberOfLines={1} maxFontSizeMultiplier={1}>{MONTHS[m]}</Text>
         {row.map((v, i) => (v != null
           ? <View key={i} style={{ width: cw, height: ch, borderRadius: 2, backgroundColor: calmColor(v) }} />
           : <View key={i} style={{ width: cw, height: ch, alignItems: 'center', justifyContent: 'center' }}><View style={s.none} /></View>))}

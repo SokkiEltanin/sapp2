@@ -115,7 +115,7 @@ import {
 } from '@/services/cloudBackup';
 
 import { BUILD_INFO, buildSections, fmtBackupDate, backupErrorText, describeSummary, type SettingsItem, SETTINGS_GROUPS } from '@/components/settings/settingsSections';
-import { DATE_LOCALE } from '@/i18n';
+import { DATE_LOCALE, isEn } from '@/i18n';
 
 const PRIVACY_URL = 'https://sokkieltanin.github.io/sapp2/privacy.html';
 const TERMS_URL = 'https://sokkieltanin.github.io/sapp2/terms.html';
@@ -261,7 +261,7 @@ export default function SettingsScreen() {
   };
   const prof = useProfileStore();
   const profAge = ageOn(prof.birthDate);
-  const profileLabel = [prof.name, profAge != null ? `${profAge} lat` : null, prof.heightCm ? `${prof.heightCm} cm` : null, prof.sex ? (prof.sex === 'm' ? 'M' : 'K') : null].filter(Boolean).join(' · ') || 'imię, data urodzenia, wzrost, waga, płeć';
+  const profileLabel = [prof.name, profAge != null ? `${profAge} lat` : null, prof.heightCm ? `${prof.heightCm} cm` : null, prof.sex ? (prof.sex === 'm' ? 'M' : isEn ? 'F' : 'K') : null].filter(Boolean).join(' · ') || 'imię, data urodzenia, wzrost, waga, płeć';
   const [profileOpen, setProfileOpen] = useState(false);
   const penFinger = usePenStore((st) => st.fingerScroll);
   const penButton = usePenStore((st) => st.buttonEraser);

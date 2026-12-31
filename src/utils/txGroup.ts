@@ -19,6 +19,7 @@ export interface TxGroup { key: string; label: string; out: number; in: number; 
 
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 const MON = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const WD_SHORT = ['niedz.', 'pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.'];
 const WD = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dateOf = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`);
@@ -37,13 +38,15 @@ export function groupKey(iso: string, mode: GroupMode): string {
 }
 
 export function groupLabel(key: string, mode: GroupMode, now: Date = new Date()): string {
-  const year = now.getFullYear();
   if (mode === 'year') return key;
-  if (mode === 'month') return `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
+  // Rok tylko przy dawnych (2026-12-31): „grudzień 2026” ucinał kwoty obok, a w styczniu i tak wiadomo, o który chodzi.
+  const old = (d: Date) => (now.getTime() - d.getTime()) / 864e5 > 300 || d > now && d.getFullYear() !== now.getFullYear();
+  const suffix = (d: Date) => (old(d) ? ` ${d.getFullYear()}` : '');
+  if (mode === 'month') { const d = dateOf(`${key}-15`), m = d.getMonth(); return old(d) ? `${MON[m]} ${d.getFullYear()}` : MONTHS[m]; }
   if (mode === 'week') {
     const a = dateOf(key), b = dateOf(key); b.setDate(b.getDate() + 6);
     const sameMonth = a.getMonth() === b.getMonth();
-    const yr = b.getFullYear() !== year ? ` ${b.getFullYear()}` : '';
+    const yr = suffix(b);
     if (ymd(a) === mondayOf(ymd(now))) return 'Ten tydzień';
     return sameMonth ? `${a.getDate()}–${b.getDate()} ${MON[b.getMonth()]}${yr}` : `${a.getDate()} ${MON[a.getMonth()]} – ${b.getDate()} ${MON[b.getMonth()]}${yr}`;
   }
@@ -52,7 +55,7 @@ export function groupLabel(key: string, mode: GroupMode, now: Date = new Date())
   if (key === today) return 'Dziś';
   if (key === ymd(y)) return 'Wczoraj';
   const d = dateOf(key);
-  return `${WD[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() !== year ? ` ${d.getFullYear()}` : ''}`;
+  return `${(old(d) ? WD_SHORT : WD)[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]}${suffix(d)}`;
 }
 
 /** Grupy w kolejności trafień (najnowsze pierwsze), z sumami bez przelewów własnych. */

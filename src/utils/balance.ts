@@ -11,13 +11,14 @@ import { bankPaidOf } from './bankNotification';
 // tu tylko odczyt do jednorazowej migracji.
 const OFFSET_KEY = 'account_balance_offset_v1';
 
-export async function getBalanceOffset(): Promise<number> {
+/** null = nigdy nie wpisane (2026-12-31: zero z migracji odhaczało „Wpisz saldo” w Przewodniku każdemu). */
+export async function getBalanceOffset(): Promise<number | null> {
   try {
     const raw = await AsyncStorage.getItem(OFFSET_KEY);
-    const n = raw != null ? parseFloat(raw) : 0;
-    return isFinite(n) ? n : 0;
+    const n = raw != null ? parseFloat(raw) : NaN;
+    return isFinite(n) ? n : null;
   } catch {
-    return 0;
+    return null;
   }
 }
 

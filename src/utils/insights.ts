@@ -161,6 +161,10 @@ const SPLIT: Partial<Record<FeatKey, Split>> = {
 };
 
 // Opis skutku: "masz średnio {X} energii" / "wydajesz na słodycze {X}".
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** Kafel ma trzy linie (2026-12-31: ucinał sam wynik) — najpierw wynik, potem kiedy: „Humor o 0,9 pkt mniej w dni z…”. */
+const shortText = (when: string, what: string, diff: string) => (diff.startsWith('a bez')
+  ? `${when}: ${what} ${tr(diff)}` : `${cap(what)} ${tr(diff)} ${when.charAt(0).toLowerCase()}${when.slice(1)}`);
 const OUTCOME: Record<FeatKey, string> = {
   mood: 'humor', energy: 'energia', sleep: 'sen', steps: 'kroki', spend: 'wydatki (bez stałych)', sweets: 'słodycze i przekąski',
   fastfood: 'jedzenie na mieście', shop: 'zakupy (zmienne)', work: 'praca', screen: 'czas z telefonem', fun: 'rozrywka w telefonie',
@@ -498,7 +502,7 @@ export function computeInsights(days: DayFeat[], pairs: PairDef[] = PAIRS, minPe
     cand.push({
       id: p.id, group: p.group, x: p.x, y: p.y,
       text: `${tr(hiL)} ${tr(VERB[p.y](fmtVal(mh, u)))}, ${tr(loL)} ${tr(fmtVal(ml, u))} — ${tr(compare(mh, ml, u))}.`,
-      short: `${tr(hiL).replace(/,$/, '')}: ${tr(OUTCOME[p.y])} ${tr(compare(mh, ml, u))}`,
+      short: shortText(tr(hiL).replace(/,$/, ''), tr(OUTCOME[p.y]), compare(mh, ml, u)),
       hi: { mean: mh, n: hi.length, label: (p.label?.short ?? split.short)[0] }, lo: { mean: ml, n: lo.length, label: (p.label?.short ?? split.short)[1] },
       d, strength: 'słaby', tone, unit: u, p: pv,
     });

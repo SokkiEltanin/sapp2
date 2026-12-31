@@ -319,7 +319,7 @@ const GroupHead = memo(function GroupHead({ item, h }: { item: GroupItem; h: num
     <View style={[s.gHead, { height: h }]}>
       <View style={s.gBox}>
         <Text style={s.gLabel} numberOfLines={1}>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</Text>
-        {item.n > 1 && <Text style={s.gN} accessibilityLabel={`${item.n} ${plTx(item.n)}`}>{item.n}</Text>}
+        {item.n > 1 && item.n < 100 && <Text style={s.gN} accessibilityLabel={`${item.n} ${plTx(item.n)}`}>{item.n}</Text>}
         <View style={{ flex: 1 }} />
         {item.out > 0 ? <Text style={s.gSum} numberOfLines={1}>{`−${money(item.out)}`}</Text> : null}
         {item.in > 0 ? <Text style={[s.gSum, s.gIn]} numberOfLines={1}>{`+${money(item.in)}`}</Text> : null}
@@ -439,9 +439,9 @@ const makeS = themedStyles((c) => StyleSheet.create({
   gHead: { paddingTop: 6, paddingBottom: 4, backgroundColor: c.bg.card },
   gBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[2], backgroundColor: c.ui.in2, borderRadius: radius.sm, paddingHorizontal: 12 },
   gLabel: { flexShrink: 1, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
-  gSum: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
+  gSum: { flexShrink: 0, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
   gIn: { color: c.accent.green },
-  gN: { fontSize: 12, color: c.text.muted, fontFamily: 'Inter_700Bold' },
+  gN: { flexShrink: 0, fontSize: 12, color: c.text.muted, fontFamily: 'Inter_700Bold' },
   modeRow: { flexDirection: 'row', gap: 6, marginBottom: spacing[2] },
   modeChip: { flex: 1, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
   modeChipOn: { backgroundColor: c.ui.dim },

@@ -26,7 +26,7 @@ export default function GuideScreen() {
   const s = makeS();
   const mods = useModulesStore((x) => x.on);
   const bell = usePopupStore((x) => x.history);
-  const balance = useBalanceStore((x) => x.offset != null);
+  const balance = useBalanceStore((x) => !!x.offset);
   const expense = useExpensesStore((x) => x.expenses.length > 0);
   const task = useCalendarStore((x) => x.tasks.length > 0);
   const calendar = useCalendarLink((x) => x.connected);

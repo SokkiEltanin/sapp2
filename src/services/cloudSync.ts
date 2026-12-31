@@ -1035,7 +1035,7 @@ export async function startCloudSync(uid: string): Promise<void> {
   const stores = new Set<AnyStore>([...bindings.map((b) => b.store), ...docBindings.flatMap((d) => d.stores)]);
   await Promise.all([...stores].map(hydrated));
   // Saldo: przeniesienie ze starego klucza musi się skończyć PRZED porównaniem.
-  if (useBalanceStore.getState().offset == null) useBalanceStore.setState({ offset: await getBalanceOffset() });
+  if (useBalanceStore.getState().offset == null) { const v = await getBalanceOffset(); if (v != null) useBalanceStore.setState({ offset: v }); }
   try { legacyDeletes = JSON.parse((await AsyncStorage.getItem(LEGACY_DELETES_KEY)) ?? '{}') ?? {}; } catch { legacyDeletes = {}; }
   await loadDocState();
   await forgetBroken();

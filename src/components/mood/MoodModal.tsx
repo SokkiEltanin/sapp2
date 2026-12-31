@@ -18,7 +18,7 @@ import { Scale } from '@/components/wellbeing/PainSheet';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { useHealthStore } from '@/store/healthStore';
 import { SLEEP_LABELS } from '@/types/wellbeing';
-import { wellDayId } from '@/utils/wellbeing';
+import { isMorning, wellDayId } from '@/utils/wellbeing';
 import { fmtMin } from '@/utils/insights';
 import { DATE_LOCALE } from '@/i18n';
 
@@ -87,7 +87,7 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
   const shortTags = allDisplayTags.filter((t, i) => i < 8 || tags.includes(t));
 
   const resetForm = () => {
-    setEditingId(null); setMood(undefined); setEnergy(undefined); setNote(''); setTags([]); setCustomTag(''); setGood('');
+    setEditingId(null); setSleepTouched(false); setMood(undefined); setEnergy(undefined); setNote(''); setTags([]); setCustomTag(''); setGood('');
   };
 
   useEffect(() => {
@@ -123,8 +123,11 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
   const memory = mood != null && mood < 2.6 && !good.trim() ? goodMemory(goodItems, todayStr) : null;
   // Sama dobra rzecz, bez nastroju, też da się zapisać.
   const goodChanged = !!good.trim() && good.trim() !== (goodItems.find((g) => g.date === (editingEntry?.date ?? todayStr))?.text ?? '');
+  // Sam sen też (2026-12-31): rano kafel prosi o sen, a formularz kazał zaznaczyć nastrój.
+  const [sleepTouched, setSleepTouched] = useState(false);
+  const sleepFirst = !date && !editingEntry && todayCount === 0 && isMorning();
   const handleSave = () => {
-    if (!canSave) { if (goodChanged) handleClose(); return; }
+    if (!canSave) { if (goodChanged || (sleepTouched && sleepQ != null)) handleClose(); return; }
     haptic.success();
     const now = new Date().toISOString();
     const goodDate = editingEntry?.date ?? todayStr;
@@ -211,8 +214,13 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
     </View>
   );
 
+  // Sen w tym samym miejscu co humor (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu”); rano na samej górze.
+  const sleepScale = (
+    <Scale label="Jak się spało?" hint={sleepMin ? `zegarek: ${fmtMin(sleepMin)}` : undefined} value={sleepQ ?? undefined} labels={SLEEP_LABELS}
+      onPick={(v) => { setSleepTouched(true); useWellbeingStore.getState().setDay(sleepDate, { sleepQ: sleepQ === v ? undefined : v }); }} />
+  );
   const footer = view === 'checkin' ? (
-    <FormFooter onCancel={() => { resetForm(); onClose(); }} onSave={handleSave} ok={canSave || goodChanged} miss="Zaznacz nastrój"
+    <FormFooter onCancel={() => { resetForm(); onClose(); }} onSave={handleSave} ok={canSave || goodChanged || (sleepTouched && sleepQ != null)} miss="Zaznacz nastrój"
       left={editingEntry && (
         <TouchableOpacity style={s.delBtn} onPress={handleDelete} activeOpacity={0.8} accessibilityLabel="Usuń wpis"><Trash2 size={16} color={colors.accent.redTxt} /></TouchableOpacity>
       )} />
@@ -232,6 +240,7 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
     >
       {view === 'checkin' ? (
         <View style={s.checkinBody}>
+          {sleepFirst && sleepScale}
           {/* Siatka pierwsza (2026-12-27, wybór usera): jedyne wymagane pole było ostatnie i pod krawędzią ekranu. */}
           <View style={s.padSection}>
             <Text style={s.sectionLabel}>Nastrój i energia</Text>
@@ -272,9 +281,7 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
             </View>
           </View>
 
-          {/* Sen w tym samym miejscu co humor (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu”). */}
-          <Scale label="Jak się spało?" hint={sleepMin ? `zegarek: ${fmtMin(sleepMin)}` : undefined} value={sleepQ ?? undefined} labels={SLEEP_LABELS}
-            onPick={(v) => useWellbeingStore.getState().setDay(sleepDate, { sleepQ: sleepQ === v ? undefined : v })} />
+          {!sleepFirst && sleepScale}
 
           {/* Jedna dobra rzecz dnia W MIEJSCU notatki (2026-11-22, user: "opcjonalna, w miejscu
               notatki"). Stare notatki wpisów zostają w pamiętniku. W gorszy dzień (humor < Tak sobie)

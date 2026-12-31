@@ -20,7 +20,7 @@ export const useBalanceStore = create<BalanceState>()(
       storage: createJSONStorage(() => safeStorage),
       partialize: (st) => ({ offset: st.offset }),
       onRehydrateStorage: () => (st) => {
-        if (st && st.offset == null) getBalanceOffset().then((v) => useBalanceStore.setState({ offset: v })).catch(() => {});
+        if (st && st.offset == null) getBalanceOffset().then((v) => { if (v != null) useBalanceStore.setState({ offset: v }); }).catch(() => {});
       },
     },
   ),

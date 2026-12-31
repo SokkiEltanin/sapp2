@@ -97,6 +97,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Audyt wyglądu 31.12 — ZROBIONE** (OTA): rano formularz humoru zaczyna od snu i da się zapisać sam sen; „Twój rok” bez danych się nie otwiera, a z samym humorem działa;
+  Przewodnik nie odhacza niewpisanego salda (`getBalanceOffset` = null); „Wzorce” na Starcie zaczynają od wyniku; „Grudzień … zł” w Pojazdach pokazuje wydatki od razu;
+  kwoty w nagłówku Transakcji nigdy się nie ucinają; drobne napisy po angielsku.
 - **Audyt agentów 31.12 (paragony, bank, przypomnienia, opłaty, auto, praca, szukanie, szybkość) — ZROBIONE** (OTA; filtr banków spoza listy w Kotlinie wymaga nowego APK):
   rabat na cały paragon i „PODSUMA”, obca waluta, gotówka z kartą sklepu, podobne nazwy produktów osobno; prośby i reklamy banków to nie wydatki;
   nieodhaczone powtarzalne zadanie przypomina dalej; opłata zaległa nie przeskakuje, dzień 29–31; LPG + benzyna razem; historia sprzedanego auta;

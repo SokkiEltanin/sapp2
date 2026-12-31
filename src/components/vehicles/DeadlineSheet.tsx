@@ -207,7 +207,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
             <DatePill past label="Zrobiony" pre="dnia" value={date} onChange={setStart} flex />
             <DatePill label="Ważny do" pre="do" value={due} onChange={setEnd} flex />
           </View>
-          <Hints options={[{ v: 12, l: 'na rok' }, { v: 24, l: '2 lata' }, { v: 36, l: '3 lata' }]}
+          <Hints options={[{ v: 12, l: '1 rok' }, { v: 24, l: '2 lata' }, { v: 36, l: '3 lata' }]}
             value={[12, 24, 36].find((m) => plusMonths(date, m) === due) ?? null} onPick={(m) => setEnd(plusMonths(date, m))} />
           {/* Stan licznika z przeglądu (2026-11-29, user: "licznik — kiedy był zczytywany i ile na nim było") —
               liczy się też do przebiegu i km/miesiąc (utils/vehicleDeadlines.ts odometerReadings). */}
