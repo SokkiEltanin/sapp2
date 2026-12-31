@@ -10,7 +10,7 @@ import { spacing, radius, themedStyles } from '@/theme';
 import { CancelButton } from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { deleteFuelLogEntry, logFuelFillUp, logFuelForExistingExpense, updateFuelLogEntry } from '@/services/vehicleFuelLog';
-import { fuelSegments, findLinkableExpense, linkedVehicleExpenseIds, unlinkedFuelExpenses, mainCarId } from '@/utils/vehicleMatch';
+import { fillDoubt, fuelSegments, findLinkableExpense, linkedVehicleExpenseIds, unlinkedFuelExpenses, mainCarId } from '@/utils/vehicleMatch';
 import { FUEL_TYPE_LABEL, vehicleUsesFuel, type FuelLog, type FuelType, type Vehicle } from '@/types/vehicles';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -89,7 +89,7 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
     setText(entry ? { km: padText(toDash(vehicle, entry.date, entry.odometerKm), 0), liters: padText(entry.liters, 2), amount: padText(entry.amount, 2) } : { km: '', ...filled(prefill) });
     setActive('km'); setFresh(true); setPadOpen(!entry);
     setDate((entry?.date ?? prefill?.date)?.slice(0, 10) ?? todayISO());
-    setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null); setFull(!entry?.partial);
+    setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null); setAnswer(null); setFull(!entry?.partial);
   }, [vehicle, prefill, entry]);
   // Domyślnie paliwo z OSTATNIEGO tankowania (auto na LPG+benzynie tankuje
   // zwykle LPG) — dopiero bez historii pierwsze z "co pije". Też po zmianie pojazdu.
@@ -136,28 +136,39 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   // Świeże (7 dni) tankowania z banku bez litrów — skrót do uzupełnienia zamiast wpisywania kwoty.
   const recentBank = useMemo(() => (entry || pre || !cur ? [] : unlinkedFuelExpenses(cur, expenses, mainCarId(vehicles), 7)).slice(0, 2), [entry, pre, cur, expenses, vehicles]);
 
+  // Nierealne spalanie → pytanie, które tankowanie nie było do pełna (2026-12-31). Odpowiedź ważna tylko dla tych samych liczb.
+  const probe = useMemo(() => (base && !problem && full && kmV > 0 && lV > 0
+    ? { fuelLog: [...base.fuelLog, { id: '__new', date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV }] } : null), [base, problem, full, kmV, lV, aV, date, effFuel]);
+  const doubt = useMemo(() => (probe ? fillDoubt(probe, '__new') : null), [probe]);
+  const [answer, setAnswer] = useState<{ key: string; topUp: boolean } | null>(null);
+  const doubtKey = doubt ? [doubt.kind, doubt.prev.id, kmV, lV, date].join('|') : '';
+  const answered = doubt && answer?.key === doubtKey ? answer : null;
+  const prevTopUp = doubt?.kind === 'prev' && answered?.topUp ? doubt.prev : null;
+
   // Podgląd na żywo: cena litra + spalanie odcinka "pełny → pełny" (jak fuelSegments: dolewki od
   // ostatniego pełnego doliczone do litrów). Dolewka nie zamyka odcinka → bez spalania.
   const preview = useMemo(() => {
     if (!base || problem) return null;
     const price = lV > 0 && aV > 0 ? aV / lV : null;
-    if (!full || !(kmV > 0) || !(lV > 0)) return { price, dist: null, cons: null, extra: 0, noAnchor: false };
-    const probe = { fuelLog: [...base.fuelLog, { id: '__new', date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV }] };
-    const seg = fuelSegments(probe, effFuel).get('__new');
-    const anyFull = base.fuelLog.some((f) => f.fuelType === effFuel && !f.partial && f.odometerKm < kmV);
+    if (!probe) return { price, dist: null, cons: null, extra: 0, noAnchor: false };
+    const log = probe.fuelLog.map((f) => (f.id === prevTopUp?.id ? { ...f, partial: true } : f));
+    const seg = fuelSegments({ fuelLog: log }, effFuel).get('__new');
+    const anyFull = log.some((f) => f.id !== '__new' && f.fuelType === effFuel && !f.partial && f.odometerKm < kmV);
     return seg
       ? { price, dist: seg.km, cons: (seg.liters / seg.km) * 100, extra: seg.fills - 1, noAnchor: false }
       : { price, dist: null, cons: null, extra: 0, noAnchor: !anyFull };
-  }, [base, effFuel, kmV, lV, aV, full, date, problem]);
+  }, [base, effFuel, kmV, lV, aV, problem, probe, prevTopUp]);
   // Podejrzane liczby (2026-12-26): nie blokują, ale przycisk pyta „Zapisz mimo to”.
-  const oddCons = oddConsumption(preview?.cons, effFuel === 'elektryczny');
-  const warn = canSave && (oddPrice || oddCons || jump != null);
+  const asking = canSave && doubt && !answered;
+  const oddCons = !doubt && oddConsumption(preview?.cons, effFuel === 'elektryczny');
+  const warn = canSave && (oddPrice || oddCons || asking || jump != null);
 
   const save = () => {
     if (!cur || !canSave) return;
     haptic.success();
     const input = { date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV, ...(full ? {} : { partial: true }) };
     const existingId = pre?.expenseId ?? link?.id;
+    if (prevTopUp) updateFuelLogEntry(cur.id, prevTopUp.id, { ...prevTopUp, partial: true });
     if (entry) updateFuelLogEntry(cur.id, entry.id, input);
     else if (existingId) logFuelForExistingExpense(cur.id, existingId, input);
     else logFuelFillUp(cur.id, input);
@@ -174,7 +185,8 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   };
 
   const goOn = () => {
-    if (canSave) save();
+    if (asking && padOpen) { haptic.tap(); setPadOpen(false); } // pytanie pod klawiaturą: najpierw je odsłaniam
+    else if (canSave) save();
     else if (next) { haptic.tap(); focus(next); }
   };
   const footer = (
@@ -184,11 +196,11 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
       <CancelButton onPress={onClose} />
       <TouchableOpacity style={[s.saveBtn, { flex: 1 }, (!canSave || warn) && s.nextBtn, !canSave && !next && { opacity: 0.5 }]} onPress={goOn} disabled={!canSave && !next} activeOpacity={0.8}>
-        {canSave && <Check size={16} color={warn ? colors.text.primary : colors.bg.primary} />}
+        {canSave && !(asking && padOpen) && <Check size={16} color={warn ? colors.text.primary : colors.bg.primary} />}
         <Text style={[s.saveLabel, (!canSave || warn) && s.nextLabel]}>
-          {canSave ? (warn ? 'Zapisz mimo to' : 'Zapisz') : next ? SPEC[next].next : problem && active === 'km' ? 'Popraw przebieg' : SPEC[active].miss}
+          {asking && padOpen ? 'Dalej' : canSave ? (warn ? 'Zapisz mimo to' : 'Zapisz') : next ? SPEC[next].next : problem && active === 'km' ? 'Popraw przebieg' : SPEC[active].miss}
         </Text>
-        {!canSave && !!next && <ChevronRight size={16} color={colors.text.primary} />}
+        {((!canSave && !!next) || (asking && padOpen)) && <ChevronRight size={16} color={colors.text.primary} />}
       </TouchableOpacity>
       </View>
     </View>
@@ -246,6 +258,23 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
         ))}
       </View>
 
+      {canSave && doubt && (
+        <View style={s.ask}>
+          <Text style={s.askTxt}>{doubt.kind === 'prev'
+            ? `Wychodzi ${pl(doubt.cons, 1)} l/100 km, za dużo. Czy poprzednie tankowanie (${dm(doubt.prev.date)}, ${pl(doubt.prev.liters, 1)} l) było do pełna?`
+            : `Wychodzi ${pl(doubt.cons, 1)} l/100 km, za mało. Czy to tankowanie było do pełna?`}</Text>
+          <View style={s.askBtns}>
+            {[{ l: 'Nie, dolewka', topUp: true }, { l: 'Tak, do pełna', topUp: false }].map((o) => (
+              <TouchableOpacity key={o.l} style={[s.chip, s.askChip, answered?.topUp === o.topUp && s.chipOn]} activeOpacity={0.8} accessibilityState={{ selected: answered?.topUp === o.topUp }}
+                onPress={() => { haptic.select(); if (doubt.kind === 'this' && o.topUp) setFull(false); else setAnswer({ key: doubtKey, topUp: o.topUp }); }}>
+                <Text style={[s.chipLabel, answered?.topUp === o.topUp && s.chipLabelOn]}>{o.l}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {answered && !answered.topUp && <Text style={s.askSub}>Sprawdź przebieg i litry. Tego tankowania nie wliczę do średniej.</Text>}
+        </View>
+      )}
+
       {fuelOptions.length > 1 && (
         <View style={s.chips}>
           {fuelOptions.map((f) => (
@@ -281,7 +310,7 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
         </View>
       )}
 
-      {preview && (preview.cons != null || !full || (preview.noAnchor && kmV > 0 && lV > 0)) && (
+      {preview && !(doubt && !prevTopUp) && (preview.cons != null || !full || (preview.noAnchor && kmV > 0 && lV > 0)) && (
         <Text style={s.preview}>
           {[
             !full ? 'dolewka — spalanie policzę przy następnym tankowaniu do pełna'
@@ -305,6 +334,11 @@ const makeS = themedStyles((c) => StyleSheet.create({
   title: { flex: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 4 },
   fields: { gap: 6, marginTop: spacing[3] },
+  ask: { marginTop: spacing[3], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.ui.in, gap: spacing[2] },
+  askTxt: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  askSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary },
+  askBtns: { flexDirection: 'row', gap: spacing[2] },
+  askChip: { backgroundColor: c.ui.in2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
   chip: { paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in },
   chipOn: { backgroundColor: c.text.bright },

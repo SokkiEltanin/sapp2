@@ -111,6 +111,16 @@ describe('odcinki poza średnią i prognoza na rok', () => {
     expect(vehicleStats(v, [], undefined, now).consumption).toBeCloseTo(7, 5);
   });
 
+  it('pytanie „do pełna czy dolewka”: za dużo → poprzednie, za mało → to, zwykłe → bez pytania', () => {
+    const { fillDoubt } = require('@/utils/vehicleMatch');
+    const a = fill('a', '2026-12-02', 1000, 17), b = fill('b', '2026-12-12', 1034, 17);
+    expect(fillDoubt(car([a, b]), 'b')).toMatchObject({ kind: 'prev', prev: { id: 'a' }, cons: 50 });
+    expect(fillDoubt(car([a, fill('c', '2026-12-12', 1500, 6)]), 'c')).toMatchObject({ kind: 'this', prev: { id: 'a' } });
+    expect(fillDoubt(car([a, fill('c', '2026-12-12', 1300, 21)]), 'c')).toBeNull();
+    expect(fillDoubt(car([{ ...a, partial: true }, b]), 'b')).toBeNull();
+    expect(fillDoubt(car([a, b]), 'a')).toBeNull();
+  });
+
   it('zwykła różnica miasto i trasa nie wypada', () => {
     const v = car([fill('a', '2026-10-01', 0, 40), fill('b', '2026-10-10', 400, 36), fill('c', '2026-10-20', 1000, 36), fill('d', '2026-10-30', 1400, 38)]);
     expect(oddSegments(v, 'benzyna').size).toBe(0);

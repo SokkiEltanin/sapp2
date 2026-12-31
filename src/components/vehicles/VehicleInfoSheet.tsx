@@ -10,7 +10,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { offerUndo } from '@/services/undo';
 import { dashOf, odometerReadings, ownReadings, type OdoReading } from '@/utils/vehicleDeadlines';
-import { kmThisMonthInfo, COST_MIN_KM, CONS_MIN_KM, roughYear, FORECAST_MIN_DAYS, type VehicleStats, type VehicleSummary, type VehicleYearForecast } from '@/utils/vehicleMatch';
+import { fillDoubt, kmThisMonthInfo, COST_MIN_KM, CONS_MIN_KM, roughYear, FORECAST_MIN_DAYS, type VehicleStats, type VehicleSummary, type VehicleYearForecast } from '@/utils/vehicleMatch';
 import { isOthersMoney, payerLabel } from '@/utils/payer';
 import { FUEL_TYPE_LABEL, vehicleHasOdometer, vehicleUsesFuel, type FuelType, type Vehicle } from '@/types/vehicles';
 import { tr } from '@/i18n';
@@ -88,7 +88,12 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, forecast, la
   const maxBar = Math.max(...bars.map((m) => m.value as number), 1);
   const why = stats?.consumptionWhy;
   const odd = (stats?.fills ?? []).filter((f) => f.odd && f.seg && f.fuelType === stats?.mainFuel).slice(0, 3);
-  const oddNote = odd.length ? `\n\n${tr('Poza średnią:')} ${odd.map((f) => tr(`${dmy(f.date).slice(0, 5)} (${l100(f.seg!.liters)} l po ${km(f.seg!.km)})`)).join(', ')}. ${tr('Tyle auto nie spala, więc to albo poprzednie tankowanie nie było do pełna. Oznacz je jako dolewkę, a policzę dokładniej.')}` : '';
+  // Kierunek błędu mówi, które tankowanie nie było do pełna (`fillDoubt`).
+  const oddNote = odd.map((f) => {
+    const d = vehicle ? fillDoubt(vehicle, f.id) : null, day = dmy(f.date).slice(0, 5);
+    const head = `${day}: ${l100(f.seg!.liters)} l po ${km(f.seg!.km)}, poza średnią.`;
+    return `\n\n${tr(head)}${!d ? '' : ` ${tr(d.kind === 'prev' ? `Pewnie tankowanie z ${dmy(d.prev.date).slice(0, 5)} nie było do pełna. Stuknij ${day} na osi czasu i odpowiedz.` : 'Pewnie nie było do pełna. Stuknij je na osi czasu i odpowiedz.')}`}`;
+  }).join('');
   const consWhy = cons != null
     ? `${tr('Litry wlane do pełna dzielę przez kilometry od poprzedniego tankowania do pełna. Dolewki doliczam do następnego pełnego. Do miesiąca liczą się tankowania do pełna z tego miesiąca, a 3 miesiące to bieżący i dwa poprzednie.')}${oddNote}`
     : why?.kind === 'short'

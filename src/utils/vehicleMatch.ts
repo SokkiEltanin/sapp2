@@ -1,6 +1,6 @@
 import { THRESHOLDS } from './thresholds';
 import type { Expense } from '@/types/finances';
-import { activeVehicles, type Vehicle, type VehicleMaintenance, type VehicleKind } from '@/types/vehicles';
+import { activeVehicles, type FuelLog, type Vehicle, type VehicleMaintenance, type VehicleKind } from '@/types/vehicles';
 import { addMonthsClipped, ymdLocal } from '@/utils/dateMath';
 import { odometerReadings, ownReadings } from '@/utils/vehicleDeadlines';
 import { isOthersMoney } from '@/utils/payer';
@@ -430,6 +430,23 @@ export function oddSegments(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): Set
     odd.add(segs[i][0]);
   }
   return odd;
+}
+/**
+ * O co zapytać przy nierealnym odcinku (2026-12-31, user: „skąd wiadomo, ile auto ma litrów?”): pojemności baku appka nie zna,
+ * ale kierunek błędu mówi, które tankowanie nie było do pełna. Za dużo na 100 km = bak nie był pełny przy POPRZEDNIM (teraz
+ * wlano też tamten brak); za mało = nie było do pełna TO. null = odcinek w porządku.
+ */
+export interface FillDoubt { kind: 'prev' | 'this'; cons: number; seg: FuelSegment; prev: FuelLog }
+export function fillDoubt(v: Pick<Vehicle, 'fuelLog'>, id: string): FillDoubt | null {
+  const f = (v.fuelLog ?? []).find((x) => x.id === id);
+  const seg = f && fuelSegments(v, f.fuelType).get(id);
+  if (!f || !seg || !oddSegments(v, f.fuelType).has(id)) return null;
+  const prev = v.fuelLog.filter((x) => x.fuelType === f.fuelType && !x.partial && x.odometerKm < f.odometerKm)
+    .sort((a, b) => b.odometerKm - a.odometerKm || b.date.localeCompare(a.date))[0];
+  if (!prev) return null;
+  const cons = perHundred(seg), rest = fuelTotals(v, f.fuelType);
+  const usual = rest.km > 0 ? perHundred(rest) : 10;
+  return { kind: cons > usual ? 'prev' : 'this', cons, seg, prev };
 }
 /** Odcinki wliczane do spalania (bez oddSegments). */
 export function trustedSegments(v: Pick<Vehicle, 'fuelLog'>, fuelType?: string): Map<string, FuelSegment> {
