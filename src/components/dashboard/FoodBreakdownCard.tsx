@@ -53,7 +53,7 @@ export default function FoodBreakdownCard({
   onSelectCategory,
 }: {
   total: string;
-  changePercent: number;
+  changePercent: number | null;
   previousTotal: string;
   weeks: FoodWeek[];
   days: FoodWeek[];

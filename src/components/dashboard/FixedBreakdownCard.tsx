@@ -38,7 +38,7 @@ export default function FixedBreakdownCard({
   total, changePercent, previousTotal, items, deviations, transactions, onSelectTransaction,
 }: {
   total: string;
-  changePercent: number;
+  changePercent: number | null;
   previousTotal: string;
   items: FixedItem[];
   deviations: FixedDeviation[];

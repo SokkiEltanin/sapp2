@@ -93,7 +93,7 @@ export default function TrendCard({ bucket }: { bucket: TrendBucket }) {
         <View style={s.stats}>
           <View style={s.stat}><FitText style={s.statV} minimumFontScale={0.7}>{zl(st.avg)}</FitText><Text style={s.statL}>średnio na miesiąc</Text></View>
           <View style={s.stat}>
-            <Text style={[s.statV, st.delta != null && { color: st.delta > 10 ? colors.accent.redTxt : colors.text.primary }]}>
+            <Text style={[s.statV, st.delta != null && { color: st.delta > 10 && bucket !== 'income' ? colors.accent.redTxt : colors.text.primary }]}>
               {st.delta == null ? '—' : `${100 + st.delta}%`}
             </Text>
             {/* Bieżący miesiąc trwa: „−78%” na zielono 5. dnia udawało oszczędność (2026-12-31) */}

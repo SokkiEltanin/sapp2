@@ -40,10 +40,15 @@ export function windowSum(expenses: Expense[], key: PaceKey, y: number, m: numbe
 
 // Miesiące, w których appka w ogóle miała dane — inaczej miesiące sprzed instalacji
 // zaniżałyby średnią do zera.
-function hasData(expenses: Expense[], y: number, m: number): boolean {
+function hasData(expenses: Expense[], y: number, m: number, first: string, day: number): boolean {
   const k = `${y}-${pad(m + 1)}`;
+  // Miesiąc pierwszego wpisu bez ponad ¼ porównywanych dni: jego początek jest pusty, nie tani
+  if (first.slice(0, 7) === k && (Number(first.slice(8, 10)) - 1) * 4 > day) return false;
   return expenses.some((e) => e.type === 'expense' && (e.date ?? '').startsWith(k));
 }
+
+/** Data pierwszego wydatku w ogóle ('' = brak). */
+const firstSpend = (expenses: Expense[]): string => expenses.reduce((a, e) => (e.type === 'expense' && e.date && (!a || e.date < a) ? e.date : a), '').slice(0, 10);
 
 export interface PaceMonth { key: string; label: string; value: number }
 export interface MonthPace {
@@ -58,9 +63,10 @@ export function monthPace(expenses: Expense[], key: PaceKey, now: Date = new Dat
   const day = now.getDate();
   const current = windowSum(expenses, key, now.getFullYear(), now.getMonth(), day);
   const months: PaceMonth[] = [];
+  const first = firstSpend(expenses);
   for (let i = back; i >= 1; i--) {
     const { y, m } = ym(now.getFullYear(), now.getMonth() - i);
-    if (!hasData(expenses, y, m)) continue;
+    if (!hasData(expenses, y, m, first, day)) continue;
     months.push({ key: `${y}-${pad(m + 1)}`, label: MONTHS[m], value: windowSum(expenses, key, y, m, day) });
   }
   const base = months.slice(-avgOf);
@@ -73,11 +79,14 @@ export function monthPace(expenses: Expense[], key: PaceKey, now: Date = new Dat
 export function yearPace(expenses: Expense[], key: PaceKey, now: Date = new Date()): { current: number; last: number | null; delta: number | null } {
   const y = now.getFullYear();
   const md = `${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  let cur = 0, last = 0, lastAny = false;
+  // Porównanie tylko, gdy appka miała już dane tego samego dnia rok temu (start w październiku → w styczniu „rok temu 0,00 zł”)
+  const first = firstSpend(expenses);
+  const lastAny = !!first && first <= `${y - 1}-${md}`;
+  let cur = 0, last = 0;
   for (const e of expenses) {
     const d = (e.date ?? '').slice(0, 10);
     if (d >= `${y}-01-01` && d <= `${y}-${md}`) cur += metricAmount(e, key);
-    if (d.startsWith(`${y - 1}-`)) { lastAny = lastAny || e.type === 'expense'; if (d <= `${y - 1}-${md}`) last += metricAmount(e, key); }
+    if (d.startsWith(`${y - 1}-`)) { if (d <= `${y - 1}-${md}`) last += metricAmount(e, key); }
   }
   const l = lastAny ? round2(last) : null;
   return { current: round2(cur), last: l, delta: l != null && l > 0 ? Math.round(((cur - l) / l) * 100) : null };

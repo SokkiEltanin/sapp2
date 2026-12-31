@@ -9,7 +9,7 @@ import { round2 } from './money';
 import { completedDay } from './taskProgress';
 import { computeRecords, type RecordKey, type Rec } from './records';
 import { ownReadings } from './vehicleDeadlines';
-import { carPurchase, vehicleShare, mainCarId } from './vehicleMatch';
+import { carPurchase, COST_MIN_KM, vehicleShare, mainCarId } from './vehicleMatch';
 import { vehicleHasFuel } from '@/types/vehicles';
 import { isOthersMoney } from './payer';
 import { fvSplitOf, isOwnTransfer } from './fixedVariable';
@@ -24,7 +24,8 @@ export interface YearCard {
   spent: number; income: number; balance: number; count: number;
   top: { label: string; color: string; v: number }[];
   /** `cost` = paliwo i serwis; `buy` = zakup auta w tym roku, osobno (`carPurchase`). */
-  car: { km: number | null; cost: number; buy: number } | null;
+  /** `rate` = zł za km liczone między pierwszym a ostatnim odczytem (jak Pojazdy), null przy małym przebiegu; `n` = ile pojazdów z przebiegiem. */
+  car: { km: number | null; cost: number; buy: number; rate: number | null; n: number } | null;
   steps: number | null;        // średnio dziennie
   sleepMin: number | null;     // średnio na noc
   tasksDone: number;
@@ -66,26 +67,30 @@ export function buildYearCard(year: number, d: YearCardInput, now: Date = new Da
   // Auto: km z przebiegu (max w roku − ostatni odczyt przed rokiem albo pierwszy w roku),
   // koszt = wydatki przypisane do pojazdu (bez cudzych pieniędzy), jak summarizeVehicle.
   const mainId = mainCarId(d.vehicles);
-  let km = 0, kmKnown = false, cost = 0, buy = 0, anyCar = false;
+  let km = 0, kmKnown = false, cost = 0, buy = 0, rideKm = 0, rideCost = 0, n = 0, anyCar = false;
   for (const v of d.vehicles.filter((x) => vehicleHasFuel(x.kind))) {
     const r = ownReadings(v);
     const inYear = r.filter((x) => inY(x.date));
+    let from = '', to = '';
     if (inYear.length) {
       const before = r.filter((x) => x.date < `${Y}-01-01`).pop();
       const start = before?.km ?? Math.min(...inYear.map((x) => x.km));
       const end = Math.max(...inYear.map((x) => x.km));
-      if (end > start) { km += end - start; kmKnown = true; }
+      if (end > start) {
+        km += end - start; kmKnown = true; n++;
+        rideKm += end - start; from = before ? `${Y}-01-01` : inYear[0].date.slice(0, 10); to = inYear[inYear.length - 1].date.slice(0, 10);
+      }
     }
     const bought = carPurchase(v, yExp, mainId);
     if (bought) { buy += bought.amount; anyCar = true; }
     for (const e of yExp) {
-      if (e.id === bought?.id) continue;
+      if (bought?.ids.includes(e.id)) continue;
       if (e.type !== 'expense' || isOthersMoney(e)) continue;
       const x = vehicleShare(e, v, mainId);   // też same pozycje „Części i motoryzacja”
-      if (x > 0) { cost += x; anyCar = true; }
+      if (x > 0) { cost += x; anyCar = true; const day = e.date.slice(0, 10); if (from && day >= from && day <= to) rideCost += x; }
     }
   }
-  const car = kmKnown || anyCar ? { km: kmKnown ? km : null, cost: round2(cost), buy: round2(buy) } : null;
+  const car = kmKnown || anyCar ? { km: kmKnown ? km : null, cost: round2(cost), buy: round2(buy), rate: rideKm >= COST_MIN_KM && rideCost > 0 ? round2(rideCost / rideKm) : null, n } : null;
 
   // Zdrowie z długiego dziennika kolekcji.
   let ss = 0, sn = 0, ls = 0, ln = 0;

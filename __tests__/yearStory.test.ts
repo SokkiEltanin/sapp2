@@ -45,7 +45,7 @@ describe('Twój rok', () => {
       expenses: [E('2026-01-09', 49), E('2026-04-29', 30), ...many, E('2026-07-10', 700, { fvOverride: 'fixed' }), E('2026-07-11', 8000, { vehicleId: 'v', expenseCategory: 'transport' }), E('2026-07-20', 300, { vehicleId: 'v', expenseCategory: 'transport' })],
       vehicles: [{ id: 'v', name: 'Auto', kind: 'car', tag: 'auto', isMainCar: true, ownedSince: '2026-07-11', maintenance: [], fuelLog: [], odometerLog: [{ id: 'a', date: '2026-07-11', km: 1000 }, { id: 'b', date: '2026-07-30', km: 1764 }] }],
       goods: [{ id: '1', date: '2026-07-01', text: 'Boli brzuszek' }, { id: '2', date: '2026-07-02', text: 'ząb zabolał wczoraj' }, { id: '3', date: '2026-07-03', text: 'Jedziemy na święta' }] }, new Date(2026, 11, 31, 9))!;
-    expect(st.card.car).toEqual({ km: 764, cost: 300, buy: 8000 });
+    expect(st.card.car).toEqual({ km: 764, cost: 300, buy: 8000, rate: null, n: 1 });
     expect(st.from).toBe('2026-04-29');
     expect(st.cheap?.label).toBe('maj');
     expect([st.goods.map((g) => g.text), st.goodsCount]).toEqual([['Jedziemy na święta'], 1]);

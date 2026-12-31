@@ -37,7 +37,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { workMonthProgress } from '@/utils/workMonth';
 import { upcomingPayments } from '@/utils/recurringBills';
-import { accountBalance, affectsBalance } from '@/utils/balance';
+import { accountBalance, accountOut, affectsBalance } from '@/utils/balance';
 import { isOwnTransfer } from '@/utils/fixedVariable';
 import { countsAsIncome, netSpent } from '@/utils/refund';
 import { txDetail, txColor, bucketLabel, grayRamp, otherPayer, FLOW_COLOR } from '@/utils/txGroup';
@@ -208,7 +208,9 @@ export default function FinancesScreen() {
     [expenses, monthKey],
   );
   const monthExpense = useMemo(
-    () => expenses.filter((e) => e.type === 'expense' && affectsBalance(e) && !e.payroll && !isOwnTransfer(e) && e.date.slice(0, 7) === monthKey).reduce((a, e) => a + netSpent(e), 0),
+    () => expenses.filter((e) => e.type === 'expense' && affectsBalance(e) && !e.payroll && !isOwnTransfer(e) && e.date.slice(0, 7) === monthKey)
+      // tyle, ile zeszło z konta: z odznaczonymi pozycjami (`accountOut`), minus zwroty
+      .reduce((a, e) => a + netSpent(e) + accountOut(e) - e.amount, 0),
     [expenses, monthKey],
   );
 

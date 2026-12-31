@@ -13,7 +13,7 @@ import { vsPrevText } from '@/utils/wydatkiData';
  * a pasek leży pod spodem. Nagłówek bez nazwy miesiąca — miesiąc jest już u góry okna.
  */
 export function BreakdownCard({ title, total, changePercent, previousTotal, children }: {
-  title: string; total: string; changePercent?: number; previousTotal?: string; children: ReactNode;
+  title: string; total: string; changePercent?: number | null; previousTotal?: string; children: ReactNode;
 }) {
   const s = makeS();
   return (
@@ -22,7 +22,7 @@ export function BreakdownCard({ title, total, changePercent, previousTotal, chil
         <Text style={s.title} numberOfLines={1}>{title}</Text>
         <FitText style={s.total} minimumFontScale={0.6}>{total}</FitText>
       </View>
-      {previousTotal != null && <Text style={s.compare}>{vsPrevText(changePercent ?? 0, previousTotal)}</Text>}
+      {previousTotal != null && <Text style={s.compare}>{vsPrevText(changePercent ?? null, previousTotal)}</Text>}
       {children}
     </View>
   );

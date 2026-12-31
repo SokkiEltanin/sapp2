@@ -39,7 +39,7 @@ export default function VariableBreakdownCard({
   nonFoodCategories, expenseCategories, onSelectCategory,
 }: {
   total: string;
-  changePercent: number;
+  changePercent: number | null;
   previousTotal: string;
   transactions: FvTransaction[];
   onSelectTransaction: (id: string) => void;

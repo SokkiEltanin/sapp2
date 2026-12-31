@@ -47,7 +47,8 @@ export function MonthPaceRows({ expenses, now, compact }: { expenses: Expense[];
     return (
       <View style={s.rows}>
         {paces.map((p) => {
-          const d = deltaView(p.delta, p.current);
+          // 1. dnia rano przy 0,00 „−100%” nic nie znaczy
+          const d = deltaView(!p.current && now.getDate() === 1 ? null : p.delta, p.current);
           return (
             <View key={p.key} style={[s.row, s.rowC]}>
               <Text style={s.labelC} numberOfLines={1}>{PACE_LABEL[p.key] ?? p.key}</Text>
@@ -127,7 +128,7 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
           {paces.length > 0 && <Text style={s.note}>Te same dni w poprzednich miesiącach. Procent to porównanie ze średnią z 3 ostatnich.</Text>}
           {paces.map((p) => {
             // Stałe 0,00 to rachunek przed terminem, nie oszczędność (1. stycznia świeciło zielone −100%)
-            const d = deltaView(p.key === 'fixed' && !p.current ? null : p.delta, p.current);
+            const d = deltaView(!p.current && (p.key === 'fixed' || now.getDate() === 1) ? null : p.delta, p.current);
             const cols = [...p.months, { key: 'now', label: 'teraz', value: p.current }];
             const max = Math.max(1, ...cols.map((c) => c.value));
             return (
@@ -158,7 +159,7 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
       ) : (
         <SheetCard title={`Rok do dziś · ${now.getFullYear()} vs ${now.getFullYear() - 1}`}>
           {years.map((y) => {
-            const d = deltaView(y.delta, y.current);
+            const d = deltaView(y.key === 'fixed' && !y.current ? null : y.delta, y.current);
             return (
               <View key={y.key} style={s.yearRow}>
                 <Text style={s.metricName}>{PACE_LABEL[y.key] ?? y.key}</Text>

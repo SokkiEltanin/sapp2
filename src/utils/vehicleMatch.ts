@@ -5,6 +5,7 @@ import { addMonthsClipped, ymdLocal } from '@/utils/dateMath';
 import { odometerReadings, ownReadings } from '@/utils/vehicleDeadlines';
 import { isOthersMoney } from '@/utils/payer';
 import { netSpent } from '@/utils/refund';
+import { isFixedExpense } from '@/utils/fixedVariable';
 
 // Port z sapp (src/utils/vehicleMatch.ts) — adaptowane do sapp2 (bez `Expense.
 // vehicleId`/`category` — patrz komentarz w src/types/vehicles.ts). `addMonths`
@@ -326,16 +327,21 @@ export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[], kick
 
 /**
  * Wydatek, którym było KUPNO auta (2026-12-31, „Twój rok” pokazał 12,31 zł za kilometr): największy, od 2000 zł, w tygodniu
- * od `ownedSince`, bez paragonu z pozycjami i niepodpięty do tankowania ani serwisu. Nie wchodzi do kosztu jazdy.
+ * od `ownedSince`, bez paragonu z pozycjami, niepodpięty do tankowania ani serwisu i nie stały (OC). Nie wchodzi do kosztu jazdy.
+ * Drugi przelew do tego samego odbiorcy z tego okna (zaliczka + reszta) też należy do zakupu.
  */
-export function carPurchase(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'maintenance'>>, expenses: Expense[], mainId?: string): { id: string; amount: number } | null {
+export function carPurchase(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'maintenance'>>, expenses: Expense[], mainId?: string): { ids: string[]; amount: number } | null {
   if (!v.ownedSince) return null;
   const t = Date.parse(v.ownedSince.slice(0, 10));
   const linked = new Set([...v.fuelLog, ...(v.maintenance ?? [])].map((x) => x.expenseId).filter(Boolean));
-  return expenses
-    .filter((e) => e.type === 'expense' && !linked.has(e.id) && !e.receiptItems?.length && !isOthersMoney(e) && Math.abs(Date.parse(e.date.slice(0, 10)) - t) <= 7 * 864e5)
-    .map((e) => ({ id: e.id, amount: vehicleShare(e, v, mainId) }))
-    .filter((x) => x.amount >= 2000).sort((a, b) => b.amount - a.amount)[0] ?? null;
+  const near = expenses
+    .filter((e) => e.type === 'expense' && !linked.has(e.id) && !e.receiptItems?.length && !isOthersMoney(e) && !isFixedExpense(e) && Math.abs(Date.parse(e.date.slice(0, 10)) - t) <= 7 * 864e5)
+    .map((e) => ({ id: e.id, who: (e.storeName ?? '').trim().toLowerCase(), amount: vehicleShare(e, v, mainId) }))
+    .filter((x) => x.amount > 0).sort((a, b) => b.amount - a.amount);
+  const top = near[0];
+  if (!top || top.amount < 2000) return null;
+  const all = near.filter((x) => x === top || (!!top.who && x.who === top.who));
+  return { ids: all.map((x) => x.id), amount: Math.round(all.reduce((s, x) => s + x.amount, 0) * 100) / 100 };
 }
 
 // Koszt/km — PIERWSZY i OSTATNI odczyt (nie każda kolejna para — stabilniejsza
@@ -347,8 +353,8 @@ export function carPurchase(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog'> 
 // i musi mieć ≥ COST_MIN_KM km — inaczej jedna naprawa rozwala wynik → null ("—").
 export const COST_MIN_KM = 1000;
 export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'ownedKm' | 'maintenance' | 'odoSwaps'>>, expenses: Expense[], mainId?: string): CostPerKm | null {
-  const bought = carPurchase(v, expenses, mainId)?.id;
-  const mine = expenses.filter((e) => e.type !== 'income' && e.id !== bought && expenseTouchesVehicle(e, v, mainId) && !isOthersMoney(e));
+  const bought = new Set(carPurchase(v, expenses, mainId)?.ids);
+  const mine = expenses.filter((e) => e.type !== 'income' && !bought.has(e.id) && expenseTouchesVehicle(e, v, mainId) && !isOthersMoney(e));
   if (!mine.length) return null;
   const trackFrom = mine.reduce((m, e) => (e.date.slice(0, 10) < m ? e.date.slice(0, 10) : m), mine[0].date.slice(0, 10));
   const rs = ownReadings(v).filter((r) => r.date >= trackFrom);

@@ -13,7 +13,7 @@ import CarSpin from '@/components/vehicles/CarSpin';
 import YearPixels from '@/components/mood/YearPixels';
 import { CALM_COLORS } from '@/types/mood';
 import { DEFAULT_CAR_PAINT, bodyOf, type Vehicle } from '@/types/vehicles';
-import { COST_MIN_KM, mainCarIn } from '@/utils/vehicleMatch';
+import { mainCarIn } from '@/utils/vehicleMatch';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useCollectionStore } from '@/store/collectionStore';
@@ -332,7 +332,7 @@ function storyPages(y: Story, s: S): StoryPage[] {
     { l: 'wydane', n: Math.round(c.spent), fmt: int, unit: 'zł', hue: HUE.green },
     ...(y.work ? [{ l: 'zarobione', n: Math.round(y.work.earned), fmt: int, unit: 'zł', hue: HUE.amber }] : []),
     ...(y.totalSteps != null ? [{ l: 'kroki', n: y.totalSteps, fmt: int, hue: HUE.blue }] : []),
-    ...(c.car?.km ? [{ l: 'autem', n: c.car.km, fmt: int, unit: 'km', hue: HUE.indigo }] : []),
+    ...(c.car?.km ? [{ l: c.car.n > 1 ? 'przejechane' : 'autem', n: c.car.km, fmt: int, unit: 'km', hue: HUE.indigo }] : []),
     ...(c.sleepMin != null ? [{ l: 'sen na noc', n: c.sleepMin, fmt: fmtDur, hue: HUE.violet }] : []),
     ...(y.mood ? [{ l: 'dobre dni', n: y.mood.good, fmt: int, hue: HUE.pink }] : []),
   ].filter((x) => x.n > 0);
@@ -362,7 +362,7 @@ function CarPage({ y }: { y: Story }) {
   const round = car.km != null ? car.km / EARTH_KM : 0;
   return (
     <>
-      <Rise delay={80}><Text style={s.cap}>{v?.name ?? 'Auto'}</Text></Rise>
+      <Rise delay={80}><Text style={s.cap}>{car.n > 1 ? 'Pojazdy' : v?.name ?? 'Auto'}</Text></Rise>
       <Rise delay={120}><Count fit v={car.km ?? car.cost + car.buy} fmt={car.km != null ? int : money} unit={car.km != null ? 'km' : 'zł'} style={[s.big, { color: HUE.indigo }]} unitStyle={s.unit} /></Rise>
       {round >= 0.05 && <Rise delay={200}><Text style={s.txt}>{round >= 1 ? `To ${String(Math.round(round * 10) / 10).replace('.', isEn ? '.' : ',')} raza dookoła Ziemi.` : `To ${Math.round(round * 100)}% drogi dookoła Ziemi.`}</Text></Rise>}
       {v && bodyOf(v) && <Rise delay={60} ms={1100} x={-340} style={s.car}><View style={{ flex: 1 }} pointerEvents="none"><CarSpin paint={v.paint ?? DEFAULT_CAR_PAINT} gloss={v.gloss ?? 0} look={{ ...v, body: bodyOf(v) ?? undefined }} /></View></Rise>}
@@ -370,7 +370,7 @@ function CarPage({ y }: { y: Story }) {
         {car.buy > 0 && <Line k={2} l="zakup auta" n={car.buy} fmt={money} unit="zł" />}
         {car.km != null && car.cost > 0 && <Line k={3} l="paliwo i serwis" n={car.cost} fmt={money} unit="zł" color={HUE.indigo} />}
         {/* Przy małym przebiegu jeden akumulator robi z tego bzdurę (12,31 zł za km po 764 km). */}
-        {car.km != null && car.km >= COST_MIN_KM && car.cost / car.km >= 0.05 && <Line k={4} l="za kilometr" n={car.cost / car.km} fmt={money} unit="zł" />}
+        {car.rate != null && car.rate >= 0.05 && <Line k={4} l="za kilometr" n={car.rate} fmt={money} unit="zł" />}
       </View>
     </>
   );

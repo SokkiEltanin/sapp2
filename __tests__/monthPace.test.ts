@@ -10,6 +10,7 @@ describe('postęp miesiąca do dziś', () => {
     E('2026-11-03', 100), E('2026-11-15', 50), E('2026-11-20', 999), // listopad: 150 do 16.
     E('2026-10-05', 100), E('2026-10-25', 500),                     // paź: 100 do 16.
     E('2026-09-10', 200),                                             // wrz: 200
+    E('2026-06-01', 5),                                               // appka działa od czerwca (pierwszy, niepełny miesiąc się nie liczy)
     // sierpień bez danych → pominięty, nie zaniża średniej
   ];
   test('to samo okno dni, średnia z miesięcy z danymi', () => {

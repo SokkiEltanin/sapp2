@@ -24,17 +24,19 @@ function pctChange(cur: number, prev: number): number {
 }
 
 /** Podpis pod sumą: procent tylko przy sensownej bazie („+2022%” i „0% (0,00 zł)” nic nie mówiły, 2026-12-26). */
-export function vsPrevText(changePercent: number, previousTotal: string): string {
+export function vsPrevText(changePercent: number | null, previousTotal: string): string {
   const zero = /^0+(,0+)?\s*(zł)?$/.test(previousTotal.trim());
   if (zero) return 'miesiąc temu nic';
   // −100% = w tym miesiącu jeszcze nic (1. dnia tak wyglądało wszystko, 2027-01) — sama kwota wystarczy.
-  if (Math.abs(changePercent) > 200 || changePercent <= -100) return `miesiąc temu ${previousTotal}`;
+  // null = miesiąc jeszcze trwa: kilka dni wobec całego poprzedniego to nie oszczędność
+  if (changePercent == null || Math.abs(changePercent) > 200 || changePercent <= -100) return `miesiąc temu ${previousTotal}`;
   return `${changePercent > 0 ? '+' : ''}${changePercent}% vs miesiąc temu (${previousTotal})`;
 }
 
 export interface WydatkiBucketTotals {
   total: string;
-  changePercent: number;
+  /** null w trwającym miesiącu. */
+  changePercent: number | null;
   previousTotal: string;
 }
 
@@ -45,8 +47,9 @@ export interface WydatkiData {
   variable: WydatkiBucketTotals;
 }
 
-export function computeWydatkiData(expenses: Expense[], today: Date): WydatkiData {
+export function computeWydatkiData(expenses: Expense[], today: Date, now: Date = new Date()): WydatkiData {
   const thisKey = monthKeyOf(today);
+  const pct = (cur: number, prev: number) => (thisKey === monthKeyOf(now) ? null : pctChange(cur, prev));
   const prevDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
   const prevKey = monthKeyOf(prevDate);
   const [prevMonth, thisMonth] = fixedVariableMonths(expenses, 2, today);
@@ -59,7 +62,7 @@ export function computeWydatkiData(expenses: Expense[], today: Date): WydatkiDat
     month: MONTH_FULL[today.getMonth()],
     food: {
       total: zl(foodTotal),
-      changePercent: pctChange(foodTotal, prevFoodTotal),
+      changePercent: pct(foodTotal, prevFoodTotal),
       previousTotal: zl(prevFoodTotal),
       weeks: foodByWeekOfMonth(expenses, today),
       days: foodByDayOfMonth(expenses, today),
@@ -69,14 +72,14 @@ export function computeWydatkiData(expenses: Expense[], today: Date): WydatkiDat
     },
     fixed: {
       total: zl(thisMonth.fixed),
-      changePercent: pctChange(thisMonth.fixed, prevMonth.fixed),
+      changePercent: pct(thisMonth.fixed, prevMonth.fixed),
       previousTotal: zl(prevMonth.fixed),
       items: fixedBreakdown(expenses, thisKey),
       deviations: fixedDeviations(expenses, thisKey),
     },
     variable: {
       total: zl(thisMonth.variable),
-      changePercent: pctChange(thisMonth.variable, prevMonth.variable),
+      changePercent: pct(thisMonth.variable, prevMonth.variable),
       previousTotal: zl(prevMonth.variable),
     },
   };

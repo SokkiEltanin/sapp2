@@ -70,7 +70,7 @@ export function variableSplitOf(e: Expense): Map<string, number> {
   for (const it of e.receiptItems ?? []) {
     if (it.excluded || it.kind === 'deposit' || !it.nonFoodCategory || it.foodSubcat) continue;
     const amt = Math.min(it.price, variable - itemized);
-    if (amt <= 0) break;
+    if (amt <= 0) continue; // „1+1 gratis” za 0 zł nie może uciąć kategorii następnych pozycji
     out.set(it.nonFoodCategory, (out.get(it.nonFoodCategory) ?? 0) + amt);
     itemized += amt;
   }
