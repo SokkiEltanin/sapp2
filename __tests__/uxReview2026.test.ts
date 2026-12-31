@@ -59,6 +59,7 @@ test('procent pod sumą wydatków tylko przy sensownej bazie', () => {
   expect(vsPrevText(0, '0,00 zł')).toBe('miesiąc temu nic');
   expect(vsPrevText(2022, '89,00 zł')).toBe('miesiąc temu 89,00 zł');
   expect(vsPrevText(-12, '500,00 zł')).toBe('-12% vs miesiąc temu (500,00 zł)');
+  expect(vsPrevText(-100, '500,00 zł')).toBe('miesiąc temu 500,00 zł');
 });
 
 test('nazwa grupy produktów nie kończy się na przyimku', () => {

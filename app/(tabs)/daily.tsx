@@ -6,7 +6,7 @@ import { View, Text, StyleSheet, Platform, TouchableOpacity, Pressable } from 'r
 import { Screen, Row, Tile, Cap, StackBar } from '@/ui/layout';
 import { router, useLocalSearchParams } from 'expo-router';
 import { clearParams } from '@/services/nav';
-import MonthPaceSheet, { MonthPaceRows, windowLabel } from '@/components/daily/MonthPace';
+import MonthPaceSheet, { MonthPaceRows, windowDays, windowLabel } from '@/components/daily/MonthPace';
 import { useExpensesStore } from '@/store/expensesStore';
 import { FACT_BY_ID, CAT_LABEL } from '@/utils/facts';
 import { FACT_LIST } from '@/utils/factsData';
@@ -345,7 +345,7 @@ export default function DailyScreen() {
         <Row>
           <View style={{ gap: S.gap }}>
         <Tile span={2.5} spot="daily-month" onPress={() => setPaceOpen(true)}>
-          <Cap l={`Miesiąc · 1–${paceNow.getDate()}`} r={`karty${cardCount != null ? ` ${cardCount}` : ''} ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
+          <Cap l={`Miesiąc · ${windowDays(paceNow)}`} r={`karty${cardCount != null ? ` ${cardCount}` : ''} ›`} onR={() => { haptic.tap(); setColl({ open: true, highlight: null }); }} />
           <MonthPaceRows expenses={expenses} now={paceNow} compact />
         </Tile>
             <Row>

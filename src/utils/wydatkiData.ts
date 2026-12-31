@@ -27,7 +27,8 @@ function pctChange(cur: number, prev: number): number {
 export function vsPrevText(changePercent: number, previousTotal: string): string {
   const zero = /^0+(,0+)?\s*(zł)?$/.test(previousTotal.trim());
   if (zero) return 'miesiąc temu nic';
-  if (Math.abs(changePercent) > 200) return `miesiąc temu ${previousTotal}`;
+  // −100% = w tym miesiącu jeszcze nic (1. dnia tak wyglądało wszystko, 2027-01) — sama kwota wystarczy.
+  if (Math.abs(changePercent) > 200 || changePercent <= -100) return `miesiąc temu ${previousTotal}`;
   return `${changePercent > 0 ? '+' : ''}${changePercent}% vs miesiąc temu (${previousTotal})`;
 }
 

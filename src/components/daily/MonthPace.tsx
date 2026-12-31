@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
+import FitText from '@/ui/FitText';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { SheetCard } from '@/components/design/SheetCard';
 import Segmented from '@/components/design/Segmented';
@@ -18,7 +19,9 @@ const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca'
 const TILE_KEYS: PaceKey[] = ['spend', 'food', 'food:słodycze'];
 const SHEET_KEYS: PaceKey[] = ['spend', 'food', 'variable', 'fixed', 'food:słodycze', 'food:przekąski', 'food:napoje'];
 
-export const windowLabel = (now: Date) => `1–${now.getDate()} ${MONTHS_GEN[now.getMonth()]}`;
+/** Dni okna: „1” pierwszego dnia, potem „1–5”. */
+export const windowDays = (now: Date) => (now.getDate() === 1 ? '1' : `1–${now.getDate()}`);
+export const windowLabel = (now: Date) => `${windowDays(now)} ${MONTHS_GEN[now.getMonth()]}`;
 
 // Wydatki: mniej = dobrze (zielony), więcej = źle (pomarańczowy), ±5% = jak zwykle.
 // Bez porównania: „nowe” tylko, gdy w tym miesiącu coś jest (2026-12-20: przy 0,00 „nowe” myliło) — inaczej „—”.
@@ -37,7 +40,8 @@ export function MonthPaceRows({ expenses, now, compact }: { expenses: Expense[];
   const power = useMemo(() => monthlySeries(expenses, 'fixed:prąd', 12, now), [expenses, now]);
   const powerMax = Math.max(1, ...power.map((x) => x.value));
   const hasPower = power.some((x) => x.value > 0);
-  const season = seasonCompare(power);
+  // Dwa lata, jak w podsumowaniu — inaczej kafel mówił „zima +5%”, a arkusz „tyle samo”
+  const season = useMemo(() => seasonCompare(monthlySeries(expenses, 'fixed:prąd', 24, now)), [expenses, now]);
   // Wąski kafel (2026-12-21, user: „skondensowane, bez pasków, tylko procentowe”) — obok wysoki kafel Ciało.
   if (compact) {
     return (
@@ -122,7 +126,8 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
           {/* Wyjaśnienie raz, nie pod każdą pozycją (2026-12-29). */}
           {paces.length > 0 && <Text style={s.note}>Te same dni w poprzednich miesiącach. Procent to porównanie ze średnią z 3 ostatnich.</Text>}
           {paces.map((p) => {
-            const d = deltaView(p.delta, p.current);
+            // Stałe 0,00 to rachunek przed terminem, nie oszczędność (1. stycznia świeciło zielone −100%)
+            const d = deltaView(p.key === 'fixed' && !p.current ? null : p.delta, p.current);
             const cols = [...p.months, { key: 'now', label: 'teraz', value: p.current }];
             const max = Math.max(1, ...cols.map((c) => c.value));
             return (
@@ -171,10 +176,10 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
       <SheetCard title="Prąd · 12 miesięcy">
         {power.some((x) => x.value > 0) ? (
           <>
-            <View style={[s.cols, { height: 110 }]}>
+            <View style={[s.cols, { height: 110, gap: 3 }]}>
               {power.map((x, i) => (
                 <View key={x.key} style={s.col}>
-                  <Text style={s.colVal} numberOfLines={1}>{x.value > 0 ? Math.round(x.value) : ''}</Text>
+                  <FitText style={s.colVal} minimumFontScale={0.6}>{x.value > 0 ? String(Math.round(x.value)) : ''}</FitText>
                   <View style={s.colBox}>
                     <View style={[s.colBar, { height: `${x.value > 0 ? Math.max(4, (x.value / powerMax) * 100) : 0}%`, backgroundColor: i === power.length - 1 ? colors.text.bright : colors.text.muted }]} />
                   </View>

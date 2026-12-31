@@ -97,6 +97,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Próba przełomu roku (1 i 5 stycznia 2027) — ZROBIONE** (2026-12-31, OTA): „Miesiąc · 1” zamiast „1–1”, kwoty prądu bez uciętych cyfr, brak zielonego −100%
+  przy stałych przed terminem, wykres Finansów pokazuje „% średniej w tym miesiącu”, kafel i arkusz prądu liczą zimę z tych samych 24 miesięcy.
 - **„Twój rok”: animacje, kolory, poprawione liczby — ZROBIONE** (2026-12-31, OTA): opis w ARCHITECTURE przy „Twój rok”. Oglądane w wersji webowej
   w obu językach i motywach.
 - **Kafel Humor bez kulek — ZROBIONE** (2026-12-31, OTA): zapis snu i humoru tylko z formularza, ostatnie 7 dni jako słupki.

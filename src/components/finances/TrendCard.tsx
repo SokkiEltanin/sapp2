@@ -93,10 +93,11 @@ export default function TrendCard({ bucket }: { bucket: TrendBucket }) {
         <View style={s.stats}>
           <View style={s.stat}><FitText style={s.statV} minimumFontScale={0.7}>{zl(st.avg)}</FitText><Text style={s.statL}>średnio na miesiąc</Text></View>
           <View style={s.stat}>
-            <Text style={[s.statV, st.delta != null && { color: st.delta > 10 ? colors.accent.redTxt : st.delta < -10 ? colors.accent.green : colors.text.primary }]}>
-              {st.delta == null ? '—' : `${st.delta > 0 ? '+' : ''}${st.delta}%`}
+            <Text style={[s.statV, st.delta != null && { color: st.delta > 10 ? colors.accent.redTxt : colors.text.primary }]}>
+              {st.delta == null ? '—' : `${100 + st.delta}%`}
             </Text>
-            <Text style={s.statL}>ten miesiąc wobec średniej</Text>
+            {/* Bieżący miesiąc trwa: „−78%” na zielono 5. dnia udawało oszczędność (2026-12-31) */}
+            <Text style={s.statL}>średniej w tym miesiącu</Text>
           </View>
           <View style={s.stat}><FitText style={s.statV} minimumFontScale={0.7}>{st.max.v ? zl(st.max.v) : '—'}</FitText><Text style={s.statL}>{st.max.v ? `najwięcej · ${monthShort(data.months[st.max.i])}` : 'najwięcej'}</Text></View>
         </View>

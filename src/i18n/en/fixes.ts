@@ -231,7 +231,7 @@ export const FIXES: Record<string, string> = {
   'opłata ·': 'bill ·', 'wypłata · {0}': 'pay · {0}', 'Co się na to składa': 'What it is made of', 'Nic w tym miesiącu.': 'Nothing this month.',
   'Transakcje · stuknij, żeby zmienić': 'Transactions · tap to change', 'Pokaż wszystkie ({0})': 'Show all ({0})', 'Poprzedni miesiąc': 'Previous month', 'Następny miesiąc': 'Next month',
   'Stuknij rachunek, żeby go zmienić albo przenieść do innej grupy.': 'Tap a bill to edit it or move it to another group.',
-  'Nic jeszcze nie ma w ostatnich 12 miesiącach.': 'Nothing yet in the last 12 months.', 'średnio na miesiąc': 'average per month', 'ten miesiąc wobec średniej': 'this month vs average',
+  'Nic jeszcze nie ma w ostatnich 12 miesiącach.': 'Nothing yet in the last 12 months.', 'średnio na miesiąc': 'average per month', 'średniej w tym miesiącu': 'of the average this month',
   'Przerywana kreska to średnia z pełnych miesięcy. Stuknij słupek, żeby zobaczyć inny miesiąc.': 'The dashed line is the average of full months. Tap a bar to see another month.',
   'Sklep, produkt, kwota, tag…': 'Shop, product, amount, tag…', 'Najwięcej kupujesz': 'You buy most', 'na miesiąc': 'per month', 'raz · {0}': 'once · {0}', 'miesięcznie': 'monthly',
   'Przeciągnij kółko albo stuknij w siatkę.': 'Drag the circle or tap the grid.', 'Edytuj wpis': 'Edit entry', 'więcej ({0})': 'more ({0})', 'mniej': 'less',
