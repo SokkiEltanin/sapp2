@@ -139,17 +139,19 @@ const tidyReplacement = (merged: any, mine: any, theirs: any, base: SubBase | un
   const lastDate = both ? newer : merged.lastDate;
   return { ...merged, lastDate, history: [...new Set([...(both ? [older] : []), ...(merged.history ?? [])])].sort().reverse() };
 };
+// Wystąpienie powtarzalnego utworzone samym odhaczeniem i nietknięte ustępuje temu z chmury, które jest już zrobione (2026-12-31).
+const tidyTask = (merged: any, mine: any, theirs: any) => (mine.repeat?.seq > 1 && mine.status === 'pending' && mine.createdAt === mine.updatedAt && theirs.status !== 'pending' ? theirs : merged);
 const bindings: Binding<any>[] = [
-  listBinding('sync_tasks', S(useCalendarStore), 'tasks'),
+  { ...listBinding('sync_tasks', S(useCalendarStore), 'tasks', undefined, ['*', 'subtasks']), tidy: tidyTask as never },
   listBinding('sync_events', S(useCalendarStore), 'events'),
   // Humor z komputera też przez porządek wpisów (utils/moodClean.ts, 2026-11-25).
   listBinding('sync_mood', S(useMoodStore), 'entries', (xs) => cleanMoodEntries(xs as never) as never),
   listBinding('sync_expenses', S(useExpensesStore), 'expenses'),
-  listBinding('sync_subscriptions', S(useSubscriptionsStore), 'subscriptions'),
+  listBinding('sync_subscriptions', S(useSubscriptionsStore), 'subscriptions', undefined, ['*']),
   { ...listBinding('sync_replacements', S(useReplacementsStore), 'items', undefined, ['*', 'history']), tidy: tidyReplacement as never },
   // Bez zdublowanych wpisów serwisu (store/vehiclesStore.ts cleanVehicles, 2026-11-29).
-  listBinding('sync_vehicles', S(useVehiclesStore), 'vehicles', (xs) => cleanVehicles(xs as never) as never, ['fuelLog', 'maintenance', 'odometerLog', 'partIntervals', 'odoSwaps']),
-  listBinding('sync_employers', S(useWorkStore), 'employers', undefined, ['shiftEdits', 'confirmedMonths']),
+  listBinding('sync_vehicles', S(useVehiclesStore), 'vehicles', (xs) => cleanVehicles(xs as never) as never, ['*', 'fuelLog', 'maintenance', 'odometerLog', 'partIntervals', 'odoSwaps']),
+  listBinding('sync_employers', S(useWorkStore), 'employers', undefined, ['*', 'shiftEdits', 'confirmedMonths', 'deductions']),
   listBinding('sync_budgets', S(useBudgetsStore), 'budgets'),
   listBinding('sync_notes', S(useNotesStore), 'notes', undefined, ['*', 'items']),
   listBinding('sync_note_folders', S(useNotesStore), 'folders'),
@@ -175,6 +177,7 @@ interface DocBinding {
   // (2026-11-22: telefon po reinstalacji nie nadpisze już dłuższej historii w chmurze).
   mergeFirst?: boolean;
   both?: FieldMerge; // pola do zsumowania, gdy zmieniły je oba urządzenia
+  rows?: Record<string, ((x: any) => string) | true>; // pola łączone wpis po wpisie: lista po id albo mapa (true)
   deep?: boolean;    // mapy w środku łączone klucz po kluczu (utils/syncMerge.ts mergeDeep)
 }
 const unionBy = (a: any, b: any, id: (x: any) => unknown): any[] => {
@@ -199,6 +202,7 @@ const docBindings: DocBinding[] = [
     isEmpty: (v) => !v.today && Object.keys(v.history ?? {}).length === 0 && !(v.manualWeights ?? []).length,
     stamp: () => Date.parse(useHealthStore.getState().lastSyncedAt ?? '') || 0,
     // Waga wpisana na komputerze i na telefonie: obie zostają; dni tak samo (2026-12-26).
+    rows: { manualWeights: (w) => w.at },
     both: {
       manualWeights: (a: { at: string }[], b: { at: string }[]) => [...new Map([...(b ?? []), ...(a ?? [])].map((w) => [w.at, w])).values()].sort((x, y) => (x.at < y.at ? -1 : 1)),
       history: (a, b) => ({ ...b, ...a }),
@@ -254,6 +258,7 @@ const docBindings: DocBinding[] = [
       && !Object.keys(v.appCats?.cats ?? {}).length && !Object.keys(v.appCats?.fun ?? {}).length && !(v.people ?? []).length && !v.countdownId && !(v.painKinds ?? []).length,
     stamp: () => 0,
     // Osoba i własna kategoria dodane na obu urządzeniach: zostają obie (2026-12-27).
+    rows: { people: (p) => p.id, painKinds: String, dismissedBills: String, profile: true, thresholds: true },
     both: {
       people: (a, b) => unionBy(a, b, (p) => p?.id),
       painKinds: (a, b) => unionBy(a, b, (k) => k?.id ?? k),
@@ -268,7 +273,7 @@ const docBindings: DocBinding[] = [
   {
     // Wygląd wspólny dla telefonu i komputera (2026-12-19, przegląd synchronizacji — patrz utils/syncScope.ts):
     // włączone moduły (bez trybu deweloperskiego), układ Dashboardu, wyróżnione tagi i tryb świąt.
-    name: 'ui',
+    name: 'ui', rows: { modules: true },
     stores: [S(useModulesStore), S(useDashboardLayoutStore), S(useTagPrefsStore)],
     get: () => ({
       modules: useModulesStore.getState().on,
@@ -575,6 +580,8 @@ class CollectionSync<T extends SyncItem> {
   }
 
   private applyRemoteChanges(changes: RemoteDoc[]) {
+    // Zmiana z ostatnich 300 ms wchodzi do kolejki PRZED scaleniem — inaczej ginęła, a usunięty wpis wracał (2026-12-31).
+    if (this.diffTimer && this.ready) { clearTimeout(this.diffTimer); this.diffTimer = null; if (this.queueLocalDiff()) this.schedule(300); }
     changes = this.resolveConflicts(changes);
     const { items, applied, stale } = applyRemote(this.b.get(), changes, new Set(this.queue.keys()));
     for (const c of changes) {
@@ -890,7 +897,10 @@ class DocSync {
     this.saveHashes();
   }
 
-  private fields(doc: Record<string, any>) { return this.b.deep ? deepHashes(doc) : fieldHashes(doc); }
+  private asRows(doc: Record<string, any>) {
+    return Object.fromEntries(Object.entries(this.b.rows ?? {}).map(([f, id]) => [f, id === true ? doc[f] ?? {} : Object.fromEntries((doc[f] ?? []).map((x: any) => [id(x), x]))]));
+  }
+  private fields(doc: Record<string, any>) { return this.b.deep ? deepHashes(doc) : this.b.rows ? { ...fieldHashes(doc), ...deepHashes(this.asRows(doc)) } : fieldHashes(doc); }
 
   /** Skróty na dysk dopiero, gdy same dane się zapisały — inaczej (pełna pamięć) stara wartość wyglądałaby jak zmiana usera. */
   private async saveHashes() {
@@ -905,6 +915,14 @@ class DocSync {
   private mergeBoth(local: Record<string, any>, remote: Record<string, any>, prefer: 'local' | 'remote', raw?: Record<string, any>): boolean {
     const base = docFields[this.b.name] ?? {};
     const merged = this.b.deep ? mergeDeep(local, remote, base, prefer) : mergeFields(local, remote, base, prefer, this.b.both);
+    if (this.b.rows) {
+      const m = mergeDeep(this.asRows(local), this.asRows(remote), base, prefer);
+      for (const [f, id] of Object.entries(this.b.rows)) {
+        const lh = itemHash(local[f]), rh = itemHash(remote[f]);
+        if (!(f in local) || !(f in remote) || lh === rh || lh === base[f] || rh === base[f] || base[f] == null) continue; // zmienione po obu stronach
+        merged[f] = id === true ? m[f] : Object.values(m[f]);
+      }
+    }
     const remoteHash = itemHash(remote);
     if (itemHash(merged) !== itemHash(local)) {
       this.applying = true;
@@ -1028,7 +1046,13 @@ async function forgetBroken(): Promise<void> {
   await clearBroken();
 }
 
+/** Trwa usuwanie konta: nic nie może wystartować i wysłać danych od nowa (2026-12-31). */
+let blocked = false;
+export const blockCloudSync = (on: boolean): void => { blocked = on; if (on) stopCloudSync(); };
+export const isCloudBlocked = (): boolean => blocked;
+
 export async function startCloudSync(uid: string): Promise<void> {
+  if (blocked) return;
   stopCloudSync();
   await setCloudNetwork(true);
   const gen = ++generation;
@@ -1087,6 +1111,7 @@ export async function pauseCloudSync(): Promise<void> {
  * zmiany (przyrostowo, wg zapisanych skrótów) i wyłącz sieć.
  */
 export async function pushPendingNow(uid: string): Promise<void> {
+  if (blocked) return;
   if (running.length) return pauseCloudSync();
   const gen = generation;
   await setCloudNetwork(true);

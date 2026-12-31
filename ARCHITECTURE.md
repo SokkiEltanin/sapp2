@@ -2007,6 +2007,8 @@ ekrany czytają tylko lokalne store'y. `services/cloudSync.ts`:
   pola do zsumowania). Skróty zapisywane tylko, gdy zapis danych się udał (`storeWritten`); zniknęło >połowa listy
   (min. 20) → pobranie z chmury zamiast usuwania. Przywrócenie kopii → `resetSyncState()` + pełne scalenie. Web: karty
   czytają nawzajem swoje zapisy (`reloadSyncedStores`). Element odrzucony przez chmurę (>1 MB) → `skipped`, reszta idzie.
+- **Od 2026-12-31**: `'*'` w `sub` (zwykłe pola pole po polu) mają też zadania, opłaty, pojazdy i praca; w dokumentach `rows` = pola łączone wpis po wpisie
+  z usunięciami (waga, osoby, profil, progi, moduły). `applyRemoteChanges` najpierw wrzuca do kolejki zmianę z ostatnich 300 ms. `blockCloudSync(true)` na czas usuwania konta.
 - **Zapis w transakcji (2026-12-27)**: kolekcje z `sub` i wszystkie dokumenty idą przez `checked()` (`runTransaction`, limit
   20 s) — odczyt z SERWERA i zapis pod warunkiem, że nic się nie zmieniło; różnica → scalenie i jeszcze raz. `getDoc`/`getDocs`
   tu nie wystarczą: dzielą stan z nasłuchem i tuż po utracie zasięgu oddają stare dane jako świeże. Jedna wysyłka naraz

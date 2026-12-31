@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { collection, deleteDoc, doc, getDocs, writeBatch } from 'firebase/firestore';
 import { deleteUser } from 'firebase/auth';
 import { auth, db } from '@/firebase';
-import { stopCloudSync, syncCollectionNames } from './cloudSync';
+import { blockCloudSync, syncCollectionNames } from './cloudSync';
 import { signInWithGoogle, signOutGoogle } from './googleAuth';
 import { restartApp, wipeLocalFiles } from './dataOwner';
 import { freezeStores } from './safeStorage';
@@ -32,9 +32,18 @@ export async function deleteAccount(onStep: (msg: string) => void): Promise<void
   const before = auth.currentUser;
   if (!before) throw new Error('Nie jesteś zalogowany');
   onStep('Potwierdź konto Google…');
+  blockCloudSync(true); // okno Google chowa appkę, a powrót włączał synchronizację w środku kasowania
+  try {
+    await wipeAccount(before.uid, onStep);
+  } catch (e) {
+    blockCloudSync(false);
+    throw e;
+  }
+}
+
+async function wipeAccount(uid: string, onStep: (msg: string) => void): Promise<void> {
   const user = await signInWithGoogle();
-  if (user.uid !== before.uid) throw new Error('To inne konto Google niż zalogowane — nic nie usunięto');
-  stopCloudSync();
+  if (user.uid !== uid) throw new Error('To inne konto Google niż zalogowane — nic nie usunięto');
   let n = 0;
   for (const name of accountCollections()) {
     onStep(`Usuwam dane z chmury… (${n})`);

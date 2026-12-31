@@ -121,6 +121,7 @@ const PRIVACY_URL = 'https://sokkieltanin.github.io/sapp2/privacy.html';
 const TERMS_URL = 'https://sokkieltanin.github.io/sapp2/terms.html';
 
 /** Włączony przełącznik powiadomienia bez zgody systemu nic nie dawał — pytamy od razu (2026-12-27). */
+const KEPT = Platform.OS === 'web' ? ' Poprzednie dane są w pobranym pliku kopii.' : ' Poprzednie dane zapisane w pliku sapp2-przed-przywroceniem.json.';
 const askNotif = (on: boolean) => { if (on && Platform.OS === 'android') import('@notifee/react-native').then((m) => m.default.requestPermission()).then(() => import('@/services/dueReminders')).then((m) => m.replanAll()).catch(() => {}); };
 
 export default function SettingsScreen() {
@@ -428,8 +429,9 @@ export default function SettingsScreen() {
     if (filePick) {
       setRestoring(true);
       try {
+        if (Platform.OS === 'web') await exportBackupFile(); // komputer nie ma gdzie odłożyć pliku, więc pobiera kopię
         await applyEntries(filePick.entries);
-        append(`Wczytano kopię ${filePick.name}: ${describeSummary(filePick)}. Poprzednie dane zapisane w pliku sapp2-przed-przywroceniem.json.`);
+        append(`Wczytano kopię ${filePick.name}: ${describeSummary(filePick)}.${KEPT}`);
         setFilePick(null);
       } catch (e: any) {
         setRestoreError(String(e?.message ?? e));
@@ -440,8 +442,9 @@ export default function SettingsScreen() {
     }
     setRestoring(true);
     try {
+      if (Platform.OS === 'web') await exportBackupFile();
       const meta = await restoreBackup(restoreMeta && restoreMeta === keptMeta ? keptMeta : undefined);
-      append(`Przywrócono kopię z ${fmtBackupDate(meta.createdAt)}: ${describeSummary(meta)}. Poprzednie dane zapisane w pliku sapp2-przed-przywroceniem.json.`);
+      append(`Przywrócono kopię z ${fmtBackupDate(meta.createdAt)}: ${describeSummary(meta)}.${KEPT}`);
       setRestoreMeta(null);
     } catch (e: any) {
       setRestoreError(backupErrorText(e));
@@ -970,7 +973,7 @@ export default function SettingsScreen() {
             <Text style={s.restoreText}>{filePick
               ? `${filePick.name}${filePick.createdAt ? ` (${fmtBackupDate(filePick.createdAt)})` : ''}: ${describeSummary(filePick)}.`
               : `Kopia z ${fmtBackupDate(restoreMeta!.createdAt)}: ${describeSummary(restoreMeta!)}.`}</Text>
-            <Text style={s.restoreText}>Wróci to, co jest w kopii. Nowsze wpisy z chmury zostaną. Obecne dane zostaną zapisane w pliku sapp2-przed-przywroceniem.json, na wszelki wypadek.</Text>
+            <Text style={s.restoreText}>Wróci to, co jest w kopii. Nowsze wpisy z chmury zostaną.{Platform.OS === 'web' ? ' Obecne dane najpierw pobiorą się jako plik kopii.' : ' Obecne dane zostaną zapisane w pliku sapp2-przed-przywroceniem.json, na wszelki wypadek.'}</Text>
             {!filePick && keptMeta && restoreMeta !== keptMeta && (
               <TouchableOpacity onPress={() => { haptic.tap(); setRestoreMeta(keptMeta); }} disabled={restoring} style={s.keptRow} activeOpacity={0.7} accessibilityRole="button">
                 <Text style={s.keptTxt}>Jest też starsza, pełniejsza kopia</Text>

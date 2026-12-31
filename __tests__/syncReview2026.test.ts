@@ -64,7 +64,7 @@ jest.mock('firebase/firestore', () => ({
   },
 }));
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { startCloudSync, stopCloudSync, pushPendingNow, reloadSyncedStores, useSyncStatus } from '@/services/cloudSync';
+import { blockCloudSync, startCloudSync, stopCloudSync, pushPendingNow, reloadSyncedStores, useSyncStatus } from '@/services/cloudSync';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useHealthStore } from '@/store/healthStore';
@@ -199,6 +199,45 @@ test('ustawienia zmienione po obu stronach: każde pole z tej strony, która je 
   await startCloudSync('u1'); await wait(300);
   expect(mockDb.get(P)).toMatchObject({ balanceOffset: 777, people: [{ id: 'p1' }] });
   expect(useBalanceStore.getState().offset).toBe(777);
+});
+
+// 2026-12-31: auto, praca, opłaty i zadania brały zwykłe pola w całości z nowszej strony.
+test('auto: data sprzedaży z telefonu bez sieci zostaje, choć komputer potem tankuje', async () => {
+  useVehiclesStore.setState({ vehicles: [car] as any });
+  await startCloudSync('u1'); await wait(500); stopCloudSync(); await wait(30);
+  useVehiclesStore.setState({ vehicles: [{ ...car, soldOn: '2026-12-30', updatedAt: Date.now() }] as any });
+  await wait(20);
+  mockDb.set(`${V}/v1`, srv({ ...car, id: undefined, fuelLog: [{ id: 'fPC', date: '2026-12-31', liters: 40 }], updatedAt: Date.now() }));
+  await startCloudSync('u1'); await wait(900);
+  expect(useVehiclesStore.getState().vehicles[0]).toMatchObject({ soldOn: '2026-12-30', fuelLog: [{ id: 'fPC' }] });
+  expect(mockDb.get(`${V}/v1`)).toMatchObject({ soldOn: '2026-12-30', fuelLog: [{ id: 'fPC' }] });
+});
+
+test('zmiana z ostatnich 300 ms nie ginie, gdy w tym czasie przyjdzie coś z chmury', async () => {
+  useVehiclesStore.setState({ vehicles: [car] as any });
+  await startCloudSync('u1'); await wait(500);
+  useVehiclesStore.getState().addFuelLog('v1', { date: '2026-12-02', liters: 40, km: 1 } as any);
+  await wait(20);
+  remote(V, 'v1', { ...car, id: undefined, maintenance: [{ id: 'mPC', label: 'Olej', date: '2026-12-01' }], updatedAt: Date.now() });
+  await wait(1200);
+  expect(useVehiclesStore.getState().vehicles[0]).toMatchObject({ fuelLog: [{ liters: 40 }], maintenance: [{ id: 'mPC' }] });
+});
+
+test('w trakcie usuwania konta synchronizacja nie wystartuje i nic nie wyśle', async () => {
+  useExpensesStore.setState({ expenses: [e('a', 1)] as any });
+  blockCloudSync(true);
+  try { await startCloudSync('u1'); await pushPendingNow('u1'); await wait(500); expect(mockDb.size).toBe(0); } finally { blockCloudSync(false); }
+});
+
+test('waga usunięta na telefonie nie wraca, gdy komputer dodał inną', async () => {
+  const H = 'users/u1/sync_docs/health';
+  const w = (kg: number, at: string) => ({ date: '2026-11-13', kg, at });
+  useHealthStore.setState({ today: null, history: {}, manualWeights: [w(80, 'a'), w(800, 'b')] as any, lastSyncedAt: '2026-11-13T08:00:00Z' });
+  await startCloudSync('u1'); await wait(300); stopCloudSync();
+  mockDb.set(H, { ...mockDb.get(H), manualWeights: [w(80, 'a'), w(800, 'b'), w(79, 'c')] });
+  useHealthStore.setState({ manualWeights: [w(80, 'a')] as any });
+  await startCloudSync('u1'); await wait(400);
+  expect(useHealthStore.getState().manualWeights.map((x: any) => x.kg)).toEqual([80, 79]);
 });
 
 test('waga wpisana na komputerze zostaje, gdy telefon doda kroki', async () => {

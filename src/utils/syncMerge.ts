@@ -152,7 +152,8 @@ const rowsOf = (v: unknown): Map<string, unknown> =>
     : v && typeof v === 'object' ? new Map(Object.entries(v)) : new Map();
 // `'*'` na liście = także zwykłe pola elementu łączone pole po polu (2026-12-27: telefon wpisał sen, komputer samopoczucie
 // tego samego dnia → zostaje jedno i drugie). Pola, które mają sens tylko razem, idą z jednej strony.
-const COUPLED: Record<string, string> = { runs: 'text', canvasRatio: 'strokes', unit: 'every' };
+const COUPLED: Record<string, string> = { runs: 'text', canvasRatio: 'strokes', unit: 'every',
+  completedAt: 'status', deletedAt: 'status', billingDay: 'nextBillingDate', missedCycles: 'nextBillingDate' };
 const META = new Set(['id', 'createdAt', 'updatedAt']);
 const plainFields = (keys: string[], fields: string[]) => [...new Set(keys.filter((k) => !META.has(k) && !fields.includes(k)).map((k) => COUPLED[k] ?? k))];
 const groupOf = (k: string) => [k, ...Object.keys(COUPLED).filter((c) => COUPLED[c] === k)];

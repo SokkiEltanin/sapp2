@@ -4,7 +4,7 @@ import { readLogical, writeLogical, freezeStores } from '@/services/safeStorage'
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { withTimeout, auth } from '@/firebase';
-import { resetSyncState, startCloudSync, stopCloudSync } from '@/services/cloudSync';
+import { isCloudBlocked, resetSyncState, startCloudSync, stopCloudSync } from '@/services/cloudSync';
 import { userDoc } from '@/utils/userData';
 import { ALL_PERSISTED_STORES } from '@/store/allStores';
 import { resetPaycheckSendersCache } from '@/utils/paycheckSenders';
@@ -64,6 +64,7 @@ export function uploadBackup(auto = false): Promise<BackupMeta> {
 // poprzednia; usuwana jest dopiero ta sprzed dwóch. Automat NIE nadpisuje, gdy dane nagle skurczyły
 // się o ponad połowę (np. coś się nie wczytało) — wtedy błąd w dzienniku, dobra kopia zostaje.
 async function doUpload(auto: boolean): Promise<BackupMeta> {
+  if (isCloudBlocked()) throw new Error('Trwa usuwanie konta');
   const broken: string[] = [];
   const entries = await readLogical(shouldBackupKey, broken);
   if (broken.length && auto) throw new Error(`Kopia wstrzymana: nie da się odczytać ${broken.join(', ')} — poprzednia kopia zostaje`);
