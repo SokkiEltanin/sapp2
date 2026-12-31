@@ -98,6 +98,14 @@ function useFocusedSafe(): boolean {
   return focused;
 }
 
+/** Czy wolno animować w ogóle: przełącznik „Animacje kafli” i „ogranicz ruch” telefonu, bez pytania o fokus. */
+export function useMoves(): boolean {
+  const mode = useAnimStore((st) => st.mode);
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled?.().then(setReduce).catch(() => {}); }, []);
+  return !(mode === 'off' || (mode === 'system' && reduce));
+}
+
 /** Czy scena ma się ruszać: ekran z fokusem, appka na wierzchu, nic jej nie zasłania i ktoś używa telefonu
  *  (services/rest.ts). `rest: false` = bez punktu o dotyku (reakcja salda ma się dokończyć). */
 export function useActive({ rest = true }: { rest?: boolean } = {}): boolean {

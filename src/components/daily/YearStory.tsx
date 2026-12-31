@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import FitText from '@/ui/FitText';
 import { ArtIcon } from '@/components/daily/FactIcon';
+import { Burst, Count, FillBar, Glow, GrowBar, PageCtx, Pop, Rise } from '@/components/daily/yearAnim';
+import { useMoves } from '@/components/design/pixelAnim';
 import { artByKey, moodArt, spendArtKey } from '@/utils/factArt';
 import CarSpin from '@/components/vehicles/CarSpin';
 import YearPixels from '@/components/mood/YearPixels';
 import { CALM_COLORS } from '@/types/mood';
 import { DEFAULT_CAR_PAINT, bodyOf, type Vehicle } from '@/types/vehicles';
-import { mainCarIn } from '@/utils/vehicleMatch';
+import { COST_MIN_KM, mainCarIn } from '@/utils/vehicleMatch';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useCollectionStore } from '@/store/collectionStore';
@@ -30,11 +32,19 @@ import { nextSheetId, sheetClosed, sheetOpened } from '@/services/undo';
 import { SheetIdCtx, seeTouch } from '@/services/rest';
 import { haptic } from '@/utils/haptics';
 import { DATE_LOCALE, isEn, tr } from '@/i18n';
+import { isLight } from '@/theme/mode';
 import { RawText } from '@/i18n/rn';
 
 // „Twój rok” (2026-12-26): podsumowanie roku na pełnym ekranie, jedna rzecz na stronę. Przesunięcie palcem albo stuknięcie
 // (prawa część = dalej, lewa = wstecz). Otwierane z Kolekcji („karty” w kaflu Miesiąc) i samo 31.12 / w styczniu.
-// Liczby: utils/yearStory.ts. Kolor tylko tam, gdzie coś znaczy: humor, lakier auta, jeden wyróżniony słupek.
+// Liczby: utils/yearStory.ts, animacje: yearAnim.tsx. Każda strona ma jeden kolor (2026-12-31, user: „więcej koloru dla
+// wypunktowania info”): główna liczba, najwyższy słupek, poświata i przycisk; reszta zostaje biało-szara.
+const HUE = isLight
+  ? { gold: '#8A5A00', green: '#14713A', blue: '#2257CC', amber: '#AD4A08', indigo: '#4150C8', violet: '#7C5CE0', pink: '#B4305A' }
+  : { gold: '#F5CF6B', green: '#5EDB8C', blue: '#7FB2F5', amber: '#F0B45A', indigo: '#9AAAFF', violet: '#B79CFF', pink: '#F58FA8' };
+const PARTY = ['#F5CF6B', '#F58FA8', '#7FD1E0', '#5EDB8C', '#B79CFF'];
+/** Krok przeciętnie 0,7 m. */
+const STEP_KM = 0.0007;
 const int = (n: number) => Math.round(n).toLocaleString('pl-PL');
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'long' });
 const EARTH_KM = 40075;
@@ -69,7 +79,9 @@ export default function YearStory({ visible, year, onClose }: { visible: boolean
   useEffect(() => { if (visible) { sheetOpened(id.current); setI(0); } else sheetClosed(id.current); }, [visible]);
   useEffect(() => () => sheetClosed(id.current), []);
 
+  const move = useMoves();
   const pages = useMemo(() => (st ? storyPages(st, s) : []), [st, s]);
+  const hue = pages[i]?.hue ?? HUE.gold;
   const go = (k: number) => {
     if (k < 0) return;
     if (k >= pages.length) { haptic.tap(); onClose(); return; }
@@ -84,9 +96,10 @@ export default function YearStory({ visible, year, onClose }: { visible: boolean
       <SheetIdCtx.Provider value={id.current}>
         <View style={[s.root, { paddingTop: Math.max(ins.top, 12), paddingBottom: Math.max(ins.bottom, 12) }]} onStartShouldSetResponderCapture={seeTouch}>
           <StatusBar backgroundColor="transparent" translucent />
+          <Glow color={hue} />
           <View style={s.top}>
             <View style={s.bars} accessibilityLabel={`Strona ${i + 1} z ${pages.length}`}>
-              {pages.map((p, k) => <View key={p.key} style={[s.barSeg, k <= i && s.barOn]} />)}
+              {pages.map((p, k) => <View key={p.key} style={[s.barSeg, k <= i && { backgroundColor: hue }]} />)}
             </View>
             <TouchableOpacity style={s.x} hitSlop={8} onPress={() => { haptic.tap(); onClose(); }} accessibilityRole="button" accessibilityLabel="Zamknij">
               <X size={20} color={colors.text.primary} />
@@ -99,13 +112,13 @@ export default function YearStory({ visible, year, onClose }: { visible: boolean
                 {pages.map((p, k) => (
                   <Pressable key={p.key} style={{ width: box.w, height: box.h, overflow: 'hidden' }} accessible={false}
                     onPress={(e) => go(e.nativeEvent.pageX < box.w * 0.3 ? k - 1 : k + 1)}>
-                    <Page on={k === i} still={Math.abs(k - i) > 1} h={box.h}>{p.node}</Page>
+                    <Page on={visible && k === i} move={move} still={Math.abs(k - i) > 1} h={box.h}>{p.node}</Page>
                   </Pressable>
                 ))}
               </ScrollView>
             )}
           </View>
-          <View style={s.nextBox}><TouchableOpacity style={s.next} onPress={() => go(i + 1)} activeOpacity={0.8} accessibilityRole="button">
+          <View style={s.nextBox}><TouchableOpacity style={[s.next, { backgroundColor: hue }]} onPress={() => go(i + 1)} activeOpacity={0.8} accessibilityRole="button">
             <Text style={s.nextTxt}>{i >= pages.length - 1 ? 'Gotowe' : 'Dalej'}</Text>
           </TouchableOpacity></View>
         </View>
@@ -114,174 +127,229 @@ export default function YearStory({ visible, year, onClose }: { visible: boolean
   );
 }
 
-/** Wejście strony: treść lekko podjeżdża; dalsze strony niczego nie rysują (13 stron naraz ważyłoby za dużo). */
 // Strona wyższa niż miejsce (mały telefon, duża czcionka) zmniejsza się w całości, zamiast uciekać za krawędź (2026-12-30).
-function Page({ on, still, h, children }: { on: boolean; still: boolean; h: number; children: ReactNode }) {
+// Strony dalsze niż sąsiednie niczego nie rysują (13 stron naraz ważyłoby za dużo).
+function Page({ on, move, still, h, children }: { on: boolean; move: boolean; still: boolean; h: number; children: ReactNode }) {
   const s = makeS();
   const [ch, setCh] = useState(0);
   const fit = ch > h && h > 0 ? h / ch : 1;
-  const a = useRef(new Animated.Value(on ? 1 : 0)).current;
-  useEffect(() => {
-    if (!on) { a.setValue(0); return; }
-    Animated.timing(a, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
-  }, [on, a]);
+  const ctx = useMemo(() => ({ on, move }), [on, move]);
   return (
-    <Animated.View style={[s.page, { opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }), transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }]}>
-      {still ? null : <View onLayout={(e) => setCh(e.nativeEvent.layout.height)} style={[s.inner, fit < 1 && { transform: [{ scale: fit }] }]}>{children}</View>}
-    </Animated.View>
+    <PageCtx.Provider value={ctx}>
+      <View style={s.page}>
+        {still ? null : <View onLayout={(e) => setCh(e.nativeEvent.layout.height)} style={[s.inner, fit < 1 && { transform: [{ scale: fit }] }]}>{children}</View>}
+      </View>
+    </PageCtx.Provider>
   );
 }
 
 type S = ReturnType<typeof makeS>;
-function storyPages(y: Story, s: S): { key: string; node: ReactNode }[] {
-  const c = y.card;
-  const out: { key: string; node: ReactNode }[] = [];
-  // Ikona strony = pixel-art z ciekawostek (2026-12-30, user: „dodaj pixelowe, żeby urozmaicić”); gęste strony mają mniejszą.
-  const add = (key: string, node: ReactNode, art?: string, px = 5) => out.push({ key, node: art ? <><View style={s.art}><ArtIcon art={artByKey(art)} px={px} /></View>{node}</> : node });
-  const cap = (t: string) => <Text style={s.cap}>{t}</Text>;
-  const big = (t: string, unit?: string) => <FitText style={s.big}>{t}{unit ? <Text style={s.unit}>{` ${unit}`}</Text> : null}</FitText>;
-  const line = (l: string, v: string) => <View key={l} style={s.line}><Text style={s.lineL}>{l}</Text><Text style={s.lineV}>{nb(v)}</Text></View>;
+interface StoryPage { key: string; hue: string; node: ReactNode }
 
-  add('start', (
+/** Wiersz „opis — wartość”; liczba sama się nalicza, kolor dostaje tylko to, co ważne. */
+function Line({ l, v, n, fmt = int, unit, color, k = 0 }: { l: string; v?: string; n?: number; fmt?: (x: number) => string; unit?: string; color?: string; k?: number }) {
+  const s = makeS();
+  const st = [s.lineV, !!color && { color }];
+  return (
+    <Rise delay={320 + k * 90} style={s.line}>
+      <Text style={s.lineL}>{l}</Text>
+      {n != null ? <Count v={n} fmt={fmt} unit={unit} style={st} delay={360 + k * 90} ms={900} /> : <Text style={st}>{nb(v ?? '')}</Text>}
+    </Rise>
+  );
+}
+
+const pixRow = (row: ReactNode, m: number) => <Rise delay={260 + m * 55} ms={320} x={-14}>{row}</Rise>;
+
+function storyPages(y: Story, s: S): StoryPage[] {
+  const c = y.card;
+  const out: StoryPage[] = [];
+  // Ikona strony = pixel-art z ciekawostek (2026-12-30, user: „dodaj pixelowe, żeby urozmaicić”); gęste strony mają mniejszą.
+  const add = (key: string, hue: string, node: ReactNode, art?: string, px = 7, party?: string[]) => out.push({ key, hue, node: art
+    ? <><View style={s.art}>{party && <Burst colors={party} x={px * 8} y={px * 8} />}<Pop><ArtIcon art={artByKey(art)} px={px} /></Pop></View>{node}</> : node });
+  const cap = (t: string, delay = 80) => <Rise delay={delay}><Text style={s.cap}>{t}</Text></Rise>;
+  const big = (n: number, fmt: (x: number) => string, hue: string, unit?: string) => <Rise delay={120}><Count fit v={n} fmt={fmt} unit={unit} style={[s.big, { color: hue }]} unitStyle={s.unit} /></Rise>;
+
+  add('start', HUE.gold, (
     <>
-      <Text style={s.year}>{y.year}</Text>
-      <Text style={s.say}>{y.running ? 'Twój rok, na razie.' : 'Twój rok.'}</Text>
-      <Text style={s.txt}>
-        {`${int(y.days)} ${plural(y.days, 'dzień', 'dni', 'dni')} z zapisem, od ${day(y.from)}.`}{' '}
-        {`${int(c.count)} ${plural(c.count, 'wydatek', 'wydatki', 'wydatków')}`}
-        {c.tasksDone > 0 ? `, ${int(c.tasksDone)} ${plural(c.tasksDone, 'zrobione zadanie', 'zrobione zadania', 'zrobionych zadań')}` : ''}.
-      </Text>
+      <Rise delay={120}><Text style={[s.year, { color: HUE.gold }]}>{y.year}</Text></Rise>
+      <Rise delay={220}><Text style={s.say}>{y.running ? 'Twój rok, na razie.' : 'Twój rok.'}</Text></Rise>
+      <View style={s.second}>
+        <Line k={0} l="dni z zapisem" n={y.days} color={HUE.gold} />
+        <Line k={1} l="pierwszy zapis" v={day(y.from)} />
+        {c.count > 0 && <Line k={2} l="wydatki" n={c.count} />}
+        {c.tasksDone > 0 && <Line k={3} l="zrobione zadania" n={c.tasksDone} />}
+      </View>
     </>
-  ), 'fireworks', 6);
+  ), 'fireworks', 8, PARTY);
 
   if (c.spent > 0) {
     const max = Math.max(...y.months.map((m) => m.spent), 1);
-    add('money', (
+    add('money', HUE.green, (
       <>
         {cap('Wydane')}
-        {big(money(c.spent), 'zł')}
+        {big(c.spent, money, HUE.green, 'zł')}
         <View style={s.chart}>
-          {y.months.map((m) => (
-            <View key={m.label} style={s.chCol}>
-              <View style={[s.chBar, { height: Math.max(3, (m.spent / max) * 150) }, m.label === y.dear?.label && s.chHi, !m.spent && s.chNone]} />
-              {/* Jedna litera (2026-12-30): dwanaście skrótów zlewało się na małym telefonie i przy dużej czcionce. */}
-              <RawText style={[s.chLab, m.label === y.dear?.label && s.hi]}>{tr(m.label)[0].toUpperCase()}</RawText>
-            </View>
-          ))}
+          {y.months.map((m, k) => {
+            const top = m.label === y.dear?.label;
+            return (
+              <View key={m.label} style={s.chCol}>
+                <GrowBar h={Math.max(3, (m.spent / max) * 150)} delay={220 + k * 55} color={m.spent ? (top ? HUE.green : `${HUE.green}59`) : colors.ui.dim} />
+                {/* Jedna litera (2026-12-30): dwanaście skrótów zlewało się na małym telefonie i przy dużej czcionce. */}
+                <RawText style={[s.chLab, top && { color: HUE.green }]}>{tr(m.label)[0].toUpperCase()}</RawText>
+              </View>
+            );
+          })}
         </View>
-        {y.dear && line('najdroższy miesiąc', `${y.dear.label} · ${money(y.dear.spent)} zł`)}
-        {y.cheap && line('najtańszy miesiąc', `${y.cheap.label} · ${money(y.cheap.spent)} zł`)}
-        {c.income > 0 && line('wpływy', `${money(c.income)} zł`)}
-        {c.income > 0 && line(c.balance >= 0 ? 'zostało' : 'ponad wpływy', `${money(Math.abs(c.balance))} zł`)}
+        {y.dear && <Line k={2} l="najdroższy miesiąc" v={`${y.dear.label} · ${money(y.dear.spent)} zł`} color={HUE.green} />}
+        {y.cheap && <Line k={3} l="najtańszy miesiąc" v={`${y.cheap.label} · ${money(y.cheap.spent)} zł`} />}
+        {c.income > 0 && <Line k={4} l="wpływy" n={c.income} fmt={money} unit="zł" />}
+        {c.income > 0 && <Line k={5} l={c.balance >= 0 ? 'zostało' : 'ponad wpływy'} n={Math.abs(c.balance)} fmt={money} unit="zł" color={c.balance >= 0 ? HUE.green : colors.accent.redTxt} />}
       </>
-    ), 'wallet', 4);
+    ), 'wallet', 5);
   }
-  if (c.top.length) {
-    const max = Math.max(...c.top.map((t) => t.v), 1);
-    add('top', (
+  if (y.groups.length) {
+    const g = y.groups, max = Math.max(...g.map((t) => t.v), 1);
+    add('top', HUE.amber, (
       <>
         {cap('Najwięcej poszło na')}
-        <FitText style={s.big}>{c.top[0].label}</FitText>
-        <Text style={s.txt}>{`${money(c.top[0].v)} zł, czyli ${Math.round((c.top[0].v / c.spent) * 100)}% wszystkich wydatków.`}</Text>
-        {c.top.length > 1 && <View style={{ gap: spacing[4], marginTop: spacing[6] }}>
-          {c.top.map((t, k) => (
-            <View key={t.label}>
-              <View style={s.line0}><Text style={s.lineL}>{t.label}</Text><Text style={s.lineV}>{money(t.v)} zł</Text></View>
-              <View style={s.track}><View style={[s.fill, k === 0 && s.chHi, { width: `${(t.v / max) * 100}%` }]} /></View>
-            </View>
+        <Rise delay={120}><FitText style={[s.big, { color: HUE.amber }]}>{g[0].label}</FitText></Rise>
+        <Rise delay={200}><Text style={s.txt}>{`${money(g[0].v)} zł, czyli ${Math.round((g[0].v / c.spent) * 100)}% wszystkich wydatków.`}</Text></Rise>
+        {g.length > 1 && <View style={{ gap: spacing[4], marginTop: spacing[6] }}>
+          {g.map((t, k) => (
+            <Rise key={t.label} delay={260 + k * 90}>
+              <View style={s.line0}><Text style={s.lineL}>{t.label}</Text><Count v={t.v} fmt={money} unit="zł" style={s.lineV} delay={300 + k * 90} ms={800} /></View>
+              <View style={s.track}><FillBar pct={(t.v / max) * 100} color={t.color} delay={300 + k * 90} /></View>
+            </Rise>
           ))}
         </View>}
       </>
-    ), spendArtKey(c.top[0].label), 5);
+    ), spendArtKey(g[0].label), 6);
   }
-  if (y.shop || y.product) add('shop', (
+  if (y.shop || y.product) add('shop', HUE.blue, (
     <>
       {y.shop && <>
         {cap('Najczęściej zaglądasz do')}
-        <RawText style={y.shop.name.length > 14 ? s.say : s.big} numberOfLines={3}>{y.shop.name}</RawText>
-        <Text style={s.txt}>{`${y.shop.visits} dni z zakupami, razem ${money(y.shop.spent)} zł.`}</Text>
+        <Rise delay={120}><RawText style={[y.shop.name.length > 14 ? s.say : s.big, { color: HUE.blue }]} numberOfLines={3}>{y.shop.name}</RawText></Rise>
+        <Line k={0} l="dni z zakupami" n={y.shop.visits} color={HUE.blue} />
+        <Line k={1} l="wydane tam" n={y.shop.spent} fmt={money} unit="zł" />
       </>}
       {y.product && <View style={y.shop ? s.second : undefined}>
-        {cap('Najczęściej w koszyku')}
-        <RawText style={y.product.name.length > 16 ? s.say : s.mid} numberOfLines={3}>{y.product.name}</RawText>
-        <Text style={s.txt}>{`${y.product.times} razy, razem ${money(y.product.spent)} zł.`}</Text>
+        {cap('Najczęściej w koszyku', 420)}
+        <Rise delay={480}><RawText style={[y.product.name.length > 16 ? s.say : s.mid, { color: HUE.amber }]} numberOfLines={3}>{y.product.name}</RawText></Rise>
+        <Line k={3} l="razy na paragonach" n={y.product.times} color={HUE.amber} />
+        <Line k={4} l="wydane na to" n={y.product.spent} fmt={money} unit="zł" />
       </View>}
     </>
-  ), y.shop ? 'shopbag' : 'cart', 4);
-  if (y.work) add('work', (
+  ), y.shop ? 'shopbag' : 'cart', 6);
+  if (y.work) add('work', HUE.amber, (
     <>
       {cap('Zarobione')}
-      {big(money(y.work.earned), 'zł')}
+      {big(y.work.earned, money, HUE.amber, 'zł')}
       <View style={s.second}>
-        {line('wypłaty', String(y.work.pays))}
-        {y.work.hours != null && line('godziny', `${int(y.work.hours)} h`)}
-        {y.work.rate != null && line('średnio za godzinę', `${money(y.work.rate)} zł`)}
+        <Line k={0} l="wypłaty" n={y.work.pays} />
+        {y.work.hours != null && <Line k={1} l="godziny" n={y.work.hours} unit="h" />}
+        {y.work.rate != null && <Line k={2} l="średnio za godzinę" n={y.work.rate} fmt={money} unit="zł" color={HUE.amber} />}
       </View>
     </>
   ), 'briefcase');
-  if (c.car) add('car', <CarPage y={y} />);
-  if (c.steps != null || c.sleepMin != null) add('move', (
+  if (c.car) add('car', HUE.indigo, <CarPage y={y} />);
+  if (c.steps != null || c.sleepMin != null) add('move', HUE.blue, (
     <>
       {y.totalSteps != null && c.steps != null && <>
         {cap('Kroki')}
-        {big(int(y.totalSteps))}
-        <Text style={s.txt}>{`Średnio ${int(c.steps)} dziennie.${c.records.steps ? ` Rekord: ${int(c.records.steps.value)}, ${day(c.records.steps.date)}.` : ''}`}</Text>
+        {big(y.totalSteps, int, HUE.blue)}
+        <Line k={0} l="to mniej więcej" n={y.totalSteps * STEP_KM} unit="km" color={HUE.blue} />
+        <Line k={1} l="średnio dziennie" n={c.steps} />
+        {c.records.steps && <Line k={2} l="rekord" v={`${int(c.records.steps.value)} · ${day(c.records.steps.date)}`} />}
+        {y.stepDays < y.days * 0.8 && <Line k={3} l="dni z pomiarem" n={y.stepDays} />}
       </>}
       {c.sleepMin != null && <View style={y.totalSteps != null ? s.second : undefined}>
-        {cap('Sen')}
-        <Text style={s.mid}>{fmtDur(c.sleepMin)}</Text>
-        <Text style={s.txt}>średnio na noc</Text>
+        {cap('Sen, średnio na noc', 460)}
+        <Rise delay={520}><Count v={c.sleepMin} fmt={fmtDur} style={[s.mid, { color: HUE.violet }]} delay={540} /></Rise>
       </View>}
     </>
   ), y.totalSteps != null ? 'sneaker' : 'bed');
-  if (y.mood) add('mood', (
+  if (y.mood) add('mood', HUE.green, (
     <>
       {cap('Humor')}
-      <Text style={s.say}>{`Dobre dni: ${y.mood.good}, gorsze: ${y.mood.bad}.`}</Text>
-      <View style={s.pix} pointerEvents="none"><YearPixels rows={y.mood.pixels} year={y.year} sel={null} onSelect={NOOP} /></View>
+      <Rise delay={120} style={s.duo}>
+        <View style={s.duoI}><Count v={y.mood.good} fmt={int} style={[s.big, { color: HUE.green }]} /><Text style={s.chLab}>{plural(y.mood.good, 'dobry dzień', 'dobre dni', 'dobrych dni')}</Text></View>
+        <View style={s.duoI}><Count v={y.mood.bad} fmt={int} style={[s.big, { color: colors.accent.redTxt }]} /><Text style={s.chLab}>{plural(y.mood.bad, 'gorszy dzień', 'gorsze dni', 'gorszych dni')}</Text></View>
+      </Rise>
+      <View style={s.pix} pointerEvents="none"><YearPixels rows={y.mood.pixels} year={y.year} sel={null} onSelect={NOOP} wrap={pixRow} /></View>
       <View style={s.leg}>
         {([[1, 'fatalnie'], [3, 'zwyczajnie'], [5, 'świetnie']] as const).map(([l, t]) => (
           <View key={l} style={s.legI}><View style={[s.legSq, { backgroundColor: CALM_COLORS[l] }]} /><Text style={s.chLab}>{t}</Text></View>
         ))}
       </View>
-      {c.bestMood && line('najlepszy miesiąc', c.bestMood.label.split(' ')[0])}
-      {y.body && line('najczęściej bolało', `${y.body.label} · ${y.body.days} ${plural(y.body.days, 'dzień', 'dni', 'dni')}`)}
+      {c.bestMood && <Line k={4} l="najlepszy miesiąc" v={c.bestMood.label.split(' ')[0]} color={HUE.green} />}
+      {y.body && <Line k={5} l="najczęściej bolało" v={`${y.body.label} · ${y.body.days} ${plural(y.body.days, 'dzień', 'dni', 'dni')}`} />}
     </>
-  ), moodArt(y.mood.good, y.mood.bad), 4);
-  if (y.goods.length) add('good', (
+  ), moodArt(y.mood.good, y.mood.bad), 5);
+  if (y.goods.length) add('good', HUE.pink, (
     <>
       {cap(`Dobre rzeczy · ${y.goodsCount}`)}
-      <View style={{ gap: spacing[6], marginTop: spacing[4] }}>
-        {y.goods.map((g) => (
-          <View key={g.date}>
-            <RawText style={s.quote} numberOfLines={6}>{g.text}</RawText>
-            <Text style={s.chLab}>{day(g.date)}</Text>
-          </View>
+      <View style={{ gap: spacing[5], marginTop: spacing[4] }}>
+        {y.goods.map((g, k) => (
+          <Rise key={g.date} delay={200 + k * 220} x={-24} style={s.good}>
+            <View style={[s.goodBar, { backgroundColor: HUE.pink }]} />
+            <View style={{ flex: 1 }}>
+              <RawText style={s.quote} numberOfLines={6}>{g.text}</RawText>
+              <Text style={[s.chLab, { color: HUE.pink }]}>{day(g.date)}</Text>
+            </View>
+          </Rise>
         ))}
       </View>
     </>
-  ), 'heart', 4);
+  ), 'heart', 6);
   const r = c.records;
+  // Najdroższy dzień to zwykle dzień największego wydatku — wtedy ten sam wiersz drugi raz nic nie mówi.
+  const boughtCar = !!r.bigExpense && !!c.car?.buy && Math.abs(r.bigExpense.value - c.car.buy) < 1;
   const recs = [
-    r.bigExpense && line('największy wydatek', `${money(r.bigExpense.value)} zł · ${day(r.bigExpense.date)}`),
-    r.daySpend && line('najdroższy dzień', `${money(r.daySpend.value)} zł · ${day(r.daySpend.date)}`),
-    r.tasksDay && line('najwięcej zadań w dzień', `${r.tasksDay.value} · ${day(r.tasksDay.date)}`),
-    r.noSweets && line('najdłużej bez słodyczy', `${r.noSweets.value} ${plural(r.noSweets.value, 'dzień', 'dni', 'dni')}`),
-    r.sleep && line('najdłuższy sen', `${fmtDur(r.sleep.value)} · ${day(r.sleep.date)}`),
-  ].filter(Boolean);
-  if (recs.length) add('rec', (
+    r.bigExpense && { l: boughtCar ? 'największy wydatek: auto' : 'największy wydatek', v: `${money(r.bigExpense.value)} zł`, d: r.bigExpense.date },
+    r.daySpend && r.daySpend.date !== r.bigExpense?.date && { l: 'najdroższy dzień', v: `${money(r.daySpend.value)} zł`, d: r.daySpend.date },
+    r.steps && { l: 'najwięcej kroków', v: int(r.steps.value), d: r.steps.date },
+    r.tasksDay && { l: 'najwięcej zadań w dzień', v: String(r.tasksDay.value), d: r.tasksDay.date },
+    r.noSweets && { l: 'najdłużej bez słodyczy', v: `${r.noSweets.value} ${plural(r.noSweets.value, 'dzień', 'dni', 'dni')}`, d: null },
+    r.sleep && { l: 'najdłuższy sen', v: fmtDur(r.sleep.value), d: r.sleep.date },
+  ].filter((x): x is { l: string; v: string; d: string | null } => !!x);
+  if (recs.length) add('rec', HUE.gold, (
     <>
       {cap('Rekordy')}
-      <Text style={s.say}>Najbardziej w tym roku</Text>
-      <View style={s.second}>{recs}</View>
+      <Rise delay={120}><Text style={s.say}>Najbardziej w tym roku</Text></Rise>
+      <View style={s.recs}>
+        {recs.map((x, k) => (
+          <Rise key={x.l} delay={260 + k * 130} style={s.rec}>
+            <View style={{ flex: 1 }}><Text style={s.lineL}>{x.l}</Text>{x.d ? <Text style={s.chLab}>{day(x.d)}</Text> : null}</View>
+            <Text style={[s.recV, { color: HUE.gold }]}>{nb(x.v)}</Text>
+          </Rise>
+        ))}
+      </View>
     </>
-  ), 'trophy');
-  add('end', (
+  ), 'trophy', 6, [HUE.gold, '#FFF3C9', '#C99A35']);
+  // Koniec = cały rok w kilku liczbach, zamiast pustej strony (2026-12-31).
+  const sum: { l: string; n: number; fmt: (x: number) => string; unit?: string; hue: string }[] = [
+    { l: 'wydane', n: Math.round(c.spent), fmt: int, unit: 'zł', hue: HUE.green },
+    ...(y.work ? [{ l: 'zarobione', n: Math.round(y.work.earned), fmt: int, unit: 'zł', hue: HUE.amber }] : []),
+    ...(y.totalSteps != null ? [{ l: 'kroki', n: y.totalSteps, fmt: int, hue: HUE.blue }] : []),
+    ...(c.car?.km ? [{ l: 'autem', n: c.car.km, fmt: int, unit: 'km', hue: HUE.indigo }] : []),
+    ...(c.sleepMin != null ? [{ l: 'sen na noc', n: c.sleepMin, fmt: fmtDur, hue: HUE.violet }] : []),
+    ...(y.mood ? [{ l: 'dobre dni', n: y.mood.good, fmt: int, hue: HUE.pink }] : []),
+  ].filter((x) => x.n > 0);
+  add('end', HUE.gold, (
     <>
-      <Text style={s.say}>{y.running ? 'Rok jeszcze trwa.' : `Do zobaczenia w ${y.year + 1}.`}</Text>
-      <Text style={s.txt}>{y.running ? 'Pełne podsumowanie otworzy się 31 grudnia. Do tego czasu liczby jeszcze się zmienią.' : 'To podsumowanie zostaje w Daily → Miesiąc → karty.'}</Text>
+      <Rise delay={120}><Text style={s.say}>{y.running ? 'Rok jeszcze trwa.' : `Do zobaczenia w ${y.year + 1}.`}</Text></Rise>
+      <View style={s.grid}>
+        {sum.map((x, k) => (
+          <Rise key={x.l} delay={240 + k * 110} style={s.cell}>
+            <Count fit v={x.n} fmt={x.fmt} unit={x.unit} style={[s.cellV, { color: x.hue }]} unitStyle={s.chLab} delay={280 + k * 110} />
+            <Text style={s.chLab}>{x.l}</Text>
+          </Rise>
+        ))}
+      </View>
+      <Rise delay={700}><Text style={s.txt}>{y.running ? 'Pełne podsumowanie otworzy się 31 grudnia. Do tego czasu liczby jeszcze się zmienią.' : 'To podsumowanie zostaje w Daily → Miesiąc → karty.'}</Text></Rise>
     </>
-  ), y.running ? 'hourglass' : 'calendar', 6);
+  ), y.running ? 'hourglass' : 'fireworks', 7, PARTY);
   return out;
 }
 const NOOP = () => {};
@@ -294,13 +362,15 @@ function CarPage({ y }: { y: Story }) {
   const round = car.km != null ? car.km / EARTH_KM : 0;
   return (
     <>
-      <Text style={s.cap}>{v?.name ?? 'Auto'}</Text>
-      <FitText style={s.big}>{car.km != null ? int(car.km) : money(car.cost)}<Text style={s.unit}>{car.km != null ? ' km' : ' zł'}</Text></FitText>
-      {round >= 0.05 && <Text style={s.txt}>{round >= 1 ? `To ${String(Math.round(round * 10) / 10).replace('.', isEn ? '.' : ',')} raza dookoła Ziemi.` : `To ${Math.round(round * 100)}% drogi dookoła Ziemi.`}</Text>}
-      {v && bodyOf(v) && <View style={s.car} pointerEvents="none"><CarSpin paint={v.paint ?? DEFAULT_CAR_PAINT} gloss={v.gloss ?? 0} look={{ ...v, body: bodyOf(v) ?? undefined }} /></View>}
+      <Rise delay={80}><Text style={s.cap}>{v?.name ?? 'Auto'}</Text></Rise>
+      <Rise delay={120}><Count fit v={car.km ?? car.cost + car.buy} fmt={car.km != null ? int : money} unit={car.km != null ? 'km' : 'zł'} style={[s.big, { color: HUE.indigo }]} unitStyle={s.unit} /></Rise>
+      {round >= 0.05 && <Rise delay={200}><Text style={s.txt}>{round >= 1 ? `To ${String(Math.round(round * 10) / 10).replace('.', isEn ? '.' : ',')} raza dookoła Ziemi.` : `To ${Math.round(round * 100)}% drogi dookoła Ziemi.`}</Text></Rise>}
+      {v && bodyOf(v) && <Rise delay={60} ms={1100} x={-340} style={s.car}><View style={{ flex: 1 }} pointerEvents="none"><CarSpin paint={v.paint ?? DEFAULT_CAR_PAINT} gloss={v.gloss ?? 0} look={{ ...v, body: bodyOf(v) ?? undefined }} /></View></Rise>}
       <View style={s.second}>
-        {car.km != null && car.cost > 0 && <View style={s.line}><Text style={s.lineL}>koszt</Text><Text style={s.lineV}>{money(car.cost)} zł</Text></View>}
-        {car.km != null && car.km > 0 && car.cost / car.km >= 0.05 && <View style={s.line}><Text style={s.lineL}>za kilometr</Text><Text style={s.lineV}>{money(car.cost / car.km)} zł</Text></View>}
+        {car.buy > 0 && <Line k={2} l="zakup auta" n={car.buy} fmt={money} unit="zł" />}
+        {car.km != null && car.cost > 0 && <Line k={3} l="paliwo i serwis" n={car.cost} fmt={money} unit="zł" color={HUE.indigo} />}
+        {/* Przy małym przebiegu jeden akumulator robi z tego bzdurę (12,31 zł za km po 764 km). */}
+        {car.km != null && car.km >= COST_MIN_KM && car.cost / car.km >= 0.05 && <Line k={4} l="za kilometr" n={car.cost / car.km} fmt={money} unit="zł" />}
       </View>
     </>
   );
@@ -311,7 +381,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   top: { width: '100%', maxWidth: 560, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing[5], height: 44 },
   bars: { flex: 1, flexDirection: 'row', gap: 4 },
   barSeg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: c.ui.dim },
-  barOn: { backgroundColor: c.text.primary },
   x: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
   page: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing[6], maxWidth: 560, width: '100%', alignSelf: 'center' },
   inner: { flexShrink: 0 },
@@ -331,19 +400,24 @@ const makeS = themedStyles((c) => StyleSheet.create({
   lineV: { flexShrink: 1, textAlign: 'right', fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, marginTop: spacing[6], marginBottom: spacing[5] },
   chCol: { flex: 1, alignItems: 'center', gap: 6 },
-  chBar: { width: '100%', borderRadius: 4, backgroundColor: c.ui.dim },
-  chHi: { backgroundColor: c.text.bright },
-  chNone: { opacity: 0.35 },
   chLab: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
-  hi: { color: c.text.bright },
-  track: { height: 6, borderRadius: 3, backgroundColor: c.ui.in, marginTop: 6, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 3, backgroundColor: c.ui.dim },
+  track: { height: 8, borderRadius: 4, backgroundColor: c.ui.in, marginTop: 6, overflow: 'hidden' },
   pix: { marginTop: spacing[6] },
   leg: { flexDirection: 'row', gap: spacing[4], marginTop: spacing[3], marginBottom: spacing[4] },
   legI: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legSq: { width: 10, height: 10, borderRadius: 2 },
   car: { height: 170, marginTop: spacing[5] },
   nextBox: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: spacing[5] },
-  next: { height: 52, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ui.in2 },
-  nextTxt: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
+  next: { height: 52, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
+  nextTxt: { fontSize: 15, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
+  duo: { flexDirection: 'row', gap: spacing[7] },
+  duoI: { flexShrink: 1 },
+  good: { flexDirection: 'row', gap: spacing[3] },
+  goodBar: { width: 4, borderRadius: 2 },
+  recs: { marginTop: spacing[5], gap: spacing[2] },
+  rec: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 10, paddingHorizontal: spacing[4], borderRadius: radius.md, backgroundColor: c.bg.card },
+  recV: { fontSize: 18, fontFamily: 'Inter_900Black', fontVariant: ['tabular-nums'], textAlign: 'right' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[5], marginBottom: spacing[3] },
+  cell: { flexGrow: 1, flexBasis: '46%', padding: spacing[4], borderRadius: radius.lg, backgroundColor: c.bg.card, gap: 2 },
+  cellV: { fontSize: 24, fontFamily: 'Inter_900Black', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
 }));

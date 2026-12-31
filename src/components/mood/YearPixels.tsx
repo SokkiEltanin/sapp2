@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View, Text, StyleSheet, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
 import { themedStyles } from '@/theme';
 import { calmColor } from '@/types/mood';
@@ -9,8 +9,10 @@ import { haptic } from '@/utils/haptics';
 const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 const LABEL = 28, GAP = 2;
 
-export default memo(function YearPixels({ rows, year, sel, onSelect }: {
+export default memo(function YearPixels({ rows, year, sel, onSelect, wrap }: {
   rows: (number | null)[][]; year: number; sel: string | null; onSelect: (date: string) => void;
+  /** opakowanie rzędu miesiąca (wejście po kolei w „Twoim roku”); stała funkcja spoza renderu */
+  wrap?: (row: ReactNode, month: number) => ReactNode;
 }) {
   const s = makeS();
   const [w, setW] = useState(0);
@@ -29,14 +31,17 @@ export default memo(function YearPixels({ rows, year, sel, onSelect }: {
   };
 
   // Siatka bez zaznaczenia w środku — przeciąganie palcem nie przerysowuje 365 kafelków.
-  const grid = useMemo(() => cw > 0 && rows.map((row, m) => (
-    <View key={m} style={[s.row, { height: ch }]}>
-      <Text style={s.label}>{MONTHS[m]}</Text>
-      {row.map((v, i) => (v != null
-        ? <View key={i} style={{ width: cw, height: ch, borderRadius: 2, backgroundColor: calmColor(v) }} />
-        : <View key={i} style={{ width: cw, height: ch, alignItems: 'center', justifyContent: 'center' }}><View style={s.none} /></View>))}
-    </View>
-  )), [rows, cw, ch, s]);
+  const grid = useMemo(() => cw > 0 && rows.map((row, m) => {
+    const line = (
+      <View style={[s.row, { height: ch }]}>
+        <Text style={s.label}>{MONTHS[m]}</Text>
+        {row.map((v, i) => (v != null
+          ? <View key={i} style={{ width: cw, height: ch, borderRadius: 2, backgroundColor: calmColor(v) }} />
+          : <View key={i} style={{ width: cw, height: ch, alignItems: 'center', justifyContent: 'center' }}><View style={s.none} /></View>))}
+      </View>
+    );
+    return <Fragment key={m}>{wrap ? wrap(line, m) : line}</Fragment>;
+  }), [rows, cw, ch, s, wrap]);
 
   const [sm, sd] = sel?.startsWith(`${year}-`) ? [Number(sel.slice(5, 7)) - 1, Number(sel.slice(8, 10)) - 1] : [-1, -1];
   return (

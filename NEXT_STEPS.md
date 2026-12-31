@@ -97,6 +97,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **„Twój rok”: animacje, kolory, poprawione liczby — ZROBIONE** (2026-12-31, OTA): opis w ARCHITECTURE przy „Twój rok”. Oglądane w wersji webowej
+  w obu językach i motywach.
+- **Kafel Humor bez kulek — ZROBIONE** (2026-12-31, OTA): zapis snu i humoru tylko z formularza, ostatnie 7 dni jako słupki.
 - **Tankowanie: pytanie „do pełna czy dolewka?” przy nierealnym wyniku — ZROBIONE** (2026-12-31, OTA): `fillDoubt` + `FuelSheet`, też przy poprawianiu
   starego wpisu z osi czasu. Oglądane w wersji webowej w obu językach i motywach.
 - **Auto: prognoza na rok i spalanie bez tankowań nie do pełna — ZROBIONE** (2026-12-30, OTA): ARCHITECTURE „PROGNOZA AUTA”. Oglądane w wersji webowej

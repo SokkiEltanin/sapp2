@@ -14,6 +14,7 @@ import { dailyMood, yearPixels } from './moodStats';
 import { placeStats } from './bodyHistory';
 import { productGroupKey, productGroupLabel } from './productMemory';
 import { round2 } from './money';
+import { seriesMeta } from './seriesMeta';
 
 // „Twój rok” (2026-12-26): podsumowanie roku jako strony do przesuwania (components/daily/YearStory.tsx). Liczby bazowe
 // z karty roku (utils/yearCard.ts), tu to, czego karta nie ma: miesiące, sklepy, praca, humor dzień po dniu, dobre
@@ -26,6 +27,8 @@ export interface YearStory {
   /** Pierwszy dzień z jakimkolwiek zapisem w tym roku (appka mogła zacząć się w połowie) i ile dni ma zapis. */
   from: string; days: number;
   months: { label: string; spent: number }[];
+  /** Na co poszło: całe jedzenie i całe stałe opłaty jako jedna pozycja, reszta po kategoriach. */
+  groups: { label: string; color: string; v: number }[];
   dear: { label: string; spent: number } | null;
   cheap: { label: string; spent: number } | null;
   shop: { name: string; visits: number; spent: number } | null;
@@ -34,7 +37,7 @@ export interface YearStory {
   mood: { pixels: (number | null)[][]; days: number; good: number; bad: number } | null;
   body: { label: string; days: number } | null;
   goods: { date: string; text: string }[]; goodsCount: number;
-  totalSteps: number | null;
+  totalSteps: number | null; stepDays: number;
 }
 
 export interface YearStoryInput extends YearCardInput {
@@ -45,6 +48,8 @@ export interface YearStoryInput extends YearCardInput {
 export const storyYear = (now: Date = new Date()): number | null =>
   now.getMonth() === 11 && now.getDate() >= 20 ? now.getFullYear() : now.getMonth() === 0 ? now.getFullYear() - 1 : null;
 
+/** Wpis o bólu czy kłótni w polu „dobra rzecz” zostaje w historii, ale nie w podsumowaniu roku (2026-12-31). */
+const NOT_GOOD = /(^|[^\p{L}])(boli|bolał|bolal|ból|zabol|chor(y|a|ob|ował)|smut|źle|zle |kłót|klot|płacz|umar|zmar|pogrzeb|okropn|fataln|beznadziej)/iu;
 const NOT_PRODUCT = /kaucj|reklam|torba|torebk|siatk|opakowan|rabat|usług/i;
 
 export function buildYearStory(year: number, d: YearStoryInput, now: Date = new Date()): YearStory | null {
@@ -60,14 +65,30 @@ export function buildYearStory(year: number, d: YearStoryInput, now: Date = new 
   for (const m of d.moods) if (inY(m.date)) dates.add(m.date);
   for (const [k, [st, sl]] of Object.entries(d.log)) if (inY(k) && (st || sl)) dates.add(k);
   for (const t of d.tasks) { const k = completedDay(t); if (k && inY(k)) dates.add(k); }
-  const sorted = [...dates].sort();
+  // Pojedynczy wpis dużo wcześniej (stary rachunek ze stycznia) to nie początek (2026-12-31): liczę od dnia, po którym
+  // w ciągu miesiąca są jeszcze co najmniej dwa inne.
+  const all0 = [...dates].sort();
+  const at = all0.findIndex((k, i) => i + 2 < all0.length && Date.parse(all0[i + 2]) - Date.parse(k) <= 30 * 864e5);
+  const sorted = at > 0 ? all0.slice(at) : all0;
 
   // Miesiące: najdroższy z wszystkich, najtańszy tylko z pełnych (bez trwającego i bez pierwszego zaczętego w połowie).
-  const all = trendSeries(d.expenses, 12, new Date(year, 11, 15)).series.get('all') ?? new Array(12).fill(0);
+  const { series } = trendSeries(d.expenses, 12, new Date(year, 11, 15));
+  const sumOf = (k: string) => round2((series.get(k) ?? []).reduce((a, b) => a + b, 0));
+  const groups = [
+    { label: 'Jedzenie', color: '#F0A35A', v: sumOf('food') }, { label: 'Stałe opłaty', color: '#8FA8FF', v: sumOf('fixed') },
+    ...[...series.keys()].filter((k) => k.startsWith('cat:')).map((k) => ({ ...seriesMeta(k), v: sumOf(k) })),
+  ].filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 6);
+  // „Bez kategorii” może być w słupkach, ale nie jest odpowiedzią na „na co poszło”.
+  if (groups.length > 1 && groups[0].label === 'Bez kategorii') groups.push(groups.shift()!);
+  const all = series.get('all') ?? new Array(12).fill(0);
   const months = MONTHS_SHORT.map((label, i) => ({ label, spent: round2(all[i] ?? 0) }));
+  // Miesiąc, w którym appka dopiero ruszała, ma parę wydatków i wygrywał jako „najtańszy” (2026-12-31).
+  const daysIn = months.map((_, i) => new Set(exp.filter((e) => e.date.slice(5, 7) === String(i + 1).padStart(2, '0')).map((e) => e.date.slice(0, 10))).size);
+  const mid = daysIn.filter((n) => n > 0).sort((a, b) => a - b);
+  const half = (mid[Math.floor(mid.length / 2)] ?? 0) / 2;
   const firstExp = exp.reduce((m, e) => (e.date < m ? e.date : m), `${Y}-99`).slice(0, 10);
   const full = months.filter((m, i) => {
-    if (!m.spent || (running && i >= now.getMonth())) return false;
+    if (!m.spent || daysIn[i] < half || (running && i >= now.getMonth())) return false;
     const key = `${Y}-${String(i + 1).padStart(2, '0')}`;
     return firstExp.slice(0, 7) !== key || Number(firstExp.slice(8, 10)) <= 3;
   });
@@ -114,20 +135,21 @@ export function buildYearStory(year: number, d: YearStoryInput, now: Date = new 
   const vals = pixels.flat().filter((v): v is number => v != null);
   const hurt = placeStats(d.pains.map((p) => ({ ...p, days: Object.fromEntries(Object.entries(p.days).filter(([k]) => inY(k))) })), null).find((x) => !x.soft);
 
-  const goods = d.goods.filter((g) => inY(g.date) && g.text?.trim()).sort((a, b) => a.date.localeCompare(b.date));
-  const stepsAll = Object.entries(d.log).reduce((a, [k, [st]]) => a + (inY(k) && st ? st : 0), 0);
+  const goods = d.goods.filter((g) => inY(g.date) && g.text?.trim() && !NOT_GOOD.test(g.text)).sort((a, b) => a.date.localeCompare(b.date));
+  const stepVals = Object.entries(d.log).filter(([k, [st]]) => inY(k) && !!st).map(([, [st]]) => st as number);
+  const stepsAll = stepVals.reduce((a, b) => a + b, 0);
 
   return {
     year, running, card,
     from: sorted[0] ?? `${Y}-01-01`, days: sorted.length,
-    months, dear, cheap: cheap && dear && cheap.label !== dear.label ? cheap : null,
+    months, groups, dear, cheap: cheap && dear && cheap.label !== dear.label ? cheap : null,
     shop: s0 && s0.days.size >= 3 ? { name: s0.name, visits: s0.days.size, spent: round2(s0.spent) } : null,
     product: p0 && p0.times >= 3 ? { name: productGroupLabel(p0.names), times: p0.times, spent: round2(p0.spent) } : null,
     work,
     mood: vals.length >= 5 ? { pixels, days: vals.length, good: vals.filter((v) => Math.round(v) >= 4).length, bad: vals.filter((v) => Math.round(v) <= 2).length } : null,
     body: hurt ? { label: hurt.label, days: hurt.days } : null,
     goods: spread(goods, 4).map((g) => ({ date: g.date, text: g.text.trim() })), goodsCount: goods.length,
-    totalSteps: stepsAll || null,
+    totalSteps: stepsAll || null, stepDays: stepVals.length,
   };
 }
 

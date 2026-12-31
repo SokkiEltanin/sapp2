@@ -183,9 +183,9 @@ export function artKeyFor(f: Pick<Fact, 'id' | 'cat' | 'topic' | 'teaser'>): str
 
 /** Motyw strony „Twój rok” dla kategorii, na którą poszło najwięcej; bez dopasowania koszyk. */
 const SPEND_ART: [RegExp, string][] = [
-  [/paliw|tankow/i, 'pump'], [/słodk|słodycz|lod/i, 'candy'], [/kaw|herbat/i, 'coffee'], [/piecz/i, 'bread'], [/napoj|alkohol|woda/i, 'bottle'],
+  [/transport|motoryz/i, 'car'], [/jedzeni/i, 'burger'], [/opłat|rachun/i, 'house'], [/paliw|tankow/i, 'pump'], [/słodk|słodycz|lod/i, 'candy'], [/kaw|herbat/i, 'coffee'], [/piecz/i, 'bread'], [/napoj|alkohol|woda/i, 'bottle'],
   [/auto|samoch|opon/i, 'tire'], [/dom|mieszk|najem|czynsz|remont|meble/i, 'house'], [/zdrow|lek|aptek/i, 'pill'], [/kosmet|higien|chemi/i, 'soap'],
-  [/sport|siłow/i, 'dumbbell'], [/elektron|telefon|abonam/i, 'phone'], [/ubran|buty|odzież/i, 'sneaker'], [/podróż|wakac/i, 'globe'], [/dzieci|rodzin|prezent/i, 'people'],
+  [/(^|[^n])sport|siłow/i, 'dumbbell'], [/elektron|telefon|abonam/i, 'phone'], [/ubran|buty|odzież/i, 'sneaker'], [/podróż|wakac/i, 'globe'], [/dzieci|rodzin|prezent/i, 'people'],
 ];
 /** Buźka do podsumowania humoru: wesoła, neutralna przy remisie (40–60% dobrych), smutna, gdy gorszych dni było więcej. */
 export function moodArt(good: number, bad: number): string {

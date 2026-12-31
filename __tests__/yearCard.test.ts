@@ -25,7 +25,7 @@ describe('karta roku', () => {
     expect(card.records.steps?.value).toBe(12000);
   });
   test('auto: km od ostatniego odczytu przed rokiem, koszt przypiętych', () => {
-    expect(card.car).toEqual({ km: 12500, cost: 300 });
+    expect(card.car).toEqual({ km: 12500, cost: 300, buy: 0 });
   });
   test('najlepszy miesiąc humoru', () => {
     expect(card.bestMood?.key).toBe('2026-08');

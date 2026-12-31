@@ -324,6 +324,20 @@ export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[], kick
   ];
 }
 
+/**
+ * Wydatek, którym było KUPNO auta (2026-12-31, „Twój rok” pokazał 12,31 zł za kilometr): największy, od 2000 zł, w tygodniu
+ * od `ownedSince`, bez paragonu z pozycjami i niepodpięty do tankowania ani serwisu. Nie wchodzi do kosztu jazdy.
+ */
+export function carPurchase(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'maintenance'>>, expenses: Expense[], mainId?: string): { id: string; amount: number } | null {
+  if (!v.ownedSince) return null;
+  const t = Date.parse(v.ownedSince.slice(0, 10));
+  const linked = new Set([...v.fuelLog, ...(v.maintenance ?? [])].map((x) => x.expenseId).filter(Boolean));
+  return expenses
+    .filter((e) => e.type === 'expense' && !linked.has(e.id) && !e.receiptItems?.length && !isOthersMoney(e) && Math.abs(Date.parse(e.date.slice(0, 10)) - t) <= 7 * 864e5)
+    .map((e) => ({ id: e.id, amount: vehicleShare(e, v, mainId) }))
+    .filter((x) => x.amount >= 2000).sort((a, b) => b.amount - a.amount)[0] ?? null;
+}
+
 // Koszt/km — PIERWSZY i OSTATNI odczyt (nie każda kolejna para — stabilniejsza
 // "średnia od kiedy zacząłem śledzić"). Odczyty = wszystkie (licznik, tankowania,
 // wpisy serwisu, zakup) od `ownedSince`.
@@ -333,7 +347,8 @@ export function maintenancePresets(kind: VehicleKind, fuelTypes?: string[], kick
 // i musi mieć ≥ COST_MIN_KM km — inaczej jedna naprawa rozwala wynik → null ("—").
 export const COST_MIN_KM = 1000;
 export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | 'odometerLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'ownedKm' | 'maintenance' | 'odoSwaps'>>, expenses: Expense[], mainId?: string): CostPerKm | null {
-  const mine = expenses.filter((e) => e.type !== 'income' && expenseTouchesVehicle(e, v, mainId) && !isOthersMoney(e));
+  const bought = carPurchase(v, expenses, mainId)?.id;
+  const mine = expenses.filter((e) => e.type !== 'income' && e.id !== bought && expenseTouchesVehicle(e, v, mainId) && !isOthersMoney(e));
   if (!mine.length) return null;
   const trackFrom = mine.reduce((m, e) => (e.date.slice(0, 10) < m ? e.date.slice(0, 10) : m), mine[0].date.slice(0, 10));
   const rs = ownReadings(v).filter((r) => r.date >= trackFrom);

@@ -125,6 +125,13 @@ export const FIXES: Record<string, string> = {
   'Pokaż wszystkie': 'Show all',
   'Paliwo na 100 km': 'Fuel per 100 km',
   'tankowane dziś': 'refuelled today',
+  // „Twój rok” z animacjami (2026-12-31)
+  'dni z zapisem': 'days logged', 'pierwszy zapis': 'first entry', 'zrobione zadania': 'tasks done', 'Stałe opłaty': 'Fixed bills',
+  'dni z zakupami': 'shopping days', 'wydane tam': 'spent there', 'razy na paragonach': 'times on receipts', 'wydane na to': 'spent on it',
+  'to mniej więcej': 'that is roughly', 'średnio dziennie': 'daily average', 'rekord': 'record', 'dni z pomiarem': 'days measured', 'Sen, średnio na noc': 'Sleep, average per night',
+  'dobry dzień': 'good day', 'dobre dni': 'good days', 'dobrych dni': 'good days', 'gorszy dzień': 'worse day', 'gorsze dni': 'worse days', 'gorszych dni': 'worse days',
+  'największy wydatek: auto': 'biggest expense: the car', 'najwięcej kroków': 'most steps', 'zakup auta': 'buying the car', 'paliwo i serwis': 'fuel and service',
+  'wydane': 'spent', 'zarobione': 'earned', 'kroki': 'steps', 'autem': 'by car', 'sen na noc': 'sleep per night',
   // prognoza na rok i tankowania nie do pełna (2026-12-30)
   'Prognoza na rok': 'Year forecast', 'rok ok. {0}': 'year approx. {0}', 'poza średnią': 'not in the average',
   '{0} w rok, {1} l/100 km, {2} za litr.': '{0} a year, {1} l/100 km, {2} per litre.', 'Kilometry przeliczam z {0} dni jazdy.': 'The distance is scaled up from {0} days of driving.',

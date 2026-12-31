@@ -3632,6 +3632,10 @@ Próba z przestawionym zegarem (31.12, 1.01, 2.01, północ przy otwartej appce)
 
 ## TWÓJ ROK (2026-12-26)
 
+**2026-12-31 (user: „liczby animowane, więcej koloru, są błędy”):** `components/daily/yearAnim.tsx` = `Rise`, `Pop`, `Count`, `GrowBar`, `FillBar`,
+`Burst`, `Glow`; startują, gdy strona jest widoczna (`PageCtx`), a wyłączone animacje (`useMoves`) dają od razu stan końcowy. Jeden kolor na stronę (`HUE`).
+Liczby: `carPurchase` (vehicleMatch) oddziela kupno auta od kosztu jazdy (też w `costPerKm`), „za kilometr” od 1000 km; `groups` = całe jedzenie i całe
+stałe opłaty jako pozycje; początek roku i „najtańszy miesiąc” pomijają pojedyncze wpisy; `NOT_GOOD` odsiewa smutne „dobre rzeczy”. Koniec = kafelki roku.
 Pełnoekranowe podsumowanie roku, jedna rzecz na stronę (przesunięcie, stuknięcie prawo/lewo, „Dalej”).
 - `utils/yearStory.ts` (`buildYearStory`, testy `yearStory.test.ts`): liczby bazowe z karty roku (`utils/yearCard.ts`) plus miesiące,
   ulubiony sklep i produkt, praca, piksele humoru, najczęstszy ból, dobre rzeczy. Sekcja bez danych = null → strona znika.
