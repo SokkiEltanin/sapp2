@@ -1,0 +1,47 @@
+name: Kopia klucza podpisywania
+
+# Tylko ręcznie. Pakuje klucz APK (i jego hasło) do archiwum 7z z hasłem właściciela (sekret KEY_BACKUP_PASSWORD).
+# Repo jest publiczne, więc plik do pobrania dostaje jeszcze drugą warstwę: szyfrowanie certyfikatem podanym przy
+# uruchomieniu — bez jego prywatnej części nie da się nawet zgadywać hasła. Nic tajnego nie trafia do logu.
+# Przywracanie: MAINTENANCE.md → "Kopia klucza podpisywania".
+on:
+  workflow_dispatch:
+    inputs:
+      cert:
+        description: Certyfikat X.509 (DER, base64) do zaszyfrowania pliku
+        required: true
+
+permissions: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Spakuj i zaszyfruj
+        env:
+          CERT: ${{ inputs.cert }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BACKUP_PASSWORD: ${{ secrets.KEY_BACKUP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [ "${#BACKUP_PASSWORD}" -ge 16 ] || { echo "::error::Brak sekretu KEY_BACKUP_PASSWORD albo ma mniej niż 16 znaków"; exit 1; }
+          if printf '%s' "$BACKUP_PASSWORD" | LC_ALL=C grep -q '[^ -~]'; then echo "::error::Hasło kopii bez polskich liter"; exit 1; fi
+          cd "$(mktemp -d)"
+          printf '%s' "$CERT" | base64 -d | openssl x509 -inform DER -out cert.pem
+          mkdir k
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > k/sapp2-release.keystore
+          keytool -list -keystore k/sapp2-release.keystore -storepass:env STORE_PASSWORD -alias sapp2 > /dev/null 2>&1 \
+            || { echo "::error::Klucz albo jego hasło nie pasuje"; exit 1; }
+          printf 'Plik: sapp2-release.keystore\nAlias: sapp2\nHaslo klucza: %s\n' "$STORE_PASSWORD" > k/haslo-klucza.txt
+          7z a -t7z -mhe=on -mx=1 "-p$BACKUP_PASSWORD" kopia.7z ./k/* > /dev/null
+          7z t "-p$BACKUP_PASSWORD" kopia.7z > /dev/null
+          openssl cms -encrypt -binary -aes-256-cbc -outform DER -in kopia.7z -out "$RUNNER_TEMP/kopia.cms" cert.pem
+          rm -rf k kopia.7z
+          echo "Gotowe: klucz sprawdzony, kopia zaszyfrowana"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kopia-klucza
+          path: ${{ runner.temp }}/kopia.cms
+          retention-days: 1

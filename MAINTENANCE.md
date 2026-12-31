@@ -51,6 +51,12 @@ push (nowa OTA). APK — zainstaluj poprzedni plik z Releases (dane zostają, te
 | `KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | podpis APK (zgubienie = nowy APK nie zainstaluje się na stary, trzeba odinstalować) |
 | `EXPO_PUBLIC_FIREBASE_API_KEY` | Firebase w APK, OTA i web |
 | `EXPO_TOKEN` | publikacja OTA |
+| `KEY_BACKUP_PASSWORD` | hasło właściciela do kopii klucza, potrzebne tylko w chwili robienia kopii (potem można usunąć) |
+
+#### Kopia klucza podpisywania
+Workflow „Kopia klucza podpisywania” (`.github/workflows/key-backup.yml`, tylko ręcznie) robi archiwum `sapp2-klucz.7z` (AES-256, hasło = `KEY_BACKUP_PASSWORD`)
+i szyfruje je drugi raz certyfikatem podanym przy uruchomieniu, bo repo jest publiczne. Po odszyfrowaniu zostaje zwykły plik 7z dla właściciela.
+**Przywracanie:** otwórz 7z hasłem → `base64 -w0 sapp2-release.keystore` do sekretu `KEYSTORE_BASE64`, hasło z `haslo-klucza.txt` do `ANDROID_KEYSTORE_PASSWORD` (alias `sapp2`).
 
 ## 4. Wersja na komputer
 
