@@ -33,7 +33,7 @@ export const MAIN: Dict = {
   ' · seria {0} dni': ' · {0}-day streak',
   'Jak minął dzień?': 'How was your day?',
   'seria {0} dni — nie przerwij': '{0}-day streak — keep it going',
-  'stuknij kolor': 'tap a colour',
+  'zapisz sen': 'log your sleep', 'zapisz humor': 'log your mood', 'dopisz humor': 'add your mood',
   'Humor: {0}': 'Mood: {0}',
   // Finanse
   'Finanse': 'Finances',

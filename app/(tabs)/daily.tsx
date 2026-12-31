@@ -44,9 +44,8 @@ import { useConfirmTap } from '@/hooks/useConfirmTap';
 import SleepSheet from '@/components/health/SleepSheet';
 import BodySheet from '@/components/health/BodySheet';
 import WeightSheet from '@/components/health/WeightSheet';
-import { moodColor, moodTextColor, energyGlow, MOOD_LABELS, ENERGY_LABELS, MOOD_COLORS, roundLevel } from '@/types/mood';
+import { moodColor, moodTextColor, MOOD_LABELS, ENERGY_LABELS, roundLevel } from '@/types/mood';
 import { moodStreak } from '@/utils/moodReminder';
-import { addQuickMood } from '@/services/moodReminders';
 import { useToday } from '@/hooks/useMinuteClock';
 import { useMoodStore } from '@/store/moodStore';
 import { useModule } from '@/store/modulesStore';
@@ -217,7 +216,6 @@ export default function DailyScreen() {
   const moodLocked = !lastToday && isMorning();
   // Sen rano w tym samym kaflu (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu”).
   const sleepQ = useWellbeingStore((st) => st.days.find((d) => d.id === wellDayId(today))?.sleepQ ?? null);
-  const addQuickSleep = (v: number) => useWellbeingStore.getState().setDay(today, { sleepQ: v });
 
   const moodWeek = useMemo(() => {
     const now = new Date();
@@ -229,7 +227,7 @@ export default function DailyScreen() {
         const vs = day.map(f).map(Number).filter(Number.isFinite);
         return vs.length ? vs.reduce((a, v) => a + v, 0) / vs.length : null;
       };
-      return { key: k, label: WD[d.getDay()], mood: avg((e) => e.mood), energy: avg((e) => e.energy) ?? 3 };
+      return { key: k, label: WD[d.getDay()], mood: avg((e) => e.mood) };
     });
   }, [okEntries, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -377,57 +375,31 @@ export default function DailyScreen() {
               <BarChart3 size={13} color={C.txt} />
             </Pressable>
           </View>
+          {/* Bez kulek (2026-12-31, user: „przez przypadek je klikam i źle zaznacza, tylko z formularza”): stuknięcie
+              kafla zawsze otwiera formularz, a ostatnie 7 dni to słupki do patrzenia. */}
           {lastToday ? (
             <>
               <Text style={[T.rowHi, { color: moodTextColor(Number(lastToday.mood)) }]} numberOfLines={1}>{MOOD_LABELS[roundLevel(Number(lastToday.mood))]}</Text>
               <Text style={T.small} numberOfLines={1}>{moodSeries.days >= 2 ? `seria ${moodSeries.days} dni` : energyText(Number.isFinite(Number(lastToday.energy)) ? Number(lastToday.energy) : 3)}</Text>
-              <View style={st.moodDots}>
-                {moodWeek.map((d, i) => (
-                  <View key={d.key} style={st.moodDotCol}>
-                    {d.mood != null && d.energy != null
-                      ? <View style={[st.moodDot, { backgroundColor: moodColor(d.mood), width: 6 + energyGlow(d.energy) * 7, height: 6 + energyGlow(d.energy) * 7 }, i === 6 && st.moodDotToday]} />
-                      : <View style={st.dotEmpty} />}
-                  </View>
-                ))}
-              </View>
             </>
-          ) : moodLocked && sleepQ == null ? (
+          ) : moodLocked && sleepQ != null ? (
             <>
-              <FitText style={T.rowHi} minimumFontScale={0.7}>Jak się spało?</FitText>
-              <Text style={T.small} numberOfLines={1}>stuknij kolor</Text>
-              <View style={st.moodQuick}>
-                {([1, 2, 3, 4, 5] as const).map((l) => (
-                  <Pressable key={l} hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }} onPress={() => { haptic.success(); setTimeout(() => addQuickSleep(l), 120); }} accessibilityLabel={`Sen: ${SLEEP_LABELS[l]}`}
-                    style={({ pressed }) => [st.moodQuickDot, { backgroundColor: MOOD_COLORS[l] }, pressed && { transform: [{ scale: 0.85 }] }]} />
-                ))}
-              </View>
-            </>
-          ) : moodLocked ? (
-            <>
-              <Text style={[T.rowHi, { color: moodTextColor(sleepQ!) }]} numberOfLines={1}>Sen: {SLEEP_LABELS[sleepQ!].toLowerCase()}</Text>
-              <Text style={T.small} numberOfLines={1}>stuknij, by zapisać humor</Text>
-              <View style={st.moodDots}>
-                {moodWeek.map((d) => (
-                  <View key={d.key} style={st.moodDotCol}>
-                    {d.mood != null ? <View style={[st.moodDot, { backgroundColor: moodColor(d.mood), width: 6, height: 6 }]} /> : <View style={st.dotEmpty} />}
-                  </View>
-                ))}
-              </View>
+              <Text style={[T.rowHi, { color: moodTextColor(sleepQ) }]} numberOfLines={1}>Sen: {SLEEP_LABELS[sleepQ].toLowerCase()}</Text>
+              <Text style={T.small} numberOfLines={1}>dopisz humor</Text>
             </>
           ) : (
-            // Brak wpisu (2026-11-18, user: "zachęcić do wpisu humoru"): 5 kolorów = jedno
-            // stuknięcie zapisuje humor (energia średnia); szczegóły dalej po stuknięciu kafla.
             <>
-              <FitText style={T.rowHi} minimumFontScale={0.7}>Jak minął dzień?</FitText>
-              <Text style={T.small} numberOfLines={1}>{moodSeries.days >= 2 ? `seria ${moodSeries.days} dni` : 'stuknij kolor'}</Text>
-              <View style={st.moodQuick}>
-                {([1, 2, 3, 4, 5] as const).map((l) => (
-                  <Pressable key={l} hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }} onPress={() => { haptic.success(); setTimeout(() => addQuickMood(l), 120); }} accessibilityLabel={`Humor: ${MOOD_LABELS[l]}`}
-                    style={({ pressed }) => [st.moodQuickDot, { backgroundColor: MOOD_COLORS[l] }, pressed && { transform: [{ scale: 0.85 }] }]} />
-                ))}
-              </View>
+              <FitText style={T.rowHi} minimumFontScale={0.7}>{moodLocked ? 'Jak się spało?' : 'Jak minął dzień?'}</FitText>
+              <Text style={T.small} numberOfLines={1}>{!moodLocked && moodSeries.days >= 2 ? `seria ${moodSeries.days} dni` : moodLocked ? 'zapisz sen' : 'zapisz humor'}</Text>
             </>
           )}
+          <View style={st.stepsBars} pointerEvents="none">
+            {moodWeek.map((d) => (
+              <View key={d.key} style={st.stepCol}>
+                {d.mood != null ? <View style={[st.stepBar, { height: `${d.mood * 20}%`, backgroundColor: moodColor(d.mood) }]} /> : <View style={st.dotEmpty} />}
+              </View>
+            ))}
+          </View>
         </Tile>}
             </Row>
           </View>
@@ -538,12 +510,6 @@ const st = StyleSheet.create({
   stepBar: { width: '75%', borderRadius: 2, backgroundColor: C.mut },
   moodCap: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8, marginTop: -6 },
   moodStatsBtn: { width: 22, height: 22, borderRadius: 7, backgroundColor: C.in2, alignItems: 'center', justifyContent: 'center' },
-  moodQuick: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, height: 24 },
-  moodQuickDot: { width: 16, height: 16, borderRadius: 8 },
   moodFrame: { borderWidth: 1, borderColor: 'transparent' },
   moodEvening: { borderColor: 'rgba(163,230,53,0.45)', backgroundColor: 'rgba(163,230,53,0.06)' },
-  moodDots: { flexDirection: 'row', marginTop: 8, height: 14, alignItems: 'center' },
-  moodDotCol: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  moodDot: { borderRadius: 7 },
-  moodDotToday: { borderWidth: 1.5, borderColor: C.hi },
 });
