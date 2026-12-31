@@ -99,8 +99,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 ## Do zrobienia / sprawdzenia
 - **Audyt synchronizacji 31.12 — ZROBIONE** (OTA): zmiany z dwóch urządzeń w tym samym aucie, pracy, opłacie i zadaniu łączą się pole po polu; zmiana z ostatnich 300 ms nie ginie;
   usunięta waga i osoba nie wracają; usuwanie konta blokuje synchronizację; komputer przed przywróceniem pobiera kopię obecnych danych.
-  Zostaje (rzadkie): ten sam WYDATEK zmieniony na dwóch urządzeniach bez sieci bierze całość z nowszej strony (łączenie pól dla 5500 wydatków = ok. 2 MB skrótów);
-  wpis dodany i usunięty w ciągu ok. sekundy przed ubiciem appki może wrócić.
+  Także wydatek zmieniony na dwóch urządzeniach łączy się pole po polu, a wpis usunięty tuż przed ubiciem appki nie wraca. To samo POLE zmienione tu i tam: wygrywa nowsza edycja.
 - **Audyt wyglądu 31.12 — ZROBIONE** (OTA): rano formularz humoru zaczyna od snu i da się zapisać sam sen; „Twój rok” bez danych się nie otwiera, a z samym humorem działa;
   Przewodnik nie odhacza niewpisanego salda (`getBalanceOffset` = null); „Wzorce” na Starcie zaczynają od wyniku; „Grudzień … zł” w Pojazdach pokazuje wydatki od razu;
   kwoty w nagłówku Transakcji nigdy się nie ucinają; drobne napisy po angielsku.

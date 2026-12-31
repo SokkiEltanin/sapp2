@@ -117,6 +117,7 @@ interface Binding<T extends SyncItem> {
   subscribe: (cb: () => void) => () => void;
   keepUnknown?: boolean; // element odrzucony przez `clean` (z nowszej wersji appki) zostaje w chmurze, nie jest usunięciem
   tidy?: (merged: T, mine: T, theirs: T, base: SubBase | undefined) => T; // poprawka po połączeniu dwóch wersji
+  lazyBase?: boolean; // wspólna wersja (baza) trzymana tylko dla elementów czekających na wysłanie: tysiące wydatków to 2 MB skrótów
   sub?: string[]; // listy W ŚRODKU elementu, łączone wpis po wpisie, gdy zmieniły je dwa urządzenia (utils/syncMerge.ts mergeItem)
 }
 
@@ -146,7 +147,8 @@ const bindings: Binding<any>[] = [
   listBinding('sync_events', S(useCalendarStore), 'events'),
   // Humor z komputera też przez porządek wpisów (utils/moodClean.ts, 2026-11-25).
   listBinding('sync_mood', S(useMoodStore), 'entries', (xs) => cleanMoodEntries(xs as never) as never),
-  listBinding('sync_expenses', S(useExpensesStore), 'expenses'),
+  // Kwota z telefonu, kategoria z komputera: zostaje jedno i drugie (2026-12-31).
+  { ...listBinding('sync_expenses', S(useExpensesStore), 'expenses', undefined, ['*']), lazyBase: true },
   listBinding('sync_subscriptions', S(useSubscriptionsStore), 'subscriptions', undefined, ['*']),
   { ...listBinding('sync_replacements', S(useReplacementsStore), 'items', undefined, ['*', 'history']), tidy: tidyReplacement as never },
   // Bez zdublowanych wpisów serwisu (store/vehiclesStore.ts cleanVehicles, 2026-11-29).
@@ -456,7 +458,7 @@ class CollectionSync<T extends SyncItem> {
         for (const [id, b] of Object.entries(st.subs ?? {})) this.subs.set(id, b);
         const here = new Set(this.b.get().map((x) => x.id));
         // Elementy zgodne z chmurą, ale bez zapisanej bazy (lista pól `sub` doszła później) → baza z bieżącej wersji.
-        if (this.b.sub) for (const x of this.b.get()) {
+        if (this.b.sub && !this.b.lazyBase) for (const x of this.b.get()) {
           const has = this.subs.get(x.id);
           if ((!has || this.b.sub.some((f) => !(f in has))) && this.committed.get(x.id) === itemHash(x)) this.setBase(x.id, x);
         }
@@ -545,11 +547,17 @@ class CollectionSync<T extends SyncItem> {
 
   private setBase(id: string, item: T | null) {
     if (!this.b.sub) return;
-    if (item) this.subs.set(id, subBaseOf(item, this.b.sub)); else this.subs.delete(id);
+    if (item && (!this.b.lazyBase || this.queue.has(id))) this.subs.set(id, subBaseOf(item, this.b.sub)); else this.subs.delete(id);
   }
 
   private queueLocalDiff(): boolean {
+    const before = this.b.lazyBase ? new Map(this.refs) : null;
     const { upserts, deletes } = diffByHash(this.b.get().filter((x) => validId(x.id)), this.known, this.refs);
+    // Wersja sprzed tej zmiany = ostatnia zgodna z chmurą: baza do łączenia, na dysk od razu (appka może zniknąć bez sieci).
+    if (before) for (const { item: { id } } of upserts) {
+      const old = before.get(id);
+      if (old && !this.subs.has(id) && itemHash(old) === this.committed.get(id)) { this.subs.set(id, subBaseOf(old, this.b.sub!)); this.saveSoon(); }
+    }
     for (const u of upserts) { this.queue.set(u.item.id, { item: u.item, hash: u.hash }); this.known.set(u.item.id, u.hash); }
     for (const id of deletes) { this.queue.set(id, { item: null, hash: null }); this.known.delete(id); this.refs.delete(id); }
     markPending(this.b.name, this.queue.size);
@@ -558,7 +566,7 @@ class CollectionSync<T extends SyncItem> {
 
   private initialMerge(remote: RemoteDoc[]) {
     const local = this.b.get().filter((x) => validId(x.id));
-    const plan = planInitialMerge(local, remote, legacyDeletes[this.b.name] ?? {}, restored, this.b.sub);
+    const plan = planInitialMerge(local, remote, legacyDeletes[this.b.name] ?? {}, restored, this.b.lazyBase ? undefined : this.b.sub);
     const pushIds = new Set(plan.push.map((x) => x.id));
     for (const it of plan.items) {
       const h = itemHash(it);
@@ -570,6 +578,7 @@ class CollectionSync<T extends SyncItem> {
     markPending(this.b.name, this.queue.size);
     if (legacyDeletes[this.b.name]) { delete legacyDeletes[this.b.name]; AsyncStorage.setItem(LEGACY_DELETES_KEY, JSON.stringify(legacyDeletes)).catch(() => {}); }
     if (plan.changedLocal) { this.b.set(plan.items); this.dropUnknown(plan.items.map((x) => x.id)); }
+    if (this.b.lazyBase) { const here = new Set(this.b.get()); for (const x of plan.items) if (here.has(x)) this.refs.set(x.id, x); } // pierwsza zmiana też ma znać wersję sprzed niej
   }
 
   /** Elementy, których ta wersja appki nie zna (store ich nie przyjął) — to nie usunięcia, w chmurze zostają. */
@@ -615,7 +624,7 @@ class CollectionSync<T extends SyncItem> {
       let mine = q?.item ?? null;
       if (!mine && !q) {
         // Zegar drugiego urządzenia spóźniony: jego zmiana wygląda na starszą, a to nadal zmiana — połącz zamiast odsyłać swoją.
-        const cur = this.b.sub ? this.b.get().find((x) => x.id === c.id) : undefined;
+        const cur = this.b.sub && !this.b.lazyBase ? this.b.get().find((x) => x.id === c.id) : undefined;
         if (cur && localTime(cur) > localTime(remote)) mine = cur;
         else if (cur && tooBig(cur) && !tooBig(remote)) mine = cur; // notatka z rysunkiem ponad 1 MB nie weszła do chmury — tam jest uboższa
       }
@@ -624,8 +633,8 @@ class CollectionSync<T extends SyncItem> {
       // Zapis doszedł po limicie czasu (słaby zasięg): zdejmij z kolejki, inaczej ta sama paczka idzie w kółko (2026-12-27).
       if (q && rh === q.hash) { this.queue.delete(c.id); this.committed.set(c.id, rh); }
       if (rh === this.inflight.get(c.id) || rh === this.committed.get(c.id) || rh === itemHash(mine)) { this.setBase(c.id, remote); continue; }
-      if (this.b.sub) {
-        const base = this.subs.get(c.id);
+      const base = this.subs.get(c.id);
+      if (this.b.sub && (base || !this.b.lazyBase)) {
         const plain = mergeItem(mine, remote, base, this.b.sub);
         const merged = this.b.tidy ? this.b.tidy(plain, mine, remote, base) : plain;
         const h = itemHash(merged);
@@ -643,8 +652,8 @@ class CollectionSync<T extends SyncItem> {
   }
 
   private onLocalChange() {
-    if (!this.ready) return;
-    if (this.queueLocalDiff()) this.schedule(300);
+    if (!this.ready && !this.hasState) return;
+    if (this.queueLocalDiff() && this.ready) this.schedule(300);
   }
 
   /** Wyślij od razu to, co czeka (przed zejściem appki w tło — zegary w tle stoją). */
@@ -721,9 +730,10 @@ class CollectionSync<T extends SyncItem> {
     }
     const entries = [...this.queue.entries()].slice(0, this.solo ? 1 : 400); // limit paczki Firestore: 500
     const u = Date.now();
+    const fresh = entries.some(([id, x]) => x.hash && !this.committed.has(id)); // przed wysłaniem: echo z nasłuchu zdąży je potwierdzić
     try {
       for (const [id, { hash }] of entries) if (hash) this.inflight.set(id, hash);
-      if (this.b.sub) {
+      if (this.b.sub && (!this.b.lazyBase || entries.length <= 20)) { // import setek wydatków idzie zwykłą paczką
         const news = await this.sendChecked(entries, u, tries < 4);
         if (this.epoch !== epoch) return false;
         if (news.length) { this.applyRemoteChanges(news); return this.flushOnce(tries + 1); }
@@ -743,7 +753,8 @@ class CollectionSync<T extends SyncItem> {
       markSync('push');
       markPending(this.b.name, this.queue.size);
       // Po zatrzymaniu (appka schowana) zapis od razu — zegary w tle stoją, saveSoon by nie ruszył.
-      if (this.stopped) this.save(); else this.saveSoon();
+      // Nowy wpis w chmurze też od razu: skasowany chwilę później, tuż przed ubiciem appki, wracał jako „nowy z chmury” (2026-12-31).
+      if (this.stopped || fresh) this.save(); else this.saveSoon();
       ok();
       if (this.queue.size && !this.stopped) this.schedule(50);
       return true;
@@ -775,7 +786,7 @@ class CollectionSync<T extends SyncItem> {
     // Skróty mówią „to mam i to jest w chmurze” — zapisane mimo nieudanego zapisu danych (pełna pamięć) przy następnym
     // starcie wyglądałyby jak usunięcia (2026-12-26).
     if (!(await storeWritten(this.b.store.persist.getOptions().name)) || this.epoch !== epoch) return;
-    const st: ColState = { hw: this.hw, hashes: Object.fromEntries(this.committed), ...(this.b.sub ? { subs: Object.fromEntries(this.subs) } : {}) };
+    const st: ColState = { hw: this.hw, hashes: Object.fromEntries(this.committed), ...(this.b.sub ? { subs: Object.fromEntries(this.b.lazyBase ? [...this.subs].filter(([id]) => this.queue.has(id)) : this.subs) } : {}) };
     AsyncStorage.setItem(colKey(this.b.name), JSON.stringify(st)).catch(() => {});
   }
 }

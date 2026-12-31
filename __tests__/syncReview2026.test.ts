@@ -229,6 +229,28 @@ test('w trakcie usuwania konta synchronizacja nie wystartuje i nic nie wyśle', 
   try { await startCloudSync('u1'); await pushPendingNow('u1'); await wait(500); expect(mockDb.size).toBe(0); } finally { blockCloudSync(false); }
 });
 
+test('wydatek: kwota z telefonu bez sieci i kategoria z komputera — zostaje jedno i drugie', async () => {
+  useExpensesStore.setState({ expenses: [e('a', 10), e('b', 5)] as any });
+  await startCloudSync('u1'); await wait(500);
+  mockOffline.on = true;
+  useExpensesStore.getState().updateExpense('a', { amount: 99 } as any);
+  await wait(1900); // baza na dysku, choć zmiana jeszcze nie wysłana
+  expect(Object.keys(JSON.parse((await AsyncStorage.getItem('sync-col-v2:sync_expenses'))!).subs)).toEqual(['a']);
+  stopCloudSync(); mockOffline.on = false;
+  await wait(20);
+  mockDb.set(`${E}/a`, srv({ ...e('a', 10), id: undefined, expenseCategory: 'dom', updatedAt: new Date().toISOString() }));
+  await startCloudSync('u1'); await until(() => mockDb.get(`${E}/a`).amount === 99); await wait(100);
+  expect(useExpensesStore.getState().expenses.find((x) => x.id === 'a')).toMatchObject({ amount: 99, expenseCategory: 'dom' });
+  expect(mockDb.get(`${E}/a`)).toMatchObject({ amount: 99, expenseCategory: 'dom' });
+});
+
+test('nowy wpis: skróty na dysku zaraz po wysłaniu (usunięty chwilę później nie wróci po ubiciu appki)', async () => {
+  await startCloudSync('u1'); await wait(300);
+  useExpensesStore.setState({ expenses: [e('n', 1)] as any });
+  await until(() => mockDb.has(`${E}/n`)); await wait(150);
+  expect(JSON.parse((await AsyncStorage.getItem('sync-col-v2:sync_expenses'))!).hashes).toHaveProperty('n');
+});
+
 test('waga usunięta na telefonie nie wraca, gdy komputer dodał inną', async () => {
   const H = 'users/u1/sync_docs/health';
   const w = (kg: number, at: string) => ({ date: '2026-11-13', kg, at });
