@@ -2,8 +2,8 @@ import { plural } from '@/utils/plural';
 import { saveTextFile } from '@/services/localBackup';
 import { transactionsCsv, csvFileName } from '@/utils/csvExport';
 import { logError } from '@/services/errorLog';
-import { useMemo, useState, useRef, useCallback, memo, useDeferredValue } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList, ScrollView, type ViewToken } from 'react-native';
+import { useMemo, useState, useRef, useCallback, useEffect, memo, useDeferredValue, type ReactElement } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Animated, Platform, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { X, Search, Receipt, SearchX, SlidersHorizontal, FileDown, CalendarDays } from 'lucide-react-native';
 import EmptyState from '@/components/design/EmptyState';
 import { colors } from '@/theme/colors';
@@ -19,7 +19,8 @@ import { EXPENSE_CATEGORIES } from '@/utils/expenseCategory';
 import { toDisplayDate } from '@/utils/dateInput';
 import RangeCalendar from '@/components/design/RangeCalendar';
 import { groupTransactions, txDetail, txColor, bucketLabel, otherPayer, FLOW_COLOR, type GroupMode } from '@/utils/txGroup';
-import { zl } from '@/utils/money';
+import { zl, money } from '@/utils/money';
+import { SHEET_TEXT_SCALE } from '@/i18n/rn';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel } from '@/utils/payer';
 
@@ -75,29 +76,6 @@ export default function TransactionsModal({
     }
     return out;
   }, [hits, mode]);
-  // Nagłówek "przyklejony" (2026-11-18, user: "przy szybkim scrollu miga data na pasku, a pod
-  // spodem pusto"): stickyHeaderIndices z setkami nagłówków na Androidzie dławi listę (każdy
-  // nagłówek to animowany transform) i wirtualizacja nie nadąża — zostawał sam pasek nad
-  // pustką. Teraz JEDEN nakładany pasek nad listą, podmieniany wg pierwszego widocznego wiersza.
-  const headOf = useMemo(() => {
-    const out: number[] = []; let h = -1;
-    rows.forEach((r, i) => { if (r.t === 'h') h = i; out.push(h); });
-    return out;
-  }, [rows]);
-  const [topHead, setTopHead] = useState<number>(-1);
-  const rowsRef = useRef(rows); rowsRef.current = rows;
-  const headOfRef = useRef(headOf); headOfRef.current = headOf;
-  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
-    const first = viewableItems.find((v) => v.index != null);
-    if (first?.index == null) return;
-    const i = first.index;
-    // nagłówek grupy sam jest na górze → bez nakładki (nie dublujemy)
-    // …albo ostatni wiersz grupy (zaraz wjedzie następny nagłówek — dwa paski jeden pod drugim)
-    const r = rowsRef.current;
-    const h = r[i]?.t === 'h' || r[i + 1]?.t === 'h' ? -1 : headOfRef.current[i] ?? -1;
-    setTopHead((cur) => (cur === h ? cur : h));
-  }).current;
-  const viewCfg = useRef({ itemVisiblePercentThreshold: 50, minimumViewTime: 0 }).current;
   const onSelectRef = useRef(onSelect); onSelectRef.current = onSelect;
   const select = useCallback((e: Expense) => onSelectRef.current(e), []);
   const sum = useMemo(() => summarize(hits), [hits]);
@@ -247,59 +225,110 @@ export default function TransactionsModal({
 
   return (
     <AppBottomSheet fixedHeight visible={visible} onClose={onClose} header={header} scrollable={false} maxHeightRatio={0.9}>
-      <View style={s.listWrap}>
-      <FlatList
-        style={s.list}
-        data={rows}
-        keyExtractor={(r) => r.key}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        initialNumToRender={30}
-        maxToRenderPerBatch={30}
-        updateCellsBatchingPeriod={16}
-        windowSize={15}
-        removeClippedSubviews={false}
-        onViewableItemsChanged={onViewable}
-        viewabilityConfig={viewCfg}
-        ListEmptyComponent={
-          expenses.length === 0
-            ? <EmptyState compact icon={Receipt} title="Brak transakcji" text="Dodaj wydatek ręcznie, zeskanuj paragon albo włącz powiadomienia z banku — wszystko trafi tutaj."
-                action={onAdd ? { label: 'Dodaj transakcję', onPress: onAdd } : undefined} />
-            : <EmptyState compact icon={SearchX} title="Nic nie pasuje" text="Żadna transakcja nie spełnia filtrów."
-                secondary={{ label: 'Wyczyść filtry', onPress: () => setF(EMPTY_FILTER) }} />
-        }
-        renderItem={({ item }) => (item.t === 'h' ? <GroupHead item={item} /> : <TxRow hit={item.hit} mode={mode} onSelect={select} />)}
-      />
-      {topHead >= 0 && rows[topHead]?.t === 'h' && (
-        <View style={s.overlay} pointerEvents="none"><GroupHead item={rows[topHead] as GroupItem} /></View>
-      )}
-      </View>
+      <TxList rows={rows} mode={mode} onSelect={select} empty={
+        expenses.length === 0
+          ? <EmptyState compact icon={Receipt} title="Brak transakcji" text="Dodaj wydatek ręcznie, zeskanuj paragon albo włącz powiadomienia z banku — wszystko trafi tutaj."
+              action={onAdd ? { label: 'Dodaj transakcję', onPress: onAdd } : undefined} />
+          : <EmptyState compact icon={SearchX} title="Nic nie pasuje" text="Żadna transakcja nie spełnia filtrów."
+              secondary={{ label: 'Wyczyść filtry', onPress: () => setF(EMPTY_FILTER) }} />
+      } />
     </AppBottomSheet>
   );
 }
 
 type GroupItem = { t: 'h'; key: string; label: string; out: number; in: number; n: number };
+type ListRow = GroupItem | { t: 'r'; key: string; hit: TxHit };
 
-// Nagłówek grupy (2026-11-17, user: "kwoty się zlewają, nieczytelne"): osobny jaśniejszy
-// pasek — etykieta + liczba po lewej, sumy po prawej; wiersze pod nim lżejsze.
-const GroupHead = memo(function GroupHead({ item }: { item: GroupItem }) {
+/** Wysokości wierszy liczone z góry (skala czcionki telefonu, do granicy arkuszy) — lista zna położenie wszystkiego bez mierzenia. */
+function useRowSizes(): { head: number; row: number } {
+  const k = Math.max(1, Math.min(useWindowDimensions().fontScale || 1, SHEET_TEXT_SCALE));
+  return { head: Math.round(18 * k) + 24, row: Math.round(35 * k) + 18 + ROW_GAP };
+}
+const ROW_GAP = 6;
+
+// Lista z przyklejonym nagłówkiem dnia (2026-12-31, nagranie usera: „trochę się buguje przesuwanie listy, spory ten kafelek”).
+// Wcześniej pasek podmieniał się wg „pierwszego widocznego wiersza” (skakał, znikał przy końcu grupy, a każda zmiana rysowała
+// od nowa cały arkusz). Teraz wiersze mają znaną wysokość, więc pasek jedzie natywnie razem z listą i następny dzień go wypycha.
+// `stickyHeaderIndices` odpada: setki nagłówków dławią Androida (2026-11-18).
+const TxList = memo(function TxList({ rows, mode, onSelect, empty }: { rows: ListRow[]; mode: GroupMode; onSelect: (e: Expense) => void; empty: ReactElement }) {
+  const s = makeS();
+  const { head, row } = useRowSizes();
+  const y = useRef(new Animated.Value(0)).current;
+  const lastY = useRef(0);
+  const { tops, heads } = useMemo(() => {
+    const tops: number[] = [], heads: { i: number; y: number }[] = [];
+    let at = 0;
+    rows.forEach((r, i) => { tops.push(at); if (r.t === 'h') { heads.push({ i, y: at }); at += head; } else at += row; });
+    return { tops, heads };
+  }, [rows, head, row]);
+  const headsRef = useRef(heads); headsRef.current = heads;
+  const setHead = useRef<(k: number) => void>(() => {});
+  const track = useCallback((at: number) => {
+    lastY.current = at;
+    const h = headsRef.current;
+    let lo = 0, hi = h.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (h[mid].y <= at) lo = mid; else hi = mid - 1; }
+    setHead.current(lo);
+  }, []);
+  useEffect(() => { track(lastY.current); }, [heads, track]);
+  const onScroll = useMemo(() => Animated.event([{ nativeEvent: { contentOffset: { y } } }],
+    { useNativeDriver: Platform.OS !== 'web', listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => track(e.nativeEvent.contentOffset.y) }), [y, track]);
+  return (
+    <View style={s.listWrap}>
+      <Animated.FlatList
+        style={s.list}
+        data={rows}
+        keyExtractor={(r: ListRow) => r.key}
+        getItemLayout={(_, i) => ({ length: rows[i]?.t === 'h' ? head : row, offset: tops[i] ?? 0, index: i })}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={16}
+        maxToRenderPerBatch={24}
+        updateCellsBatchingPeriod={16}
+        windowSize={13}
+        removeClippedSubviews={false}
+        ListEmptyComponent={empty}
+        renderItem={({ item }: { item: ListRow }) => (item.t === 'h' ? <GroupHead item={item} h={head} /> : <TxRow hit={item.hit} mode={mode} onSelect={onSelect} h={row - ROW_GAP} />)}
+      />
+      {heads.length > 0 && <StickyHead rows={rows} heads={heads} h={head} y={y} bind={setHead} />}
+    </View>
+  );
+});
+
+/** Nakładka z nagłówkiem bieżącej grupy; własny stan, żeby zmiana dnia nie rysowała listy. */
+function StickyHead({ rows, heads, h, y, bind }: { rows: ListRow[]; heads: { i: number; y: number }[]; h: number; y: Animated.Value; bind: { current: (k: number) => void } }) {
+  const s = makeS();
+  const [k, setK] = useState(0);
+  bind.current = setK;
+  const cur = heads[Math.min(k, heads.length - 1)];
+  const next = heads[k + 1]?.y ?? cur.y + 1e7;
+  // przed swoim miejscem jedzie z prawdziwym nagłówkiem, potem stoi, na końcu wypycha go następny
+  const translateY = useMemo(() => y.interpolate({ inputRange: [cur.y - 1, cur.y, Math.max(cur.y + 1, next - h), Math.max(cur.y + 2, next)], outputRange: [1, 0, 0, -h], extrapolateLeft: 'extend', extrapolateRight: 'clamp' }), [y, cur.y, next, h]);
+  const item = rows[cur.i];
+  if (item?.t !== 'h') return null;
+  return <Animated.View style={[s.overlay, { transform: [{ translateY }] }]} pointerEvents="none"><GroupHead item={item} h={h} /></Animated.View>;
+}
+
+// Nagłówek grupy: jeden niski wiersz — dzień i liczba po lewej, sumy po prawej (2026-12-31). Bez „flex: 1” razem z
+// `flexBasis: 'auto'`: telefon liczył z tego szerokość 0 i data znikała, choć w przeglądarce była.
+const GroupHead = memo(function GroupHead({ item, h }: { item: GroupItem; h: number }) {
   const s = makeS();
   return (
-    <View style={s.gHead}>
+    <View style={[s.gHead, { height: h }]}>
       <View style={s.gBox}>
-        <Text style={[s.gLabel, { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]} numberOfLines={1}>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</Text>
-        <Text style={[s.gN, { flex: 1, minWidth: 0 }]} numberOfLines={1}>{item.n > 1 ? `${item.n} ${plTx(item.n)}` : ''}</Text>
-        {/* Wpływy pod wydatkami, nie obok — obok siebie ucinały liczbę transakcji do „4 t…” (2026-12-29). */}
-        <View style={s.gSums}>
-          {item.out > 0 ? <Text style={s.gSum} numberOfLines={1}>−{zl(item.out)}</Text> : null}
-          {item.in > 0 ? <Text style={[s.gSum, s.gIn]} numberOfLines={1}>+{zl(item.in)}</Text> : null}
-        </View>
+        <Text style={s.gLabel} numberOfLines={1}>{item.label.charAt(0).toUpperCase() + item.label.slice(1)}</Text>
+        {item.n > 1 && <Text style={s.gN} accessibilityLabel={`${item.n} ${plTx(item.n)}`}>{item.n}</Text>}
+        <View style={{ flex: 1 }} />
+        {item.out > 0 ? <Text style={s.gSum} numberOfLines={1}>{`−${money(item.out)}`}</Text> : null}
+        {item.in > 0 ? <Text style={[s.gSum, s.gIn]} numberOfLines={1}>{`+${money(item.in)}`}</Text> : null}
       </View>
     </View>
   );
 });
 
-const TxRow = memo(function TxRow({ hit, mode, onSelect }: { hit: TxHit; mode: GroupMode; onSelect: (e: Expense) => void }) {
+const TxRow = memo(function TxRow({ hit, mode, onSelect, h }: { hit: TxHit; mode: GroupMode; onSelect: (e: Expense) => void; h: number }) {
   const s = makeS();
   const { e, match, part } = hit;
   const detail = txDetail(e);
@@ -311,7 +340,7 @@ const TxRow = memo(function TxRow({ hit, mode, onSelect }: { hit: TxHit; mode: G
   const sub = [part != null ? `z ${zl(e.amount)}` : '', pendingFxOf(e) ? 'wpisz PLN' : '', part != null ? '' : bucketLabel(e), when, detail, e.fvOverride === 'transfer' ? 'przelew własny' : '', match ? `„${match}”` : ''].filter(Boolean).join(' · ');
   return (
     // Łuk koloru po lewym rogu jak w Zadaniach i Ostatnich transakcjach (2026-11-25).
-    <View style={s.rowOuter}>
+    <View style={[s.rowOuter, { height: h }]}>
     <View style={[s.rowEdge, { backgroundColor: txColor(e) }]} pointerEvents="none" />
     <TouchableOpacity style={s.row} onPress={() => { haptic.tap(); onSelect(e); }} activeOpacity={0.7}>
       <TxAmount e={e} part={part} />
@@ -396,24 +425,23 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sumIn: { color: c.accent.green },
   clear: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
 
-  listWrap: { flexShrink: 1, minHeight: 0 },
+  listWrap: { flexShrink: 1, minHeight: 0, overflow: 'hidden' },
   list: { flexShrink: 1 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0 },
 
-  rowOuter: { borderRadius: radius.md, overflow: 'hidden', marginVertical: 3 },
+  rowOuter: { borderRadius: radius.md, overflow: 'hidden', marginVertical: ROW_GAP / 2 },
   rowEdge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 16, borderTopLeftRadius: radius.md, borderBottomLeftRadius: radius.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: 9, paddingLeft: 16, paddingRight: 12, marginLeft: 4, borderRadius: radius.md, backgroundColor: c.ui.in },
+  row: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingLeft: 16, paddingRight: 12, marginLeft: 4, borderRadius: radius.md, backgroundColor: c.ui.in },
   rowInfo: { flex: 1, minWidth: 0 },
   rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: spacing[3] },
   rowNote: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   rowSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 2 },
-  gHead: { paddingTop: spacing[3], paddingBottom: 4, backgroundColor: c.bg.card },
-  gBox: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.ui.in2, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 9 },
-  gLabel: { flex: 1, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
+  gHead: { paddingTop: 6, paddingBottom: 4, backgroundColor: c.bg.card },
+  gBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[2], backgroundColor: c.ui.in2, borderRadius: radius.sm, paddingHorizontal: 12 },
+  gLabel: { flexShrink: 1, fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.bright },
   gSum: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
-  gSums: { alignItems: 'flex-end' },
   gIn: { color: c.accent.green },
-  gN: { fontSize: 12, color: c.text.muted, fontFamily: 'Inter_600SemiBold' },
+  gN: { fontSize: 12, color: c.text.muted, fontFamily: 'Inter_700Bold' },
   modeRow: { flexDirection: 'row', gap: 6, marginBottom: spacing[2] },
   modeChip: { flex: 1, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.ui.in },
   modeChipOn: { backgroundColor: c.ui.dim },

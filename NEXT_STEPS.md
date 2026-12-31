@@ -97,6 +97,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   (który liczy się w dp).
 
 ## Do zrobienia / sprawdzenia
+- **Lista Transakcje: płynny nagłówek dnia — ZROBIONE** (2026-12-31, OTA, nagranie usera): data znikała na telefonie (`flex: 1` + `flexBasis: 'auto'` = szerokość 0),
+  pasek jest niski i jednowierszowy, jedzie natywnie z listą (`TxList` w `TransactionsModal.tsx`, wiersze o znanej wysokości).
+- **Audyt pieniędzy 31.12 — ZROBIONE** (OTA): sumy zgodne na wszystkich ekranach; poprawione kategorie po pozycji za 0 zł, „rok temu” i średnie po starcie appki
+  w środku miesiąca, koszt kilometra i zakup auta w „Twoim roku”, procent w trwającym miesiącu, wydatki pod Saldem.
 - **Próba przełomu roku (1 i 5 stycznia 2027) — ZROBIONE** (2026-12-31, OTA): „Miesiąc · 1” zamiast „1–1”, kwoty prądu bez uciętych cyfr, brak zielonego −100%
   przy stałych przed terminem, wykres Finansów pokazuje „% średniej w tym miesiącu”, kafel i arkusz prądu liczą zimę z tych samych 24 miesięcy.
 - **„Twój rok”: animacje, kolory, poprawione liczby — ZROBIONE** (2026-12-31, OTA): opis w ARCHITECTURE przy „Twój rok”. Oglądane w wersji webowej
