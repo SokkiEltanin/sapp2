@@ -59,11 +59,6 @@ export interface Employer {
   // Odrzucone podpowiedzi prefiksu z kalendarza (2026-12-20, utils/workPrefixGuess.ts) — małymi literami.
   prefixGuessOff?: string[];
   hidden?: boolean; // wyłączony z ŁĄCZNYCH statystyk (dane zostają, można odkryć z powrotem)
-  // Umowa i wypłata (2026-12-02, utils/payCalc.ts): pensja wpisana jako netto (domyślnie) albo brutto — wtedy netto
-  // liczone z umowy i statusu (student do `studentUntil`, ulga do 26 lat z profilu).
-  salaryBasis?: 'netto' | 'brutto';
-  contract?: 'uop' | 'zlecenie';
-  studentUntil?: string | null; // YYYY-MM-DD — do kiedy status studenta (zlecenie: bez ZUS i PIT do 26 lat)
   // Etat (2026-12-06, utils/etat.ts): stała pensja, liczona po dniach roboczych, nie po godzinach z kalendarza.
   // undefined = 'hourly' (stary tryb: kalendarz/ręczny + stawka).
   payKind?: 'etat' | 'hourly';
