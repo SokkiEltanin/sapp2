@@ -1,3 +1,4 @@
+import { nLat } from '@/utils/plural';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
@@ -174,7 +175,7 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
       </SheetCard>
 
       {/* BMI */}
-      <SheetCard title="BMI" right={heightCm ? <Text style={s.cardHint}>{heightCm} cm{age != null ? ` · ${age} lat` : ''}</Text> : undefined}>
+      <SheetCard title="BMI" right={heightCm ? <Text style={s.cardHint}>{heightCm} cm{age != null ? ` · ${nLat(age)}` : ''}</Text> : undefined}>
         {bmiVal != null ? (
           <>
             <View style={s.bmiRow}>

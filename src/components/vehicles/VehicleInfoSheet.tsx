@@ -1,3 +1,4 @@
+import { plural } from '@/utils/plural';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ChevronDown, Fuel, Gauge, Key, RefreshCw, Trash2, Wrench } from 'lucide-react-native';
@@ -135,7 +136,7 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, forecast, la
     const pct = Math.round(Math.abs(forecast.season) * 100);
     yearRows.push({ k: 'year', label: 'Paliwo', value: zl(roughYear(forecast.fuel)), why: [
       tr(`${km(forecast.kmYear)} w rok, ${l100(forecast.consumption)} l/100 km, ${zl(forecast.price)} za litr.`),
-      tr(`Kilometry przeliczam z ${forecast.days} dni jazdy.`),
+      tr(`Kilometry przeliczam z ${forecast.days} ${plural(forecast.days, 'dnia', 'dni', 'dni')} jazdy.`),
       pct < 1 ? '' : forecast.season > 0
         ? tr(`Spalanie obniżam o ${pct}%, bo zmierzone zimą: mróz i zimowe opony podnoszą je ponad średnią.`)
         : tr(`Spalanie podnoszę o ${pct}%, bo zmierzone w ciepłych miesiącach, a zimą auto pali więcej.`),

@@ -1,3 +1,4 @@
+import { nWydatkow } from '@/utils/plural';
 import { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { Plus, Trash2 } from 'lucide-react-native';
@@ -55,7 +56,7 @@ export default function PeopleSheet({ visible, onClose }: { visible: boolean; on
           <View style={s.main}>
             <TextInput defaultValue={p.name} onEndEditing={(e) => usePeopleStore.getState().update(p.id, { name: e.nativeEvent.text })}
               style={s.name} placeholderTextColor={colors.text.muted} returnKeyType="done" accessibilityLabel={`Nazwa: ${p.name}`} />
-            <Text style={s.meta}>{uses.get(p.id) ? `${uses.get(p.id)} wydatków` : 'bez wydatków'} · {p.shared ? 'wspólny budżet' : 'cudze pieniądze'}</Text>
+            <Text style={s.meta}>{uses.get(p.id) ? nWydatkow(uses.get(p.id)!) : 'bez wydatków'} · {p.shared ? 'wspólny budżet' : 'cudze pieniądze'}</Text>
           </View>
           <View style={s.sharedCol}>
             <Text style={s.sharedLbl}>wspólny</Text>

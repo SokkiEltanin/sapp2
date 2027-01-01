@@ -1,3 +1,4 @@
+import { nLat } from '@/utils/plural';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
 import { CalendarDays } from 'lucide-react-native';
@@ -69,7 +70,7 @@ export default function ProfileSheet({ visible, onClose }: { visible: boolean; o
       <TouchableOpacity style={s.dateBtn} onPress={pickBirth} activeOpacity={0.8}>
         <CalendarDays size={16} color={colors.text.secondary} />
         <Text style={[s.dateTxt, !p.birthDate && { color: colors.text.muted }]}>
-          {p.birthDate ? `${p.birthDate.slice(8, 10)}.${p.birthDate.slice(5, 7)}.${p.birthDate.slice(0, 4)}${age != null ? ` · ${age} lat` : ''}` : 'wybierz datę'}
+          {p.birthDate ? `${p.birthDate.slice(8, 10)}.${p.birthDate.slice(5, 7)}.${p.birthDate.slice(0, 4)}${age != null ? ` · ${nLat(age)}` : ''}` : 'wybierz datę'}
         </Text>
       </TouchableOpacity>
 

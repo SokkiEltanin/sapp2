@@ -1,3 +1,4 @@
+import { isEn } from '@/i18n';
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Check, ChevronLeft, ChevronDown, ChevronRight } from 'lucide-react-native';
@@ -138,7 +139,7 @@ export default function FactSheet({ visible, onClose }: { visible: boolean; onCl
 
         <TouchableOpacity style={[s.fold, past.length === 0 && { borderTopWidth: 0 }]} onPress={() => { haptic.tap(); setCatsOpen((o) => !o); }} accessibilityLabel={catsOpen ? 'Zwiń dziedziny' : 'Pokaż dziedziny'}>
           <Text style={s.foldT}>Dziedziny</Text>
-          <Text style={s.foldM}>{catsOn === FACT_CATS.length ? 'wszystkie' : `${catsOn} z ${FACT_CATS.length}`} · zostało {left}</Text>
+          <Text style={s.foldM}>{catsOn === FACT_CATS.length ? 'wszystkie' : `${catsOn} ${isEn ? 'of' : 'z'} ${FACT_CATS.length}`} · zostało {left}</Text>
           {catsOpen ? <ChevronDown size={16} color={colors.text.muted} /> : <ChevronRight size={16} color={colors.text.muted} />}
         </TouchableOpacity>
         {catsOpen && (

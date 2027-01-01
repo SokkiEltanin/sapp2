@@ -369,4 +369,6 @@ export const SETTINGS: Dict = {
   'Obecne dane najpierw pobiorą się jako plik kopii.': 'Your current data is downloaded as a backup file first.',
   'Obecne dane zostaną zapisane w pliku sapp2-przed-przywroceniem.json, na wszelki wypadek.': 'Your current data is saved to sapp2-przed-przywroceniem.json first, just in case.',
   'Sen — poranne pytanie': 'Sleep — morning question', 'razem': 'total', 'karty ›': 'cards ›',
+  '{0} z banku do zatwierdzenia': '{0} from the bank to review', 'Kilometry przeliczam z {0} jazdy.': 'The distance is scaled up from {0} of driving.',
+  'Termin: {0} (z przebiegu)': 'Due: {0} (from mileage)', 'dziennie': 'per day', 'dziennie (ostatnie {0} dni)': 'per day (last {0} days)',
 };

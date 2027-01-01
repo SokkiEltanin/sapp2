@@ -102,6 +102,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   wysokość liczyła się jako 0) — `Segmented` bez `flex: 1`. Angielski: robot przeszedł wszystkie ekrany dwa poziomy w głąb, a nowy
   test `i18nCoverage` sprawdza każdy polski napis z kodu (też błędy, puste stany i etykiety czytnika). Uzupełnione m.in.
   objawy w Ciele, błędy kopii i Kalendarza Google, „{n} dni z bólem”, powtarzanie w środy/soboty/niedziele.
+  Wąski telefon 320 px i jasny motyw: czytelne miesiące zimowe w Miesiąc → Prąd, pełne nazwy w Ustawieniach, skala „Jak się czuje ciało?”.
+  Odmiana: „32 lata”, „1 wydatek”, „tankowano wczoraj”. Losowe klikanie (ok. 4500 akcji, dziwne wpisy, puste konto) bez awarii.
+  Testy przechodzą z zegarem ustawionym na 29 lutego, sylwestra 23:58 i obie zmiany czasu.
 
 - **2027-01-01 — nowy telefon (zrobione, test na udawanej chmurze `__tests__/newPhone.test.ts`, nie na prawdziwych dwóch telefonach).**
   - Po zalogowaniu przewodnik (`app/onboarding.tsx`) sam znajduje kopię z poprzedniego telefonu i proponuje „Przywróć”. Z kopii wraca tylko

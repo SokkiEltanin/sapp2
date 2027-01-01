@@ -297,7 +297,7 @@ export function buildSections(
     id: 'finanse', title: 'Finanse', icon: Landmark, group: 'funkcje',
     summary: !bank.enabled ? 'kategorie, osoby · bank wyłączony'
       : bank.access === 'denied' ? 'bank: brak dostępu do powiadomień — nic się nie łapie'
-      : bank.pending > 0 ? `${bank.pending} płatności z banku do zatwierdzenia` : 'powiadomienia z banku włączone',
+      : bank.pending > 0 ? `${bank.pending} ${plural(bank.pending, 'płatność', 'płatności', 'płatności')} z banku do zatwierdzenia` : 'powiadomienia z banku włączone',
     items: [
       // Kategorie (2026-11-14): nazwy, kolory, nowe, usuwanie z przeniesieniem użyć.
       { kind: 'action', key: 'categories', label: 'Kategorie wydatków', description: 'jedzenie, stałe i zmienne: nazwy, kolory, nowe, usuwanie', icon: Tags },

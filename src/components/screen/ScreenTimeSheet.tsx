@@ -132,7 +132,7 @@ function DayView({ d, days, now, isToday }: { d: ScreenDay; days: Record<string,
             {vs.pct > 0 ? '▲' : vs.pct < 0 ? '▼' : '●'} {Math.abs(vs.pct)}% {vs.pct >= 0 ? 'więcej' : 'mniej'} niż zwykle do tej pory ({fmtDur(vs.usual)})
           </Text>
         ) : avg ? (
-          <Text style={s.heroSub}>średnio {fmtDur(avg.total)} dziennie (ostatnie {avg.days} dni)</Text>
+          <Text style={s.heroSub}>średnio {fmtDur(avg.total)} {avg.days > 1 ? `dziennie (ostatnie ${avg.days} dni)` : 'dziennie'}</Text>
         ) : null}
       </View>
 

@@ -11,3 +11,5 @@ export function plural(n: number, one: string, few: string, many: string): strin
 }
 
 export const nWydatkow = (n: number) => `${n} ${plural(n, 'wydatek', 'wydatki', 'wydatków')}`;
+/** Wiek: 31 lat, 32 lata, 35 lat. Po angielsku zostaje „{n} lat” → „{n} y/o” ze słownika. */
+export const nLat = (n: number) => `${n} ${isEn ? 'lat' : plural(n, 'rok', 'lata', 'lat')}`;

@@ -182,7 +182,7 @@ export default function VehiclesScreen() {
     }
     if (hasFuel) {
       t.push({ k: 'cons', l: 'Spalanie', v: stats.consumption != null ? pl(stats.consumption, 1) : '—', u: 'l/100 km', sub: stats.consumption != null ? consSub : 'potrzeba 2 do pełna' });
-      t.push({ k: 'ppl', l: 'Cena litra', v: stats.lastPricePerLiter != null ? money(stats.lastPricePerLiter) : '—', u: 'zł', sub: stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : `${stats.lastFillDaysAgo} dni temu`}` : undefined });
+      t.push({ k: 'ppl', l: 'Cena litra', v: stats.lastPricePerLiter != null ? money(stats.lastPricePerLiter) : '—', u: 'zł', sub: stats.lastFillDaysAgo != null ? `tankowano ${stats.lastFillDaysAgo === 0 ? 'dziś' : stats.lastFillDaysAgo === 1 ? 'wczoraj' : `${stats.lastFillDaysAgo} dni temu`}` : undefined });
     }
     if (showMileage) {
       t.push({ k: 'c100', l: 'Koszt 100 km', v: stats.costPer100km != null ? money(stats.costPer100km) : '—', u: 'zł', sub: stats.cost ? `wszystko · ${pl(stats.cost.kmDelta)} km` : `wszystko · potrzeba ${pl(COST_MIN_KM)} km` });

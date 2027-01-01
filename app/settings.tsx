@@ -20,7 +20,7 @@ import { useProfileStore } from '@/store/profileStore';
 import { ageOn } from '@/utils/profile';
 import { appHealth, healthSummary } from '@/utils/appHealth';
 import { useThresholdsStore } from '@/store/thresholdsStore';
-import { plural } from '@/utils/plural';
+import { plural, nLat } from '@/utils/plural';
 import CategoryRulesSheet from '@/components/settings/CategoryRulesSheet';
 import { useCategoryRulesStore } from '@/store/categoryRulesStore';
 import { exportBackupFile, pickBackupFile, getLocalBackupInfo, type PickedBackup } from '@/services/localBackup';
@@ -263,7 +263,7 @@ export default function SettingsScreen() {
   };
   const prof = useProfileStore();
   const profAge = ageOn(prof.birthDate);
-  const profileLabel = [prof.name, profAge != null ? `${profAge} lat` : null, prof.heightCm ? `${prof.heightCm} cm` : null, prof.sex ? (prof.sex === 'm' ? 'M' : isEn ? 'F' : 'K') : null].filter(Boolean).join(' · ') || 'imię, data urodzenia, wzrost, waga, płeć';
+  const profileLabel = [prof.name, profAge != null ? nLat(profAge) : null, prof.heightCm ? `${prof.heightCm} cm` : null, prof.sex ? (prof.sex === 'm' ? 'M' : isEn ? 'F' : 'K') : null].filter(Boolean).join(' · ') || 'imię, data urodzenia, wzrost, waga, płeć';
   const [profileOpen, setProfileOpen] = useState(false);
   const penFinger = usePenStore((st) => st.fingerScroll);
   const penButton = usePenStore((st) => st.buttonEraser);
