@@ -40,8 +40,9 @@ export default function Segmented({
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  // `minHeight`: w kolumnie `flex: 1` dawał na telefonie wysokość 0 i treść nachodziła na zakładki (2026-12-27, Kolekcja).
-  wrap: { flexDirection: 'row', backgroundColor: c.ui.in, borderRadius: 14, padding: 4, flex: 1, minHeight: 48, gap: 2 },
+  // Bez `flex: 1`: w kolumnie Yoga liczy rodzicowi wysokość 0, także z `minHeight` (Kolekcja: kafel roku na zakładkach, 2026-12-27
+  // i 2027-01-01). `width` działa tak samo w kolumnie i w wierszu.
+  wrap: { flexDirection: 'row', backgroundColor: c.ui.in, borderRadius: 14, padding: 4, width: '100%', flexShrink: 1, minHeight: 48, gap: 2 },
   btn: { flex: 1, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   btnOn: { backgroundColor: c.text.primary },
   label: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
