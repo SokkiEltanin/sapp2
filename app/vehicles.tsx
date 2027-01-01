@@ -451,7 +451,7 @@ export default function VehiclesScreen() {
                         <View key={it.id}>
                           <TouchableOpacity style={s.tlRow} activeOpacity={0.7}
                             disabled={it.type === 'swap' && it.id !== lastSwap(viewing)?.id}
-                            onPress={() => { if (it.type === 'swap') { haptic.tap(); setSwapOpen('edit'); } else if (it.type === 'sold') { haptic.tap(); setSoldOpen(true); } else if (it.entry) openEntry(it.entry); else openFill(it.id); }} accessibilityLabel={`${it.title} ${ddmm(it.date)}`}>
+                            onPress={() => { if (it.type === 'swap') { haptic.tap(); setSwapOpen('edit'); } else if (it.type === 'sold') { haptic.tap(); setSoldOpen(true); } else if (it.entry) openEntry(it.entry); else openFill(it.id); }} accessibilityLabel={`${tr(it.title)} ${ddmm(it.date)}`}>
                             <View style={s.tlDate}>
                               <Text style={s.tlDay}>{it.date.slice(8, 10)}.{it.date.slice(5, 7)}</Text>
                             </View>

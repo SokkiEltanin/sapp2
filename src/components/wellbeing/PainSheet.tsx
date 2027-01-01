@@ -17,7 +17,7 @@ import { activePains, painLabel, painLast, painLevelNow, painSpanDays, wellDayId
 import { tapResult, wholePlace, wholeLabel, levelTitle, marksFor, extraParts, type Level, type Place, type ViewKey } from '@/utils/body3d';
 import { todayISO } from '@/utils/date';
 import { haptic } from '@/utils/haptics';
-import { DATE_LOCALE } from '@/i18n';
+import { DATE_LOCALE, tr } from '@/i18n';
 
 // Ciało (2026-12-21, user: „sen, humor i wszystko psychiczne w jednym miejscu, a fizyczne osobno”; „ludzik w 3D, zaznacza
 // się na ludziku i idziesz głębiej: całe ciało → głowa → zęby → które bolą; pomyłka = wstecz albo gest cofania; potem
@@ -171,7 +171,7 @@ export default function PainSheet({ visible, onClose, date: dateProp }: { visibl
                 <Text style={s.backTxt}>Wstecz</Text>
               </TouchableOpacity>
             ) : <Text style={s.cap}>Coś dokucza?</Text>}
-            <Text style={s.crumbTxt} numberOfLines={1}>{stack.map(levelTitle).join(' › ')}</Text>
+            <Text style={s.crumbTxt} numberOfLines={1}>{stack.map((x) => tr(levelTitle(x))).join(' › ')}</Text>
           </View>
           <View>
             <Body3D level={level} sex={sex} height={figH} marks={marks} softMarks={softMarks} selected={selected} onTap={tap} />

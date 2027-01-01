@@ -34,9 +34,11 @@ export function makeTranslator(dict: Dict, words: Dict): Translator {
     const parts = pl.split(/\{(\d)\}/);
     let src = '^';
     const order: number[] = [];
+    // Doklejony warunkowy ogon („Wypłaty ÷ godziny.${jest ? …: ''}”) bywa pusty — wtedy wzór ma dalej pasować (2027-01-01).
+    const tail = parts.length > 2 && !parts[parts.length - 1] && /\S$/.test(parts[parts.length - 3]) ? parts.length - 2 : -1;
     parts.forEach((p, i) => {
       if (i % 2 === 0) src += esc(p);
-      else { src += '([\\s\\S]+?)'; order.push(Number(p)); }
+      else { src += i === tail ? '([\\s\\S]*?)' : '([\\s\\S]+?)'; order.push(Number(p)); }
     });
     src += '$';
     // Angielski korzysta z numerów {n}; grupa regexu k = n-ty placeholder w polskim kluczu.
@@ -49,7 +51,7 @@ export function makeTranslator(dict: Dict, words: Dict): Translator {
     } else loose.push(pat);
   }
   // Dłuższe stałe części najpierw (konkretniejszy wzór wygrywa).
-  const score = (p: Pattern) => -p.re.source.replace(/\(\[\\s\\S\]\+\?\)/g, '').length;
+  const score = (p: Pattern) => -p.re.source.replace(/\(\[\\s\\S\][+*]\?\)/g, '').length;
   for (const arr of byLead.values()) arr.sort((a, b) => score(a) - score(b));
   loose.sort((a, b) => score(a) - score(b));
 

@@ -149,7 +149,7 @@ export default function SleepSheet({ visible, onClose }: { visible: boolean; onC
           })}
         </View>
         {axisLabels}
-        <Legend items={PHASES.map((p) => ({ color: PHASE_COLOR[p], label: PHASE_META[p].label }))} />
+        <View style={{ flexDirection: 'row' }}><Legend items={PHASES.map((p) => ({ color: PHASE_COLOR[p], label: PHASE_META[p].label }))} /></View>
       </SheetCard>
 
       {/* Pory snu */}

@@ -527,7 +527,7 @@ function BatteryRow({ icon, b, lowPct, at }: { icon: 'phone' | 'watch' | 'laptop
   // odczyt starszy niż godzina — mały dopisek; na komputerze zawsze (dane z telefonu, user: "z datą zaczytania")
   const stale = at != null && (Platform.OS === 'web' || Date.now() - at > 60 * 60000);
   return (
-    <View style={[st.batRow, low && st.batRowLow]} accessibilityLabel={`${tr(icon === 'phone' ? 'Telefon' : icon === 'watch' ? 'Zegarek' : 'Komputer')} ${b ? `${b.level}%` : 'brak danych'}${b?.charging ? ', ładuje się' : ''}`}>
+    <View style={[st.batRow, low && st.batRowLow]} accessibilityLabel={`${tr(icon === 'phone' ? 'Telefon' : icon === 'watch' ? 'Zegarek' : 'Komputer')} ${b ? `${b.level}%` : tr('brak danych')}${b?.charging ? `, ${tr('ładuje się')}` : ''}`}>
       <Icon size={15} color={low ? BAT_TONE.low : b ? C.txt : C.dim} />
       <View style={st.batTrack}>
         {b ? <View style={[st.batFill, { width: `${Math.max(3, b.level)}%`, backgroundColor: tone }]} /> : null}

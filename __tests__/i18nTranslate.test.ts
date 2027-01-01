@@ -63,3 +63,10 @@ it('gotowe angielskie zdanie zostaje bez zmian (2026-12-30)', () => {
   expect(tr('Tydzień w górach, a pogoda dopisała nam przez wszystkie dni')).toBe('Tydzień w górach, a pogoda dopisała nam przez wszystkie dni');
   expect(tr('So 12 gru')).toMatch(/^sat 12 Dec$/i);
 });
+
+test('pusty warunkowy ogon wzoru (2027-01-01)', () => {
+  const t = makeTranslator({ 'Wypłaty ÷ godziny.{0}': 'Paychecks ÷ hours.{0}', 'w {0} włącz zgodę{1}': 'in {0} allow it{1}', 'Kopia: {0}': 'Backup: {0}' }, {}).tr;
+  expect(t('Wypłaty ÷ godziny.')).toBe('Paychecks ÷ hours.');
+  expect(t('w Fitbit włącz zgodę')).toBe('in Fitbit allow it');
+  expect(t('Kopia: 5')).toBe('Backup: 5');
+});

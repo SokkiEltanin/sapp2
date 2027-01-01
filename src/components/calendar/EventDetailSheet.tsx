@@ -224,6 +224,6 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dim: { color: c.text.muted },
   acts: { flexDirection: 'row', gap: spacing[2] },
   act: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, paddingHorizontal: 4, borderRadius: radius.md, backgroundColor: c.ui.in },
-  actTxt: { flexShrink: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
+  actTxt: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.primary },
   selRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: spacing[2] },
 }));

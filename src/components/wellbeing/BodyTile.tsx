@@ -7,6 +7,7 @@ import { C, T } from '@/ui/theme';
 import { themedStyles } from '@/theme';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { moodColor, moodTextColor } from '@/types/mood';
+import { tr } from '@/i18n';
 import { FEEL_LABELS, SYMPTOMS, SENSE_BY_ID, isRealPain, senseOf, type Pain } from '@/types/wellbeing';
 import { activePains, painLabel, painLevelNow, wellDayId } from '@/utils/wellbeing';
 import { marksFor } from '@/utils/body3d';
@@ -37,7 +38,7 @@ export default function BodyTile({ span, today, onOpen, onHistory, tall }: {
   const hurts = todays.filter(isRealPain);
   const others = todays.filter((p) => !isRealPain(p));
   const verb = (p: Pain) => SENSE_BY_ID[senseOf(p)].verb;
-  const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+  const cap = (pl: string) => { const t = tr(pl); return t[0].toUpperCase() + t.slice(1); };
   const [marks, soft] = useMemo(() => {
     if (!tall) return [{}, {}];
     const shown = [...new Set([...act, ...todays])].map((p) => ({ p, level: p.days[today] ?? painLevelNow(p) }));
@@ -64,7 +65,7 @@ export default function BodyTile({ span, today, onOpen, onHistory, tall }: {
       : day?.feel != null
         ? [FEEL_LABELS[day.feel], syms.length ? syms.join(', ') : 'nic nie boli', false]
         : syms.length
-          ? [syms[0][0].toUpperCase() + syms[0].slice(1), syms.length > 1 ? `+${syms.length - 1} objawy` : 'stuknij, by dopisać', false]
+          ? [cap(syms[0]), syms.length > 1 ? `+${syms.length - 1} objawy` : 'stuknij, by dopisać', false]
           : ['Coś boli?', 'zaznacz na ludziku', false];
 
   return (

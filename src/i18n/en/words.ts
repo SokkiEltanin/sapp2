@@ -21,6 +21,7 @@ export const WORDS: Dict = {
   'poniedziałek': 'Monday', 'wtorek': 'Tuesday', 'środa': 'Wednesday', 'czwartek': 'Thursday', 'piątek': 'Friday', 'sobota': 'Saturday', 'niedziela': 'Sunday',
   'Poniedziałek': 'Monday', 'Wtorek': 'Tuesday', 'Środa': 'Wednesday', 'Czwartek': 'Thursday', 'Piątek': 'Friday', 'Sobota': 'Saturday', 'Niedziela': 'Sunday',
   'poniedziałki': 'Mondays', 'wtorki': 'Tuesdays', 'środy': 'Wednesdays', 'czwartki': 'Thursdays', 'piątki': 'Fridays', 'soboty': 'Saturdays', 'niedziele': 'Sundays',
+  'środę': 'Wednesday', 'sobotę': 'Saturday', 'niedzielę': 'Sunday',
   'pon': 'Mon', 'wt': 'Tue', 'śr': 'Wed', 'czw': 'Thu', 'pt': 'Fri', 'sob': 'Sat', 'nd': 'Sun', 'ndz': 'Sun',
   'Pon': 'Mon', 'Wt': 'Tue', 'Śr': 'Wed', 'Czw': 'Thu', 'Pt': 'Fri', 'Sob': 'Sat', 'Nd': 'Sun', 'Ndz': 'Sun',
   'PON': 'MON', 'WT': 'TUE', 'ŚR': 'WED', 'CZW': 'THU', 'PT': 'FRI', 'SOB': 'SAT', 'ND': 'SUN', 'NDZ': 'SUN',
