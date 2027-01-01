@@ -68,7 +68,7 @@ export const perUnit = (paid: number, quantity: number, size: number, unit: Pric
 };
 
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-const shift = (d: string, days: number) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + days); return t.toISOString().slice(0, 10); };
+const shift = (d: string, days: number) => { const t = new Date(`${d.slice(0, 10)}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + days); return Number.isNaN(t.getTime()) ? '' : t.toISOString().slice(0, 10); };
 
 export function priceChange(buys: Buy[], unit: PriceUnit): PriceChange | undefined {
   const known = buys.filter((b) => b.per != null && b.unit === unit);
@@ -99,6 +99,7 @@ export function buildPrices(expenses: Expense[], aliases: Record<string, string>
   const map = new Map<string, PricedProduct>();
   const rows = expenses.filter((e) => e.receiptItems?.length && e.type !== 'income' && !isOthersMoney(e)).sort((a, b) => a.date.localeCompare(b.date));
   for (const e of rows) {
+    const day = e.date.slice(0, 10); // wydatek z banku ma w dacie też godzinę („2027-01-01T06:37:30”)
     for (const it of e.receiptItems!) {
       const raw = it.name?.trim();
       if (!raw || it.kind === 'deposit' || it.excluded || !(it.price > 0)) continue;
@@ -109,12 +110,12 @@ export function buildPrices(expenses: Expense[], aliases: Record<string, string>
       p.label = id.label; // najświeższa pisownia
       if (it.foodSubcat) { p.foodSubcat = it.foodSubcat; p.nonFoodCategory = undefined; } else if (it.nonFoodCategory) p.nonFoodCategory = it.nonFoodCategory;
       const weighed = it.quantity > 0 && !Number.isInteger(it.quantity);
-      const ck = `${raw}|${weighed ? it.quantity : ''}|${e.date}`;
-      if (!packs.has(ck)) packs.set(ck, packOf({ name: raw, quantity: it.quantity }, mem, e.date));
+      const ck = `${raw}|${weighed ? it.quantity : ''}|${day}`;
+      if (!packs.has(ck)) packs.set(ck, packOf({ name: raw, quantity: it.quantity }, mem, day));
       const pack = packs.get(ck);
       if (weighed && pack?.size === 1) p.weighed = true;
       p.buys.push({
-        date: e.date, name: raw, store: e.storeName?.trim() ?? '', paid: it.price,
+        date: day, name: raw, store: e.storeName?.trim() ?? '', paid: it.price,
         ...(pack ? { size: pack.size, unit: pack.unit, per: perUnit(it.price, it.quantity, pack.size, pack.unit) } : {}),
       });
     }

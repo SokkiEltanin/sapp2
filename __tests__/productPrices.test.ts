@@ -96,3 +96,14 @@ test('5 lat zakupów liczy się szybko', () => {
   const t = Date.now(); buildPrices(ex);
   expect(Date.now() - t).toBeLessThan(1500);
 });
+
+// 2027-01-01: wydatek z banku ma w dacie godzinę. Zakładka Produkty robiła z tego czarny ekran („Date value out of bounds”).
+test('data z godziną liczy się tak samo jak sam dzień', () => {
+  const rows = [e('2026-09-10', [it1('Masło 200g', 6)]), e('2026-10-10', [it1('Masło 200g', 6)], 'Biedronka'), e('2026-12-20', [it1('Masło 170g', 6.5), it1('Chleb', 5)]), e('2026-12-22', [it1('Chleb', 5)])];
+  const timed = rows.map((x, i) => ({ ...x, date: `${x.date}T0${i}:37:30` }));
+  const mem = { maslo: 0.2, 'maslo|do:2026-12-20': 0.25 };
+  const a = buildPrices(rows, {}, mem), b = buildPrices(timed, {}, mem);
+  expect(b).toEqual(a);
+  expect(a.some((p) => p.change)).toBe(true);
+  expect([missingSizes(b, NOW), priceMoves(b, NOW)]).toEqual([missingSizes(a, NOW), priceMoves(a, NOW)]);
+});

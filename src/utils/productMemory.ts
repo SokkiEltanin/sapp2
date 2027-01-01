@@ -389,7 +389,7 @@ const plainWeights = (mem: WeightMemory): WeightMemory => {
 export function weightFor(name: string, mem: WeightMemory, date?: string): number | undefined {
   const key = normalize(name);
   if (date) {
-    const old = Object.keys(mem).filter((k) => k.startsWith(`${key}|do:`) && date < k.slice(key.length + 4)).sort()[0];
+    const old = Object.keys(mem).filter((k) => k.startsWith(`${key}|do:`) && date.slice(0, 10) < k.slice(key.length + 4)).sort()[0];
     if (old) return mem[old];
   }
   return mem[key] ?? (mem[`${key}|szt`] != null ? undefined : findFuzzyMatch(key, plainWeights(mem)));

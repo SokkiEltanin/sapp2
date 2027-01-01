@@ -18,7 +18,7 @@ export function findPossibleDuplicate(
   candidate: { amount: number; date: string },
   expenses: Expense[],
 ): Expense | null {
-  const candTime = new Date(`${candidate.date}T00:00:00`).getTime();
+  const candTime = new Date(`${candidate.date.slice(0, 10)}T00:00:00`).getTime();
   if (!candTime) return null;
   for (const e of expenses) {
     if (e.type !== 'expense') continue;
@@ -49,7 +49,7 @@ export function findReceiptTarget(
   candidate: { amount: number; date: string; storeName?: string; paid?: number[] },
   expenses: Expense[],
 ): Expense | null {
-  const candTime = new Date(`${candidate.date}T00:00:00`).getTime();
+  const candTime = new Date(`${candidate.date.slice(0, 10)}T00:00:00`).getTime();
   if (!candTime) return null;
   let best: { e: Expense; score: number } | null = null;
   for (const e of expenses) {
