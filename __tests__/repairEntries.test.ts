@@ -10,6 +10,7 @@ const good: Record<ShapeName, Record<string, unknown>> = {
   replacement: { id: 'r', name: 'x', every: 3, unit: 'm', lastDate: '2026-12-01', history: [], remindDaysBefore: 0, keywords: [] },
   note: { id: 'n', kind: 'text', title: '', text: '', items: [], strokes: [], pinned: false, createdAt: '2026-12-01', updatedAt: '2026-12-01' },
   folder: { id: 'f', name: 'x', color: '#fff' },
+  warranty: { id: 'w', name: 'x', bought: '2026-12-01', until: '2028-12-01' },
   good: { id: 'g', date: '2026-12-01', text: 'x' },
 };
 

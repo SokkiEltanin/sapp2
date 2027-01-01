@@ -48,6 +48,7 @@ export const SHAPES = {
   employer: { name: str('Pracodawca'), monthlySalary: num(), hoursPerMonth: num(), paySenders: optArr(isStr), excludedPayMonths: optArr(isStr), workPrefix: opt(isStr),
     deductions: optArr((d) => isObj(d) && isStr(d.name) && isNum(d.amount) && isStr(d.since)) },
   replacement: { name: str(), every: num(1), unit: kind('m'), lastDate: day, history: arr(isStr), remindDaysBefore: num(-1), keywords: arr(isStr) },
+  warranty: { name: str(), bought: day, until: opt(isDay), returnUntil: opt(isDay), price: opt(isNum), store: opt(isStr), expenseId: opt(isStr) },
   note: { kind: kind('text'), title: str(), text: str(), items: arr((i) => isObj(i) && isStr(i.text)), strokes: arr((x) => isObj(x) && Array.isArray(x.p)), pinned: bool(), createdAt: stamp, updatedAt: stamp },
   folder: { name: str(), color: str('#8E8E93') },
   good: { date: day, text: str() },

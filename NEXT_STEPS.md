@@ -98,10 +98,14 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
-- **Plan od 2027-01-01 (zatwierdzony kierunek):** ceny produktów (jest), „ile mogę wydać do wypłaty” (jest), urlop w Pracy (jest), potem:
-  gwarancje i zwroty (zakładka w Produktach), prąd rok do roku, „rok temu” jako trzecia zakładka kafelka ciekawostki, stacja i
+- **Plan od 2027-01-01 (zatwierdzony kierunek):** ceny produktów (jest), „ile mogę wydać do wypłaty” (jest), urlop w Pracy (jest),
+  gwarancje i zwroty (jest), potem: prąd rok do roku, „rok temu” jako trzecia zakładka kafelka ciekawostki, stacja i
   rabat przy tankowaniu. Mapa Google odpada (regulamin zabrania zapisywać nazwy i adresy), ewentualnie OpenStreetMap. Później: skan kodu
   kreskowego z Open Food Facts do wag (wymaga aparatu i nowego APK).
+- **2027-01-01 — gwarancje i zwroty:** trzecia zakładka w Produktach i „+ gwarancja” w edycji wydatku. Zdjęcie paragonu zostaje w
+  telefonie, po zmianie telefonu trzeba je przenieść samemu. Aparat i galeria nie były sprawdzone na prawdziwym telefonie.
+- **2027-01-01 — czarny ekran w Produktach:** wydatek z banku ma w `date` też godzinę („2027-01-01T06:37:30”). Data z wydatku zawsze przez
+  `.slice(0, 10)`, zanim dokleimy „T12:00:00”; dane testowe też powinny mieć takie daty.
 - **2027-01-01 — urlop w Pracy:** „[UABC]” albo „[ABC] urlop” w kalendarzu, płatny/bezpłatny i limit dni w ustawieniach pracy. Urlop
   bezpłatny na etacie nie zmniejsza prognozy pensji.
 - **2027-01-01 — do wypłaty:** kafel salda pokazuje, ile dziennie można wydać; każda pozycja ma przełącznik i zmienną kwotę. Codzienne

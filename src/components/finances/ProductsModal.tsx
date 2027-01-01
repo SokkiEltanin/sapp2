@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
-import { X, Search, ChevronDown, ChevronUp, GitMerge } from 'lucide-react-native';
+import { X, Search, ChevronDown, ChevronUp, GitMerge, Plus } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -12,6 +12,10 @@ import { useCategoriesVersion } from '@/store/categoriesStore';
 import Segmented from '@/components/design/Segmented';
 import { PricesTab, VariantList } from '@/components/finances/ProductPrices';
 import { buildPrices, type PricedProduct } from '@/utils/productPrices';
+import { useWarrantyStore } from '@/store/warrantyStore';
+import type { Warranty } from '@/types/warranty';
+import WarrantySheet from './WarrantySheet';
+import WarrantyTab from './WarrantyTab';
 import { usePopupStore } from '@/store/popupStore';
 import { FOOD_SUBCATS, FOOD_SUBCAT_META } from '@/utils/food';
 import { haptic } from '@/utils/haptics';
@@ -30,7 +34,7 @@ import { zl } from '@/utils/money';
 // Przebudowany na `AppBottomSheet` (2026-11-02, kontynuacja migracji z Faza 3.6) —
 // tytuł+szukajka jako `header` (nieruchome, ten sam wzorzec co TransactionsModal),
 // duplikaty+lista produktów jako scrollowalna treść.
-export default function ProductsModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export default function ProductsModal({ visible, onClose, warranty }: { visible: boolean; onClose: () => void; warranty?: string }) {
   const s = makeS();
   const expenses = useExpensesStore((st) => st.expenses);
   const [aliases, setAliases] = useState<Record<string, string>>({});
@@ -44,7 +48,18 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
   const [weights, setWeights] = useState<WeightMemory>({});
   // Ceny za 100 g (2027-01-01, utils/productPrices.ts): zakładka i warianty w rozwiniętym produkcie; zakładkę wyłącza się w Finansach.
   const pricesOn = usePopupStore((st) => st.prices);
-  const [tab, setTab] = useState<'all' | 'prices'>('all');
+  // Gwarancje i zwroty (2027-01-01, utils/warranty.ts): trzecia zakładka. `warranty` = id wpisu do otwarcia albo `list`.
+  const warrantiesOn = usePopupStore((st) => st.warranties);
+  const warranties = useWarrantyStore((st) => st.items);
+  const [picked, setTab] = useState<'all' | 'prices' | 'warranties'>('all');
+  const tab = (picked === 'prices' && !pricesOn) || (picked === 'warranties' && !warrantiesOn) ? 'all' : picked;
+  const [warrantyOpen, setWarrantyOpen] = useState<Warranty | 'new' | null>(null);
+  useEffect(() => {
+    if (!warranty) return;
+    setTab('warranties');
+    const w = useWarrantyStore.getState().items.find((x) => x.id === warranty);
+    if (w) setWarrantyOpen(w);
+  }, [warranty, warranties.length > 0]); // start z powiadomienia: lista może się jeszcze wczytywać
   // Wydajność: setki kart naraz = przycinka przy otwieraniu → po 50, reszta na żądanie.
   const PAGE = 50;
   const [shown, setShown] = useState(PAGE);
@@ -130,22 +145,32 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
         <TextInput
           value={search}
           onChangeText={setSearch}
-          placeholder="Szukaj produktu…"
+          placeholder={tab === 'warranties' ? 'Szukaj gwarancji…' : 'Szukaj produktu…'}
           placeholderTextColor={colors.text.muted}
           style={s.searchInput}
         />
       </View>
-      {pricesOn && (
+      {(pricesOn || warrantiesOn) && (
         <View style={s.tabs}>
-          <Segmented options={[{ key: 'all', label: 'wszystkie' }, { key: 'prices', label: 'ceny' }]} activeKey={tab} onChange={(k) => setTab(k as 'all' | 'prices')} />
+          <Segmented options={[{ key: 'all', label: 'wszystkie' }, ...(pricesOn ? [{ key: 'prices', label: 'ceny' }] : []), ...(warrantiesOn ? [{ key: 'warranties', label: 'gwarancje' }] : [])]} activeKey={tab} onChange={(k) => { if (k === 'warranties' || tab === 'warranties') setSearch(''); setTab(k as typeof picked); }} />
         </View>
       )}
     </>
   );
 
+  const footer = tab === 'warranties' ? (
+    <TouchableOpacity style={s.addBtn} activeOpacity={0.8} onPress={() => { haptic.tap(); setWarrantyOpen('new'); }}>
+      <Plus size={16} color={colors.bg.primary} />
+      <Text style={s.addLabel}>Dodaj</Text>
+    </TouchableOpacity>
+  ) : undefined;
+
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} header={header}>
-      {pricesOn && tab === 'prices' ? (
+    <>
+    <AppBottomSheet visible={visible} onClose={onClose} header={header} footer={footer}>
+      {tab === 'warranties' ? (
+        <WarrantyTab items={warranties} query={search} onOpen={setWarrantyOpen} />
+      ) : tab === 'prices' ? (
         <PricesTab all={prices ?? []} ready={!!prices} query={search} onSaved={reloadWeights}
           onOpen={(p) => { const e = catalog.find((c) => c.groupKey === p.groupKey); if (e) { setTab('all'); setSearch(e.label); setExpandedKey(e.groupKey); setEditName(e.label); } }} />
       ) : (
@@ -298,6 +323,8 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
       </>
       )}
     </AppBottomSheet>
+    <WarrantySheet visible={!!warrantyOpen} editing={warrantyOpen === 'new' ? null : warrantyOpen} onClose={() => setWarrantyOpen(null)} />
+    </>
   );
 }
 
@@ -320,6 +347,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   searchInput: { flex: 1, minWidth: 0, fontSize: 14, fontFamily: 'Inter_500Medium', color: c.text.primary, paddingVertical: spacing[2] },
 
   tabs: { paddingTop: spacing[2], paddingBottom: spacing[1] },
+  addBtn: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radius.md, backgroundColor: c.text.bright },
+  addLabel: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.bg.primary },
   empty: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[6] },
 
   dupeSection: {

@@ -5,7 +5,10 @@ import { useInsightSeenStore } from '@/store/insightSeenStore';
 import LazyMount from '@/components/design/LazyMount';
 import { Text, View, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { clearParams } from '@/services/nav';
+import { clearParams, openTab } from '@/services/nav';
+import { usePopupStore } from '@/store/popupStore';
+import { useWarrantyStore } from '@/store/warrantyStore';
+import { warrantyEvents } from '@/utils/warranty';
 import { DashboardScreen, type DashData } from '@/ui/DashboardScreen';
 import { T, S, R, C, F } from '@/ui/theme';
 import WydatkiModal from '@/components/dashboard/WydatkiModal';
@@ -268,6 +271,8 @@ export default function Dashboard() {
     .filter((p) => p.daysUntil <= BILL_WINDOW_DAYS)
     .map((p) => ({ key: `b_${p.id}`, at: new Date(`${p.dueDate}T00:00:00`), title: p.name, color: colors.accent.redTxt, kind: 'bill' as const, amount: p.amount, fx: p.fx })),
   [expenses, subscriptions, dayNow, dismissedBills]);
+  const warranties = useWarrantyStore((st) => st.items);
+  const warrantiesOn = usePopupStore((st) => st.warranties);
   const upcomingTimeline = useMemo<TimelineEntry[]>(() => {
     const out: TimelineEntry[] = [];
     const today = screenYmd(now);
@@ -299,8 +304,10 @@ export default function Dashboard() {
     const bd = nextBirthday(birthDate, now);
     if (bd && bd.days <= 14) out.push({ key: 'birthday', at: new Date(`${bd.date}T00:00:00`), title: `Twoje urodziny — ${nLat(bd.turns)}`, color: '#F472B6', kind: 'event', dayOnly: true });
     out.push(...billEntries);
+    // Zwrot od 14 dni, koniec gwarancji od 30 dni (2027-01-01, utils/warranty.ts).
+    if (warrantiesOn) out.push(...warrantyEvents(warranties, today).map((w) => ({ key: `w_${w.id}`, at: new Date(`${w.date}T00:00:00`), title: w.title, color: '', kind: 'event' as const, dayOnly: true })));
     return out.sort((a, b) => a.at.getTime() - b.at.getTime());
-  }, [allEvents, calendarTasks, now, billEntries, birthDate]);
+  }, [allEvents, calendarTasks, now, billEntries, birthDate, warranties, warrantiesOn]);
 
   // Pogoda zamiast snu (2026-11-13) — sen jest w Daily.
   const { data: wx } = useWeather();
@@ -460,6 +467,7 @@ export default function Dashboard() {
         const ev = allEvents.find((e) => `e_${e.id}` === id);
         if (ev && isReadOnlyEvent(ev)) setDetailId(ev.id);   // kalendarz telefonu = tylko podgląd
         else if (ev) openEventEditor(ev);
+        else if (id.startsWith('w_')) openTab('/finances', { warranty: id.slice(2) });
         else router.push('/tasks');
       }
       // Termin zadania z "Najbliższe eventy" → szczegóły zadania w Zadaniach.

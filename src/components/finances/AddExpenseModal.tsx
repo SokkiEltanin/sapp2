@@ -10,6 +10,11 @@ import { parseReceiptText, type ParsedReceipt } from '@/utils/receiptParser';
 import { applyRules, itemsFromLines, learnLines, learnShop, seenTotal, sumOf, totalOf, type ReceiptLine } from '@/utils/receiptLines';
 import { loadReceiptRules, saveReceiptRules } from '@/utils/productMemory';
 import { usePopupStore } from '@/store/popupStore';
+import { useWarrantyStore } from '@/store/warrantyStore';
+import { toDisplayDate } from '@/utils/dateInput';
+import { isFoodItem } from '@/utils/food';
+import { picksOf } from '@/utils/warranty';
+import WarrantySheet from './WarrantySheet';
 import ReceiptLinesSheet from './ReceiptLinesSheet';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useDeferredMemo } from '@/hooks/useDeferredMemo';
@@ -746,6 +751,17 @@ export default function AddExpenseModal({
     if (type === 'income') setLinkTo((cur) => (cur === id ? undefined : id));
     else setRefundIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   };
+  // Gwarancja z wydatku (2027-01-01): tylko zapisany zakup, który nie jest jedzeniem, paliwem ani stałą opłatą.
+  const warrantiesOn = usePopupStore((st) => st.warranties);
+  const watched = useWarrantyStore((st) => (editingExpense ? st.items.find((w) => w.expenseId === editingExpense.id) : undefined));
+  const [warrantyOpen, setWarrantyOpen] = useState(false);
+  const warrantyPicks = useMemo(() => (editingExpense ? picksOf(editingExpense) : []), [editingExpense]);
+  const canWatch = warrantiesOn && !!editingExpense && type === 'expense' && !own && (!!watched
+    || (!fuelVehicle && !foodWhole && !editingExpense.subscriptionId && !(items.length > 0 && items.every(isFoodItem))));
+  const warrantyPill = canWatch ? {
+    text: !watched ? '+ gwarancja' : watched.until ? `gwarancja do ${toDisplayDate(watched.until)}` : `zwrot do ${toDisplayDate(watched.returnUntil ?? watched.bought)}`,
+    set: !!watched, open: () => { haptic.tap(); setWarrantyOpen(true); },
+  } : undefined;
   return (
     <>
     <AppBottomSheet visible={visible} onClose={handleClose} onClosed={handleClosed} header={header} footer={footer} maxHeightRatio={0.95}
@@ -1091,9 +1107,11 @@ export default function AddExpenseModal({
         addTag={addTag}
         tagSuggestions={tagSuggestions}
         addSuggestedTag={addSuggestedTag}
+        warranty={warrantyPill}
       />
     </AppBottomSheet>
     <ReceiptLinesSheet visible={linesOpen} receipt={parsed} onClose={() => setLinesOpen(false)} onApply={applyLines} />
+    <WarrantySheet visible={warrantyOpen} editing={watched} picks={warrantyPicks} onClose={() => setWarrantyOpen(false)} />
     <FuelSheet
       vehicle={fuelSheetFor}
       prefill={fuelPrefill}

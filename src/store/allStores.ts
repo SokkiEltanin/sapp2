@@ -34,6 +34,7 @@ import { useProductMemoryStore } from './productMemoryStore';
 import { usePeopleStore } from './peopleStore';
 import { useProfileStore } from './profileStore';
 import { useReplacementsStore } from './replacementsStore';
+import { useWarrantyStore } from './warrantyStore';
 import { useTagPrefsStore } from './tagPrefsStore';
 import { useDeviceCalendarStore } from './deviceCalendarStore';
 import { useModulesStore } from './modulesStore';
@@ -90,6 +91,7 @@ export const ALL_PERSISTED_STORES = [
   usePeopleStore,
   useProfileStore,
   useReplacementsStore,
+  useWarrantyStore,
   useTagPrefsStore,
   useDeviceCalendarStore,
   useModulesStore,

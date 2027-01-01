@@ -11,7 +11,7 @@ export function openNotification(data: Record<string, unknown> | undefined): voi
     case 'subscriptions': router.push('/subscriptions'); break;
     case 'replacements': router.push('/replacements' as any); break;
     case 'vehicles': router.push({ pathname: '/vehicles', params: str('vehicleId') ? { id: str('vehicleId') } : {} } as any); break;
-    case 'finances': openTab('/finances', str('budget') ? { budget: '1' } : undefined); break;
+    case 'finances': openTab('/finances', str('warranty') ? { warranty: str('warranty') } : str('budget') ? { budget: '1' } : undefined); break;
     case 'bank': {
       const b = bankEntry(str('bankId'), useBankQueue.getState(), (id) => useExpensesStore.getState().expenses.some((e) => e.id === id));
       if (b.route === '/finances') openTab('/finances', { expense: b.expense! });

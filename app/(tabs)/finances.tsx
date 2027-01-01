@@ -131,7 +131,7 @@ export default function FinancesScreen() {
   const [sumRight, setSumRight] = useState(0);   // koniec „+wpływy −wydatki” — stosiki monet zaczynają się dalej
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   // Wynik wyszukiwania (app/search.tsx) → otwórz ten wydatek do podglądu/edycji.
-  const { expense: expenseParam, add: addParam, budget: budgetParam } = useLocalSearchParams<{ expense?: string; add?: string; budget?: string }>();
+  const { expense: expenseParam, add: addParam, budget: budgetParam, warranty: warrantyParam } = useLocalSearchParams<{ expense?: string; add?: string; budget?: string; warranty?: string }>();
   // `add=1` — „Dodaj wydatek” z pierwszego startu.
   useEffect(() => { if (addParam === '1') { setAddOpen(true); clearParams('add'); } }, [addParam]);
   useEffect(() => {
@@ -141,6 +141,9 @@ export default function FinancesScreen() {
     clearParams('expense');
   }, [expenseParam]);
   const [productsOpen, setProductsOpen] = useState(false);
+  // Gwarancja z powiadomienia, Startu albo szukania: Produkty od razu na tej zakładce (`list` = sama lista).
+  const [warrantyId, setWarrantyId] = useState<string | undefined>();
+  useEffect(() => { if (warrantyParam) { setWarrantyId(warrantyParam); setProductsOpen(true); clearParams('warranty'); } }, [warrantyParam]);
   const [transactionsOpen, setTransactionsOpen] = useState(false);
   const [wydatkiOpen, setWydatkiOpen] = useState(false);
   const offset = useBalanceStore((st) => st.offset) ?? 0;
@@ -622,7 +625,7 @@ export default function FinancesScreen() {
         <BudgetSheet visible={budgetOpen} onClose={() => setBudgetOpen(false)} />
       </LazyMount>
       <LazyMount visible={productsOpen}>
-        <ProductsModal visible={productsOpen} onClose={() => setProductsOpen(false)} />
+        <ProductsModal visible={productsOpen} warranty={warrantyId} onClose={() => { setProductsOpen(false); setWarrantyId(undefined); }} />
       </LazyMount>
       <LazyMount visible={transactionsOpen}>
         <TransactionsModal

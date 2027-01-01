@@ -20,6 +20,7 @@ import { useReplacementsStore } from '@/store/replacementsStore';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useTagPrefsStore } from '@/store/tagPrefsStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
+import { useWarrantyStore } from '@/store/warrantyStore';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { useWorkStore } from '@/store/workStore';
 
@@ -32,7 +33,7 @@ import { useWorkStore } from '@/store/workStore';
 type Store = { getState: () => any; setState: (p: any) => void; subscribe: (cb: (s: any, p: any) => void) => () => void; persist: any };
 export const TRACKED: Record<string, Store> = {
   useBankQueue, useBudgetsStore, useCalendarStore, useCategoriesStore, useCategoryRulesStore, useExpensesStore, useGoodThingsStore, useHealthStore,
-  useMoodStore, useNotesStore, usePeopleStore, useReplacementsStore, useSubscriptionsStore, useTagPrefsStore, useVehiclesStore, useWellbeingStore, useWorkStore,
+  useMoodStore, useNotesStore, usePeopleStore, useReplacementsStore, useSubscriptionsStore, useTagPrefsStore, useVehiclesStore, useWarrantyStore, useWellbeingStore, useWorkStore,
 } as unknown as Record<string, Store>;
 
 type BankState = ReturnType<typeof useBankQueue.getState>;
@@ -153,7 +154,7 @@ export async function undoFromHistory(id: string): Promise<HistoryEntry['done']>
   return done;
 }
 
-const NOTIF_KEYS = ['route', 'vehicleId', 'taskId', 'moodDate', 'ask', 'budget'];
+const NOTIF_KEYS = ['route', 'vehicleId', 'taskId', 'moodDate', 'ask', 'budget', 'warranty'];
 const NOTIF_ROUTES = new Set(['subscriptions', 'replacements', 'vehicles', 'finances', 'health', 'daily', 'tasks']);
 type Notif = { id?: string; title?: string; body?: string; data?: Record<string, unknown> };
 /** Powiadomienie właśnie się pokazało (też przy zamkniętej appce). Testowe i alarm bez wpisu. */

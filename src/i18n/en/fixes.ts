@@ -46,7 +46,7 @@ export const FIXES: Record<string, string> = {
   'Cofnięte częściowo: reszta zmieniła się później': 'Partly undone: the rest changed later',
   'Nie ma już czego cofać': 'Nothing left to undo',
 // — przewodnik (2026-12-29)
-  'Ceny produktów z paragonów, pojazdy i rzeczy do regularnej wymiany, np. filtry.': 'Product prices from receipts, vehicles, and things you replace regularly, such as filters.',
+  'Ceny produktów z paragonów i gwarancje, pojazdy i rzeczy do regularnej wymiany, np. filtry.': 'Product prices from receipts and warranties, vehicles, and things you replace regularly, such as filters.',
   'Chcę…': 'I want to…',
   'Ciekawostka albo notatka': 'Fact or note',
   'Co teraz': 'What’s next',

@@ -11,6 +11,7 @@ import { cleanMoodEntries } from '@/utils/moodClean';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useReplacementsStore } from '@/store/replacementsStore';
+import { useWarrantyStore } from '@/store/warrantyStore';
 import { useVehiclesStore, cleanVehicles } from '@/store/vehiclesStore';
 import { usePeopleStore } from '@/store/peopleStore';
 import { useCountdownStore } from '@/store/countdownStore';
@@ -156,6 +157,7 @@ const bindings: Binding<any>[] = [
   { ...listBinding('sync_expenses', S(useExpensesStore), 'expenses', fix('expense'), ['*']), lazyBase: true },
   listBinding('sync_subscriptions', S(useSubscriptionsStore), 'subscriptions', fix('subscription'), ['*']),
   { ...listBinding('sync_replacements', S(useReplacementsStore), 'items', fix('replacement'), ['*', 'history']), tidy: tidyReplacement as never },
+  listBinding('sync_warranties', S(useWarrantyStore), 'items', fix('warranty'), ['*']),
   // Bez zdublowanych wpisów serwisu (store/vehiclesStore.ts cleanVehicles, 2026-11-29).
   listBinding('sync_vehicles', S(useVehiclesStore), 'vehicles', (xs) => cleanVehicles(xs as never) as never, ['*', 'fuelLog', 'maintenance', 'odometerLog', 'partIntervals', 'odoSwaps']),
   listBinding('sync_employers', S(useWorkStore), 'employers', fix('employer'), ['*', 'shiftEdits', 'confirmedMonths', 'deductions']),

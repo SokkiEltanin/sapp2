@@ -21,6 +21,7 @@ export async function wipeLocalFiles(): Promise<void> {
   try {
     const FileSystem = await import('expo-file-system/legacy');
     if (!FileSystem.documentDirectory) return;
+    await FileSystem.deleteAsync(`${FileSystem.documentDirectory}warranty/`, { idempotent: true }).catch(() => {}); // zdjęcia paragonów do gwarancji (services/warrantyPhotos.ts)
     const names = await FileSystem.readDirectoryAsync(FileSystem.documentDirectory);
     await Promise.all(names.filter((n) => n.endsWith('.json')).map((n) => FileSystem.deleteAsync(`${FileSystem.documentDirectory}${n}`, { idempotent: true }).catch(() => {})));
   } catch { /* brak katalogu */ }

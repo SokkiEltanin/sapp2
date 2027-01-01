@@ -3893,6 +3893,12 @@ Kafle obu ekranów zostały jak ustalone z userem; zmieniły się okna, które s
   Ustawienia w `store/paydayStore.ts`: synchronizowane w `prefs.payday` (`view` tylko lokalnie), kopia `payday-v1`. Poprawka kwoty opłaty
   ma klucz `id@termin`, więc dotyczy jednego terminu; wyłączenie opłaty zostaje na kolejne miesiące. Terminy opłat liczy
   `recurringBills.paymentsUntil` (wspólne z „zostało w tym miesiącu”). Wyłącznik: Ustawienia → Finanse (`popupStore.payday`).
+- **Gwarancje i zwroty (2027-01-01):** `utils/warranty.ts` (terminy, przypomnienia, podpowiedzi z wydatków), `store/warrantyStore.ts`
+  (`warranties-v1`, `sync_warranties`, kopia), `components/finances/WarrantyTab.tsx` (trzecia zakładka Produktów) i `WarrantySheet.tsx`
+  (też z pigułki „+ gwarancja” w edycji wydatku). Przypomnienia: `services/warrantyReminders.ts` (gwarancja 30 i 7 dni przed, zwrot 3 dni;
+  dodane za późno: dzień przed), plan przy zmianie listy i raz dziennie w `dueReminders.ts`. Wejście z dzwoneczka, Startu i szukania:
+  `/finances?warranty=<id|list>`. Zdjęcie paragonu tylko w pliku `warranty/<id>.<czas>.jpg` (`services/warrantyPhotos.ts`), poza chmurą i
+  kopią; inne konto na telefonie kasuje katalog (`dataOwner.ts`). Wyłącznik `popupStore.warranties`.
 - **Ceny produktów (2027-01-01):** `utils/productPrices.ts` (czyste liczenie) + `components/finances/ProductPrices.tsx` (zakładka „ceny” i
   warianty w rozwiniętym produkcie). Porównanie tylko za 100 g / 100 ml / sztukę. Wariant = nazwa bez rozmiaru (`productName`), więc 200 g i
   170 g tego samego masła to jedna historia, a grupa („Masło”) tylko zestawia. Rozmiar: wpisany > w nazwie > ważony; z podobnej nazwy NIE

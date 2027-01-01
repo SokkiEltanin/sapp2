@@ -62,6 +62,8 @@ export type ExpenseDetailsProps = {
   addTag: () => void;
   tagSuggestions: string[];
   addSuggestedTag: (t: string) => void;
+  /** Gwarancja i zwrot tego zakupu (2027-01-01); brak = nie dotyczy (jedzenie, paliwo, nowy wpis). */
+  warranty?: { text: string; set: boolean; open: () => void };
 };
 
 export default function ExpenseDetails(p: ExpenseDetailsProps) {
@@ -169,6 +171,7 @@ export default function ExpenseDetails(p: ExpenseDetailsProps) {
             <X size={10} color={colors.bg.primary} />
           </TouchableOpacity>
         ))}
+        {p.warranty && (all || p.warranty.set) && <Pill value={p.warranty.text} set={p.warranty.set} on={false} onPress={p.warranty.open} />}
         {all && <Pill value="+ tag" on={panel === 'tags'} onPress={() => togglePanel('tags')} />}
         {spend && (
           <Pill value={more ? 'Mniej' : 'Więcej'} onPress={() => { if (more && (panel === 'fv' || panel === 'link' || panel === 'note' || panel === 'tags')) setPanel(null); setMore(!more); }} />

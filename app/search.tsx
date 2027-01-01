@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings, PersonStanding, Smile } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings, PersonStanding, ShieldCheck, Smile } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { useExpensesStore } from '@/store/expensesStore';
@@ -11,12 +11,13 @@ import { useNotesStore } from '@/store/notesStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useReplacementsStore } from '@/store/replacementsStore';
+import { usePopupStore } from '@/store/popupStore';
+import { useWarrantyStore } from '@/store/warrantyStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useGoodThingsStore } from '@/store/goodThingsStore';
 import { useWellbeingStore } from '@/store/wellbeingStore';
 import { useMoodStore } from '@/store/moodStore';
 import { useModule, useModulesStore } from '@/store/modulesStore';
-import { usePopupStore } from '@/store/popupStore';
 import { PLACES, SHORTCUTS, type Place } from '@/components/guide/places';
 import { findPlaces } from '@/utils/placeSearch';
 import { tr } from '@/i18n';
@@ -34,6 +35,7 @@ const GROUPS: { kind: HitKind; label: string; Icon: typeof Receipt }[] = [
   { kind: 'event', label: 'Kalendarz', Icon: CalendarDays },
   { kind: 'subscription', label: 'Stałe opłaty', Icon: Repeat },
   { kind: 'replacement', label: 'Wymiany', Icon: RefreshCw },
+  { kind: 'warranty', label: 'Gwarancje', Icon: ShieldCheck },
   { kind: 'vehicle', label: 'Pojazdy', Icon: Car },
   { kind: 'body', label: 'Ciało', Icon: PersonStanding },
   { kind: 'mood', label: 'Humor', Icon: Smile },
@@ -50,6 +52,7 @@ function openHit(h: SearchHit) {
     case 'event': openTab('/tasks', { day: h.date! }); break; // dzień z wydarzeniami (DayDetailModal)
     case 'subscription': router.push({ pathname: '/subscriptions', params: { id: h.id } } as any); break;
     case 'replacement': router.push({ pathname: '/replacements', params: { id: h.id } } as any); break;
+    case 'warranty': openTab('/finances', { warranty: h.id }); break;
     case 'vehicle': router.push({ pathname: '/vehicles', params: { id: h.id } } as any); break;
     case 'body': openTab('/daily', { body: h.date! }); break;   // historia ciała na tym dniu
     case 'mood': openTab('/daily', { moodDay: h.date! }); break; // statystyki z tym dniem
@@ -71,6 +74,8 @@ export default function SearchScreen() {
   const tasks = useCalendarStore((st) => st.tasks);
   const subscriptions = useSubscriptionsStore((st) => st.subscriptions);
   const replacements = useReplacementsStore((st) => st.items);
+  const warrantiesOn = usePopupStore((st) => st.warranties);
+  const warranties = useWarrantyStore((st) => st.items);
   const vehicles = useVehiclesStore((st) => st.vehicles);
   const good = useGoodThingsStore((st) => st.items);
   const moodOn = useModule('mood');
@@ -82,8 +87,8 @@ export default function SearchScreen() {
   const ownEvents = useCalendarStore((st) => st.events);
   const gcalEvents = useCalendarStore((st) => st.gcalEvents);
   const res = useMemo(
-    () => globalSearch({ expenses, notes, tasks, subscriptions, replacements, vehicles: carOn ? vehicles : [], good, events: [...ownEvents, ...gcalEvents], ...(bodyOn ? { pains, wellDays } : null), ...(moodOn ? { moods } : null) }, dq),
-    [dq, expenses, notes, tasks, subscriptions, replacements, vehicles, good, ownEvents, gcalEvents, moodOn, bodyOn, carOn, pains, wellDays, moods],
+    () => globalSearch({ expenses, notes, tasks, subscriptions, replacements, warranties: warrantiesOn ? warranties : [], vehicles: carOn ? vehicles : [], good, events: [...ownEvents, ...gcalEvents], ...(bodyOn ? { pains, wellDays } : null), ...(moodOn ? { moods } : null) }, dq),
+    [dq, expenses, notes, tasks, subscriptions, replacements, warranties, warrantiesOn, vehicles, good, ownEvents, gcalEvents, moodOn, bodyOn, carOn, pains, wellDays, moods],
   );
 
   const bell = usePopupStore((st) => st.history);

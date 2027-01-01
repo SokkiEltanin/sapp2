@@ -57,6 +57,7 @@ import { useAuthUser } from '@/hooks/useAuthUser';
 import { useNotifeeAlertLaunch } from '@/hooks/useNotifeeAlertLaunch';
 import { useBillReminderSync } from '@/hooks/useBillReminderSync';
 import { useReplaceReminderSync } from '@/hooks/useReplaceReminderSync';
+import { useWarrantyReminderSync } from '@/hooks/useWarrantyReminderSync';
 import { useTaskReminderSync } from '@/hooks/useTaskReminderSync';
 import { useMoodReminderSync } from '@/hooks/useMoodReminderSync';
 import { useTaskNudgeSync } from '@/hooks/useTaskNudgeSync';
@@ -254,6 +255,7 @@ export default function RootLayout() {
   // src/services/billReminders.ts.
   useBillReminderSync();
   useReplaceReminderSync();
+  useWarrantyReminderSync();
   useTaskReminderSync();
   useMoodReminderSync();
   useTaskNudgeSync();

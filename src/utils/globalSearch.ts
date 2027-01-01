@@ -5,6 +5,7 @@ import type { Note } from '@/types/notes';
 import type { CalendarEvent, Task } from '@/types/calendar';
 import type { Subscription } from '@/types/subscriptions';
 import type { ReplaceItem } from '@/types/replacements';
+import type { Warranty } from '@/types/warranty';
 import type { Vehicle } from '@/types/vehicles';
 import { normText } from './categoryRules';
 import { noteTitle } from './notes';
@@ -24,10 +25,11 @@ const shortDate = (iso: string): string => {
   return d.toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : null) });
 };
 
-export type HitKind = 'expense' | 'note' | 'task' | 'event' | 'subscription' | 'replacement' | 'vehicle' | 'good' | 'body' | 'mood';
+export type HitKind = 'expense' | 'note' | 'task' | 'event' | 'subscription' | 'replacement' | 'warranty' | 'vehicle' | 'good' | 'body' | 'mood';
 export interface SearchHit { kind: HitKind; id: string; title: string; sub: string; date?: string; amount?: number }
 export interface SearchData {
   expenses: Expense[]; notes: Note[]; tasks: Task[]; subscriptions: Subscription[]; replacements: ReplaceItem[]; vehicles: Vehicle[];
+  warranties?: Warranty[];
   good?: GoodThing[]; // jedna dobra rzecz z dnia (2026-11-22)
   pains?: Pain[]; wellDays?: WellDay[]; moods?: MoodEntry[]; // ciało i samopoczucie (2026-12-26)
   events?: CalendarEvent[]; // własne + Google + kalendarze telefonu (2026-12-20); bez świąt
@@ -58,7 +60,7 @@ const starts = (hay: string, ws: string[]) => { const h = normText(hay).split(/[
 
 export function globalSearch(d: SearchData, q: string, perKind = 30): Record<HitKind, SearchHit[]> & { total: number } {
   const ws = words(q);
-  const out = { expense: [], note: [], task: [], event: [], subscription: [], replacement: [], vehicle: [], good: [], body: [], mood: [], total: 0 } as Record<HitKind, SearchHit[]> & { total: number };
+  const out = { expense: [], note: [], task: [], event: [], subscription: [], replacement: [], warranty: [], vehicle: [], good: [], body: [], mood: [], total: 0 } as Record<HitKind, SearchHit[]> & { total: number };
   if (!ws.length || normText(q).length < 2) return out;
   const amt = amountQuery(q);
 
@@ -103,6 +105,9 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
 
   out.replacement = d.replacements.filter((r) => matches(r.name, ws)).slice(0, perKind)
     .map((r) => ({ kind: 'replacement', id: r.id, title: r.name, sub: `ostatnio ${shortDate(r.lastDate)}` }));
+
+  out.warranty = (d.warranties ?? []).filter((w) => matches(`${w.name} ${w.store ?? ''}`, ws)).slice(0, perKind)
+    .map((w) => ({ kind: 'warranty', id: w.id, title: w.name, sub: w.until ? `gwarancja do ${shortDate(w.until)}` : `zwrot do ${shortDate(w.returnUntil ?? w.bought)}` }));
 
   out.vehicle = d.vehicles.filter((v) => matches(`${v.name} ${v.tag}`, ws)).slice(0, perKind)
     .map((v) => ({ kind: 'vehicle', id: v.id, title: v.name, sub: v.soldOn ? 'pojazd · sprzedany' : 'pojazd' }));

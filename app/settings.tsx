@@ -295,6 +295,7 @@ export default function SettingsScreen() {
   const workLeave = useWorkStore((st) => (st.employers.length ? st.employers.some((e) => !e.leaveOff) : null));
   const paydayOn = usePopupStore((st) => st.payday);
   const productPrices = usePopupStore((st) => st.prices);
+  const warrantiesOn = usePopupStore((st) => st.warranties);
   const bellOn = usePopupStore((st) => st.history);
   const navLabels = usePopupStore((st) => st.navLabels);
   const toursOn = useOnboardingStore((st) => st.tours.length > 0);
@@ -380,8 +381,9 @@ export default function SettingsScreen() {
       bellOn,
       navLabels,
       toursOn,
+      warrantiesOn,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [toursOn, navLabels, bellOn, itemCats, productPrices, paydayOn, workLeave, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [toursOn, warrantiesOn, navLabels, bellOn, itemCats, productPrices, paydayOn, workLeave, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -730,6 +732,7 @@ export default function SettingsScreen() {
     'history': () => { haptic.toggle(!bellOn); if (bellOn) clearHistory(); usePopupStore.getState().setHistory(!bellOn); },
     'work-leave': () => { haptic.toggle(!workLeave); const w = useWorkStore.getState(); w.employers.forEach((e) => w.updateEmployer(e.id, { leaveOff: workLeave ? true : undefined })); },
     payday: () => { haptic.toggle(!paydayOn); usePopupStore.getState().setPayday(!paydayOn); },
+    warranties: () => { haptic.toggle(!warrantiesOn); usePopupStore.getState().setWarranties(!warrantiesOn); },
     'product-prices': () => { haptic.toggle(!productPrices); usePopupStore.getState().setPrices(!productPrices); },
     'item-cats': () => { haptic.toggle(!itemCats); usePopupStore.getState().setItemCats(!itemCats); },
     'receipt-memory': () => { haptic.toggle(!receiptMemory); usePopupStore.getState().setReceipts(!receiptMemory); },

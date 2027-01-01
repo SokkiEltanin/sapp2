@@ -22,15 +22,17 @@ export async function replanAll(): Promise<void> {
 }
 
 async function plan(): Promise<void> {
-  const [subs, reps, cars, exp, th, mods] = (await Promise.all([
+  const [subs, reps, cars, exp, th, mods, war] = (await Promise.all([
     import('@/store/subscriptionsStore').then((m) => m.useSubscriptionsStore), import('@/store/replacementsStore').then((m) => m.useReplacementsStore),
     import('@/store/vehiclesStore').then((m) => m.useVehiclesStore), import('@/store/expensesStore').then((m) => m.useExpensesStore),
     import('@/store/thresholdsStore').then((m) => m.useThresholdsStore), import('@/store/modulesStore').then((m) => m.useModulesStore),
+    import('@/store/warrantyStore').then((m) => m.useWarrantyStore),
   ]));
-  for (const st of [subs, reps, cars, exp, th, mods]) if (!st.persist.hasHydrated()) await st.persist.rehydrate();
+  for (const st of [subs, reps, cars, exp, th, mods, war]) if (!st.persist.hasHydrated()) await st.persist.rehydrate();
   const [{ syncBillReminders }, { syncReplaceReminders }, { carMaintItems, carReminderItems }, { moduleOn }] = await Promise.all([
     import('./billReminders'), import('./replaceReminders'), import('@/utils/replacements'), import('@/store/modulesStore'),
   ]);
+  await (await import('./warrantyReminders')).syncWarrantyReminders(war.getState().items);
   await syncBillReminders(subs.getState().subscriptions, exp.getState().expenses);
   await syncReplaceReminders([...reps.getState().items, ...(moduleOn('vehicles') ? carReminderItems(carMaintItems(cars.getState().vehicles)) : [])]);
 }

@@ -96,6 +96,7 @@ export const BACKUP_PARTS: BackupPart[] = [
     count: (s) => (Array.isArray(s?.vehicles) ? s.vehicles.reduce((a: number, v: any) => a + 1 + len(v?.fuelLog) + len(v?.maintenance) + len(v?.odometerLog), 0) : 0) },
   { id: 'subs', label: 'Stałe opłaty', keys: ['subscriptions-storage'], count: (s) => len(s?.subscriptions) + len(s?.dismissedBills) },
   { id: 'replace', label: 'Wymiany domowe', keys: ['replacements-v1'], count: (s) => len(s?.items) },
+  { id: 'warranties', label: 'Gwarancje i zwroty (bez zdjęć)', keys: ['warranties-v1'], count: (s) => len(s?.items) },
   { id: 'work', label: 'Praca (pracodawcy, potwierdzone miesiące)', keys: ['work-storage'],
     count: (s) => (Array.isArray(s?.employers) ? s.employers.reduce((a: number, e: any) => a + 1 + nkeys(e?.confirmedMonths), 0) : 0) },
   { id: 'health', label: 'Sen, kroki, waga (dni)', keys: ['health-store-v1'], count: (s) => nkeys(s?.history) + len(s?.manualWeights) },
