@@ -2034,6 +2034,10 @@ ekrany czytają tylko lokalne store'y. `services/cloudSync.ts`:
   `store/balanceStore.ts`, odrzucone rachunki, tagi planu dnia, aktywny pracodawca).
   `planDocMerge`: pusty dokument nigdy nie nadpisuje pełnego (komputer bez zegarka
   nie kasuje snu telefonu); pierwszy raz dwa pełne → nowszy `_t`.
+- Ustawienia (`prefs`, `ui`) mają `emptyIsChoice`: po pierwszym zgraniu „same domyślne” to wybór usera, nie brak danych; gdy w chmurze
+  nic jeszcze nie ma, domyślne są punktem wyjścia (`docFields`) do łączenia. Całość pilnuje `__tests__/syncTwoDevices.test.ts`
+  (losowe zmiany na dwóch urządzeniach; przy zmianie synchronizacji puść `SYNC_SEEDS=1,2,…,20 npx jest syncTwoDevices`).
+- `_u` usunięcia = chwila usunięcia: starsza, niewysłana poprawka z drugiego urządzenia nie przywraca wpisu (`deletionWins`).
 - Usunięcia = `{_deleted:true}` (stara lista `sync-deletes-v1` tylko przy pierwszym
   pełnym scaleniu). Status: `useSyncStatus` (Ustawienia → Dane). Klucze `sync-*`
   NIE wchodzą do kopii zapasowej (stan per urządzenie). gcalEvents i pamięci

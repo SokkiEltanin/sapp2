@@ -86,9 +86,11 @@ function boot(id: string) {
     m = {
       sync: require('@/services/cloudSync'), ex: require('@/store/expensesStore').useExpensesStore, cal: require('@/store/calendarStore').useCalendarStore,
       veh: require('@/store/vehiclesStore').useVehiclesStore, notes: require('@/store/notesStore').useNotesStore,
+      bal: require('@/store/balanceStore').useBalanceStore, thr: require('@/store/thresholdsStore').useThresholdsStore, ppl: require('@/store/peopleStore').usePeopleStore,
+      mem: require('@/store/productMemoryStore').useProductMemoryStore, mod: require('@/store/modulesStore').useModulesStore, prof: require('@/store/profileStore').useProfileStore,
     };
   });
-  return { dev, ...m } as { dev: Dev; sync: typeof import('@/services/cloudSync'); ex: any; cal: any; veh: any; notes: any };
+  return { dev, ...m } as { dev: Dev; sync: typeof import('@/services/cloudSync'); ex: any; cal: any; veh: any; notes: any; bal: any; thr: any; ppl: any; mem: any; mod: any; prof: any };
 }
 type D = ReturnType<typeof boot>;
 const online = (d: D) => { d.dev.off = false; d.dev.missed.splice(0).forEach((f) => f()); };
@@ -153,10 +155,65 @@ test.each(SEEDS)('dwa urządzenia dochodzą do tego samego (zestaw %i)', async (
   for (const f of fu[0] as any[]) have.set(`fuel:${f.id}`, f);
   for (const [id, fields] of want) {
     const v = have.get(id);
-    if (gone.has(id)) { if (v && !touchedAfter.has(id)) fail(`${id} wrócił po usunięciu`); continue; }
+    if (gone.has(id)) { if (v && !touchedAfter.has(id) && !undone.has(id)) fail(`${id} wrócił po usunięciu`); continue; }
     if (!v) fail(`${id} zniknął${undone.has(id) ? ' mimo cofnięcia' : ''}`);
+    if (undone.has(id)) continue; // „Cofnij” przywraca wersję sprzed usunięcia
     for (const [k, x] of Object.entries(fields)) if (!Object.values(x).includes(v[k])) fail(`${id}.${k}: jest ${v[k]}, zmiany ${JSON.stringify(x)}`); // oba zmieniły to samo pole → jedna z ostatnich wartości
   }
   for (const d of both) d.sync.stopCloudSync();
   await wait(1700); // opóźniony zapis stanu na dysk
+});
+
+// Ustawienia to pojedyncze dokumenty łączone pole po polu: saldo, progi, osoby, profil, moduły, pamięć produktów.
+test.each(SEEDS)('ustawienia na dwóch urządzeniach (zestaw %i)', async (seed: number) => {
+  let r = seed * 104729;
+  const rnd = () => { r = (r * 1103515245 + 12345) % 2147483648; return r / 2147483648; };
+  const pick = <T,>(a: T[]): T => a[Math.floor(rnd() * a.length)];
+  mockDb.clear(); mockVer.clear(); for (const x of mockDevs) x.listeners.clear();
+  mockDevs.length = 0;
+  const A = boot('A'), B = boot('B'), both = [A, B];
+  const log: string[] = [], want = new Map<string, Record<string, any>>(), gone = new Map<string, string>(), edits = new Map<string, Set<string>>();
+  let n = 0;
+  const set = (d: D, k: string, v: any) => { log.push(`${d.dev.id} ${k}=${JSON.stringify(v)}`); want.set(k, { ...(want.get(k) ?? {}), [d.dev.id]: v }); edits.set(k, (edits.get(k) ?? new Set()).add(d.dev.id)); };
+  const view = (d: D): Record<string, any> => ({
+    saldo: d.bal.getState().offset ?? 0, ...Object.fromEntries(Object.entries(d.thr.getState().t).map(([k, v]) => [`prog.${k}`, v])),
+    ...Object.fromEntries(d.ppl.getState().people.map((x: any) => [`osoba.${x.id}`, x.name])), ...Object.fromEntries(Object.entries(d.mod.getState().on).map(([k, v]) => [`mod.${k}`, v])),
+    imie: d.prof.getState().name, kroki: d.prof.getState().stepGoal,
+    ...Object.fromEntries((['aliases', 'foodSubcat', 'nonFood'] as const).flatMap((f) => Object.entries(d.mem.getState()[f]).map(([k, v]) => [`${f}.${k}`, v]))),
+  });
+  await wait(20); // dane z dysku wczytane
+  if (seed % 2 === 0) { A.bal.getState().setOffset(100); A.ppl.getState().add('Start'); A.mem.getState().patch({ aliases: { mleko: 'Mleko' } }); A.mod.getState().set('facts', false); } // nieparzyste: oba urządzenia zaczynają od domyślnych
+  await A.sync.startCloudSync('u1'); await wait(1500); await A.sync.syncNow('u1'); await B.sync.startCloudSync('u1'); await wait(500);
+  const start = view(A); expect(view(B)).toEqual(start);
+
+  const ops: ((d: D) => void)[] = [
+    (d) => { d.bal.getState().setOffset(++n + 0.25); set(d, 'saldo', n + 0.25); },
+    (d) => { const v = 50 + (++n % 50); d.thr.getState().set({ budgetWarnPct: v }); set(d, 'prog.budgetWarnPct', v); },
+    (d) => { const v = 5 + (++n % 17); d.thr.getState().set({ reminderHour: v }); set(d, 'prog.reminderHour', v); },
+    (d) => { const x = d.ppl.getState().add(`Osoba ${++n}`); set(d, `osoba.${x.id}`, x.name); },
+    (d) => { const x = pick<any>(d.ppl.getState().people); if (!x) return; d.ppl.getState().update(x.id, { name: `Zmiana ${++n}` }); set(d, `osoba.${x.id}`, `Zmiana ${n}`); },
+    (d) => { const x = pick<any>(d.ppl.getState().people); if (!x) return; d.ppl.getState().remove(x.id); gone.set(`osoba.${x.id}`, d.dev.id); log.push(`${d.dev.id} − osoba.${x.id}`); },
+    (d) => { const k = pick(['work', 'mood', 'vehicles']), v = !d.mod.getState().on[k]; d.mod.getState().set(k, v); set(d, `mod.${k}`, v); },
+    (d) => { d.prof.getState().setProfile({ name: `Imię ${++n}` }); set(d, 'imie', `Imię ${n}`); },
+    (d) => { const k = pick(['mleko', 'ser', 'chleb', 'sok']), f = pick(['aliases', 'foodSubcat']); d.mem.getState().patch({ [f]: { ...d.mem.getState()[f], [k]: `w${++n}` } }); set(d, `${f}.${k}`, `w${n}`); },
+  ];
+  for (let round = 0; round < 7; round++) {
+    for (const d of both) {
+      const x = rnd();
+      if (x < 0.3) { d.dev.off = true; log.push(`${d.dev.id} bez sieci`); } else if (d.dev.off) { online(d); log.push(`${d.dev.id} sieć`); }
+      if (x > 0.8) { const tlo = rnd() < 0.5; if (tlo) await d.sync.pauseCloudSync(); else d.sync.stopCloudSync(); await wait(5); await d.sync.startCloudSync('u1'); log.push(`${d.dev.id} ${tlo ? 'tło i powrót' : 'restart'}`); }
+    }
+    for (let i = 0, k = 1 + Math.floor(rnd() * 5); i < k; i++) { pick(ops)(pick(both)); await wait(3 + Math.floor(rnd() * 30)); }
+    await wait(rnd() < 0.5 ? 60 : 1300);
+  }
+  for (const d of both) online(d);
+  for (let i = 0; i < 3; i++) { for (const d of both) await d.sync.syncNow('u1'); await wait(1300); }
+
+  const [a, b] = both.map(view), fail = (why: string) => { throw new Error(`${why}\n${log.join('\n')}`); };
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) fail(`${k}: A ${a[k]} ≠ B ${b[k]}`);
+  for (const k of Object.keys(start)) if (!want.has(k) && !gone.has(k) && a[k] !== start[k]) fail(`${k}: nikt nie ruszał, było ${start[k]}, jest ${a[k]}`);
+  for (const [k, by] of gone) if (k in a && ![...(edits.get(k) ?? [])].some((d) => d !== by)) fail(`${k} wrócił po usunięciu`);
+  for (const [k, v] of want) if (!gone.has(k) && !Object.values(v).includes(a[k])) fail(`${k}: jest ${a[k]}, zmiany ${JSON.stringify(v)}`);
+  for (const d of both) d.sync.stopCloudSync();
+  await wait(1700);
 });

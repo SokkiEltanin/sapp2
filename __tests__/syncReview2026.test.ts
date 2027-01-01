@@ -72,6 +72,7 @@ import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useBalanceStore } from '@/store/balanceStore';
 import { useCollectionStore } from '@/store/collectionStore';
 import { usePeopleStore } from '@/store/peopleStore';
+import { useModulesStore } from '@/store/modulesStore';
 import { useBudgetsStore } from '@/store/budgetsStore';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -371,4 +372,44 @@ test('appka zamknięta zaraz po zmianie kwoty: zmiana kategorii z komputera jej 
   mockDb.set(`${E}/a`, srv({ ...e('a', 10), id: undefined, expenseCategory: 'dom', updatedAt: new Date(Date.now() + 50).toISOString() }));
   await startCloudSync('u1'); await until(() => mockDb.get(`${E}/a`).amount === 99); await wait(100);
   expect(useExpensesStore.getState().expenses[0]).toMatchObject({ amount: 99, expenseCategory: 'dom' });
+});
+
+test('pierwsze wyłączenie modułu na komputerze nie jest odkręcane przez telefon z domyślnymi ustawieniami (2027-01-01)', async () => {
+  const U = 'users/u1/sync_docs/ui', on = { ...useModulesStore.getState().on };
+  await startCloudSync('u1'); await wait(100);
+  mockDb.set(U, { modules: { ...on, vehicles: false } });
+  for (const cb of mockListeners.get(U) ?? []) cb(mockDocSnap(U));
+  await wait(1300);
+  expect(useModulesStore.getState().on.vehicles).toBe(false);
+  expect(mockDb.get(U).modules.vehicles).toBe(false);
+  useModulesStore.setState({ on: on as any });
+});
+
+test('poprawka zrobiona tuż po przyjściu wydatku nie kasuje kategorii zmienionej w tym czasie gdzie indziej (2027-01-01)', async () => {
+  await startCloudSync('u1'); await wait(100);
+  const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+  remote(E, 'n1', { ...e('n1', 10, at(-5000)), id: undefined });
+  await until(() => useExpensesStore.getState().expenses.some((x) => x.id === 'n1'));
+  useExpensesStore.getState().updateExpense('n1', { amount: 99 } as any); // od razu, przed upływem 300 ms
+  remote(E, 'n1', { ...e('n1', 10, at(-1000)), id: undefined, expenseCategory: 'dom' });
+  await until(() => mockDb.get(`${E}/n1`).amount === 99); await wait(100);
+  expect(useExpensesStore.getState().expenses.find((x) => x.id === 'n1')).toMatchObject({ amount: 99, expenseCategory: 'dom' });
+  expect(mockDb.get(`${E}/n1`)).toMatchObject({ amount: 99, expenseCategory: 'dom' });
+});
+
+test('moduł włączony z powrotem bez zasięgu zostaje włączony, a cudzy powrót do domyślnych nie jest odkręcany (2027-01-01)', async () => {
+  const U = 'users/u1/sync_docs/ui', on = { ...useModulesStore.getState().on };
+  useModulesStore.setState({ on: { ...on, vehicles: false } as any });
+  await startCloudSync('u1'); await until(() => mockDb.get(U)?.modules?.vehicles === false); await wait(100);
+  stopCloudSync();
+  useModulesStore.setState({ on: on as any }); // tutaj włączony, zanim wrócił zasięg
+  await startCloudSync('u1'); await until(() => mockDb.get(U).modules.vehicles === true); await wait(100);
+  expect(useModulesStore.getState().on.vehicles).toBe(true);
+  useModulesStore.setState({ on: { ...on, vehicles: false } as any });
+  await until(() => mockDb.get(U).modules.vehicles === false); await wait(100);
+  stopCloudSync();
+  mockDb.set(U, { ...mockDb.get(U), modules: on }); // włączony na drugim urządzeniu
+  await startCloudSync('u1'); await wait(300);
+  expect(useModulesStore.getState().on.vehicles).toBe(true);
+  expect(mockDb.get(U).modules.vehicles).toBe(true);
 });

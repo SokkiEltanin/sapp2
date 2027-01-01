@@ -177,6 +177,7 @@ interface DocBinding {
   isEmpty: (v: Record<string, any>) => boolean; // pusty nigdy nie nadpisuje pełnego
   stamp: () => number;                            // kiedy dane powstały (ms), 0 = nie wiadomo
   readOnly?: () => boolean;                       // to urządzenie tylko czyta (nigdy nie wysyła)
+  emptyIsChoice?: boolean;                        // po pierwszym zgraniu pusty = user wrócił do domyślnych
   keepWhenEmpty?: boolean;                        // pusty lokalnie (np. brak sieci/tokenu) nie czyści chmury
   // `set` SCALA (sumuje historię) — przy starcie najpierw dociągnij chmurę, potem wyślij sumę
   // (2026-11-22: telefon po reinstalacji nie nadpisze już dłuższej historii w chmurze).
@@ -215,7 +216,7 @@ const docBindings: DocBinding[] = [
     },
   },
   {
-    name: 'prefs',
+    name: 'prefs', emptyIsChoice: true,
     stores: [S(useBalanceStore), S(useSubscriptionsStore), S(useWorkStore), S(useCategoriesStore), S(useThresholdsStore), S(useNotesStore), S(useProfileStore), S(useAppCategoryStore), S(usePeopleStore), S(useCountdownStore), S(useWellbeingStore)],
     get: () => ({
       balanceOffset: useBalanceStore.getState().offset ?? 0,
@@ -278,7 +279,7 @@ const docBindings: DocBinding[] = [
   {
     // Wygląd wspólny dla telefonu i komputera (2026-12-19, przegląd synchronizacji — patrz utils/syncScope.ts):
     // włączone moduły (bez trybu deweloperskiego), układ Dashboardu, wyróżnione tagi i tryb świąt.
-    name: 'ui', rows: { modules: true },
+    name: 'ui', rows: { modules: true }, emptyIsChoice: true,
     stores: [S(useModulesStore), S(useDashboardLayoutStore), S(useTagPrefsStore)],
     get: () => ({
       modules: useModulesStore.getState().on,
@@ -429,6 +430,11 @@ const serverMs = (data: Record<string, any>): number => {
   return s && typeof s.toMillis === 'function' ? s.toMillis() : 0;
 };
 
+// Zapisy jeszcze w drodze (chmura i stan na dysku). Appka schowana i od razu otwarta: nowa synchronizacja czeka na nie, bo
+// własny zapis sprzed chwili wyglądał jak cudza zmiana i cofał to, co user właśnie przełączył (2027-01-01).
+const writing = new Set<Promise<unknown>>();
+const track = <P extends Promise<unknown>>(p: P): P => { const done = () => { writing.delete(p); }; writing.add(p); p.then(done, done); return p; };
+const settled = () => waitAll([...writing].map((p) => p.catch(() => {})));
 const colSaves = new Map<string, Promise<void>>(); // trwające zapisy stanu kolekcji na dysk
 class CollectionSync<T extends SyncItem> {
   private known = new Map<string, string>();     // skrót: wysłane lub w kolejce
@@ -592,7 +598,15 @@ class CollectionSync<T extends SyncItem> {
     markPending(this.b.name, this.queue.size);
     if (legacyDeletes[this.b.name]) { delete legacyDeletes[this.b.name]; AsyncStorage.setItem(LEGACY_DELETES_KEY, JSON.stringify(legacyDeletes)).catch(() => {}); }
     if (plan.changedLocal) { this.b.set(plan.items); this.dropUnknown(plan.items.map((x) => x.id)); }
-    if (this.b.lazyBase) { const here = new Set(this.b.get()); for (const x of plan.items) if (here.has(x)) this.refs.set(x.id, x); } // pierwsza zmiana też ma znać wersję sprzed niej
+    this.remember(plan.items);
+  }
+
+  /** Zmiana zrobiona tuż po przyjęciu danych z chmury też ma znać wersję sprzed niej — inaczej wygrywała cała i kasowała to,
+   *  co w tym samym wydatku zmienił ktoś inny (2027-01-01). */
+  private remember(items: T[]) {
+    if (!this.b.lazyBase) return;
+    const here = new Set(this.b.get());
+    for (const x of items) if (here.has(x)) this.refs.set(x.id, x);
   }
 
   /** Elementy, których ta wersja appki nie zna (store ich nie przyjął) — to nie usunięcia, w chmurze zostają. */
@@ -621,6 +635,7 @@ class CollectionSync<T extends SyncItem> {
     if (applied.length) markSync('pull');
     if (applied.length) {
       this.b.set(items); // subscribe → diff pusty (skróty już zgodne)
+      this.remember(applied.flatMap((a) => (a.item ? [a.item as T] : [])));
       this.dropUnknown(applied.filter((a) => a.item).map((a) => a.id));
     }
     // Chmura ma starszą wersję niż my (ktoś dosłał starą zmianę) → wyślij naszą jeszcze raz.
@@ -660,7 +675,7 @@ class CollectionSync<T extends SyncItem> {
         local.set(c.id, merged);
       } else if (localTime(remote) > localTime(mine)) this.queue.delete(c.id); // nowsza edycja z drugiego urządzenia
     }
-    if (local) { this.b.set([...local.values()]); if (this.queue.size && this.ready) this.schedule(300); }
+    if (local) { this.b.set([...local.values()]); this.remember([...local.values()].filter((x) => changes.some((c) => c.id === x.id))); if (this.queue.size && this.ready) this.schedule(300); }
     markPending(this.b.name, this.queue.size);
     return changes;
   }
@@ -700,7 +715,7 @@ class CollectionSync<T extends SyncItem> {
   /** true = paczka poszła (albo nie było czego wysłać). Jedna wysyłka naraz: druga czytałaby pierwszą jako cudzą zmianę. */
   private flush(): Promise<boolean> {
     if (this.busy) return this.busy.then((sent) => (sent && this.queue.size ? this.flush() : sent));
-    this.busy = this.flushOnce().finally(() => { this.busy = null; });
+    this.busy = track(this.flushOnce().finally(() => { this.busy = null; }));
     return this.busy;
   }
 
@@ -853,8 +868,10 @@ const saveDocHashes = () => {
     return out;
   };
   diskHashes = keep(docHashes, diskHashes); diskFields = keep(docFields, diskFields);
-  AsyncStorage.setItem(DOCS_KEY, JSON.stringify(diskHashes)).catch(() => {});
-  AsyncStorage.setItem(DOC_FIELDS_KEY, JSON.stringify(diskFields)).catch(() => {});
+  return Promise.all([
+    AsyncStorage.setItem(DOCS_KEY, JSON.stringify(diskHashes)).catch(() => {}),
+    AsyncStorage.setItem(DOC_FIELDS_KEY, JSON.stringify(diskFields)).catch(() => {}),
+  ]);
 };
 async function loadDocState() {
   try { docHashes = JSON.parse((await AsyncStorage.getItem(DOCS_KEY)) ?? '{}') ?? {}; } catch { docHashes = {}; }
@@ -874,6 +891,9 @@ class DocSync {
 
   private ref() { return doc(db, 'users', this.uid, 'sync_docs', this.b.name); }
   private localHash() { return itemHash(this.b.get()); }
+  /** „Nic tu nie ma”. Ustawienia, które już były zgrane, a teraz są domyślne, to wybór usera, nie brak danych (2027-01-01: moduł
+   *  włączony z powrotem bez zasięgu znów się wyłączał). */
+  private blank(v: Record<string, any>) { return this.b.isEmpty(v) && !(this.b.emptyIsChoice && docHashes[this.b.name] != null); }
 
   start() {
     for (const st of this.b.stores) {
@@ -895,22 +915,25 @@ class DocSync {
         const local = this.b.get();
         const last = docHashes[this.b.name] ?? null;
         let plan = planDocMerge(
-          { hash: itemHash(local), empty: this.b.isEmpty(local), stamp: this.b.stamp() },
+          { hash: itemHash(local), empty: this.blank(local), stamp: this.b.stamp() },
           last,
-          data ? { hash: remoteHash!, empty: this.b.isEmpty(data), stamp: typeof raw?._t === 'number' ? raw._t : 0 } : null,
+          data ? { hash: remoteHash!, empty: this.blank(data), stamp: typeof raw?._t === 'number' ? raw._t : 0 } : null,
         );
         // Po przywróceniu kopii ustawienia bez daty (saldo, kategorie, układ) mają wrócić z kopii, nie z chmury.
-        if (restored && plan === 'pull' && !this.b.isEmpty(local) && !this.b.stamp()) plan = 'push';
-        const both = !!data && !this.b.isEmpty(data) && !this.b.isEmpty(local) && remoteHash !== last;
-        if (!this.b.mergeFirst && !this.b.readOnly?.() && both && ((plan === 'push') || (plan === 'pull' && last == null && (this.b.both || this.b.deep)))) {
+        if (restored && plan === 'pull' && !this.blank(local) && !this.b.stamp()) plan = 'push';
+        const both = !!data && !this.blank(data) && !this.blank(local) && remoteHash !== last;
+        if (!this.b.mergeFirst && !this.b.readOnly?.() && both && ((plan === 'push') || (plan === 'pull' && last == null && (this.b.both || this.b.deep || docFields[this.b.name])))) {
           if (this.mergeBoth(local, data!, plan === 'push' ? 'local' : 'remote', raw ?? undefined)) this.push(true).catch(() => {});
-        } else if (this.b.mergeFirst && data && plan === 'push' && !this.b.isEmpty(data)) {
+        } else if (this.b.mergeFirst && data && plan === 'push' && !this.blank(data)) {
           // obie strony mają dane: najpierw suma (set scala), potem wyślij sumę
           this.apply(data, remoteHash!, raw ?? undefined);
           this.push(true).catch(() => {});
         } else if (plan === 'pull' && data) this.apply(data, remoteHash!, raw ?? undefined);
         else if (plan === 'push') this.push(true).catch(() => {});
         else if (plan === 'none' && remoteHash) { docHashes[this.b.name] = remoteHash; docFields[this.b.name] = this.fields(data!); this.saveHashes(); }
+        // Ustawień nie ma jeszcze w chmurze, a tu są domyślne: to punkt wyjścia do łączenia. Bez niego domyślne „włączone” uchodziło
+        // za zmianę i odkręcało pierwsze wyłączenie modułu zrobione na drugim urządzeniu (2027-01-01).
+        else if (plan === 'none') { docFields[this.b.name] = this.fields(local); this.saveHashes(); }
         return;
       }
       if (!data || remoteHash === docHashes[this.b.name]) return;
@@ -944,12 +967,13 @@ class DocSync {
   private fields(doc: Record<string, any>) { return this.b.deep ? deepHashes(doc) : this.b.rows ? { ...fieldHashes(doc), ...deepHashes(this.asRows(doc)) } : fieldHashes(doc); }
 
   /** Skróty na dysk dopiero, gdy same dane się zapisały — inaczej (pełna pamięć) stara wartość wyglądałaby jak zmiana usera. */
-  private async saveHashes() {
+  private saveHashes() { return track(this.saveHashesNow()); }
+  private async saveHashesNow() {
     const at = epoch;
     const done = await Promise.all(this.b.stores.map((st) => storeWritten(st.persist.getOptions().name)));
     if (at !== epoch) return;
     if (done.every(Boolean)) unsaved.delete(this.b.name); else unsaved.add(this.b.name);
-    saveDocHashes();
+    await saveDocHashes();
   }
 
   /** Dokument zmieniony po obu stronach: pole po polu (co zmieniono tylko tam — stamtąd). true = suma różni się od chmury, wyślij. */
@@ -1002,7 +1026,7 @@ class DocSync {
   /** Jedna wysyłka naraz (2026-12-27): druga czytała pierwszą jako cudzą zmianę i cofnięte ustawienie wracało samo. */
   private push(force: boolean): Promise<void> {
     if (this.busy) { this.again = true; return this.busy; }
-    this.busy = (async () => { do { this.again = false; await this.pushOnce(force); } while (this.again && !this.timer); })().finally(() => { this.busy = null; });
+    this.busy = track((async () => { do { this.again = false; await this.pushOnce(force); } while (this.again && !this.timer); })().finally(() => { this.busy = null; }));
     return this.busy;
   }
   private async pushOnce(force: boolean): Promise<void> {
@@ -1010,7 +1034,7 @@ class DocSync {
     if (!force && this.localHash() === docHashes[this.b.name]) return;
     const at = epoch;
     // Urządzenie, które nigdy nie było zgodne z chmurą, nie wysyła pustego dokumentu.
-    if (this.b.isEmpty(this.b.get()) && (docHashes[this.b.name] == null || this.b.keepWhenEmpty)) return;
+    if (this.blank(this.b.get()) && (docHashes[this.b.name] == null || this.b.keepWhenEmpty)) return;
     try {
       // Odczyt z serwera i zapis w jednym kroku (2026-12-27): zapis czekający bez sieci cofał saldo i wagę zmienione na
       // drugim urządzeniu, a zwykły odczyt tuż po utracie zasięgu oddaje stary stan nasłuchu jako świeży.
@@ -1024,7 +1048,7 @@ class DocSync {
         const raw = snap.exists() ? (snap.data() as Record<string, any>) : null;
         const cloud = raw ? remoteDocData(raw) : null;
         const hash = cloud ? itemHash(cloud) : null;
-        if (raw && cloud && hash !== agreed && hash !== h && hash !== before?.hash && !this.b.isEmpty(cloud)) return { raw, cloud, hash: hash! };
+        if (raw && cloud && hash !== agreed && hash !== h && hash !== before?.hash && !this.blank(cloud)) return { raw, cloud, hash: hash! };
         this.sent = mine;
         tx.set(this.ref(), { ...local, _t: this.b.stamp() || Date.now(), _u: Date.now(), _s: serverTimestamp() });
         return null;
@@ -1110,6 +1134,7 @@ export async function startCloudSync(uid: string): Promise<void> {
   // Saldo: przeniesienie ze starego klucza musi się skończyć PRZED porównaniem.
   if (useBalanceStore.getState().offset == null) { const v = await getBalanceOffset(); if (v != null) useBalanceStore.setState({ offset: v }); }
   try { legacyDeletes = JSON.parse((await AsyncStorage.getItem(LEGACY_DELETES_KEY)) ?? '{}') ?? {}; } catch { legacyDeletes = {}; }
+  await settled();
   await loadDocState();
   await forgetBroken();
   restored = (await AsyncStorage.getItem(RESTORED_KEY).catch(() => null)) != null;
@@ -1166,6 +1191,7 @@ export async function pushPendingNow(uid: string): Promise<void> {
   await setCloudNetwork(true);
   const stores = new Set<AnyStore>([...bindings.map((b) => b.store), ...docBindings.flatMap((d) => d.stores)]);
   await Promise.all([...stores].map(hydrated));
+  await settled();
   await loadDocState();
   await forgetBroken();
   const jobs = [

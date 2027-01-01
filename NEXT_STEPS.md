@@ -101,7 +101,9 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **2027-01-01 — synchronizacja: test dwóch urządzeń.** `__tests__/syncTwoDevices.test.ts` udaje telefon i komputer z losowymi zmianami,
   przerwami w zasięgu, zamykaniem appki i cofaniem usunięć (więcej zestawów: `SYNC_SEEDS=1,2,3`). Znalazł i naprawione: poprawka bez zasięgu
   przywracała wpis usunięty potem na drugim urządzeniu; zmiana zrobiona tuż przed zamknięciem appki przegrywała w całości z inną zmianą
-  tego samego wydatku. `sumsAgree` pilnuje, że te same wydatki dają tę samą sumę w Finansach, budżetach, kartach, tabeli i roku.
+  tego samego wydatku; przy domyślnych ustawieniach na obu urządzeniach pierwsze wyłączenie modułu (albo inne ustawienie) było
+  odkręcane przez drugie; powrót do domyślnych bez zasięgu (`emptyIsChoice`) był cofany po starcie; poprawka zrobiona w 0,3 s od
+  przyjścia wydatku kasowała cudzą zmianę (`remember`); szybkie schowanie i otwarcie appki czeka na trwający zapis (`settled`). `sumsAgree` pilnuje, że te same wydatki dają tę samą sumę w Finansach, budżetach, kartach, tabeli i roku.
 
 - **2027-01-01 — noc z audytami (PL i EN).** Kolekcja: przełącznik Karty/Rekordy wchodził pod kartę roku (na telefonie
   wysokość liczyła się jako 0) — `Segmented` bez `flex: 1`. Angielski: robot przeszedł wszystkie ekrany dwa poziomy w głąb, a nowy
