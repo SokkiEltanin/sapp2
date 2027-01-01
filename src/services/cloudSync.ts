@@ -43,7 +43,7 @@ import { useNotesStore } from '@/store/notesStore';
 import { useCategoriesStore } from '@/store/categoriesStore';
 import { getBalanceOffset } from '@/utils/balance';
 import { gcalMirror } from '@/utils/gcalMirror';
-import { isWorkEvent } from '@/utils/workEvents';
+import { isLeaveEvent, isWorkEvent } from '@/utils/workEvents';
 import { Platform } from 'react-native';
 import { safeStorage, storeWritten, brokenKeys, clearBroken, BROKEN_KEY } from '@/services/safeStorage';
 import { logError } from '@/services/errorLog';
@@ -334,7 +334,7 @@ const docBindings: DocBinding[] = [
     // + starsze zmiany pracy (stawka/średnie na komputerze jak na telefonie, utils/gcalMirror.ts)
     get: () => {
       const emps = useWorkStore.getState().employers;
-      return { events: gcalMirror(useCalendarStore.getState().gcalEvents, new Date(), emps.length ? (e) => emps.some((emp) => isWorkEvent(e, emp)) : undefined) };
+      return { events: gcalMirror(useCalendarStore.getState().gcalEvents, new Date(), emps.length ? (e) => emps.some((emp) => isWorkEvent(e, emp) || isLeaveEvent(e, emp)) : undefined) };
     },
     set: (v) => { if (Platform.OS === 'web' && Array.isArray(v.events)) useCalendarStore.getState().setGcalEvents(v.events); },
     isEmpty: (v) => !(v.events ?? []).length,

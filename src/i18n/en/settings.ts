@@ -394,4 +394,10 @@ export const SETTINGS: Dict = {
   'Wpisz tyle, ile appka ma odjąć.': 'Enter how much the app should take off.', 'Nazwa, np. jedzenie': 'Name, e.g. food', 'odejmij': 'take off', 'dolicz': 'add', 'każda wypłata': 'every payday', 'tylko ta': 'just this one',
   'Usuń pozycję': 'Delete item', 'Przywróć {0}': 'Restore {0}', '{0}, zmień kwotę': '{0}, change amount',
   'Stuknij i wpisz, ile masz. Potem liczy się samo. „Do wypłaty” pokaże, ile dziennie możesz wydać.': 'Tap and enter how much you have. Then it counts by itself. “To payday” shows how much you can spend a day.',
+  // urlop
+  'Urlop w {0}': 'Leave in {0}', 'Dodaj urlop': 'Add leave', 'Terminy urlopu': 'Leave dates', ' z {0}': ' of {0}', 'zaplanowane {0}': '{0} planned', 'zostaje {0}': '{0} left', '{0} ponad limit': '{0} over',
+  'bezpłatny': 'unpaid', 'urlop {0} h': 'leave {0} h', 'bezpłatny {0} h': 'unpaid {0} h', 'To zmiana': 'It’s a shift', '3 · Urlop': '3 · Leave', '4 · Okres pracy': '4 · Employment period', '5 · Potrącenia z wypłaty': '5 · Deductions from pay',
+  'Wpisz w kalendarzu „{0}” albo „{1}”. Część dnia: „{2} 4h”.': 'Put “{0}” or “{1}” in the calendar. Part of a day: “{2} 4h”.', 'Wpisz najpierw znak pracy wyżej. Po nim rozpoznam urlop w kalendarzu.': 'Enter the job’s sign above first. I’ll use it to find leave in the calendar.',
+  'Płatny': 'Paid', 'Bezpłatny': 'Unpaid', 'Dni w roku (nie musisz wpisywać)': 'Days a year (optional)', 'np. 20': 'e.g. 20', 'Dni urlopu w roku': 'Leave days a year', 'Dodaj urlop do kalendarza': 'Add leave to the calendar',
+  'Urlop w Pracy': 'Leave in Work', 'rozpoznaje urlop w kalendarzu po znaku pracy': 'finds leave in the calendar by the job’s sign',
 };

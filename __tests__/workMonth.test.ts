@@ -88,9 +88,9 @@ describe('workMonthsAhead — kolejne miesiące', () => {
   test('godziny, zmiany i prognoza per miesiąc, pusty miesiąc = 0', () => {
     const r = workMonthsAhead(e, events, 25, new Date(2026, 11, 15));
     expect(r).toEqual([
-      { month: '2026-12', hours: 8, shifts: 1, pay: 200 },
-      { month: '2027-01', hours: 16, shifts: 2, pay: 400 },
-      { month: '2027-02', hours: 0, shifts: 0, pay: null },
+      { month: '2026-12', hours: 8, shifts: 1, leave: 0, pay: 200 },
+      { month: '2027-01', hours: 16, shifts: 2, leave: 0, pay: 400 },
+      { month: '2027-02', hours: 0, shifts: 0, leave: 0, pay: null },
     ]);
   });
   test('grafik na rok w przód łapie dalsze miesiące, przeszłość nie przeszkadza', () => {

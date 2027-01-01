@@ -167,6 +167,7 @@ export function buildSections(
   itemCats = true,
   productPrices = true,
   paydayOn = true,
+  workLeave = null as boolean | null, // null = nie ma żadnej pracy
   history = true,
   navLabels = true,
   tours = false,
@@ -246,6 +247,7 @@ export function buildSections(
         options: (['off', 'free', 'all'] as const).map((k) => ({ key: k, label: HOLIDAY_SHORT[k] })),
         description: holidays === 'all' ? 'dni wolne na czerwono + okazje (Walentynki, Dzień Matki…)' : holidays === 'free' ? 'tylko dni wolne od pracy, na czerwono' : 'święta nie są pokazywane' },
       { kind: 'switch', key: 'declined-events', label: 'Odrzucone zaproszenia', description: 'pokazuj też wydarzenia Google, na które odpowiedziano „Nie”', icon: CalendarX, value: declined },
+      ...(workLeave == null ? [] : [{ kind: 'switch' as const, key: 'work-leave', label: 'Urlop w Pracy', description: 'rozpoznaje urlop w kalendarzu po znaku pracy', icon: Briefcase, value: workLeave }]),
       { kind: 'action', key: 'highlight-tags', label: 'Wyróżnione tagi', description: 'które tagi wydarzeń mają kolorowy chip', icon: Tags },
     ],
   },

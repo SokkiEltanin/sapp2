@@ -6,7 +6,8 @@ import { buildWidgetSnapshot } from './widgetTasks';
 import type { Employer } from '@/types/work';
 import type { Expense } from '@/types/finances';
 import type { MoodEntry } from '@/types/mood';
-import { isWorkEvent, uniqueShifts, shiftClockRange, editedShiftHours } from './workEvents';
+import { shiftClockRange, editedShiftHours } from './workEvents';
+import { jobCalendar } from './workLeave';
 import { computeWorkRate } from './workRate';
 import { tr, LANG } from '@/i18n';
 
@@ -87,8 +88,8 @@ export function wearShifts(employers: Employer[], events: CalendarEvent[], expen
   const out: WearShift[] = [];
   for (const emp of employers) {
     if (emp.hidden || emp.workMode === 'manual' || !(emp.workColor || emp.workPrefix)) continue;
-    const opts = { workColor: emp.workColor, workPrefix: emp.workPrefix, shiftEdits: emp.shiftEdits };
-    const mine = uniqueShifts(events.filter((e) => !e.allDay && days.includes((e.date ?? '').slice(0, 10)) && isWorkEvent(e, opts)), emp.shiftEdits).filter((e) => !emp.shiftEdits?.[e.id]?.off);
+    // Bez dni urlopu (utils/workLeave.ts): zmiana, która została w grafiku, nie odlicza się na zegarku.
+    const mine = jobCalendar(events, emp).work.filter((e) => !e.leave && !e.allDay && days.includes((e.date ?? '').slice(0, 10)) && !emp.shiftEdits?.[e.id]?.off);
     if (!mine.length) continue;
     const rate = computeWorkRate(emp, events, expenses, now).rate;
     if (!rate || !isFinite(rate) || rate <= 0) continue;

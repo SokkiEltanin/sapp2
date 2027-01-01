@@ -1,6 +1,6 @@
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
-import { hasShiftTimes, isWorkEvent, shiftHours, titleTimeRange, uniqueShifts } from './workEvents';
+import { hasShiftTimes, isLeaveEvent, isWorkEvent, shiftHours, titleTimeRange, uniqueShifts } from './workEvents';
 
 // Prefiks pracy podpowiedziany z kalendarza (2026-12-20, user o telefonie dziewczyny: zmiany „SPHINX 12:00-17:00 5H
 // 34 ZŁ/H” widać w kalendarzu appki, a Praca ich nie łapie i nawet nie proponuje). Kandydat = pierwsze słowo tytułu
@@ -38,7 +38,7 @@ const usesCalendar = (e: Employer) => e.payKind !== 'etat' && (e.workMode ?? 'ca
 export function caughtShiftsNear(events: CalendarEvent[], emp: Employer, now: Date = new Date()): number {
   const from = shift(now, -DAYS_BACK);
   const to = shift(now, DAYS_FORWARD);
-  const opts = { workColor: emp.workColor, workPrefix: emp.workPrefix, shiftEdits: emp.shiftEdits };
+  const opts = { workColor: emp.workColor, workPrefix: emp.workPrefix, shiftEdits: emp.shiftEdits, leaveOff: emp.leaveOff };
   return events.filter((e) => {
     const d = (e.date ?? '').slice(0, 10);
     return d >= from && d <= to && isWorkEvent(e, opts);
@@ -49,10 +49,10 @@ export function guessWorkPrefixes(events: CalendarEvent[], employers: Employer[]
   const from = shift(now, -DAYS_BACK);
   const to = shift(now, DAYS_FORWARD);
   const taken = new Set(employers.map((e) => norm(e.workPrefix ?? '')).filter(Boolean));
-  const asWork = employers.filter(usesCalendar).map((e) => ({ workColor: e.workColor, workPrefix: e.workPrefix, shiftEdits: e.shiftEdits }));
+  const asWork = employers.filter(usesCalendar).map((e) => ({ workColor: e.workColor, workPrefix: e.workPrefix, shiftEdits: e.shiftEdits, leaveOff: e.leaveOff }));
   const timed = uniqueShifts(events.filter((e) => {
     const d = (e.date ?? '').slice(0, 10);
-    return d >= from && d <= to && !e.id.startsWith('hol-') && hasShiftTimes(e) && !asWork.some((o) => isWorkEvent(e, o));
+    return d >= from && d <= to && !e.id.startsWith('hol-') && hasShiftTimes(e) && !asWork.some((o) => isWorkEvent(e, o) || isLeaveEvent(e, o));
   }));
   const by = new Map<string, PrefixGuess & { inTitle: number }>();
   for (const e of timed) {
@@ -99,7 +99,7 @@ export function rateFromShiftTitles(events: CalendarEvent[], emp: Employer, now:
   if (!usesCalendar(emp)) return null;
   const from = shift(now, -DAYS_BACK);
   const to = shift(now, DAYS_FORWARD);
-  const opts = { workColor: emp.workColor, workPrefix: emp.workPrefix, shiftEdits: emp.shiftEdits };
+  const opts = { workColor: emp.workColor, workPrefix: emp.workPrefix, shiftEdits: emp.shiftEdits, leaveOff: emp.leaveOff };
   const n = new Map<number, number>();
   for (const e of events) {
     const d = (e.date ?? '').slice(0, 10);

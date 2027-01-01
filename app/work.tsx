@@ -23,6 +23,9 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { computePayMonths, payMonthsSummary, shiftsForEmployerInMonth, otherTimedEventsInMonth, workHistory } from '@/utils/workSummary';
 import { fixedHourlyRate } from '@/utils/workRate';
+import LeaveCard from '@/components/work/LeaveCard';
+import { leaveExamples, leaveYear } from '@/utils/workLeave';
+import { openNewAllDay } from '@/services/eventEditor';
 import WorkHistoryCard from '@/components/work/WorkHistoryCard';
 import PayMonthSheet, { type PayRef } from '@/components/work/PayMonthSheet';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
@@ -212,13 +215,14 @@ export default function WorkScreen() {
     <View style={s.msList}>
                           <Text style={s.note}>Zmiany złapane z kalendarza. Stuknij zmianę, żeby jej nie liczyć albo zmienić godziny.</Text>
                           {monthShifts.map((sh) => {
-                            const open = editShift === sh.id;
+                            const key = sh.leave ? `${sh.id}@${sh.date}` : sh.id, open = editShift === key;
+                            const h = sh.leaveHours ?? sh.hours; // bezpłatny urlop ma 0 h do wypłaty
                             return (
-                              <View key={sh.id}>
-                                <TouchableOpacity style={s.msRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setEditShift(open ? null : sh.id); }}>
+                              <View key={key}>
+                                <TouchableOpacity style={s.msRow} activeOpacity={0.7} onPress={() => { haptic.tap(); setEditShift(open ? null : key); }}>
                                   <Text style={[s.msDay, sh.off && s.msOff]}>{shiftDay(sh.date)}</Text>
                                   <Text style={[s.msTitle, sh.off && s.msOff]} numberOfLines={1}>{sh.title}</Text>
-                                  <Text style={[s.msHours, sh.off && s.msOff, (sh.edited || sh.added) && !sh.off && s.msEdited]}>{sh.off ? 'nie liczę' : `${hrs(sh.hours)} h`}</Text>
+                                  <Text style={[s.msHours, sh.off && s.msOff, (sh.edited || sh.added) && !sh.off && s.msEdited]}>{sh.off ? 'nie liczę' : sh.leave ? `${sh.leave === 'paid' ? 'urlop' : 'bezpłatny'} ${hrs(h)} h` : `${hrs(sh.hours)} h`}</Text>
                                 </TouchableOpacity>
                                 {open && (
                                   <View style={s.msEdit}>
@@ -226,11 +230,14 @@ export default function WorkScreen() {
                                     <View style={s.msBtns}>
                                       {!sh.off && (
                                         <>
-                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { ...(sh.added ? { on: true } : {}), hours: Math.max(0.5, sh.hours - 0.5) })}><Text style={s.msBtnTxt}>−½ h</Text></TouchableOpacity>
-                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { ...(sh.added ? { on: true } : {}), hours: Math.min(24, sh.hours + 0.5) })}><Text style={s.msBtnTxt}>+½ h</Text></TouchableOpacity>
+                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { ...(sh.added ? { on: true } : {}), hours: Math.max(0.5, h - 0.5) })}><Text style={s.msBtnTxt}>−½ h</Text></TouchableOpacity>
+                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { ...(sh.added ? { on: true } : {}), hours: Math.min(24, h + 0.5) })}><Text style={s.msBtnTxt}>+½ h</Text></TouchableOpacity>
                                         </>
                                       )}
                                       <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, sh.off || sh.added ? null : { off: true })}><Text style={s.msBtnTxt}>{sh.off ? 'Licz' : 'Nie licz'}</Text></TouchableOpacity>
+                                      {sh.leave && sh.timed && !sh.off && (
+                                        <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { on: true })}><Text style={s.msBtnTxt}>To zmiana</Text></TouchableOpacity>
+                                      )}
                                       {sh.edited && !sh.off && (
                                         <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, sh.added ? { on: true } : null)}><Text style={s.msBtnTxt}>Jak w kalendarzu</Text></TouchableOpacity>
                                       )}
@@ -244,13 +251,16 @@ export default function WorkScreen() {
                         </View>
   ));
   const dayKey = isoOf(now); // nowy dzień (i rok) przy otwartym ekranie: „w 2027 roku” z sumą za 2026 (2026-12-29)
+  // Urlop z kalendarza (2027-01-01): karta dopiero, gdy jest co pokazać.
+  const leave = useMemo(() => (viewing && !viewing.leaveOff ? leaveYear(allEvents, viewing, dayKey) : null), [viewing, allEvents, dayKey]);
+  const addLeave = () => { if (viewing?.workPrefix?.trim()) openNewAllDay(isoOf(new Date()), leaveExamples(viewing.workPrefix)[1]); };
   const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 10) : []), [viewing, allEvents, isCalendar, dayKey]);
   const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null, new Date(), WORK_MONTHS_AHEAD, fixedSalary(viewing, expenses)) : []), [viewing, allEvents, isCalendar, dayKey, progress?.rate, expenses]);
   // Miesiąc bez złapanych zmian, ale z innymi wydarzeniami z godzinami, też się otwiera (2026-12-20) — inaczej
   // „Licz jako pracę” było nieosiągalne właśnie wtedy, gdy nic nie łapie.
-  const aheadOther = useMemo(() => (viewing && isCalendar ? ahead.map((m, i) => (m.shifts || i > WORK_MONTHS_SHOWN ? 0 : otherTimedEventsInMonth(allEvents, viewing, m.month).length)) : []), [viewing, allEvents, isCalendar, ahead]);
+  const aheadOther = useMemo(() => (viewing && isCalendar ? ahead.map((m, i) => (m.shifts || m.leave || i > WORK_MONTHS_SHOWN ? 0 : otherTimedEventsInMonth(allEvents, viewing, m.month).length)) : []), [viewing, allEvents, isCalendar, ahead]);
   // Bieżący miesiąc jest w karcie głównej (stuknięcie godzin = jego zmiany); puste miesiące nie zajmują miejsca.
-  const aheadNext = useMemo(() => ahead.map((m, i) => ({ m, other: aheadOther[i] ?? 0 })).slice(1).filter((x) => x.m.shifts || x.other), [ahead, aheadOther]);
+  const aheadNext = useMemo(() => ahead.map((m, i) => ({ m, other: aheadOther[i] ?? 0 })).slice(1).filter((x) => x.m.shifts || x.m.leave || x.other), [ahead, aheadOther]);
   const [allMonths, setAllMonths] = useState(false);
   const monthsMore = aheadNext.length - WORK_MONTHS_SHOWN;
   const planned = useMemo(() => aheadNext.reduce((a, { m }) => ({ hours: a.hours + m.hours, pay: a.pay + (m.pay ?? 0) }), { hours: 0, pay: 0 }), [aheadNext]);
@@ -328,16 +338,18 @@ export default function WorkScreen() {
   const [rateText, setRateText] = useState('');
   const [hoursText, setHoursText] = useState('');
   const [startText, setStartText] = useState('');
-  useEffect(() => { if (editOpen && viewing) { setRateText(padText(viewing.hourlyRate, 2)); setHoursText(padText(viewing.hoursPerMonth, 0)); setStartText(padText(viewing.startSalary, 2)); setDedText(''); setDedEdit(null); } }, [editOpen, viewing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [leaveText, setLeaveText] = useState('');
+  useEffect(() => { if (editOpen && viewing) { setRateText(padText(viewing.hourlyRate, 2)); setHoursText(padText(viewing.hoursPerMonth, 0)); setStartText(padText(viewing.startSalary, 2)); setLeaveText(padText(viewing.leaveDays, 0)); setDedText(''); setDedEdit(null); } }, [editOpen, viewing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const live = (cur: string, set: (t: string) => void, save: (n: number) => void) => (a: string | ((t: string) => string)) => { const t = typeof a === 'function' ? a(cur) : a; set(t); save(padValue(t) ?? 0); };
   const pad = usePadForm(editOpen, {
     rate: { label: 'Stawka za godzinę', unit: 'zł', text: rateText, set: live(rateText, setRateText, (n) => viewing && updateEmployer(viewing.id, { hourlyRate: n })), decimals: 2, maxInt: 4 },
     hours: { label: 'Godzin w miesiącu', unit: 'h', text: hoursText, set: live(hoursText, setHoursText, (n) => viewing && updateEmployer(viewing.id, { hoursPerMonth: n })), maxInt: 3 },
     start: { label: 'Pensja na rękę', unit: 'zł', text: startText, set: live(startText, setStartText, (n) => viewing && updateEmployer(viewing.id, { startSalary: n > 0 ? n : undefined })), decimals: 2, maxInt: 5 },
+    leave: { label: 'Dni urlopu w roku', unit: 'dni', text: leaveText, set: live(leaveText, setLeaveText, (n) => viewing && updateEmployer(viewing.id, { leaveDays: n > 0 ? n : undefined })), maxInt: 2 },
     ded: { label: 'Potrącane co miesiąc', unit: 'zł', text: dedText, set: setDedText, decimals: 2, maxInt: 5 },
     dedNew: { label: 'Nowa kwota potrącenia', unit: 'zł', text: dedNew, set: setDedNew, decimals: 2, maxInt: 5 },
   });
-  const numBox = (k: 'rate' | 'hours' | 'start' | 'ded' | 'dedNew', text: string, placeholder: string, unit: string, flex?: boolean) => (
+  const numBox = (k: 'rate' | 'hours' | 'start' | 'leave' | 'ded' | 'dedNew', text: string, placeholder: string, unit: string, flex?: boolean) => (
     <TouchableOpacity style={[s.input, s.numBox, flex && { flex: 1 }, pad.active === k && s.numBoxOn]} activeOpacity={0.8} onPress={() => { haptic.select(); pad.open(k); }} accessibilityLabel={placeholder}>
       <Text style={[s.numBoxTxt, !text && { color: colors.text.muted }]} numberOfLines={1}>{text ? `${text} ${unit}` : placeholder}</Text>
     </TouchableOpacity>
@@ -572,13 +584,13 @@ export default function WorkScreen() {
                   <TouchableOpacity
                     style={s.row}
                     activeOpacity={0.7}
-                    disabled={!m.shifts && !other && !isOpen(m.month)}
+                    disabled={!m.shifts && !m.leave && !other && !isOpen(m.month)}
                     onPress={() => toggleMonth(m.month)}
                   >
                     <Text style={s.rowMain}>{cap(monthName(m.month))}</Text>
-                    {m.shifts ? <FitText style={s.rowMid} minimumFontScale={0.85}>{`${hrs(m.hours)} h · ${m.shifts} ${shiftWord(m.shifts)}`}</FitText> : <Text style={s.rowMid}>{`nic nie pasuje · inne z godzinami: ${other}`}</Text>}
+                    {m.shifts || m.leave ? <FitText style={s.rowMid} minimumFontScale={0.85}>{[`${hrs(m.hours)} h`, m.shifts ? `${m.shifts} ${shiftWord(m.shifts)}` : '', m.leave ? `urlop ${m.leave}` : ''].filter(Boolean).join(' · ')}</FitText> : <Text style={s.rowMid}>{`nic nie pasuje · inne z godzinami: ${other}`}</Text>}
                     {m.pay != null && <Text style={s.rowRight}>≈{zl(m.pay)}</Text>}
-                    {m.shifts || other ? (isOpen(m.month) ? <ChevronUp size={15} color={colors.text.muted} /> : <ChevronDown size={15} color={colors.text.muted} />) : null}
+                    {m.shifts || m.leave || other ? (isOpen(m.month) ? <ChevronUp size={15} color={colors.text.muted} /> : <ChevronDown size={15} color={colors.text.muted} />) : null}
                   </TouchableOpacity>
                   {shiftListFor(m.month)}
                 </Fragment>
@@ -596,6 +608,10 @@ export default function WorkScreen() {
                 </TouchableOpacity>
               )}
             </View>
+          )}
+
+          {leave && (leave.periods.length > 0 || !!viewing.leaveDays) && !viewing.endDate && (
+            <LeaveCard key={viewing.id} year={dayKey.slice(0, 4)} data={leave} limit={viewing.leaveDays} today={dayKey} onAdd={addLeave} />
           )}
 
           <WorkHistoryCard rows={history} showShifts={isCalendar} openMonth={openMonth?.startsWith('hist:') ? openYm : null} onToggleShifts={(ym) => toggleMonth(ym, 'hist')} renderShifts={(ym) => shiftListFor(ym, 'hist')} />
@@ -753,12 +769,39 @@ export default function WorkScreen() {
               )}
             </View>
 
+            {/* 3. Urlop (2027-01-01, utils/workLeave.ts) */}
+            {!viewing.leaveOff && (
+              <View style={[s.step, s.spaced]}>
+                <Text style={s.stepTitle}>3 · Urlop</Text>
+                <Text style={s.stepHint}>{viewing.workPrefix?.trim()
+                  ? `Wpisz w kalendarzu „${leaveExamples(viewing.workPrefix)[0]}” albo „${leaveExamples(viewing.workPrefix)[1]}”. Część dnia: „${leaveExamples(viewing.workPrefix)[1]} 4h”.`
+                  : 'Wpisz najpierw znak pracy wyżej. Po nim rozpoznam urlop w kalendarzu.'}</Text>
+                {hoursMode === 'calendar' && rateMode !== 'salary' && (
+                  <View style={s.chipRow}>
+                    {([[true, 'Płatny'], [false, 'Bezpłatny']] as const).map(([k, l]) => (
+                      <TouchableOpacity key={l} style={[s.chip, (viewing.leavePaid !== false) === k && s.chipOn]} activeOpacity={0.8} onPress={() => { haptic.select(); updateEmployer(viewing.id, { leavePaid: k ? undefined : false }); }}>
+                        <Text style={[s.chipTxt, (viewing.leavePaid !== false) === k && s.chipTxtOn]}>{l}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+                <Text style={s.fieldLabel}>Dni w roku (nie musisz wpisywać)</Text>
+                {numBox('leave', leaveText, 'np. 20', 'dni')}
+                {!!viewing.workPrefix?.trim() && (
+                  <TouchableOpacity style={[s.chip, { alignSelf: 'flex-start', marginTop: spacing[2] }]} activeOpacity={0.8} onPress={() => { haptic.tap(); closeEdit(); addLeave(); }}>
+                    <Plus size={13} color={colors.text.secondary} />
+                    <Text style={s.chipTxt}>Dodaj urlop do kalendarza</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+
             {/* Okres i potrącenia pod „Więcej opcji” (2026-12-14, uproszczenie formularza) — rozwinięte, gdy coś ustawione. */}
             <MoreToggle open={moreOpen || !!viewing.endDate || !!viewing.deductions?.length} onToggle={() => setMoreOpen((o) => !o)} hint="okres pracy, potrącenia (np. LuxMed)" />
             {(moreOpen || !!viewing.endDate || !!viewing.deductions?.length) && (<>
             {/* 3. Okres */}
             <View style={[s.step, s.spaced]}>
-              <Text style={s.stepTitle}>3 · Okres pracy</Text>
+              <Text style={s.stepTitle}>4 · Okres pracy</Text>
               <View style={s.chipRow}>
                 <TouchableOpacity style={s.chip} activeOpacity={0.8} onPress={() => pickDate('startDate')}>
                   <CalendarDays size={13} color={colors.text.secondary} />
@@ -779,7 +822,7 @@ export default function WorkScreen() {
 
             {/* 4. Potrącenia (utils/payroll.ts) */}
             <View style={[s.step, s.spaced]}>
-              <Text style={s.stepTitle}>4 · Potrącenia z wypłaty</Text>
+              <Text style={s.stepTitle}>5 · Potrącenia z wypłaty</Text>
               <Text style={s.stepHint}>Np. LuxMed, już odjęty z wypłaty. Nie zmienia salda, widać go w Stałych jako koszt. Stuknij kwotę, żeby ją zmienić od najbliższej wypłaty.</Text>
               {(viewing.deductions ?? []).map((d) => (
                 <View key={d.id} style={s.row}>

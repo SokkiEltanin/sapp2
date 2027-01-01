@@ -13,7 +13,8 @@ import { incomeCategoryOf } from '@/utils/incomeCategory';
 import { dailyMood } from '@/utils/moodStats';
 import { fvSplitOf } from '@/utils/fixedVariable';
 import { foodSplitOf } from '@/utils/foodStats';
-import { isWorkEvent, shiftMinutes, shiftSpan } from '@/utils/workEvents';
+import { shiftMinutes, shiftSpan } from '@/utils/workEvents';
+import { jobCalendar } from '@/utils/workLeave';
 import { funMinutes, nightMinutes, dayStarts, ymd, catOf } from '@/utils/screenTime';
 import { buildDays, computeInsights, coverage, type FeatInput } from '@/utils/insights';
 import { todayISO } from '@/utils/date';
@@ -70,8 +71,10 @@ export function useInsights() {
     let workFrom: string | null = null;
     const emps = (off('work') ? [] : employers).filter((x) => !x.hidden && x.workMode !== 'manual' && (x.workColor || x.workPrefix));
     if (emps.length) {
-      for (const ev of [...events, ...gcal]) {
-        if (!ev.date || !emps.some((emp) => isWorkEvent(ev, emp) && !emp.shiftEdits?.[ev.id]?.off)) continue;
+      const all = [...events, ...gcal]; // dzień urlopu to nie dzień pracy (utils/workLeave.ts)
+      const work = new Map(emps.flatMap((emp) => jobCalendar(all, emp).work.filter((e) => !e.leave && !emp.shiftEdits?.[e.id]?.off).map((e) => [e.id, e] as const)));
+      for (const ev of work.values()) {
+        if (!ev.date) continue;
         const d = ev.date.slice(0, 10);
         if (!workFrom || d < workFrom) workFrom = d;
         workBy.set(d, (workBy.get(d) ?? 0) + shiftMinutes(ev));

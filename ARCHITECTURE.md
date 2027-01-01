@@ -3880,6 +3880,13 @@ Kafle obu ekranów zostały jak ustalone z userem; zmieniły się okna, które s
   Tygodnie jedzenia podpisane dniami („8–14”). Miesiąc i rok bez danych = jedno zdanie zamiast pustego wykresu (`FoodBreakdownCard`, `TrendCard`).
 - **Transakcje:** filtry obok szukania, nagłówek dnia jaśniejszy od wierszy, wpływy pod wydatkami.
 - **Budżety** (`BudgetSheet`): karta krótka (wydane, pasek, zostało), po stuknięciu miesiące, „Zmień limit” i kosz. „Nowy budżet” w stopce, wybór zakresu na górze listy.
+- **Urlop w Pracy (2027-01-01):** `utils/workLeave.ts`. `jobCalendar(events, emp)` = jedyne źródło „co z kalendarza jest pracą”: zmiany +
+  płatny urlop (`work`, wpis z polem `leave`) i wszystkie dni urlopu (`leave`); wynik pamiętany po liście i pracy (WeakMap), godziny przez
+  `jobHours`. Nowy kod liczący godziny pracy bierze to, nie `isWorkEvent`. Rozpoznawanie w `workEvents.isLeaveEvent`: „[UABC]”,
+  „U[ABC]”, „USPHINX” albo słowo „urlop” przy znaku/kolorze. Cały dzień urlopu zastępuje zmianę z grafiku, część dnia dokłada się do pełnego
+  dnia. Bez godzin = typowa zmiana (mediana 90 dni), kilka dni = bez weekendów i świąt. `Employer.leavePaid/leaveDays/leaveOff`; karta
+  `components/work/LeaveCard.tsx`; wyłącznik: Ustawienia → Kalendarz (`work-leave`, ustawia `leaveOff` we wszystkich pracach). Na etacie
+  urlop nie zmienia pensji, liczą się tylko dni.
 - **Do wypłaty (2027-01-01):** drugie oblicze kafla salda w Finansach (przełącznik „saldo / do wypłaty”). `utils/payday.ts` (czyste:
   `nextPayday` = ręczny dzień → najbliższa wypłata z prac → koniec miesiąca; `paydayPlan` = saldo − opłaty przed wypłatą − kolejka banku −
   paliwo ± własne − „nietknięte”), `hooks/usePaydayPlan.ts` (żywe dane), `components/finances/PaydaySheet.tsx` (co się liczy).

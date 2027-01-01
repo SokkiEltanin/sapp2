@@ -4,7 +4,7 @@ import type { CalendarEvent } from '@/types/calendar';
 import { useCalendarStore } from '@/store/calendarStore';
 import { gcalMirror } from '@/utils/gcalMirror';
 import { useWorkStore } from '@/store/workStore';
-import { isWorkEvent } from '@/utils/workEvents';
+import { isLeaveEvent, isWorkEvent } from '@/utils/workEvents';
 
 // Ostatnio pobrany kalendarz (2026-12-26). `gcalEvents` nie są w zapisie store'a, więc odświeżanie w tle (nowy proces)
 // i start bez sieci miały pusty kalendarz — zegarek dostawał dzień bez zmiany w pracy. Klucz `cache-*`: poza kopią.
@@ -13,7 +13,7 @@ const KEY = 'cache-gcal';
 export async function saveGcalCache(events: CalendarEvent[]): Promise<void> {
   if (Platform.OS === 'web') return;
   const emps = useWorkStore.getState().employers; // starsze zmiany pracy jak w kopii dla komputera (cloudSync `gcal`)
-  const mirror = gcalMirror(events, new Date(), emps.length ? (e) => emps.some((x) => isWorkEvent(e, x)) : undefined);
+  const mirror = gcalMirror(events, new Date(), emps.length ? (e) => emps.some((x) => isWorkEvent(e, x) || isLeaveEvent(e, x)) : undefined);
   await AsyncStorage.setItem(KEY, JSON.stringify(mirror)).catch(() => {});
 }
 

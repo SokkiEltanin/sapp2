@@ -64,6 +64,7 @@ import { useScreenTimeStore } from '@/store/screenTimeStore';
 import { useBackgroundStore, type BgInterval } from '@/store/backgroundStore';
 import { clearHistory } from '@/services/history';
 import { usePopupStore } from '@/store/popupStore';
+import { useWorkStore } from '@/store/workStore';
 import { useAnimStore, type AnimMode } from '@/store/animStore';
 import { useNumPadStore, type NumPadMode } from '@/store/numPadStore';
 import { screenTimeAvailable, openScreenAccess } from '@/services/screenTime';
@@ -290,6 +291,8 @@ export default function SettingsScreen() {
   const fuelPopup = usePopupStore((st) => st.fuel);
   const receiptMemory = usePopupStore((st) => st.receipts);
   const itemCats = usePopupStore((st) => st.itemCats);
+  // Urlop z kalendarza (utils/workLeave.ts): jeden wyłącznik dla wszystkich prac.
+  const workLeave = useWorkStore((st) => (st.employers.length ? st.employers.some((e) => !e.leaveOff) : null));
   const paydayOn = usePopupStore((st) => st.payday);
   const productPrices = usePopupStore((st) => st.prices);
   const bellOn = usePopupStore((st) => st.history);
@@ -373,11 +376,12 @@ export default function SettingsScreen() {
       itemCats,
       productPrices,
       paydayOn,
+      workLeave,
       bellOn,
       navLabels,
       toursOn,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [toursOn, navLabels, bellOn, itemCats, productPrices, paydayOn, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [toursOn, navLabels, bellOn, itemCats, productPrices, paydayOn, workLeave, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -724,6 +728,7 @@ export default function SettingsScreen() {
     'nav-labels': () => { haptic.toggle(!navLabels); usePopupStore.getState().setNavLabels(!navLabels); },
     'tours': () => { haptic.toggle(!toursOn); useOnboardingStore.getState().setTours(toursOn ? [] : [...TOUR_TABS]); },
     'history': () => { haptic.toggle(!bellOn); if (bellOn) clearHistory(); usePopupStore.getState().setHistory(!bellOn); },
+    'work-leave': () => { haptic.toggle(!workLeave); const w = useWorkStore.getState(); w.employers.forEach((e) => w.updateEmployer(e.id, { leaveOff: workLeave ? true : undefined })); },
     payday: () => { haptic.toggle(!paydayOn); usePopupStore.getState().setPayday(!paydayOn); },
     'product-prices': () => { haptic.toggle(!productPrices); usePopupStore.getState().setPrices(!productPrices); },
     'item-cats': () => { haptic.toggle(!itemCats); usePopupStore.getState().setItemCats(!itemCats); },

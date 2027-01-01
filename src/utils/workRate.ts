@@ -1,7 +1,7 @@
 import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
-import { isWorkEvent, uniqueShifts, editedShiftHours } from './workEvents';
+import { jobCalendar, jobHours } from './workLeave';
 import { paycheckTargetMonth } from './paycheck';
 import { isEtat, etatMonth, isEmployerPaycheck } from './etat';
 
@@ -38,13 +38,12 @@ export function computeWorkRate(emp: Employer, events: CalendarEvent[], expenses
     return { rate: m.rate, monthWorkHours: m.hoursDone, salaryUsed: m.salary, isCalendarMode: false };
   }
   const isCalendarMode = emp.workMode !== 'manual' && !!(emp.workColor || emp.workPrefix?.trim());
-  const wp = emp.workPrefix?.trim().toLowerCase();
-  const workEvents = isCalendarMode ? uniqueShifts(events.filter((e) => isWorkEvent(e, { workColor: emp.workColor, workPrefix: wp, shiftEdits: emp.shiftEdits })), emp.shiftEdits) : [];
+  const workEvents = isCalendarMode ? jobCalendar(events, emp).work : []; // zmiany i płatny urlop
   const hoursForMonth = (ym: string) => (isCalendarMode
-    ? workEvents.filter((e) => (e.date ?? '').slice(0, 7) === ym).reduce((s, e) => s + (editedShiftHours(e, emp.shiftEdits) ?? 0), 0)
+    ? workEvents.filter((e) => (e.date ?? '').slice(0, 7) === ym).reduce((s, e) => s + (jobHours(e, emp.shiftEdits) ?? 0), 0)
     : emp.hoursPerMonth > 0 ? emp.hoursPerMonth : 0);
   const monthStart = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
-  const monthWorkHours = workEvents.filter((e) => (e.date ?? '').slice(0, 10) >= monthStart).reduce((s, e) => s + (editedShiftHours(e, emp.shiftEdits) ?? 0), 0);
+  const monthWorkHours = workEvents.filter((e) => (e.date ?? '').slice(0, 10) >= monthStart).reduce((s, e) => s + (jobHours(e, emp.shiftEdits) ?? 0), 0);
 
   const paychecks = expenses.filter((e) => isEmployerPaycheck(e, emp, expenses)).sort((a, b) => b.date.localeCompare(a.date));
   const sums = new Map<string, number>(); // kilka przelewów za jeden miesiąc = suma

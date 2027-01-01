@@ -118,17 +118,47 @@ export function hasShiftTimes(ev: Pick<CalendarEvent, 'title' | 'startTime' | 'e
   return (!!ev.startTime && !!ev.endTime) || !!titleTimeRange(ev.title) || HOURS_PAREN_RE.test(ev.title ?? '');
 }
 
+// Urlop (2027-01-01, user: „dodać U przed prefiksem albo tekst urlop”): „[UABC]”, „U[ABC]”, „USPHINX” albo słowo „urlop”
+// przy znaku lub kolorze pracy. Tylko samo „urlop”: „powrót z urlopu 8:00-16:00” to zwykła zmiana.
+const LEAVE_WORD_RE = /(^|[^\p{L}])(urlop|vacation)(?!\p{L})/iu;
+const leadTrim = (t?: string) => (t ?? '').replace(/^[\s\u200b-\u200f\u2060\ufeff]+/, '');
+
+/** Tytuł z „U” przed znakiem pracy. Bez nawiasu wielkość liter się liczy („UABC” tak, „Ulica” przy znaku „L” nie). */
+export function hasLeavePrefix(title: string | undefined, prefix?: string): boolean {
+  const t = leadTrim(title), wp = (prefix ?? '').trim();
+  const i = wp.search(/[\p{L}\p{N}]/u);
+  if (!t || i < 0) return false;
+  const left = wp.slice(0, i), rest = wp.slice(i), low = t.toLowerCase();
+  const ends = (n: number) => !/[\p{L}\p{N}]/u.test(t.charAt(n)) || !/[\p{L}\p{N}]$/u.test(wp);
+  const starts = (x: string) => low.startsWith(x.toLowerCase()) && ends(x.length);
+  if (left.trim()) return starts(`${left}U${rest}`) || starts(`${left}U ${rest}`) || starts(`U${wp}`) || starts(`U ${wp}`);
+  if (rest.length < 2) return false;
+  return [`U${rest}`, `U${rest.toUpperCase()}`].some((x) => t.startsWith(x) && ends(x.length)) || (t.startsWith('U ') && starts(`U ${rest}`));
+}
+
+export type WorkMatch = { workColor?: string; workPrefix?: string; shiftEdits?: ShiftEdits; leaveOff?: boolean };
+
+/** Czy wydarzenie to urlop tej pracy (też całodniowe, bez godzin). */
+export function isLeaveEvent(ev: Pick<CalendarEvent, 'title' | 'color'> & { id?: string }, opts: WorkMatch): boolean {
+  if (opts.leaveOff || !ev.title || (ev.id && opts.shiftEdits?.[ev.id]?.on)) return false;
+  if (hasLeavePrefix(ev.title, opts.workPrefix)) return true;
+  if (!LEAVE_WORD_RE.test(ev.title)) return false;
+  const wp = opts.workPrefix?.trim().toLowerCase();
+  return (!!opts.workColor && ev.color === opts.workColor) || (!!wp && wp.length > 1 && ev.title.toLowerCase().includes(wp));
+}
+
 export function isWorkEvent(
   ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endTime' | 'color'> & { id?: string },
-  opts: { workColor?: string; workPrefix?: string; shiftEdits?: ShiftEdits },
+  opts: WorkMatch,
 ): boolean {
   const wc = opts.workColor;
   const wp = opts.workPrefix?.trim().toLowerCase();
   if (!hasShiftTimes(ev)) return false;
   if (ev.id && opts.shiftEdits?.[ev.id]?.on) return true; // dołączone ręcznie (Employer.shiftEdits `on`)
+  if (isLeaveEvent(ev, opts)) return false;
   if (wc && ev.color === wc) return true;
   // Tytuł bez spacji i niewidocznych znaków na początku (2026-12-20): Google nie przycina `summary`, a „ SPHINX …”
   // nie łapał się na prefiks „SPHINX” (podpowiedź z utils/workPrefixGuess.ts czyta tytuł tak samo).
-  if (wp && (ev.title ?? '').replace(/^[\s\u200b-\u200f\u2060\ufeff]+/, '').toLowerCase().startsWith(wp)) return true;
+  if (wp && leadTrim(ev.title).toLowerCase().startsWith(wp)) return true;
   return false;
 }

@@ -67,6 +67,7 @@ export default function EventEditSheet() {
     } else {
       // Kopia robocza nowego wydarzenia (2026-12-15): zamknięcie bez „Dodaj” jej nie kasuje.
       const d = useFormDraftStore.getState().drafts.event as FormDraft<EventInput> | undefined;
+      if (req.draft) { setF({ title: req.draft.title, description: '', date: req.newOn, allDay: true, color: GCAL_COLORS['7'] }); setDraftAt(null); return; }
       if (req.task) {
         const x: EventInput = { title: req.task.title || d?.data.title || '', description: d?.data.description ?? '', ...(req.task.time ? { date: req.newOn, startTime: '09:00', endTime: '10:00' } : nextHourSpan(req.newOn)), allDay: false, color: d?.data.color ?? GCAL_COLORS['7'] };
         setF(req.task.time ? { ...x, ...moveStart(x, req.task.time) } : x);
@@ -84,7 +85,7 @@ export default function EventEditSheet() {
     setF({ title: '', description: '', ...nextHourSpan(day), allDay: false, color: GCAL_COLORS['7'] });
   }
   useEffect(() => {
-    if (!req || 'event' in req) return;
+    if (!req || 'event' in req || req.draft) return; // gotowy tytuł nie nadpisuje szkicu
     const st = useFormDraftStore.getState();
     if (!f.title.trim() && !f.description?.trim()) st.clear('event');
     else st.save('event', f);
@@ -226,7 +227,7 @@ export default function EventEditSheet() {
 
   const footer = (
     <FormFooter ok={ok && !webGcal} miss={dayMoved ? 'Tylko jeden dzień' : f.title.trim() ? null : 'Wpisz tytuł'} busy={busy} onSave={save}
-      onCancel={() => { if (!editing) useFormDraftStore.getState().clear('event'); if (task) useTaskDraftStore.getState().clear('new'); closeEventEditor(); }}
+      onCancel={() => { if (!editing && !(req && 'draft' in req && req.draft)) useFormDraftStore.getState().clear('event'); if (task) useTaskDraftStore.getState().clear('new'); closeEventEditor(); }}
       left={editing && (
         <TouchableOpacity style={[s.delBtn, confirmDel && s.delOn]} onPress={() => { if (!confirmDel) haptic.warn(); tapDel(remove); }} disabled={busy || webGcal} accessibilityLabel="Usuń wydarzenie">
           <Trash2 size={16} color={confirmDel ? colors.bg.primary : colors.text.secondary} />

@@ -84,7 +84,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     if (!start) {
       // Bez godzin (całodniowa z ręcznie wpisanym czasem w tytule nie dała zakresu)
       // — liczy się jako przepracowana, gdy dzień już minął.
-      if (sh.date < `${ym}-${pad(now.getDate())}`) hoursDone += sh.hours;
+      if (sh.date < `${ym}-${pad(now.getDate())}` || (sh.leave && sh.date === `${ym}-${pad(now.getDate())}`)) hoursDone += sh.hours;
       continue;
     }
     const elapsed = (now.getTime() - start.getTime()) / 3_600_000;
@@ -150,6 +150,7 @@ export function upcomingShifts(
   const next = ymOf(new Date(now.getFullYear(), now.getMonth() + 1, 1));
   return [...shiftsForEmployerInMonth(events, emp, ym), ...shiftsForEmployerInMonth(events, emp, next)]
     .filter((sh) => {
+      if (sh.leave) return false; // urlop ma własną kartę
       const start = sh.startTime ? at(sh.date, sh.startTime) : null;
       if (!start) return sh.date >= `${ym}-${pad(now.getDate())}`;
       return start.getTime() + sh.hours * 3_600_000 > now.getTime();
@@ -167,15 +168,13 @@ export const WORK_MONTHS_SHOWN = 2;
 
 export function workMonthsAhead(
   emp: Employer, events: CalendarEvent[], rate: number | null, now: Date = new Date(), count = 3, salary: number | null = null,
-): { month: string; hours: number; shifts: number; pay: number | null }[] {
-  const out: { month: string; hours: number; shifts: number; pay: number | null }[] = [];
-  const from = ymOf(now);
-  const later = count > 3 ? events.filter((e) => (e.date ?? '').slice(0, 7) >= from) : events; // rok w przód: bez przeglądania historii co miesiąc
+): { month: string; hours: number; shifts: number; leave: number; pay: number | null }[] {
+  const out: ReturnType<typeof workMonthsAhead> = [];
   for (let i = 0; i < count; i++) {
     const ym = ymOf(new Date(now.getFullYear(), now.getMonth() + i, 1));
-    const sh = shiftsForEmployerInMonth(later, emp, ym);
+    const sh = shiftsForEmployerInMonth(events, emp, ym);
     const hours = sh.reduce((s, x) => s + x.hours, 0);
-    out.push({ month: ym, hours, shifts: sh.length, pay: salary != null && hours > 0 ? salary : rate != null && rate > 0 && hours > 0 ? hours * rate : null });
+    out.push({ month: ym, hours, shifts: sh.filter((x) => !x.leave).length, leave: sh.filter((x) => x.leave).length, pay: salary != null && hours > 0 ? salary : rate != null && rate > 0 && hours > 0 ? hours * rate : null });
   }
   return out;
 }

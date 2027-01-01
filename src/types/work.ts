@@ -71,6 +71,10 @@ export interface Employer {
   // Za który miesiąc wypłata (2026-12-22, utils/paycheck.ts): 'prev' (domyślnie) = z dołu, do 10. za poprzedni;
   // 'same' = pod koniec miesiąca, za który się pracuje. Ustawiane z Praca → stuknij wypłatę.
   payTiming?: 'prev' | 'same';
+  // Urlop z kalendarza (2027-01-01, utils/workLeave.ts): „[UABC]” albo „[ABC] urlop”. Bez pola = płatny, liczony.
+  leavePaid?: boolean;        // false = godziny urlopu nie wchodzą do wypłaty
+  leaveDays?: number;         // dni w roku (z zaległymi); brak = tylko ile wykorzystane
+  leaveOff?: boolean;         // wyłączone: takie wydarzenia są zwykłymi wydarzeniami (Ustawienia → Kalendarz)
   deductions?: PayDeduction[]; // potrącenia z wypłaty (LuxMed, Multisport…) — utils/payroll.ts
   createdAt: number;
   updatedAt?: number; // synchronizacja (2026-11-13)
