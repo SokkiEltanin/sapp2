@@ -3154,6 +3154,8 @@ User: „co sugerujesz, żeby apka była samowystarczalna na długo” → „da
   `storageUsage` dla Stanu appki. Reguła 11 w CLAUDE.md.
   Komputer: wartość > 60 tys. znaków → IndexedDB (`services/webBigStore.ts`), pod kluczem znacznik `__idb__:<zapis>` (nowy przy każdym
   zapisie, żeby druga karta dostała zdarzenie `storage`). Zapis przed końcem pierwszego odczytu czeka i przepada, gdy na dysku coś było.
+  Nowy telefon: `cloudBackup.findOldPhoneBackup` + `restoreToNewPhone` (z `app/onboarding.tsx`): z kopii tylko store'y spoza
+  `cloudSync.syncedStoreKeys()`, reszta z chmury; `DEVICE_KEYS` (utils/backupSnapshot.ts) nigdy. Nowy store lokalny wraca sam.
   Sieć: zawsze `utils/netFetch.ts` (limit czasu), nigdy goły `fetch`. Zmiana strefy: `services/dueReminders.ts` planuje wszystko od nowa.
 - **Stan appki** (`utils/appHealth.ts`) + nowe wiersze: `bankCapture` (bank milczy dłużej niż max(4 dni, 4× mediana
   odstępów, `usualGapDays`)), `background` (tło stoi > max(1 dzień, 8× interwał)), `storage` (komputer warn 3,5 MB /
@@ -3904,7 +3906,9 @@ Test: `tours` (każde miejsce istnieje w kodzie, dymek mieści się w oknie).
 
 ## Audyt 2026-12-31: gdzie są nowe zasady
 - **Lista Transakcje** (`components/finances/TransactionsModal.tsx`): `TxList` = `Animated.FlatList` z `getItemLayout` (stałe wysokości z `useRowSizes`), przyklejony
-  nagłówek to osobna warstwa `StickyHead` jadąca z `scrollY`. Nie łączyć `flex: 1` z `flexBasis: 'auto'`: na telefonie daje szerokość 0, w przeglądarce wygląda dobrze.
+  nagłówek to osobna warstwa `StickyHead` jadąca z `scrollY`. Nie łączyć `flex: 1` z `flexBasis: 'auto'`: na telefonie daje szerokość 0, w przeglądarce wygląda dobrze. Samo `flex: 1`
+  w kolumnie bez własnej wysokości zeruje na telefonie wysokość rodzica (Kolekcja 2027-01-01) → `width: '100%', flexShrink: 1`. Angielski: każdy
+  polski napis z kodu musi mieć tłumaczenie (`__tests__/i18nCoverage.test.ts`); `Text` tłumaczy każde dziecko JSX osobno.
 - **Rabat z paragonu**: jedna funkcja `takeOff` (`receiptParser.ts`): mieści się w ostatniej pozycji → na nią, większy albo pod „PODSUMA” → na wszystkie.
   `foreignCurrency` = suma w obcej walucie (komunikat w `ReceiptPhoto`). `NOT_FOOD` = rzeczy z jedzeniem w nazwie. Rozmyty alias nazwy tylko przez `sameProduct`.
 - **Bank**: `notMoney` w `bankNotification.ts` (prośby, limity, reklamy, zapowiedzi). Filtr w Kotlinie (`withBankNotificationListener.js`) ma być szerszy niż parser.

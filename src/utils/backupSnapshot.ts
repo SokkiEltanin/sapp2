@@ -31,6 +31,12 @@ export function shouldBackupKey(key: string): boolean {
     && key !== 'gcal_access_token' && key !== 'data-owner-uid' && !RETIRED_KEYS.includes(key);
 }
 
+// Klucze opisujące TEN telefon (2027-01-01): są w kopii, ale przywracanie ich nie rusza. Numery kalendarzy z innego aparatu
+// wskazują na nic, a `chosen` blokował ponowne zaznaczenie — wydarzenia z kalendarza telefonu znikały po cichu. Podobnie zgoda
+// na Kalendarz Google, wylogowanie, strażnik i dzienniki tego urządzenia.
+export const DEVICE_KEYS = ['device-calendars-v1', 'gcal-connected', 'signed-out', 'guardian-v1', 'error-log-v1', 'error-report-state', 'bg-activity-v1'];
+export const shouldRestoreKey = (key: string): boolean => shouldBackupKey(key) && !DEVICE_KEYS.includes(key);
+
 export function chunkString(s: string, size: number = BACKUP_CHUNK_CHARS): string[] {
   if (s.length === 0) return [''];
   const out: string[] = [];
@@ -139,6 +145,15 @@ export function partCounts(entries: Record<string, string>): Record<string, numb
 /** Części, które w poprzedniej kopii coś miały (min. 5 pozycji), a teraz są puste — nazwy do pokazania. */
 export function lostParts(before: Record<string, number>, now: Record<string, number>): string[] {
   return BACKUP_PARTS.filter((p) => (before[p.id] ?? 0) >= 5 && (now[p.id] ?? -1) <= 0).map((p) => p.label);
+}
+
+/** Nowy telefon: która kopia jest pełniejsza, najnowsza czy odłożona z poprzedniego telefonu. null = nie ma czego przywracać. */
+export function pickOldPhoneBackup<T extends { backupId: string; summary?: BackupSummary }>(latest: T | null, kept: T | null): T | null {
+  const best = kept && latest && lostParts(kept.summary?.parts ?? {}, latest.summary?.parts ?? {}).length ? kept : latest ?? kept;
+  const x = best?.summary;
+  if (!x) return null;
+  const any = x.parts ? BACKUP_PARTS.some((p) => p.id !== 'battery' && (x.parts![p.id] ?? 0) >= 5) : x.expenses + x.mood + x.tasks + x.subscriptions + x.vehicles > 0;
+  return any ? best : null;
 }
 
 /** Klucze w danych, których nie zna ani BACKUP_PARTS, ani BACKUP_SETTINGS_KEYS (też idą do kopii). */

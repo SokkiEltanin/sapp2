@@ -527,6 +527,6 @@ export const scaleLabel = (t: string) => (t === 'small' ? 'mały' : t === 'large
 
 export function describeSummary(meta: { summary: BackupSummary }): string {
   const x = meta.summary;
-  return `${nWydatkow(x.expenses)}, ${x.mood} ${plural(x.mood, 'wpis', 'wpisy', 'wpisów')} humoru, ${x.tasks} ${plural(x.tasks, 'zadanie', 'zadania', 'zadań')}, ${x.subscriptions} ${plural(x.subscriptions, 'stała opłata', 'stałe opłaty', 'stałych opłat')}, ${x.vehicles} ${plural(x.vehicles, 'pojazd', 'pojazdy', 'pojazdów')}`;
+  return `${nWydatkow(x.expenses)}, ${x.mood} ${plural(x.mood, 'wpis humoru', 'wpisy humoru', 'wpisów humoru')}, ${x.tasks} ${plural(x.tasks, 'zadanie', 'zadania', 'zadań')}, ${x.subscriptions} ${plural(x.subscriptions, 'stała opłata', 'stałe opłaty', 'stałych opłat')}, ${x.vehicles} ${plural(x.vehicles, 'pojazd', 'pojazdy', 'pojazdów')}`;
 }
 

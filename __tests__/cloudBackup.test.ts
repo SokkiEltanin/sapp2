@@ -83,6 +83,7 @@ test('brak kopii → przywrócenie rzuca błąd i niczego nie zmienia', async ()
 // Nocny audyt 2026-12-27: „Wyczyść historię” banku zatrzymywało automat, a druga nowa instalacja kasowała pełną kopię.
 test('automat: znikła cała część → pełna kopia czeka obok i uboższa jej nie wypiera', async () => {
   const { autoBackupIfDue } = require('@/services/cloudBackup');
+  require('@/store/onboardingStore').useOnboardingStore.setState({ done: true }); // przed końcem przewodnika automat czeka
   const bank = (n: number) => JSON.stringify({ state: { pending: [], history: Array.from({ length: n }, (_, i) => ({ id: `h${i}` })) }, version: 0 });
   await AsyncStorage.setItem('bank-queue-v1', bank(40));
   const full = await uploadBackup();

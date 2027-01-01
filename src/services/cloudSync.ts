@@ -1049,6 +1049,14 @@ function hydrated(store: AnyStore): Promise<void> {
   return new Promise((res) => { const u = store.persist.onFinishHydration(() => { u(); res(); }); });
 }
 
+// Store'y, których synchronizacja przenosi tylko kawałek (wzory banku bez historii, 35 ostatnich dni ekranu).
+const PARTLY_SYNCED = ['bank-queue-v1', 'screen-time-v1'];
+/** Klucze, które nowy telefon dostaje w całości z synchronizacji, więc z kopii brać ich nie trzeba (cloudBackup restoreToNewPhone). */
+export function syncedStoreKeys(): string[] {
+  const all = [...bindings.map((b) => b.store), ...docBindings.flatMap((d) => d.stores)].map((s) => s.persist.getOptions().name ?? '');
+  return [...new Set(all)].filter((k) => k && !PARTLY_SYNCED.includes(k));
+}
+
 /** Nazwy kolekcji synchronizacji pod users/{uid} — do usuwania konta (services/accountDelete.ts). */
 export function syncCollectionNames(): string[] {
   return [...bindings.map((b) => b.name), 'sync_docs'];
@@ -1176,12 +1184,12 @@ export async function syncNow(uid: string): Promise<void> {
  * przywrócenia i wszystko nowsze poszłoby do chmury jako usunięte. Bez nich start robi pełne scalenie: z kopii wraca
  * to, czego brakuje, a nowsze wpisy z chmury zostają (2026-12-26).
  */
-export async function resetSyncState(): Promise<void> {
+export async function resetSyncState(fromBackup = true): Promise<void> {
   epoch++;
   docHashes = {}; docFields = {};
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('sync-col-v2:') || k === DOCS_KEY || k === DOC_FIELDS_KEY || k === LEGACY_DELETES_KEY || k === BROKEN_KEY);
   await AsyncStorage.multiRemove(keys);
-  await AsyncStorage.setItem(RESTORED_KEY, '1');
+  if (fromBackup) await AsyncStorage.setItem(RESTORED_KEY, '1'); // bez tego wygrywa chmura (nowy telefon)
 }
 
 /** Web, kilka kart: karta schowana ma w pamięci stare dane — przed użyciem wczytaj to, co zapisała druga. */

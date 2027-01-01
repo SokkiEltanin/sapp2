@@ -4,12 +4,15 @@ import { readLogical, writeLogical, freezeStores } from '@/services/safeStorage'
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { withTimeout, auth } from '@/firebase';
-import { isCloudBlocked, resetSyncState, startCloudSync, stopCloudSync } from '@/services/cloudSync';
+import { isCloudBlocked, resetSyncState, startCloudSync, stopCloudSync, syncedStoreKeys } from '@/services/cloudSync';
 import { userDoc } from '@/utils/userData';
 import { ALL_PERSISTED_STORES } from '@/store/allStores';
+import { useHealthStore } from '@/store/healthStore';
+import { useModulesStore } from '@/store/modulesStore';
+import { useOnboardingStore } from '@/store/onboardingStore';
 import { resetPaycheckSendersCache } from '@/utils/paycheckSenders';
 import {
-  shouldBackupKey, chunkString, summarizeSnapshot, lostParts, isBackupDue,
+  shouldBackupKey, shouldRestoreKey, pickOldPhoneBackup, chunkString, summarizeSnapshot, lostParts, isBackupDue,
   BACKUP_KEY_PREFIX, type BackupSummary,
 } from '@/utils/backupSnapshot';
 
@@ -132,6 +135,7 @@ export async function fetchKeptMeta(): Promise<BackupMeta | null> {
 // następnym razem.
 export async function autoBackupIfDue(): Promise<void> {
   if (!(await isAutoBackupEnabled())) return;
+  if (!useOnboardingStore.getState().done) return; // nowy telefon: najpierw pytanie o starą kopię (app/onboarding.tsx)
   if (!isBackupDue(await getLastBackupAt(), new Date(), AUTO_EVERY_HOURS)) return;
   await uploadBackup(true).catch((e) => { if (String(e?.message ?? '').startsWith('Kopia wstrzymana')) logError('kopia w chmurze', e); });
   // Brak sieci to nie błąd (2026-12-17, raporty: ×36 „client is offline” w 4 min) — sprawdzi przy następnej okazji.
@@ -192,6 +196,37 @@ export async function restoreBackup(which?: BackupMeta): Promise<BackupMeta> {
   return meta;
 }
 
+/** Nowy telefon po zalogowaniu: kopia z poprzedniego, jeśli jest (2027-01-01). null = nie ma albo ten telefon już robił kopie. */
+export async function findOldPhoneBackup(): Promise<BackupMeta | null> {
+  if (await AsyncStorage.getItem(LAST_AT_KEY)) return null;
+  const [latest, kept] = await Promise.all([fetchBackupMeta(), fetchKeptMeta()]);
+  return pickOldPhoneBackup(latest, kept);
+}
+
+/** Z kopii wraca tylko to, czego nie przynosi synchronizacja: historia banku, nauczone sklepy, nadawcy wypłat, ustawienia.
+ *  Reszta ma w chmurze nowszą wersję, a z kopii wróciłyby też rzeczy usunięte po jej zrobieniu. */
+export async function restoreToNewPhone(meta: BackupMeta): Promise<void> {
+  const entries = await downloadEntries(meta);
+  const synced = new Set([...syncedStoreKeys(), 'onboarding-v1']);
+  const pairs = Object.entries(entries).filter(([k]) => shouldRestoreKey(k) && !synced.has(k));
+  stopCloudSync();
+  freezeStores(true);
+  try { await writeLogical(pairs); } finally { freezeStores(false); }
+  await resetSyncState(false);
+  const keys = new Set(pairs.map(([k]) => k));
+  await Promise.all(ALL_PERSISTED_STORES.map((s) => s as unknown as { persist: { getOptions: () => { name?: string }; rehydrate: () => Promise<void> | void } })
+    .filter((s) => keys.has(s.persist.getOptions().name ?? '')).map((s) => s.persist.rehydrate()));
+  resetPaycheckSendersCache();
+  import('@/utils/haptics').then((h) => Promise.all([h.loadHapticsEnabled(), h.loadHapticStrength()])).catch(() => {});
+  // Dwa wybory siedzą w synchronizowanych store'ach, ale same się nie synchronizują.
+  const part = (k: string) => { try { return JSON.parse(entries[k] ?? 'null')?.state ?? {}; } catch { return {}; } };
+  const brand = part('health-store-v1').brand;
+  if (brand && !useHealthStore.getState().brand) useHealthStore.setState({ brand });
+  if (part('modules-v1').dev === true) useModulesStore.getState().setDev(true);
+  const uid = auth.currentUser?.uid;
+  if (uid) startCloudSync(uid).catch(() => {});
+}
+
 // Wspólne dla chmury i pliku: zapis bieżących danych "na wszelki wypadek",
 // nadpisanie kluczy z kopii (reszta nietknięta), przeładowanie store'ów.
 export async function applyEntries(entries: Record<string, string>): Promise<void> {
@@ -200,7 +235,7 @@ export async function applyEntries(entries: Record<string, string>): Promise<voi
     await FileSystem.writeAsStringAsync(PRE_RESTORE_FILE, JSON.stringify({ version: 1, entries: current })).catch(() => {});
   }
   stopCloudSync(); // nasłuch w trakcie podmiany wysłałby połowę kopii jako zmiany
-  const pairs = Object.entries(entries).filter(([k]) => shouldBackupKey(k));
+  const pairs = Object.entries(entries).filter(([k]) => shouldRestoreKey(k));
   // Skróty synchronizacji znikają PRZED zapisem i po nim (2026-12-27): przywracanie przerwane w połowie (brak miejsca, zamknięta
   // appka) zostawiało stare skróty i przy następnym starcie wszystko nowsze niż kopia szło do chmury jako usunięte.
   await resetSyncState();

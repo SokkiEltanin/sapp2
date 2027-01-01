@@ -17,6 +17,9 @@ import { exactAlarmsAllowed } from '@/services/alarmTrigger';
 import { ensureHealthConnect, isHealthConnectAvailable } from '@/services/healthConnectService';
 import { useHealthStore } from '@/store/healthStore';
 import { screenTimeAvailable, openScreenAccess } from '@/services/screenTime';
+import { findOldPhoneBackup, restoreToNewPhone, type BackupMeta } from '@/services/cloudBackup';
+import { logError } from '@/services/errorLog';
+import { describeSummary, fmtBackupDate } from '@/components/settings/settingsSections';
 import { haptic } from '@/utils/haptics';
 import { useKeyboardScroll } from '@/hooks/useKeyboardScroll';
 
@@ -61,6 +64,18 @@ export default function OnboardingScreen() {
     const sub = AppState.addEventListener('change', (a) => { if (a === 'active') refreshReal(); });
     return () => sub.remove();
   }, [refreshReal]);
+  // Nowy telefon (2027-01-01): konto ma kopię z poprzedniego → zamiast pytania o imię propozycja przywrócenia.
+  const [old, setOld] = useState<BackupMeta | null>(null);
+  const [back2, setBack2] = useState<'no' | 'busy' | 'error' | 'yes'>('no');
+  const touched = useRef(false); // ktoś już pisze imię albo poszedł dalej — nie podmieniaj mu ekranu
+  useEffect(() => { findOldPhoneBackup().then((m) => { if (m && !touched.current) setOld(m); }).catch(() => {}); }, []);
+  const restore = async () => {
+    if (!old || back2 === 'busy') return;
+    haptic.tap();
+    setBack2('busy');
+    try { await restoreToNewPhone(old); setBack2('yes'); setOld(null); setStep(android ? 2 : 3); }
+    catch (e) { logError('przywracanie na nowym telefonie', e); setBack2('error'); }
+  };
   const perms = PERMS.filter((p) => (!p.module || mods[p.module] !== false) && (p.key !== 'alarm' || alarmNeeded));
 
   // Przewodnik już zrobiony (wejście z adresu) → Dashboard.
@@ -72,16 +87,17 @@ export default function OnboardingScreen() {
     haptic.tap();
     leaving.current = true;
     if (name.trim()) useProfileStore.getState().setProfile({ name: name.trim() }); // „Pomiń” gubiło wpisane imię
-    useOnboardingStore.getState().finish(true);
+    useOnboardingStore.getState().finish(back2 !== 'yes'); // ktoś, kto wraca, podpowiedzi zna
     router.replace((to ? { pathname: to, params: { add: '1' } } : '/') as any);
   };
-  const back = useCallback(() => setStep((n) => Math.max(0, n === 3 && !android ? 1 : n - 1)), [android]);
+  const back = useCallback(() => setStep((n) => Math.max(back2 === 'yes' ? 2 : 0, n === 3 && !android ? 1 : n - 1)), [android, back2]);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (step === 0) return false; back(); return true; });
     return () => sub.remove();
   }, [step, back]);
   const next = () => {
     haptic.tap();
+    touched.current = true;
     if (step === 0 && name.trim()) useProfileStore.getState().setProfile({ name: name.trim() });
     // Na webie uprawnień nie ma — od razu "gotowe".
     setStep((n) => (n === 1 && !android ? 3 : n + 1));
@@ -120,14 +136,26 @@ export default function OnboardingScreen() {
         {[0, 1, 2, 3].filter((i) => android || i !== 2).map((i) => <View key={i} style={[s.dot, i === step && s.dotOn]} />)}
       </View>
       <ScrollView ref={ks.ref} onScroll={ks.onScroll} scrollEventThrottle={16} contentContainerStyle={[s.body, ks.kb > 0 && { paddingBottom: spacing[6] + ks.kb }]} keyboardShouldPersistTaps="handled">
-        {step === 0 && (
+        {step === 0 && old && (
+          <>
+            <View style={s.logoWrap}><Logo size={36} /></View>
+            <Text style={s.title}>Witaj ponownie!</Text>
+            <Text style={s.sub}>Wydatki, zadania i notatki wrócą same. Z kopii dorzucę resztę: historię banku, nauczone sklepy i ustawienia przypomnień.</Text>
+            <View style={s.perm}>
+              <Text style={s.rowTitle}>{`Kopia: ${fmtBackupDate(old.createdAt)}`}</Text>
+              <Text style={s.rowWhy}>{describeSummary(old)}</Text>
+            </View>
+            {back2 === 'error' && <Text style={s.err}>Nie udało się pobrać kopii. Sprawdź internet i spróbuj jeszcze raz.</Text>}
+          </>
+        )}
+        {step === 0 && !old && (
           <>
             <View style={s.logoWrap}><Logo size={36} /></View>
             <Text style={s.title}>Cześć!</Text>
             <Text style={s.sub}>Sapp zbiera w jednym miejscu wydatki, zadania, kalendarz i notatki. Kilka krótkich kroków, wszystko zmienisz później w Ustawieniach.</Text>
             <Text style={s.label}>Jak masz na imię?</Text>
             <TextInput
-              style={s.input} value={name} onChangeText={setName} placeholder="Imię"
+              style={s.input} value={name} onChangeText={(t) => { touched.current = true; setName(t); }} placeholder="Imię"
               placeholderTextColor={colors.text.muted} autoCapitalize="words" returnKeyType="next" onSubmitEditing={next}
             />
           </>
@@ -174,15 +202,22 @@ export default function OnboardingScreen() {
           <>
             <View style={s.logoWrap}><Check size={32} color={colors.accent.green} /></View>
             <Text style={s.title}>Gotowe{name.trim() ? `, ${name.trim()}` : ''}</Text>
-            <Text style={s.sub}>Na każdym ekranie krótko pokażę, co gdzie jest. Do przewodnika wrócisz w Ustawieniach.</Text>
+            <Text style={s.sub}>{back2 === 'yes' ? 'Dane z poprzedniego telefonu wczytują się w tle.' : 'Na każdym ekranie krótko pokażę, co gdzie jest. Do przewodnika wrócisz w Ustawieniach.'}</Text>
           </>
         )}
       </ScrollView>
       <View style={s.foot}>
-        {step < 3 ? (
+        {step === 0 && old ? (
+          <>
+            <TouchableOpacity onPress={() => { haptic.tap(); setOld(null); }} disabled={back2 === 'busy'} style={s.side}><Text style={s.skip}>Nie teraz</Text></TouchableOpacity>
+            <TouchableOpacity style={[s.btn, back2 === 'busy' && { opacity: 0.6 }]} onPress={restore} disabled={back2 === 'busy'} activeOpacity={0.8}><Text style={s.btnTxt}>{back2 === 'busy' ? 'Przywracam…' : 'Przywróć'}</Text></TouchableOpacity>
+          </>
+        ) : step === 3 && back2 === 'yes' ? (
+          <TouchableOpacity style={[s.btn, { flex: 1 }]} onPress={() => finish()} activeOpacity={0.8}><Text style={s.btnTxt}>Zaczynamy</Text></TouchableOpacity>
+        ) : step < 3 ? (
           <>
             <TouchableOpacity onPress={() => finish()} style={s.side}><Text style={s.skip}>Pomiń</Text></TouchableOpacity>
-            {step > 0 && <TouchableOpacity onPress={() => { haptic.tap(); back(); }} style={[s.side, { marginLeft: 'auto' }]}><Text style={s.skip}>Wstecz</Text></TouchableOpacity>}
+            {step > (back2 === 'yes' ? 2 : 0) && <TouchableOpacity onPress={() => { haptic.tap(); back(); }} style={[s.side, { marginLeft: 'auto' }]}><Text style={s.skip}>Wstecz</Text></TouchableOpacity>}
             <TouchableOpacity style={s.btn} onPress={next} activeOpacity={0.8}><Text style={s.btnTxt}>Dalej</Text></TouchableOpacity>
           </>
         ) : (
@@ -219,6 +254,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3], minHeight: 64 },
   perm: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3], gap: 4 },
   permHead: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] },
+  err: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.accent.redTxt, textAlign: 'center', lineHeight: 18 },
   rowTitle: { fontSize: 15, fontFamily: 'Inter_700Bold', color: c.text.primary },
   rowWhy: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, marginTop: 2 },
   pill: { borderRadius: radius.full, paddingHorizontal: spacing[3], height: 42, justifyContent: 'center', backgroundColor: c.text.primary, minWidth: 76, alignItems: 'center' },

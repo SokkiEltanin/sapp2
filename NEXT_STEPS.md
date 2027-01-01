@@ -98,6 +98,17 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- **2027-01-01 — noc z audytami (PL i EN).** Kolekcja: przełącznik Karty/Rekordy wchodził pod kartę roku (na telefonie
+  wysokość liczyła się jako 0) — `Segmented` bez `flex: 1`. Angielski: robot przeszedł wszystkie ekrany dwa poziomy w głąb, a nowy
+  test `i18nCoverage` sprawdza każdy polski napis z kodu (też błędy, puste stany i etykiety czytnika). Uzupełnione m.in.
+  objawy w Ciele, błędy kopii i Kalendarza Google, „{n} dni z bólem”, powtarzanie w środy/soboty/niedziele.
+
+- **2027-01-01 — nowy telefon (zrobione, test na udawanej chmurze `__tests__/newPhone.test.ts`, nie na prawdziwych dwóch telefonach).**
+  - Po zalogowaniu przewodnik (`app/onboarding.tsx`) sam znajduje kopię z poprzedniego telefonu i proponuje „Przywróć”. Z kopii wraca tylko
+    to, czego nie niesie synchronizacja (`cloudBackup.restoreToNewPhone`), więc rzeczy usunięte po zrobieniu kopii nie wracają.
+  - Klucze tego konkretnego telefonu (`DEVICE_KEYS`: numery kalendarzy, zgoda na Google, dzienniki) nie są przywracane żadną drogą.
+  - Automatyczna kopia czeka na koniec przewodnika, żeby pusty telefon nie wyparł starej kopii.
+
 - **2026-12-31 — audyty: brak internetu, strefy czasowe, 5 lat danych (zrobione, sprawdzone w wersji web, nie na telefonie).**
   - Pierwsze wczytanie: zmiana store'a przed końcem odczytu z dysku zapisywała pusty stan (kalendarz na ekranie Zadania). `safeStorage`
     wstrzymuje taki zapis; nieudany odczyt zamyka klucz do restartu.
