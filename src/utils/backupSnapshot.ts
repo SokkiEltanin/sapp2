@@ -158,7 +158,8 @@ export function pickOldPhoneBackup<T extends { backupId: string; summary?: Backu
 
 /** Klucze w danych, których nie zna ani BACKUP_PARTS, ani BACKUP_SETTINGS_KEYS (też idą do kopii). */
 export function otherKeys(entries: Record<string, string>): string[] {
-  const known = new Set([...BACKUP_PARTS.flatMap((p) => p.keys), ...BACKUP_SETTINGS_KEYS]);
+  // język i motyw: na komputerze leżą obok danych, pod technicznymi nazwami
+  const known = new Set([...BACKUP_PARTS.flatMap((p) => p.keys), ...BACKUP_SETTINGS_KEYS, 'lang-pref', 'theme-pref']);
   return Object.keys(entries).filter((k) => shouldBackupKey(k) && !known.has(k)).sort();
 }
 

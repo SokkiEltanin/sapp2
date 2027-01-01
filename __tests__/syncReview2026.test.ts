@@ -347,3 +347,28 @@ test('ta sama wymiana na dwóch urządzeniach: nowsza data zostaje, druga w hist
   await until(() => mockDb.get(`${R}/r1`).history.length === 2);
   expect(mockDb.get(`${R}/r1`)).toMatchObject({ lastDate: '2026-12-21', history: ['2026-12-20', '2026-11-01'] });
 });
+
+test('poprawka bez zasięgu nie przywraca wydatku usuniętego potem na drugim urządzeniu (2027-01-01)', async () => {
+  useExpensesStore.setState({ expenses: [e('a', 10), e('b', 5)] as any });
+  await startCloudSync('u1'); await until(() => mockDb.has(`${E}/b`)); await wait(100);
+  mockOffline.on = true;
+  useExpensesStore.getState().updateExpense('a', { amount: 99 } as any);
+  useExpensesStore.getState().updateExpense('b', { amount: 77 } as any);
+  await wait(700);
+  stopCloudSync(); mockOffline.on = false;
+  mockDb.set(`${E}/a`, { ...srv({ _deleted: true }), _u: Date.now() + 5 });          // usunięty PO poprawce
+  mockDb.set(`${E}/b`, { ...srv({ _deleted: true }), _u: Date.now() - 60_000 });     // usunięty PRZED poprawką
+  await startCloudSync('u1'); await until(() => mockDb.get(`${E}/b`).amount === 77); await wait(200);
+  expect(useExpensesStore.getState().expenses.map((x) => [x.id, x.amount])).toEqual([['b', 77]]);
+  expect(mockDb.get(`${E}/a`)._deleted).toBe(true);
+});
+
+test('appka zamknięta zaraz po zmianie kwoty: zmiana kategorii z komputera jej nie kasuje (2027-01-01)', async () => {
+  useExpensesStore.setState({ expenses: [e('a', 10)] as any });
+  await startCloudSync('u1'); await until(() => mockDb.has(`${E}/a`)); await wait(300);
+  useExpensesStore.getState().updateExpense('a', { amount: 99 } as any);
+  await wait(20); stopCloudSync(); // w ciągu 300 ms od zmiany
+  mockDb.set(`${E}/a`, srv({ ...e('a', 10), id: undefined, expenseCategory: 'dom', updatedAt: new Date(Date.now() + 50).toISOString() }));
+  await startCloudSync('u1'); await until(() => mockDb.get(`${E}/a`).amount === 99); await wait(100);
+  expect(useExpensesStore.getState().expenses[0]).toMatchObject({ amount: 99, expenseCategory: 'dom' });
+});

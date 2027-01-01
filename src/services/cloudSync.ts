@@ -429,6 +429,7 @@ const serverMs = (data: Record<string, any>): number => {
   return s && typeof s.toMillis === 'function' ? s.toMillis() : 0;
 };
 
+const colSaves = new Map<string, Promise<void>>(); // trwające zapisy stanu kolekcji na dysk
 class CollectionSync<T extends SyncItem> {
   private known = new Map<string, string>();     // skrót: wysłane lub w kolejce
   private committed = new Map<string, string>(); // skrót: potwierdzone w chmurze (zapisywane)
@@ -439,7 +440,8 @@ class CollectionSync<T extends SyncItem> {
   private epoch = epoch;
   private hw = 0;
   private hasState = false;
-  private queue = new Map<string, { item: T | null; hash: string | null }>();
+  private queue = new Map<string, { item: T | null; hash: string | null; at?: number }>(); // `at` = chwila usunięcia (nie wysłania)
+  private myDeletes = new Map<string, number>(); // `_u` znaczników usunięcia wysłanych stąd
   private ready = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private diffTimer: ReturnType<typeof setTimeout> | null = null;
@@ -454,6 +456,7 @@ class CollectionSync<T extends SyncItem> {
 
   private async loadState() {
     try {
+      await colSaves.get(this.b.name); // szybkie zamknięcie i otwarcie: poprzednia instancja może jeszcze zapisywać stan (2027-01-01)
       const raw = await safeStorage.read(colKey(this.b.name)); // skróty tysięcy wydatków też bywają duże (kawałki / IndexedDB)
       const st: ColState | null = raw ? JSON.parse(raw) : null;
       // Stan istnieje (znacznik albo skróty) → przyrostowo. Bez znacznika (appka
@@ -549,7 +552,10 @@ class CollectionSync<T extends SyncItem> {
     this.unsubs.forEach((u) => u());
     this.unsubs = [];
     if (this.timer) clearTimeout(this.timer);
-    if (this.diffTimer) clearTimeout(this.diffTimer);
+    if (this.diffTimer) { // zmiana z ostatnich 300 ms: zapisz, z czego powstała — inaczej po starcie przegrywa w całości (2027-01-01)
+      clearTimeout(this.diffTimer); this.diffTimer = null;
+      if (this.ready || this.hasState) this.queueLocalDiff();
+    }
     if (this.saveTimer) { clearTimeout(this.saveTimer); this.save(); }
   }
 
@@ -567,7 +573,7 @@ class CollectionSync<T extends SyncItem> {
       if (old && !this.subs.has(id) && itemHash(old) === this.committed.get(id)) { this.subs.set(id, subBaseOf(old, this.b.sub!)); this.saveSoon(); }
     }
     for (const u of upserts) { this.queue.set(u.item.id, { item: u.item, hash: u.hash }); this.known.set(u.item.id, u.hash); }
-    for (const id of deletes) { this.queue.set(id, { item: null, hash: null }); this.known.delete(id); this.refs.delete(id); }
+    for (const id of deletes) { this.queue.set(id, { item: null, hash: null, at: Date.now() }); this.known.delete(id); this.refs.delete(id); }
     markPending(this.b.name, this.queue.size);
     return upserts.length + deletes.length > 0;
   }
@@ -627,7 +633,7 @@ class CollectionSync<T extends SyncItem> {
     let local: Map<string, T> | null = null;
     for (const c of changes) {
       const q = this.queue.get(c.id);
-      if (c.data._deleted) continue;
+      if (c.data._deleted) { if (q?.item && this.deletionWins(c.id, q.item, c.data)) this.queue.delete(c.id); continue; }
       const remote = stripMeta<T>(c.data, c.id);
       let mine = q?.item ?? null;
       if (!mine && !q) {
@@ -657,6 +663,14 @@ class CollectionSync<T extends SyncItem> {
     if (local) { this.b.set([...local.values()]); if (this.queue.size && this.ready) this.schedule(300); }
     markPending(this.b.name, this.queue.size);
     return changes;
+  }
+
+  /** Usunięte na drugim urządzeniu PO naszej, jeszcze niewysłanej zmianie → zostaje usunięte (2027-01-01: poprawka zrobiona bez
+   *  zasięgu przywracała wpis skasowany potem na komputerze). Nie dotyczy rzeczy z kopii, cofniętego usunięcia (te nie są już
+   *  „zgodne z chmurą”) ani własnego znacznika. */
+  private deletionWins(id: string, mine: T, data: Record<string, any>): boolean {
+    const at = typeof data._u === 'number' ? data._u : 0;
+    return this.committed.has(id) && this.myDeletes.get(id) !== at && at > localTime(mine);
   }
 
   private onLocalChange() {
@@ -693,28 +707,29 @@ class CollectionSync<T extends SyncItem> {
   /** Pojazd, praca, wymiany, notatki, dni: odczyt z SERWERA i zapis w jednym kroku (transakcja). Zwykły odczyt dzieli stan
    *  z nasłuchem i tuż po utracie zasięgu oddawał stare dane jako świeże, a czekający zapis kasował potem serwis z komputera
    *  (2026-12-27). Zwraca wpisy zmienione gdzie indziej — wtedy nic nie zapisuje. */
-  private sendChecked(entries: [string, { item: T | null; hash: string | null }][], u: number, check: boolean): Promise<RemoteDoc[]> {
+  private sendChecked(entries: [string, { item: T | null; hash: string | null; at?: number }][], u: number, check: boolean): Promise<RemoteDoc[]> {
     const agreed = entries.map(([id]) => this.committed.get(id));
     return checked(async (tx) => {
       const refs = entries.map(([id]) => doc(db, 'users', this.uid, this.b.name, id));
       if (check) {
         const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
         const news = snaps.flatMap((s, i): RemoteDoc[] => {
-          const [id, { hash }] = entries[i];
+          const [id, { item, hash }] = entries[i];
           const data = s.exists() ? s.data() : null;
-          if (!data || data._deleted || !hash) return []; // usunięte tu albo tam: decyduje nasza (nowsza) zmiana, jak dotąd
+          if (!data || !hash) return []; // usunięte tu: decyduje nasza zmiana
+          if (data._deleted) return item && this.deletionWins(id, item, data) ? [{ id, data }] : [];
           const h = itemHash(stripMeta(data as any, id));
           return h === hash || h === agreed[i] ? [] : [{ id, data }];
         });
         if (news.length) return news;
       }
-      entries.forEach(([, { item }], i) => tx.set(refs[i], this.cloudDoc(item, u)));
+      entries.forEach(([, { item, at }], i) => tx.set(refs[i], this.cloudDoc(item, u, at)));
       return [];
     });
   }
 
-  private cloudDoc(item: T | null, u: number) {
-    if (!item) return { _deleted: true, _u: u, _s: serverTimestamp() };
+  private cloudDoc(item: T | null, u: number, at?: number) {
+    if (!item) return { _deleted: true, _u: at ?? u, _s: serverTimestamp() };
     const { id: _omit, ...rest } = item as any;
     return { ...rest, _u: u, _s: serverTimestamp() };
   }
@@ -740,14 +755,14 @@ class CollectionSync<T extends SyncItem> {
     const u = Date.now();
     const fresh = entries.some(([id, x]) => x.hash && !this.committed.has(id)); // przed wysłaniem: echo z nasłuchu zdąży je potwierdzić
     try {
-      for (const [id, { hash }] of entries) if (hash) this.inflight.set(id, hash);
+      for (const [id, { hash, at }] of entries) if (hash) this.inflight.set(id, hash); else this.myDeletes.set(id, at ?? u);
       if (this.b.sub && (!this.b.lazyBase || entries.length <= 20)) { // import setek wydatków idzie zwykłą paczką
         const news = await this.sendChecked(entries, u, tries < 4);
         if (this.epoch !== epoch) return false;
         if (news.length) { this.applyRemoteChanges(news); return this.flushOnce(tries + 1); }
       } else {
         const batch = writeBatch(db);
-        for (const [id, { item }] of entries) batch.set(doc(db, 'users', this.uid, this.b.name, id), this.cloudDoc(item, u));
+        for (const [id, { item, at }] of entries) batch.set(doc(db, 'users', this.uid, this.b.name, id), this.cloudDoc(item, u, at));
         await batch.commit();
       }
       this.retry = 0;
@@ -790,12 +805,19 @@ class CollectionSync<T extends SyncItem> {
     this.saveTimer = setTimeout(() => { this.saveTimer = null; this.save(); }, 1500);
   }
 
-  private async save() {
+  private save(): Promise<void> {
+    const p: Promise<void> = (colSaves.get(this.b.name) ?? Promise.resolve()).then(() => this.saveNow()).catch(() => {})
+      .finally(() => { if (colSaves.get(this.b.name) === p) colSaves.delete(this.b.name); });
+    colSaves.set(this.b.name, p);
+    return p;
+  }
+
+  private async saveNow() {
     // Skróty mówią „to mam i to jest w chmurze” — zapisane mimo nieudanego zapisu danych (pełna pamięć) przy następnym
     // starcie wyglądałyby jak usunięcia (2026-12-26).
     if (!(await storeWritten(this.b.store.persist.getOptions().name)) || this.epoch !== epoch) return;
     const st: ColState = { hw: this.hw, hashes: Object.fromEntries(this.committed), ...(this.b.sub ? { subs: Object.fromEntries(this.b.lazyBase ? [...this.subs].filter(([id]) => this.queue.has(id)) : this.subs) } : {}) };
-    safeStorage.write(colKey(this.b.name), JSON.stringify(st)).catch(() => {});
+    await safeStorage.write(colKey(this.b.name), JSON.stringify(st)).catch(() => {});
   }
 }
 
