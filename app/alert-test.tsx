@@ -66,3 +66,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   button: { borderRadius: radius.lg, paddingHorizontal: spacing[8], paddingVertical: spacing[4] },
   buttonLabel: { fontSize: 18, fontFamily: 'Inter_900Black', color: '#000000' },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

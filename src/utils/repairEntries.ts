@@ -14,7 +14,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.g
 const someDay = (x: Rec) => {
   for (const v of [x.createdAt, x.updatedAt]) {
     if (isDay(v)) return (v as string).slice(0, 10);
-    if (isNum(v) && (v as number) > 1e12) return new Date(v as number).toISOString().slice(0, 10);
+    if (isNum(v) && (v as number) > 1e12 && (v as number) < 8e15) return new Date(v as number).toISOString().slice(0, 10);
   }
   return today();
 };

@@ -84,7 +84,6 @@ import { startAppUpdateChecks } from '@/services/appUpdate';
 import { installErrorLog, logError } from '@/services/errorLog';
 import { installErrorReports } from '@/services/errorReports';
 import { useSyncStatus } from '@/services/cloudSync';
-import type { ErrorBoundaryProps } from 'expo-router';
 
 // Dziennik błędów od pierwszej linii — łapie też to, co wywali się przy starcie.
 installErrorLog();
@@ -107,21 +106,7 @@ import { startCarCostSync } from '@/services/vehicleFuelLog';
 // Diagnostyki) — więc podgląd zakładek działa w Expo Go, a ekrany logowania/testu po
 // prostu grzecznie informują że trzeba dev-clienta, zamiast crashować całą appkę.
 
-// Crash renderu (2026-11-14) — zamiast pustego ekranu: komunikat + "Spróbuj ponownie",
-// błąd ląduje w dzienniku (Ustawienia → Diagnostyka → Dziennik błędów).
-export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
-  useEffect(() => { logError('ekran', error); }, [error]);
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.bg.primary, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14 }}>
-      <Text style={{ color: colors.text.primary, fontSize: 18, fontFamily: 'Inter_900Black' }}>Coś się wywaliło</Text>
-      <Text style={{ color: colors.text.muted, fontSize: 13, textAlign: 'center' }} numberOfLines={4}>{error.message}</Text>
-      <Text style={{ color: colors.text.muted, fontSize: 12, textAlign: 'center' }}>Zapisane w Ustawienia → Diagnostyka → Dziennik błędów. Dane są bezpieczne.</Text>
-      <TouchableOpacity onPress={() => { haptic.tap(); retry(); }} style={{ backgroundColor: colors.text.primary, borderRadius: 16, paddingHorizontal: 22, paddingVertical: 12 }}>
-        <Text style={{ color: colors.bg.primary, fontFamily: 'Inter_800ExtraBold' }}>Spróbuj ponownie</Text>
-      </TouchableOpacity>
-    </View>
-  );
-}
+export { ErrorBoundary } from '@/components/ScreenError'; // crash renderu: komunikat zamiast pustki
 
 // Bramka logowania (2026-10-28, user: "wymagaj logowania Google od razu") — appka NIE
 // ma anonimowej sesji/fallbacku jak sapp (src/services/firebase.ts tam): bez

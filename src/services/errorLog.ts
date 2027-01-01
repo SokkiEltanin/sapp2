@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
-import { pushEntry, errorText, type ErrorEntry } from '@/utils/errorLog';
+import { pushEntry, errorText, keepAlive, type ErrorEntry } from '@/utils/errorLog';
+import { showNotice } from './undo';
 
 // Dziennik błędów — Ustawienia → Diagnostyka → "Dziennik błędów" (kopiowalny).
 // Łapie: nieobsłużone wyjątki JS, odrzucone obietnice bez catch, console.error (poza
@@ -33,6 +34,8 @@ export function clearErrorLog(): void {
   AsyncStorage.removeItem(KEY).catch(() => {});
 }
 
+const bornAt = Date.now();
+let noticeAt = 0;
 let installed = false;
 export function installErrorLog(): void {
   if (installed) return;
@@ -58,6 +61,10 @@ export function installErrorLog(): void {
         logError(isFatal ? 'crash' : 'wyjątek', err);
         // Zapis od razu — przy crashu timer może nie zdążyć.
         AsyncStorage.setItem(KEY, JSON.stringify(useErrorLog.getState().entries)).catch(() => {});
+        if (keepAlive(isFatal, Date.now() - bornAt)) {
+          if (Date.now() - noticeAt > 60_000) { noticeAt = Date.now(); showNotice('Coś poszło nie tak. Szczegóły w dzienniku błędów.'); }
+          return;
+        }
         prev?.(err, isFatal);
       });
     }

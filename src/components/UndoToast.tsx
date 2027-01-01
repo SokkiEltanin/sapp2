@@ -10,15 +10,16 @@ export function UndoToast({ sheet = 0 }: { sheet?: number }) {
   const s = makeS();
   const insets = useSafeAreaInsets();
   const label = useUndoStore((x) => x.label);
+  const can = useUndoStore((x) => !!x.action);
   const top = useSheetStack((x) => x.ids[x.ids.length - 1] ?? 0);
   if (!label || top !== sheet) return null;
   return (
     <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + 156 }]}>
       <View style={s.bar}>
-        <Text style={s.txt} numberOfLines={1}>{label}</Text>
-        <TouchableOpacity onPress={() => { haptic.tap(); runUndo(); }} hitSlop={10} accessibilityRole="button">
+        <Text style={s.txt} numberOfLines={can ? 1 : 2}>{label}</Text>
+        {can && <TouchableOpacity onPress={() => { haptic.tap(); runUndo(); }} hitSlop={10} accessibilityRole="button">
           <Text style={s.btn}>Cofnij</Text>
-        </TouchableOpacity>
+        </TouchableOpacity>}
       </View>
     </View>
   );

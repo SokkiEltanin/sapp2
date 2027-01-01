@@ -531,3 +531,5 @@ const st = StyleSheet.create({
   moodFrame: { borderWidth: 1, borderColor: 'transparent' },
   moodEvening: { borderColor: 'rgba(163,230,53,0.45)', backgroundColor: 'rgba(163,230,53,0.06)' },
 });
+
+export { ErrorBoundary } from '@/components/ScreenError';

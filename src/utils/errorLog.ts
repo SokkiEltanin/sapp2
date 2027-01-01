@@ -35,3 +35,10 @@ export function formatErrorLog(list: ErrorEntry[], header: string): string {
   }
   return lines.join('\n');
 }
+
+// Wyjątek poza rysowaniem (licznik czasu, odpowiedź z sieci, stuknięcie) zamykał całą appkę albo zostawiał czarny ekran
+// (2027-01-01, Produkty). Ekran jest wtedy cały, więc zapisujemy błąd i żyjemy dalej. Błędy rysowania łapią granice
+// (ScreenError, LazyMount); te bez granicy idą w RN inną drogą i nadal zamykają appkę. Pierwsze sekundy też po staremu:
+// z zamknięcia przy starcie expo-updates wie, że paczka jest zepsuta, i wraca do poprzedniej.
+export const START_MS = 15_000;
+export const keepAlive = (isFatal: boolean | undefined, sinceStart: number): boolean => !!isFatal && sinceStart > START_MS;

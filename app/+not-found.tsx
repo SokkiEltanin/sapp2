@@ -12,3 +12,5 @@ export default function NotFound() {
     </SafeAreaView>
   );
 }
+
+export { ErrorBoundary } from '@/components/ScreenError';

@@ -736,3 +736,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   grpPct: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut, marginTop: 1, fontVariant: ['tabular-nums'] },
   budDot: { position: 'absolute', top: 0, right: 0, width: 6, height: 6, borderRadius: 3, backgroundColor: C.warn },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

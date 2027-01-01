@@ -2,7 +2,7 @@
 // użytkownik: formularz Wymian).
 // DD.MM.RRRR (ludzki wpis) <-> YYYY-MM-DD (ISO, jak w store/porcie z sapp).
 export function toDisplayDate(iso: string): string {
-  const [y, m, d] = iso.split('-');
+  const [y, m, d] = iso.slice(0, 10).split('-');
   return y && m && d ? `${d}.${m}.${y}` : iso;
 }
 export function parseDisplayDate(str: string): string | null {

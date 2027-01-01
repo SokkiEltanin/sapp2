@@ -254,3 +254,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   setRow: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[4], paddingHorizontal: spacing[3], borderRadius: radius.lg, backgroundColor: c.bg.card },
   setTxt: { flex: 1, minWidth: 0, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

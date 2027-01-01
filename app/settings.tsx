@@ -1125,3 +1125,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   logCopyLabel: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted },
   logLine: { fontSize: 12, color: c.text.secondary, fontFamily: 'monospace' },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

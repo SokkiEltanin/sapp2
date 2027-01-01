@@ -268,3 +268,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   later: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   btnTxt: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.bg.primary },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

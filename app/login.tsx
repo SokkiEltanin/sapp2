@@ -93,3 +93,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   langLabel: { fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   error: { fontSize: 14, lineHeight: 20, fontFamily: 'Inter_700Bold', color: c.accent.redTxt, textAlign: 'center', padding: spacing[3], borderRadius: radius.lg, backgroundColor: c.bg.card },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

@@ -955,3 +955,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   notFuelBtn: { marginLeft: spacing[2], paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border.default },
   notFuelLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

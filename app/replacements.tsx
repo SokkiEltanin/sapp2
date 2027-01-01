@@ -274,3 +274,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   quickLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   quickEvery: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

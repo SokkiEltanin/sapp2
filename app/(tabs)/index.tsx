@@ -617,3 +617,5 @@ const ns = StyleSheet.create({
   cdTime: { width: 44, fontFamily: F.xb, fontSize: 13, color: C.hi, fontVariant: ['tabular-nums'] },
   cdAllDay: { fontFamily: F.b, fontSize: 11, lineHeight: 13, color: C.mut },
 });
+
+export { ErrorBoundary } from '@/components/ScreenError';

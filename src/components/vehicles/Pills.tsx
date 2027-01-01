@@ -18,7 +18,7 @@ import type { Expense } from '@/types/finances';
 
 export const num = (t: string) => parseFloat(t.replace(/\s/g, '').replace(',', '.'));
 export const fmtDate = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}`;
-export const parseYmd = (ymd: string) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d); };
+export const parseYmd = (ymd: string) => { const [y, m, d] = ymd.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 export const plusMonths = (ymd: string, months: number, minusDay = false) => {
   const d = addMonthsClipped(parseYmd(ymd), months);
   if (minusDay) d.setDate(d.getDate() - 1);

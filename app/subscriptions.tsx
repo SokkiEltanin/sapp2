@@ -619,3 +619,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sortLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted },
   sortLabelOn: { color: c.bg.primary },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

@@ -22,6 +22,15 @@ export function offerUndo(label: string, action: () => void, open?: string): voi
   timer = setTimeout(() => { if (useUndoStore.getState().id === id) dismissUndo(); }, UNDO_MS);
 }
 
+/** Sam komunikat, bez „Cofnij” i bez wpisu w dzwoneczku. Nie zasłania trwającego „Cofnij”. */
+export function showNotice(label: string): void {
+  if (useUndoStore.getState().action) return;
+  if (timer) clearTimeout(timer);
+  const id = useUndoStore.getState().id + 1;
+  useUndoStore.setState({ label, action: null, id });
+  timer = setTimeout(() => { if (useUndoStore.getState().id === id) dismissUndo(); }, UNDO_MS);
+}
+
 export function runUndo(): void {
   const { action: a, id } = useUndoStore.getState();
   dismissUndo();

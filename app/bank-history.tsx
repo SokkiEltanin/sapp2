@@ -249,3 +249,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   tplTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   tplSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.secondary, marginTop: 1 },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

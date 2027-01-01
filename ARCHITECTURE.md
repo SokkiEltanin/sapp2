@@ -2228,6 +2228,14 @@ telefonie, auto-roll po realnym upływie czasu.
   `components/settings/ErrorLogSheet.tsx` (kopiuj/wyczyść). AsyncStorage
   `error-log-v1`, max 100 wpisów, powtórki łączone (×N). Nowe ciche `catch` w tle →
   `logError` zamiast `() => {}`.
+- **Awaria nie zamyka appki (2027-01-01):** trzy poziomy. (1) Ekran: każdy plik w `app/` eksportuje `ErrorBoundary` z
+  `components/ScreenError.tsx` (nowy ekran też musi, pilnuje `crashSafety.test.ts`). (2) Okno: `LazyMount` ma strażnika, zepsute
+  okno pokazuje komunikat z „Zamknij”. (3) Wyjątek poza rysowaniem (licznik, sieć, stuknięcie): `keepAlive` w
+  `utils/errorLog.ts` — zapis w dzienniku i pasek `showNotice`, bez zamykania appki; przez pierwsze 15 s po staremu, żeby
+  expo-updates umiał wrócić do poprzedniej paczki. `useDeferredMemo` sam łapie błąd liczenia.
+- **Data wydatku bywa z godziną** (`2027-01-01T06:37:30`, każdy zakup z banku): przed doklejeniem `T12:00:00`, `split('-')` albo
+  porównaniem dni zawsze `.slice(0, 10)`. `bankDates.test.ts` sam znajduje każdą funkcję z `src/utils` biorącą wydatki i
+  sprawdza, że godzina nic nie zmienia; nowy typ argumentu dopisz w `TYPES`/`ARGS` tego testu.
 
 ## REGUŁY KATEGORII (2026-11-14)
 

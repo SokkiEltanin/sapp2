@@ -475,3 +475,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   confirmDelete: { minHeight: 46, justifyContent: 'center', paddingHorizontal: spacing[5], borderRadius: radius.md, backgroundColor: colors.accent.red },
   confirmDeleteLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: '#fff' },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

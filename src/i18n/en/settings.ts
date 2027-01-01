@@ -415,4 +415,6 @@ export const SETTINGS: Dict = {
   'Jutro ostatni dzień na zwrot ({0}).': 'Last day to return it is tomorrow ({0}).', 'Zwrot możliwy jeszcze {0} dni (do {1}).': 'You can return it for {0} more days (until {1}).',
   'Gwarancja kończy się dziś ({0}).': 'The warranty ends today ({0}).', 'Gwarancja kończy się jutro ({0}).': 'The warranty ends tomorrow ({0}).',
   'Gwarancja kończy się za {0} dni ({1}).': 'The warranty ends in {0} days ({1}).',
+  // awarie
+  'To okno się wywaliło': 'This window crashed', 'Coś poszło nie tak. Szczegóły w dzienniku błędów.': 'Something went wrong. Details are in the error log.',
 };

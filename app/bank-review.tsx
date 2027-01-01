@@ -439,3 +439,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   rejectBtn: { flex: 1, backgroundColor: c.ui.in },
   acceptBtn: { flex: 1.5, backgroundColor: c.text.bright },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

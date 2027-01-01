@@ -102,6 +102,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   gwarancje i zwroty (jest), potem: prąd rok do roku, „rok temu” jako trzecia zakładka kafelka ciekawostki, stacja i
   rabat przy tankowaniu. Mapa Google odpada (regulamin zabrania zapisywać nazwy i adresy), ewentualnie OpenStreetMap. Później: skan kodu
   kreskowego z Open Food Facts do wag (wymaga aparatu i nowego APK).
+- **2027-01-01 — audyt po czarnym ekranie w Produktach:** przyczyną była data zakupu z banku (ma godzinę). Test sprawdza teraz każdą
+  funkcję liczącą z wydatków na datach z godziną i na dziwnych wpisach; poprawione „Invalid Date” w Jedzenie → rodzaj. Błąd psuje
+  najwyżej jeden ekran albo okno (ARCHITECTURE, „Awaria nie zamyka appki”). Ścieżka natywna (wyjątek poza rysowaniem na
+  telefonie) sprawdzona tylko w kodzie i teście, nie na urządzeniu.
 - **2027-01-01 — gwarancje i zwroty:** trzecia zakładka w Produktach i „+ gwarancja” w edycji wydatku. Zdjęcie paragonu zostaje w
   telefonie, po zmianie telefonu trzeba je przenieść samemu. Aparat i galeria nie były sprawdzone na prawdziwym telefonie.
 - **2027-01-01 — czarny ekran w Produktach:** wydatek z banku ma w `date` też godzinę („2027-01-01T06:37:30”). Data z wydatku zawsze przez

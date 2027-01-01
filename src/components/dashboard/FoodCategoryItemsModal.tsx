@@ -24,7 +24,7 @@ import { DATE_LOCALE } from '@/i18n';
 // (WydatkiModal.tsx bubbluje to do `onEditExpense` przekazanego z ekranu
 // Dashboard/Finanse, ten sam mechanizm co "Ostatnie transakcje").
 function fmtDate(ymd: string): string {
-  const [y, m, d] = ymd.split('-').map(Number);
+  const [y, m, d] = ymd.slice(0, 10).split('-').map(Number); // zakup z banku ma w dacie godzinę
   return new Date(y, m - 1, d).toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: 'short' });
 }
 

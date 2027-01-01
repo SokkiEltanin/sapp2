@@ -12,3 +12,5 @@ export default function WeatherLink() {
   }, []);
   return <View style={{ flex: 1, backgroundColor: colors.bg.primary }} />;
 }
+
+export { ErrorBoundary } from '@/components/ScreenError';

@@ -130,3 +130,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   goTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   log: { fontSize: 12, lineHeight: 17, fontFamily: 'Inter_600SemiBold', marginBottom: 4 },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

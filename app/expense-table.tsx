@@ -257,3 +257,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   drillName: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   drillAmt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.bright, fontVariant: ['tabular-nums'] },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

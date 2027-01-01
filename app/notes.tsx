@@ -125,3 +125,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   col: { flex: 1, minWidth: 0, gap: spacing[2] },
   empty: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.muted, lineHeight: 18, paddingVertical: spacing[4] },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

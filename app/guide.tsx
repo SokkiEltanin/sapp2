@@ -122,3 +122,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   tile: { flexGrow: 1, flexBasis: '46%', backgroundColor: c.bg.card, borderRadius: radius.xl, padding: spacing[4], gap: spacing[1] },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

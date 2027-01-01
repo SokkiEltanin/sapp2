@@ -700,3 +700,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   guide: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.text.muted, opacity: 0.45 },
   guideLabel: { position: 'absolute', right: spacing[3], top: -16, fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

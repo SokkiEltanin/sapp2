@@ -184,3 +184,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], backgroundColor: c.ui.in, borderRadius: radius.md, paddingHorizontal: spacing[3], marginVertical: spacing[3] },
   searchInput: { flex: 1, minWidth: 0, paddingVertical: 10, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

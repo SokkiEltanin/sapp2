@@ -241,3 +241,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   resultTitle: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.primary, marginBottom: 4 },
   resultLine: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: 2 },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

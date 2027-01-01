@@ -120,3 +120,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
   copyBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radius.md, backgroundColor: c.bg.card, paddingVertical: spacing[4], marginTop: spacing[4] },
   copyLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';

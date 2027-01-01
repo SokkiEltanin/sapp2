@@ -1012,3 +1012,5 @@ const makeS = themedStyles((c) => StyleSheet.create({
     paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,
   },
 }));
+
+export { ErrorBoundary } from '@/components/ScreenError';
