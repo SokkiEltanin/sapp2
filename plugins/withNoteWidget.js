@@ -9,6 +9,7 @@
 const { withAndroidManifest, withDangerousMod, withMainApplication, AndroidConfig } = require('@expo/config-plugins');
 const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode');
 const path = require('path');
+const writeWidgetStrings = require('./widgetStrings');
 const fs = require('fs');
 
 const PROVIDER_CLASS = 'NoteWidgetProvider';
@@ -457,8 +458,7 @@ function withSources(config) {
     fs.writeFileSync(path.join(resDir, 'layout', 'note_widget.xml'), layoutXml(), 'utf8');
     for (const [name, xml] of Object.entries(drawables)) fs.writeFileSync(path.join(resDir, 'drawable', `${name}.xml`), xml, 'utf8');
     fs.writeFileSync(path.join(resDir, 'xml', 'note_widget_info.xml'), infoXml(), 'utf8');
-    fs.writeFileSync(path.join(resDir, 'values', 'note_widget_strings.xml'),
-      '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="note_widget_description">Przypięta notatka albo lista</string>\n</resources>\n', 'utf8');
+    writeWidgetStrings(resDir, 'note', ['Notatka', 'Przypięta notatka albo lista'], ['Note', 'Pinned note or list']);
     return cfg;
   }]);
 }
@@ -470,7 +470,7 @@ function withManifest(config) {
     const receiverName = `.${PROVIDER_CLASS}`;
     if (!app.receiver.some((r) => r.$ && r.$['android:name'] === receiverName)) {
       app.receiver.push({
-        $: { 'android:name': receiverName, 'android:exported': 'false', 'android:label': 'Notatka' },
+        $: { 'android:name': receiverName, 'android:exported': 'false', 'android:label': '@string/note_widget_label' },
         'intent-filter': [{ action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }] }],
         'meta-data': [{ $: { 'android:name': 'android.appwidget.provider', 'android:resource': '@xml/note_widget_info' } }],
       });

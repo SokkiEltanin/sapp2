@@ -17,6 +17,7 @@
 const { withAndroidManifest, withDangerousMod, withMainApplication, AndroidConfig } = require('@expo/config-plugins');
 const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode');
 const path = require('path');
+const writeWidgetStrings = require('./widgetStrings');
 const fs = require('fs');
 
 const PROVIDER_CLASS = 'TasksWidgetProvider';
@@ -493,8 +494,7 @@ function withSources(config) {
     fs.writeFileSync(path.join(resDir, 'layout', 'tasks_widget.xml'), widgetLayoutXml(), 'utf8');
     for (const [name, xml] of Object.entries(drawables)) fs.writeFileSync(path.join(resDir, 'drawable', `${name}.xml`), xml, 'utf8');
     fs.writeFileSync(path.join(resDir, 'xml', 'tasks_widget_info.xml'), widgetInfoXml(), 'utf8');
-    fs.writeFileSync(path.join(resDir, 'values', 'tasks_widget_strings.xml'),
-      '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="tasks_widget_description">Najbliższe zadania, odhaczanie bez otwierania appki</string>\n</resources>\n', 'utf8');
+    writeWidgetStrings(resDir, 'tasks', ['Zadania', 'Najbliższe zadania, odhaczanie bez otwierania appki'], ['Tasks', 'Upcoming tasks, tick them off without opening the app']);
     return cfg;
   }]);
 }
@@ -507,7 +507,7 @@ function withManifest(config) {
     if (!app.receiver.some((r) => r.$ && r.$['android:name'] === receiverName)) {
       const pkg = (cfg.android && cfg.android.package) || 'com.sokki.sapp2';
       app.receiver.push({
-        $: { 'android:name': receiverName, 'android:exported': 'false', 'android:label': 'Zadania' },
+        $: { 'android:name': receiverName, 'android:exported': 'false', 'android:label': '@string/tasks_widget_label' },
         'intent-filter': [{
           action: [
             { $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } },

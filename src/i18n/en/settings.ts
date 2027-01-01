@@ -371,4 +371,6 @@ export const SETTINGS: Dict = {
   'Sen — poranne pytanie': 'Sleep — morning question', 'razem': 'total', 'karty ›': 'cards ›',
   '{0} z banku do zatwierdzenia': '{0} from the bank to review', 'Kilometry przeliczam z {0} jazdy.': 'The distance is scaled up from {0} of driving.',
   'Termin: {0} (z przebiegu)': 'Due: {0} (from mileage)', 'dziennie': 'per day', 'dziennie (ostatnie {0} dni)': 'per day (last {0} days)',
+  // powiadomienia
+  '{0} — jutro': '{0} — tomorrow', '{0} — za {1} dni': '{0} — in {1} days', '{0} — krok: {1}': '{0} — step: {1}', 'Na przykład: {0} — krok: {1}': 'For example: {0} — step: {1}', 'Do zrobienia: {0} — krok: {1}': 'To do: {0} — step: {1}',
 };

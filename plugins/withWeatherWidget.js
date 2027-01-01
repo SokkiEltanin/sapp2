@@ -16,6 +16,7 @@
 const { withAndroidManifest, withDangerousMod, withMainApplication, AndroidConfig } = require('@expo/config-plugins');
 const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode');
 const path = require('path');
+const writeWidgetStrings = require('./widgetStrings');
 const fs = require('fs');
 
 // Ścieżki 24×24 z lucide-react-native (sun, moon, cloud-*), circle → łuki.
@@ -736,8 +737,7 @@ function withSources(config) {
     fs.writeFileSync(path.join(resDir, 'layout', 'weather_widget.xml'), layoutXml(), 'utf8');
     for (const name of Object.keys(ICONS)) fs.writeFileSync(path.join(resDir, 'drawable', `${name}.xml`), pixelVectorXml(PIXEL_FOR[name]), 'utf8');
     fs.writeFileSync(path.join(resDir, 'xml', 'weather_widget_info.xml'), widgetInfoXml(), 'utf8');
-    fs.writeFileSync(path.join(resDir, 'values', 'weather_widget_strings.xml'),
-      '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="weather_widget_description">Pogoda teraz, deszcz i najbliższe godziny</string>\n</resources>\n', 'utf8');
+    writeWidgetStrings(resDir, 'weather', ['Pogoda', 'Pogoda teraz, deszcz i najbliższe godziny'], ['Weather', 'Weather now, rain and the next few hours']);
     return cfg;
   }]);
 }
@@ -749,7 +749,7 @@ function withManifest(config) {
     const receiverName = `.${PROVIDER_CLASS}`;
     if (!app.receiver.some((r) => r.$ && r.$['android:name'] === receiverName)) {
       app.receiver.push({
-        $: { 'android:name': receiverName, 'android:exported': 'false', 'android:label': 'Pogoda' },
+        $: { 'android:name': receiverName, 'android:exported': 'false', 'android:label': '@string/weather_widget_label' },
         'intent-filter': [{ action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }] }],
         'meta-data': [{ $: { 'android:name': 'android.appwidget.provider', 'android:resource': '@xml/weather_widget_info' } }],
       });

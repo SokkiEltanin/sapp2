@@ -1,6 +1,7 @@
 // Strażnik appki (2026-11-25, user: "samowystarczalna na długo"): raz na kilka godzin appka sama
 // sprawdza Stan appki (utils/appHealth.ts) i JEDNYM powiadomieniem mówi, gdy coś stoi od dłużej —
 // bez szumu: problem musi trwać ≥ 2 dni, a o tym samym przypomina najwyżej co 3 dni. Czysta logika.
+import { tr } from '@/i18n';
 import type { HealthRow } from './appHealth';
 
 const DAY = 86_400_000;
@@ -29,6 +30,6 @@ export function guardianDecide(rows: HealthRow[], st: GuardianState, now: number
 
 /** Treść powiadomienia: jedno zdanie na problem, max 3. */
 export function guardianText(rows: HealthRow[]): { title: string; body: string } {
-  const lines = rows.slice(0, 3).map((r) => `${r.label}: ${r.detail}${r.fix ? ` — ${r.fix}` : ''}`);
+  const lines = rows.slice(0, 3).map((r) => `${tr(r.label)}: ${tr(r.detail)}${r.fix ? ` — ${tr(r.fix)}` : ''}`);
   return { title: rows.length === 1 ? 'Sapp: coś wymaga uwagi' : `Sapp: ${rows.length} rzeczy wymaga uwagi`, body: lines.join('\n') };
 }

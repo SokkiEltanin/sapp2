@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- **2027-01-01 — angielskie powiadomienia i widżety:** `__tests__/i18nNotifs.test.ts` sprawdza treści prawdziwych powiadomień; „coś wymaga uwagi”
+  miało polską treść, opłaty „za 3 days”. Nazwy i opisy widżetów na liście telefonu po angielsku (`plugins/widgetStrings.js`, wymaga nowego APK).
 - **2027-01-01 — angielski, jasny motyw, telefon 320 px:** przeklikane wszystkie ekrany. Licznik obok daty schodzi do nowego wiersza, gdy
   brak miejsca; „Dodaj” przy wykrytych opłatach to sama ikona; nowy pojazd ma nazwę w języku appki.
 - **2027-01-01 — synchronizacja: test dwóch urządzeń.** `__tests__/syncTwoDevices.test.ts` udaje telefon i komputer z losowymi zmianami,
