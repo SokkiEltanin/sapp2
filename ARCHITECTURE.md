@@ -3880,6 +3880,12 @@ Kafle obu ekranów zostały jak ustalone z userem; zmieniły się okna, które s
   Tygodnie jedzenia podpisane dniami („8–14”). Miesiąc i rok bez danych = jedno zdanie zamiast pustego wykresu (`FoodBreakdownCard`, `TrendCard`).
 - **Transakcje:** filtry obok szukania, nagłówek dnia jaśniejszy od wierszy, wpływy pod wydatkami.
 - **Budżety** (`BudgetSheet`): karta krótka (wydane, pasek, zostało), po stuknięciu miesiące, „Zmień limit” i kosz. „Nowy budżet” w stopce, wybór zakresu na górze listy.
+- **Do wypłaty (2027-01-01):** drugie oblicze kafla salda w Finansach (przełącznik „saldo / do wypłaty”). `utils/payday.ts` (czyste:
+  `nextPayday` = ręczny dzień → najbliższa wypłata z prac → koniec miesiąca; `paydayPlan` = saldo − opłaty przed wypłatą − kolejka banku −
+  paliwo ± własne − „nietknięte”), `hooks/usePaydayPlan.ts` (żywe dane), `components/finances/PaydaySheet.tsx` (co się liczy).
+  Ustawienia w `store/paydayStore.ts`: synchronizowane w `prefs.payday` (`view` tylko lokalnie), kopia `payday-v1`. Poprawka kwoty opłaty
+  ma klucz `id@termin`, więc dotyczy jednego terminu; wyłączenie opłaty zostaje na kolejne miesiące. Terminy opłat liczy
+  `recurringBills.paymentsUntil` (wspólne z „zostało w tym miesiącu”). Wyłącznik: Ustawienia → Finanse (`popupStore.payday`).
 - **Ceny produktów (2027-01-01):** `utils/productPrices.ts` (czyste liczenie) + `components/finances/ProductPrices.tsx` (zakładka „ceny” i
   warianty w rozwiniętym produkcie). Porównanie tylko za 100 g / 100 ml / sztukę. Wariant = nazwa bez rozmiaru (`productName`), więc 200 g i
   170 g tego samego masła to jedna historia, a grupa („Masło”) tylko zestawia. Rozmiar: wpisany > w nazwie > ważony; z podobnej nazwy NIE

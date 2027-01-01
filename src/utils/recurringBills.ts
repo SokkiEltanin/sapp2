@@ -546,17 +546,21 @@ export function splitSubs<T extends { nextBillingDate: string }>(subs: T[], isPa
 
 export function leftToPay(expenses: Expense[], subs: Subscription[], now: Date = new Date(), dismissed: readonly string[] = []): { sum: number; count: number } {
   const ym = ymdLocal(now).slice(0, 7);
-  let sum = 0, count = 0;
-  for (const p of upcomingPayments(expenses, subs, now, dismissed)) {
+  const list = paymentsUntil(upcomingPayments(expenses, subs, now, dismissed), subs, (d) => d.slice(0, 7) <= ym);
+  return { sum: list.reduce((a, x) => a + x.p.amount * x.dates.length, 0), count: list.reduce((a, x) => a + x.dates.length, 0) };
+}
+
+/** Terminy każdej opłaty, póki `fits` (od 2027-01-01 wspólne dla „zostało w tym miesiącu” i „do wypłaty”, utils/payday.ts). */
+export function paymentsUntil(list: UpcomingPayment[], subs: Subscription[], fits: (date: string) => boolean): { p: UpcomingPayment; dates: string[] }[] {
+  return list.map((p) => {
     const sub = p.kind === 'subscription' ? subs.find((x) => x.id === p.id) : undefined, end = sub && subscriptionEndDate(sub);
-    let d = p.dueDate;
-    for (let i = 0; i < 12 && d.slice(0, 7) <= ym && !(end && d > end); i++) {
-      sum += p.amount; count++;
+    const dates: string[] = [];
+    for (let d = p.dueDate; dates.length < 12 && fits(d) && !(end && d > end); d = advanceNextBillingDate(d, sub!.billingCycle, billingDayOf(sub!))) {
+      dates.push(d);
       if (!sub) break;
-      d = advanceNextBillingDate(d, sub.billingCycle, billingDayOf(sub));
     }
-  }
-  return { sum, count };
+    return { p, dates };
+  });
 }
 
 export function nextUpcomingPayment(expenses: Expense[], subs: Subscription[], now: Date = new Date(), dismissed: readonly string[] = []): UpcomingPayment | null {

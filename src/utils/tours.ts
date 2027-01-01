@@ -27,7 +27,7 @@ export const TOURS: Record<TourKey, TourStep[]> = {
     { spot: 'daily-body', title: 'Ciało', text: 'Coś boli? Zaznacz miejsce na ludziku, a appka zapamięta, kiedy i jak długo.' },
   ],
   finances: [
-    { spot: 'fin-balance', title: 'Saldo', text: 'Stuknij i wpisz, ile masz. Potem liczy się samo z wydatków i przychodów.' },
+    { spot: 'fin-balance', title: 'Saldo', text: 'Stuknij i wpisz, ile masz. Potem liczy się samo. „Do wypłaty” pokaże, ile dziennie możesz wydać.' },
     { spot: 'fin-side', title: 'Skróty', text: 'Ceny produktów z paragonów, pojazdy i rzeczy do regularnej wymiany, np. filtry.' },
     { spot: 'fin-spend', title: 'Wydatki', text: 'Stałe, jedzenie i zmienne. Stuknij część, żeby zobaczyć szczegóły. W „Budżety” ustawisz limity.' },
     { spot: 'fin-add', title: 'Dodawanie', text: 'Wpisz wydatek, wklej tekst paragonu albo zrób mu zdjęcie telefonem.' },

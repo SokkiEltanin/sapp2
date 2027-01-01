@@ -98,10 +98,12 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
-- **Plan od 2027-01-01 (zatwierdzony kierunek):** ceny produktów (jest), „ile mogę wydać do wypłaty”, potem: urlop w Pracy (`[UABC]` albo
+- **Plan od 2027-01-01 (zatwierdzony kierunek):** ceny produktów (jest), „ile mogę wydać do wypłaty” (jest), potem: urlop w Pracy (`[UABC]` albo
   „[ABC] urlop”), gwarancje i zwroty (zakładka w Produktach), prąd rok do roku, „rok temu” jako trzecia zakładka kafelka ciekawostki, stacja i
   rabat przy tankowaniu. Mapa Google odpada (regulamin zabrania zapisywać nazwy i adresy), ewentualnie OpenStreetMap. Później: skan kodu
   kreskowego z Open Food Facts do wag (wymaga aparatu i nowego APK).
+- **2027-01-01 — do wypłaty:** kafel salda pokazuje, ile dziennie można wydać; każda pozycja ma przełącznik i zmienną kwotę. Codzienne
+  jedzenie nie jest odejmowane samo (to z tej kwoty się kupuje), można je dopisać jako własną pozycję.
 - **2027-01-01 — ceny produktów za 100 g:** `utils/productPrices.ts`, zakładka „ceny” w Produktach. Biedronka, Kaufland i Żabka drukują
   wagę w większości nazw, Lidl rzadko, więc jego produkty trzeba uzupełnić ręcznie (raz na produkt).
 - **2027-01-01 — angielskie powiadomienia i widżety:** `__tests__/i18nNotifs.test.ts` sprawdza treści prawdziwych powiadomień; „coś wymaga uwagi”

@@ -6,6 +6,7 @@ import { useBillReminderStore } from './billReminderStore';
 import { useAppCategoryStore } from './appCategoryStore';
 import { useBackgroundStore } from './backgroundStore';
 import { useBalanceStore } from './balanceStore';
+import { usePaydayStore } from './paydayStore';
 import { useBankQueue } from './bankQueueStore';
 import { useBudgetsStore } from './budgetsStore';
 import { useCalendarStore } from './calendarStore';
@@ -55,6 +56,7 @@ import { useWorkStore } from './workStore';
 // __tests__/backupCoverage.test.ts) i w utils/backupSnapshot.ts (BACKUP_PARTS albo BACKUP_SETTINGS_KEYS).
 export const ALL_PERSISTED_STORES = [
   useAnimStore,
+  usePaydayStore,
   useNumPadStore,
   usePopupStore,
   useHistoryStore,

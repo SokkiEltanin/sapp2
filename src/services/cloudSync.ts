@@ -34,6 +34,8 @@ import { useProfileStore, cleanProfile } from '@/store/profileStore';
 import { useProductMemoryStore } from '@/store/productMemoryStore';
 import { todayISO } from '@/utils/date';
 import { useBalanceStore } from '@/store/balanceStore';
+import { paydayCfg, usePaydayStore } from '@/store/paydayStore';
+import { cleanPayday } from '@/utils/payday';
 import { useBudgetsStore } from '@/store/budgetsStore';
 import { useCategoryRulesStore } from '@/store/categoryRulesStore';
 import { useThresholdsStore } from '@/store/thresholdsStore';
@@ -217,7 +219,7 @@ const docBindings: DocBinding[] = [
   },
   {
     name: 'prefs', emptyIsChoice: true,
-    stores: [S(useBalanceStore), S(useSubscriptionsStore), S(useWorkStore), S(useCategoriesStore), S(useThresholdsStore), S(useNotesStore), S(useProfileStore), S(useAppCategoryStore), S(usePeopleStore), S(useCountdownStore), S(useWellbeingStore)],
+    stores: [S(useBalanceStore), S(usePaydayStore), S(useSubscriptionsStore), S(useWorkStore), S(useCategoriesStore), S(useThresholdsStore), S(useNotesStore), S(useProfileStore), S(useAppCategoryStore), S(usePeopleStore), S(useCountdownStore), S(useWellbeingStore)],
     get: () => ({
       balanceOffset: useBalanceStore.getState().offset ?? 0,
       dismissedBills: useSubscriptionsStore.getState().dismissedBills,
@@ -229,6 +231,7 @@ const docBindings: DocBinding[] = [
       appCats: { cats: useAppCategoryStore.getState().cats, fun: useAppCategoryStore.getState().fun }, // 2026-11-22
       countdownId: useCountdownStore.getState().selectedEventId, // kafel Odliczanie (2026-12-19)
       people: usePeopleStore.getState().people, // kto płacił — osoby dodane przez usera (2026-11-29)
+      payday: paydayCfg(usePaydayStore.getState()), // co się liczy w „do wypłaty” (2027-01-01)
       painKinds: useWellbeingStore.getState().customKinds, // własne rodzaje bólu (2026-12-21)
     }),
     set: (v) => {
@@ -250,6 +253,7 @@ const docBindings: DocBinding[] = [
         const used = local && !remote.some((p: any) => p.id === 'partner') && useExpensesStore.getState().expenses.some((e) => e.payer === 'partner');
         usePeopleStore.setState({ people: used ? [local!, ...remote] : remote });
       }
+      if (v.payday && typeof v.payday === 'object') usePaydayStore.setState({ date: undefined, ...cleanPayday(v.payday) });
       if (Array.isArray(v.painKinds)) useWellbeingStore.setState({ customKinds: cleanKinds(v.painKinds) });
       if (Array.isArray(v.notePalette)) useNotesStore.setState({ palette: v.notePalette.filter((c: unknown) => typeof c === 'string') });
       if (v.categories && typeof v.categories === 'object') {
@@ -261,13 +265,15 @@ const docBindings: DocBinding[] = [
     isEmpty: (v) => !v.balanceOffset && !(v.dismissedBills ?? []).length && v.activeEmployerId == null
       && !Object.keys(v.categories?.overrides ?? {}).length && !(v.categories?.added?.food ?? []).length && !(v.categories?.added?.var ?? []).length
       && !(v.notePalette ?? []).length && !v.profile?.name && !v.profile?.birthDate
-      && !Object.keys(v.appCats?.cats ?? {}).length && !Object.keys(v.appCats?.fun ?? {}).length && !(v.people ?? []).length && !v.countdownId && !(v.painKinds ?? []).length,
+      && !Object.keys(v.appCats?.cats ?? {}).length && !Object.keys(v.appCats?.fun ?? {}).length && !(v.people ?? []).length && !v.countdownId && !(v.painKinds ?? []).length
+      && !(v.payday?.off ?? []).length && !(v.payday?.own ?? []).length && !Object.keys(v.payday?.amounts ?? {}).length && !v.payday?.keep && !v.payday?.date,
     stamp: () => 0,
     // Osoba i własna kategoria dodane na obu urządzeniach: zostają obie (2026-12-27).
-    rows: { people: (p) => p.id, painKinds: String, dismissedBills: String, profile: true, thresholds: true },
+    rows: { people: (p) => p.id, painKinds: String, dismissedBills: String, profile: true, thresholds: true, payday: true },
     both: {
       people: (a, b) => unionBy(a, b, (p) => p?.id),
       painKinds: (a, b) => unionBy(a, b, (k) => k?.id ?? k),
+      payday: (a, b) => ({ ...b, ...a }),
       dismissedBills: (a, b) => unionBy(a, b, (k) => k?.id ?? JSON.stringify(k)),
       categories: (a, b) => ({
         ...b, ...a,

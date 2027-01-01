@@ -118,6 +118,7 @@ export const BACKUP_PARTS: BackupPart[] = [
   { id: 'paycheck', label: 'Rozpoznawanie wypłat', keys: ['paycheck_sender_keys', 'paycheck_sender_employer'], count: (s) => len(s) + nkeys(s) },
   { id: 'profile', label: 'Profil i cel kroków', keys: ['profile-v1'], count: (s) => (s?.name || s?.birthDate || s?.heightCm || s?.stepsGoal ? 1 : 0) },
   { id: 'balance', label: 'Saldo (korekta)', keys: ['balance-v1'], count: (s) => (typeof s?.offset === 'number' ? 1 : 0) },
+  { id: 'payday', label: 'Do wypłaty (co się liczy)', keys: ['payday-v1'], count: (s) => len(s?.off) + len(s?.own) + nkeys(s?.amounts) + (s?.keep > 0 ? 1 : 0) },
 ];
 /** Ustawienia i stan appki — też w kopii, pokazywane jedną linią. */
 export const BACKUP_SETTINGS_KEYS = [
