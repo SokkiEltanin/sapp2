@@ -1,5 +1,5 @@
 import type { Expense, ReceiptItem } from '@/types/finances';
-import { canonicalProductName, productGroupKey, parseWeightFromName, weightFor, type WeightMemory } from './productMemory';
+import { canonicalProductName, productGroupKey, parseWeightFromName, weightFor, exactWeight, fixUnits, isMlMemory, type WeightMemory } from './productMemory';
 import { round2 } from './money';
 import { isOthersMoney } from './payer';
 
@@ -11,16 +11,20 @@ import { isOthersMoney } from './payer';
 //   3. ilości ułamkowej = towar ważony ("0,534" kg bananów).
 // Liczone tylko dla oglądanego produktu albo raz po otwarciu Produktów (po animacji).
 
-export function itemKg(it: Pick<ReceiptItem, 'name' | 'quantity'>, mem: WeightMemory = {}): number | undefined {
+// Kolejność od 2027-01-01: waga wpisana ręcznie dla tej nazwy (poprawia źle odczytaną), nazwa, towar ważony, podobna nazwa.
+export function unitKg(it: Pick<ReceiptItem, 'name' | 'quantity'>, mem: WeightMemory = {}, date?: string): number | undefined {
+  const inName = parseWeightFromName(it.name);
+  if (inName == null && it.quantity > 0 && !Number.isInteger(it.quantity)) return it.quantity < 30 ? 1 : undefined; // ważony: ilość to kg
+  return (exactWeight(it.name, mem) != null ? weightFor(it.name, mem, date) : undefined) ?? inName ?? weightFor(it.name, mem, date);
+}
+export function itemKg(it: Pick<ReceiptItem, 'name' | 'quantity'>, mem: WeightMemory = {}, date?: string): number | undefined {
   const q = it.quantity > 0 ? it.quantity : 1;
-  const perUnit = parseWeightFromName(it.name) ?? weightFor(it.name, mem);
-  if (perUnit != null) return Math.round(perUnit * q * 1000) / 1000;
-  if (!Number.isInteger(q) && q < 30) return Math.round(q * 1000) / 1000; // ważony
-  return undefined;
+  const perUnit = unitKg(it, mem, date);
+  return perUnit != null ? Math.round(perUnit * q * 1000) / 1000 : undefined;
 }
 
 // Płyn (litry/ml w nazwie) — ilość pokazywana w l/ml zamiast kg/g (1 l ≈ 1 kg do sum).
-export const isLiquidName = (name: string) => /\d\s*(ml|l)\b/i.test(name.replace(/,/g, '.'));
+export const isLiquidName = (name: string, mem?: WeightMemory) => /\d\s*(ml|l)\b/i.test(fixUnits(name).replace(/,/g, '.')) || (!!mem && isMlMemory(name, mem));
 
 export interface ProductMonth { key: string; label: string; kg: number; count: number; spent: number }
 export interface ProductStats {
@@ -74,8 +78,8 @@ export function productStats(
   const byKey = new Map(months.map((m) => [m.key, m]));
   let knownKg = 0, known = 0, kgSpent = 0, spent6 = 0, kg6 = 0, liquidN = 0;
   for (const { it, date } of items) {
-    const kg = itemKg(it, mem);
-    if (isLiquidName(it.name)) liquidN++;
+    const kg = itemKg(it, mem, date);
+    if (isLiquidName(it.name, mem)) liquidN++;
     const m = byKey.get(date.slice(0, 7));
     if (kg != null) { knownKg += kg; known++; kgSpent += it.price; }
     if (m) { m.count++; m.spent += it.price; if (kg != null) { m.kg += kg; kg6 += kg; } spent6 += it.price; }
@@ -113,11 +117,11 @@ export function topProductsByKg(
     if ((e.date ?? '').slice(0, 7) < from || isOthersMoney(e)) continue;
     for (const it of e.receiptItems ?? []) {
       if (it.kind === 'deposit' || it.excluded || !it.name?.trim()) continue;
-      const kg = itemKg(it, mem);
+      const kg = itemKg(it, mem, e.date);
       if (kg == null) continue;
       const key = keyOf(it.name.trim());
       sums.set(key, (sums.get(key) ?? 0) + kg);
-      liquid.set(key, (liquid.get(key) ?? 0) + (isLiquidName(it.name) ? 1 : -1));
+      liquid.set(key, (liquid.get(key) ?? 0) + (isLiquidName(it.name, mem) ? 1 : -1));
     }
   }
   return [...sums.entries()]

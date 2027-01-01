@@ -6,10 +6,13 @@ import { spacing, radius, themedStyles } from '@/theme';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useDeferredMemo } from '@/hooks/useDeferredMemo';
 import { buildProductCatalog, findDuplicateCandidates, type ProductCatalogEntry } from '@/utils/productCatalog';
-import { loadNameAliases, saveNameAliases, saveItemCategoryMemory, loadWeightMemory, saveWeightMemory, parseWeightFromName, weightFor, type WeightMemory } from '@/utils/productMemory';
+import { loadNameAliases, saveNameAliases, saveItemCategoryMemory, loadWeightMemory, type WeightMemory } from '@/utils/productMemory';
 import { productStats, topProductsByKg, fmtKg } from '@/utils/productStats';
 import { useCategoriesVersion } from '@/store/categoriesStore';
-import NumberInput from '@/components/design/NumberInput';
+import Segmented from '@/components/design/Segmented';
+import { PricesTab, VariantList } from '@/components/finances/ProductPrices';
+import { buildPrices, type PricedProduct } from '@/utils/productPrices';
+import { usePopupStore } from '@/store/popupStore';
 import { FOOD_SUBCATS, FOOD_SUBCAT_META } from '@/utils/food';
 import { haptic } from '@/utils/haptics';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -39,7 +42,9 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
   useCategoriesVersion(); // nazwy/kolory kategorii z Ustawień
   // Waga produktów (2026-11-14): pamięć wag sztuk + statystyki ilości.
   const [weights, setWeights] = useState<WeightMemory>({});
-  const [unitGrams, setUnitGrams] = useState<number | undefined>(undefined);
+  // Ceny za 100 g (2027-01-01, utils/productPrices.ts): zakładka i warianty w rozwiniętym produkcie; zakładkę wyłącza się w Finansach.
+  const pricesOn = usePopupStore((st) => st.prices);
+  const [tab, setTab] = useState<'all' | 'prices'>('all');
   // Wydajność: setki kart naraz = przycinka przy otwieraniu → po 50, reszta na żądanie.
   const PAGE = 50;
   const [shown, setShown] = useState(PAGE);
@@ -59,6 +64,8 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
 
   // "Ile czego kupujesz" — jedno przejście po wydatkach, po animacji otwarcia.
   const top = useDeferredMemo(() => topProductsByKg(expenses, aliases, weights), [expenses, aliases, weights], [] as ReturnType<typeof topProductsByKg>);
+  const prices = useDeferredMemo<PricedProduct[] | null>(() => (visible ? buildPrices(expenses, aliases, weights) : null), [visible, expenses, aliases, weights], null);
+  const reloadWeights = () => { void loadWeightMemory().then(setWeights); };
   const labelOf = useMemo(() => new Map(catalog.map((c) => [c.groupKey, c.label])), [catalog]);
   // Statystyki TYLKO rozwiniętego produktu.
   const expandedStats = useMemo(
@@ -91,15 +98,6 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
   const openEdit = (entry: ProductCatalogEntry) => {
     setExpandedKey((cur) => (cur === entry.groupKey ? null : entry.groupKey));
     setEditName(entry.label);
-    const known = entry.rawNames.map((n) => weightFor(n, weights)).find((v) => v != null);
-    setUnitGrams(known != null ? Math.round(known * 1000) : undefined);
-  };
-
-  const saveUnitWeight = async (entry: ProductCatalogEntry) => {
-    if (!unitGrams || unitGrams <= 0) return;
-    haptic.success();
-    await saveWeightMemory(entry.rawNames.map((name) => ({ name, kg: unitGrams / 1000 })));
-    setWeights(await loadWeightMemory());
   };
 
   const saveName = async (entry: ProductCatalogEntry) => {
@@ -137,11 +135,21 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
           style={s.searchInput}
         />
       </View>
+      {pricesOn && (
+        <View style={s.tabs}>
+          <Segmented options={[{ key: 'all', label: 'wszystkie' }, { key: 'prices', label: 'ceny' }]} activeKey={tab} onChange={(k) => setTab(k as 'all' | 'prices')} />
+        </View>
+      )}
     </>
   );
 
   return (
     <AppBottomSheet visible={visible} onClose={onClose} header={header}>
+      {pricesOn && tab === 'prices' ? (
+        <PricesTab all={prices ?? []} ready={!!prices} query={search} onSaved={reloadWeights}
+          onOpen={(p) => { const e = catalog.find((c) => c.groupKey === p.groupKey); if (e) { setTab('all'); setSearch(e.label); setExpandedKey(e.groupKey); setEditName(e.label); } }} />
+      ) : (
+      <>
       {duplicates.length > 0 && (
         <View style={s.dupeSection}>
           <TouchableOpacity style={s.dupeHeader} onPress={() => { haptic.tap(); setDuplicatesOpen((v) => !v); }} activeOpacity={0.7}>
@@ -232,14 +240,21 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
                         </View>
                         {st.coverage < 1 && (
                           <Text style={s.statHint}>
-                            {useKg ? `Waga znana dla ${Math.round(st.coverage * 100)}% zakupów.` : 'Brak wagi w nazwie — wpisz wagę sztuki niżej, żeby liczyć kg.'}
+                            {useKg ? `Waga znana dla ${Math.round(st.coverage * 100)}% zakupów.` : 'Brak wagi w nazwie. Wpisz ją niżej, w Cenach.'}
                           </Text>
                         )}
                       </View>
                     );
                   })()}
 
-                  <Text style={s.editLabel}>Nazwa</Text>
+                  {prices ? (
+                    <>
+                      <Text style={s.editLabel}>Ceny</Text>
+                      <VariantList all={prices} groupKey={entry.groupKey} onSaved={reloadWeights} />
+                    </>
+                  ) : null}
+
+                  <Text style={[s.editLabel, s.editLabelGap]}>Nazwa</Text>
                   <View style={s.editNameRow}>
                     <TextInput value={editName} onChangeText={setEditName} style={s.editNameInput} />
                     <TouchableOpacity style={s.editSaveBtn} onPress={() => { haptic.tap(); saveName(entry); }}>
@@ -266,22 +281,6 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
                     ))}
                   </View>
 
-                  {(() => {
-                    const fromName = entry.rawNames.map((n) => parseWeightFromName(n)).find((v) => v != null);
-                    if (fromName != null) return <Text style={s.rawNamesHint}>Waga z nazwy: {fmtKg(fromName)} / szt.</Text>;
-                    return (
-                      <>
-                        <Text style={[s.editLabel, s.editLabelGap]}>Waga 1 szt. (g)</Text>
-                        <View style={s.editNameRow}>
-                          <NumberInput value={unitGrams} onChangeValue={setUnitGrams} style={s.editNameInput} placeholder="np. 150" placeholderTextColor={colors.text.muted} />
-                          <TouchableOpacity style={[s.editSaveBtn, !(unitGrams && unitGrams > 0) && { opacity: 0.4 }]} onPress={() => saveUnitWeight(entry)} disabled={!(unitGrams && unitGrams > 0)}>
-                            <Text style={s.editSaveLabel}>Zapisz</Text>
-                          </TouchableOpacity>
-                        </View>
-                      </>
-                    );
-                  })()}
-
                   {entry.rawNames.length > 1 && (
                     <Text style={s.rawNamesHint}>Scalone nazwy: {entry.rawNames.join(', ')}</Text>
                   )}
@@ -295,6 +294,8 @@ export default function ProductsModal({ visible, onClose }: { visible: boolean; 
         <TouchableOpacity style={s.moreBtn} onPress={() => { haptic.tap(); setShown((n) => n + PAGE); }} activeOpacity={0.7}>
           <Text style={s.moreLabel}>Pokaż więcej ({filtered.length - shown})</Text>
         </TouchableOpacity>
+      )}
+      </>
       )}
     </AppBottomSheet>
   );
@@ -318,6 +319,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   },
   searchInput: { flex: 1, minWidth: 0, fontSize: 14, fontFamily: 'Inter_500Medium', color: c.text.primary, paddingVertical: spacing[2] },
 
+  tabs: { paddingTop: spacing[2], paddingBottom: spacing[1] },
   empty: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.muted, textAlign: 'center', paddingVertical: spacing[6] },
 
   dupeSection: {
@@ -375,8 +377,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
   topName: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   topVal: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.text.secondary, fontVariant: ['tabular-nums'] },
   statBox: { marginBottom: spacing[2] },
-  statRow: { flexDirection: 'row', gap: spacing[2] },
-  statCell: { flex: 1 },
+  statRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
+  statCell: { flexGrow: 1 },
   statVal: { fontSize: 14, fontFamily: 'Inter_900Black', color: c.text.primary, fontVariant: ['tabular-nums'] },
   statKey: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.text.muted, marginTop: 1 },
   bars: { flexDirection: 'row', gap: 6, height: 74, marginTop: spacing[3] },

@@ -44,7 +44,7 @@ import type { NumPadMode } from '@/store/numPadStore';
 import { screenTimeAvailable } from '@/services/screenTime';
 import { THEME_PREF } from '@/theme/mode';
 import { LANG_PREF } from '@/i18n/lang';
-import { Briefcase, Compass, Lightbulb, PersonStanding, Waypoints, Fuel, Car, ReceiptText, Smile, SunMoon } from 'lucide-react-native';
+import { Briefcase, Compass, Lightbulb, PersonStanding, Waypoints, Fuel, Car, ReceiptText, Scale, Smile, SunMoon } from 'lucide-react-native';
 import { HAPTIC_STRENGTH_LABEL, type HapticStrength } from '@/utils/haptics';
 import { type WidgetLook } from '@/store/widgetSettingsStore';
 import { DATE_LOCALE } from '@/i18n';
@@ -165,6 +165,7 @@ export function buildSections(
   fuelPopup = true,
   receiptMemory = true,
   itemCats = true,
+  productPrices = true,
   history = true,
   navLabels = true,
   tours = false,
@@ -307,6 +308,7 @@ export function buildSections(
       },
       { kind: 'switch', key: 'receipt-memory', label: 'Pamięć paragonów', description: 'Twoje poprawki działają też na następny paragon z tego sklepu', icon: ReceiptText, value: receiptMemory },
       { kind: 'switch', key: 'item-cats', label: 'Kategorie z nazw', description: 'ubrania, dom, chemia z paragonu same dostają kategorię', icon: Tags, value: itemCats },
+      { kind: 'switch', key: 'product-prices', label: 'Ceny produktów', description: 'zakładka w Produktach: co podrożało za 100 g', icon: Scale, value: productPrices },
       ...(on('vehicles') ? [{ kind: 'switch' as const, key: 'fuel-from-receipt', label: 'Tankowanie z paragonu', description: 'po zapisie paragonu ze stacji otwiera formularz z litrami', icon: Fuel, value: fuelPopup }] : []),
       {
         kind: 'switch', key: 'bank-enabled', label: 'Powiadomienia z banku',

@@ -373,4 +373,14 @@ export const SETTINGS: Dict = {
   'Termin: {0} (z przebiegu)': 'Due: {0} (from mileage)', 'dziennie': 'per day', 'dziennie (ostatnie {0} dni)': 'per day (last {0} days)',
   // powiadomienia
   '{0} — jutro': '{0} — tomorrow', '{0} — za {1} dni': '{0} — in {1} days', '{0} — krok: {1}': '{0} — step: {1}', 'Na przykład: {0} — krok: {1}': 'For example: {0} — step: {1}', 'Do zrobienia: {0} — krok: {1}': 'To do: {0} — step: {1}',
+  // ceny produktów
+  'ceny': 'prices', 'Ceny': 'Prices', 'Ceny produktów': 'Product prices', 'zakładka w Produktach: co podrożało za 100 g': 'a tab in Products: what got pricier per 100 g',
+  'na sztuki': 'by the piece', 'inna waga': 'other', 'nie porównuj': 'don’t compare', 'szt.': 'pcs', '{0} szt.': '{0} pcs', 'Ile w opakowaniu': 'How much in the pack',
+  'Od kiedy opakowanie ma {0}?': 'Since when is the pack {0}?', 'Od kiedy opakowanie ma ': 'Since when is the pack ', 'zawsze tyle': 'always', 'od {0}': 'from {0}',
+  'na wagę': 'by weight', 'bez porównania': 'not compared', 'wpisz, ile waży': 'enter its weight', 'za sztukę': 'per piece', 'za 100 ml': 'per 100 ml', 'za 100 g': 'per 100 g',
+  'zwykle {0}, ostatnio {1}': 'usually {0}, last {1}', 'opakowanie {0} → {1}': 'pack {0} → {1}', 'Co się zmieniło': 'What changed',
+  'ostatni zakup wobec wcześniejszych, za tyle samo towaru': 'last purchase against earlier ones, for the same amount', 'Uzupełnij wagi': 'Fill in weights', 'zostało {0}': '{0} left',
+  'Sklep nie drukuje ich w nazwie. Wpisujesz raz na produkt.': 'The shop doesn’t print them in the name. You enter each one once.', '{0}× · ostatnio {1}': '{0}× · last {1}',
+  'Porównanie pojawi się, gdy kupisz ten sam produkt drugi raz po kilku tygodniach.': 'The comparison appears when you buy the same product again a few weeks later.',
+  'Brak wagi w nazwie. Wpisz ją niżej, w Cenach.': 'No weight in the name. Enter it below, in Prices.',
 };

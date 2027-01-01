@@ -7,7 +7,7 @@ export const SECTION_GROUPS: Record<string, [string, RegExp][]> = {
   ekrany: [['Części appki', /^mod-/], ['Wygląd ekranów', /^(dash-layout|nav-labels|history)$/], ['Okna i podpowiedzi', /^(auto-summaries|tours)$/]],
   kalendarz: [['Skąd brać wydarzenia', /^(device-calendars|declined-events)$/], ['Co wyróżniać', /^(holidays|highlight-tags)$/]],
   polaczenia: [['Kalendarz', /^gcal-/], ['Zegarek i zdrowie', /^(watch|health)-/], ['Czas z telefonem', /^usage-/]],
-  finanse: [['Kategorie i osoby', /^(categories|category-rules|people)$/], ['Paragony', /^(receipt-memory|item-cats|fuel-from-receipt)$/], ['Bank', /^bank-/], ['Import', /^import-/]],
+  finanse: [['Kategorie i osoby', /^(categories|category-rules|people)$/], ['Paragony', /^(receipt-memory|item-cats|product-prices|fuel-from-receipt)$/], ['Bank', /^bank-/], ['Import', /^import-/]],
   alerty: [['Wymaga zgody', /^(notif-allow|exact-alarm)$/], ['Przypomnienia', /^(sleep-reminder|mood-reminder|task-nudge|evening-together|bills-together)$/], ['Kiedy i które', /^(thresholds|notif-channels|notify-test)$/]],
   telefon: [['Wibracje', /^haptics-/], ['Praca w tle', /^bg-/]],
   dane: [['W chmurze', /^backup-/], ['W pliku', /^file-/]],

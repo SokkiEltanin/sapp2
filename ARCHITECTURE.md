@@ -3880,6 +3880,11 @@ Kafle obu ekranów zostały jak ustalone z userem; zmieniły się okna, które s
   Tygodnie jedzenia podpisane dniami („8–14”). Miesiąc i rok bez danych = jedno zdanie zamiast pustego wykresu (`FoodBreakdownCard`, `TrendCard`).
 - **Transakcje:** filtry obok szukania, nagłówek dnia jaśniejszy od wierszy, wpływy pod wydatkami.
 - **Budżety** (`BudgetSheet`): karta krótka (wydane, pasek, zostało), po stuknięciu miesiące, „Zmień limit” i kosz. „Nowy budżet” w stopce, wybór zakresu na górze listy.
+- **Ceny produktów (2027-01-01):** `utils/productPrices.ts` (czyste liczenie) + `components/finances/ProductPrices.tsx` (zakładka „ceny” i
+  warianty w rozwiniętym produkcie). Porównanie tylko za 100 g / 100 ml / sztukę. Wariant = nazwa bez rozmiaru (`productName`), więc 200 g i
+  170 g tego samego masła to jedna historia, a grupa („Masło”) tylko zestawia. Rozmiar: wpisany > w nazwie > ważony; z podobnej nazwy NIE
+  zgadujemy. Wpisany trzyma `productMemory.weight` z końcówkami klucza `|szt`, `|ml`, `|do:DATA` (waga przed zmianą opakowania) — czytać przez
+  `weightFor`/`piecesFor`, nigdy `Object.keys` wprost. Zlepione nazwy Biedronki dzieli `splitCamel`. Zakładkę chowa `popupStore.prices`.
 - **Produkty:** nazwy w 2 liniach; kupione raz = jedna kwota; pola bez danych (brak wagi) schowane.
 - **Humor** (`MoodModal`): odczucia zawinięte, 8 najbardziej pasujących + zaznaczone, reszta pod „więcej (n)”.
 - **Sen:** faza = pasek na całą szerokość z szarym polem normy. **Podsumowanie miesiąca:** wyjaśnienie porównania raz, na górze.

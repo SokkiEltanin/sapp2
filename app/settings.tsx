@@ -290,6 +290,7 @@ export default function SettingsScreen() {
   const fuelPopup = usePopupStore((st) => st.fuel);
   const receiptMemory = usePopupStore((st) => st.receipts);
   const itemCats = usePopupStore((st) => st.itemCats);
+  const productPrices = usePopupStore((st) => st.prices);
   const bellOn = usePopupStore((st) => st.history);
   const navLabels = usePopupStore((st) => st.navLabels);
   const toursOn = useOnboardingStore((st) => st.tours.length > 0);
@@ -369,11 +370,12 @@ export default function SettingsScreen() {
       fuelPopup,
       receiptMemory,
       itemCats,
+      productPrices,
       bellOn,
       navLabels,
       toursOn,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [toursOn, navLabels, bellOn, itemCats, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [toursOn, navLabels, bellOn, itemCats, productPrices, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -720,6 +722,7 @@ export default function SettingsScreen() {
     'nav-labels': () => { haptic.toggle(!navLabels); usePopupStore.getState().setNavLabels(!navLabels); },
     'tours': () => { haptic.toggle(!toursOn); useOnboardingStore.getState().setTours(toursOn ? [] : [...TOUR_TABS]); },
     'history': () => { haptic.toggle(!bellOn); if (bellOn) clearHistory(); usePopupStore.getState().setHistory(!bellOn); },
+    'product-prices': () => { haptic.toggle(!productPrices); usePopupStore.getState().setPrices(!productPrices); },
     'item-cats': () => { haptic.toggle(!itemCats); usePopupStore.getState().setItemCats(!itemCats); },
     'receipt-memory': () => { haptic.toggle(!receiptMemory); usePopupStore.getState().setReceipts(!receiptMemory); },
     'auto-summaries': () => { haptic.select(); usePopupStore.getState().setSummaries(!autoSummaries); },

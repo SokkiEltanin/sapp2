@@ -55,8 +55,17 @@ const GROUP_STOP = new Set([
   'maxi', 'xxl', 'xl', 'xxxl', 'classic', 'klasyczny', 'naturalny', 'naturalna',
   'swiezy', 'swieza', 'czerwony', 'zielony', 'bezglutenowy',
 ]);
+// „MasłoEkstraMlek200g” z Biedronki to „Masło Ekstra Mlek 200g” (2027-01-01) — bez tego każde masło było osobną grupą.
+export const splitCamel = (name: string) => name
+  .replace(/([a-ząćęłńóśżź])(?=[A-ZĄĆĘŁŃÓŚŻŹ])/g, '$1 ')
+  .replace(/([A-Za-zĄĆĘŁŃÓŚŻŹąćęłńóśżź]{3})(?=\d)/g, '$1 ');
+// Krótkie słowa, które same coś znaczą; inne („Kap”, „Prz”) to skróty i idą z następnym słowem.
+const SHORT_WORDS = new Set(['ser', 'sok', 'sos', 'ryz', 'lod', 'mak', 'mus', 'dip', 'por', 'rum', 'gin', 'sol']);
 function groupTokens(name: string): string[] {
-  return normalizeProductName(name).split(' ').filter((t) => t.length >= 2 && !/^\d/.test(t) && !GROUP_STOP.has(t));
+  const split = splitCamel(name);
+  const toks = normalizeProductName(split).split(' ').filter((t) => t.length >= 2 && !/^\d/.test(t) && !GROUP_STOP.has(t));
+  if (split !== name && toks.length > 1 && toks[0].length <= 3 && !SHORT_WORDS.has(toks[0])) return [toks[0] + toks[1], ...toks.slice(2)];
+  return toks;
 }
 export function productGroupKey(name: string): string {
   const toks = groupTokens(name);
@@ -73,7 +82,7 @@ export function productGroupLabel(names: string[]): string {
     if (plen === 0) break;
   }
   plen = Math.max(1, plen);
-  const base = [...names].sort((a, b) => a.length - b.length)[0];
+  const base = splitCamel([...names].sort((a, b) => a.length - b.length)[0]);
   // tyle słów, żeby zmieścić `plen` znaczących: „Pierś z kurczaka” kończyło się na „Pierś z” (2026-12-26)
   const all = base.split(/\s+/);
   let k = 1;
@@ -359,21 +368,50 @@ export async function loadWeightMemory(): Promise<WeightMemory> {
   try { return await getMap(WEIGHT_KEY); } catch { return {}; }
 }
 
-export async function saveWeightMemory(items: { name: string; kg: number }[]): Promise<void> {
-  const valid = items.filter((i) => i.name.trim() && i.kg > 0);
-  if (valid.length === 0) return;
-  try {
-    const mem = await loadWeightMemory();
-    for (const i of valid) mem[normalize(i.name)] = i.kg;
-    const entries = Object.entries(mem);
-    const trimmed = entries.length > MAX_ENTRIES ? Object.fromEntries(entries.slice(-MAX_ENTRIES)) : mem;
-    setMaps({ [WEIGHT_KEY]: trimmed });
-  } catch {}
-}
+const trimWeights = (mem: WeightMemory): WeightMemory => {
+  const entries = Object.entries(mem);
+  return entries.length > MAX_ENTRIES * 2 ? Object.fromEntries(entries.slice(-MAX_ENTRIES * 2)) : mem;
+};
 
-export function weightFor(name: string, mem: WeightMemory): number | undefined {
+// Obok wagi w tej samej mapie (2027-01-01, ta sama synchronizacja i kopia), klucz = nazwa + końcówka:
+//   „|szt”  liczba sztuk w paczce (1 = sprzedawane na sztuki, 0 = nie pytaj i nie porównuj)
+//   „|ml”   waga wpisana w ml
+//   „|do:2026-12-10”  waga PRZED tym dniem (opakowanie się zmieniło); bez końcówki zawsze waga dzisiejsza.
+const EXTRA = /\|(?:szt|ml|do:[\d-]+)$/;
+const plainCache = new WeakMap<WeightMemory, WeightMemory>();
+const plainWeights = (mem: WeightMemory): WeightMemory => {
+  let p = plainCache.get(mem);
+  if (!p) { p = Object.fromEntries(Object.entries(mem).filter(([k]) => !EXTRA.test(k))); plainCache.set(mem, p); }
+  return p;
+};
+
+/** Waga sztuki wpisana w Produktach; `date` = dzień zakupu (starsze opakowanie mogło ważyć inaczej). */
+export function weightFor(name: string, mem: WeightMemory, date?: string): number | undefined {
   const key = normalize(name);
-  return mem[key] ?? findFuzzyMatch(key, mem);
+  if (date) {
+    const old = Object.keys(mem).filter((k) => k.startsWith(`${key}|do:`) && date < k.slice(key.length + 4)).sort()[0];
+    if (old) return mem[old];
+  }
+  return mem[key] ?? (mem[`${key}|szt`] != null ? undefined : findFuzzyMatch(key, plainWeights(mem)));
+}
+export const exactWeight = (name: string, mem: WeightMemory): number | undefined => mem[normalize(name)];
+export const piecesFor = (name: string, mem: WeightMemory): number | undefined => mem[`${normalize(name)}|szt`];
+export const isMlMemory = (name: string, mem: WeightMemory): boolean => mem[`${normalize(name)}|ml`] === 1;
+
+export type PackSize = { kg: number; ml?: boolean } | { pcs: number };
+/** Rozmiar opakowania wpisany w Produktach. `since` = od tego dnia zakupu; wcześniejsze zostają przy `before`. */
+export async function savePackSize(names: string[], size: PackSize, since?: { date: string; before: number }): Promise<void> {
+  const mem = { ...(await loadWeightMemory()) };
+  for (const n of names) {
+    const key = normalize(n);
+    if (!key) continue;
+    for (const k of [key, `${key}|szt`, `${key}|ml`]) delete mem[k];
+    if (since) mem[`${key}|do:${since.date}`] = since.before;
+    else for (const k of Object.keys(mem)) if (k.startsWith(`${key}|do:`)) delete mem[k];
+    if ('pcs' in size) mem[`${key}|szt`] = size.pcs;
+    else { mem[key] = size.kg; if (size.ml) mem[`${key}|ml`] = 1; }
+  }
+  setMaps({ [WEIGHT_KEY]: trimWeights(mem) });
 }
 
 function unitToKg(n: number, unit: string): number | undefined {
@@ -386,9 +424,16 @@ function unitToKg(n: number, unit: string): number | undefined {
 // Wyciąga jawną wagę/objętość wpisaną W nazwę produktu, w kg. "Ogórki 700g" → 0.7,
 // "Ser Gouda 0,5 kg" → 0.5, "Woda 1,5l" → 1.5, "Chipsy 6x40g" → 0.24 (paczki
 // wielokrotne). `undefined` gdy nazwa nie niesie żadnego tokenu wagi.
+/** Czytnik myli „l” z „1” („850m1”, „1,51”) i dokleja literę podatku („160gF”) — 2027-01-01. */
+export function fixUnits(name: string): string {
+  const s = name.replace(/(\d\s*)m[1I|](?![a-z0-9])/gi, '$1ml').replace(/(\d\s*(?:kg|g|ml))[FlI|1](?=\s|$)/g, '$1');
+  if (/\d\s*(?:kg|g|ml|l)(?![a-ząćęłńóśżź])/i.test(s) || !/nap[oó]j|wod[ay]|\bsok|piwo|mleko|cola/i.test(s)) return s;
+  return s.replace(/(^|\s)(\d(?:[.,]\d{1,2})?)[1|I]\s*$/, '$1$2l');
+}
+
 export function parseWeightFromName(name: string): number | undefined {
   if (!name) return undefined;
-  const s = name.toLowerCase().replace(/,/g, '.');
+  const s = fixUnits(name).toLowerCase().replace(/,/g, '.');
   const mult = s.match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/);
   if (mult) return unitToKg(parseFloat(mult[1]) * parseFloat(mult[2]), mult[3]);
   const all = [...s.matchAll(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/g)];
