@@ -156,4 +156,4 @@ export const SYMPTOMS: { id: string; label: string }[] = [
 ];
 
 export const SLEEP_LABELS: Record<number, string> = { 1: 'Fatalnie', 2: 'Słabo', 3: 'Tak sobie', 4: 'Dobrze', 5: 'Świetnie' };
-export const FEEL_LABELS: Record<number, string> = { 1: 'Bardzo źle', 2: 'Słabo', 3: 'Tak sobie', 4: 'Dobrze', 5: 'Świetnie' };
+export const FEEL_LABELS: Record<number, string> = { 1: 'Źle', 2: 'Słabo', 3: 'Tak sobie', 4: 'Dobrze', 5: 'Świetnie' };

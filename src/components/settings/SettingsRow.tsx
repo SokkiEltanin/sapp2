@@ -33,7 +33,7 @@ export default function SettingsRow({ item, isLast, onPress, onChoose }: {
       </View>
       <View style={s.textCol}>
         <View style={s.labelRow}>
-          <Text style={[s.label, sub && s.labelSub]} numberOfLines={1}>{item.label}</Text>
+          <Text style={[s.label, sub && s.labelSub]} numberOfLines={2}>{item.label}</Text>
         </View>
         {!!item.description && <Text style={[s.desc, sub && s.descSub]} numberOfLines={item.kind === 'value' && !item.value ? undefined : 3}>{item.description}</Text>}
         {isPermission && (

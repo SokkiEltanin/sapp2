@@ -574,8 +574,8 @@ const makeS = themedStyles((c) => StyleSheet.create({
     paddingHorizontal: spacing[3], paddingVertical: spacing[2], fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary,
   },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2] },
-  dateInput: { flex: 1, marginTop: 0 },
-  unitLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, paddingHorizontal: spacing[2] },
+  dateInput: { flex: 1, minWidth: 0, marginTop: 0 },
+  unitLabel: { flexShrink: 0, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.muted, paddingHorizontal: spacing[2] },
   pillSm: { minWidth: 44, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: c.ui.in },
   reminderHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2], lineHeight: 15 },
 

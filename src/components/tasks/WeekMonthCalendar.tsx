@@ -2,6 +2,7 @@ import { byDayStart } from '@/utils/calChip';
 import { useMemo, useRef, useState } from 'react';
 import { bgForWhiteText } from '@/utils/readableColor';
 import { View, Text, StyleSheet, TouchableOpacity, PanResponder } from 'react-native';
+import FitText from '@/ui/FitText';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { isDayOffHoliday } from '@/utils/holidays';
 import { colors } from '@/theme/colors';
@@ -104,7 +105,7 @@ export default function WeekMonthCalendar({
     <View style={s.card}>
       <View style={s.header}>
         <TouchableOpacity style={s.headerMain} onPress={() => { haptic.tap(); setMonthOpen(true); }} activeOpacity={0.7} accessibilityLabel="Pokaż miesiąc">
-          <Text style={s.headerLabel} numberOfLines={1}>{weekLabel(offset, weekDays[0], weekDays[6])}</Text>
+          <FitText style={s.headerLabel} minimumFontScale={0.75}>{weekLabel(offset, weekDays[0], weekDays[6])}</FitText>
           <ChevronDown size={16} color={colors.text.muted} />
         </TouchableOpacity>
         {offset !== 0 && (

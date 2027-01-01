@@ -14,7 +14,7 @@ export const WELLBEING: Dict = {
   'boli:': 'hurts:', 'Historia samopoczucia': 'Wellbeing history', 'Sen: {0}': 'Sleep: {0}', 'nadal boli? {0}': 'still hurts? {0}', 'boli: {0}': 'hurts: {0}',
   'sen: {0}': 'sleep: {0}', 'stuknij, by dopisać': 'tap to add more', 'sen, ciało, ból': 'sleep, body, pain', 'najpierw sen': 'sleep first',
   'Humor i samopoczucie': 'Mood and wellbeing', 'humor od 12:00, rano sen, samopoczucie i bóle, przypomnienie wieczorem': 'mood from 12:00, in the morning sleep, wellbeing and pain, evening reminder',
-  'Samopoczucie i bóle': 'Wellbeing and pain', 'bóle': 'pain', 'Bardzo źle': 'Very bad',
+  'Samopoczucie i bóle': 'Wellbeing and pain', 'bóle': 'pain', 'Źle': 'Awful',
   '{0} — cały obszar': '{0} — whole area', '{0} — obie strony': '{0} — both sides',
   // części ciała
   'bark': 'shoulder', 'ramię': 'upper arm', 'łokieć': 'elbow', 'przedramię': 'forearm', 'nadgarstek': 'wrist', 'dłoń': 'hand', 'palce': 'fingers',

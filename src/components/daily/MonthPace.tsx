@@ -51,7 +51,7 @@ export function MonthPaceRows({ expenses, now, compact }: { expenses: Expense[];
           const d = deltaView(!p.current && now.getDate() === 1 ? null : p.delta, p.current);
           return (
             <View key={p.key} style={[s.row, s.rowC]}>
-              <Text style={s.labelC} numberOfLines={1}>{PACE_LABEL[p.key] ?? p.key}</Text>
+              <FitText style={s.labelC} minimumFontScale={0.7}>{PACE_LABEL[p.key] ?? p.key}</FitText>
               <Text style={s.valueC} numberOfLines={1}>{p.current >= 10000 ? Math.round(p.current).toLocaleString('pl-PL') : money(p.current)}</Text>
               <Text style={[s.deltaC, { color: d.color }]} numberOfLines={1}>{d.text === 'jak zwykle' ? '±0%' : d.text}</Text>
             </View>
@@ -184,7 +184,7 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
                   <View style={s.colBox}>
                     <View style={[s.colBar, { height: `${x.value > 0 ? Math.max(4, (x.value / powerMax) * 100) : 0}%`, backgroundColor: i === power.length - 1 ? colors.text.bright : colors.text.muted }]} />
                   </View>
-                  <Text style={[s.colLbl, [11, 12, 1, 2].includes(Number(x.key.slice(5, 7))) && { color: '#93C5FD' }]}>{x.label}</Text>
+                  <Text style={[s.colLbl, [11, 12, 1, 2].includes(Number(x.key.slice(5, 7))) && { color: colors.accent.blue }]}>{x.label}</Text>
                 </View>
               ))}
             </View>

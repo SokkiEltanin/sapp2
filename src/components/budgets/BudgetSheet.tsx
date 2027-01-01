@@ -189,7 +189,7 @@ export default function BudgetSheet({ visible, onClose }: { visible: boolean; on
             <View style={s.headRow}>
               {dot && <View style={[s.dot, { backgroundColor: dot }]} />}
               <Text style={s.name}>{scopeLabel(b.scope)}</Text>
-              <View style={[s.badge, (st.level === 'warn' || st.level === 'pace') && { backgroundColor: levelColor(st) + '2E' }]}>
+              <View style={[s.badge, (st.level === 'warn' || st.level === 'pace') && { backgroundColor: levelColor(st) + '1C' }]}>
                 <Text style={[s.badgeTxt, { color: st.level === 'ok' ? colors.text.secondary : st.level === 'over' ? colors.text.primary : levelColor(st) }]}>{budgetBadge(st)}</Text>
               </View>
               {open ? <ChevronUp size={16} color={colors.text.muted} /> : <ChevronDown size={16} color={colors.text.muted} />}
