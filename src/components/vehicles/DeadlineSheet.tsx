@@ -273,7 +273,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   segOn: { backgroundColor: c.ui.in2 },
   segTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted },
   segTxtOn: { color: c.text.primary },
-  row: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
   // kapsułki jak data w formularzu wydatku (addExpenseStyles.ts datePill)
   sect: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
   delBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: spacing[3], paddingVertical: 4 },

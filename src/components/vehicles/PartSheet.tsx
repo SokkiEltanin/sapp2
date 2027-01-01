@@ -139,7 +139,7 @@ export default function PartSheet({ vehicle, part, open, onClose }: { vehicle: V
 const makeS = themedStyles((c) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   title: { flex: 1, fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
-  row: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[2] },
   sect: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing[3] },
   info: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_600SemiBold', color: c.text.primary, marginTop: spacing[2] },
   note: { fontSize: 12, lineHeight: 14, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: spacing[2] },

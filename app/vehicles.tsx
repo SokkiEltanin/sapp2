@@ -83,6 +83,8 @@ const ddmm = (iso: string) => { const [, m, d] = iso.slice(0, 10).split('-'); re
 
 const BOOK_SHORT = 4; // ostatnie wpisy; reszta pod „Cała historia”, żeby Części i Wydatki nie uciekały na sam dół
 
+const isNewName = (n: string) => ['Nowy pojazd', tr('Nowy pojazd')].includes(n.trim());
+
 export default function VehiclesScreen() {
   const s = makeS();
   const insets = useSafeAreaInsets();
@@ -129,7 +131,7 @@ export default function VehiclesScreen() {
   const nameRef = useRef<TextInput>(null);
   const handleAddVehicle = () => {
     haptic.tap();
-    const v = addVehicle({ name: 'Nowy pojazd', kind: 'car', tag: '', color: SWATCHES[0] });
+    const v = addVehicle({ name: tr('Nowy pojazd'), kind: 'car', tag: '', color: SWATCHES[0] });
     setViewingId(v.id);
     setJustAdded(v.id);
     setEditOpen(true); // nowy pojazd = od razu konfiguracja (jedyny moment, kiedy jest potrzebna)
@@ -140,7 +142,7 @@ export default function VehiclesScreen() {
     flushDrafts();
     setEditOpen(false);
     const v = justAdded ? useVehiclesStore.getState().vehicles.find((x) => x.id === justAdded) : null;
-    if (v && v.name.trim() === 'Nowy pojazd' && !v.tag && !v.ownedSince && !v.ownedKm && !v.fuelTypes?.length && !v.fuelLog.length && !v.maintenance.length && !v.odometerLog.length) {
+    if (v && isNewName(v.name) && !v.tag && !v.ownedSince && !v.ownedKm && !v.fuelTypes?.length && !v.fuelLog.length && !v.maintenance.length && !v.odometerLog.length) {
       useVehiclesStore.getState().deleteVehicle(v.id);
       setViewingId(vehicles.find((x) => x.id !== v.id)?.id ?? null);
     }
@@ -640,7 +642,7 @@ export default function VehiclesScreen() {
           <>
             <Text style={s.sheetTitle}>Edytuj pojazd</Text>
             <Text style={s.label}>Nazwa</Text>
-            <DraftInput key={viewing.id} ref={nameRef} selectTextOnFocus={viewing.name === 'Nowy pojazd'} value={viewing.name} onCommit={(t) => updateVehicle(viewing.id, { name: t })} style={s.input} placeholder="Nazwa pojazdu" placeholderTextColor={colors.text.muted} />
+            <DraftInput key={viewing.id} ref={nameRef} selectTextOnFocus={isNewName(viewing.name)} value={viewing.name} onCommit={(t) => updateVehicle(viewing.id, { name: t })} style={s.input} placeholder="Nazwa pojazdu" placeholderTextColor={colors.text.muted} />
 
             {/* Kolor znacznika (chipy, akcenty w listach) — osobno od lakieru auta niżej. */}
             <Text style={[s.label, s.spaced]}>Kolor znacznika</Text>
@@ -911,7 +913,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   statSub: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, marginTop: 1 },
 
   actions: { flexDirection: 'row', gap: spacing[2] },
-  actBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
+  actBtn: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: spacing[3], borderRadius: radius.md, borderWidth: 1, borderColor: c.border.default, backgroundColor: c.bg.card },
   actPrimary: { backgroundColor: c.text.bright, borderColor: c.text.bright },
   actLabel: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
 

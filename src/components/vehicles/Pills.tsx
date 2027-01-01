@@ -61,12 +61,12 @@ export function InputPill({ pre, suf, value, onChange, placeholder, numeric, fle
 }
 
 /** Kapsułka z liczbą: stuknięcie otwiera klawiaturę w stopce arkusza (components/design/usePadForm.tsx). */
-export function PadPill({ pre, suf, text, placeholder = '—', on, onPress, flex, label, bad }: {
-  pre: string; suf?: string; text: string; placeholder?: string; on: boolean; onPress: () => void; flex?: boolean; label: string; bad?: string | null;
+export function PadPill({ pre, suf, text, placeholder = '—', on, onPress, flex, minW, label, bad }: {
+  pre: string; suf?: string; text: string; placeholder?: string; on: boolean; onPress: () => void; flex?: boolean; minW?: number; label: string; bad?: string | null;
 }) {
   const s = makeS();
   return (
-    <View style={flex && { flex: 1 }}>
+    <View style={minW ? { flexGrow: 1, flexShrink: 1, flexBasis: minW } : flex && { flex: 1 }}>
       <TouchableOpacity style={[s.pill, on && s.pillOn]} activeOpacity={0.7} onPress={() => { haptic.select(); onPress(); }} accessibilityLabel={`${label}: ${text || 'puste'}`}>
         <Text style={s.pillPre} numberOfLines={1}>{pre}</Text>
         <Text style={[s.pillVal, { flex: 1 }, !text && { color: colors.text.muted }]} numberOfLines={1}>{text ? groupDigits(text) : placeholder}</Text>
@@ -96,7 +96,8 @@ export function OdoPill({ field, vehicle, date, pre = 'przy', on, onPress, place
   field: PadFormField; vehicle: Vehicle; date: string; pre?: string; on: boolean; onPress: () => void; placeholder?: string;
 }) {
   const total = odometerFromText(vehicle, date, field.text), km = total > 0 ? toDash(vehicle, date, total) : 0;
-  return <PadPill flex pre={pre} suf="km" text={km > 0 ? String(km) : ''} placeholder={placeholder} label={field.label} on={on} onPress={onPress} bad={field.bad && !on ? field.note : null} />;
+  // Licznik ma 6 cyfr: gdy nie mieści się obok daty (wąski telefon), schodzi do nowego wiersza.
+  return <PadPill minW={138} pre={pre} suf="km" text={km > 0 ? String(km) : ''} placeholder={placeholder} label={field.label} on={on} onPress={onPress} bad={field.bad && !on ? field.note : null} />;
 }
 
 /** „co ile km / miesięcy” — wspólne dla oleju, prac i części. */

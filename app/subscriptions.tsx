@@ -502,9 +502,8 @@ function DetectedRow({ bill, due, s, onAdd, onDismiss }: {
         <Text style={s.itemSub} numberOfLines={2}>{nextLabel(days)} · {toDisplayDate(due).slice(0, 5)}</Text>
       </TouchableOpacity>
       <View style={s.detectedActions}>
-        <TouchableOpacity onPress={() => { haptic.tap(); onAdd(bill); }} style={s.detectedAdd} activeOpacity={0.8}>
-          <Plus size={13} color={colors.bg.primary} />
-          <Text style={s.detectedAddLabel}>Dodaj</Text>
+        <TouchableOpacity onPress={() => { haptic.tap(); onAdd(bill); }} style={s.detectedAdd} activeOpacity={0.8} hitSlop={5} accessibilityLabel={`${tr('Dodaj')}: ${bill.name}`}>
+          <Plus size={17} color={colors.bg.primary} />
         </TouchableOpacity>
         <TouchableOpacity onPress={() => { haptic.tap(); onDismiss(bill.tag); }} style={s.iconBtn} hitSlop={6} accessibilityLabel="Zamknij">
           <X size={14} color={colors.text.muted} />
@@ -592,8 +591,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   sectionSpaced: { marginTop: spacing[4] },
   sectionHint: { fontSize: 12, fontFamily: 'Inter_500Medium', color: c.text.muted, lineHeight: 15, marginBottom: spacing[1] },
   detectedActions: { flexDirection: 'row', alignItems: 'center', gap: spacing[1] },
-  detectedAdd: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.text.bright, borderRadius: radius.sm, paddingHorizontal: spacing[3], height: 38 },
-  detectedAddLabel: { fontSize: 12, fontFamily: 'Inter_900Black', color: c.bg.primary },
+  detectedAdd: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: c.text.bright, borderRadius: radius.sm },
   sectionTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text.primary },
   group: { gap: spacing[2] },
   groupTitle: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.secondary, marginTop: spacing[1] },

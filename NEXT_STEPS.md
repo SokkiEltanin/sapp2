@@ -98,6 +98,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 
 ## Do zrobienia / sprawdzenia
 
+- **2027-01-01 — angielski, jasny motyw, telefon 320 px:** przeklikane wszystkie ekrany. Licznik obok daty schodzi do nowego wiersza, gdy
+  brak miejsca; „Dodaj” przy wykrytych opłatach to sama ikona; nowy pojazd ma nazwę w języku appki.
 - **2027-01-01 — synchronizacja: test dwóch urządzeń.** `__tests__/syncTwoDevices.test.ts` udaje telefon i komputer z losowymi zmianami,
   przerwami w zasięgu, zamykaniem appki i cofaniem usunięć (więcej zestawów: `SYNC_SEEDS=1,2,3`). Znalazł i naprawione: poprawka bez zasięgu
   przywracała wpis usunięty potem na drugim urządzeniu; zmiana zrobiona tuż przed zamknięciem appki przegrywała w całości z inną zmianą
