@@ -12,6 +12,8 @@ import { isLight } from '@/theme/mode';
 
 // Jasny motyw (2026-12-14): jasnozielony/różowy tekst ginął na białym — ciemniejsze odcienie.
 const POS = isLight ? '#14713A' : '#4ADE80';
+// Najmocniejsze tło komórki: w ciemnym motywie słabsze, bo jasna kwota na żółtym miała kontrast 2,5:1 (2027-01-01).
+const HEAT = isLight ? { row: 0.55, sum: 0.4 } : { row: 0.4, sum: 0.3 };
 const NEG = isLight ? '#C81E1E' : '#F87171';
 import { spacing, radius, themedStyles } from '@/theme';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
@@ -77,9 +79,9 @@ export default function ExpenseTableScreen() {
 
   const cell = (ln: (typeof lines)[number], v: number, i: number, rowMax: number) => {
     const isBal = ln.kind === 'balance';
-    const a = isBal ? 0 : heat(v, rowMax) * (ln.kind === 'row' ? 0.55 : 0.4);
+    const a = isBal ? 0 : heat(v, rowMax) * (ln.kind === 'row' ? HEAT.row : HEAT.sum);
     const bg = isBal ? (v > 0 ? '#4ADE8022' : v < 0 ? '#F8717122' : 'transparent') : a > 0 ? ln.r.color + alpha(0.06 + a) : 'transparent';
-    const fg = isBal ? (v > 0 ? POS : v < 0 ? NEG : colors.text.muted) : v > 0 ? (ln.kind === 'row' ? colors.text.primary : colors.text.bright) : colors.text.muted;
+    const fg = isBal ? (v > 0 ? POS : v < 0 ? NEG : colors.text.muted) : v > 0 ? (ln.kind === 'row' && (isLight || a < 0.2) ? colors.text.primary : colors.text.bright) : colors.text.muted;
     const tappable = !isBal && v !== 0;
     const m = t.months[i];
     return (
