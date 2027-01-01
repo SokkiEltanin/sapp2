@@ -46,10 +46,6 @@ export function eventCoversDay(e: CalendarEvent, dayYMD: string): boolean {
   if (dayYMD === end && end > start && e.startTime && e.endTime === '00:00') return false;
   return dayYMD >= start && dayYMD <= end;
 }
-// Wielodniowy? (endDate po dacie startu)
-export function isMultiDay(e: CalendarEvent): boolean {
-  return !!e.endDate && e.endDate.slice(0, 10) > e.date.slice(0, 10);
-}
 
 export interface Subtask {
   id: string;

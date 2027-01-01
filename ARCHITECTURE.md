@@ -85,7 +85,7 @@ zdrowia POTWIERDZONE jako osobna, odłożona faza (opcja 1 z dwóch zaproponowan
   `Pressable` z `react-native-gesture-handler` — NIE zwykły RN `Pressable`, żeby
   współpracował z gesture-context otwartego sheeta; warianty `default/hot/static`,
   pulsująca kropka na `hot` odtworzona jako rozchodzący się pierścień, nie CSS
-  box-shadow), `StatTile` (liczba/jednostka/etykieta, identyczna struktura),
+  box-shadow),
   `Row` (dawne "Item" ze spec — wiersz listy, opcjonalny `sublabel` dla 2-liniowych
   transakcji w Finanse), `Tag` (warianty `default/ur/fr/jd/alarm` — dzwonek z
   lucide), `PricePill` (wydatek=wypełniony, przychód=obrys zielony), `Segmented`
@@ -3230,7 +3230,7 @@ User: „dużo kolorów i słupków, ciężko zrozumieć, dla ADHD-owców to mas
   wydarzenia); pełna lista Transakcji ma ten sam łuk (`rowOuter`/`rowEdge` w TransactionsModal, 2026-11-25).
 - Finanse: `utils/txGroup.ts` — `txColor` = KIERUNEK (wydatek `FLOW_COLOR.out` czerwony, przychód zielony, przelew własny
   szary), `bucketLabel` = biała kropka + „Jedzenie/Stałe/Zmienne” w podpisie wiersza (kafel i lista Transakcji), `grayRamp`
-  = szarości podziału i kategorii na kaflu Wydatki. Kolory kubłów (`BUCKET_COLOR`) tylko w środku (okno Wydatki, karty).
+  = szarości podziału i kategorii na kaflu Wydatki.
   Saldo: wydatki miesiąca na czerwono.
 - Finanse → kafel Wydatki: TYLKO Stałe / Jedzenie / Zmienne (pasek w 3 szarościach `grayRamp(3)` + 3 kolumny z kwotą
   i udziałem); stuknięcie kolumny = `WydatkiModal` na tej grupie. W oknie zamiast zakładek tekstowych 3 duże pola

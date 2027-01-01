@@ -17,10 +17,6 @@ export function rebindBankListener(): void {
   try { if (bankListenerAccess() === 'granted') M()?.rebind?.(); } catch {}
 }
 
-/** Kiedy system ostatnio podpiął nasłuch (ms; null = nigdy albo stary APK). */
-export function bankListenerConnectedAt(): number | null {
-  try { const v = M()?.connectedAt?.(); return typeof v === 'number' && v > 0 ? v : null; } catch { return null; }
-}
 
 /** Stan zgody, sprawdzany znów po powrocie do appki (np. z ekranu systemowego). */
 export function useBankListenerAccess(enabled = true): ListenerAccess {

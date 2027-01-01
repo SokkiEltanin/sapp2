@@ -7,8 +7,6 @@ import { safeStorage } from '@/services/safeStorage';
 // "ogranicz ruch", a sceny słuchały systemu. Teraz domyślnie WŁĄCZONE; "według systemu" przywraca
 // stare zachowanie, "wyłączone" = spokojne, nieruchome kafle. Lokalnie (per urządzenie).
 export type AnimMode = 'on' | 'system' | 'off';
-export const ANIM_ORDER: AnimMode[] = ['on', 'system', 'off'];
-export const ANIM_LABEL: Record<AnimMode, string> = { on: 'Włączone', system: 'Według systemu', off: 'Wyłączone' };
 
 // `rest` (2026-12-26, bateria): bez dotyku przez 30 s animacje stają (services/rest.ts).
 interface AnimState { mode: AnimMode; rest: boolean; setMode: (m: AnimMode) => void; setRest: (v: boolean) => void }

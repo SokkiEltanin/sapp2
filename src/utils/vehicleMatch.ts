@@ -31,7 +31,7 @@ export interface CostPerKm {
 //   • paragon z pozycjami → paliwo tylko gdy któraś pozycja to paliwo,
 //   • sama stacja (bez słów o paliwie) przy kwocie < FUEL_MIN_AMOUNT → nie paliwo.
 const FUEL_TAGS = ['paliwo', 'tankowanie', 'benzyna', 'diesel', 'lpg', 'olej napędowy'];
-export const FUEL_MIN_AMOUNT = 30; // domyślny — bieżący w THRESHOLDS.fuelMin (Ustawienia)
+ // domyślny — bieżący w THRESHOLDS.fuelMin (Ustawienia)
 const FUEL_WORDS = /paliw|tankow|benzyn|diesel|\blpg\b|olej\s+nap/;
 const STATIONS = /orlen|\bbp\b|shell|circle\s*k|\bmoya\b|amic|lotos/;
 const FUEL_ITEM = /\bpb\s?9[58]\b|\bbenz\s?9[58]|\bpb\b|\bon\b|diesel|benzyn|\blpg\b|verva|efecta|v-?power|eurosuper|super\s?9[58]|olej\s+nap|paliw|\be(95|98)\b|\bmiles(?:\s*plus|\+)?\s*9[58]\b|adblue/i;

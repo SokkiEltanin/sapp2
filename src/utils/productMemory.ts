@@ -244,13 +244,6 @@ export async function saveNameAliases(products: { name: string }[], editedNames:
   } catch {}
 }
 
-export async function removeNameAliases(names: string[]): Promise<void> {
-  try {
-    const aliases = await loadNameAliases();
-    for (const n of names) delete aliases[normalizeProductName(n)];
-    setMaps({ [NAME_KEY]: aliases });
-  } catch {}
-}
 
 // ─── Znane bazy produktów (marki) ──────────────────────────────────────────────
 // Wiele przekąsek/słodyczy pojawia się pod dziesiątkami lekko innych nazw OCR/

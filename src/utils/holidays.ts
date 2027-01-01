@@ -89,5 +89,4 @@ export function holidayEvents(mode: HolidayMode, fromYear: number, toYear: numbe
   return out;
 }
 
-export const isHolidayEvent = (e: { id: string }) => e.id.startsWith('hol-');
 export const isDayOffHoliday = (e: { id: string }) => e.id.startsWith('hol-off-');

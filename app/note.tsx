@@ -1,7 +1,7 @@
 import { goBack } from '@/services/nav';
 import { offerUndo, removeWithUndo } from '@/services/undo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Keyboard, View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, Platform, Pressable, type LayoutChangeEvent } from 'react-native';
+import { AppState, Keyboard, View, Text, StyleSheet, TouchableOpacity, TextInput, Platform, Pressable, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { router, useLocalSearchParams } from 'expo-router';

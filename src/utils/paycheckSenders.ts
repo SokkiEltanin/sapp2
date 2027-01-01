@@ -45,11 +45,6 @@ export async function rememberPaycheckSender(storeKey?: string): Promise<void> {
   try { await AsyncStorage.setItem(KEY, JSON.stringify(_cache)); } catch {}
 }
 
-export async function isKnownPaycheckSender(storeKey?: string): Promise<boolean> {
-  const k = (storeKey ?? '').trim().toLowerCase();
-  if (k.length < 2) return false;
-  return (await load()).includes(k);
-}
 
 export async function rememberPaycheckSenderEmployer(storeKey: string | undefined, employerId: string): Promise<void> {
   const k = (storeKey ?? '').trim().toLowerCase();

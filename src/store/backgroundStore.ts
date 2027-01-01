@@ -5,8 +5,6 @@ import { safeStorage } from '@/services/safeStorage';
 // Odświeżanie w tle (2026-11-22, user: "praca w tle spoko, tylko pewnie zżerałoby baterię —
 // w ustawieniach: co 15 min, co 1 h, co 3 h, nigdy"). 0 = nigdy (tylko po otwarciu appki).
 export type BgInterval = 0 | 15 | 60 | 180;
-export const BG_LABEL: Record<BgInterval, string> = { 0: 'nigdy (tylko po otwarciu)', 15: 'co 15 min', 60: 'co 1 h', 180: 'co 3 h' };
-export const BG_ORDER: BgInterval[] = [15, 60, 180, 0];
 
 interface BgState {
   interval: BgInterval;

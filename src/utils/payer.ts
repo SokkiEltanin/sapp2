@@ -13,7 +13,6 @@ export const BUILTIN_PAYERS: { key: string; label: string }[] = [
 // zanim store się wczyta; po wczytaniu lista jest dokładnie ta z ustawień usera.
 let shared = new Set<string>(['partner']);
 export function setSharedPayers(ids: string[]): void { shared = new Set(ids); }
-export function isSharedPayer(key: string | undefined): boolean { return !!key && shared.has(key); }
 
 export function payerLabel(key: string | undefined, people: { id: string; name: string }[]): string {
   const k = key ?? 'me';

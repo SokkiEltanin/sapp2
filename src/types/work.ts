@@ -76,7 +76,3 @@ export interface Employer {
   updatedAt?: number; // synchronizacja (2026-11-13)
 }
 
-export const DEFAULT_EMPLOYER_FIELDS: Pick<Employer, 'monthlySalary' | 'hoursPerMonth'> = {
-  monthlySalary: 5000,
-  hoursPerMonth: 168,
-};

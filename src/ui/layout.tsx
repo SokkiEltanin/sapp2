@@ -147,35 +147,6 @@ export function PulseDot() {
   );
 }
 
-/**
- * Kafelek liczby. Ta sama struktura w całym rzędzie = liczby na jednej linii.
- * Brak danych dla licznika → pokaż 0 (to prawdziwa wartość), nie kreskę.
- * Brak danych źródłowych (np. zegarek niepołączony) → value=null → "brak" w kolorze dim.
- */
-export function StatTile({ value, unit, label, onPress, hot, span = 1 }: {
-  value: string | number | null | undefined;
-  unit: string;
-  label: string;
-  onPress?: () => void;
-  hot?: boolean;
-  span?: 1 | 2 | 3 | 4;
-}) {
-  const empty = value == null || value === '';
-  return (
-    <Tile span={span} onPress={onPress} hot={hot} center style={st.stat}>
-      {hot ? <PulseDot /> : null}
-      <FitText
-        style={[T.num, String(value ?? '').length > 4 && { fontSize: 24, lineHeight: 32, letterSpacing: -1 }, hot && { color: C.inv }, empty && { color: C.dim }]}
-        numberOfLines={1}
-        minimumFontScale={0.6}
-      >
-        {empty ? '0' : String(value)}
-      </FitText>
-      <Text style={[T.unit, hot && { color: C.invMut }]} numberOfLines={1}>{empty ? 'brak' : unit}</Text>
-      <Text style={[T.lab, hot && { color: C.inv }]} numberOfLines={1}>{label}</Text>
-    </Tile>
-  );
-}
 
 export function Cap({ l, r, onR }: { l: string; r?: string | number; onR?: () => void }) {
   return (

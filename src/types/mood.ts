@@ -73,6 +73,3 @@ export function energyGlow(energy: number): number {
 export const ENERGY_LABELS: Record<MoodLevel, string> = {
   1: 'Bez energii', 2: 'Niska', 3: 'Średnia', 4: 'Dobra', 5: 'Pełna energia',
 };
-export const ENERGY_COLORS: Record<MoodLevel, string> = {
-  1: '#374151', 2: '#6B7280', 3: '#6C9EFF', 4: '#4ECBA8', 5: '#FBBF24',
-};

@@ -109,9 +109,6 @@ export function txDetail(e: Expense): string {
   return parts.join(' · ');
 }
 
-/** Kolory kubłów — dziś TYLKO w środku (okno Wydatki, karty miesięcy). Na liście i kaflu
- *  Finansów kolor = kierunek pieniędzy, kubeł = biała kropka z podpisem (2026-11-23). */
-export const BUCKET_COLOR = { fixed: '#60A5FA', food: '#FBBF24', variable: '#C084FC', income: colors.accent.green, own: colors.text.muted };
 
 // Kierunek pieniędzy (2026-11-23, user: "kolory na finansach: czerwony i zielony — wychodzi
 // i przychodzi, minimalistycznie; rodzaj kategorii to biały pin z podpisem, kolory dopiero w środku").
