@@ -379,7 +379,7 @@ const makeS = themedStyles((colors) => StyleSheet.create({
     width: '100%', maxWidth: 560, alignSelf: 'center',
     // Klawiatura + wysoki arkusz: kurczy się do wolnego miejsca zamiast wyjeżdżać nagłówkiem nad ekran (2026-12-26).
     flexShrink: 1,
-    backgroundColor: colors.bg.card, borderRadius: radius.sheet,
+    backgroundColor: colors.bg.sheet, borderRadius: radius.sheet,
     borderWidth: 1, borderColor: colors.border.subtle, overflow: 'hidden',
   },
   handleWrap: { alignItems: 'center', paddingTop: spacing[2], paddingBottom: spacing[1] },
@@ -396,6 +396,6 @@ const makeS = themedStyles((colors) => StyleSheet.create({
   bodyWithFooter: { paddingBottom: spacing[2] },
   footer: {
     paddingHorizontal: spacing[4], paddingTop: spacing[2], paddingBottom: spacing[4],
-    backgroundColor: colors.bg.card, borderTopWidth: 1, borderTopColor: colors.border.subtle,
+    backgroundColor: colors.bg.sheet, borderTopWidth: 1, borderTopColor: colors.border.subtle,
   },
 }));

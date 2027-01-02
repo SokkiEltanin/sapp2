@@ -20,6 +20,9 @@ const DARK = {
     primary: '#000000',
     // Tło całego ekranu (2027-01-02): w motywie z obrazkiem przezroczyste. `primary` zostaje kolorem (napisy na białym przycisku, chipy).
     screen: '#000000',
+    // Okno, dymek, przyklejony nagłówek: wszystko, co leży NA treści. W motywie ze szklanymi kartami (`card`) zostaje nieprzezroczyste.
+    sheet: '#141414',
+    pop: '#232323', // dymek nad treścią
     // Bez niebieskiego (2026-11-30, user: "w samochodzie lekko niebieski odcień — zatwierdziłem go?" — NIE: to
     // resztki granatowego motywu sprzed design/app-design.html, który ma same neutralne szarości). Było '#14171F'
     // → spec `in` (karty/chipy w oknach). border/text.secondary niżej: ta sama jasność, bez odcienia.
@@ -113,7 +116,7 @@ const DARK = {
 // tekst), akcenty przyciemnione o ton, żeby trzymały kontrast 4,5:1 także na najciemniejszym tle karty (`ui.in2`).
 // `bg.elevated` = `ui.in`, jak w ciemnym (2026-12-26): było białe jak karta, więc pola, chipy i słupki na kartach znikały.
 const LIGHT: typeof DARK = {
-  bg: { primary: '#EEEEF0', screen: '#EEEEF0', elevated: '#F1F1F3', card: '#FFFFFF' },
+  bg: { primary: '#EEEEF0', screen: '#EEEEF0', sheet: '#FFFFFF', pop: '#E7E7EA', elevated: '#F1F1F3', card: '#FFFFFF' },
   border: { default: '#DCDCE0', subtle: '#E7E7EA' },
   text: { primary: '#26262A', secondary: '#4E4E55', muted: '#68686F', bright: '#0B0B0C', inverse: '#FFFFFF' },
   accent: { blue: '#2257CC', orange: '#AD4A08', green: '#14713A', red: '#C81E1E', redTxt: '#C81E1E', purple: '#7C5CE0' },
@@ -126,10 +129,10 @@ const LIGHT: typeof DARK = {
 /** Ciemny motyw w innych odcieniach (theme/skins.ts). */
 export const tinted = (t: SkinTones): typeof DARK => ({
   ...DARK,
-  bg: { primary: t.bg, screen: 'transparent', elevated: t.in, card: t.card },
+  bg: { primary: t.bg, screen: 'transparent', sheet: t.sheet, pop: t.pop, elevated: t.solid, card: t.card },
   border: { default: t.in2, subtle: t.line },
   text: { primary: t.txt, inverse: t.bg, secondary: t.sec, muted: t.mut, bright: t.hi },
-  chart: { muted: t.mid, barBg: t.ghost },
+  chart: { muted: t.mid, barBg: t.bg },
   ui: { ...DARK.ui, in: t.in, in2: t.in2, line: t.line, dim: t.dim, key: t.key },
   sleep: { ...DARK.sleep, deep: t.txt, rem: t.mid, light: t.low },
 });

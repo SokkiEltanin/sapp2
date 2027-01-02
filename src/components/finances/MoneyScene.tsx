@@ -5,6 +5,7 @@ import { useBalanceStore } from '@/store/balanceStore';
 import { FLOW_COLOR } from '@/utils/txGroup';
 import { money } from '@/utils/money';
 import Svg, { Rect } from 'react-native-svg';
+import { SKIN } from '@/theme/mode';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pix, useLoop, wrap, useActive, type Sprite, type Palette } from '@/components/design/pixelAnim';
 import { spriteRects } from '@/utils/pixelSprite';
@@ -52,7 +53,7 @@ export function glowOf(c: Record<Metal, number>): [string, string] {
     tot += v;
     GLOW_RGB[m].forEach((x, i) => { rgb[i] += x * v; });
   }
-  if (!tot) return ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'];
+  if (!tot || SKIN) return ['rgba(0,0,0,0)', 'rgba(0,0,0,0)']; // czarno-biały motyw: kolor mają tylko monety
   const [r, g, b] = rgb.map((x) => Math.round(x / tot));
   return [`rgba(${r},${g},${b},0)`, `rgba(${r},${g},${b},0.10)`];
 }

@@ -13,13 +13,22 @@ const settings = fs.readFileSync(path.join(__dirname, '../src/components/setting
 // `theme/mode` jest w testach atrapą (jest.config.js), więc lista idzie z odcieni; typ `Record<Skin, …>` pilnuje zgodności.
 const SKINS = Object.keys(SKIN_TONES) as (keyof typeof SKIN_TONES)[];
 
+/** Kolor rgba() położony na nieprzezroczystym tle. */
+const over = (top: string, base: string) => {
+  const m = top.match(/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/);
+  if (!m) return top;
+  return `#${[1, 2, 3].map((i) => Math.round(Number(m[i]) * Number(m[4]) + parseInt(base.slice(i * 2 - 1, i * 2 + 1), 16) * (1 - Number(m[4]))).toString(16).padStart(2, '0')).join('')}`;
+};
+const SKY = '#303030'; // najjaśniejszy fragment obrazka (rozmyty, po CAP w scripts/space/space.py)
+
 describe.each(SKINS)('motyw %s', (skin) => {
   const t = SKIN_TONES[skin], c = tinted(t);
   it('napisy mają kontrast 4,5:1 na każdym tle', () => {
-    const grounds = [t.bg, t.card, t.in, t.in2];
+    const grounds = [t.bg, SKY].flatMap((b) => { const card = over(t.card, b); return [card, over(t.in, card), over(t.in2, card)]; }).concat(t.bg, t.sheet, t.solid, t.pop, over(t.in, t.sheet), over(t.in2, t.sheet));
     const bad = [...grounds.flatMap((b) => [t.txt, t.sec, t.mut, t.hi, c.accent.redTxt, c.accent.green, c.accent.orange].map((f) => [f, b, contrast(f, b)] as const)),
       [c.text.inverse, t.txt, contrast(c.text.inverse, t.txt)] as const].filter((x) => x[2] < 4.5);
     expect(bad).toEqual([]);
+    expect([t.bg, t.sheet, t.solid, t.pop].every((x) => x.startsWith('#'))).toBe(true); // okna nad treścią nie prześwitują
   });
   it('ekran przezroczysty, kolory znaczące z ciemnego, wybór w Ustawieniach', () => {
     expect(c.bg.screen).toBe('transparent');

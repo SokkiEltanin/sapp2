@@ -272,7 +272,7 @@ export function tagInk(hex: string): string {
 export function Tag({ label, kind, color, max }: { label: string; kind?: 'ur' | 'fr' | 'jd' | 'warn' | 'default'; color?: string; max?: number }) {
   const k = kind ?? 'default';
   const hex = color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
-  const bg = hex ? hex + '2E' : { ur: C.ur, fr: C.txt, jd: C.dim, warn: C.warnBg, default: C.in2 }[k];
+  const bg = hex ? hex + '2E' : { ur: C.ur, fr: C.txt, jd: C.dim, warn: C.warnBg, default: C.solid }[k];
   const fg = hex ? tagInk(hex) : { ur: C.urTxt, fr: C.inv, jd: C.txt, warn: C.warnTxt, default: C.txt }[k];
   return (
     <View style={[st.tag, { backgroundColor: bg }, max != null && { maxWidth: max }]}>

@@ -1,3 +1,4 @@
+import { colors } from '@/theme/colors';
 import { openScreen } from '@/services/nav';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet, Text } from 'react-native';
@@ -123,7 +124,7 @@ const st = StyleSheet.create({
   btnLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
   cols: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: DESKTOP_GAP, paddingRight: DESKTOP_RAIL_W / 2 },
   col: { height: '100%', backgroundColor: C.screen, overflow: 'hidden' },
-  help: { position: 'absolute', left: DESKTOP_RAIL_W + 8, bottom: 12, zIndex: 10, width: 300, padding: 14, gap: 8, borderRadius: R.tile, backgroundColor: C.tile, borderWidth: 1, borderColor: C.tilePressed },
+  help: { position: 'absolute', left: DESKTOP_RAIL_W + 8, bottom: 12, zIndex: 10, width: 300, padding: 14, gap: 8, borderRadius: R.tile, backgroundColor: colors.bg.sheet, borderWidth: 1, borderColor: C.tilePressed },
   helpTitle: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: C.txt, marginBottom: 2 },
   helpRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   helpKey: { minWidth: 92, fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: C.inv, backgroundColor: C.txt, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, textAlign: 'center' },

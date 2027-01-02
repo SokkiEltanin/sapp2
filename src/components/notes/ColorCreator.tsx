@@ -176,7 +176,7 @@ export default function ColorCreator({ visible, initial, onClose, onPick }: {
 
 const makeS = themedStyles((c) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center' },
-  card: { backgroundColor: c.bg.card, borderRadius: radius.sheet, borderWidth: 1, borderColor: c.border.subtle, padding: spacing[4] },
+  card: { backgroundColor: c.bg.sheet, borderRadius: radius.sheet, borderWidth: 1, borderColor: c.border.subtle, padding: spacing[4] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing[3] },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.bright },
   close: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg.primary },

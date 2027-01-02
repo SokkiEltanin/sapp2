@@ -120,7 +120,7 @@ export default function TourOverlay() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  bubble: { position: 'absolute', backgroundColor: c.ui.in2, borderRadius: radius.xl, padding: spacing[4], gap: spacing[1] },
+  bubble: { position: 'absolute', backgroundColor: c.bg.pop, borderRadius: radius.xl, padding: spacing[4], gap: spacing[1] },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   text: { fontSize: 14, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 20 },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: spacing[2] },

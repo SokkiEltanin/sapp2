@@ -45,7 +45,7 @@ mix = np.clip(core * 1.1 * band, 0, 1)[..., None]
 img = glow[..., None] * (warm * mix + cool * (1 - mix)) * np.stack([r, g, b], -1) * 92
 
 # Najjaśniejsze miejsca łagodnie ścięte: leżą pod szarymi podpisami i muszą zostawić im kontrast.
-CAP = 52
+CAP = 40
 img = CAP * np.tanh(img / CAP)
 
 # Kilka małych obłoków wodoru przy pasie.
@@ -84,5 +84,6 @@ img += light
 img += gaussian_filter(light, (7, 7, 0)) * 0.5            # delikatna poświata najjaśniejszych
 img += np.array([2.2, 2.4, 5.0])
 img += rng.normal(0, 0.8, (H, W, 1))                      # ziarno zamiast schodków w ciemnych przejściach
+img = (img @ np.array([0.30, 0.59, 0.11]))[..., None].repeat(3, 2)  # czarno-białe, jak motyw
 out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 out.save(sys.argv[1], quality=82, method=6)

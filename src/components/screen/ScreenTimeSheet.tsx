@@ -332,7 +332,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   statV: { fontSize: 20, fontFamily: 'Inter_900Black', color: c.text.bright, marginTop: 2, fontVariant: ['tabular-nums'] },
   statSub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, marginTop: 1 },
   popBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', padding: spacing[4] },
-  pop: { width: '100%', maxWidth: 420, backgroundColor: c.bg.card, borderRadius: radius.xl, padding: spacing[4], gap: 10, borderWidth: 1, borderColor: c.border.default },
+  pop: { width: '100%', maxWidth: 420, backgroundColor: c.bg.sheet, borderRadius: radius.xl, padding: spacing[4], gap: 10, borderWidth: 1, borderColor: c.border.default },
   popHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   popIcon: { width: 40, height: 40, borderRadius: 10 },
   popTitle: { fontSize: 15, fontFamily: 'Inter_900Black', color: c.text.bright },

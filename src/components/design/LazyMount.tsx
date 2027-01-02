@@ -58,7 +58,7 @@ export default function LazyMount({ visible, children }: { visible: boolean; chi
 
 const makeS = themedStyles((c) => StyleSheet.create({
   back: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: spacing[5] },
-  box: { width: '100%', maxWidth: 360, backgroundColor: c.bg.card, borderRadius: radius.xl, padding: spacing[5], gap: spacing[3] },
+  box: { width: '100%', maxWidth: 360, backgroundColor: c.bg.sheet, borderRadius: radius.xl, padding: spacing[5], gap: spacing[3] },
   title: { fontSize: 18, fontFamily: 'Inter_900Black', color: c.text.primary },
   txt: { fontSize: 13, fontFamily: 'Inter_500Medium', color: c.text.secondary, lineHeight: 18 },
   btn: { minHeight: 46, borderRadius: radius.md, backgroundColor: c.text.bright, alignItems: 'center', justifyContent: 'center' },

@@ -9,6 +9,7 @@ const C_DARK = {
   tilePressed: '#181818',
   in: '#1C1C1C',
   in2: '#232323',
+  solid: '#232323', // `in2`, które nigdy nie prześwituje (plakietka na jasnym kafelku)
   ghost: '#101010',
   line: '#222222',
   txt: '#D6D6D6',
@@ -33,14 +34,14 @@ const C_DARK = {
 };
 // Jasny motyw (2026-12-13) — patrz theme/mode.ts i theme/colors.ts.
 const C_LIGHT: typeof C_DARK = {
-  bg: '#EEEEF0', screen: '#EEEEF0', tile: '#FFFFFF', tilePressed: '#F4F4F6', in: '#F1F1F3', in2: '#E7E7EA', ghost: '#F6F6F7', line: '#E3E3E6',
+  bg: '#EEEEF0', screen: '#EEEEF0', tile: '#FFFFFF', tilePressed: '#F4F4F6', in: '#F1F1F3', in2: '#E7E7EA', solid: '#E7E7EA', ghost: '#F6F6F7', line: '#E3E3E6',
   txt: '#26262A', hi: '#0B0B0C', mut: '#68686F', dim: '#C4C4C9', ok: '#14713A', okLine: '#BBF7D0', warn: '#C81E1E', warnInk: '#C81E1E',
   warnBg: '#FEE2E2', warnTxt: '#B91C1C', ur: '#DCE5FF', urTxt: '#1E3A8A', deep: '#26262A', rem: '#6E6E75', light: '#B5B5BB',
   awake: '#DC2626',
   inv: '#FFFFFF', invMut: 'rgba(255,255,255,.62)',
 };
 const tinted = (k: SkinTones): typeof C_DARK => ({
-  ...C_DARK, bg: k.bg, screen: 'transparent', tile: k.card, tilePressed: k.pressed, in: k.in, in2: k.in2, ghost: k.ghost, line: k.line,
+  ...C_DARK, bg: k.bg, screen: 'transparent', tile: k.card, tilePressed: k.pressed, in: k.in, in2: k.in2, solid: k.pop, ghost: k.ghost, line: k.line,
   txt: k.txt, hi: k.hi, mut: k.mut, dim: k.dim, deep: k.txt, rem: k.mid, light: k.low, inv: k.bg,
 });
 export const C = isLight ? C_LIGHT : SKIN ? tinted(SKIN_TONES[SKIN]) : C_DARK;
