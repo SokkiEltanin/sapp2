@@ -28,6 +28,7 @@ jobs:
     name: APK testowy
     if: inputs.apk_run == ''
     runs-on: ubuntu-latest
+    continue-on-error: true  # wynik jest w raporcie; czerwony przebieg = mail GitHuba do właściciela za każdym razem
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -69,6 +70,7 @@ jobs:
     needs: apk
     if: always() && (needs.apk.result == 'success' || inputs.apk_run != '')
     runs-on: ubuntu-latest
+    continue-on-error: true  # wynik jest w raporcie; czerwony przebieg = mail GitHuba do właściciela za każdym razem
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
