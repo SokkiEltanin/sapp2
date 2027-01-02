@@ -369,6 +369,9 @@ def alive():
     for p in ('', 'daily', 'finances'):
         link(p, 2.5)
         check(f'duza-czcionka-{p or "dashboard"}')
+    sh(f'am force-stop {PKG}')
+    start(6)
+    check('duza-czcionka-po-starcie')
     sh('settings put system font_scale 1.0')
     time.sleep(2)
     check('po-zmianie-czcionki')
