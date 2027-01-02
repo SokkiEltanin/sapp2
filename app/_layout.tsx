@@ -210,10 +210,10 @@ const DESK_PANEL_STYLE = {
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  // Nieblokujące (ten sam wzorzec co w sapp): appka renderuje się natychmiast, komponenty
-  // używające fontów Inter dostają je kilka klatek później, zamiast trzymać cały start
-  // appki za ekranem ładowania.
-  useFonts({
+  // Ekrany czekają na czcionki (2027-01-02, emulator): narysowane wcześniej zostawały z polem zmierzonym
+  // zastępczą czcionką i ucinało końcówki („Star”, „Dale”). Splash i tak wtedy stoi. W przeglądarce
+  // tekst układa się sam, a 2,5 s to bezpiecznik, gdyby pliki czcionek się nie wczytały.
+  const [fontsIn, fontsErr] = useFonts({
     Inter_200ExtraLight,
     Inter_400Regular,
     Inter_500Medium,
@@ -228,7 +228,14 @@ export default function RootLayout() {
     Inter_800ExtraBold_Italic,
   });
 
-  const { user, initializing } = useAuthUser();
+  const { user, initializing: authPending } = useAuthUser();
+  const [fontsLate, setFontsLate] = useState(false);
+  useEffect(() => {
+    if (fontsIn || fontsErr) return;
+    const t = setTimeout(() => setFontsLate(true), 2500);
+    return () => clearTimeout(t);
+  }, [fontsIn, fontsErr]);
+  const initializing = authPending || (Platform.OS !== 'web' && !fontsIn && !fontsErr && !fontsLate);
   const [introOn, setIntroOn] = useState(true);
   const navRef = useNavigationContainerRef();
   rootNav.ref = navRef as unknown as typeof rootNav.ref;
