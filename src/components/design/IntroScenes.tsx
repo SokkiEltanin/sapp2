@@ -2,8 +2,7 @@ import { memo, useMemo } from 'react';
 import { Animated, PixelRatio, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { coverCells, logoCells, type IntroKind } from '@/utils/introArt';
 import { colors } from '@/theme/colors';
-import { SKIN } from '@/theme/mode';
-import { SKIN_TONES } from '@/theme/skins';
+import { TONES } from '@/theme/skins';
 import { rng } from './pixelAnim';
 import Pet from './Pet';
 
@@ -122,7 +121,7 @@ function Pixels({ t }: { t: T }) {
 
 // ── Zwierzak motywu wyskakuje na tle w kolorze motywu ──
 const CONFETTI = Array.from({ length: 10 }, (_, i) => ({ a: (i / 10) * Math.PI * 2 + 0.3, d: i % 2 ? 128 : 102, size: i % 3 === 0 ? 10 : 7 }));
-const HOT = (SKIN && SKIN_TONES[SKIN].hot) || [INK, INK];
+const HOT = TONES?.hot ?? [INK, INK];
 function PetScene({ t }: { t: T }) {
   const { width, height } = useWindowDimensions();
   const d = Math.hypot(width, height) + 40;

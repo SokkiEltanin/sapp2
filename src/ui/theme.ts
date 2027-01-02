@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { isLight, SKIN } from '@/theme/mode';
-import { SKIN_TONES, type SkinTones } from '@/theme/skins';
+import { isLight } from '@/theme/mode';
+import { TONES, type SkinTones } from '@/theme/skins';
 
 const C_DARK = {
   bg: '#000000',
@@ -51,7 +51,7 @@ const tinted = (k: SkinTones): typeof C_DARK => ({
   hot: k.hot?.[0] ?? k.card, hotTxt: k.hotTxt ?? k.hi, hotMut: k.hotMut ?? k.txt, live: k.live,
   ...(k.ink && { warnInk: k.ink.redTxt, ok: k.ink.green }),
 });
-export const C = SKIN ? tinted(SKIN_TONES[SKIN]) : isLight ? C_LIGHT : C_DARK;
+export const C = TONES ? tinted(TONES) : isLight ? C_LIGHT : C_DARK;
 
 export const R = { tile: 18, inner: 10, sheet: 28, btn: 16, chip: 12, tag: 6 };
 export const S = { x: 12, gap: 8, pad: 12, rowGap: 4 };

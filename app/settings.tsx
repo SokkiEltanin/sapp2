@@ -31,7 +31,7 @@ import { entryTime } from '@/utils/errorLog';
 import ErrorLogSheet from '@/components/settings/ErrorLogSheet';
 import RemoteReportsSheet from '@/components/settings/RemoteReportsSheet';
 import { useAppUpdateStore, checkForAppUpdate, applyOtaUpdate, runningUpdateLabel } from '@/services/appUpdate';
-import { THEME_PREF, writeThemePref, type ThemePref } from '@/theme/mode';
+import { splitPref, THEME_PREF, withTheme, writeThemePref, type BaseTheme, type ThemePref } from '@/theme/mode';
 import { LANG_PREF, writeLangPref, type LangPref } from '@/i18n/lang';
 import { REPORT_OFF_KEY, setErrorReports } from '@/services/errorReports';
 
@@ -126,6 +126,11 @@ const TERMS_URL = 'https://sokkieltanin.github.io/sapp2/terms.html';
 
 /** Włączony przełącznik powiadomienia bez zgody systemu nic nie dawał — pytamy od razu (2026-12-27). */
 const KEPT = Platform.OS === 'web' ? ' Poprzednie dane są w pobranym pliku kopii.' : ' Poprzednie dane zapisane w pliku sapp2-przed-przywroceniem.json.';
+const setTheme = (p: ThemePref) => {
+  haptic.select();
+  writeThemePref(p);
+  if (Platform.OS === 'web') window.location.reload(); else applyOtaUpdate();
+};
 const askNotif = (on: boolean) => { if (on && Platform.OS === 'android') Promise.all([import('@notifee/react-native'), import('@/services/notifPermission')]).then(([m, p]) => p.askNotifPermission(m.default)).then(() => import('@/services/dueReminders')).then((m) => m.replanAll()).catch(() => {}); };
 
 export default function SettingsScreen() {
@@ -895,10 +900,11 @@ export default function SettingsScreen() {
       else if (k === 'tick') [0, 90, 180, 270, 360].forEach((ms) => setTimeout(() => haptic.tick(), ms));
     },
     theme: (k) => {
-      if (k === THEME_PREF) return;
-      haptic.select();
-      writeThemePref(k as ThemePref);
-      if (Platform.OS === 'web') window.location.reload(); else applyOtaUpdate();
+      if (k !== splitPref(THEME_PREF).theme) setTheme(withTheme(THEME_PREF, k as BaseTheme));
+    },
+    'theme-tone': (k) => {
+      const { theme, tone } = splitPref(THEME_PREF);
+      if (k !== tone) setTheme(`${theme}-${k}` as ThemePref);
     },
     lang: (k) => {
       if (k === LANG_PREF) return;

@@ -83,6 +83,34 @@ def clouds():
     return im
 
 
+def candy_dark():
+    im, rng = sky([(0, '#1F0D19'), (0.5, '#2C1323'), (1, '#4A2234')]), np.random.default_rng(7)
+    for x, y, s in [(-6, 20, 2), (88, 62, 2), (-14, 150, 2), (70, 205, 3)]:
+        put(im, CLOUD, x, y, '#8A4468', '#7A3A5B', .22, s)
+    for i, (x, y) in enumerate(scatter(rng, 46, 21)):
+        sp, col, hi = [(HEART, '#FF8FBA', None), (FLOWER, '#E58FB4', '#FFE9A8'), (DOT, '#FFC4DA', None), (BIG_HEART, '#D9698F', '#FFD3E2'), (STAR, '#FFE3EE', None)][i % 5]
+        put(im, sp, x, y, col, hi, .2 if sp is not DOT else .45)
+    return im
+
+
+def kitty_dark():
+    im, rng = sky([(0, '#170E07'), (0.5, '#22160C'), (1, '#3D2715')]), np.random.default_rng(3)
+    put(im, MOON, 82, 5, '#FFDFA0', None, .6)
+    for i, (x, y) in enumerate(scatter(rng, 52, 20)):
+        sp, col, hi = [(PAW, '#C98F50', None), (DOT, '#FFDFA8', None), (FISH, '#C98A55', '#FFE9CC'), (PAW, '#B67E45', None), (HEART, '#C97A5B', None)][i % 5]
+        put(im, sp, x, y, col, hi, .17 if sp is not DOT else .45)
+    return im
+
+
+def clouds_light():
+    im, rng = sky([(0, '#DAD3FF'), (0.55, '#ECE6FF'), (1, '#FFE6F2')]), np.random.default_rng(11)
+    for x, y, s, a in [(-12, 30, 2, .75), (74, 72, 3, .7), (-20, 130, 3, .7), (62, 176, 2, .75), (-26, 218, 4, .65), (64, 238, 4, .65)]:
+        put(im, CLOUD, x, y, '#FFFFFF', '#F3EEFF', a, s)
+    for i, (x, y) in enumerate(scatter(rng, 40, 20)):
+        put(im, [STAR, DOT, HEART, DOT][i % 4], x, y, ['#FFFFFF', '#C3B2FF', '#FFC4DF', '#FFFFFF'][i % 4], None, .5)
+    return im
+
+
 out = sys.argv[1]
-for name, f in [('candy', candy), ('kitty', kitty), ('clouds', clouds)]:
+for name, f in [('candy', candy), ('kitty', kitty), ('clouds', clouds), ('candy-dark', candy_dark), ('kitty-dark', kitty_dark), ('clouds-light', clouds_light)]:
     Image.fromarray(np.clip(f(), 0, 255).astype('uint8')).save(f'{out}/{name}.webp', quality=88, method=6)

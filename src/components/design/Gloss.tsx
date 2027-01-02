@@ -1,13 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SKIN } from '@/theme/mode';
-import { SKIN_TONES } from '@/theme/skins';
+import { TONES } from '@/theme/skins';
 
 /** Błyszczące szkło dla elementu, który w zwykłych motywach jest biały (najbliższy event, aktywna zakładka), 2027-01-02.
  *  Kładziony jako pierwsze dziecko; poza motywem dodatkowym nic nie rysuje. Rodzic ma wtedy tło z `C.hot`. */
 export default function Gloss({ radius }: { radius: number }) {
-  if (!SKIN) return null;
-  const r = { borderRadius: radius }, hot = SKIN_TONES[SKIN].hot;
+  if (!TONES) return null;
+  const r = { borderRadius: radius }, hot = TONES.hot;
   if (hot) return (
     <View style={[StyleSheet.absoluteFill, r, s.clip]} pointerEvents="none">
       <LinearGradient colors={hot} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />

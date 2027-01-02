@@ -101,7 +101,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Plan od 2027-01-01 (zatwierdzony kierunek):** ceny produktów (jest), „ile mogę wydać do wypłaty” (jest), urlop w Pracy (jest),
   gwarancje i zwroty (jest), prąd rok do roku (jest), „rok temu” w Daily (jest), stacja i rabat przy tankowaniu (jest, tylko własne ceny). Ceny wspólne dla użytkowników: dopiero za zgodą usera i przy większej liczbie osób. Mapa Google odpada (regulamin zabrania zapisywać nazwy i adresy), ewentualnie OpenStreetMap. Później: skan kodu
   kreskowego z Open Food Facts do wag (wymaga aparatu i nowego APK).
-- **2027-01-02 — motywy cute:** królik, kotek i chmurka w Ustawieniach → Wygląd i język → Motyw. Pomysł na później: zwierzak mruga albo zasypia wieczorem.
+- **2027-01-02 — motywy cute:** królik, kotek i chmurka w Ustawieniach → Wygląd i język → Motyw, każdy jasny i ciemny („Wariant motywu”). Pomysł na później: zwierzak mruga albo zasypia wieczorem.
 - **2027-01-02 — nowy APK:** uprawnienie USE_EXACT_ALARM (przypomnienia co do minuty bez klikania zgody). Aktualizacje trafiają tylko do APK od tej wersji.
 - **2027-01-02 — motywy i start (pomysły usera):** Galaktyka jest, czarno-biała ze szklanymi kafelkami (Ustawienia → Wygląd i język → Motyw). Czeka na decyzję: animacje startu do wyboru, inne motywy.
 - **2027-01-02 — animacje startu do wyboru:** Ustawienia → Wygląd i język → Animacja startu: z motywem (domyślnie), pasy, gwiazdy, lot, piksele, bez; stuknięcie pokazuje podgląd.

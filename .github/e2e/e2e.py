@@ -269,7 +269,8 @@ def back_pinned_note():
 def skins():
     """Motywy dodatkowe: wybór leży w pliku, tło to obrazek pod przezroczystymi ekranami."""
     f = f'/data/data/{PKG}/files/theme-pref.txt'
-    for skin, screens in {'galaxy': ['', 'daily', 'settings', 'work', 'notes'], 'candy': ['', 'daily', 'finances'], 'kitty': ['', 'finances', 'vehicles'], 'clouds': ['', 'daily', 'tasks']}.items():
+    for skin, screens in {'galaxy': ['', 'daily', 'settings', 'work', 'notes'], 'candy': ['', 'daily', 'finances'], 'kitty': ['', 'finances', 'vehicles'], 'clouds': ['', 'daily', 'tasks'],
+                          'candy-dark': ['', 'finances'], 'kitty-dark': ['', 'settings'], 'clouds-light': ['', 'finances']}.items():
         sh(f'am force-stop {PKG}')
         sh(f"echo -n {skin} > {f}; chown $(stat -c %u:%g /data/data/{PKG}/files) {f}; chmod 600 {f}; restorecon {f}")
         start(6)

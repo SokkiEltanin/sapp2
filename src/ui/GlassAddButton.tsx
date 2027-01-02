@@ -5,12 +5,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Plus } from 'lucide-react-native';
 import { R } from './theme';
 import { spot } from '@/services/spots';
-import { isLight, SKIN } from '@/theme/mode';
-import { SKIN_TONES } from '@/theme/skins';
+import { isLight } from '@/theme/mode';
+import { TONES } from '@/theme/skins';
 import Gloss from '@/components/design/Gloss';
 import { C } from './theme';
 
-const CUTE = !!(SKIN && SKIN_TONES[SKIN].hot);
+const CUTE = !!TONES?.hot;
 
 const GLOSS = ['rgba(255,255,255,0.32)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.14)'] as const;
 

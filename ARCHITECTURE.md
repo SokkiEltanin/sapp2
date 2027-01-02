@@ -579,6 +579,7 @@ lista w NEXT_STEPS.md "Faza 3.12".
 ## MOTYW CIEMNY / JASNY (2026-12-13)
 - `src/theme/mode.ts` — wybór czytany SYNCHRONICZNIE przy starcie (web: localStorage `theme-pref`, native:
 - **Motywy dodatkowe (2027-01-02, „Galaktyka”)**: `SKINS` w `theme/mode.ts`, odcienie w `theme/skins.ts`, nałożone na ciemny motyw przez `tinted` (`theme/colors.ts`, `ui/theme.ts`). Tło = obrazek z `scripts/space/space.py` rysowany przez `SkinBackdrop` (`screenLayout` stosu w `app/_layout.tsx`). Motyw jest czarno-biały, a karty (`bg.card`, `C.tile`, `ui.in`, `ui.in2`) są półprzezroczyste, więc to, co leży NA treści albo coś zasłania, bierze kolory pełne: okno `bg.sheet`, dymek `bg.pop`, wiersz `bg.elevated`, plakietka `C.solid`. Biały „hot” kafel i aktywna zakładka biorą tło `C.hot`, napisy `C.hotTxt`/`C.hotMut` i `<Gloss radius>` jako pierwsze dziecko (szkło, poza motywem nic nie rysuje); trwający event i zmiana = `C.live`/`accent.live` (zielony, w Galaktyce biały). **Motywy cute** `candy` (królik), `kitty` (kotek), `clouds` (chmurka): dwa pierwsze na bazie jasnego (`LIGHT_SKINS` w `mode.ts`, `isLight` = true), tła z `scripts/cute/cute.py`, zwierzak w `Pet.tsx`, paski podziału z `ramp`, napisy znaczące z `ink`, czcionka Nunito (OFL, `assets/fonts`) ładowana pod nazwami Inter, więc style się nie zmieniają. Nowy ekran: korzeń i dolny pasek mają `bg.screen` (w motywie z obrazkiem przezroczyste), nie `bg.primary` (pilnuje `themeSkins.test.ts`). Nowy motyw: wpis w `SKINS`, `SKIN_TONES`, `ART` i opcja w Ustawieniach.
+- **Warianty motywów cute (2027-01-02)**: zapis to motyw albo `motyw-wariant` (`kitty-dark`, `candy-system`), czyste funkcje w `theme/pref.ts` (`cleanPref`, `splitPref`, `withTheme`); stary zapis bez wariantu znaczy to, co przedtem. Galaktyka jest tylko ciemna. Odcienie i tło wybiera `SKIN_KEY` / `TONES` z `theme/skins.ts`, `SKIN` mówi już tylko, jaki to zwierzak. Nowy wariant = wpis w `SKIN_TONES`, obrazek w `SkinBackdrop` i kolor tła w `SKIES` testu kontrastu. Zwierzak na kafelku eventu ma miejsce obok tytułu: `utils/petRoom.ts` liczy, czy się mieści (3 px, 2 px albo bez niego).
   plik `theme-pref.txt` przez `expo-file-system` `File.textSync`) → `THEME_PREF`, `MODE`, `isLight`.
 - Palety: `colors.ts` (`DARK` / `LIGHT`, eksport `colors`) i `ui/theme.ts` (`C_DARK` / `C_LIGHT`, eksport `C`).
   Wszystkie style (`themedStyles`, `StyleSheet` z `C`) liczą się raz, więc zmiana = `writeThemePref` + restart
@@ -3901,10 +3902,10 @@ Kafle obu ekranów zostały jak ustalone z userem; zmieniły się okna, które s
   dnia. Bez godzin = typowa zmiana (mediana 90 dni), kilka dni = bez weekendów i świąt. `Employer.leavePaid/leaveDays/leaveOff`; karta
   `components/work/LeaveCard.tsx`; wyłącznik: Ustawienia → Kalendarz (`work-leave`, ustawia `leaveOff` we wszystkich pracach). Na etacie
   urlop nie zmienia pensji, liczą się tylko dni.
-- **Do wypłaty (2027-01-01):** drugie oblicze kafla salda w Finansach (przełącznik „saldo / do wypłaty”). `utils/payday.ts` (czyste:
+- **Do wypłaty (2027-01-01):** przycisk z kwotą w prawym górnym rogu kafla salda w Finansach (2027-01-02, wcześniej przełącznik w kaflu), stuknięcie otwiera `PaydaySheet`. `utils/payday.ts` (czyste:
   `nextPayday` = ręczny dzień → najbliższa wypłata z prac → koniec miesiąca; `paydayPlan` = saldo − opłaty przed wypłatą − kolejka banku −
   paliwo ± własne − „nietknięte”), `hooks/usePaydayPlan.ts` (żywe dane), `components/finances/PaydaySheet.tsx` (co się liczy).
-  Ustawienia w `store/paydayStore.ts`: synchronizowane w `prefs.payday` (`view` tylko lokalnie), kopia `payday-v1`. Poprawka kwoty opłaty
+  Ustawienia w `store/paydayStore.ts`: synchronizowane w `prefs.payday`, kopia `payday-v1`. Poprawka kwoty opłaty
   ma klucz `id@termin`, więc dotyczy jednego terminu; wyłączenie opłaty zostaje na kolejne miesiące. Terminy opłat liczy
   `recurringBills.paymentsUntil` (wspólne z „zostało w tym miesiącu”). Wyłącznik: Ustawienia → Finanse (`popupStore.payday`).
 - **Gwarancje i zwroty (2027-01-01):** `utils/warranty.ts` (terminy, przypomnienia, podpowiedzi z wydatków), `store/warrantyStore.ts`

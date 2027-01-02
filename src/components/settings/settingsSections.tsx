@@ -43,7 +43,7 @@ import type { AnimMode } from '@/store/animStore';
 import { INTRO_PREFS, type IntroPref } from '@/utils/introArt';
 import type { NumPadMode } from '@/store/numPadStore';
 import { screenTimeAvailable } from '@/services/screenTime';
-import { THEME_PREF } from '@/theme/mode';
+import { splitPref, THEME_PREF } from '@/theme/mode';
 import { LANG_PREF } from '@/i18n/lang';
 import { Briefcase, Compass, Lightbulb, PersonStanding, Waypoints, Fuel, Car, ReceiptText, Scale, ShieldCheck, Smile, SunMoon, Wallet } from 'lucide-react-native';
 import { HAPTIC_STRENGTH_LABEL, type HapticStrength } from '@/utils/haptics';
@@ -218,9 +218,13 @@ export function buildSections(
       { kind: 'switch' as const, tier: 'sub' as const, key: 'numpad-clip', label: 'Kwota ze schowka', icon: ClipboardPaste, value: numPadClip,
         description: 'skopiowana liczba nad klawiszami, stuknij, żeby wkleić' }] : []),
       // Jasny motyw (2026-12-13, pkt 14) — kolory liczone przy starcie, więc zmiana = restart appki (theme/mode.ts).
-      { kind: 'choice' as const, key: 'theme', label: 'Motyw', icon: SunMoon, value: THEME_PREF,
+      { kind: 'choice' as const, key: 'theme', label: 'Motyw', icon: SunMoon, value: splitPref(THEME_PREF).theme,
         options: [{ key: 'dark', label: 'ciemny' }, { key: 'light', label: 'jasny' }, { key: 'galaxy', label: 'galaktyka' }, { key: 'candy', label: 'królik' }, { key: 'kitty', label: 'kotek' }, { key: 'clouds', label: 'chmurka' }, { key: 'system', label: 'jak system' }],
         description: 'zmiana uruchamia appkę ponownie' },
+      // Wariant motywu cute (2027-01-02, user: „żeby każdy miał ciemny i jasny tryb”); galaktyka jest tylko ciemna.
+      ...(splitPref(THEME_PREF).tone ? [{ kind: 'choice' as const, tier: 'sub' as const, key: 'theme-tone', label: 'Wariant motywu', icon: SunMoon, value: splitPref(THEME_PREF).tone!,
+        options: [{ key: 'light', label: 'jasny' }, { key: 'dark', label: 'ciemny' }, { key: 'system', label: 'jak system' }],
+        description: 'jasny albo ciemny' }] : []),
       // Język (2026-12-16, wersja angielska — src/i18n): jak motyw, zmiana = restart appki.
       { kind: 'choice' as const, key: 'lang', label: 'Język / Language', icon: Languages, value: LANG_PREF,
         options: [{ key: 'pl', label: 'Polski' }, { key: 'en', label: 'English' }, { key: 'system', label: 'jak system' }],

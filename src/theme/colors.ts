@@ -1,5 +1,5 @@
-import { isLight, SKIN } from './mode';
-import { SKIN_TONES, type SkinTones } from './skins';
+import { isLight } from './mode';
+import { TONES, type SkinTones } from './skins';
 // Dark-only — user: "jasny tryb żegnamy na zawsze". Jedna, stała paleta, żadnego
 // przełącznika/wariantu do utrzymywania ani testowania.
 //
@@ -139,6 +139,6 @@ export const tinted = (t: SkinTones, base: typeof DARK = isLight ? LIGHT : DARK)
   sleep: { ...base.sleep, deep: t.txt, rem: t.mid, light: t.low },
 });
 
-export const colors = SKIN ? tinted(SKIN_TONES[SKIN]) : isLight ? LIGHT : DARK;
+export const colors = TONES ? tinted(TONES) : isLight ? LIGHT : DARK;
 
 export type Colors = typeof colors;
