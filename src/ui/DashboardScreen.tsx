@@ -1,4 +1,5 @@
-import Pet from '@/components/design/Pet';
+import Pet, { PET_COLS } from '@/components/design/Pet';
+import { petSize } from '@/utils/petRoom';
 import { TextScaleCtx } from '@/i18n/rn';
 import FitText from '@/ui/FitText';
 import { Fragment } from 'react';
@@ -6,8 +7,8 @@ import { useDashboardLayoutStore } from '@/store/dashboardLayoutStore';
 import { useIsHighlightTag } from '@/store/tagPrefsStore';
 import { useModulesStore } from '@/store/modulesStore';
 import { visibleSections, type DashSection } from '@/utils/dashboardLayout';
-import React from 'react';
-import { View, Text, StyleSheet, Platform, Image, Pressable, useWindowDimensions } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, PixelRatio, Platform, Image, Pressable, useWindowDimensions } from 'react-native';
 import { Waypoints, MapPin, Smartphone, Watch, Zap, Laptop, LockOpen, Thermometer, Fuel } from 'lucide-react-native';
 import { fmtShort, fmtDur } from '@/utils/screenTime';
 import { batteryTone, ageLabel } from '@/utils/deviceBattery';
@@ -147,6 +148,10 @@ export function DashboardScreen(d: DashData) {
     ? (leftMin >= 60 ? `${Math.floor(leftMin / 60)} h ${leftMin % 60} min` : `${leftMin} min`)
     : nextCountdownParts ? (nextCountdownParts.past ? 'teraz' : formatCountdown(nextCountdownParts)) : '';
 
+  // Zwierzak motywu stoi obok tytułu, nie pod nim (utils/petRoom.ts).
+  const [footW, setFootW] = useState(0);
+  const petPx = PET_COLS && d.next ? petSize(nextTitle, footW - (during ? 40 : 0), PET_COLS, PixelRatio.getFontScale()) : 0;
+
   // Rzędy jako sekcje (2026-11-14): kolejność i ukrywanie z Ustawień → Ogólne →
   // Układ Dashboardu (store/dashboardLayoutStore.ts, utils/dashboardLayout.ts).
   const sections: Record<DashSection, React.ReactNode> = {
@@ -182,7 +187,6 @@ export function DashboardScreen(d: DashData) {
             <Tile spot="dash-next" span={insOn ? 2 : 4} hot={!!d.next && !during} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen(!d.next && d.calLink ? 'calLink' : 'next')}>
               {d.next ? (
                 <>
-                  <View style={st.pet} pointerEvents="none"><Pet px={3} /></View>
                   {/* Trwający event = delikatna zielona poświata (2026-12-17, user: "soft green gradient
                       do kafelka podczas aktualnego eventu"), od lewego dołu, pod paskiem postępu. */}
                   {during && (
@@ -214,8 +218,9 @@ export function DashboardScreen(d: DashData) {
                       {during ? `● trwa · do ${nextEnd!.toDateString() !== now.toDateString() && nextEnd!.getTime() - now.getTime() > 86400000 ? `${nextEnd!.getDate()}.${String(nextEnd!.getMonth() + 1).padStart(2, '0')} ` : ''}${nextEnd!.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })}` : whenAt(d.next.start, now)}
                     </Text>
                   </View>
-                  <View style={st.nextFoot}>
+                  <View style={st.nextFoot} onLayout={PET_COLS ? (e) => setFootW(Math.round(e.nativeEvent.layout.width)) : undefined}>
                     <Text style={[st.nextTitle, during && { color: C.hi }, { flex: 1 }]} numberOfLines={2} ellipsizeMode="tail">{nextTitle}</Text>
+                    {petPx ? <View style={{ width: PET_COLS * petPx, height: 1 }} pointerEvents="none"><View style={st.pet}><Pet px={petPx} /></View></View> : null}
                     {during && <Text style={st.nextPct}>{Math.round(Math.min(1, nextProgress) * 100)}%</Text>}
                   </View>
                 </>
@@ -658,7 +663,7 @@ const st = StyleSheet.create({
   insText: { fontFamily: F.b, fontSize: 12, lineHeight: 15, color: C.hi, marginTop: 4 },
   insFoot: { fontFamily: F.xb, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: C.mut, marginTop: 2 },
   nextTagCorner: { position: 'absolute', top: 9, right: 9 },
-  pet: { position: 'absolute', right: 62, bottom: 0 },
+  pet: { position: 'absolute', left: 0, bottom: -12 }, // S.pad kafla: łapki na dolnej krawędzi,
   nextNum: { color: C.hotTxt },
   nextWhen: { color: C.hotMut },
   nextTitle: { fontFamily: F.xb, fontSize: 13, lineHeight: 15, letterSpacing: 0.2, color: C.hotTxt },

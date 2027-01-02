@@ -26,6 +26,9 @@ const ART: Record<string, { rows: Sprite; pal: Palette }> = {
   },
 };
 
+/** Szerokość rysunku w pikselach; 0 = motyw bez zwierzaka. */
+export const PET_COLS = (SKIN && ART[SKIN]?.rows[0].length) || 0;
+
 export default function Pet({ px = 3 }: { px?: number }) {
   const a = SKIN ? ART[SKIN] : undefined;
   return a ? <Pix sprite={a.rows} palette={a.pal} px={px} /> : null;
