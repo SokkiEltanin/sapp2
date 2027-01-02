@@ -207,7 +207,7 @@ def with_data():
         times.append(start(9 if i == 0 else 5))
     note('OK', 'zimny start z danymi', f'{times} ms')
     t = check('dashboard')
-    note('OK' if any('Podlać' in x or 'Zadanie z emulatora' in x for x in t) else 'UWAGA', 'dane widać na Dashboardzie')
+    note('OK' if any('Internet' in x for x in t) else 'UWAGA', 'dane widać na Dashboardzie')
 
 
 SCREENS = ['daily', 'finances', 'tasks', 'notes', 'note?id=a', 'search', 'settings', 'subscriptions', 'subscriptions?year=1', 'vehicles', 'work',
@@ -239,6 +239,8 @@ def back_pinned_note():
     sh(f'am force-stop {PKG}')
     start(6)
     link('daily', 2)
+    tap('notatka')  # kafelek ciekawostek przełączony na przypiętą notatkę
+    time.sleep(1)
     for _ in range(5):
         if ui()(textContains='alfa').exists or ui()(descriptionContains='Notat').exists:
             break
@@ -262,7 +264,8 @@ def back_pinned_note():
 
 
 def post(tag, title, text):
-    sh(f"cmd notification post -S bigtext -t '{title}' {tag} '{text}'")
+    # Jako „shell”: adb po `adb root` jest rootem, a paczka „root” nie istnieje i Android odrzuca powiadomienie.
+    sh(f"su shell cmd notification post -S bigtext -t '{title}' {tag} '{text}'")
 
 
 def bank():
