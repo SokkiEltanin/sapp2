@@ -26,8 +26,8 @@ export default function ReceiptItemsPicker({ value, onChange, entryId }: { value
     [open, q, expenses, vehicles, entryId, value]); // eslint-disable-line react-hooks/exhaustive-deps
   // ile sztuk pozycji jest w ogóle (na paragonie) minus zużyte w innych wpisach
   const maxOf = (x: MaintItem) => {
-    const it = expenses.find((e) => e.id === x.expenseId)?.receiptItems?.find((r) => r.name === x.name);
-    const units = it ? unitsOf(it).units : x.qty;
+    const it = expenses.find((e) => e.id === x.expenseId)?.receiptItems?.filter((r) => r.name === x.name); // dwa wiersze tej samej części = razem
+    const units = it?.length ? it.reduce((n, r) => n + unitsOf(r).units, 0) : x.qty;
     return Math.max(x.qty, units - (usedUnits(vehicles, entryId).get(itemKey(x)) ?? 0));
   };
   const setQty = (k: string, qty: number) => onChange(value.map((x) => (itemKey(x) === k ? { ...x, qty } : x)));

@@ -8,7 +8,7 @@ import NumberInput from '@/components/design/NumberInput';
 import { haptic } from '@/utils/haptics';
 import { money, zl } from '@/utils/money';
 import { DATE_LOCALE } from '@/i18n';
-import { savePackSize } from '@/utils/productMemory';
+import { savePackSize, unskipPack } from '@/utils/productMemory';
 import {
   fmtSize, groupPrices, missingSizes, namesToSize, perLabel, priceMoves, sizeOptions, storePrices,
   type PricedProduct, type PriceUnit, type SizeOption,
@@ -36,6 +36,7 @@ export function SizeEditor({ p, all, onSaved }: { p: PricedProduct; all: PricedP
   const save = async (o: SizeOption, fromLast = false) => {
     haptic.success();
     const before = known && known.unit !== 'szt' ? known.size : undefined;
+    if (p.skipped) await unskipPack(p.names); // zero stoi przy wszystkich nazwach, sam rozmiar zdejmował je tylko z części
     await savePackSize(o.size ? namesToSize(p, p.buys[p.buys.length - 1].name) : p.names, o.unit === 'szt' ? { pcs: o.size } : { kg: o.size, ml: o.unit === 'ml' },
       fromLast && before ? { date: lastBuy, before } : undefined);
     setAsk(null); setOwn(false); onSaved();
@@ -61,7 +62,7 @@ export function SizeEditor({ p, all, onSaved }: { p: PricedProduct; all: PricedP
         <TouchableOpacity style={[s.chip, own && s.chipOn]} onPress={() => { haptic.tap(); setOwn((v) => !v); }}>
           <Text style={[s.chipLabel, own && s.chipLabelOn]}>inna waga</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[s.chip, p.skipped && s.chipOn]} onPress={() => (p.skipped ? undefined : void save({ size: 0, unit: 'szt' }))}>
+        <TouchableOpacity style={[s.chip, p.skipped && s.chipOn]} onPress={() => (p.skipped ? void unskipPack(p.names).then(() => { haptic.success(); onSaved(); }) : void save({ size: 0, unit: 'szt' }))}>
           <Text style={[s.chipLabel, p.skipped && s.chipLabelOn]}>nie porównuj</Text>
         </TouchableOpacity>
       </View>

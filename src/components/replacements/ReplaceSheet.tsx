@@ -10,7 +10,7 @@ import FormFooter from '@/components/design/FormFooter';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import MoreToggle from '@/components/design/MoreToggle';
 import { useReplacementsStore } from '@/store/replacementsStore';
-import { activeVehicles } from '@/types/vehicles';
+import { activeVehicles, isKickScooter } from '@/types/vehicles';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { maintenancePresets } from '@/utils/vehicleMatch';
 import type { ReplaceItem, ReplaceUnit } from '@/types/replacements';
@@ -102,7 +102,7 @@ export default function ReplaceSheet({ visible, onClose, editing, presetKey }: {
   };
 
   const vehicle = vehicles.find((v) => v.id === target);
-  const carPresets = vehicle ? maintenancePresets(vehicle.kind).filter((p) => p.intervalMonths) : [];
+  const carPresets = vehicle ? maintenancePresets(vehicle.kind, vehicle.fuelTypes, isKickScooter(vehicle)).filter((p) => p.intervalMonths) : [];
   const pickTarget = (t: string) => {
     haptic.tap();
     setTarget(t);

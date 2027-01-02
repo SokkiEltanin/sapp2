@@ -363,8 +363,10 @@ export function costPerKm(v: Pick<Vehicle, 'id' | 'kind' | 'tag' | 'fuelLog' | '
   const last = rs.reduce((m, r) => (r.km > m.km || (r.km === m.km && r.date > m.date) ? r : m), rs[rs.length - 1]);
   const kmDelta = last.km - first.km;
   if (kmDelta < COST_MIN_KM || last.date <= first.date) return null;
+  // Tankowanie otwierające okno poszło na kilometry sprzed niego (2027-01-02), tak samo liczy spalanie.
+  const opening = new Set((v.fuelLog ?? []).filter((f) => f.date.slice(0, 10) === first.date && f.odometerKm === first.km).map((f) => f.expenseId));
   const spendDelta = mine
-    .filter((e) => e.date.slice(0, 10) >= first.date && e.date.slice(0, 10) <= last.date)
+    .filter((e) => !opening.has(e.id) && e.date.slice(0, 10) >= first.date && e.date.slice(0, 10) <= last.date)
     .reduce((s, e) => s + vehicleShare(e, v, mainId), 0);
   return { value: spendDelta / kmDelta, kmDelta, spendDelta, fromDate: first.date, toDate: last.date };
 }

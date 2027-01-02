@@ -1,6 +1,6 @@
 import { THRESHOLDS } from '@/utils/thresholds';
 import { plural } from '@/utils/plural';
-import { goBack, clearParams } from '@/services/nav';
+import { goBack, clearParams, openTab } from '@/services/nav';
 import EmptyState from '@/components/design/EmptyState';
 import { sortSubscriptions, monthlyCost, SUB_SORTS, type SubSort } from '@/utils/subscriptionSort';
 import { removeWithUndo } from '@/services/undo';
@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import MoreToggle from '@/components/design/MoreToggle';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { openPicker } from '@/services/picker';
 import { Repeat, Plus, Trash2, BellOff, Check, CalendarDays, X, RotateCcw, ChartColumn } from 'lucide-react-native';
 import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
@@ -270,8 +270,8 @@ export default function SubscriptionsScreen() {
         name: form.name.trim(), amount: amt, billingCycle: form.billingCycle, nextBillingDate: paidDue,
         ...(paidDue !== dateIso && billingDayOf(editing) > 28 ? { billingDay: billingDayOf(editing) } : {}),
         ...duration, reminderDaysBefore: form.reminderDaysBefore,
-        // Zmiana końca na przyszły → opłata wraca do aktywnych.
-        ...(editing.active === false && !isDurationExpired({ ...editing, ...duration }) ? { active: true } : {}),
+        // Zakończona i dostała nowy koniec → wraca do aktywnych. Wstrzymana zostaje wstrzymana (2027-01-02): włącza ją osobny przycisk.
+        ...(editing.active === false && isDurationExpired(editing) && !isDurationExpired({ ...editing, ...duration }) ? { active: true } : {}),
         tags, note: form.note.trim() || undefined,
         // Zapis = wpisana realna kwota PLN, więc oczekiwanie na przeliczenie
         // waluty znika (ta sama konwencja co AddExpenseModal).
@@ -296,7 +296,7 @@ export default function SubscriptionsScreen() {
   // Przy sortowaniu po terminie lista od razu mówi, co jeszcze zapłacić (utils/recurringBills.ts splitSubs, 2026-12-29).
   const groups = useMemo(() => (sortMode === 'date' ? splitSubs(active, (x) => paidMap.has(x.id), today) : [{ key: 'all', title: null, items: active }]), [active, sortMode, paidMap, today]);
 
-  const monthlyTotal = useMemo(() => active.reduce((sum, sub) => sum + monthlyCost(sub), 0) + detected.reduce((sum, b) => sum + b.lastAmount / (b.everyMonths ?? 1), 0), [active, detected]);
+  const monthlyTotal = useMemo(() => active.filter((x) => !(subscriptionEndDate(x) && x.nextBillingDate > subscriptionEndDate(x)!)).reduce((sum, sub) => sum + monthlyCost(sub), 0) + detected.reduce((sum, b) => sum + b.lastAmount / (b.everyMonths ?? 1), 0), [active, detected]);
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -554,7 +554,7 @@ function SubRow({ sub, s, paid, noBadge, onEdit }: { noBadge?: boolean; sub: Sub
           // Stuknięcie = ten wydatek w Finansach do edycji (2026-12-09, user: „złapało jako prąd coś, co nie jest
           // prądem — przenieś mnie do tej płatności”).
           <TouchableOpacity hitSlop={6} activeOpacity={0.6} accessibilityLabel="Otwórz płatność"
-            onPress={() => { haptic.tap(); router.navigate({ pathname: '/finances', params: { expense: paid.e.id } } as any); }}>
+            onPress={() => { haptic.tap(); openTab('/finances', { expense: paid.e.id }); }}>
             <Text style={[s.itemSub, { color: colors.accent.green, textDecorationLine: 'underline' }]} numberOfLines={1}>
               {toDisplayDate(paid.e.date.slice(0, 10)).slice(0, 5)} · {paid.e.storeName || paid.e.note || 'wydatek'} · {zl(paid.e.amount)} ›
             </Text>

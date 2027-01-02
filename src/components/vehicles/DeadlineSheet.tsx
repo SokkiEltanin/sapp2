@@ -81,7 +81,7 @@ export default function DeadlineSheet({ vehicle, kind, editEntry, startNew, onCl
       ?? (latest ? renewMaintenance(latest, today, odometer) : { date: today });
     const d0 = (base.date ?? today).slice(0, 10);
     setDate(d0);
-    setDue(base.dueDate?.slice(0, 10) ?? (kind === 'oc' ? plusMonths(d0, 12, true) : plusMonths(d0, 12)));
+    setDue(base.dueDate?.slice(0, 10) ?? plusMonths(d0, base.intervalMonths ?? 12, kind === 'oc'));
     // przegląd: stan licznika z zaświadczenia — tylko zapisany (stary przebieg z dziś byłby błędny dla przeszłej daty)
     setOdo(base.odometerKm != null ? String(toDash(v, d0, base.odometerKm)) : kind === 'olej' && odometer != null ? String(dashOf(v)) : '');
     setKmText(String(base.intervalKm ?? OIL_DEFAULT_KM));

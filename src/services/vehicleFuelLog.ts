@@ -339,7 +339,9 @@ export function editMaintenance(
     useVehiclesStore.getState().updateMaintenance(vehicleId, entryId, { ...patch, ...extraPart, items: money.items, cost: r2c(itemsCost(money.items) + cost) });
     return;
   }
-  if (prev.items?.length) costPart = { items: undefined, cost: undefined };
+  // Usunięte części (2027-01-02: każda gałąź niżej ustawia `costPart` od nowa, więc części wracały do wpisu).
+  const noItems = prev.items?.length ? { items: undefined } : {};
+  if (prev.items?.length) costPart = { cost: undefined };
   if (cost && own) {
     // Kwota z banku zostaje (2026-12-27) — poprawka dotyczy tylko wpisu serwisu, jak przy tankowaniu.
     st.updateExpense(own.id, { ...(real ? {} : { amount: cost }), ...dated, ...(money?.payer ? payerField(money.payer) : {}), updatedAt: new Date().toISOString() });
@@ -358,7 +360,7 @@ export function editMaintenance(
     const linked = prev.expenseId ? st.expenses.find((e) => e.id === prev.expenseId) : undefined;
     if (linked && money?.payer) st.updateExpense(linked.id, { ...payerField(money.payer), updatedAt: new Date().toISOString() });
   }
-  useVehiclesStore.getState().updateMaintenance(vehicleId, entryId, { ...patch, ...costPart });
+  useVehiclesStore.getState().updateMaintenance(vehicleId, entryId, { ...patch, ...noItems, ...costPart });
 }
 
 /** Wstawia z powrotem usunięty wpis pojazdu (najnowsze pierwsze, jak w liście). */

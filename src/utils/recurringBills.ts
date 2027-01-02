@@ -289,7 +289,7 @@ export function detectRecurringBills(expenses: Expense[], subs: Subscription[], 
     const g = byTag[t.tag];
     if (!g || g.months.size < 2) continue;
     if (dismissed.includes(t.tag)) continue; // user: "to nie stała opłata"
-    if (subs.some((s) => s.active && ((s.tags ?? []).includes(t.tag) || s.name.toLowerCase().includes(t.tag) || billTypeOf(s.name)?.tag === t.tag))) continue;
+    if (subs.some((s) => blocks(s, g.lastDate) && ((s.tags ?? []).includes(t.tag) || s.name.toLowerCase().includes(t.tag) || billTypeOf(s.name)?.tag === t.tag))) continue;
     // Rzadsze rachunki (ubezpieczenie raz w roku) przewidywało co miesiąc; dawno nieopłacane — wciąż (2026-12-26).
     const every = everyOf(g.months);
     if (now.getTime() - new Date(`${g.lastDate}T12:00:00`).getTime() > (every + 1) * 31 * DAY_MS) continue;
@@ -302,13 +302,21 @@ export function detectRecurringBills(expenses: Expense[], subs: Subscription[], 
   return [...out, ...detectRecurringSubscriptions(expenses, subs, dismissed, now)].sort((a, b) => b.months - a.months);
 }
 
+// Wstrzymana albo zakończona opłata też zasłania „Wykryte” (2027-01-02: wstrzymany internet od razu wracał niżej jako wykryty),
+// dopóki po wstrzymaniu nie przyjdzie nowa płatność.
+const blocks = (s: Subscription, lastPaid: string): boolean => {
+  if (s.active) return true;
+  const stop = [subscriptionEndDate(s), s.updatedAt ? ymdLocal(new Date(s.updatedAt)) : null].filter((x): x is string => !!x).sort()[0];
+  return !!stop && lastPaid <= stop;
+};
+
 // Subskrypcje z historii: (1) znane serwisy (SUB_SERVICES) — wystarczy 1 raz w
 // ostatnich 62 dniach; (2) OGÓLNIE: ten sam sprzedawca (pierwsze słowo nazwy) w
 // ≥3 różnych miesiącach, ~raz w miesiącu (≤1,34 płatności/mies.), kwoty w ±15%
 // mediany, ostatnia w ostatnich 62 dniach (inaczej pewnie anulowana).
 function detectRecurringSubscriptions(expenses: Expense[], subs: Subscription[], dismissed: readonly string[], now: Date): BillCandidate[] {
   const recentCut = new Date(now.getTime() - 62 * DAY_MS).toISOString().slice(0, 10);
-  const covered = (tag: string, name: string) => subs.some((sb) => sb.active && (
+  const covered = (tag: string, name: string, last = '') => subs.some((sb) => blocks(sb, last) && (
     (sb.tags ?? []).some((t) => t.toLowerCase() === tag) || subServiceFor({ note: sb.name })?.tag === tag || sb.name.toLowerCase().includes(tag) || sb.name.toLowerCase().includes(name.toLowerCase())));
   type G = { name: string; icon: string; months: Set<string>; count: number; amounts: number[]; lastDate: string; prevDate?: string; lastAmount: number };
   const known: Record<string, G> = {};
@@ -339,12 +347,12 @@ function detectRecurringSubscriptions(expenses: Expense[], subs: Subscription[],
     // Serwis płacony raz w roku (2026-12-27: Amazon Prime przewidywany co miesiąc) — świeżość liczona od jego odstępu.
     const every = everyOfService(g.months);
     const cut = every > 1 ? new Date(now.getTime() - (every + 1) * 31 * DAY_MS).toISOString().slice(0, 10) : recentCut;
-    if (g.lastDate < cut || dismissed.includes(tag) || covered(tag, g.name)) continue;
+    if (g.lastDate < cut || dismissed.includes(tag) || covered(tag, g.name, g.lastDate)) continue;
     push(tag, g, every);
   }
   for (const [tag, g] of Object.entries(generic)) {
     if (g.months.size < 3 || g.count > g.months.size * 1.34 || g.lastDate < recentCut) continue;
-    if (dismissed.includes(tag) || covered(tag, g.name)) continue;
+    if (dismissed.includes(tag) || covered(tag, g.name, g.lastDate)) continue;
     const sorted = [...g.amounts].sort((a, b) => a - b);
     const med = sorted[Math.floor(sorted.length / 2)];
     if (!g.amounts.every((a) => Math.abs(a - med) <= med * 0.15)) continue;
