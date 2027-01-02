@@ -8,6 +8,7 @@ type NotifeeMod = typeof import('@notifee/react-native');
  * „Alarmy i przypomnienia” (Android 12+, na Androidzie 14+ nowe instalacje jej nie mają) NIE planuje wcale —
  * tylko log „Missing SCHEDULE_EXACT_ALARM permission. Trigger not scheduled”. Wtedy zwykły trigger (WorkManager):
  * może przyjść z kilkuminutowym opóźnieniem, ale przyjdzie. Zgoda: Ustawienia → Powiadomienia, przewodnik.
+ * Od 2027-01-02 APK ma też USE_EXACT_ALARM (Android 13+, zgoda od razu przy instalacji); opóźnienia dotyczą starszych APK.
  * Sprawdzane raz na planowanie (zwraca funkcję), nie przy każdym powiadomieniu.
  */
 export async function makeTimestampTrigger(mod: NotifeeMod): Promise<(ts: number) => TimestampTrigger> {
