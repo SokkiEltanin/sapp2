@@ -195,7 +195,7 @@ def with_data():
         at = dt.datetime.strptime(sh("date '+%F %H:%M'").strip(), '%Y-%m-%d %H:%M') + dt.timedelta(minutes=14)
         data['calendar-store-v1']['state']['tasks'].insert(0, dict(
             id='e2e-task', title='Zadanie z emulatora', status='pending', priority='medium', tags=[], createdAt=f'{today}T00:00:00.000Z',
-            updatedAt=f'{today}T00:00:00.000Z', scheduledDate=at.strftime('%F'), scheduledTime=at.strftime('%H:%M')))
+            updatedAt=f'{today}T00:00:00.000Z', deadline=at.strftime('%FT%H:%M')))
         with_data.at = at
     seed(reminder)
     sh(f'cmd notification allow_listener {PKG}/{PKG}.Sapp2NotificationListener')
@@ -315,7 +315,7 @@ def reminder():
     time.sleep(3)
     sh(f'am kill {PKG}')
     left = (at - now).total_seconds()
-    note('OK' if f'{PKG}' in sh('dumpsys alarm') else 'BŁĄD', 'przypomnienie zaplanowane w systemie', f'za {left:.0f} s')
+    note('OK' if re.search(PKG + r'[^\n]*notifee|notifee[^\n]*' + PKG, sh('dumpsys alarm')) else 'BŁĄD', 'przypomnienie zaplanowane w systemie', f'za {left:.0f} s')
     if left < -60:
         return note('UWAGA', 'przypomnienie', 'pora minęła przed tym krokiem')
     time.sleep(max(0, left) + 20)
