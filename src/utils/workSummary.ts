@@ -2,7 +2,7 @@ import type { Expense } from '@/types/finances';
 import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
 import { jobCalendar, jobHours, type JobMatch } from './workLeave';
-import { isLeaveEvent, isWorkEvent, hasShiftTimes, uniqueShifts, shiftHours, shiftClockRange, editedShiftHours, shiftSpan } from './workEvents';
+import { isLeaveEvent, isWorkEvent, hasShiftTimes, uniqueShifts, shiftHours, shiftClockRange, editedShiftHours, shiftSpan, realMinutes, clockChange } from './workEvents';
 import { etatMonth, isEmployerPaycheck, normHours } from './etat';
 import { paycheckTargetMonth } from './paycheck';
 
@@ -98,6 +98,7 @@ export interface EmployerShift {
   edited?: boolean;
   leave?: 'paid' | 'unpaid'; // dzień urlopu (utils/workLeave.ts); bezpłatny ma 0 h i jest tylko na liście (withOff)
   leaveHours?: number;
+  clock?: number;      // minuty dłużej/krócej przez zmianę czasu (tylko gdy ≠ 0)
   timed?: boolean;     // urlop z godzinami: można policzyć jako zmianę (shiftEdits `on`)
   added?: boolean;     // nie pasuje do koloru/prefiksu, dołączona ręcznie (shiftEdits `on`)
 }
@@ -121,6 +122,7 @@ export function shiftsForEmployerInMonth(events: CalendarEvent[], emp: JobMatch,
         startTime: r?.start ?? e.startTime ?? '', endTime: r?.end ?? e.endTime ?? '',
         hours: ed?.off ? 0 : ed?.hours ?? base, baseHours: base, off: !!ed?.off, edited: !!ed && (ed.off || ed.hours != null),
         ...(ed?.on ? { added: true } : {}),
+        ...(ed?.hours == null && clockChange(e) ? { clock: clockChange(e) } : {}),
       };
     })
     .concat(leave)
@@ -184,7 +186,7 @@ export function workHistory(expenses: Expense[], events: CalendarEvent[], emp: E
       const sp = shiftSpan(e);
       const nowMin = now.getHours() * 60 + now.getMinutes() + (d === yesterday ? 1440 : 0);
       if (d === today && (!sp || nowMin <= sp.start)) continue;
-      if (sp) h = Math.min(h, (nowMin - sp.start) / 60);
+      if (sp) h = Math.min(h, realMinutes(d, sp.start, nowMin) / 60);
     }
     const ym = (e.date ?? '').slice(0, 7);
     const cur = byMonth.get(ym) ?? { h: 0, n: 0 };

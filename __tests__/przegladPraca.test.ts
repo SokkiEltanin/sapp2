@@ -4,6 +4,8 @@ import type { Expense } from '@/types/finances';
 import { endBefore, followingBody, type GMaster } from '@/utils/seriesSplit';
 import { moveEnd, seriesPatch } from '@/utils/googleCalendarMap';
 import { jobCalendar } from '@/utils/workLeave';
+import { shiftHours } from '@/utils/workEvents';
+import { shiftsForEmployerInMonth } from '@/utils/workSummary';
 import { etatMonth } from '@/utils/etat';
 import { workMonthProgress } from '@/utils/workMonth';
 import { parseTaskWhen } from '@/utils/taskWhen';
@@ -56,6 +58,21 @@ test('etat: wypłata w niedzielę = dzień roboczy wcześniej', () => {
 test('nocka w noc zmiany czasu kończy się o 6:00', () => {
   const p = workMonthProgress(emp(), [ev('[ABC]', '2027-03-27', { startTime: '22:00', endTime: '06:00', endDate: '2027-03-28' })], [], new Date(2027, 2, 28, 4));
   expect(p.live?.end.getHours()).toBe(6);
+  expect(p.live?.hours).toBe(7);
+});
+test('zmiana czasu: nocka w październiku ma 9 h, w marcu 7 h; zwykła i dzienna bez zmian', () => {
+  const night = (d: string, x = {}) => ({ ...ev('[ABC]', d, { startTime: '22:00', endTime: '06:00', ...x }) });
+  expect(shiftHours(night('2027-10-30'))).toBe(9);
+  expect(shiftHours(night('2027-03-27'))).toBe(7);
+  expect(shiftHours(night('2027-10-29'))).toBe(8);
+  expect(shiftHours(ev('[ABC] 22:00-6:00', '2027-10-30', { startTime: undefined, endTime: undefined }))).toBe(9);
+  expect(shiftHours(ev('[ABC]', '2027-10-31', { startTime: '08:00', endTime: '16:00' }))).toBe(8);
+  const list = shiftsForEmployerInMonth([night('2027-10-30'), night('2027-10-20', { id: 'x' })], emp(), '2027-10');
+  expect(list.map((s) => [s.hours, s.clock])).toEqual([[8, undefined], [9, 60]]);
+  const live = workMonthProgress(emp(), [night('2027-10-30')], [], new Date(2027, 9, 31, 5)).live!;
+  expect([live.doneH, live.hours, live.end.getHours()]).toEqual([8, 9, 6]);
+  // ręczna poprawka godzin wygrywa
+  expect(shiftsForEmployerInMonth([{ ...night('2027-10-30'), id: 'n' }], emp({ shiftEdits: { n: { hours: 8 } } }), '2027-10')[0]).toMatchObject({ hours: 8 });
 });
 test('„na 4” to osoby, nie godzina w nocy', () => {
   const now = new Date(2027, 0, 4, 12);

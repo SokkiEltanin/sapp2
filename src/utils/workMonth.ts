@@ -46,8 +46,8 @@ export interface WorkMonthProgress {
   live?: { doneH: number; hours: number; end: Date } | null;
 }
 
-/** Koniec zmiany na zegarze: nocka 22–6 w noc zmiany czasu też kończy się o 6 (2027-01-02). */
-const wallEnd = (start: Date, hours: number) => { const d = new Date(start); d.setMinutes(d.getMinutes() + Math.round(hours * 60)); return d; };
+/** Koniec zmiany: godziny są rzeczywiste (workEvents.ts `realMinutes`), więc nocka 22–6 w noc zmiany czasu kończy się o 6. */
+const endOf = (start: Date, hours: number) => new Date(start.getTime() + hours * 3_600_000);
 
 export function workMonthProgress(emp: Employer, events: CalendarEvent[], expenses: Expense[], now: Date = new Date()): WorkMonthProgress {
   if (isEtat(emp)) {
@@ -92,7 +92,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     }
     const elapsed = (now.getTime() - start.getTime()) / 3_600_000;
     hoursDone += Math.min(sh.hours, Math.max(0, elapsed));
-    const end = wallEnd(start, sh.hours);
+    const end = endOf(start, sh.hours);
     if (elapsed > 0 && now < end) live = { doneH: Math.min(elapsed, sh.hours), hours: sh.hours, end };
   }
 
@@ -102,7 +102,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     for (const sh of shiftsForEmployerInMonth(events, emp, y)) {
       const start = sh.startTime ? at(sh.date, sh.startTime) : null;
       const el = start ? (now.getTime() - start.getTime()) / 3_600_000 : -1;
-      const end = start && wallEnd(start, sh.hours);
+      const end = start && endOf(start, sh.hours);
       if (end && el > 0 && now < end) live = { doneH: Math.min(el, sh.hours), hours: sh.hours, end };
     }
   }
@@ -150,7 +150,7 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
 // górze). Bieżący + następny miesiąc, tylko te, które jeszcze się nie skończyły.
 export function upcomingShifts(
   emp: Employer, events: CalendarEvent[], now: Date = new Date(), limit = 3,
-): { id: string; date: string; startTime: string; endTime: string; hours: number }[] {
+): { id: string; date: string; startTime: string; endTime: string; hours: number; clock?: number }[] {
   const ym = ymOf(now);
   const next = ymOf(new Date(now.getFullYear(), now.getMonth() + 1, 1));
   return [...shiftsForEmployerInMonth(events, emp, ym), ...shiftsForEmployerInMonth(events, emp, next)]

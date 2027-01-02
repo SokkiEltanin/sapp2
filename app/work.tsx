@@ -52,6 +52,8 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const shiftWord = (n: number) => (n === 1 ? 'zmiana' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'zmiany' : 'zmian');
 const eventWord = (n: number) => (n === 1 ? 'wydarzenie' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'wydarzenia' : 'wydarzeń');
 const hm = (h: number) => { const m = Math.floor(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+/** Nocka w noc zmiany czasu: skąd 9 h zamiast 8 (utils/workEvents.ts `clockChange`). */
+const clockText = (min: number) => tr(min > 0 ? `zmiana czasu +${hrs(min / 60)} h` : `zmiana czasu −${hrs(-min / 60)} h`);
 const hrs = (h: number) => { const r = Math.round(h * 2) / 2; return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ','); };
 const dmy = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -227,7 +229,7 @@ export default function WorkScreen() {
                                 </TouchableOpacity>
                                 {open && (
                                   <View style={s.msEdit}>
-                                    <Text style={s.msEditInfo}>{sh.added ? `${tr('doliczona ręcznie')} · ` : ''}w kalendarzu {hrs(sh.baseHours)} h</Text>
+                                    <Text style={s.msEditInfo}>{sh.added ? `${tr('doliczona ręcznie')} · ` : ''}w kalendarzu {hrs(sh.baseHours)} h{sh.clock ? ` · ${clockText(sh.clock)}` : ''}</Text>
                                     <View style={s.msBtns}>
                                       {!sh.off && (
                                         <>
@@ -564,7 +566,7 @@ export default function WorkScreen() {
               {(allShifts ? shifts : shifts.slice(0, 3)).map((sh) => (
                 <View key={sh.id} style={s.row}>
                   <Text style={s.rowMain}>{shiftDay(sh.date)}</Text>
-                  <Text style={s.rowMid}>{sh.startTime && sh.endTime ? `${sh.startTime}–${sh.endTime}` : ''} · {hrs(sh.hours)} h</Text>
+                  <Text style={s.rowMid}>{sh.startTime && sh.endTime ? `${sh.startTime}–${sh.endTime}` : ''} · {hrs(sh.hours)} h{sh.clock ? ` · ${clockText(sh.clock)}` : ''}</Text>
                   {rate != null && <Text style={s.rowRight}>≈{zl(sh.hours * rate)}</Text>}
                 </View>
               ))}

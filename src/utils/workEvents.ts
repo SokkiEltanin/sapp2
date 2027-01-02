@@ -53,9 +53,26 @@ export function shiftClockRange(ev: Pick<CalendarEvent, 'title' | 'startTime' | 
   return null;
 }
 
-export function shiftMinutes(ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endTime'>): number {
+/** Ile naprawdę trwa odcinek od–do (minuty od północy dnia `date`): nocka 22–6 to 9 h, gdy cofamy zegar, i 7 h w marcu
+ *  (2027-01-02, user). Bez daty = jak na zegarze. */
+export function realMinutes(date: string | undefined, startMin: number, endMin: number): number {
+  const [y, m, d] = (date ?? '').slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return endMin - startMin;
+  const at = (min: number) => new Date(y, m - 1, d, 0, min).getTime();
+  return Math.round((at(endMin) - at(startMin)) / 60_000);
+}
+
+type Timed = Pick<CalendarEvent, 'title' | 'startTime' | 'endTime'> & { date?: string };
+
+/** O ile minut zmiana jest dłuższa (+) albo krótsza (−) przez zmianę czasu; zwykle 0. */
+export function clockChange(ev: Timed): number {
+  const sp = shiftSpan(ev);
+  return sp ? realMinutes(ev.date, sp.start, sp.end) - (sp.end - sp.start) : 0;
+}
+
+export function shiftMinutes(ev: Timed): number {
   const tr = titleTimeRange(ev.title);
-  if (tr) return tr.endMin - tr.startMin;
+  if (tr) return realMinutes(ev.date, tr.startMin, tr.endMin);
   if (ev.title) {
     const h = ev.title.match(HOURS_PAREN_RE);
     if (h) return Math.round(parseFloat(h[1].replace(',', '.')) * 60);
@@ -63,7 +80,7 @@ export function shiftMinutes(ev: Pick<CalendarEvent, 'title' | 'startTime' | 'en
   if (ev.startTime && ev.endTime) {
     let d = hhmmToMin(ev.endTime) - hhmmToMin(ev.startTime);
     if (d < 0) d += 24 * 60;
-    return Math.max(0, d);
+    return Math.max(0, realMinutes(ev.date, hhmmToMin(ev.startTime), hhmmToMin(ev.startTime) + d));
   }
   return 0;
 }
@@ -82,14 +99,14 @@ export function shiftSpan(ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endTi
   return null;
 }
 
-export function shiftHours(ev: Pick<CalendarEvent, 'title' | 'startTime' | 'endTime'>): number {
+export function shiftHours(ev: Timed): number {
   return shiftMinutes(ev) / 60;
 }
 
 export type ShiftEdits = Record<string, { off?: boolean; hours?: number; on?: boolean }>;
 
 /** Godziny zmiany po poprawkach usera (Employer.shiftEdits); null = nie liczy się. */
-export function editedShiftHours(ev: Pick<CalendarEvent, 'id' | 'title' | 'startTime' | 'endTime'>, edits?: ShiftEdits): number | null {
+export function editedShiftHours(ev: Timed & { id: string }, edits?: ShiftEdits): number | null {
   const e = edits?.[ev.id];
   if (e?.off) return null;
   return e?.hours ?? shiftHours(ev);
