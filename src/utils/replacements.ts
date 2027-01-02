@@ -232,7 +232,7 @@ export function carReminderItems(cars: CarMaint[]): ReplaceItem[] {
       name: `${c.vehicleName}: ${c.label}`, every: c.every, unit: 'm' as const, lastDate: c.lastDate, history: [],
       remindDaysBefore: deadline ? CAR_DEADLINE_REMIND_DAYS : CAR_REMIND_DAYS,
       ...(deadline ? { remindAgainDaysBefore: CAR_DEADLINE_REMIND_AGAIN, deadline: true } : {}),
-      dueDate: c.dueDate, vehicleId: c.vehicleId,
+      dueDate: c.dueDate, vehicleId: c.vehicleId, ...(c.guess ? { guess: true } : {}),
       keywords: [], createdAt: '', updatedAt: '',
     };
   });

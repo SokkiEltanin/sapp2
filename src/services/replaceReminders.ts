@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import type { ReplaceItem } from '@/types/replacements';
 import { planReplaceReminders, replaceSettled, REPLACE_REMINDER_PREFIX, REPLACED_ACTION } from '@/utils/replaceReminders';
-import { makeTimestampTrigger } from './alarmTrigger';
+import { makeTimestampTrigger, pruneTriggers } from './alarmTrigger';
 import { isSignedOut } from './signedOut';
 import { hideSettled } from './staleNotifs';
 
@@ -26,9 +26,7 @@ async function doSync(items: ReplaceItem[]): Promise<void> {
 
   const planned = (await isSignedOut()) ? [] : planReplaceReminders(items);
   const wanted = new Set(planned.map((p) => p.id));
-  for (const id of await notifee.getTriggerNotificationIds()) {
-    if (id.startsWith(REPLACE_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
-  }
+  await pruneTriggers(notifee, (id) => id.startsWith(REPLACE_REMINDER_PREFIX), wanted);
   await hideSettled(notifee, (id, data) => id.startsWith(REPLACE_REMINDER_PREFIX) && typeof data.due === 'string'
     && replaceSettled(items, id.slice(REPLACE_REMINDER_PREFIX.length).replace(/__\d+$/, ''), data.due));
   if (planned.length === 0) return;

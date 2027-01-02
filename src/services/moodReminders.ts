@@ -8,7 +8,7 @@ import { useMoodReminderStore } from '@/store/moodReminderStore';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useTaskNudgeStore } from '@/store/taskNudgeStore';
 import { eveningPlans } from '@/utils/eveningPlan';
-import { makeTimestampTrigger } from './alarmTrigger';
+import { makeTimestampTrigger, pruneTriggers } from './alarmTrigger';
 import { isSignedOut } from './signedOut';
 import { hideSettled } from './staleNotifs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -41,9 +41,7 @@ async function doSync(): Promise<void> {
   const planned = (await loadEvening()).mood;
   const sleepPlan = moduleOn('mood') && (await hasOwner()) ? planSleepReminders(useWellbeingStore.getState().days, new Date(), { enabled: cfg.sleepOn, hour: cfg.sleepHour, minute: cfg.sleepMinute }) : [];
   const wanted = new Set([...planned, ...sleepPlan].map((p) => p.id));
-  for (const id of await notifee.getTriggerNotificationIds()) {
-    if ((id.startsWith(MOOD_REMINDER_PREFIX) || id.startsWith(SLEEP_REMINDER_PREFIX)) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
-  }
+  await pruneTriggers(notifee, (id) => id.startsWith(MOOD_REMINDER_PREFIX) || id.startsWith(SLEEP_REMINDER_PREFIX), wanted);
   const slept = new Set(useWellbeingStore.getState().days.filter((d) => d.sleepQ != null).map((d) => d.date));
   const logged = new Set(useMoodStore.getState().entries.map((e) => e.date));
   await hideSettled(notifee, (id) => (id.startsWith(SLEEP_REMINDER_PREFIX) && slept.has(id.slice(SLEEP_REMINDER_PREFIX.length)))

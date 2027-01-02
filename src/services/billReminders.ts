@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { Subscription } from '@/types/subscriptions';
 import { useBillReminderStore } from '@/store/billReminderStore';
 import { planBillReminders, mergeBillReminders, billNotifSettled, BILL_REMINDER_PREFIX } from '@/utils/billReminders';
-import { makeTimestampTrigger } from './alarmTrigger';
+import { makeTimestampTrigger, pruneTriggers } from './alarmTrigger';
 import { isSignedOut } from './signedOut';
 import { hideSettled } from './staleNotifs';
 
@@ -45,10 +45,7 @@ async function doSync(subs: Subscription[], expenses: Expense[]): Promise<void> 
   const planned = useBillReminderStore.getState().together ? mergeBillReminders(each) : each;
   const wanted = new Set(planned.map((p) => p.id));
 
-  const existing = await notifee.getTriggerNotificationIds();
-  for (const id of existing) {
-    if (id.startsWith(BILL_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
-  }
+  await pruneTriggers(notifee, (id) => id.startsWith(BILL_REMINDER_PREFIX), wanted);
   await hideSettled(notifee, (id, data) => billNotifSettled(subs, expenses, id, data));
   if (planned.length === 0) return;
 

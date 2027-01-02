@@ -3,7 +3,7 @@ import { usePopupStore } from '@/store/popupStore';
 import type { Warranty } from '@/types/warranty';
 import { todayISO } from '@/utils/date';
 import { planWarrantyReminders, warrantySettled, WARRANTY_REMINDER_PREFIX } from '@/utils/warranty';
-import { makeTimestampTrigger } from './alarmTrigger';
+import { makeTimestampTrigger, pruneTriggers } from './alarmTrigger';
 import { isSignedOut } from './signedOut';
 import { hideSettled } from './staleNotifs';
 
@@ -29,9 +29,7 @@ async function doSync(items: Warranty[]): Promise<void> {
   const on = usePopupStore.getState().warranties && !(await isSignedOut());
   const planned = on ? planWarrantyReminders(items) : [];
   const wanted = new Set(planned.map((p) => p.id));
-  for (const id of await notifee.getTriggerNotificationIds()) {
-    if (id.startsWith(WARRANTY_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
-  }
+  await pruneTriggers(notifee, (id) => id.startsWith(WARRANTY_REMINDER_PREFIX), wanted);
   const today = todayISO();
   await hideSettled(notifee, (id, data) => id.startsWith(WARRANTY_REMINDER_PREFIX) && typeof data.due === 'string'
     && (!on || warrantySettled(items, String(data.warranty), String(data.kind), data.due, today)));

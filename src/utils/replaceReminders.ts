@@ -56,7 +56,7 @@ export function planReplaceReminders(items: ReplaceItem[], now: Date = new Date(
       planned = true;
       out.push({ id: `${REPLACE_REMINDER_PREFIX}${it.id}${i ? `__${i + 1}` : ''}`, itemId: it.id, fireAt: fire.getTime(), title: it.name, body: beforeText(it, n, due.nextDate), due: due.nextDate, ...extra });
     });
-    if (planned) continue;
+    if (planned || it.guess) continue; // szacunek z km nie „minął”, dopóki licznik tego nie potwierdzi (2027-01-02)
     // Po terminie: jedno przypomnienie dzień po terminie, jeśli jeszcze przed nami.
     const fire = at9(due.nextDate, -1);
     if (fire.getTime() <= now.getTime()) continue;

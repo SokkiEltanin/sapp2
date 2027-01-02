@@ -91,8 +91,10 @@ export function planWarrantyReminders(items: Warranty[], now: Date = new Date())
       const at = (n: number) => { const [y, m, d] = due.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d - n, THRESHOLDS.reminderHour, 0, 0, 0).getTime(); };
       // Termin krótszy niż wyprzedzenie (zwrot za 2 dni od zakupu) nie może przypominać przed zakupem.
       const ahead = (n: number) => at(n) > now.getTime();
+      // „Za późno” liczone od wpisania, nie od teraz (2027-01-02): plan robi się co dzień i po każdym zwykłym dochodziły jeszcze „jutro” i „dziś”.
+      const since = Date.parse(w.updatedAt || w.createdAt) || now.getTime(), tooLate = LEADS[kind].every((n) => at(n) <= since);
       let leads = LEADS[kind].filter(ahead);
-      if (!leads.length) leads = [1, 0].filter(ahead).slice(0, 1);
+      if (tooLate) leads = [1, 0].filter(ahead).slice(0, 1);
       for (const n of leads) out.push({ id: `${WARRANTY_REMINDER_PREFIX}${w.id}_${kind}_${n}`, itemId: w.id, kind, fireAt: at(n), title: w.name, body: bodyText(kind, n, due), due });
     }
   }

@@ -3,7 +3,7 @@ import type { Task } from '@/types/calendar';
 import { planTaskReminders, snoozeFields, TASK_REMINDER_PREFIX, TASK_DONE_ACTION, TASK_SNOOZE_ACTION } from '@/utils/taskReminders';
 import { useCalendarStore } from '@/store/calendarStore';
 import { tr } from '@/i18n';
-import { makeTimestampTrigger } from './alarmTrigger';
+import { makeTimestampTrigger, pruneTriggers } from './alarmTrigger';
 import { isSignedOut } from './signedOut';
 
 // Przypomnienia o zadaniach z godziną (2026-11-14) — plan z utils/taskReminders.ts →
@@ -34,9 +34,7 @@ async function doSync(tasks: Task[]): Promise<void> {
 
   const planned = (await isSignedOut()) ? [] : planTaskReminders(tasks);
   const wanted = new Set(planned.map((p) => p.id));
-  for (const id of await notifee.getTriggerNotificationIds()) {
-    if (id.startsWith(TASK_REMINDER_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
-  }
+  await pruneTriggers(notifee, (id) => id.startsWith(TASK_REMINDER_PREFIX), wanted);
   // Już pokazane przypomnienie zadania odhaczonego gdzie indziej (widget, zegarek, komputer) — schowaj.
   const closed = new Set(tasks.filter((t) => t.status === 'done' || t.status === 'deleted').map((t) => `${TASK_REMINDER_PREFIX}${t.id}`));
   // …i zadania przesuniętego na później (alarm z 15:00 wisiał po zmianie terminu na jutro).

@@ -52,7 +52,10 @@ export async function runGuardian(force = false): Promise<void> {
     if (!force && now - st.lastCheck < EVERY) return;
     const rows = appHealth(await collectHealthInput(), now);
     const { notify, next } = guardianDecide(rows, st, now);
-    useGuardianStore.getState().set({ ...next, lastCheck: now });
+    // `notified` dopiero po pokazaniu (2027-01-02): zablokowane powiadomienie uchodziło za zgłoszone i wracało po 3 dniach.
+    const shown = { ...next.notified };
+    for (const r of notify) { if (st.notified[r.key]) shown[r.key] = st.notified[r.key]; else delete shown[r.key]; }
+    useGuardianStore.getState().set({ since: next.since, notified: shown, lastCheck: now });
     if (!notify.length || Platform.OS !== 'android' || (await isSignedOut())) return;
     const mod = await import('@notifee/react-native');
     const notifee = mod.default;
@@ -65,6 +68,7 @@ export async function runGuardian(force = false): Promise<void> {
       data: { route: 'health' },
       android: { channelId: CHANNEL_ID, style: { type: mod.AndroidStyle.BIGTEXT, text: body }, pressAction: { id: 'default', launchActivity: 'default' } },
     });
+    useGuardianStore.getState().set({ ...next, lastCheck: now });
   } catch (e) {
     logError('strażnik', e);
   }

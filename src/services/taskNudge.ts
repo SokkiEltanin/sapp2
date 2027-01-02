@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { TASK_NUDGE_PREFIX } from '@/utils/taskNudge';
 import { useCalendarStore } from '@/store/calendarStore';
-import { makeTimestampTrigger } from './alarmTrigger';
+import { makeTimestampTrigger, pruneTriggers } from './alarmTrigger';
 import { hideSettled } from './staleNotifs';
 import { completedDay } from '@/utils/taskProgress';
 
@@ -25,9 +25,7 @@ async function doSync(): Promise<void> {
   const trig = await makeTimestampTrigger(mod);
   const planned = (await (await import('./moodReminders')).loadEvening()).tasks;
   const wanted = new Set(planned.map((p) => p.id));
-  for (const id of await notifee.getTriggerNotificationIds()) {
-    if (id.startsWith(TASK_NUDGE_PREFIX) && !wanted.has(id)) await notifee.cancelTriggerNotification(id);
-  }
+  await pruneTriggers(notifee, (id) => id.startsWith(TASK_NUDGE_PREFIX), wanted);
   const doneDays = new Set(useCalendarStore.getState().tasks.map((t) => completedDay(t)));
   await hideSettled(notifee, (id) => id.startsWith(TASK_NUDGE_PREFIX) && doneDays.has(id.slice(TASK_NUDGE_PREFIX.length)));
   if (!planned.length) return;

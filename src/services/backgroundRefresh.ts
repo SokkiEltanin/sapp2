@@ -53,6 +53,13 @@ export async function runBackgroundRefresh(): Promise<boolean> {
     await (await import('./widgetSync')).syncTasksWidget(tasks);
   });
   await step('humor i zadania wieczorem', async () => (await import('./moodReminders')).syncMoodReminders());
+  // Plik nasłuchu trzyma 50 powiadomień i wyrzuca najstarsze (2027-01-02): po urlopie bez otwierania appki ginęły płatności.
+  // Tu tylko trafiają do kolejki; łączenie z wydatkami i zapis dalej po otwarciu.
+  await step('bank', async () => {
+    const { useBankQueue } = await import('@/store/bankQueueStore');
+    await hydrate([useBankQueue] as any);
+    if (useBankQueue.getState().enabled) await (await import('./bankNotificationDrain')).drainBankNotifications();
+  });
   await step('opłaty i wymiany', async () => (await import('./dueReminders')).syncDueReminders());
   await step('czas z telefonem', async () => (await import('./screenTime')).refreshScreenTime(true));
   await step('bateria', async () => {
