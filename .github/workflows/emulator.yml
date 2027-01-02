@@ -10,6 +10,10 @@ on:
         description: 'Numer przebiegu z gotowym APK (puste = zbuduj)'
         required: false
         default: ''
+      only:
+        description: 'Tylko te kroki, po przecinku, np. reminder (puste = wszystkie)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -94,6 +98,8 @@ jobs:
       - run: pip install --quiet uiautomator2
       - name: Test
         timeout-minutes: 50
+        env:
+          E2E_ONLY: ${{ inputs.only }}
         run: python3 .github/e2e/e2e.py apk/app-release.apk
       - if: always()
         uses: actions/upload-artifact@v4

@@ -112,6 +112,7 @@ def tap(text, exact=True):
     return True
 
 
+ONLY = [x for x in os.environ.get('E2E_ONLY', '').split(',') if x]  # krótki przebieg: tylko wybrane kroki
 DB = f'/data/data/{PKG}/databases/RKStorage'
 
 
@@ -194,7 +195,7 @@ def install():
 
 def with_data():
     def reminder(data, today):
-        at = dt.datetime.strptime(sh("date '+%F %H:%M'").strip(), '%Y-%m-%d %H:%M') + dt.timedelta(minutes=14)
+        at = dt.datetime.strptime(sh("date '+%F %H:%M'").strip(), '%Y-%m-%d %H:%M') + dt.timedelta(minutes=4 if ONLY else 14)
         data['calendar-store-v1']['state']['tasks'].insert(0, dict(
             id='e2e-task', title='Zadanie z emulatora', status='pending', priority='medium', tags=[], createdAt=f'{today}T00:00:00.000Z',
             updatedAt=f'{today}T00:00:00.000Z', deadline=at.strftime('%FT%H:%M')))
@@ -309,6 +310,33 @@ def bank():
     note('OK' if {23.45, 8.99} <= have else 'BŁĄD', 'bank: obie płatności w appce', f'czeka {len(st.get("pending", []))}')
 
 
+def diag(name):
+    """Wszystko, co wiadomo o powiadomieniach appki: alarmy, prace, kanały, baza notifee, dziennik pracy w tle."""
+    out = [sh('date')]
+    lines = sh('dumpsys alarm').split('\n')
+    out += [' '.join(x.strip() for x in lines[i:i + 5]) for i, l in enumerate(lines) if PKG in l and 'origWhen' in l]
+    out += re.findall(r'JOB #[^\n]*|Minimum latency[^\n]*|Required constraints[^\n]*', sh(f'dumpsys jobscheduler {PKG}'))
+    note_dump = sh('dumpsys notification --noredact')
+    out += [l.strip()[:400] for l in note_dump.split('\n') if PKG in l][:60]
+    out.append(sh(f'appops get {PKG}'))
+    out.append(sh(f'ls -la /data/data/{PKG}/databases'))
+    for s in ('', '-wal', '-shm'):
+        adb('pull', f'/data/data/{PKG}/databases/notifee_core_database{s}', f'nf.db{s}', ok=False)
+    try:
+        c = sqlite3.connect('nf.db')
+        for (tab,) in c.execute("select name from sqlite_master where type='table'").fetchall():
+            for r in c.execute(f'select * from {tab}').fetchall():
+                out.append(tab + ' ' + ' | '.join(x[:600].decode('utf8', 'replace') if isinstance(x, bytes) else str(x)[:200] for x in r))
+        c.close()
+        c = db_pull('rk-diag.db')
+        for k, v in c.execute("select key, value from catalystLocalStorage where key like 'bg-activity%' or key like 'error-log%' or key like '%signed-out%' or key like '%inbox%' or key like '%notif%'").fetchall():
+            out.append(f'{k}: {v[-6000:]}')
+        c.close()
+    except Exception as e:
+        out.append(f'baza: {e}')
+    open(f'{OUT}/powiadomienia-{name}.txt', 'w').write('\n'.join(out))
+
+
 def reminder():
     """Przypomnienie o zadaniu przy zabitej appce i przycisk „Zrobione” w pasku."""
     at = with_data.at
@@ -318,7 +346,12 @@ def reminder():
     time.sleep(3)
     sh(f'am kill {PKG}')
     left = (at - now).total_seconds()
-    note('OK' if re.search(PKG + r'[^\n]*notifee|notifee[^\n]*' + PKG, sh('dumpsys alarm')) else 'BŁĄD', 'przypomnienie zaplanowane w systemie', f'za {left:.0f} s')
+    when = int(at.timestamp() - dt.datetime.strptime(sh("date '+%F %H:%M:%S'").strip(), '%Y-%m-%d %H:%M:%S').timestamp() + int(sh('date +%s').strip()))
+    plan = [l.strip() for l in sh('dumpsys alarm').split('\n') if PKG in l and 'origWhen' in l]
+    jobs = len(re.findall(r'JOB #', sh(f'dumpsys jobscheduler {PKG}')))
+    mine = [l for l in plan if str(when // 60 * 60) in l]
+    note('OK' if mine else 'BŁĄD', 'przypomnienie zaplanowane w systemie', f'za {left:.0f} s; alarmów {len(plan)}, prac {jobs}')
+    diag('przed')
     if left < -60:
         return note('UWAGA', 'przypomnienie', 'pora minęła przed tym krokiem')
     time.sleep(max(0, left) + 20)
@@ -326,7 +359,7 @@ def reminder():
     got = 'Zadanie z emulatora' in dump
     note('OK' if got else 'BŁĄD', 'przypomnienie przyszło przy zabitej appce')
     if not got:
-        open(f'{OUT}/alarmy.txt', 'w').write('\n'.join(l for l in sh('dumpsys alarm').split('\n') if PKG in l) + '\n\n' + sh(f'dumpsys jobscheduler {PKG}'))
+        diag('po')
         return
     sh('cmd statusbar expand-notifications')
     time.sleep(2)
@@ -410,6 +443,8 @@ for k in ('window_animation_scale', 'transition_animation_scale'):
 sh('settings put global auto_time_zone 0; cmd alarm set-timezone Europe/Warsaw')
 sh('locale; svc power stayon true; wm dismiss-keyguard')
 for f in (install, with_data, crawl, scroll_tabs, skins, back_pinned_note, bank, reminder, background, alive, signout_memory, monkey):
+    if ONLY and f.__name__ not in ('install', 'with_data', *ONLY):
+        continue
     step(f)
 
 # Dziennik błędów samej appki.
