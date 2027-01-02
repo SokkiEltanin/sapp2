@@ -428,4 +428,7 @@ export const SETTINGS: Dict = {
   'Za mało płatności. Wykres pojawi się, gdy appka złapie co najmniej dwie w ostatnich dwóch latach.': 'Too few payments. The chart appears once the app catches at least two in the last two years.',
   'Prąd, gaz i każda opłata obok tego samego miesiąca rok wcześniej.': 'Electricity, gas and every bill next to the same month a year earlier.', 'Porównać prąd z zeszłym rokiem': 'Compare electricity with last year',
   'pomiary': 'measurements',
+  'zdrowie': 'health', 'snu': 'of sleep', 'Rok temu': 'A year ago', 'rok temu': 'a year ago', 'Tego dnia': 'On this day', '{0} lata temu': '{0} years ago', '{0} lat temu': '{0} years ago',
+  'w Daily obok ciekawostki: co było tego dnia rok wcześniej': 'in Daily next to the fact: what happened on this day a year earlier',
+  'Pokaż, co było rok temu': 'Show what happened a year ago', 'zmiana czasu +{0} h': 'clock change +{0} h', 'zmiana czasu −{0} h': 'clock change −{0} h',
 };

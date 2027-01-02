@@ -172,6 +172,7 @@ export function buildSections(
   navLabels = true,
   tours = false,
   warranties = true,
+  yearAgo = true,
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   const all: SettingsSection[] = [
@@ -228,6 +229,7 @@ export function buildSections(
       ...MODULES.map((m) => ({ kind: 'switch' as const, key: `mod-${m.key}`, label: m.label, description: m.hint, icon: MODULE_ICON[m.key], value: on(m.key) })),
       { kind: 'action', key: 'dash-layout', label: 'Układ ekranów', description: 'Start, Daily i Finanse: kolejność i ukrywanie', icon: LayoutGrid },
       { kind: 'switch', key: 'auto-summaries', label: 'Okno z podsumowaniem', description: 'otwiera się samo: karta miesiąca 1. dnia, rok 31 grudnia; zawsze w Daily → Miesiąc → karty', icon: CalendarDays, value: autoSummaries },
+      { kind: 'switch', key: 'year-ago', label: 'Rok temu', description: 'w Daily obok ciekawostki: co było tego dnia rok wcześniej', icon: CalendarDays, value: yearAgo },
       { kind: 'switch', key: 'history', label: 'Dzwoneczek', description: 'powiadomienia i cofanie zmian z ostatnich 24 godzin', icon: Bell, value: history },
       { kind: 'switch', key: 'nav-labels', label: 'Podpisy na dolnym pasku', description: 'nazwy ekranów pod ikonami', icon: LayoutGrid, value: navLabels },
       { kind: 'switch', key: 'tours', label: 'Podpowiedzi na ekranach', description: 'przy najbliższym wejściu na każdy ekran pokażą, co gdzie jest', icon: Compass, value: tours },

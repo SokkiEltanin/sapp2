@@ -3977,3 +3977,13 @@ Test: `tours` (każde miejsce istnieje w kodzie, dymek mieści się w oknie).
 - **Emulator:** `.github/workflows/emulator.yml` (ręcznie, `workflow_dispatch`) buduje osobną wersję z wymyślonymi danymi
   (`.github/e2e/prepare.mjs`, `seed.json`) i klika ją skryptem `.github/e2e/e2e.py`; wynik w artefakcie `e2e-wynik`. `apk_run` = numer
   przebiegu, z którego wziąć gotowy APK. Appka użytkownika i fingerprint się nie zmieniają.
+
+## „Rok temu” w Daily i nocka w noc zmiany czasu (2027-01-02)
+
+- **Rok temu:** `utils/yearAgo.ts` `yearsAgo(dane, dziś)` (czyste) → `hooks/useYearsAgo.ts` → `components/daily/YearAgo.tsx`
+  (`YearAgoRows` na kaflu ciekawostki, `YearAgoSheet` po stuknięciu, z poprzednimi latami). Zakładka pojawia się tylko, gdy dokładnie
+  rok temu coś było; same kroki nie wystarczą, a ból, zły humor i smutne wpisy nie wracają. Zmiany z pracy, święta, przelewy własne i
+  stałe opłaty są pominięte. Wydatek edytuje się na miejscu. Wyłącznik `popupStore.yearAgo` (Ekrany i moduły). Testy: `yearAgo.test.ts`.
+- **Zmiana czasu:** `workEvents.ts` `realMinutes(dzień, od, do)` daje godziny rzeczywiste (22–6 to 9 h w październiku, 7 h w marcu),
+  używa go `shiftMinutes`, więc stawka, miesiące i licznik na żywo liczą tak samo. `EmployerShift.clock` = różnica do podpisu w Pracy.
+

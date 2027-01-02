@@ -4,7 +4,7 @@
 export const SECTION_GROUPS: Record<string, [string, RegExp][]> = {
   konto: [['Profil', /^profile-/], ['Konto', /^account-/]],
   wyglad: [['Wygląd', /^(theme|lang)$/], ['Klawiatura do liczb', /^numpad-/], ['Animacje', /^anim-/]],
-  ekrany: [['Części appki', /^mod-/], ['Wygląd ekranów', /^(dash-layout|nav-labels|history)$/], ['Okna i podpowiedzi', /^(auto-summaries|tours)$/]],
+  ekrany: [['Części appki', /^mod-/], ['Wygląd ekranów', /^(dash-layout|year-ago|nav-labels|history)$/], ['Okna i podpowiedzi', /^(auto-summaries|tours)$/]],
   kalendarz: [['Skąd brać wydarzenia', /^(device-calendars|declined-events)$/], ['Co wyróżniać', /^(holidays|highlight-tags)$/], ['Praca', /^work-leave$/]],
   polaczenia: [['Kalendarz', /^gcal-/], ['Zegarek i zdrowie', /^(watch|health)-/], ['Czas z telefonem', /^usage-/]],
   finanse: [['Saldo', /^payday$/], ['Kategorie i osoby', /^(categories|category-rules|people)$/], ['Paragony', /^(receipt-memory|item-cats|product-prices|warranties|fuel-from-receipt)$/], ['Bank', /^bank-/], ['Import', /^import-/]],

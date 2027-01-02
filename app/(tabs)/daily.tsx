@@ -14,6 +14,10 @@ import { useFactsStore } from '@/store/factsStore';
 import FactSheet from '@/components/daily/FactSheet';
 import { RawText } from '@/i18n/rn';
 import FactIcon from '@/components/daily/FactIcon';
+import AddExpenseModal from '@/components/finances/AddExpenseModal';
+import type { Expense } from '@/types/finances';
+import YearAgoSheet, { YearAgoRows, agoDate } from '@/components/daily/YearAgo';
+import { useYearsAgo } from '@/hooks/useYearsAgo';
 import { useFactTileStore } from '@/store/factTileStore';
 import { useNotesStore } from '@/store/notesStore';
 import NotePreview from '@/components/notes/NotePreview';
@@ -25,7 +29,7 @@ import CollectionSheet, { useNewCards } from '@/components/daily/CollectionSheet
 import { useCollectionStore } from '@/store/collectionStore';
 import { yearPopupFor } from '@/utils/yearCard';
 import { haptic } from '@/utils/haptics';
-import { Check, BarChart3, StickyNote } from 'lucide-react-native';
+import { Check, BarChart3, History, Lightbulb, StickyNote } from 'lucide-react-native';
 import { C, T, S, R } from '@/ui/theme';
 import MoodModal from '@/components/mood/MoodModal';
 import YearStory from '@/components/daily/YearStory';
@@ -77,6 +81,13 @@ function energyText(e: number): string {
   return l === 1 || l === 5 ? ENERGY_LABELS[l].toLowerCase() : `energia ${ENERGY_LABELS[l].toLowerCase()}`;
 }
 
+type TileMode = 'fact' | 'note' | 'ago';
+const MODE_LABEL: Record<TileMode, string> = { fact: 'ciekawostka', note: 'notatka', ago: 'rok temu' };
+function ModeIcon({ m }: { m: TileMode }) {
+  const Icon = m === 'fact' ? Lightbulb : m === 'note' ? StickyNote : History;
+  return <View style={st.modeIcon}><Icon size={14} color={C.mut} /></View>;
+}
+
 /** Dzień z parametru „znacznik_RRRR-MM-DD”; dziś albo brak = null. */
 const dayParam = (v: string): string | null => { const d = v.split('_')[1]; return d && /^\d{4}-\d\d-\d\d$/.test(d) && d !== todayISO() ? d : null; };
 
@@ -95,6 +106,12 @@ export default function DailyScreen() {
   // Moduły (2026-12-12): kroki = Zegarek i zdrowie, humor = Humor; jeden wyłączony → drugi na cały rząd.
   const mods = useModulesStore((x) => x.on);
   const factsOn = mods.facts !== false;
+  const today = useToday();
+  // „Rok temu” (2027-01-02): trzecia zakładka tego kafla, tylko gdy dokładnie rok temu coś było.
+  const ago = useYearsAgo(today);
+  const lastYear = ago[0]?.years === 1 ? ago[0] : null;
+  const [agoOpen, setAgoOpen] = useState(false);
+  const [agoExpense, setAgoExpense] = useState<Expense | null>(null);
   // Stuknięcie w przypomnienie o humorze → Daily z otwartym wpisem (hooks/useNotifeeAlertLaunch.ts).
   const { mood: moodParam, good: goodParam } = useLocalSearchParams<{ mood?: string; good?: string }>();
   useEffect(() => { if (moodParam) { setMoodDate(dayParam(moodParam)); setMoodOpen(true); clearParams('mood'); } }, [moodParam]);
@@ -120,6 +137,7 @@ export default function DailyScreen() {
   const [sleepOpen, setSleepOpen] = useState(false);
   const [paceOpen, setPaceOpen] = useState(false);
   const [factOpen, setFactOpen] = useState(false);
+  const [agoH, setAgoH] = useState(120);
   // Kolekcja: karty miesięcy + rekordy (2026-11-17). Nowa karta (zakończony miesiąc)
   // otwiera się sama raz — 1. dnia albo przy pierwszym wejściu po końcu miesiąca.
   const [coll, setColl] = useState<{ open: boolean; highlight: string | null }>({ open: false, highlight: null });
@@ -164,12 +182,15 @@ export default function DailyScreen() {
   const pinnedNote = useNotesStore((st) => st.notes.find((n) => n.pinned) ?? null);
   const notesCount = useNotesStore((st) => st.notes.length);
   const readFactId = useFactTileStore((st) => st.readId);
-  const [modeFor, setModeFor] = useState<{ id: string | null; mode: 'fact' | 'note' } | null>(null);
+  const [modeFor, setModeFor] = useState<{ id: string | null; mode: TileMode } | null>(null);
   const autoMode: 'fact' | 'note' = fact && readFactId === fact.id ? 'note' : 'fact';
-  const tileMode = !factsOn ? 'note' : modeFor && modeFor.id === (fact?.id ?? null) ? modeFor.mode : autoMode;
+  const modes: TileMode[] = [...(factsOn ? ['fact' as const] : []), 'note', ...(lastYear ? ['ago' as const] : [])];
+  const picked = modeFor && modeFor.id === (fact?.id ?? null) && modes.includes(modeFor.mode) ? modeFor.mode : null;
+  const tileMode: TileMode = picked ?? (factsOn ? autoMode : 'note');
   const onFactTilePress = () => {
     haptic.tap();
     if (tileMode === 'fact') setFactOpen(true);
+    else if (tileMode === 'ago') setAgoOpen(true);
     else if (pinnedNote) openNote(pinnedNote.id);
     else if (notesCount > 0) openScreen('/notes'); // nic nieprzypięte: lista, nie kolejna pusta notatka
     else openNewNote(true);
@@ -177,7 +198,6 @@ export default function DailyScreen() {
   const expenses = useExpensesStore((st) => st.expenses);
   const [bodyOpen, setBodyOpen] = useState(false);
   const [weightOpen, setWeightOpen] = useState(false);
-  const today = useToday();
   // Okno "1–N" liczone raz na dzień (nie przy każdym renderze).
   const paceNow = useMemo(() => new Date(), [today]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ciekawostka dnia — dopiero po wczytaniu stanu z pamięci (inaczej wylosowałaby od zera).
@@ -291,10 +311,10 @@ export default function DailyScreen() {
   const factRow = () => (
       <Row flex={1}>
         <Tile spot="daily-fact" span={4} onPress={onFactTilePress} style={st.factTile}
-          accessibilityLabel={tileMode === 'note' ? (pinnedNote ? `Notatka ${noteTitle(pinnedNote)}` : notesCount > 0 ? 'Notatki' : 'Nowa notatka') : 'Ciekawostka'}>
+          accessibilityLabel={tileMode === 'ago' ? 'Rok temu' : tileMode === 'note' ? (pinnedNote ? `Notatka ${noteTitle(pinnedNote)}` : notesCount > 0 ? 'Notatki' : 'Nowa notatka') : 'Ciekawostka'}>
           <View style={st.factCap}>
             <Text style={[T.cap, { flex: 1 }]} numberOfLines={1}>
-              {tileMode === 'note'
+              {tileMode === 'ago' ? agoDate(lastYear!.date) : tileMode === 'note'
                 ? (pinnedNote ? noteTitle(pinnedNote) : 'Notatka')
                 : (fact ? `Ciekawostka · ${CAT_LABEL[fact.cat]}` : 'Ciekawostka')}
             </Text>
@@ -304,16 +324,22 @@ export default function DailyScreen() {
                 <StickyNote size={15} color={C.hi} />
               </Pressable>
             )}
-            {factsOn && <View style={st.modeSwitch}>
-              {(['fact', 'note'] as const).map((m) => (
+            {modes.length > 1 && <View style={st.modeSwitch}>
+              {modes.map((m) => (
                 <Pressable key={m} hitSlop={6} onPress={() => { haptic.tap(); setModeFor({ id: fact?.id ?? null, mode: m }); }}
-                  style={[st.modeBtn, tileMode === m && st.modeBtnOn]} accessibilityLabel={m === 'fact' ? 'Pokaż ciekawostkę' : 'Pokaż notatkę'}>
-                  <Text style={[st.modeTxt, tileMode === m && st.modeTxtOn]}>{m === 'fact' ? 'ciekawostka' : 'notatka'}</Text>
+                  style={[st.modeBtn, tileMode === m && st.modeBtnOn]} accessibilityState={{ selected: tileMode === m }} accessibilityLabel={m === 'fact' ? 'Pokaż ciekawostkę' : m === 'note' ? 'Pokaż notatkę' : 'Pokaż, co było rok temu'}>
+                  {/* Trzy zakładki: nazwa tylko przy wybranej, reszta ikonami, bo na 360 px zasłaniały tytuł. */}
+                  {modes.length > 2 && tileMode !== m ? <ModeIcon m={m} />
+                    : <Text style={[st.modeTxt, tileMode === m && st.modeTxtOn]}>{MODE_LABEL[m]}</Text>}
                 </Pressable>
               ))}
             </View>}
           </View>
-          {tileMode === 'note' ? (
+          {tileMode === 'ago' ? (
+            <View style={st.agoBody} onLayout={(e) => setAgoH(e.nativeEvent.layout.height)}>
+              <YearAgoRows day={lastYear!} max={Math.max(1, Math.floor((agoH + 8) / 28))} />
+            </View>
+          ) : tileMode === 'note' ? (
             pinnedNote ? (
               <View style={{ flex: 1, minHeight: 0, marginTop: 2, overflow: 'hidden' }}>
                 {onlyList(pinnedNote)
@@ -462,6 +488,14 @@ export default function DailyScreen() {
       <LazyMount visible={factOpen}>
         <FactSheet visible={factOpen} onClose={() => setFactOpen(false)} />
       </LazyMount>
+      <LazyMount visible={agoOpen}>
+        <YearAgoSheet visible={agoOpen} onClose={() => setAgoOpen(false)} days={ago}
+          onMood={(d) => { setMoodDay(d); setMoodStatsOpen(true); }} onGood={(d) => setGood({ open: true, date: d })}
+          onExpense={(id) => setAgoExpense(useExpensesStore.getState().expenses.find((e) => e.id === id) ?? null)} />
+      </LazyMount>
+      <LazyMount visible={!!agoExpense}>
+        <AddExpenseModal visible={!!agoExpense} editingExpense={agoExpense} onClose={() => { setAgoExpense(null); setAgoOpen(true); }} />
+      </LazyMount>
       <LazyMount visible={paceOpen}>
         <MonthPaceSheet visible={paceOpen} onClose={() => setPaceOpen(false)} expenses={expenses}
           onOpenCards={() => { setPaceOpen(false); setTimeout(() => setColl({ open: true, highlight: null }), 280); }} />
@@ -500,6 +534,8 @@ export default function DailyScreen() {
 const st = StyleSheet.create({
   factTile: { gap: 8 },
   factBody: { flex: 1, justifyContent: 'center', gap: 10, paddingHorizontal: 4, overflow: 'hidden' },
+  agoBody: { flex: 1, minHeight: 0, paddingHorizontal: 4, overflow: 'hidden' },
+  modeIcon: { height: 15, justifyContent: 'center' },
   factHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   factTopic: { fontSize: 30, lineHeight: 35, fontFamily: 'Inter_900Black', letterSpacing: -0.5, color: C.hi },
   factTeaser: { fontSize: 15, lineHeight: 22, fontFamily: 'Inter_600SemiBold', color: C.txt },
