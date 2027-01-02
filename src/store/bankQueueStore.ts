@@ -45,6 +45,8 @@ const HISTORY_MAX = 150;
 /** Co zatwierdzenie zmieniło poza samym wpisem — „Cofnij” oddaje dokładnie to (2026-12-27). */
 export interface BankUndo {
   prev?: { fvOverride: string | null; expenseCategory: string | null; bankAt: string | null; amount?: number; amountTo?: number };
+  /** Tagi dopisane do istniejącego wpisu przy łączeniu: cofnięcie zdejmuje tylko je. */
+  addTags?: string[];
   /** Powtórka już zapisanej płatności: zatwierdzenie nic nie zmieniło, więc cofnięcie też nie. */
   noop?: boolean;
   sender?: { employerId: string; key: string };
@@ -171,7 +173,7 @@ export const useBankQueue = create<BankQueueState>()(
               ...(tx.notifText ? { notifText: tx.notifText } : {}),
             },
             ...s.history,
-          ].slice(0, HISTORY_MAX),
+          ].filter((h, i) => i < HISTORY_MAX || s.pending.some((p) => p.id === h.id)),
         }));
         return true;
       },
@@ -179,9 +181,11 @@ export const useBankQueue = create<BankQueueState>()(
       remove: (id) => set((s) => ({ pending: s.pending.filter((p) => p.id !== id) })),
       clear: () => set({ pending: [] }),
       clearHistory: () => {
-        const old = get().history;
+        // Wiersz płatności, która jeszcze czeka, zostaje: bez niego „Cofnij” po zatwierdzeniu nie znajdzie wydatku (2027-01-02).
+        const waits = (h: { id: string }) => get().pending.some((p) => p.id === h.id);
+        const old = get().history.filter((h) => !waits(h));
         if (!old.length) return;
-        set({ history: [] });
+        set((s) => ({ history: s.history.filter(waits) }));
         offerUndo('Wyczyszczono historię', () => set((s) => ({ history: [...s.history, ...old.filter((h) => !s.history.some((x) => x.id === h.id))] })));
       },
       updateHistoryEntry: (id, patch) => set((s) => ({

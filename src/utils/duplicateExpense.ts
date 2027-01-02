@@ -1,3 +1,4 @@
+import { sameStoreName } from './storeWords';
 import type { Expense } from '@/types/finances';
 import { amountMatches, bankPaidOf, bankPaidWith, sameLocalDay } from './bankNotification';
 
@@ -40,7 +41,7 @@ const firstWord = (s?: string) => (s ?? '').trim().toLowerCase().split(/\s+/)[0]
 export function storesLookSame(a?: string, b?: string): boolean {
   const x = firstWord(a), y = firstWord(b);
   if (!x || !y) return false;
-  return x === y || x.startsWith(y) || y.startsWith(x);
+  return x === y || x.startsWith(y) || y.startsWith(x) || sameStoreName(a, b);
 }
 
 // Jak findPossibleDuplicate, ale wśród kilku kandydatów woli ten bez

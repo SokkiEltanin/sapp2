@@ -60,7 +60,7 @@ export function filterTransactions(expenses: Expense[], f: TxFilter): TxHit[] {
     if (!words.length) { out.push(hit); continue; }
     if (numQ != null && Math.abs(e.amount - numQ) < 0.005) { out.push(hit); continue; }
     const head = fold([
-      e.storeName ?? '', e.note ?? '', ...(e.tags ?? []),
+      e.storeName ?? '', e.note ?? '', e.description ?? '', ...(e.tags ?? []),
       e.expenseCategory ? EXPENSE_CATEGORY_META[e.expenseCategory]?.label ?? '' : '',
     ].join(' '));
     if (words.every((w) => head.includes(w))) { out.push(hit); continue; }

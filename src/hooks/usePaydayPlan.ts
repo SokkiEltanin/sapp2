@@ -8,11 +8,12 @@ import { useSubscriptionsStore } from '@/store/subscriptionsStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useWorkStore } from '@/store/workStore';
 import { ymdLocal } from '@/utils/dateMath';
-import { fuelPerDay, nextPayday, paydayPlan } from '@/utils/payday';
+import { addDaysISO } from '@/utils/etat';
+import { fuelPerDay, nextPayday, paydayPlan, withPendingBank } from '@/utils/payday';
 import { paymentsUntil, type UpcomingPayment } from '@/utils/recurringBills';
 
 /** Plan „do wypłaty” z żywych danych; `null`, gdy `on` jest wyłączone (nic wtedy nie liczymy). */
-export function usePaydayPlan(on: boolean, expenses: Expense[], balance: number, upcoming: UpcomingPayment[], now: Date) {
+export function usePaydayPlan(on: boolean, expenses: Expense[], balance: number, upcoming: UpcomingPayment[], now: Date, dismissed: readonly string[] = []) {
   const st = usePaydayStore();
   const cfg = useMemo(() => paydayCfg(st), [st.off, st.amounts, st.own, st.keep, st.date]); // eslint-disable-line react-hooks/exhaustive-deps
   const workOn = useModule('work'), carOn = useModule('vehicles');
@@ -27,13 +28,13 @@ export function usePaydayPlan(on: boolean, expenses: Expense[], balance: number,
   );
   return useMemo(() => {
     if (!payday) return null;
-    const bankOut = pending.filter((p) => p.direction === 'out' && p.currency === 'PLN' && p.fvOverride !== 'transfer').reduce((a, p) => a + p.amount, 0);
+    const { bankOut, bills } = withPendingBank(pending, expenses, upcoming, subs, now, dismissed);
     const plan = paydayPlan({
-      // Płatność w dniu wypłaty schodzi już z nowych pieniędzy.
-      balance, bills: paymentsUntil(upcoming, subs, (d) => d < payday.date), payday: payday.date, today: ymdLocal(now),
+      // Płatność w dniu wypłaty schodzi już z nowych pieniędzy. Spóźniona wypłata: rachunki do dziś i z 3 najbliższych dni (2027-01-02).
+      balance, bills: paymentsUntil(bills, subs, (d) => d < (payday.late ? addDaysISO(ymdLocal(now), 4) : payday.date)), payday: payday.date, today: ymdLocal(now),
       fuelDay: carOn ? fuelPerDay(vehicles, now) : 0, bankOut, cfg,
     });
     return { ...plan, payday, balance };
-  }, [payday, pending, balance, upcoming, subs, carOn, vehicles, cfg, now]);
+  }, [payday, pending, expenses, dismissed, balance, upcoming, subs, carOn, vehicles, cfg, now]);
 }
 export type PaydayView = NonNullable<ReturnType<typeof usePaydayPlan>>;

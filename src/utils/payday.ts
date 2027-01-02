@@ -4,7 +4,9 @@ import type { Employer } from '@/types/work';
 import type { Vehicle } from '@/types/vehicles';
 import { addDaysISO, employerPaychecks, isEtat, plHolidays } from './etat';
 import { workMonthProgress } from './workMonth';
-import type { UpcomingPayment } from './recurringBills';
+import { upcomingPayments, type UpcomingPayment } from './recurringBills';
+import { findExpenseForBankTx, type ParsedBankTx } from './bankNotification';
+import type { Subscription } from '@/types/subscriptions';
 import { ymdLocal } from './dateMath';
 import { round2 } from './money';
 
@@ -79,6 +81,19 @@ export function fuelPerDay(vehicles: Vehicle[], now: Date = new Date()): number 
   if (logs.length < 3) return 0;
   const first = logs.reduce((a, f) => (f.date < a ? f.date : a), logs[0].date).slice(0, 10);
   return logs.reduce((a, f) => a + f.amount, 0) / Math.max(45, daysBetween(first, ymdLocal(now)));
+}
+
+/**
+ * Płatności czekające z banku (2027-01-02): odejmuje się tylko to, co zatwierdzenie naprawdę zdejmie z salda. Pasująca do
+ * wpisu, który już jest, nic nie zmieni, a zapłacony rachunek nie może stać drugi raz na liście opłat.
+ */
+export function withPendingBank(pending: (ParsedBankTx & { id: string; fvOverride?: string })[], expenses: Expense[], upcoming: UpcomingPayment[], subs: Subscription[], now: Date, dismissed: readonly string[] = []): { bankOut: number; bills: UpcomingPayment[] } {
+  const out = pending.filter((p) => p.direction === 'out' && p.currency === 'PLN' && !findExpenseForBankTx(p, expenses));
+  if (!out.length) return { bankOut: 0, bills: upcoming };
+  const trial = out.filter((p) => p.fvOverride !== 'transfer').map((p): Expense => ({
+    id: p.id, type: 'expense', amount: p.amount, date: p.dateISO, note: p.store, storeName: p.store, tags: (p as { tags?: string[] }).tags ?? [], source: 'bank', createdAt: p.dateISO, updatedAt: p.dateISO,
+  } as Expense));
+  return { bankOut: round2(out.reduce((a, p) => a + p.amount, 0)), bills: upcomingPayments([...expenses, ...trial], subs, now, dismissed) };
 }
 
 export function paydayPlan(x: {

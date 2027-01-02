@@ -214,7 +214,7 @@ export default function FinancesScreen() {
   const paydayView = usePaydayStore((st) => st.view) === 'payday' && paydayOn;
   const setPaydayView = usePaydayStore((st) => st.setView);
   const [paydayOpen, setPaydayOpen] = useState(false);
-  const plan = usePaydayPlan(paydayView, expenses, balance, upcoming, now);
+  const plan = usePaydayPlan(paydayView, expenses, balance, upcoming, now, dismissedBills);
   const monthKey = today.slice(0, 7);
   const monthIncome = useMemo(
     // Potrącenia z wypłaty (`payroll`) nie przeszły przez konto, więc nie ma ich też tutaj (2026-12-27).

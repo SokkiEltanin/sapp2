@@ -7,6 +7,7 @@ import { rememberPaycheckSender, rememberPaycheckSenderEmployer } from '@/utils/
 import { useHistoryStore } from '@/store/historyStore';
 import { PendingBankTx, useBankQueue, type BankIngestHistoryEntry, type BankUndo } from '@/store/bankQueueStore';
 import type { Expense } from '@/types/finances';
+import type { Employer } from '@/types/work';
 import { senderKey, isGenericSender } from '@/utils/etat';
 import { removeWithUndo, offerUndo } from '@/services/undo';
 import { zl } from '@/utils/money';
@@ -31,6 +32,18 @@ export interface CommitResult {
   merchant?: MerchantInfo; // zaktualizowane zaufanie (cleanAccepts/auto)
   undo?: BankUndo;
   expenseId?: string;      // do historii/"Cofnij" (patrz bankQueueStore.ts)
+}
+
+/** Uczy Pracę nadawcy (etat, 2026-12-06): kolejne przelewy od niego = wypłaty tej pracy (utils/etat.ts). */
+function teachSender(p: PendingBankTx, emp: Employer | undefined): BankUndo | undefined {
+  if (!p.isPaycheck) return undefined;
+  rememberPaycheckSender(p.storeKey).catch(() => {});
+  if (!emp) return undefined;
+  rememberPaycheckSenderEmployer(p.storeKey, emp.id).catch(() => {});
+  const sk = senderKey({ note: p.store });
+  if (!sk || isGenericSender(sk) || (emp.paySenders ?? []).includes(sk)) return undefined;
+  useWorkStore.getState().updateEmployer(emp.id, { paySenders: [...(emp.paySenders ?? []), sk] });
+  return { sender: { employerId: emp.id, key: sk } };
 }
 
 // Zamienia JEDNĄ potwierdzoną płatność z banku w prawdziwy wydatek: jeśli pasujący
@@ -72,11 +85,6 @@ export async function commitBankTx(
       const picked = p.sameIncome ? st.expenses.find((e) => e.id === p.sameIncome && e.type === 'income' && !e.bankMatched) : undefined;
       const existing = findIncomeForBankTx(p, st.expenses) ?? picked;
       if (existing?.bankMatched) return { ok: true, matched: true, expenseId: existing.id, undo: { noop: true } };
-      if (existing) {
-        const was = st.expenses.find((e) => e.id === existing.id);
-        st.updateExpense(existing.id, { bankMatched: true, ...from, updatedAt: now, ...(p.fvOverride ? { fvOverride: p.fvOverride } : {}) });
-        return { ok: true, matched: true, expenseId: existing.id, undo: { prev: { fvOverride: was?.fvOverride ?? null, expenseCategory: was?.expenseCategory ?? null, bankAt: was?.bankAt ?? null } } };
-      }
       // Prefiks pracodawcy (2026-11-09, bug — user: "zaznaczyłem w potwierdzeniach
       // że to wypłata ale nie miałem jak prefiksu... i mi nie łapie"): sam tag
       // 'wypłata' NIE wystarczał `utils/paycheck.ts`'s `isPaycheck()`, która wymaga
@@ -90,6 +98,19 @@ export async function commitBankTx(
         ? useWorkStore.getState().employers.find((e) => e.id === p.paycheckEmployerId)
         : undefined;
       const payTags = p.isPaycheck ? ['wypłata', ...(payEmployer?.workPrefix ? [payEmployer.workPrefix] : [])] : [];
+      // Przelew połączony z wpisem dodanym ręcznie (2027-01-02): wybór „Wypłata” i pracodawca też trafiają na ten wpis.
+      if (existing) {
+        const was = st.expenses.find((e) => e.id === existing.id);
+        const addTags = payTags.filter((t) => !(was?.tags ?? []).includes(t));
+        st.updateExpense(existing.id, {
+          bankMatched: true, ...from, updatedAt: now, ...(p.fvOverride ? { fvOverride: p.fvOverride } : {}),
+          ...(addTags.length ? { tags: [...(was?.tags ?? []), ...addTags] } : {}),
+        });
+        return { ok: true, matched: true, expenseId: existing.id, undo: {
+          prev: { fvOverride: was?.fvOverride ?? null, expenseCategory: was?.expenseCategory ?? null, bankAt: was?.bankAt ?? null },
+          ...(addTags.length ? { addTags } : {}), ...teachSender(p, payEmployer),
+        } };
+      }
       const newIncomeId = genId();
       st.addExpense({
         id: newIncomeId, type: 'income', amount: isForeign ? 0 : p.amount, date: p.dateISO,
@@ -98,20 +119,7 @@ export async function commitBankTx(
         ...(p.fvOverride === 'transfer' ? { fvOverride: 'transfer' as const } : {}), // z własnego konta: nie przychód
         ...fxFields,
       });
-      let undo: BankUndo | undefined;
-      if (p.isPaycheck) {
-        rememberPaycheckSender(p.storeKey).catch(() => {});
-        if (payEmployer) {
-          rememberPaycheckSenderEmployer(p.storeKey, payEmployer.id).catch(() => {});
-          // Uczy Pracę nadawcy (etat, 2026-12-06): kolejne przelewy od niego = wypłaty tej pracy (utils/etat.ts).
-          const sk = senderKey({ note: p.store });
-          if (sk && !isGenericSender(sk) && !(payEmployer.paySenders ?? []).includes(sk)) {
-            useWorkStore.getState().updateEmployer(payEmployer.id, { paySenders: [...(payEmployer.paySenders ?? []), sk] });
-            undo = { sender: { employerId: payEmployer.id, key: sk } };
-          }
-        }
-      }
-      return { ok: true, matched: false, expenseId: newIncomeId, undo };
+      return { ok: true, matched: false, expenseId: newIncomeId, undo: teachSender(p, payEmployer) };
     }
 
     // Dedup: redostarczone/powtórnie osuszone powiadomienie NIE może zaksięgować tej
@@ -137,7 +145,10 @@ export async function commitBankTx(
       if (was && paid.amount != null && paid.amount !== was.amount) { undo.prev!.amount = was.amount; undo.prev!.amountTo = paid.amount; }
       // Podpowiedź z pamięci sklepu nie nadpisuje grupy wpisu; robi to tylko wybór na karcie.
       const mine = p.fvOverride !== p.suggestedFv || p.expenseCategory !== p.suggestedCat ? picked : {};
-      st.updateExpense(existing.id, { bankMatched: true, ...from, updatedAt: now, ...paid, ...mine });
+      // Tag dopisany ręcznie na karcie dochodzi do wpisu; podpowiedziane z pamięci sklepu nie (2027-01-02).
+      const addTags = (p.tags ?? []).filter((t) => !(p.suggestedTags ?? []).includes(t) && !(was?.tags ?? []).includes(t));
+      if (addTags.length) undo.addTags = addTags;
+      st.updateExpense(existing.id, { bankMatched: true, ...from, updatedAt: now, ...paid, ...mine, ...(addTags.length ? { tags: [...(was?.tags ?? []), ...addTags] } : {}) });
       expenseId = existing.id;
       match = true;
     } else {
@@ -179,6 +190,7 @@ export async function undoBankHistoryEntry(entry: BankIngestHistoryEntry, opts?:
     // Grupa, kategoria i godzina sprzed połączenia wracają (2026-12-27).
     st.updateExpense(entry.expenseId, {
       bankMatched: false, updatedAt: new Date().toISOString(),
+      ...(cur && entry.undo?.addTags?.length ? { tags: (cur.tags ?? []).filter((t) => !entry.undo!.addTags!.includes(t)) } : {}),
       ...(p && cur ? { fvOverride: p.fvOverride as Expense['fvOverride'], expenseCategory: p.expenseCategory ?? undefined, bankAt: p.bankAt ?? undefined, bankSrc: undefined, bankPaid: undefined,
         // kwota wraca tylko, gdy nikt jej potem nie poprawił
         ...(p.amount != null && (p.amountTo == null || p.amountTo === cur.amount) ? { amount: p.amount } : {}) } : {}),

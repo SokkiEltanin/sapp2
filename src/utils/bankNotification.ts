@@ -8,6 +8,7 @@
 //   "Zapłacono kwotę 10,18 PLN karta *1111 dnia 03-07-2026 godz. 06:37:30
 //    w LIDL OGRODOWA LIDL OGRODOWA Warszawa POL. Bank Pekao S.A."
 
+import { sameStoreName } from './storeWords';
 import { localISO } from '@/utils/date';
 import { senderKey, isGenericSender } from '@/utils/etat';
 
@@ -348,7 +349,7 @@ export function localDayKey(ms: number): string {
 }
 
 /** Sklep z banku a wpis: ten sam, inny, nie wiadomo (wpis bez nazwy sklepu) albo wpis gotówkowy (bank go nie zna). */
-export function storeFit(tx: Pick<ParsedBankTx, 'storeKey' | 'method'>, e: MatchExpense): 'same' | 'other' | 'unknown' | 'cash' {
+export function storeFit(tx: Pick<ParsedBankTx, 'storeKey' | 'method'> & { store?: string }, e: MatchExpense): 'same' | 'other' | 'unknown' | 'cash' {
   if (e.paymentMethod === 'cash' && tx.method !== 'cash') return 'cash';
   // Bankomat łączy się tylko z wpisem o wypłacie albo „Własnym”, nigdy z zakupem za tę samą kwotę (2026-12-27).
   if (tx.storeKey === ATM_KEY) return e.fvOverride === 'transfer' || /bankomat|wyp[łl]at|got[óo]wk/i.test(`${e.storeName ?? ''} ${e.note ?? ''}`) ? 'same' : 'cash';
@@ -361,7 +362,7 @@ export function storeFit(tx: Pick<ParsedBankTx, 'storeKey' | 'method'>, e: Match
     const to = tx.storeKey.split(/[^a-ząćęłńóśźż0-9]+/).filter((w) => w.length > 2);
     if (`${e.storeName ?? ''} ${e.note ?? ''}`.toLowerCase().split(/[^a-ząćęłńóśźż0-9]+/).some((w) => to.includes(w))) return 'same';
   }
-  return tx.storeKey.includes(first) ? 'same' : 'other';
+  return tx.storeKey.includes(first) || sameStoreName(tx.store || tx.storeKey, e.storeName) ? 'same' : 'other';
 }
 
 /**
