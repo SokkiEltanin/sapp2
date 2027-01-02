@@ -1,3 +1,4 @@
+import Gloss from '@/components/design/Gloss';
 import FitText from './FitText';
 import React, { createContext, useContext, useImperativeHandle, useRef, useState } from 'react';
 import { View, Text, Pressable, Animated, useWindowDimensions, StyleSheet, StyleProp, ViewStyle, Platform, ScrollView } from 'react-native';
@@ -5,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spot } from '@/services/spots';
 import { haptic } from '@/utils/haptics';
 import { C, R, S, T, F } from './theme';
-import { isLight } from '@/theme/mode';
+import { isLight, SKIN } from '@/theme/mode';
 import { TextScaleCtx, TILE_TEXT_SCALE } from '@/i18n/rn';
 import { money } from '@/utils/money';
 import { useActive, useLoop } from '@/components/design/pixelAnim';
@@ -110,12 +111,12 @@ export function Tile({ span = 1, onPress, hot, center, style, children, accessib
   const look: StyleProp<ViewStyle> = [
     st.tile,
     { width },
-    hot && { backgroundColor: C.txt },
+    hot && { backgroundColor: C.hot },
     center && st.center,
-    pressed && { backgroundColor: hot ? '#C4C4C4' : C.tilePressed },
+    pressed && { backgroundColor: hot && !SKIN ? '#C4C4C4' : C.tilePressed },
     style,
   ];
-  const inner = <HotCtx.Provider value={!!hot}>{children}</HotCtx.Provider>;
+  const inner = <HotCtx.Provider value={!!hot}>{hot && <Gloss radius={R.tile} />}{children}</HotCtx.Provider>;
   if (!onPress) return <View ref={spotId ? spot(spotId) : undefined} style={look}>{inner}</View>;
   const to = (v: number, bounce: number) => Animated.spring(scale, { toValue: v, speed: 40, bounciness: bounce, useNativeDriver: Platform.OS !== 'web' }).start();
   return (

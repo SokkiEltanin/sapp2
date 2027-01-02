@@ -31,6 +31,11 @@ const C_DARK = {
   // tekst/ikona na odwróconym tle (C.txt / C.hi): aktywna zakładka, „hot” kafel, cena
   inv: '#000000',
   invMut: 'rgba(0,0,0,.55)',
+  // „hot” kafel i aktywna zakładka: tło i napisy. W motywie dodatkowym szkło z połyskiem (components/design/Gloss.tsx).
+  hot: '#D6D6D6',
+  hotTxt: '#000000',
+  hotMut: 'rgba(0,0,0,.55)',
+  live: '#22C55E', // trwający event
 };
 // Jasny motyw (2026-12-13) — patrz theme/mode.ts i theme/colors.ts.
 const C_LIGHT: typeof C_DARK = {
@@ -38,11 +43,12 @@ const C_LIGHT: typeof C_DARK = {
   txt: '#26262A', hi: '#0B0B0C', mut: '#68686F', dim: '#C4C4C9', ok: '#14713A', okLine: '#BBF7D0', warn: '#C81E1E', warnInk: '#C81E1E',
   warnBg: '#FEE2E2', warnTxt: '#B91C1C', ur: '#DCE5FF', urTxt: '#1E3A8A', deep: '#26262A', rem: '#6E6E75', light: '#B5B5BB',
   awake: '#DC2626',
-  inv: '#FFFFFF', invMut: 'rgba(255,255,255,.62)',
+  inv: '#FFFFFF', invMut: 'rgba(255,255,255,.62)', hot: '#26262A', hotTxt: '#FFFFFF', hotMut: 'rgba(255,255,255,.62)', live: '#14713A',
 };
 const tinted = (k: SkinTones): typeof C_DARK => ({
   ...C_DARK, bg: k.bg, screen: 'transparent', tile: k.card, tilePressed: k.pressed, in: k.in, in2: k.in2, solid: k.pop, ghost: k.ghost, line: k.line,
   txt: k.txt, hi: k.hi, mut: k.mut, dim: k.dim, deep: k.txt, rem: k.mid, light: k.low, inv: k.bg,
+  hot: k.card, hotTxt: k.hi, hotMut: k.txt, live: k.live,
 });
 export const C = isLight ? C_LIGHT : SKIN ? tinted(SKIN_TONES[SKIN]) : C_DARK;
 

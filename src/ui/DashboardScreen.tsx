@@ -17,7 +17,7 @@ import WeatherScene, { SKY } from '@/components/weather/WeatherScene';
 import type { WeatherToneKey } from '@/utils/weather';
 import type { CarLook } from '@/types/vehicles';
 import { C, T, F, R } from './theme';
-import { isLight } from '@/theme/mode';
+import { isLight, SKIN } from '@/theme/mode';
 import Svg, { Path } from 'react-native-svg';
 import { Screen, Row, Tile, Cap, FitList, Item, Tag, Price, Bars, splitTag, tagInk } from './layout';
 import { countdownParts, formatCountdown, type CountdownParts, type CountdownPhase } from '@/utils/countdown';
@@ -185,7 +185,7 @@ export function DashboardScreen(d: DashData) {
                       do kafelka podczas aktualnego eventu"), od lewego dołu, pod paskiem postępu. */}
                   {during && (
                     <LinearGradient
-                      colors={[C.ok + (isLight ? '2E' : '33'), C.ok + '00']}
+                      colors={[C.live + (isLight ? '2E' : '33'), C.live + '00']}
                       start={{ x: 0, y: 1 }}
                       end={{ x: 0.85, y: 0.15 }}
                       style={StyleSheet.absoluteFill}
@@ -429,7 +429,7 @@ export function DashboardScreen(d: DashData) {
   );
 }
 
-const START = isLight ? '#7FD6A0' : '#E3FCEC'; // start paska: krótka kreska jaśniejsza niż linia (C.ok)
+const START = SKIN ? '#8A8A8A' : isLight ? '#7FD6A0' : '#E3FCEC'; // start paska: krótka kreska jaśniejsza niż linia (C.ok)
 /** Ramka kafla jako pasek postępu: zielona linia biegnie zgodnie z zegarem od jaśniejszej kreski w lewym górnym rogu.
  *  Własna ścieżka, nie Rect (2026-12-31): Android zaczyna Rect z rogami od lewego dołu, więc start wyglądał na losowy. */
 function ProgressBorder({ progress }: { progress: number }) {
@@ -447,7 +447,7 @@ function ProgressBorder({ progress }: { progress: number }) {
         return (
           <Svg width={size.w} height={size.h}>
             <Path d={d} fill="none" stroke={C.line} strokeWidth={sw} />
-            {p > 0 && <Path d={d} fill="none" stroke={C.ok} strokeWidth={sw} strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />}
+            {p > 0 && <Path d={d} fill="none" stroke={C.live} strokeWidth={sw} strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />}
             <Path d={`M${x0} ${i}h7`} fill="none" stroke={START} strokeWidth={sw} strokeLinecap="round" />
           </Svg>
         );
@@ -648,7 +648,7 @@ const st = StyleSheet.create({
   nextTile: { justifyContent: 'space-between', minHeight: 96, overflow: 'hidden' },
   // W trakcie (2026-12-11, user): szary kafel jak inne, ramka = pasek postępu (ProgressBorder), procent w prawym dolnym.
   nextFoot: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  nextPct: { fontFamily: F.xb, fontSize: 13, color: C.ok, fontVariant: ['tabular-nums'] },
+  nextPct: { fontFamily: F.xb, fontSize: 13, color: C.live, fontVariant: ['tabular-nums'] },
   insTile: { justifyContent: 'space-between', minHeight: 96 },
   insHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   insNew: { backgroundColor: C.hi, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
@@ -656,9 +656,9 @@ const st = StyleSheet.create({
   insText: { fontFamily: F.b, fontSize: 12, lineHeight: 15, color: C.hi, marginTop: 4 },
   insFoot: { fontFamily: F.xb, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: C.mut, marginTop: 2 },
   nextTagCorner: { position: 'absolute', top: 9, right: 9 },
-  nextNum: { color: C.inv },
-  nextWhen: { color: C.invMut },
-  nextTitle: { fontFamily: F.xb, fontSize: 13, lineHeight: 15, letterSpacing: 0.2, color: C.inv },
+  nextNum: { color: C.hotTxt },
+  nextWhen: { color: C.hotMut },
+  nextTitle: { fontFamily: F.xb, fontSize: 13, lineHeight: 15, letterSpacing: 0.2, color: C.hotTxt },
   carStage: { position: 'absolute', left: 36, right: 36, top: 40, bottom: 42 }, // boki: kontrolki (L) i tankowanie (P)
   // nazwa między przebiegiem a spalaniem — wąsko (wcześniej nachodziła na "km" przebiegu na wąskim telefonie)
   carName: { position: 'absolute', top: 13, left: '30%', right: '30%', textAlign: 'center', fontFamily: 'Inter_700Bold', fontSize: 11, letterSpacing: 0.3, color: C.mut },

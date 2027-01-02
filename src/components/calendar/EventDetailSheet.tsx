@@ -138,7 +138,7 @@ export default function EventDetailSheet({ visible, event, allEvents, now, isCou
 
           {/* Odliczanie */}
           <View style={s.cd}>
-            <Text style={[s.cdLbl, info.phase === 'during' && { color: colors.accent.green }]}>
+            <Text style={[s.cdLbl, info.phase === 'during' && { color: colors.accent.live }]}>
               {info.phase === 'before' ? 'do startu' : info.phase === 'during' ? 'trwa · do końca' : 'skończyło się'}
             </Text>
             {ago ? (
@@ -209,7 +209,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   clockDays: { fontSize: 30, color: c.text.primary, letterSpacing: -0.5 },
   cdAt: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, marginTop: spacing[2], textAlign: 'center' },
   bar: { height: 6, borderRadius: 3, backgroundColor: c.ui.in2, marginTop: spacing[3], overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 3, backgroundColor: c.accent.green },
+  barFill: { height: '100%', borderRadius: 3, backgroundColor: c.accent.live },
   barLbls: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   barLbl: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.muted, fontVariant: ['tabular-nums'] },
   h: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: spacing[4], marginBottom: 6 },
