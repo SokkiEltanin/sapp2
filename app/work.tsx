@@ -144,7 +144,7 @@ export default function WorkScreen() {
   // widzi w kalendarzu; zmianę zapisaną innym tytułem/kolorem można dołączyć („Licz jako pracę” → shiftEdits `on`).
   const monthOther = useMemo(() => (viewing && openYm && isCalendar ? otherTimedEventsInMonth(allEvents, viewing, openYm) : []), [viewing, allEvents, openYm, isCalendar]);
   const [showOther, setShowOther] = useState(false);
-  // Prefiks z kalendarza (2026-12-20, user: zmiany „SPHINX 12:00-17:00…” widać w kalendarzu, a Praca nic nie łapie
+  // Prefiks z kalendarza (2026-12-20, user: zmiany „BISTRO 12:00-17:00…” widać w kalendarzu, a Praca nic nie łapie
   // i nawet nie proponuje) — utils/workPrefixGuess.ts. Podpowiedź tylko w trybie kalendarza, gdy w oknie nic nie łapie.
   const prefixHint = useMemo(() => (viewing ? workPrefixHint(allEvents, viewing, employers) : null), [viewing, allEvents, employers]);
   const applyPrefix = (g: PrefixGuess) => {
@@ -406,7 +406,7 @@ export default function WorkScreen() {
   };
   const rate = progress?.rate ?? null;
   const fixedRate = viewing ? fixedHourlyRate(viewing) : null;
-  // Stawka z tytułów zmian („… 34 ZŁ/H”, utils/workPrefixGuess.ts) — propozycja stałej stawki, gdy żadnej nie ma.
+  // Stawka z tytułów zmian („… 31 ZŁ/H”, utils/workPrefixGuess.ts) — propozycja stałej stawki, gdy żadnej nie ma.
   const titleRateGuess = useMemo(() => (viewing && rate == null ? rateFromShiftTitles(allEvents, viewing) : null), [viewing, allEvents, rate]);
   const applyTitleRate = () => {
     if (!viewing || titleRateGuess == null) return;

@@ -22,7 +22,7 @@ describe('paycheck — paycheckTargetMonth', () => {
   });
 
   test('nazwa pracodawcy zawierająca stem miesiąca NIE łapie (zamraża bug MARKETING→marzec)', () => {
-    expect(p('MARKETING INVESTMENT GROUP', '2026-08-10')).toBe('2026-07');
+    expect(p('MARENDA HANDEL GRUPA', '2026-08-10')).toBe('2026-07');
   });
 });
 

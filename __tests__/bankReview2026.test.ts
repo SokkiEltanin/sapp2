@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 
 test('bez daty w treści: liczy się, kiedy powiadomienie przyszło, nie kiedy otwarto appkę', async () => {
-  await run('Wpłynęło 3752,78 PLN na konto od FIRMA ABC', '2026-11-30T18:05:00');
+  await run('Wpłynęło 3210,50 PLN na konto od FIRMA ABC', '2026-11-30T18:05:00');
   expect(list()[0].date).toBe('2026-11-30T18:05:00');
 });
 test('sama data: zakup sprzed kilku dni tak, termin w przyszłości nie', () => {
@@ -30,7 +30,7 @@ test('sama data: zakup sprzed kilku dni tak, termin w przyszłości nie', () => 
   expect(bankDateISO('termin 15-12-2026', came)).toBe('2026-11-30T18:05:00');
 });
 test('dwa bilety po 4,80 tego samego dnia = dwa wydatki, ta sama chwila = jeden', async () => {
-  const t = (h: string) => `Zapłacono kwotę 4,80 PLN kartą *8743 dnia 08-09-2026 godz. ${h}:00 w MPK RZESZOW. Bank Pekao S.A.`;
+  const t = (h: string) => `Zapłacono kwotę 4,80 PLN kartą *1111 dnia 08-09-2026 godz. ${h}:00 w MPK WARSZAWA. Bank Pekao S.A.`;
   await run(t('07:10'), '2026-09-08T07:10:05'); await run(t('16:30'), '2026-09-08T16:30:05');
   expect(list()).toHaveLength(2);
   await run(t('16:30'), '2026-09-08T16:30:40', 'Portfel', 'inna.apka');
@@ -42,7 +42,7 @@ test('dwa przelewy po 37 zł od różnych osób = dwa przychody', async () => {
   expect(list().filter((e) => e.type === 'income')).toHaveLength(2);
 });
 test('gotówka i wpis innego sklepu nie pochłaniają płatności kartą', () => {
-  const tx = parseBankNotification('', 'Zapłacono kwotę 20,00 PLN kartą *8743 dnia 08-09-2026 godz. 12:00:00 w LIDL RZESZOW. Bank Pekao S.A.')!;
+  const tx = parseBankNotification('', 'Zapłacono kwotę 20,00 PLN kartą *1111 dnia 08-09-2026 godz. 12:00:00 w LIDL WARSZAWA. Bank Pekao S.A.')!;
   const e = (o: object) => ({ id: 'a', type: 'expense', amount: 20, date: '2026-09-08T11:30:00', ...o });
   expect(findExpenseForBankTx(tx, [e({ note: 'Fryzjer', paymentMethod: 'cash' })])).toBeNull();
   expect(findExpenseForBankTx(tx, [e({ storeName: 'Fryzjer', date: '2026-09-08T10:00:00' })])).toBeNull();
@@ -83,7 +83,7 @@ test('„Przelew” bez nadawcy nie staje się wypłatą', () => {
   expect(isEmployerPaycheck(inc('FIRMA ABC'), emp)).toBe(true);
 });
 test('„Cofnij” w historii da się cofnąć razem z paragonem', async () => {
-  await run('Zapłacono kwotę 60,00 PLN kartą *8743 dnia 08-09-2026 godz. 12:00:00 w LIDL. Bank Pekao S.A.', '2026-09-08T12:00:05');
+  await run('Zapłacono kwotę 60,00 PLN kartą *1111 dnia 08-09-2026 godz. 12:00:00 w LIDL. Bank Pekao S.A.', '2026-09-08T12:00:05');
   useExpensesStore.getState().updateExpense(list()[0].id, { receiptItems: [{ name: 'Chleb', price: 60 }] as any });
   await undoBankHistoryEntry(useBankQueue.getState().history[0]);
   expect(list()).toHaveLength(0);

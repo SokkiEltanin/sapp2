@@ -3,7 +3,7 @@ import { parseBankNotification, findExpenseForBankTx, amountMatches } from '@/ut
 // 2026-11-12, user: "jak dodaję paragon z lidla... dubluje a powinno rozumieć
 // że to to samo co złapało z powiadomień". Kierunek: paragon NAJPIERW, potem
 // zatwierdzenie płatności z banku — ma się połączyć z paragonem.
-const CARD = 'Zapłacono kwotę 10,18 PLN karta *8743 dnia 03-07-2026 godz. 06:37:30 w LIDL HETMANSKA LIDL HETMANSKA Rzeszow POL. Bank Pekao S.A.';
+const CARD = 'Zapłacono kwotę 10,18 PLN karta *1111 dnia 03-07-2026 godz. 06:37:30 w LIDL OGRODOWA LIDL OGRODOWA Warszawa POL. Bank Pekao S.A.';
 
 describe('paragon dodany przed powiadomieniem', () => {
   const tx = parseBankNotification('Pekao', CARD)!;

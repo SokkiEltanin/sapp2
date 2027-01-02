@@ -20,7 +20,7 @@ describe('co jest urlopem', () => {
     expect(isLeaveEvent(ev(t, '2027-01-04'), emp())).toBe(yes);
   });
   test('znak bez nawiasu: wielkość liter chroni zwykłe słowa', () => {
-    expect([hasLeavePrefix('USPHINX', 'SPHINX'), hasLeavePrefix('U SPHINX 4h', 'SPHINX'), hasLeavePrefix('USPHINX', 'sphinx')]).toEqual([true, true, true]);
+    expect([hasLeavePrefix('UBISTRO', 'BISTRO'), hasLeavePrefix('U BISTRO 4h', 'BISTRO'), hasLeavePrefix('UBISTRO', 'bistro')]).toEqual([true, true, true]);
     expect([hasLeavePrefix('Urząd skarbowy', 'Rząd'), hasLeavePrefix('Ul. Polna', 'L'), hasLeavePrefix('u lekarza', 'Lekarz')]).toEqual([false, false, false]);
   });
   test('urlop z godzinami nie jest zmianą, chyba że wyłączony albo „To zmiana”', () => {
@@ -99,5 +99,5 @@ test('rok: wykorzystane, zaplanowane, zostaje, terminy', () => {
 
 test('podpowiedź, co wpisać', () => {
   expect(leaveExamples('[ABC]')).toEqual(['[UABC]', '[ABC] urlop']);
-  expect(leaveExamples('SPHINX')).toEqual(['USPHINX', 'SPHINX urlop']);
+  expect(leaveExamples('BISTRO')).toEqual(['UBISTRO', 'BISTRO urlop']);
 });

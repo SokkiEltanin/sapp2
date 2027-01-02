@@ -14,7 +14,7 @@ const MONTH_STEMS = ['stycz', 'lut', 'mar', 'kwie', 'maj', 'czerw', 'lip', 'sier
 function monthIndexFromText(text: string): number {
   const t = dePl(text);
   // Rdzeń miesiąca liczy się TYLKO po "za " (…WYPŁATA ZA KWIECIEŃ) — goły rdzeń fałszywie
-  // trafiał w nazwy firm, np. "MARKETING INVESTMENT GROUP" zawiera "mar" (marzec).
+  // trafiał w nazwy firm, np. "MARENDA HANDEL GRUPA" zawiera "mar" (marzec).
   for (let i = 0; i < MONTH_STEMS.length; i++) {
     if (new RegExp(`za\\s+${MONTH_STEMS[i]}`).test(t)) return i;
   }

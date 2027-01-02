@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // Port z sapp 1:1 (lista nadawców). Pamięta, którzy nadawcy przelewów to wypłaty, więc
 // przychodzący przelew od znanego pracodawcy jest od razu rozpoznany jako pensja nawet
 // gdy treść powiadomienia nie ma słowa "wynagrodzenie"/"pensja" (np. "Wpłynęło … od
-// MARKETING INVESTMENT GROUP"). User uczy raz, potwierdzając przychód jako wypłatę w
+// MARENDA HANDEL GRUPA"). User uczy raz, potwierdzając przychód jako wypłatę w
 // przeglądzie.
 const KEY = 'paycheck_sender_keys';
 

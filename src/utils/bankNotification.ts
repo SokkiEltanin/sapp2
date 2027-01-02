@@ -5,8 +5,8 @@
 // Alior/Revolut (kwota z pominięciem salda, sprzedawca po kwocie albo w tytule, data z kropkami).
 //
 // Przykładowa treść Pekao:
-//   "Zapłacono kwotę 10,18 PLN karta *8743 dnia 03-07-2026 godz. 06:37:30
-//    w LIDL HETMANSKA LIDL HETMANSKA Rzeszow POL. Bank Pekao S.A."
+//   "Zapłacono kwotę 10,18 PLN karta *1111 dnia 03-07-2026 godz. 06:37:30
+//    w LIDL OGRODOWA LIDL OGRODOWA Warszawa POL. Bank Pekao S.A."
 
 import { localISO } from '@/utils/date';
 import { senderKey, isGenericSender } from '@/utils/etat';
@@ -15,7 +15,7 @@ export interface ParsedBankTx {
   amount: number;        // 10.18
   currency: string;      // 'PLN' | 'EUR' | 'USD' … (płatności kartą za granicą)
   dateISO: string;       // 2026-07-03T06:37:30 (lokalny czas)
-  store: string;         // wychodzące: sprzedawca ("LIDL HETMANSKA"); przychodzące: nadawca/tytuł
+  store: string;         // wychodzące: sprzedawca ("LIDL OGRODOWA"); przychodzące: nadawca/tytuł
   rawStore?: string;     // nazwa sprzedawcy prosto z powiadomienia (przed podmianą nauczoną nazwą) — klucz `nameFrom`
   storeKey: string;      // pierwsze słowo, małe litery — do fuzzy-matchingu / pamięci sprzedawcy
   method: 'card' | 'blik' | 'transfer' | 'cash';

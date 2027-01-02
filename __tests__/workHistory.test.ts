@@ -3,9 +3,9 @@ import type { CalendarEvent } from '@/types/calendar';
 import type { Expense } from '@/types/finances';
 import type { Employer } from '@/types/work';
 
-const ev = (id: string, date: string): CalendarEvent => ({ id, title: 'P&W 6:30-14:30', date, startTime: '06:30', endTime: '14:30' } as CalendarEvent);
-const pay = (date: string, amount: number): Expense => ({ id: date, type: 'income', amount, date, tags: ['P&W'], note: 'wypłata' } as unknown as Expense);
-const emp = { id: 'e', name: 'P&W', workPrefix: 'P&W', payKind: 'hourly', workMode: 'calendar' } as unknown as Employer;
+const ev = (id: string, date: string): CalendarEvent => ({ id, title: 'ABC 6:30-14:30', date, startTime: '06:30', endTime: '14:30' } as CalendarEvent);
+const pay = (date: string, amount: number): Expense => ({ id: date, type: 'income', amount, date, tags: ['ABC'], note: 'wypłata' } as unknown as Expense);
+const emp = { id: 'e', name: 'ABC', workPrefix: 'ABC', payKind: 'hourly', workMode: 'calendar' } as unknown as Employer;
 
 describe('workHistory — porównanie miesięcy', () => {
   it('godziny, zmiany i wypłata za miesiąc; bieżący miesiąc tylko do dziś', () => {

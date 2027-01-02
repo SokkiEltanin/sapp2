@@ -118,7 +118,7 @@ export function hasShiftTimes(ev: Pick<CalendarEvent, 'title' | 'startTime' | 'e
   return (!!ev.startTime && !!ev.endTime) || !!titleTimeRange(ev.title) || HOURS_PAREN_RE.test(ev.title ?? '');
 }
 
-// Urlop (2027-01-01, user: „dodać U przed prefiksem albo tekst urlop”): „[UABC]”, „U[ABC]”, „USPHINX” albo słowo „urlop”
+// Urlop (2027-01-01, user: „dodać U przed prefiksem albo tekst urlop”): „[UABC]”, „U[ABC]”, „UBISTRO” albo słowo „urlop”
 // przy znaku lub kolorze pracy. Tylko samo „urlop”: „powrót z urlopu 8:00-16:00” to zwykła zmiana.
 const LEAVE_WORD_RE = /(^|[^\p{L}])(urlop|vacation)(?!\p{L})/iu;
 const leadTrim = (t?: string) => (t ?? '').replace(/^[\s\u200b-\u200f\u2060\ufeff]+/, '');
@@ -157,8 +157,8 @@ export function isWorkEvent(
   if (ev.id && opts.shiftEdits?.[ev.id]?.on) return true; // dołączone ręcznie (Employer.shiftEdits `on`)
   if (isLeaveEvent(ev, opts)) return false;
   if (wc && ev.color === wc) return true;
-  // Tytuł bez spacji i niewidocznych znaków na początku (2026-12-20): Google nie przycina `summary`, a „ SPHINX …”
-  // nie łapał się na prefiks „SPHINX” (podpowiedź z utils/workPrefixGuess.ts czyta tytuł tak samo).
+  // Tytuł bez spacji i niewidocznych znaków na początku (2026-12-20): Google nie przycina `summary`, a „ BISTRO …”
+  // nie łapał się na prefiks „BISTRO” (podpowiedź z utils/workPrefixGuess.ts czyta tytuł tak samo).
   if (wp && leadTrim(ev.title).toLowerCase().startsWith(wp)) return true;
   return false;
 }

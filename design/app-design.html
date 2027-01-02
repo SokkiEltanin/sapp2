@@ -251,7 +251,7 @@ nav svg{width:20px;height:20px}
   <section class="screen" id="set">
     <div class="h1">Ustawienia</div>
     <div class="grid" style="grid-template-rows:auto auto auto auto;align-content:start">
-      <div class="tile s4 row" style="gap:12px;align-items:center" onclick="pop('profile')"><div style="width:44px;height:44px;border-radius:14px;background:var(--txt);color:#000;display:grid;place-items:center;font-weight:900;font-size:18px">S</div><div><div style="font-weight:800;color:var(--hi)">Wiktor Rudziński</div><div class="small mut" style="font-weight:600;margin-top:2px">Sokki</div></div></div>
+      <div class="tile s4 row" style="gap:12px;align-items:center" onclick="pop('profile')"><div style="width:44px;height:44px;border-radius:14px;background:var(--txt);color:#000;display:grid;place-items:center;font-weight:900;font-size:18px">S</div><div><div style="font-weight:800;color:var(--hi)">Jan Przykładny</div><div class="small mut" style="font-weight:600;margin-top:2px">Sokki</div></div></div>
       <div class="tile s4 static"><div class="cap" style="margin-bottom:0">Połączenia</div>
         <div class="set">Galaxy Watch / Health Connect<div class="tog"></div></div>
         <div class="set">Kalendarz Google<div class="tog"></div></div>
@@ -446,7 +446,7 @@ const P={
  ex:i=>{const e=ex[i];return `<div class="st">Ćwiczenia</div><div class="sh">${e.n}</div>${kv('Szczegóły',e.m)}${kv('Status',e.s=='done'?'Zrobione':'Zaplanowane')}<div class="bg2"><button class="b g" onclick="closePop()">Edytuj</button><button class="b" onclick="ex[${i}].s=ex[${i}].s=='done'?'plan':'done';render();closePop()">${e.s=='done'?'Cofnij':'Zrobione'}</button></div>`},
  weight:()=>`<div class="st">Waga · −1,2 kg / 30 dni</div><div class="sh">Nowy wpis</div><div class="stp"><button onclick="weight-=.1;render();pop('weight')">−</button><div class="num xl">${weight.toFixed(1).replace('.',',')}</div><button onclick="weight+=.1;render();pop('weight')">+</button></div><button class="b" onclick="closePop()">Zapisz</button>`,
  hr:()=>`<div class="st">Tętno · Galaxy Watch</div><div class="sh">58 bpm spoczynkowe</div>${kv('Min dziś','52')}${kv('Max dziś','148')}${kv('Średnia 7 dni','60')}<button class="b" onclick="closePop()">Zamknij</button>`,
- profile:()=>`<div class="st">Profil</div><div class="sh">Wiktor Rudziński</div><input class="inp" value="Sokki"><input class="inp" value="Wiktor Rudziński"><button class="b" onclick="closePop()">Zapisz</button>`,
+ profile:()=>`<div class="st">Profil</div><div class="sh">Jan Przykładny</div><input class="inp" value="Sokki"><input class="inp" value="Jan Przykładny"><button class="b" onclick="closePop()">Zapisz</button>`,
  setVal:a=>`<div class="st">Ustawienia</div><div class="sh">${a[0]}</div><div class="chips">${a[2].map(c=>`<div class="chip ${c==a[1]?'on':''}" onclick="pick(this)">${c}</div>`).join('')}</div><button class="b" onclick="closePop()">Zapisz</button>`,
  export:()=>`<div class="st">Dane</div><div class="sh">Eksport</div><div class="chips">${['CSV','JSON','PDF'].map((c,i)=>`<div class="chip ${i==0?'on':''}" onclick="pick(this)">${c}</div>`).join('')}</div><button class="b" onclick="closePop()">Eksportuj</button>`
 };

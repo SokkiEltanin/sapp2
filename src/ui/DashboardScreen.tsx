@@ -571,7 +571,7 @@ function CountdownBody({ c }: { c: NonNullable<DashData['countdown']> }) {
     : [String(p.minutes), 'min', ''];
   const accent = c.color || C.txt;
   const [whenDay, whenTime] = (c.when ?? '').split(' · ');
-  // Tytuł dostaje tyle linijek, ile zmieści się POD pigułką (2026-11-29, user: "uciął pill PP&W" — nadmiar
+  // Tytuł dostaje tyle linijek, ile zmieści się POD pigułką (2026-11-29, user: "uciął pill PABC" — nadmiar
   // tytułu był przycinany od góry razem z pigułką).
   const [footH, setFootH] = React.useState(0);
   // Niski kafel (telefon 360 px, 2026-12-26): mniejsza liczba i bez pigułki — inaczej nie było widać, do czego odlicza.

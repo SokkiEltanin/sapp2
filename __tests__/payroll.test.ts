@@ -6,9 +6,9 @@ import type { Expense } from '@/types/finances';
 import type { Employer } from '@/types/work';
 
 const I = (date: string, amount: number, note: string): Expense => ({ id: note + date, type: 'income', amount, date, note, tags: [], source: 'bank', createdAt: '', updatedAt: '' } as unknown as Expense);
-const emp: Employer = { id: 'p', name: 'P&W', monthlySalary: 0, hoursPerMonth: 168, createdAt: 0, payKind: 'etat', paySenders: ['pratt whitney'],
+const emp: Employer = { id: 'p', name: 'ABC', monthlySalary: 0, hoursPerMonth: 168, createdAt: 0, payKind: 'etat', paySenders: ['zaklady nowak'],
   deductions: [{ id: 'lux', name: 'LuxMed', amount: 120, since: '2026-11' }] };
-const pays = [I('2026-11-10', 6100, 'PRATT WHITNEY'), I('2026-12-10', 6000, 'PRATT WHITNEY')];
+const pays = [I('2026-11-10', 6100, 'ZAKLADY NOWAK'), I('2026-12-10', 6000, 'ZAKLADY NOWAK')];
 
 describe('potrącenia z wypłaty', () => {
   const plan = payrollPlan([emp], pays);

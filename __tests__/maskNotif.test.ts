@@ -2,9 +2,9 @@ import { maskNotif } from '@/utils/bankMissed';
 
 describe('maskNotif — treść powiadomienia bez wrażliwych danych', () => {
   it('zostawia kwotę, datę, godzinę i sprzedawcę; maskuje kartę', () => {
-    const t = maskNotif('Płatność kartą', 'Karta *1234: 35,99 PLN w LIDL HETMANSKA 17.12.2026 19:57');
+    const t = maskNotif('Płatność kartą', 'Karta *1234: 35,99 PLN w LIDL OGRODOWA 17.12.2026 19:57');
     expect(t).toContain('35,99 PLN');
-    expect(t).toContain('LIDL HETMANSKA');
+    expect(t).toContain('LIDL OGRODOWA');
     expect(t).toContain('17.12.2026');
     expect(t).toContain('19:57');
     expect(t).not.toContain('1234');

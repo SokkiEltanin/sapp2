@@ -37,7 +37,7 @@ describe('bank: trzecia tura audytu (2026-12-27)', () => {
     expect(st('Zakup w LIDL za 64,30 PLN kartą *1234')).toBe('LIDL');
     expect(st('Zapłacono 23,45 PLN\nDostępne saldo: 100,00 PLN', 'Uber')).toBe('Uber');
     expect(st('25,99 zł kartą Visa', 'BIEDRONKA 4412')).toBe('BIEDRONKA');
-    expect(st('Zapłacono kwotę 31,00 PLN karta *8743 w DR. MAX APTEKA Rzeszow POL. Bank Pekao S.A.')).toMatch(/^DR\. MAX APTEKA/);
+    expect(st('Zapłacono kwotę 31,00 PLN karta *1111 w DR. MAX APTEKA Warszawa POL. Bank Pekao S.A.')).toMatch(/^DR\. MAX APTEKA/);
     expect(st('Zwrot 45,00 PLN w H&M')).toBe('H&M');
     expect(st('Blokada środków 150,00 PLN w HOTEL MERCURE.')).toBe('HOTEL MERCURE');
   });
@@ -74,7 +74,7 @@ describe('kolejka i pamięć sklepu', () => {
   let n = 0;
   const push = (t: string, at = AT) => ingestBankNotification('Bank Pekao', t, `pl.pekao24.peopay:${++n}`, at);
   test('dwa bilety po 4,80 w minutę to dwie płatności', async () => {
-    const t = (s: string) => `Zapłacono kwotę 4,80 PLN karta *8743 dnia 08-12-2026 godz. ${s} w MPK RZESZOW POL. Bank Pekao S.A.`;
+    const t = (s: string) => `Zapłacono kwotę 4,80 PLN karta *1111 dnia 08-12-2026 godz. ${s} w MPK WARSZAWA POL. Bank Pekao S.A.`;
     await push(t('07:10:05')); await push(t('07:10:48')); await push(t('07:10:48'));
     expect(useBankQueue.getState().pending).toHaveLength(2);
     for (const q of [...useBankQueue.getState().pending]) await acceptPendingBankTx(q);
@@ -82,16 +82,16 @@ describe('kolejka i pamięć sklepu', () => {
   });
   test('wybrana grupa zostaje, gdy sklep przejdzie na automat', async () => {
     for (let i = 0; i < 6; i++) {
-      await push(`Zapłacono kwotę ${100 + i},00 PLN karta *8743 dnia 0${i + 1}-12-2026 godz. 10:00:00 w ZIELONY KOSZYK POL. Bank Pekao S.A.`);
+      await push(`Zapłacono kwotę ${100 + i},00 PLN karta *1111 dnia 0${i + 1}-12-2026 godz. 10:00:00 w ZIELONY KOSZYK POL. Bank Pekao S.A.`);
       const q = useBankQueue.getState().pending[0];
       await acceptPendingBankTx({ ...q, fvOverride: 'food' });
     }
-    await push('Zapłacono kwotę 120,00 PLN karta *8743 dnia 08-12-2026 godz. 10:00:00 w ZIELONY KOSZYK POL. Bank Pekao S.A.');
+    await push('Zapłacono kwotę 120,00 PLN karta *1111 dnia 08-12-2026 godz. 10:00:00 w ZIELONY KOSZYK POL. Bank Pekao S.A.');
     expect(useBankQueue.getState().pending[0]).toMatchObject({ auto: true, fvOverride: 'food' });
   });
   test('cofnięcie powtórki nie odpina pierwszej płatności; paragon ze zgubioną pozycją bierze kwotę z banku', async () => {
     useExpensesStore.setState({ expenses: [e({ id: 'r', amount: 80, storeName: 'Lidl', date: '2026-12-08', receiptTotal: 92.4, receiptItems: [{ name: 'a', price: 80, quantity: 1, unitPrice: 80 }] })] });
-    const t = 'Zapłacono kwotę 92,40 PLN karta *8743 dnia 08-12-2026 godz. 10:00:00 w LIDL POL. Bank Pekao S.A.';
+    const t = 'Zapłacono kwotę 92,40 PLN karta *1111 dnia 08-12-2026 godz. 10:00:00 w LIDL POL. Bank Pekao S.A.';
     await push(t); await acceptPendingBankTx(useBankQueue.getState().pending[0]);
     expect(useExpensesStore.getState().expenses).toMatchObject([{ id: 'r', amount: 92.4, bankMatched: true }]);
     await push(t); await acceptPendingBankTx(useBankQueue.getState().pending[0]);

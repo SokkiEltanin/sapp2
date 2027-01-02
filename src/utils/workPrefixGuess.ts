@@ -2,14 +2,14 @@ import type { CalendarEvent } from '@/types/calendar';
 import type { Employer } from '@/types/work';
 import { hasShiftTimes, isLeaveEvent, isWorkEvent, shiftHours, titleTimeRange, uniqueShifts } from './workEvents';
 
-// Prefiks pracy podpowiedziany z kalendarza (2026-12-20, user o telefonie dziewczyny: zmiany „SPHINX 12:00-17:00 5H
-// 34 ZŁ/H” widać w kalendarzu appki, a Praca ich nie łapie i nawet nie proponuje). Kandydat = pierwsze słowo tytułu
+// Prefiks pracy podpowiedziany z kalendarza (2026-12-20, user o telefonie dziewczyny: zmiany „BISTRO 12:00-17:00 5H
+// 31 ZŁ/H” widać w kalendarzu appki, a Praca ich nie łapie i nawet nie proponuje). Kandydat = pierwsze słowo tytułu
 // wydarzeń z godzinami, które powtarza się w oknie −120…+60 dni i nie liczy się jeszcze jako praca żadnego
 // pracodawcy. Wyżej te z godzinami w tytule (typowy zapis zmiany). Ekran Pracy: podpowiedź, gdy nic nie łapie;
 // Edytuj: chipy pod „Prefiks / tag”.
 
 export interface PrefixGuess {
-  prefix: string;   // jak w kalendarzu, np. „SPHINX”, „[JD]”
+  prefix: string;   // jak w kalendarzu, np. „BISTRO”, „[JD]”
   count: number;    // ile wydarzeń (bez dubli) w oknie
   hours: number;    // ich godziny razem
 }
@@ -22,7 +22,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const shift = (now: Date, days: number) => ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
 
-/** Pierwsze słowo tytułu jako prefiks: „SPHINX”, „[JD]”, „Praca:” → „Praca”; godzina/liczba na początku = brak. */
+/** Pierwsze słowo tytułu jako prefiks: „BISTRO”, „[JD]”, „Praca:” → „Praca”; godzina/liczba na początku = brak. */
 export function titleLead(title?: string | null): string | null {
   const t = (title ?? '').replace(/^[\s\u200b-\u200f\u2060\ufeff]+/, '');
   const m = t.match(/^(\[[^\]\s]{1,16}\]|[^\s\d:.,;!?()[\]{}\-–—/|"'„”]{2,24})/);
@@ -83,7 +83,7 @@ export function workPrefixHint(events: CalendarEvent[], emp: Employer, employers
   return guessWorkPrefixes(events, employers, now, 5).find((g) => !off.has(norm(g.prefix))) ?? null;
 }
 
-// Stawka z tytułów zmian (2026-12-20, ten sam kalendarz: „SPHINX 12:00-17:00 5H 34 ZŁ/H”) — przy braku stawki
+// Stawka z tytułów zmian (2026-12-20, ten sam kalendarz: „BISTRO 12:00-17:00 5H 31 ZŁ/H”) — przy braku stawki
 // karta Pracy proponuje ją jako stałą (Employer.rateMode 'fixed'). „34 zł/h”, „34,50zl/h”, „34 PLN/godz.”.
 const RATE_RE = /(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:[zZ][łŁlL]|[pP][lL][nN])\s*\/\s*(?:[hH]|[gG][oO][dD][zZ])/;
 

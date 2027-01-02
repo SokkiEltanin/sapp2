@@ -10,7 +10,7 @@ import { useBankQueue } from '@/store/bankQueueStore';
 // zostać dostarczony PONOWNIE dni później, długo po tym jak oryginał został
 // zatwierdzony i usunięty z `pending` — `seenNotifications` (trwała, międzysesyjna
 // pamięć) łapie to tam, gdzie zwykły dedup kolejki już nie ma jak.
-const P4_NOTIF = 'Zapłacono kwotę 60,00 PLN kartą *8743 dnia 08-09-2026 godz. 09:00:00 w P4 SP Z O O WARSZAWA. Bank Pekao S.A.';
+const P4_NOTIF = 'Zapłacono kwotę 60,00 PLN kartą *1111 dnia 08-09-2026 godz. 09:00:00 w P4 SP Z O O WARSZAWA. Bank Pekao S.A.';
 
 describe('ingestBankNotification — dedup po notifKey (postTime), nie tylko po kolejce', () => {
   beforeEach(() => {
@@ -43,7 +43,7 @@ describe('ingestBankNotification — dedup po notifKey (postTime), nie tylko po 
   });
 
   test('różny notifKey (naprawdę inna płatność, inny czas) → NIE jest blokowany', async () => {
-    const notifAt = (hhmm: string) => `Zapłacono kwotę 60,00 PLN kartą *8743 dnia 08-09-2026 godz. ${hhmm}:00 w P4 SP Z O O WARSZAWA. Bank Pekao S.A.`;
+    const notifAt = (hhmm: string) => `Zapłacono kwotę 60,00 PLN kartą *1111 dnia 08-09-2026 godz. ${hhmm}:00 w P4 SP Z O O WARSZAWA. Bank Pekao S.A.`;
     const ok1 = await ingestBankNotification('Pekao', notifAt('09:00'), 'pkg:1111');
     const ok2 = await ingestBankNotification('Pekao', notifAt('09:10'), 'pkg:2222');
     expect(ok1).toBe(true);

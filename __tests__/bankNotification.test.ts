@@ -3,12 +3,12 @@ import { parseBankNotification } from '@/utils/bankNotification';
 // Port z sapp (__tests__/bankNotification.test.ts) 1:1 — logika parsera nie zmieniła
 // się, tylko miejsce (sapp2). Realne treści pushy z Pekao, na których parser był
 // walidowany ręcznie przez usera.
-const CARD = 'Zapłacono kwotę 10,18 PLN karta *8743 dnia 03-07-2026 godz. 06:37:30 w LIDL HETMANSKA LIDL HETMANSKA Rzeszow POL. Bank Pekao S.A.';
-const INCOMING = 'Wpłynęło 37,00 PLN na konto *6332 od ANNA NOWAK. Bank Pekao S.A.';
-const SELF_OUT = 'Wykonano przelew 200,00 PLN z konta *6332 na konto *6284, odbiorca: Revolut. Bank Pekao S.A.';
-const INCOMING_WPLYW_TITLE = { title: 'Wpływ', text: 'Wpłynęło 3752,78 PLN na konto *6332 od MARKETING INVESTMENT GROUP SA. Bank Pekao S.A.' };
-const SELF_OUT_BY_NAME = 'Wykonano przelew 150,00 PLN z konta *6332 na konto *9911, odbiorca: Wiktor Rudziński. Bank Pekao S.A.';
-const BLIK_DECATHLON = 'Zapłacono BLIK-iem na kwotę 59,98 PLN z konta *6332 w DECATHLON SP. Z O.O.. Bank Pekao S.A.';
+const CARD = 'Zapłacono kwotę 10,18 PLN karta *1111 dnia 03-07-2026 godz. 06:37:30 w LIDL OGRODOWA LIDL OGRODOWA Warszawa POL. Bank Pekao S.A.';
+const INCOMING = 'Wpłynęło 37,00 PLN na konto *2222 od ANNA NOWAK. Bank Pekao S.A.';
+const SELF_OUT = 'Wykonano przelew 200,00 PLN z konta *2222 na konto *3333, odbiorca: Revolut. Bank Pekao S.A.';
+const INCOMING_WPLYW_TITLE = { title: 'Wpływ', text: 'Wpłynęło 3210,50 PLN na konto *2222 od MARENDA HANDEL GRUPA SA. Bank Pekao S.A.' };
+const SELF_OUT_BY_NAME = 'Wykonano przelew 150,00 PLN z konta *2222 na konto *4444, odbiorca: Jan Przykładny. Bank Pekao S.A.';
+const BLIK_DECATHLON = 'Zapłacono BLIK-iem na kwotę 59,98 PLN z konta *2222 w DECATHLON SP. Z O.O.. Bank Pekao S.A.';
 
 describe('parseBankNotification (Pekao)', () => {
   test('płatność kartą → wydatek (out), kwota + sklep + data z treści', () => {
@@ -49,9 +49,9 @@ describe('parseBankNotification (Pekao)', () => {
   test('przychód z tytułem "Wpływ" (osobne pole) i nadawcą wieloczłonowym (spółka) → in', () => {
     const tx = parseBankNotification(INCOMING_WPLYW_TITLE.title, INCOMING_WPLYW_TITLE.text);
     expect(tx).not.toBeNull();
-    expect(tx!.amount).toBeCloseTo(3752.78);
+    expect(tx!.amount).toBeCloseTo(3210.5);
     expect(tx!.direction).toBe('in');
-    expect(tx!.store).toBe('MARKETING INVESTMENT GROUP SA');
+    expect(tx!.store).toBe('MARENDA HANDEL GRUPA SA');
   });
 
   test('płatność BLIK ("z konta *X" jak prawdziwy przelew) → wydatek, method blik, sklep z treści (nie "Przelew wychodzący")', () => {
