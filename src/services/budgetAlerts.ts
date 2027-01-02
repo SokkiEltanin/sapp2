@@ -4,6 +4,7 @@ import { useExpensesStore } from '@/store/expensesStore';
 import { budgetStatuses, newBudgetAlerts, monthKey } from '@/utils/budgets';
 import { useThresholdsStore } from '@/store/thresholdsStore';
 import { isSignedOut } from './signedOut';
+import { askNotifPermission } from './notifPermission';
 
 // Ostrzeżenia budżetowe (2026-11-13): po każdej zmianie wydatków (np. nowy
 // paragon albo płatność z banku) sprawdzamy progi 80% i 100% — każdy zgłaszany
@@ -46,7 +47,7 @@ async function run(): Promise<void> {
   try { mod = await import('@notifee/react-native'); } catch { return; }
   const notifee = mod.default;
   // Bez zgody nie oznaczamy jako zgłoszone (przepadało na cały miesiąc); o zgodę pytamy raz na uruchomienie.
-  const settings = asked ? await notifee.getNotificationSettings() : await notifee.requestPermission();
+  const settings = asked ? await notifee.getNotificationSettings() : await askNotifPermission(notifee);
   asked = true;
   if (settings.authorizationStatus < mod.AuthorizationStatus.AUTHORIZED) return;
   mark();

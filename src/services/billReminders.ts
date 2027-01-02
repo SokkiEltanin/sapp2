@@ -6,6 +6,7 @@ import { planBillReminders, mergeBillReminders, billNotifSettled, BILL_REMINDER_
 import { makeTimestampTrigger, pruneTriggers } from './alarmTrigger';
 import { isSignedOut } from './signedOut';
 import { hideSettled } from './staleNotifs';
+import { askNotifPermission } from './notifPermission';
 
 // Realne przypomnienia o Stałych opłatach (2026-11-11) — plan z
 // `utils/billReminders.ts` zamieniony na natywne triggery notifee. Ten sam
@@ -50,7 +51,7 @@ async function doSync(subs: Subscription[], expenses: Expense[]): Promise<void> 
   if (planned.length === 0) return;
 
   // O zgodę pytamy TYLKO gdy user faktycznie ustawił jakieś przypomnienie.
-  const settings = await notifee.requestPermission();
+  const settings = await askNotifPermission(notifee);
   if (settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) return;
 
   await notifee.createChannel({

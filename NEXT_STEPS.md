@@ -105,8 +105,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **2027-01-02 — nowy APK:** uprawnienie USE_EXACT_ALARM (przypomnienia co do minuty bez klikania zgody). Aktualizacje trafiają tylko do APK od tej wersji.
 - **2027-01-02 — motywy i start (pomysły usera):** Galaktyka jest, czarno-biała ze szklanymi kafelkami (Ustawienia → Wygląd i język → Motyw). Czeka na decyzję: animacje startu do wyboru, inne motywy.
 - **2027-01-02 — test na emulatorze (`.github/workflows/emulator.yml`):** 20 ekranów i 4500 losowych stuknięć bez awarii. Poprawione: ucięte
-  końcówki tekstu (ekran czekał za krótko na czcionki). Płatność z banku przy zamkniętej appce i cofanie z notatek działają. Galaktyka wygląda jak w podglądzie. Do powtórzenia: przypomnienie przy
-  zabitej appce (telefon w teście miał inną strefę niż powłoka) i zmiana wielkości czcionki przy otwartej appce (appka startuje wtedy od nowa).
+  końcówki tekstu (ekran czekał za krótko na czcionki). Płatność z banku przy zamkniętej appce i cofanie z notatek działają. Galaktyka wygląda jak w podglądzie. Zmiana wielkości czcionki przy otwartej
+  appce działa. Poprawione też: Płatności z banku przy otwartej klawiaturze (`TextInput.State` w `src/i18n/rn.tsx`) i przypomnienia, które
+  po starcie nie planowały się wcale (kilka pytań o zgodę naraz, `services/notifPermission.ts`). Do powtórzenia po poprawce: przypomnienie
+  przy zabitej appce, przycisk „Zrobione” w pasku i motywy cute.
 - **2027-01-02 — przegląd całości (7 obszarów), zostało:** wpis usunięty bez zasięgu wygrywa z późniejszą poprawką na drugim urządzeniu;
   znak pracy będący początkiem drugiego („LIDL” i „LIDL2”) łapie też jej zmiany;
   szkic tankowania i opłaty znika po wejściu w powiadomienie; budżet, zegarek, wymiany i stan appki wycisza tylko Android

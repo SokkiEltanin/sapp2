@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { askNotifPermission } from './notifPermission';
 
 // Testy powiadomień od zera (2026-11-17, user: "w ustawieniach są zdublowane, odpalają
 // się 2 razy, nadal nie działa wybudzenie — zrób od zera: ZWYKŁE / ZWYKŁE TAK-NIE /
@@ -60,7 +61,7 @@ export async function fixStatus(what: keyof NotifyStatus): Promise<void> {
     // Zablokowane (2026-12-20, audyt UX): po odmowie Android drugi raz nie pokazuje okienka i przycisk nic nie
     // robił. Szybka odpowiedź bez zgody = okienka nie było → ustawienia powiadomień appki.
     const t0 = Date.now();
-    const st = await m.default.requestPermission();
+    const st = await askNotifPermission(m.default);
     if (st.authorizationStatus < m.AuthorizationStatus.AUTHORIZED && Date.now() - t0 < 600) await m.default.openNotificationSettings();
   }
   else if (what === 'exactAlarm') await m.default.openAlarmPermissionSettings();
@@ -83,7 +84,7 @@ export async function runNotifyTest(k: NotifyTestKey, delayMs: number): Promise<
   const m = await notifeeMod();
   const n = m.default;
   const { AndroidImportance, AndroidCategory, AndroidVisibility, TriggerType } = m;
-  const perm = await n.requestPermission();
+  const perm = await askNotifPermission(n);
   if (perm.authorizationStatus < m.AuthorizationStatus.AUTHORIZED) throw new Error('Brak zgody na powiadomienia');
   await channels();
   const meta = testMeta(k)!;

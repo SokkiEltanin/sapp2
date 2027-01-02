@@ -124,7 +124,7 @@ const TERMS_URL = 'https://sokkieltanin.github.io/sapp2/terms.html';
 
 /** Włączony przełącznik powiadomienia bez zgody systemu nic nie dawał — pytamy od razu (2026-12-27). */
 const KEPT = Platform.OS === 'web' ? ' Poprzednie dane są w pobranym pliku kopii.' : ' Poprzednie dane zapisane w pliku sapp2-przed-przywroceniem.json.';
-const askNotif = (on: boolean) => { if (on && Platform.OS === 'android') import('@notifee/react-native').then((m) => m.default.requestPermission()).then(() => import('@/services/dueReminders')).then((m) => m.replanAll()).catch(() => {}); };
+const askNotif = (on: boolean) => { if (on && Platform.OS === 'android') Promise.all([import('@notifee/react-native'), import('@/services/notifPermission')]).then(([m, p]) => p.askNotifPermission(m.default)).then(() => import('@/services/dueReminders')).then((m) => m.replanAll()).catch(() => {}); };
 
 export default function SettingsScreen() {
   const s = makeS();

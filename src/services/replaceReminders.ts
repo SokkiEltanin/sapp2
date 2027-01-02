@@ -4,6 +4,7 @@ import { planReplaceReminders, replaceSettled, REPLACE_REMINDER_PREFIX, REPLACED
 import { makeTimestampTrigger, pruneTriggers } from './alarmTrigger';
 import { isSignedOut } from './signedOut';
 import { hideSettled } from './staleNotifs';
+import { askNotifPermission } from './notifPermission';
 
 // Przypomnienia o wymianach (2026-11-13) — plan z utils/replaceReminders.ts →
 // natywne triggery notifee (ten sam mechanizm co services/billReminders.ts).
@@ -30,7 +31,7 @@ async function doSync(items: ReplaceItem[]): Promise<void> {
   await hideSettled(notifee, (id, data) => id.startsWith(REPLACE_REMINDER_PREFIX) && typeof data.due === 'string'
     && replaceSettled(items, id.slice(REPLACE_REMINDER_PREFIX.length).replace(/__\d+$/, ''), data.due));
   if (planned.length === 0) return;
-  const settings = await notifee.requestPermission();
+  const settings = await askNotifPermission(notifee);
   if (settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) return;
   await notifee.createChannel({ id: CHANNEL_ID, name: 'Wymiany — przypomnienia', importance: AndroidImportance.DEFAULT, sound: 'default' });
   for (const p of planned) {

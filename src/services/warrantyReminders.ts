@@ -6,6 +6,7 @@ import { planWarrantyReminders, warrantySettled, WARRANTY_REMINDER_PREFIX } from
 import { makeTimestampTrigger, pruneTriggers } from './alarmTrigger';
 import { isSignedOut } from './signedOut';
 import { hideSettled } from './staleNotifs';
+import { askNotifPermission } from './notifPermission';
 
 // Przypomnienia o gwarancjach i zwrotach (2027-01-01): plan z utils/warranty.ts → triggery notifee, jak services/replaceReminders.ts.
 // Wołane przy każdej zmianie listy (hooks/useWarrantyReminderSync.ts) i raz dziennie (services/dueReminders.ts).
@@ -34,7 +35,7 @@ async function doSync(items: Warranty[]): Promise<void> {
   await hideSettled(notifee, (id, data) => id.startsWith(WARRANTY_REMINDER_PREFIX) && typeof data.due === 'string'
     && (!on || warrantySettled(items, String(data.warranty), String(data.kind), data.due, today)));
   if (!planned.length) return;
-  const settings = await notifee.requestPermission();
+  const settings = await askNotifPermission(notifee);
   if (settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) return;
   await notifee.createChannel({ id: CHANNEL_ID, name: 'Gwarancje i zwroty', importance: AndroidImportance.DEFAULT, sound: 'default' });
   for (const p of planned) {

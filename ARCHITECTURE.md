@@ -3974,6 +3974,8 @@ Test: `tours` (każde miejsce istnieje w kodzie, dymek mieści się w oknie).
 - **Praca:** `JobMatch` ma `startDate/endDate`, więc dwie umowy z tym samym znakiem liczą swoje okresy. Poprawka dnia urlopu leży w
   `shiftEdits` pod `id@RRRR-MM-DD`. Koniec serii Google to zawsze koniec dnia (`googleCalendarMap.ts` `untilDay/untilEnd`).
 - **Powiadomienia:** `alarmTrigger.ts` `pruneTriggers` zastępuje pętlę kasowania w każdym planie: spóźnione do 6 h pokazuje od razu.
+  O zgodę na powiadomienia pyta TYLKO `notifPermission.ts` `askNotifPermission` (notifee na Androidzie 13+ odpowiada jednemu pytającemu;
+  równoległe pytania blokowały plany opłat, wymian i zadań). Pilnuje `__tests__/notifPermission.test.ts`.
   Odświeżanie w tle opróżnia plik nasłuchu banku do kolejki (bez zapisywania wydatków).
 - **Dane:** `dataOwner.ts` pamięta, czyje dane ma ta karta przeglądarki; błąd czyszczenia = brak synchronizacji. `cloudSync.ts`
   `watchEarlyExpenses` trzyma wersję wydatku sprzed zmian zrobionych, zanim synchronizacja ruszyła. `updatedAt` wydatku zawsze rośnie.

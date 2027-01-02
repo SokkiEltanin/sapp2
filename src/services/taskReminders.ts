@@ -5,6 +5,7 @@ import { useCalendarStore } from '@/store/calendarStore';
 import { tr } from '@/i18n';
 import { makeTimestampTrigger, pruneTriggers } from './alarmTrigger';
 import { isSignedOut } from './signedOut';
+import { askNotifPermission } from './notifPermission';
 
 // Przypomnienia o zadaniach z godziną (2026-11-14) — plan z utils/taskReminders.ts →
 // natywne triggery notifee (ten sam mechanizm co services/replaceReminders.ts).
@@ -41,7 +42,7 @@ async function doSync(tasks: Task[]): Promise<void> {
   const moved = new Set(planned.filter((p) => p.fireAt > Date.now() + 60_000 && !p.again).map((p) => p.id));
   for (const d of await notifee.getDisplayedNotifications().catch(() => [])) if (d.id && (closed.has(d.id) || moved.has(d.id))) await notifee.cancelDisplayedNotification(d.id);
   if (planned.length === 0) return;
-  const settings = await notifee.requestPermission();
+  const settings = await askNotifPermission(notifee);
   if (settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) return;
   await notifee.createChannel({ id: CHANNEL_ID, name: 'Zadania — przypomnienia', importance: AndroidImportance.HIGH, sound: 'default', vibration: true });
   const alarms = planned.filter((p) => p.alarm);

@@ -349,7 +349,7 @@ def reminder():
     when = int(at.timestamp() - dt.datetime.strptime(sh("date '+%F %H:%M:%S'").strip(), '%Y-%m-%d %H:%M:%S').timestamp() + int(sh('date +%s').strip()))
     plan = [l.strip() for l in sh('dumpsys alarm').split('\n') if PKG in l and 'origWhen' in l]
     jobs = len(re.findall(r'JOB #', sh(f'dumpsys jobscheduler {PKG}')))
-    mine = [l for l in plan if str(when // 60 * 60) in l]
+    mine = [l for l in plan if str(when // 60 * 60) + '000' in l]
     note('OK' if mine else 'BŁĄD', 'przypomnienie zaplanowane w systemie', f'za {left:.0f} s; alarmów {len(plan)}, prac {jobs}')
     diag('przed')
     if left < -60:
