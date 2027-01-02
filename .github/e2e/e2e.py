@@ -194,7 +194,7 @@ def with_data():
     def reminder(data, today):
         at = dt.datetime.strptime(sh("date '+%F %H:%M'").strip(), '%Y-%m-%d %H:%M') + dt.timedelta(minutes=14)
         data['calendar-store-v1']['state']['tasks'].insert(0, dict(
-            id='e2e-task', title='Zadanie z emulatora', status='todo', priority='medium', tags=[], createdAt=f'{today}T00:00:00.000Z',
+            id='e2e-task', title='Zadanie z emulatora', status='pending', priority='medium', tags=[], createdAt=f'{today}T00:00:00.000Z',
             updatedAt=f'{today}T00:00:00.000Z', scheduledDate=at.strftime('%F'), scheduledTime=at.strftime('%H:%M')))
         with_data.at = at
     seed(reminder)
