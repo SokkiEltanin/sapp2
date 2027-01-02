@@ -265,15 +265,16 @@ def back_pinned_note():
     note('OK' if done and on_daily else 'BŁĄD', 'cofanie z notatek: jedno wstecz = Daily', f'przypięto={done} {t[:12]}')
 
 
-def galaxy():
-    """Motyw „Galaktyka”: wybór leży w pliku, tło to obrazek pod przezroczystymi ekranami."""
+def skins():
+    """Motywy dodatkowe: wybór leży w pliku, tło to obrazek pod przezroczystymi ekranami."""
     f = f'/data/data/{PKG}/files/theme-pref.txt'
-    sh(f'am force-stop {PKG}')
-    sh(f"echo -n galaxy > {f}; chown $(stat -c %u:%g /data/data/{PKG}/files) {f}; chmod 600 {f}; restorecon {f}")
-    start(6)
-    for p in ['', 'daily', 'settings', 'work', 'notes']:
-        link(p, 2)
-        check(f'galaktyka-{p or "dashboard"}')
+    for skin, screens in {'galaxy': ['', 'daily', 'settings', 'work', 'notes'], 'candy': ['', 'daily', 'finances'], 'kitty': ['', 'finances', 'vehicles'], 'clouds': ['', 'daily', 'tasks']}.items():
+        sh(f'am force-stop {PKG}')
+        sh(f"echo -n {skin} > {f}; chown $(stat -c %u:%g /data/data/{PKG}/files) {f}; chmod 600 {f}; restorecon {f}")
+        start(6)
+        for p in screens:
+            link(p, 2)
+            check(f'{skin}-{p or "dashboard"}')
     sh(f'am force-stop {PKG}')
     sh(f'rm {f}')
 
@@ -408,7 +409,7 @@ for k in ('window_animation_scale', 'transition_animation_scale'):
 # Strefa przez AlarmManager: samo `setprop` zmienia tylko powłokę, a appka zostaje w UTC (przypomnienie „spóźniało się” o godzinę).
 sh('settings put global auto_time_zone 0; cmd alarm set-timezone Europe/Warsaw')
 sh('locale; svc power stayon true; wm dismiss-keyguard')
-for f in (install, with_data, crawl, scroll_tabs, galaxy, back_pinned_note, bank, reminder, background, alive, signout_memory, monkey):
+for f in (install, with_data, crawl, scroll_tabs, skins, back_pinned_note, bank, reminder, background, alive, signout_memory, monkey):
     step(f)
 
 # Dziennik błędów samej appki.

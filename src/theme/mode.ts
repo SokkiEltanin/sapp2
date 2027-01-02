@@ -5,8 +5,10 @@ import { Appearance, Platform } from 'react-native';
 // z kolorami: zapis w małym pliku (native, expo-file-system `File.textSync`) albo localStorage (web). Zmiana motywu
 // = zapis + restart appki (Ustawienia → Aplikacja → Motyw). „Systemowy” wymaga APK z userInterfaceStyle=automatic.
 /** Dodatkowe motywy na bazie ciemnego (theme/skins.ts). */
-export type Skin = 'galaxy';
-export const SKINS: readonly Skin[] = ['galaxy'];
+export type Skin = 'galaxy' | 'candy' | 'kitty' | 'clouds';
+export const SKINS: readonly Skin[] = ['galaxy', 'candy', 'kitty', 'clouds'];
+/** Motywy na bazie jasnego (reszta: ciemnego). */
+const LIGHT_SKINS: readonly ThemePref[] = ['candy', 'kitty'];
 export type ThemePref = 'dark' | 'light' | 'system' | Skin;
 export type ThemeMode = 'dark' | 'light';
 
@@ -47,7 +49,7 @@ export function writeThemePref(p: ThemePref): void {
 
 export function resolveMode(p: ThemePref): ThemeMode {
   if (p === 'system') return Appearance.getColorScheme() === 'light' ? 'light' : 'dark';
-  return p === 'light' ? 'light' : 'dark';
+  return p === 'light' || LIGHT_SKINS.includes(p) ? 'light' : 'dark';
 }
 
 /** Motyw tej sesji appki — ustalony raz przy starcie. */

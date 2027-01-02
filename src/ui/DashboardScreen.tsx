@@ -1,3 +1,4 @@
+import Pet from '@/components/design/Pet';
 import { TextScaleCtx } from '@/i18n/rn';
 import FitText from '@/ui/FitText';
 import { Fragment } from 'react';
@@ -181,6 +182,7 @@ export function DashboardScreen(d: DashData) {
             <Tile spot="dash-next" span={insOn ? 2 : 4} hot={!!d.next && !during} center={!d.next} style={d.next ? st.nextTile : undefined} onPress={() => d.onOpen(!d.next && d.calLink ? 'calLink' : 'next')}>
               {d.next ? (
                 <>
+                  <View style={st.pet} pointerEvents="none"><Pet px={3} /></View>
                   {/* Trwający event = delikatna zielona poświata (2026-12-17, user: "soft green gradient
                       do kafelka podczas aktualnego eventu"), od lewego dołu, pod paskiem postępu. */}
                   {during && (
@@ -429,7 +431,7 @@ export function DashboardScreen(d: DashData) {
   );
 }
 
-const START = SKIN ? '#8A8A8A' : isLight ? '#7FD6A0' : '#E3FCEC'; // start paska: krótka kreska jaśniejsza niż linia (C.ok)
+const START = SKIN === 'galaxy' ? '#8A8A8A' : SKIN ? '#FFFFFF' : isLight ? '#7FD6A0' : '#E3FCEC'; // start paska: krótka kreska jaśniejsza niż linia (C.ok)
 /** Ramka kafla jako pasek postępu: zielona linia biegnie zgodnie z zegarem od jaśniejszej kreski w lewym górnym rogu.
  *  Własna ścieżka, nie Rect (2026-12-31): Android zaczyna Rect z rogami od lewego dołu, więc start wyglądał na losowy. */
 function ProgressBorder({ progress }: { progress: number }) {
@@ -656,6 +658,7 @@ const st = StyleSheet.create({
   insText: { fontFamily: F.b, fontSize: 12, lineHeight: 15, color: C.hi, marginTop: 4 },
   insFoot: { fontFamily: F.xb, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: C.mut, marginTop: 2 },
   nextTagCorner: { position: 'absolute', top: 9, right: 9 },
+  pet: { position: 'absolute', right: 62, bottom: 0 },
   nextNum: { color: C.hotTxt },
   nextWhen: { color: C.hotMut },
   nextTitle: { fontFamily: F.xb, fontSize: 13, lineHeight: 15, letterSpacing: 0.2, color: C.hotTxt },

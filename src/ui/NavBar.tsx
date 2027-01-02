@@ -79,7 +79,8 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
             <Pressable key={r.key} onPress={() => go(r.name)} style={[st.btn, on && st.on]}
               accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={TAB_LABEL[r.name] ?? r.name}>
               {on && <Gloss radius={13} />}
-              <Icon size={labels ? 19 : 20} strokeWidth={2.2} color={on ? C.hotTxt : C.mut} />
+              {/* Własna warstwa: w przeglądarce gradient (absolute) zakrywał ikonę. */}
+              <View style={st.icon}><Icon size={labels ? 19 : 20} strokeWidth={2.2} color={on ? C.hotTxt : C.mut} /></View>
               {labels && <FitText style={[st.lab, on && { color: C.hotTxt }]} minimumFontScale={0.85} allowFontScaling={false}>{TAB_LABEL[r.name] ?? r.name}</FitText>}
             </Pressable>
           );
@@ -97,5 +98,6 @@ const st = StyleSheet.create({
   group: { flex: 1, height: 62, flexDirection: 'row', gap: 2, padding: 5, borderRadius: R.tile, backgroundColor: C.tile },
   btn: { flex: 1, borderRadius: 13, alignItems: 'center', justifyContent: 'center', gap: 3 },
   lab: { maxWidth: '100%', paddingHorizontal: 2, fontSize: 11, fontFamily: 'Inter_600SemiBold', color: C.mut, letterSpacing: -0.3 },
+  icon: { position: 'relative', zIndex: 1 },
   on: { backgroundColor: C.hot },
 });

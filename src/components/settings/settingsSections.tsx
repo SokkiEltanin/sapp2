@@ -212,7 +212,7 @@ export function buildSections(
         description: 'skopiowana liczba nad klawiszami, stuknij, żeby wkleić' }] : []),
       // Jasny motyw (2026-12-13, pkt 14) — kolory liczone przy starcie, więc zmiana = restart appki (theme/mode.ts).
       { kind: 'choice' as const, key: 'theme', label: 'Motyw', icon: SunMoon, value: THEME_PREF,
-        options: [{ key: 'dark', label: 'ciemny' }, { key: 'light', label: 'jasny' }, { key: 'galaxy', label: 'galaktyka' }, { key: 'system', label: 'jak system' }],
+        options: [{ key: 'dark', label: 'ciemny' }, { key: 'light', label: 'jasny' }, { key: 'galaxy', label: 'galaktyka' }, { key: 'candy', label: 'królik' }, { key: 'kitty', label: 'kotek' }, { key: 'clouds', label: 'chmurka' }, { key: 'system', label: 'jak system' }],
         description: 'zmiana uruchamia appkę ponownie' },
       // Język (2026-12-16, wersja angielska — src/i18n): jak motyw, zmiana = restart appki.
       { kind: 'choice' as const, key: 'lang', label: 'Język / Language', icon: Languages, value: LANG_PREF,

@@ -1,7 +1,8 @@
 import type { Expense } from '@/types/finances';
 import { hitSpent, type TxHit } from './txFilter';
 import { colors } from '@/theme/colors';
-import { isLight } from '@/theme/mode';
+import { isLight, SKIN } from '@/theme/mode';
+import { SKIN_TONES } from '@/theme/skins';
 import { bucketOf, isOwnTransfer } from './fixedVariable';
 import { FOOD_SUBCAT_META } from './food';
 import { EXPENSE_CATEGORY_META } from './expenseCategory';
@@ -139,6 +140,11 @@ export function bucketLabel(e: Expense): string | null {
 /** Odcienie szarości od najmocniejszego do najsłabszego — paski podziału bez kolorów kategorii. W jasnym motywie
  *  od ciemnego (2026-12-26): największa część była prawie biała na białym. */
 export function grayRamp(n: number, light: boolean = isLight): string[] {
+  const ramp = SKIN && light === isLight ? SKIN_TONES[SKIN].ramp : undefined;
+  if (ramp) {
+    const [p, q] = ramp.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+    return Array.from({ length: Math.max(1, n) }, (_, i) => `#${p.map((v, k) => Math.round(v + (q[k] - v) * (n > 1 ? i / (n - 1) : 0)).toString(16).padStart(2, '0')).join('')}`);
+  }
   const [a, b] = light ? [0x26, 0xB5] : [0xE6, 0x4A];
   return Array.from({ length: Math.max(1, n) }, (_, i) => {
     const v = Math.round(a + (b - a) * (n > 1 ? i / (n - 1) : 0));

@@ -101,7 +101,8 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **Plan od 2027-01-01 (zatwierdzony kierunek):** ceny produktów (jest), „ile mogę wydać do wypłaty” (jest), urlop w Pracy (jest),
   gwarancje i zwroty (jest), prąd rok do roku (jest), „rok temu” w Daily (jest), stacja i rabat przy tankowaniu (jest, tylko własne ceny). Ceny wspólne dla użytkowników: dopiero za zgodą usera i przy większej liczbie osób. Mapa Google odpada (regulamin zabrania zapisywać nazwy i adresy), ewentualnie OpenStreetMap. Później: skan kodu
   kreskowego z Open Food Facts do wag (wymaga aparatu i nowego APK).
-- **Motyw „cute” (user, 2027-01-02):** po dopracowaniu Galaktyki. Miejsce: `SKINS` w `src/theme/mode.ts`, tony w `src/theme/skins.ts`, tło w `SkinBackdrop`.
+- **2027-01-02 — motywy cute:** królik, kotek i chmurka w Ustawieniach → Wygląd i język → Motyw. Pomysł na później: zwierzak mruga albo zasypia wieczorem.
+- **2027-01-02 — nowy APK:** uprawnienie USE_EXACT_ALARM (przypomnienia co do minuty bez klikania zgody). Aktualizacje trafiają tylko do APK od tej wersji.
 - **2027-01-02 — motywy i start (pomysły usera):** Galaktyka jest, czarno-biała ze szklanymi kafelkami (Ustawienia → Wygląd i język → Motyw). Czeka na decyzję: animacje startu do wyboru, inne motywy.
 - **2027-01-02 — test na emulatorze (`.github/workflows/emulator.yml`):** 20 ekranów i 4500 losowych stuknięć bez awarii. Poprawione: ucięte
   końcówki tekstu (ekran czekał za krótko na czcionki). Płatność z banku przy zamkniętej appce i cofanie z notatek działają. Galaktyka wygląda jak w podglądzie. Do powtórzenia: przypomnienie przy

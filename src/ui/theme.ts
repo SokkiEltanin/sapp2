@@ -46,11 +46,12 @@ const C_LIGHT: typeof C_DARK = {
   inv: '#FFFFFF', invMut: 'rgba(255,255,255,.62)', hot: '#26262A', hotTxt: '#FFFFFF', hotMut: 'rgba(255,255,255,.62)', live: '#14713A',
 };
 const tinted = (k: SkinTones): typeof C_DARK => ({
-  ...C_DARK, bg: k.bg, screen: 'transparent', tile: k.card, tilePressed: k.pressed, in: k.in, in2: k.in2, solid: k.pop, ghost: k.ghost, line: k.line,
+  ...(isLight ? C_LIGHT : C_DARK), bg: k.bg, screen: 'transparent', tile: k.card, tilePressed: k.pressed, in: k.in, in2: k.in2, solid: k.pop, ghost: k.ghost, line: k.line,
   txt: k.txt, hi: k.hi, mut: k.mut, dim: k.dim, deep: k.txt, rem: k.mid, light: k.low, inv: k.bg,
-  hot: k.card, hotTxt: k.hi, hotMut: k.txt, live: k.live,
+  hot: k.hot?.[0] ?? k.card, hotTxt: k.hotTxt ?? k.hi, hotMut: k.hotMut ?? k.txt, live: k.live,
+  ...(k.ink && { warnInk: k.ink.redTxt, ok: k.ink.green }),
 });
-export const C = isLight ? C_LIGHT : SKIN ? tinted(SKIN_TONES[SKIN]) : C_DARK;
+export const C = SKIN ? tinted(SKIN_TONES[SKIN]) : isLight ? C_LIGHT : C_DARK;
 
 export const R = { tile: 18, inner: 10, sheet: 28, btn: 16, chip: 12, tag: 6 };
 export const S = { x: 12, gap: 8, pad: 12, rowGap: 4 };

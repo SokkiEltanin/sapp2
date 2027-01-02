@@ -5,7 +5,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Plus } from 'lucide-react-native';
 import { R } from './theme';
 import { spot } from '@/services/spots';
-import { isLight } from '@/theme/mode';
+import { isLight, SKIN } from '@/theme/mode';
+import { SKIN_TONES } from '@/theme/skins';
+import Gloss from '@/components/design/Gloss';
+import { C } from './theme';
+
+const CUTE = !!(SKIN && SKIN_TONES[SKIN].hot);
 
 const GLOSS = ['rgba(255,255,255,0.32)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.14)'] as const;
 
@@ -17,12 +22,13 @@ export default function GlassAddButton({ onPress, style, accessibilityLabel, chi
 }) {
   return (
     <TouchableOpacity ref={spotId ? spot(spotId) : undefined} style={[st.btn, style]} onPress={onPress} activeOpacity={0.8} accessibilityLabel={accessibilityLabel}>
-      {!isLight && <BlurView intensity={40} tint="dark" style={[StyleSheet.absoluteFill, st.clip]} pointerEvents="none"
+      {CUTE && <Gloss radius={R.btn - 1} />}
+      {!isLight && !CUTE && <BlurView intensity={40} tint="dark" style={[StyleSheet.absoluteFill, st.clip]} pointerEvents="none"
         experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined} />}
-      {!isLight && <LinearGradient colors={GLOSS}
+      {!isLight && !CUTE && <LinearGradient colors={GLOSS}
         locations={[0, 0.55, 1]} style={[StyleSheet.absoluteFill, st.clip]} pointerEvents="none" />}
       {/* Web: warstwy absolute (szkło) malują się NAD zwykłymi — bez własnej warstwy plus znikał pod rozmyciem. */}
-      <View style={st.icon}><Plus size={20} color="#fff" strokeWidth={2.5} /></View>
+      <View style={st.icon}><Plus size={20} color={CUTE ? C.hotTxt : '#fff'} strokeWidth={2.5} /></View>
       {children}
     </TouchableOpacity>
   );
@@ -31,8 +37,8 @@ export default function GlassAddButton({ onPress, style, accessibilityLabel, chi
 const st = StyleSheet.create({
   btn: {
     width: 48, height: 48, borderRadius: R.btn,
-    backgroundColor: isLight ? '#26262A' : 'rgba(40,40,44,0.35)', borderWidth: 1,
-    borderColor: isLight ? '#26262A' : 'rgba(255,255,255,0.28)',
+    backgroundColor: CUTE ? C.hot : isLight ? '#26262A' : 'rgba(40,40,44,0.35)', borderWidth: 1,
+    borderColor: CUTE ? 'transparent' : isLight ? '#26262A' : 'rgba(255,255,255,0.28)',
     alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
   clip: { borderRadius: R.btn - 1, overflow: 'hidden' },

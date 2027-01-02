@@ -53,7 +53,7 @@ export function glowOf(c: Record<Metal, number>): [string, string] {
     tot += v;
     GLOW_RGB[m].forEach((x, i) => { rgb[i] += x * v; });
   }
-  if (!tot || SKIN) return ['rgba(0,0,0,0)', 'rgba(0,0,0,0)']; // czarno-biały motyw: kolor mają tylko monety
+  if (!tot || SKIN === 'galaxy') return ['rgba(0,0,0,0)', 'rgba(0,0,0,0)']; // czarno-biały motyw: kolor mają tylko monety
   const [r, g, b] = rgb.map((x) => Math.round(x / tot));
   return [`rgba(${r},${g},${b},0)`, `rgba(${r},${g},${b},0.10)`];
 }

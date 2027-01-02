@@ -439,4 +439,7 @@ export const SETTINGS: Dict = {
   '{0} tankowanie': '{0} fill-up', '{0} tankowania': '{0} fill-ups', '{0} tankowań': '{0} fill-ups',
   'Rabaty zdjęły razem {0} przy {1} tankowaniu.': 'Discounts took off {0} in total over {1} fill-up.', 'Rabaty zdjęły razem {0} przy {1} tankowaniach.': 'Discounts took off {0} in total over {1} fill-ups.',
   'galaktyka': 'galaxy',
+  'królik': 'bunny',
+  'kotek': 'kitten',
+  'chmurka': 'little cloud',
 };

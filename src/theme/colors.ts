@@ -116,7 +116,7 @@ const DARK = {
 // Jasny motyw (2026-12-13): ta sama struktura — monochrom odwrócony (białe kafle na jasnoszarym tle, prawie czarny
 // tekst), akcenty przyciemnione o ton, żeby trzymały kontrast 4,5:1 także na najciemniejszym tle karty (`ui.in2`).
 // `bg.elevated` = `ui.in`, jak w ciemnym (2026-12-26): było białe jak karta, więc pola, chipy i słupki na kartach znikały.
-const LIGHT: typeof DARK = {
+export const LIGHT: typeof DARK = {
   bg: { primary: '#EEEEF0', screen: '#EEEEF0', sheet: '#FFFFFF', pop: '#E7E7EA', elevated: '#F1F1F3', card: '#FFFFFF' },
   border: { default: '#DCDCE0', subtle: '#E7E7EA' },
   text: { primary: '#26262A', secondary: '#4E4E55', muted: '#68686F', bright: '#0B0B0C', inverse: '#FFFFFF' },
@@ -128,17 +128,17 @@ const LIGHT: typeof DARK = {
 };
 
 /** Ciemny motyw w innych odcieniach (theme/skins.ts). */
-export const tinted = (t: SkinTones): typeof DARK => ({
-  ...DARK,
+export const tinted = (t: SkinTones, base: typeof DARK = isLight ? LIGHT : DARK): typeof DARK => ({
+  ...base,
   bg: { primary: t.bg, screen: 'transparent', sheet: t.sheet, pop: t.pop, elevated: t.solid, card: t.card },
   border: { default: t.in2, subtle: t.line },
   text: { primary: t.txt, inverse: t.bg, secondary: t.sec, muted: t.mut, bright: t.hi },
-  accent: { ...DARK.accent, live: t.live },
+  accent: { ...base.accent, ...t.ink, live: t.live },
   chart: { muted: t.mid, barBg: t.bg },
-  ui: { ...DARK.ui, in: t.in, in2: t.in2, line: t.line, dim: t.dim, key: t.key },
-  sleep: { ...DARK.sleep, deep: t.txt, rem: t.mid, light: t.low },
+  ui: { ...base.ui, in: t.in, in2: t.in2, line: t.line, dim: t.dim, key: t.key },
+  sleep: { ...base.sleep, deep: t.txt, rem: t.mid, light: t.low },
 });
 
-export const colors = isLight ? LIGHT : SKIN ? tinted(SKIN_TONES[SKIN]) : DARK;
+export const colors = SKIN ? tinted(SKIN_TONES[SKIN]) : isLight ? LIGHT : DARK;
 
 export type Colors = typeof colors;

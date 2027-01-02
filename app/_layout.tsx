@@ -53,8 +53,8 @@ import {
   Inter_800ExtraBold_Italic,
 } from '@expo-google-fonts/inter';
 import { colors } from '@/theme/colors';
-import { isLight } from '@/theme/mode';
 import { checkFontScale } from '@/services/fontScale';
+import { isLight, SKIN } from '@/theme/mode';
 import SkinBackdrop from '@/components/design/SkinBackdrop';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { useNotifeeAlertLaunch } from '@/hooks/useNotifeeAlertLaunch';
@@ -213,11 +213,20 @@ const DESK_PANEL_STYLE = {
 // Natywny splash zostaje, aż BootIntro go zdejmie (gdy appka gotowa) — patrz components/design/BootIntro.tsx.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// Okrągła czcionka motywów cute pod tymi samymi nazwami co Inter, więc style ekranów się nie zmieniają (Nunito, SIL OFL).
+const ROUND = {
+  Inter_200ExtraLight: require('../assets/fonts/Nunito_200ExtraLight.ttf'), Inter_400Regular: require('../assets/fonts/Nunito_400Regular.ttf'),
+  Inter_500Medium: require('../assets/fonts/Nunito_500Medium.ttf'), Inter_600SemiBold: require('../assets/fonts/Nunito_600SemiBold.ttf'),
+  Inter_700Bold: require('../assets/fonts/Nunito_700Bold.ttf'), Inter_800ExtraBold: require('../assets/fonts/Nunito_800ExtraBold.ttf'),
+  Inter_900Black: require('../assets/fonts/Nunito_900Black.ttf'),
+  Inter_500Medium_Italic: require('../assets/fonts/Nunito_500Medium.ttf'), Inter_800ExtraBold_Italic: require('../assets/fonts/Nunito_800ExtraBold.ttf'),
+};
+
 export default function RootLayout() {
   // Ekrany czekają na czcionki (2027-01-02, emulator): narysowane wcześniej zostawały z polem zmierzonym
   // zastępczą czcionką i ucinało końcówki („Star”, „Dale”). Splash i tak wtedy stoi. W przeglądarce
   // tekst układa się sam, a 2,5 s to bezpiecznik, gdyby pliki czcionek się nie wczytały.
-  const [fontsIn, fontsErr] = useFonts({
+  const [fontsIn, fontsErr] = useFonts(SKIN && SKIN !== 'galaxy' ? ROUND : {
     Inter_200ExtraLight,
     Inter_400Regular,
     Inter_500Medium,
