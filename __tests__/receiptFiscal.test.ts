@@ -15,7 +15,7 @@ test('nazwa w jednej linii, ilość i cena pod nią', () => {
 test('stacja: opust pod paliwem, litry do tankowania', () => {
   const t = `BP Europa SE\nNIP 1234563218\nPARAGON FISKALNY\nBENZ95 ACT. Pompa # 4  20,4L * 6,51 132.80 B\nOPUST BENZ95 ACT. Pompa # 4  -2,04 B\nSuma Opustów  -2,04\nSprzed. opod. PTU B  130,76\nKwota PTU B 08,00%  9,69\nSUMA PTU  9,69\nSUMA PLN  130,76\nPłatność  Mastercard-C 130,76\nWpłacono razem  130,76`;
   expect(rows(t)).toEqual([['BENZ95 ACT', 20.4, 130.76, 2.04]]);
-  expect(receiptFuel({ receiptItems: parseReceiptText(t).items })).toEqual({ liters: 20.4, amount: 130.76, type: 'benzyna' });
+  expect(receiptFuel({ receiptItems: parseReceiptText(t).items })).toEqual({ liters: 20.4, amount: 130.76, type: 'benzyna', discount: 2.04 });
   expect(rows(t.replace(/BENZ95 ACT\./g, 'PALIWO LPG'))[0][0]).toBe('PALIWO LPG');
 });
 

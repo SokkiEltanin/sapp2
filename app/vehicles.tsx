@@ -26,6 +26,7 @@ import { tr } from '@/i18n';
 import VehicleInfoSheet, { type InfoKey } from '@/components/vehicles/VehicleInfoSheet';
 import { DatePill, InputPill } from '@/components/vehicles/Pills';
 import { serviceBook, filterBook, bookGap, type BookFilter } from '@/utils/serviceBook';
+import { stationOf } from '@/utils/fuelStations';
 import { usePeopleStore } from '@/store/peopleStore';
 import { payerLabel, isOthersMoney } from '@/utils/payer';
 import { dashOf, vehicleLamps, careStats, urgentDeadline, type VehicleLamp } from '@/utils/vehicleDeadlines';
@@ -275,7 +276,8 @@ export default function VehiclesScreen() {
   const book = useMemo(() => {
     if (!viewing) return [];
     const byId = new Map(expenses.map((e) => [e.id, e.payer]));
-    return filterBook(serviceBook(viewing, { withFuel: bookFilter !== 'service', payerOf: (id) => byId.get(id) }), bookFilter);
+    const paid = new Map(expenses.map((e) => [e.id, e]));
+    return filterBook(serviceBook(viewing, { withFuel: bookFilter !== 'service', payerOf: (id) => byId.get(id), stationOf: (f) => stationOf(f, paid) }), bookFilter);
   }, [viewing, bookFilter, expenses]);
   // spalanie przy tankowaniu na osi czasu
   const oddFills = useMemo(() => new Set((stats?.fills ?? []).filter((f) => f.odd).map((f) => f.id)), [stats]);

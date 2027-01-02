@@ -1,6 +1,6 @@
 import { useExpensesStore } from '@/store/expensesStore';
 import { useVehiclesStore } from '@/store/vehiclesStore';
-import { FUEL_TYPE_LABEL, type FuelLog, type FuelType, type LinkAdded, type MaintItem, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, type FuelInput, type FuelLog, type FuelType, type LinkAdded, type MaintItem, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { itemsCost } from '@/utils/vehicleItems';
 import { PARTS_CATEGORY } from '@/utils/vehicleMatch';
 import { maintKindOf, sameMaint } from '@/utils/vehicleDeadlines';
@@ -14,7 +14,12 @@ function genId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function addFuelExpense(vehicle: Vehicle, input: { date: string; fuelType: FuelType; amount: number }): string {
+/** Pola nieobowiązkowe tylko wtedy, gdy coś w nich jest (Firestore nie przyjmuje `undefined`). */
+const extras = (i: FuelInput): Partial<FuelLog> => ({
+  ...(i.partial ? { partial: true } : {}), ...(i.station ? { station: i.station } : {}), ...(i.discount && i.discount > 0 ? { discount: i.discount } : {}),
+});
+
+function addFuelExpense(vehicle: Vehicle, input: { date: string; fuelType: FuelType; amount: number; station?: string }): string {
   const now = new Date().toISOString();
   const expenseId = genId();
   const tags = ['paliwo', vehicle.tag].filter((t, i, arr) => t && arr.indexOf(t) === i);
@@ -24,6 +29,7 @@ function addFuelExpense(vehicle: Vehicle, input: { date: string; fuelType: FuelT
     amount: input.amount,
     date: input.date,
     note: `Tankowanie · ${FUEL_TYPE_LABEL[input.fuelType]} · ${vehicle.name}`,
+    ...(input.station ? { storeName: input.station } : {}),
     tags,
     // Przypięty do TEGO pojazdu (2026-11-29) — przy kilku autach tankowanie drugiego nie wpada
     // głównemu przez "wygląda jak paliwo" (utils/vehicleMatch.ts expenseMatchesVehicle).
@@ -43,7 +49,7 @@ function addFuelExpense(vehicle: Vehicle, input: { date: string; fuelType: FuelT
 // bo tag pojazdu już jest tym czego `expenseMatchesVehicle` szuka.
 export function logFuelFillUp(
   vehicleId: string,
-  input: { date: string; odometerKm: number; fuelType: FuelType; liters: number; amount: number; partial?: boolean },
+  input: FuelInput,
 ): void {
   const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
   if (!vehicle) return;
@@ -56,7 +62,7 @@ export function logFuelFillUp(
     liters: input.liters,
     amount: input.amount,
     expenseId,
-    ...(input.partial ? { partial: true } : {}),
+    ...extras(input),
   });
 }
 
@@ -66,16 +72,16 @@ export function logFuelFillUp(
  */
 export function updateFuelLogEntry(
   vehicleId: string, entryId: string,
-  input: { date: string; odometerKm: number; fuelType: FuelType; liters: number; amount: number; partial?: boolean },
+  input: FuelInput,
 ): void {
   const st = useVehiclesStore.getState();
   const v = st.vehicles.find((x) => x.id === vehicleId);
   const old = v?.fuelLog.find((f) => f.id === entryId);
   if (!v || !old) return;
-  const { partial: _p, ownAmount: _o, ...rest } = old;
-  const { partial, ...vals } = input;
+  const { partial: _p, ownAmount: _o, station: _s, discount: _d, ...rest } = old;
+  const { partial: _p2, station: _s2, discount: _d2, ...vals } = input;
   const exp = old.expenseId ? useExpensesStore.getState().expenses.find((e) => e.id === old.expenseId) : undefined;
-  const save = (extra: Partial<FuelLog>) => st.updateVehicle(vehicleId, { fuelLog: v.fuelLog.map((f) => (f.id === entryId ? { ...rest, ...vals, ...(partial ? { partial: true } : {}), ...extra } : f)) });
+  const save = (extra: Partial<FuelLog>) => st.updateVehicle(vehicleId, { fuelLog: v.fuelLog.map((f) => (f.id === entryId ? { ...rest, ...vals, ...extras(input), ...extra } : f)) });
   // Wydatek skasowany w Finansach, a kwota poprawiona (2026-12-27) → nowy wydatek; inaczej koszt auta zostałby 0 zł.
   if (!exp && old.expenseId && Math.abs(old.amount - input.amount) > 0.001) {
     save({ expenseId: addFuelExpense(v, input), linkedExisting: undefined, linkAdded: undefined });
@@ -88,6 +94,7 @@ export function updateFuelLogEntry(
     ...(realPayment(exp) || Math.abs(exp.amount - input.amount) < 0.001 ? {} : { amount: input.amount }),
     ...(own ? { date: input.date } : {}),
     ...(own && exp.note?.startsWith('Tankowanie · ') ? { note: `Tankowanie · ${FUEL_TYPE_LABEL[input.fuelType]} · ${v.name}` } : {}),
+    ...(own && (input.station || old.station) ? { storeName: input.station } : {}),
     updatedAt: new Date().toISOString(),
   });
 }
@@ -100,7 +107,7 @@ export function updateFuelLogEntry(
 export function logFuelForExistingExpense(
   vehicleId: string,
   expenseId: string,
-  input: { date: string; odometerKm: number; fuelType: FuelType; liters: number; amount: number; partial?: boolean },
+  input: FuelInput,
 ): void {
   const vehicle = useVehiclesStore.getState().vehicles.find((v) => v.id === vehicleId);
   const exp = useExpensesStore.getState().expenses.find((e) => e.id === expenseId);
@@ -116,7 +123,8 @@ export function logFuelForExistingExpense(
     updatedAt: new Date().toISOString(),
   });
   useVehiclesStore.getState().addFuelLog(vehicleId, {
-    ...input, expenseId, linkedExisting: true, linkAdded: linkAddedTo(exp, vehicle.id, tags),
+    date: input.date, odometerKm: input.odometerKm, fuelType: input.fuelType, liters: input.liters, amount: input.amount, ...extras(input),
+    expenseId, linkedExisting: true, linkAdded: linkAddedTo(exp, vehicle.id, tags),
     ...(keepsOwnAmount(exp, input.amount) ? { ownAmount: true } : {}),
   });
 }

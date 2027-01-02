@@ -1,7 +1,8 @@
 import { isOthersMoney } from './payer';
-import { FUEL_TYPE_LABEL, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
+import { FUEL_TYPE_LABEL, type FuelLog, type MaintKind, type Vehicle, type VehicleMaintenance } from '@/types/vehicles';
 import { maintKindOf } from './vehicleDeadlines';
 import { swapsOf, toDash } from './odoSwap';
+import { zl } from './money';
 
 // Książka serwisowa (2026-11-29, user: "wszystko co będę robił przy aucie zapisywał i miał taką księgę
 // elektroniczną z kafelkami po kolei datami wymian i prac"). Oś czasu wpisów serwisu (przegląd, OC, olej,
@@ -44,7 +45,7 @@ export function maintLines(m: VehicleMaintenance): string[] {
 }
 
 /** `payerOf` = płatnik wydatku po id (podarowane / inna osoba nie wchodzą do sum roku, ale zostają w książce). */
-export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'odoSwaps' | 'soldOn'>>, opts: { withFuel?: boolean; payerOf?: (expenseId: string) => string | undefined } = {}): BookYear[] {
+export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'> & Partial<Pick<Vehicle, 'ownedSince' | 'odoSwaps' | 'soldOn'>>, opts: { withFuel?: boolean; payerOf?: (expenseId: string) => string | undefined; stationOf?: (f: FuelLog) => string | null } = {}): BookYear[] {
   const items: BookItem[] = (v.maintenance ?? []).map((m) => ({
     id: m.id, type: 'maint' as const, date: m.date.slice(0, 10), title: m.label, kind: maintKindOf(m),
     odometerKm: m.odometerKm, dashKm: m.odometerKm != null ? toDash(v, m.date, m.odometerKm) : undefined, cost: m.cost, lines: maintLines(m), entry: m,
@@ -53,11 +54,12 @@ export function serviceBook(v: Pick<Vehicle, 'maintenance' | 'fuelLog'> & Partia
   }));
   if (opts.withFuel) {
     for (const f of v.fuelLog ?? []) {
+      const st = opts.stationOf ? opts.stationOf(f) : f.station;
       const ppl = f.liters > 0 ? f.amount / f.liters : null;
       items.push({
         id: f.id, type: 'fuel', date: f.date.slice(0, 10), title: `Tankowanie · ${FUEL_TYPE_LABEL[f.fuelType] ?? f.fuelType}`, kind: null,
         odometerKm: f.odometerKm, dashKm: toDash(v, f.date, f.odometerKm), cost: f.amount, payer: f.expenseId ? opts.payerOf?.(f.expenseId) : undefined,
-        lines: [`${f.liters.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} l${f.partial ? ' · dolewka' : ''}${ppl != null ? ` · ${ppl.toFixed(2).replace('.', ',')} zł/l` : ''}`],
+        lines: [`${st ? `${st} · ` : ''}${f.liters.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} l${f.partial ? ' · dolewka' : ''}${ppl != null ? ` · ${ppl.toFixed(2).replace('.', ',')} zł/l` : ''}`, ...(f.discount ? [`rabat ${zl(f.discount)}`] : [])],
       });
     }
   }

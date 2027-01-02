@@ -26,12 +26,12 @@ test.each([['ze zdjęcia', '1itry', 'z'], ['czysto', 'litry', 'zł']])('Circle K
   const { sure, r } = read(slip(`.MILES DIESEL (P2)\n20,50 ${unit} * 6,00 ${cur} 123,00 B\nOPUST .MILES DIESEL (P2)  -1,00 B`, '122,00'));
   expect([sure, r.storeName, r.date, r.total]).toEqual([true, 'Circle K', '2026-01-02', 122]);
   expect(r.items.map((i) => [i.name, i.quantity, i.unitPrice, i.price, i.discount])).toEqual([['MILES DIESEL', 20.5, 6, 122, 1]]);
-  expect(receiptFuel({ receiptItems: r.items })).toEqual({ type: 'diesel', liters: 20.5, amount: 122 });
+  expect(receiptFuel({ receiptItems: r.items })).toEqual({ type: 'diesel', liters: 20.5, amount: 122, discount: 1 });
 });
 
 test('Circle K: benzyna razem z hot dogiem', () => {
   const { sure, r } = read(slip('.MILES 95 (P11)\n10,00 litrów * 6,50 zł 65,00 B\nOPUST .MILES 95 (P11)  -1,00 B\nHOT DOG\n2 sztuki * 9,50 zł 19,00 B', '83,00'));
   expect(sure).toBe(true);
   expect(r.items.map((i) => [i.name, i.quantity, i.price])).toEqual([['MILES 95', 10, 64], ['HOT DOG', 2, 19]]);
-  expect(receiptFuel({ receiptItems: r.items })).toEqual({ type: 'benzyna', liters: 10, amount: 64 });
+  expect(receiptFuel({ receiptItems: r.items })).toEqual({ type: 'benzyna', liters: 10, amount: 64, discount: 1 });
 });

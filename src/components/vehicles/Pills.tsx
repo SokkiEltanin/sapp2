@@ -43,9 +43,9 @@ export function DatePill({ label, value, onChange, flex, pre, past }: { label: s
 }
 
 /** Kapsułka do wpisania z klawiatury: "co [15000] km". `onFocus` = pokaż podpowiedzi pod spodem. */
-export function InputPill({ pre, suf, value, onChange, placeholder, numeric, flex, onFocus, onBlur, label, caps, multiline }: {
+export function InputPill({ pre, suf, value, onChange, placeholder, numeric, flex, onFocus, onBlur, label, caps, multiline, autoFocus }: {
   pre: string; suf?: string; value: string; onChange: (t: string) => void; placeholder?: string; numeric?: boolean; flex?: boolean;
-  onFocus?: () => void; onBlur?: () => void; label?: string; caps?: boolean; multiline?: boolean;
+  onFocus?: () => void; onBlur?: () => void; label?: string; caps?: boolean; multiline?: boolean; autoFocus?: boolean;
 }) {
   const s = makeS();
   return (
@@ -53,7 +53,7 @@ export function InputPill({ pre, suf, value, onChange, placeholder, numeric, fle
       <Text style={s.pillPre}>{pre}</Text>
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.text.muted}
         keyboardType={numeric ? 'decimal-pad' : 'default'} autoCapitalize={caps ? 'characters' : 'sentences'}
-        onFocus={onFocus} onBlur={onBlur} accessibilityLabel={label ?? pre} multiline={multiline}
+        onFocus={onFocus} onBlur={onBlur} accessibilityLabel={label ?? pre} multiline={multiline} autoFocus={autoFocus}
         style={[s.pillInput, flex && { flex: 1 }, multiline && s.pillInputMulti]} selectTextOnFocus={numeric} />
       {suf ? <Text style={s.pillPre}>{suf}</Text> : null}
     </View>

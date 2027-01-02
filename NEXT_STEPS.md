@@ -99,8 +99,11 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 ## Do zrobienia / sprawdzenia
 
 - **Plan od 2027-01-01 (zatwierdzony kierunek):** ceny produktów (jest), „ile mogę wydać do wypłaty” (jest), urlop w Pracy (jest),
-  gwarancje i zwroty (jest), prąd rok do roku (jest), „rok temu” w Daily (jest), potem: stacja i rabat przy tankowaniu. Mapa Google odpada (regulamin zabrania zapisywać nazwy i adresy), ewentualnie OpenStreetMap. Później: skan kodu
+  gwarancje i zwroty (jest), prąd rok do roku (jest), „rok temu” w Daily (jest), stacja i rabat przy tankowaniu (jest, tylko własne ceny). Ceny wspólne dla użytkowników: dopiero za zgodą usera i przy większej liczbie osób. Mapa Google odpada (regulamin zabrania zapisywać nazwy i adresy), ewentualnie OpenStreetMap. Później: skan kodu
   kreskowego z Open Food Facts do wag (wymaga aparatu i nowego APK).
+- **2027-01-02 — test na emulatorze (`.github/workflows/emulator.yml`):** 20 ekranów i 4500 losowych stuknięć bez awarii. Poprawione: ucięte
+  końcówki tekstu (ekran czekał za krótko na czcionki). Do powtórzenia na nowym APK: płatność z banku, przypomnienie przy zabitej appce, cofanie z notatek
+  (poprzednio zawinił skrypt, nie appka).
 - **2027-01-02 — przegląd całości (7 obszarów), zostało:** wpis usunięty bez zasięgu wygrywa z późniejszą poprawką na drugim urządzeniu;
   znak pracy będący początkiem drugiego („LIDL” i „LIDL2”) łapie też jej zmiany;
   szkic tankowania i opłaty znika po wejściu w powiadomienie; budżet, zegarek, wymiany i stan appki wycisza tylko Android

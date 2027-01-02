@@ -6,7 +6,7 @@ const exp = (items: any[], o = {}): any => ({ id: 'e', type: 'expense', amount: 
 const car = (id: string, fuelTypes: string[], o = {}): any => ({ id, name: id, kind: 'car', tag: id, fuelTypes, fuelLog: [], odometerLog: [], maintenance: [], ...o });
 
 test('litry i kwota samego paliwa, rabat nie psuje ceny litra', () => {
-  expect(receiptFuel(exp([item('EFECTA 95', 170, 30, { discount: 6 }), item('HOT DOG', 9.99)]))).toEqual({ liters: 30, amount: 170, type: 'benzyna' });
+  expect(receiptFuel(exp([item('EFECTA 95', 170, 30, { discount: 6 }), item('HOT DOG', 9.99)]))).toEqual({ liters: 30, amount: 170, type: 'benzyna', discount: 6 });
   expect(receiptFuel(exp([item('VERVA ON', 250.5, 40.12)]))?.type).toBe('diesel');
   expect(receiptFuel(exp([item('LPG', 90, 30)]))?.type).toBe('lpg');
 });

@@ -431,4 +431,11 @@ export const SETTINGS: Dict = {
   'zdrowie': 'health', 'snu': 'of sleep', 'Rok temu': 'A year ago', 'rok temu': 'a year ago', 'Tego dnia': 'On this day', '{0} lata temu': '{0} years ago', '{0} lat temu': '{0} years ago',
   'w Daily obok ciekawostki: co było tego dnia rok wcześniej': 'in Daily next to the fact: what happened on this day a year earlier',
   'Pokaż, co było rok temu': 'Show what happened a year ago', 'zmiana czasu +{0} h': 'clock change +{0} h', 'zmiana czasu −{0} h': 'clock change −{0} h',
+  'Inna': 'Other', 'Wpisz inną stację': 'Type another station', 'Dodaj rabat': 'Add a discount', 'Rabat w zł': 'Discount in zł', 'Rabat gr/l': 'Discount gr/l',
+  'kwota wyżej jest już po rabacie': 'the amount above is already after the discount', '{0} zł na litrze? sprawdź': '{0} zł per litre? check it', 'razem {0}': '{0} in total',
+  '{0} gr na litrze': '{0} gr per litre', '{0} zł/l z rabatem · {1} bez': '{0} zł/l discounted · {1} without', 'Wpisz rabat': 'Enter the discount', 'np. Orlen Główna': 'e.g. Orlen Main St',
+  'Stacja: {0}': 'Station: {0}', 'Stacja': 'Station', 'rabat {0}': 'discount {0}',
+  'Ceny na stacjach': 'Prices at stations', 'ostatnie tankowanie': 'last fill-up', 'bez rabatu {0}': 'without discount {0}',
+  '{0} tankowanie': '{0} fill-up', '{0} tankowania': '{0} fill-ups', '{0} tankowań': '{0} fill-ups',
+  'Rabaty zdjęły razem {0} przy {1} tankowaniu.': 'Discounts took off {0} in total over {1} fill-up.', 'Rabaty zdjęły razem {0} przy {1} tankowaniach.': 'Discounts took off {0} in total over {1} fill-ups.',
 };

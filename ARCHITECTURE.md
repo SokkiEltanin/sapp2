@@ -2932,6 +2932,7 @@ przestawiają się dopiero po otwarciu appki.
     `useAuthUser()` (`src/hooks/useAuthUser.ts`) decydują czy przekierować na
     `/login` czy na `/`. Start (2026-12-15): bez osobnego ekranu ze spinnerem — natywny splash trzyma się
     (`SplashScreen.preventAutoHideAsync` w `_layout.tsx`), pod nim `components/design/BootIntro.tsx` z tym samym
+- **Czcionki przed pierwszym ekranem (2027-01-02)**: `app/_layout.tsx` nie montuje ekranów, dopóki `useFonts` nie skończy (bezpiecznik 2,5 s, nie w przeglądarce). Inaczej Android mierzył tekst zastępczą czcionką i ucinał końcówki.
     logo 200 dp (= `imageWidth` splasha); gdy `initializing` = false, zdejmuje splash i rozkłada pasy „S”, odsłaniając
     appkę; długi start (>2,5 s) → pasy pulsują. Zmieniając splash/logo w app.json, zmień `SPLASH_LOGO_DP`.
   - `app/login.tsx` — jedyny ekran dostępny bez usera, przycisk woła
@@ -3836,6 +3837,7 @@ Komputer tylko czyta. Kafel „Telefon dziś”: ikona i czas, bez nazwy; zanim 
 
 ## TANKOWANIE Z PARAGONU (2026-12-28)
 `utils/receiptFuel.ts`: `receiptFuel(wydatek)` = litry, kwota samego paliwa i rodzaj z pozycji paragonu; `receiptFuelVehicle` = pojazd (jak w kosztach, a gdy
+- **Stacja i rabat przy tankowaniu (2027-01-02)**: `FuelLog.station` / `discount` (zł), `amount` = zawsze zapłacone, cena z pylonu = `pumpPrice`. Liczenie w `utils/fuelStations.ts` (`stationOf` czyta też z podpiętej płatności, `stationChoices` = przyciski, `stationStats` = „Ceny na stacjach” w `VehicleInfoSheet`). Tylko własne ceny.
 główne auto nie jeździ na tym paliwie, jedyny pasujący). Zapis paragonu w `AddExpenseModal` → `services/fuelEditor.ts fuelFromReceipt` → globalny
 `components/vehicles/FuelFromReceipt.tsx` (w `_layout`, bo formularz wydatku znika po zapisie). `FuelSheet` sam bierze litry z paragonu wszędzie, gdzie dostaje
 `prefill.expenseId` (też „Do uzupełnienia” w Pojazdach). Wyłącznik: Ustawienia → Finanse → „Tankowanie z paragonu” (`popupStore.fuel`).

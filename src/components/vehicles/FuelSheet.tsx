@@ -4,7 +4,7 @@ import NumPad from '@/components/design/NumPad';
 import { focusPad } from '@/components/design/systemPad';
 import PadField from '@/components/design/PadField';
 import { openPicker } from '@/services/picker';
-import { Fuel, Check, Trash2, ChevronDown, ChevronRight, CalendarDays, Link2 } from 'lucide-react-native';
+import { Fuel, Check, Trash2, ChevronDown, ChevronRight, CalendarDays, Link2, MapPin, Percent } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
 import { CancelButton } from '@/components/design/FormFooter';
@@ -15,6 +15,9 @@ import { FUEL_TYPE_LABEL, vehicleUsesFuel, type FuelLog, type FuelType, type Veh
 import { useVehiclesStore } from '@/store/vehiclesStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { receiptFuel } from '@/utils/receiptFuel';
+import { guessStation, pumpPrice, sameSpelling, stationChoices, stationOf } from '@/utils/fuelStations';
+import { InputPill } from '@/components/vehicles/Pills';
+import { RawText } from '@/i18n/rn';
 import { toDash, toTotal } from '@/utils/odoSwap';
 import { oddConsumption, dashAt, lastDash, odometerBounds, odometerJump, odometerProblem, padPress, padText, padValue, resolveOdometer, type PadKey } from '@/utils/padEntry';
 import { zl } from '@/utils/money';
@@ -35,12 +38,18 @@ import { todayISO, yesterdayISO, ymd } from '@/utils/date';
 // prowadzi przez pola: Dalej → Dalej → Zapisz. Przebieg: wystarczą ostatnie cyfry (`resolveOdometer`), ostatni odczyt
 // zawsze widoczny, mniejszego nie da się zapisać. Litry i kwota bez podpowiadanych wartości (cena paliwa się zmienia);
 // ostatnia cena litra służy tylko do ostrzeżenia, gdy wychodzi podejrzana.
-type Field = 'km' | 'liters' | 'amount';
-const FIELDS: Field[] = ['km', 'liters', 'amount'];
+// 2027-01-02: stacja (przyciski z własnej historii) i rabat (zł albo gr na litrze). Oba nieobowiązkowe: pole rabatu
+// pojawia się dopiero po stuknięciu „Rabat”, więc droga Dalej → Dalej → Zapisz zostaje bez zmian.
+type Need = 'km' | 'liters' | 'amount';
+type Field = Need | 'disc';
+const FIELDS: Need[] = ['km', 'liters', 'amount'];
+/** Większy rabat na litrze niż ten to raczej pomyłka w jednostce. */
+const MAX_DISC_PER_L = 1.5;
 const SPEC: Record<Field, { label: string; next: string; miss: string; unit: string; decimals: number; maxInt: number }> = {
   km: { label: 'Przebieg', next: 'Dalej: przebieg', miss: 'Wpisz przebieg', unit: 'km', decimals: 0, maxInt: 7 },
   liters: { label: 'Litry', next: 'Dalej: litry', miss: 'Wpisz litry', unit: 'l', decimals: 2, maxInt: 3 },
   amount: { label: 'Kwota', next: 'Dalej: kwota', miss: 'Wpisz kwotę', unit: 'zł', decimals: 2, maxInt: 4 },
+  disc: { label: 'Rabat', next: 'Dalej: rabat', miss: 'Wpisz rabat', unit: 'zł', decimals: 2, maxInt: 3 },
 };
 const ALL_FUELS: FuelType[] = ['benzyna', 'diesel', 'lpg', 'elektryczny'];
 
@@ -68,7 +77,11 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   const cur = (pickedId ? fuelVehicles.find((v) => v.id === pickedId) : null) ?? (vehicle ? vehicles.find((v) => v.id === vehicle.id) ?? vehicle : null);
   const pre = prefill?.expenseId ? prefill : fromBank;
   // Wpisany tekst pól; wartości liczone z niego. `fresh` = pole dopiero wybrane → pierwsza cyfra zaczyna od nowa.
-  const [text, setText] = useState<Record<Field, string>>({ km: '', liters: '', amount: '' });
+  const [text, setText] = useState<Record<Field, string>>({ km: '', liters: '', amount: '', disc: '' });
+  const [station, setStation] = useState<string | null>(null);
+  const [stationEdit, setStationEdit] = useState<string | null>(null); // wpisywana nazwa; null = przyciski
+  const [discOn, setDiscOn] = useState(false);
+  const [discPerL, setDiscPerL] = useState(false); // rabat wpisany w groszach na litrze
   const [active, setActive] = useState<Field>('km');
   const [fresh, setFresh] = useState(true);
   const [padOpen, setPadOpen] = useState(true);
@@ -80,13 +93,20 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   // Paragon ze stacji wpisuje litry i kwotę samego paliwa (2026-12-28); bez paragonu zostaje kwota płatności.
   const filled = (p?: FuelPrefill | null) => {
     const rf = p?.expenseId ? receiptFuel(useExpensesStore.getState().expenses.find((e) => e.id === p.expenseId)) : null;
-    return { liters: padText(rf?.liters, 2), amount: padText(rf?.amount ?? p?.amount, 2) };
+    return { liters: padText(rf?.liters, 2), amount: padText(rf?.amount ?? p?.amount, 2), disc: padText(rf?.discount, 2) };
   };
+  const byId = useMemo(() => new Map(expenses.map((e) => [e.id, e])), [expenses]);
+  const allLogs = useMemo(() => vehicles.flatMap((v) => v.fuelLog), [vehicles]);
+  /** Stacja i rabat z płatności albo z poprawianego wpisu. */
+  const fillExtras = (disc: string, place: string | null) => { setDiscOn(!!disc); setDiscPerL(false); setStation(place); setStationEdit(null); };
+  const placeOf = (id?: string) => guessStation(id ? byId.get(id)?.storeName : undefined, allLogs, byId);
   const receipt = useMemo(() => (pre?.expenseId ? receiptFuel(expenses.find((e) => e.id === pre.expenseId)) : null), [pre?.expenseId, expenses]);
 
   useEffect(() => {
     if (!vehicle) return;
-    setText(entry ? { km: padText(toDash(vehicle, entry.date, entry.odometerKm), 0), liters: padText(entry.liters, 2), amount: padText(entry.amount, 2) } : { km: '', ...filled(prefill) });
+    const from = entry ? { liters: padText(entry.liters, 2), amount: padText(entry.amount, 2), disc: padText(entry.discount, 2) } : filled(prefill);
+    setText({ km: entry ? padText(toDash(vehicle, entry.date, entry.odometerKm), 0) : '', ...from });
+    fillExtras(from.disc, entry ? stationOf(entry, byId) : placeOf(prefill?.expenseId));
     setActive('km'); setFresh(true); setPadOpen(!entry);
     setDate((entry?.date ?? prefill?.date)?.slice(0, 10) ?? todayISO());
     setPickedId(null); setPickOpen(false); setLinkOff(false); setFromBank(null); setAnswer(null); setFull(!entry?.partial);
@@ -111,23 +131,30 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   const lastSame = useMemo(() => (base ? [...base.fuelLog].filter((f) => f.fuelType === effFuel)
     .sort((a, b) => b.date.localeCompare(a.date) || b.odometerKm - a.odometerKm)[0] : undefined), [base, effFuel]);
   const refPrice = lastSame && lastSame.liters > 0 ? lastSame.amount / lastSame.liters : null;
+  const refPump = lastSame ? pumpPrice(lastSame) : null;
   // Pole i podpowiedzi mówią liczbami z zegara, `kmV` to przebieg łączny (po wymianie licznika różne).
   const loDash = base ? lastDash(base, date) : null;
   const odo = resolveOdometer(text.km, loDash);
   const kmV = odo.km != null && base ? toTotal(base, date, odo.km) : 0, lV = padValue(text.liters) ?? 0, aV = padValue(text.amount) ?? 0;
+  // Rabat zawsze liczony na złotówki; `amount` to kwota już po nim.
+  const dRaw = discOn ? padValue(text.disc) ?? 0 : 0;
+  const dV = Math.round((discPerL ? (dRaw * lV) / 100 : dRaw) * 100) / 100;
+  const pump = lV > 0 && aV > 0 ? (aV + dV) / lV : null;
   const problem = useMemo(() => (base && kmV > 0 ? odometerProblem(base, date, kmV) : null), [base, date, kmV]);
   const jump = useMemo(() => (base && kmV > 0 ? odometerJump(base, date, kmV) : null), [base, date, kmV]);
-  const done: Record<Field, boolean> = { km: kmV > 0 && !problem, liters: lV > 0, amount: aV > 0 };
+  const done: Record<Need, boolean> = { km: kmV > 0 && !problem, liters: lV > 0, amount: aV > 0 };
   const canSave = !!cur && done.km && done.liters && done.amount;
-  const oddPrice = lV > 0 && aV > 0 && refPrice != null && (aV / lV > refPrice * 1.6 || aV / lV < refPrice * 0.6);
+  const oddPrice = pump != null && refPump != null && (pump > refPump * 1.6 || pump < refPump * 0.6);
+  const oddDisc = dV > 0 && lV > 0 && dV / lV > MAX_DISC_PER_L;
+  const spec = (f: Field) => (f === 'disc' && discPerL ? { ...SPEC.disc, unit: 'gr/l', decimals: 1 } : SPEC[f]);
 
   const press = (k: PadKey) => {
-    setText((t) => ({ ...t, [active]: padPress(t[active], k, { ...SPEC[active], fresh }) }));
+    setText((t) => ({ ...t, [active]: padPress(t[active], k, { ...spec(active), fresh }) }));
     setFresh(false);
   };
   // Następne nieuzupełnione pole po aktywnym (w kółko); null = brakuje tylko tego, które jest otwarte.
-  const i0 = FIELDS.indexOf(active);
-  const next = canSave ? null : [1, 2].map((d) => FIELDS[(i0 + d) % 3]).find((f) => !done[f]) ?? null;
+  const i0 = (FIELDS as Field[]).indexOf(active); // rabat = -1, więc szuka od przebiegu
+  const next = canSave ? null : [1, 2, 3].map((d) => FIELDS[(i0 + d) % 3]).find((f) => f !== active && !done[f]) ?? null;
 
   // Płatność, którą już mamy (ta sama kwota, ±1 dzień, z banku/ręczna, jeszcze niepodpięta).
   const linkable = useMemo(() => (entry || pre?.expenseId || !(aV > 0) ? null
@@ -161,12 +188,13 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   // Podejrzane liczby (2026-12-26): nie blokują, ale przycisk pyta „Zapisz mimo to”.
   const asking = canSave && doubt && !answered;
   const oddCons = !doubt && oddConsumption(preview?.cons, effFuel === 'elektryczny');
-  const warn = canSave && (oddPrice || oddCons || asking || jump != null);
+  const warn = canSave && (oddPrice || oddDisc || oddCons || asking || jump != null);
 
   const save = () => {
     if (!cur || !canSave) return;
     haptic.success();
-    const input = { date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV, ...(full ? {} : { partial: true }) };
+    const place = stationEdit != null ? sameSpelling(stationEdit, choices) : station;
+    const input = { date, odometerKm: kmV, fuelType: effFuel, liters: lV, amount: aV, ...(full ? {} : { partial: true }), ...(place ? { station: place } : {}), ...(dV > 0 ? { discount: dV } : {}) };
     const existingId = pre?.expenseId ?? link?.id;
     if (prevTopUp) updateFuelLogEntry(cur.id, prevTopUp.id, { ...prevTopUp, partial: true });
     if (entry) updateFuelLogEntry(cur.id, entry.id, input);
@@ -191,14 +219,14 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
   };
   const footer = (
     <View style={{ gap: spacing[2] }}>
-      {padOpen && <NumPad onHide={() => setPadOpen(false)} onKey={press} onClear={() => setText((t) => ({ ...t, [active]: '' }))} onEnter={goOn} comma={SPEC[active].decimals > 0}
-        paste={{ ...SPEC[active], set: (v) => { setText((t) => ({ ...t, [active]: v })); setFresh(true); } }} />}
+      {padOpen && <NumPad onHide={() => setPadOpen(false)} onKey={press} onClear={() => setText((t) => ({ ...t, [active]: '' }))} onEnter={goOn} comma={spec(active).decimals > 0}
+        paste={{ ...spec(active), set: (v) => { setText((t) => ({ ...t, [active]: v })); setFresh(true); } }} />}
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
       <CancelButton onPress={onClose} />
       <TouchableOpacity style={[s.saveBtn, { flex: 1 }, (!canSave || warn) && s.nextBtn, !canSave && !next && { opacity: 0.5 }]} onPress={goOn} disabled={!canSave && !next} activeOpacity={0.8}>
         {canSave && !(asking && padOpen) && <Check size={16} color={warn ? colors.text.primary : colors.bg.primary} />}
         <Text style={[s.saveLabel, (!canSave || warn) && s.nextLabel]}>
-          {asking && padOpen ? 'Dalej' : canSave ? (warn ? 'Zapisz mimo to' : 'Zapisz') : next ? SPEC[next].next : problem && active === 'km' ? 'Popraw przebieg' : SPEC[active].miss}
+          {asking && padOpen ? 'Dalej' : canSave ? (warn ? 'Zapisz mimo to' : 'Zapisz') : next ? SPEC[next].next : problem && active === 'km' ? 'Popraw przebieg' : spec(active).miss}
         </Text>
         {((!canSave && !!next) || (asking && padOpen)) && <ChevronRight size={16} color={colors.text.primary} />}
       </TouchableOpacity>
@@ -215,13 +243,16 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
       : lo && kmV > lo.km ? `+${pl(kmV - lo.km)} km od ostatniego`
       : lo ? `ostatnio ${pl(loDash!)} · wystarczy końcówka` : 'cała liczba z licznika',
     liters: zeroL ? 'wpisz więcej niż 0' : oddCons && preview?.cons != null ? `wychodzi ${pl(preview.cons, 1)} na 100 km? sprawdź` : receipt && lV === receipt.liters ? 'z paragonu' : lastSame ? `ostatnio ${pl(lastSame.liters, 2)}` : null,
-    amount: zeroA ? 'wpisz więcej niż 0' : lV > 0 && aV > 0 ? (oddPrice ? `${pl(aV / lV, 2)} zł/l? sprawdź litry i kwotę` : `${pl(aV / lV, 2)} zł/l${refPrice ? ` · ostatnio ${pl(refPrice, 2)}` : ''}`)
+    amount: zeroA ? 'wpisz więcej niż 0' : lV > 0 && aV > 0 ? (oddPrice ? `${pl(pump!, 2)} zł/l? sprawdź litry i kwotę` : dV > 0 ? `${pl(aV / lV, 2)} zł/l z rabatem · ${pl(pump!, 2)} bez` : `${pl(aV / lV, 2)} zł/l${refPrice ? ` · ostatnio ${pl(refPrice, 2)}` : ''}`)
       : pre?.expenseId && aV > 0 ? 'z banku' : null,
+    disc: !(dV > 0 && lV > 0) ? 'kwota wyżej jest już po rabacie' : oddDisc ? `${pl(dV / lV, 2)} zł na litrze? sprawdź` : discPerL ? `razem ${zl(dV)}` : `${pl((dV / lV) * 100, dV / lV < 0.1 ? 1 : 0)} gr na litrze`,
   };
-  const bad: Record<Field, boolean> = { km: badKm || !!problem || jump != null, liters: zeroL || oddCons, amount: zeroA || oddPrice };
+  const bad: Record<Field, boolean> = { km: badKm || !!problem || jump != null, liters: zeroL || oddCons, amount: zeroA || oddPrice, disc: oddDisc };
+  const choices = useMemo(() => stationChoices(allLogs, byId), [allLogs, byId]);
+  const shown = station && !choices.includes(station) ? [station, ...choices.slice(0, 3)] : choices;
 
   return (
-    <AppBottomSheet visible={!!vehicle} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[text, date, full, fuelType, pickedId]}>
+    <AppBottomSheet visible={!!vehicle} onClose={onClose} footer={footer} maxHeightRatio={0.92} guard={[text, date, full, fuelType, pickedId, station, stationEdit, discPerL]}>
       <TouchableOpacity style={s.head} disabled={!!entry || fuelVehicles.length < 2} onPress={() => { haptic.tap(); setPickOpen((o) => !o); }}
         activeOpacity={0.7} accessibilityLabel="Zmień pojazd">
         <Fuel size={16} color={colors.text.secondary} />
@@ -243,7 +274,8 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
           onPress={() => {
             haptic.tap();
             setFromBank({ expenseId: e.id, amount: e.amount, date: e.date, label: `Uzupełniasz: ${e.storeName || e.note || 'płatność'} · ${zl(e.amount)} · ${e.date.slice(8, 10)}.${e.date.slice(5, 7)}` });
-            setText((t) => ({ ...t, ...filled({ expenseId: e.id, amount: e.amount }) })); setDate(e.date.slice(0, 10));
+            const from = filled({ expenseId: e.id, amount: e.amount });
+            setText((t) => ({ ...t, ...from })); fillExtras(from.disc, placeOf(e.id)); setDate(e.date.slice(0, 10));
           }}>
           <Link2 size={13} color={colors.accent.orange} />
           <Text style={s.bankTxt} numberOfLines={1}>Z banku: {e.storeName || e.note || 'płatność'} · {zl(e.amount)} · {e.date.slice(8, 10)}.{e.date.slice(5, 7)}</Text>
@@ -252,10 +284,42 @@ export default function FuelSheet({ vehicle, prefill, entry, onClose, onSaved }:
       ))}
 
       <View style={s.fields}>
-        {FIELDS.map((f) => (
-          <PadField key={f} label={SPEC[f].label} note={note[f]} bad={bad[f]} text={text[f]} prefix={f === 'km' ? odo.prefix : ''} unit={SPEC[f].unit}
+        {[...FIELDS, ...(discOn ? ['disc' as const] : [])].map((f: Field) => (
+          <PadField key={f} label={SPEC[f].label} note={note[f]} bad={bad[f]} text={text[f]} prefix={f === 'km' ? odo.prefix : ''} unit={spec(f).unit}
             on={padOpen && active === f} selected={fresh} onPress={() => focus(f)} />
         ))}
+      </View>
+
+      <View style={s.chips}>
+        {stationEdit != null
+          ? <InputPill pre="Stacja" value={stationEdit} onChange={setStationEdit} placeholder="np. Orlen Główna" flex autoFocus />
+          : (
+            <>
+              {shown.map((x) => (
+                <TouchableOpacity key={x} style={[s.chip, station === x && s.chipOn]} activeOpacity={0.8} accessibilityLabel={`Stacja: ${x}`} accessibilityState={{ selected: station === x }}
+                  onPress={() => { haptic.select(); setStation(station === x ? null : x); }}>
+                  <RawText style={[s.chipLabel, station === x && s.chipLabelOn]} numberOfLines={1}>{x}</RawText>
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity style={[s.chip, s.iconChip]} activeOpacity={0.8} accessibilityLabel="Wpisz inną stację" onPress={() => { haptic.tap(); setPadOpen(false); setStationEdit(''); }}>
+                <MapPin size={13} color={colors.text.secondary} />
+                <Text style={s.chipLabel}>Inna</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        {!discOn
+          ? (
+            <TouchableOpacity style={[s.chip, s.iconChip]} activeOpacity={0.8} accessibilityLabel="Dodaj rabat" onPress={() => { setDiscOn(true); focus('disc'); haptic.tap(); }}>
+              <Percent size={13} color={colors.text.secondary} />
+              <Text style={s.chipLabel}>Rabat</Text>
+            </TouchableOpacity>
+          )
+          : [{ l: 'Rabat w zł', v: false }, { l: 'Rabat gr/l', v: true }].map((o) => (
+            <TouchableOpacity key={o.l} style={[s.chip, discPerL === o.v && s.chipOn]} activeOpacity={0.8} accessibilityState={{ selected: discPerL === o.v }}
+              onPress={() => { haptic.select(); if (discPerL !== o.v) { setDiscPerL(o.v); setText((t) => ({ ...t, disc: '' })); } focus('disc'); }}>
+              <Text style={[s.chipLabel, discPerL === o.v && s.chipLabelOn]}>{o.l}</Text>
+            </TouchableOpacity>
+          ))}
       </View>
 
       {canSave && doubt && (
@@ -342,6 +406,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
   chip: { paddingHorizontal: spacing[3], paddingVertical: 7, borderRadius: radius.full, backgroundColor: c.ui.in },
   chipOn: { backgroundColor: c.text.bright },
+  iconChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dateChip: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipLabel: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
   chipLabelOn: { color: c.bg.primary },

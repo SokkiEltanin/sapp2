@@ -15,6 +15,9 @@ import { fillDoubt, kmThisMonthInfo, COST_MIN_KM, CONS_MIN_KM, roughYear, FORECA
 import { isOthersMoney, payerLabel } from '@/utils/payer';
 import { FUEL_TYPE_LABEL, vehicleHasOdometer, vehicleUsesFuel, type FuelType, type Vehicle } from '@/types/vehicles';
 import { tr } from '@/i18n';
+import { RawText } from '@/i18n/rn';
+import { stationStats } from '@/utils/fuelStations';
+import { useExpensesStore } from '@/store/expensesStore';
 import { haptic } from '@/utils/haptics';
 import { zl } from '@/utils/money';
 import { todayISO } from '@/utils/date';
@@ -33,6 +36,7 @@ const ICON = { odo: Gauge, fuel: Fuel, maint: Wrench, buy: Key, swap: RefreshCw 
 const MONTHS = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
 const MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 const BARS = 6;       // tyle miesięcy w słupkach
+const STATION_ROWS = 5; // tyle stacji, od ostatnio odwiedzonej
 const SPEND_ROWS = 4; // tyle wydatków, zanim „Pokaż wszystkie”
 
 /** Wiersz: nazwa i liczba; stuknięcie rozwija jedno krótkie wyjaśnienie. */
@@ -71,6 +75,11 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, forecast, la
   const monthExp = (summary?.expenses ?? []).filter((e) => (e.date ?? '').slice(0, 7) === ym);
   const hasFuel = vehicle ? vehicleUsesFuel(vehicle) : false;
   const hasOdo = vehicle ? vehicleHasOdometer(vehicle) : false;
+
+  // ── Stacje ── własne ceny, nic spoza telefonu (2027-01-02)
+  const expenses = useExpensesStore((st) => st.expenses);
+  const stations = useMemo(() => (open && vehicle ? stationStats(vehicle.fuelLog, new Map(expenses.map((e) => [e.id, e]))) : null), [open, vehicle, expenses]);
+  const manyFuels = new Set(stations?.rows.map((r) => r.fuelType)).size > 1;
 
   const delOdo = (r: OdoReading) => {
     if (!vehicle || r.source !== 'odo') return;
@@ -225,6 +234,28 @@ export default function VehicleInfoSheet({ vehicle, stats, summary, forecast, la
       {rows.length > 0 && (
         <View style={[s.card, s.cardRows]}>
           {rows.map((r, i) => <InfoRow key={r.k} label={r.label} value={r.value} why={r.why} open={shown === r.k} onToggle={() => toggle(r.k)} last={i === rows.length - 1} />)}
+        </View>
+      )}
+
+      {!!stations && (stations.rows.length > 0 || stations.saved > 0) && (
+        <View style={s.card}>
+          <View style={s.headRow}>
+            <Text style={[s.head, { flex: 1 }]}>Ceny na stacjach</Text>
+            <Text style={s.headNote}>ostatnie tankowanie</Text>
+          </View>
+          {stations.rows.slice(0, STATION_ROWS).map((r) => (
+            <View key={`${r.station}|${r.fuelType}`} style={s.exp}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <RawText style={s.expName} numberOfLines={1}>{r.station}</RawText>
+                <Text style={s.expNote}>{[manyFuels ? tr(FUEL_TYPE_LABEL[r.fuelType]) : null, dmy(r.date), tr(`${r.fills} ${plural(r.fills, 'tankowanie', 'tankowania', 'tankowań')}`)].filter(Boolean).join(' · ')}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={s.expAmt}>{`${zl(r.paid)}/l`}</Text>
+                {r.pump != null && <Text style={s.expNote}>{`bez rabatu ${zl(r.pump)}`}</Text>}
+              </View>
+            </View>
+          ))}
+          {stations.saved > 0 && <Text style={s.why}>{`Rabaty zdjęły razem ${zl(stations.saved)} przy ${stations.savedFills} ${plural(stations.savedFills, 'tankowaniu', 'tankowaniach', 'tankowaniach')}.`}</Text>}
         </View>
       )}
 

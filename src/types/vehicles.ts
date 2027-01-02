@@ -157,7 +157,14 @@ export interface FuelLog {
   // aplikacja wie?"). Brak pola = do pełna (stare wpisy). Spalanie liczy się od pełnego do
   // pełnego: litry dolewek doliczane do najbliższego tankowania do pełna (utils/vehicleMatch.ts fuelSegments).
   partial?: boolean;
+  /** Stacja (2027-01-02). Brak = appka czyta ją z podpiętej płatności (utils/fuelStations.ts `stationOf`). */
+  station?: string;
+  /** Rabat na paliwo w zł; `amount` jest już po nim. */
+  discount?: number;
 }
+
+/** To, co wpisuje formularz tankowania. */
+export type FuelInput = Pick<FuelLog, 'date' | 'odometerKm' | 'fuelType' | 'liters' | 'amount' | 'partial' | 'station' | 'discount'>;
 
 // Samodzielny odczyt licznika (pojazdy bez paliwa, np. rower, albo dowolny ręczny
 // wpis niezwiązany z tankowaniem) — ten sam kształt co sapp's `OdometerReading`.
