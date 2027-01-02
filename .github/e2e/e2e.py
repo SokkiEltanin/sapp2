@@ -280,6 +280,22 @@ def skins():
     sh(f'rm {f}')
 
 
+def intro():
+    """Animacje startu: nagranie zimnego startu dla każdej; po chwili nakładka ma zniknąć i ekran działać."""
+    f = f'/data/data/{PKG}/files/theme-pref.txt'
+    for pref, skin in (('stars', ''), ('warp', ''), ('pixel', ''), ('theme', 'candy'), ('none', '')):
+        seed(lambda data, today: data.update({'anim-v1': dict(state=dict(mode='on', rest=True, intro=pref), version=0)}))
+        sh(f"echo -n {skin} > {f}; chown $(stat -c %u:%g /data/data/{PKG}/files) {f}; chmod 600 {f}; restorecon {f}" if skin else f'rm -f {f}')
+        rec = subprocess.Popen(['adb', 'shell', 'screenrecord --time-limit 9 --size 540x1200 /sdcard/i.mp4'])
+        time.sleep(1)
+        start(6)
+        rec.wait(timeout=40)
+        adb('pull', '/sdcard/i.mp4', f'{OUT}/start-{pref}.mp4')
+        t = check(f'start-{pref}')
+        note('OK' if any('Internet' in x for x in t) else 'BŁĄD', f'start „{pref}” odsłania appkę')
+    sh(f'rm -f {f}')
+
+
 def post(tag, title, text):
     # Jako „shell”: adb po `adb root` jest rootem, a paczka „root” nie istnieje i Android odrzuca powiadomienie.
     sh(f"su shell cmd notification post -S bigtext -t '{title}' {tag} '{text}'")
@@ -442,7 +458,7 @@ for k in ('window_animation_scale', 'transition_animation_scale'):
 # Strefa przez AlarmManager: samo `setprop` zmienia tylko powłokę, a appka zostaje w UTC (przypomnienie „spóźniało się” o godzinę).
 sh('settings put global auto_time_zone 0; cmd alarm set-timezone Europe/Warsaw')
 sh('locale; svc power stayon true; wm dismiss-keyguard')
-for f in (install, with_data, crawl, scroll_tabs, skins, back_pinned_note, bank, reminder, background, alive, signout_memory, monkey):
+for f in (install, with_data, crawl, scroll_tabs, skins, back_pinned_note, bank, reminder, background, alive, signout_memory, intro, monkey):
     if ONLY and f.__name__ not in ('install', 'with_data', *ONLY):
         continue
     step(f)

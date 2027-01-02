@@ -104,6 +104,7 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 - **2027-01-02 — motywy cute:** królik, kotek i chmurka w Ustawieniach → Wygląd i język → Motyw. Pomysł na później: zwierzak mruga albo zasypia wieczorem.
 - **2027-01-02 — nowy APK:** uprawnienie USE_EXACT_ALARM (przypomnienia co do minuty bez klikania zgody). Aktualizacje trafiają tylko do APK od tej wersji.
 - **2027-01-02 — motywy i start (pomysły usera):** Galaktyka jest, czarno-biała ze szklanymi kafelkami (Ustawienia → Wygląd i język → Motyw). Czeka na decyzję: animacje startu do wyboru, inne motywy.
+- **2027-01-02 — animacje startu do wyboru:** Ustawienia → Wygląd i język → Animacja startu: z motywem (domyślnie), pasy, gwiazdy, lot, piksele, bez; stuknięcie pokazuje podgląd.
 - **2027-01-02 — test na emulatorze (`.github/workflows/emulator.yml`):** 20 ekranów i 4500 losowych stuknięć bez awarii. Poprawione: ucięte
   końcówki tekstu (ekran czekał za krótko na czcionki). Płatność z banku przy zamkniętej appce i cofanie z notatek działają. Galaktyka wygląda jak w podglądzie. Zmiana wielkości czcionki przy otwartej
   appce działa. Poprawione też: Płatności z banku przy otwartej klawiaturze (`TextInput.State` w `src/i18n/rn.tsx`) i przypomnienia, które

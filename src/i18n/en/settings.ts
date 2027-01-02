@@ -442,4 +442,6 @@ export const SETTINGS: Dict = {
   'królik': 'bunny',
   'kotek': 'kitten',
   'chmurka': 'little cloud',
+  'Animacja startu': 'Opening animation', 'stuknij, żeby zobaczyć': 'tap to see it',
+  'z motywem': 'match theme', 'pasy': 'bars', 'gwiazdy': 'stars', 'lot': 'flight', 'piksele': 'pixels', 'bez': 'none',
 };

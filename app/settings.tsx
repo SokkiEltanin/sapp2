@@ -66,6 +66,8 @@ import { clearHistory } from '@/services/history';
 import { usePopupStore } from '@/store/popupStore';
 import { useWorkStore } from '@/store/workStore';
 import { useAnimStore, type AnimMode } from '@/store/animStore';
+import type { IntroPref } from '@/utils/introArt';
+import IntroPreview from '@/components/design/IntroPreview';
 import { useNumPadStore, type NumPadMode } from '@/store/numPadStore';
 import { screenTimeAvailable, openScreenAccess } from '@/services/screenTime';
 import * as Clipboard from 'expo-clipboard';
@@ -293,6 +295,8 @@ export default function SettingsScreen() {
   const bgLastRun = useBackgroundStore((st) => st.lastRun);
   const animMode = useAnimStore((st) => st.mode);
   const animRest = useAnimStore((st) => st.rest);
+  const introPref = useAnimStore((st) => st.intro);
+  const [introShow, setIntroShow] = useState<IntroPref | null>(null);
   const autoSummaries = usePopupStore((st) => st.summaries);
   const fuelPopup = usePopupStore((st) => st.fuel);
   const receiptMemory = usePopupStore((st) => st.receipts);
@@ -390,8 +394,9 @@ export default function SettingsScreen() {
       toursOn,
       warrantiesOn,
       yearAgoOn,
+      introPref,
     ).filter((sec) => sec.items.length > 0), // pusta sekcja po wyłączeniu modułów znika
-    [toursOn, yearAgoOn, warrantiesOn, navLabels, bellOn, itemCats, productPrices, paydayOn, workLeave, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
+    [toursOn, yearAgoOn, introPref, warrantiesOn, navLabels, bellOn, itemCats, productPrices, paydayOn, workLeave, receiptMemory, fuelPopup, declinedOn, billsTogether, bankAtmOwn, deviceCals, exactAlarm, notifAllowed, holidayMode, calLinked, reportsOn, healthBrand, mods, devMode, animMode, animRest, autoSummaries, numPad, numPadClip, bgInterval, bgLastRun, screenAccess, moodRem, taskNudge, pen, profileLabel, pwaLabel, healthText, thresholdsText, rulesCount, updateLabel, errorsLabel, user?.email, bankEnabled, bankAutoAll, bankPending, bankMissed, bankTemplates, bankCaught, bankAccess, hapticsEnabled, hapticStrength, healthConnected, healthLastSyncedAt, backupAuto, backupLastAt, backupBusy, backupError, fileInfo, widgetTasks, widgetWeather, widgetNote, syncLabel],
   );
 
   const backupNow = async () => {
@@ -904,6 +909,7 @@ export default function SettingsScreen() {
     holidays: (k) => { haptic.select(); useTagPrefsStore.getState().setHolidays(k as HolidayMode); },
     'numpad-mode': (k) => { haptic.select(); useNumPadStore.getState().setMode(k as NumPadMode); },
     'anim-mode': (k) => { haptic.select(); useAnimStore.getState().setMode(k as AnimMode); },
+    'anim-intro': (k) => { haptic.select(); useAnimStore.getState().setIntro(k as IntroPref); setIntroShow(k as IntroPref); },
     'bg-refresh': (k) => { haptic.select(); useBackgroundStore.getState().setInterval(Number(k) as BgInterval); },
   };
 
@@ -1070,6 +1076,7 @@ export default function SettingsScreen() {
       <DashboardLayoutSheet visible={layoutOpen} onClose={() => setLayoutOpen(false)} />
       <ErrorLogSheet visible={errorsOpen} onClose={() => setErrorsOpen(false)} header={`Sapp ${BUILD_INFO.version} · build ${BUILD_INFO.buildNumber} · ${BUILD_INFO.commit} · ${runningUpdateLabel()}`} />
       <RemoteReportsSheet visible={remoteOpen} onClose={() => setRemoteOpen(false)} header={`Sapp ${BUILD_INFO.version} · build ${BUILD_INFO.buildNumber} · ${BUILD_INFO.commit} · ${runningUpdateLabel()}`} />
+      {introShow ? <IntroPreview pref={introShow} onDone={() => setIntroShow(null)} /> : null}
     </SafeAreaView>
   );
 }

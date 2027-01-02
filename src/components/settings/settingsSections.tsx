@@ -40,6 +40,7 @@ import { WATCH_BRANDS, watchBrand, watchHowTo } from '@/utils/watchBrands';
 import { MODULES, type ModuleKey } from '@/store/modulesStore';
 import type { BgInterval } from '@/store/backgroundStore';
 import type { AnimMode } from '@/store/animStore';
+import { INTRO_PREFS, type IntroPref } from '@/utils/introArt';
 import type { NumPadMode } from '@/store/numPadStore';
 import { screenTimeAvailable } from '@/services/screenTime';
 import { THEME_PREF } from '@/theme/mode';
@@ -63,6 +64,7 @@ const HOLIDAY_SHORT: Record<HolidayMode, string> = { off: 'ukryte', free: 'dni w
 // stwierdzić czy zainstalowany APK faktycznie jest najnowszym buildem (2026-10-27).
 const hhmm = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 const BG_SHORT: Record<BgInterval, string> = { 0: 'nigdy', 15: '15 min', 60: '1 h', 180: '3 h' };
+const INTRO_LABEL: Record<IntroPref, string> = { theme: 'z motywem', bars: 'pasy', stars: 'gwiazdy', warp: 'lot', pixel: 'piksele', none: 'bez' };
 const ANIM_SHORT: Record<AnimMode, string> = { on: 'tak', system: 'jak system', off: 'nie' };
 
 export const BUILD_INFO = {
@@ -173,6 +175,7 @@ export function buildSections(
   tours = false,
   warranties = true,
   yearAgo = true,
+  intro: IntroPref = 'theme',
 ): SettingsSection[] {
   const on = (k: ModuleKey) => mods[k] !== false;
   const all: SettingsSection[] = [
@@ -204,6 +207,10 @@ export function buildSections(
         options: (['on', 'system', 'off'] as const).map((k) => ({ key: k, label: ANIM_SHORT[k] })),
         description: 'pogoda i pieniądze w Saldzie' },
       ...(anim !== 'off' && Platform.OS !== 'web' ? [{ kind: 'switch' as const, tier: 'sub' as const, key: 'anim-rest', label: 'Animacje odpoczywają', description: 'stają po 30 s bez dotyku, dotyk je wznawia; oszczędza baterię', icon: Rocket, value: animRest }] : []),
+      // Animacja startu (2027-01-02) — components/design/BootIntro.tsx; stuknięcie od razu ją pokazuje (IntroPreview).
+      { kind: 'choice' as const, key: 'anim-intro', label: 'Animacja startu', icon: Rocket, value: intro,
+        options: INTRO_PREFS.map((k) => ({ key: k, label: INTRO_LABEL[k] })),
+        description: 'stuknij, żeby zobaczyć' },
       // Klawiatura do kwot, przebiegu, wagi (2026-12-25) — components/design/NumPad.tsx; web ma zawsze naszą.
       ...(Platform.OS !== 'web' ? [{ kind: 'choice' as const, key: 'numpad-mode', label: 'Klawiatura do liczb', icon: Calculator, value: numPad,
         options: [{ key: 'sapp', label: 'w oknie' }, { key: 'system', label: 'z telefonu' }],

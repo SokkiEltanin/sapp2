@@ -2936,6 +2936,9 @@ przestawiają się dopiero po otwarciu appki.
 - **Czcionki przed pierwszym ekranem (2027-01-02)**: `app/_layout.tsx` nie montuje ekranów, dopóki `useFonts` nie skończy (bezpiecznik 2,5 s, nie w przeglądarce). Inaczej Android mierzył tekst zastępczą czcionką i ucinał końcówki.
     logo 200 dp (= `imageWidth` splasha); gdy `initializing` = false, zdejmuje splash i rozkłada pasy „S”, odsłaniając
     appkę; długi start (>2,5 s) → pasy pulsują. Zmieniając splash/logo w app.json, zmień `SPLASH_LOGO_DP`.
+    **Animacja startu do wyboru (2027-01-02):** `animStore.intro` (`utils/introArt.ts` `introKind`: „z motywem” = pasy / gwiazdy / zwierzak),
+    sceny w `components/design/IntroScenes.tsx` na jednej wartości `t`, podgląd w Ustawieniach `IntroPreview.tsx`. Nowa scena: dopisz `IntroPref`,
+    `INTRO_MS`, `sceneBase` i komponent; pierwsza klatka zawsze = logo na czarnym tle.
   - `app/login.tsx` — jedyny ekran dostępny bez usera, przycisk woła
     `signInWithGoogle()` (`src/services/googleAuth.ts` — JEDYNE miejsce które realnie
     robi `signInWithCredential` do Firebase; test Diagnostyki w `app/settings.tsx`
