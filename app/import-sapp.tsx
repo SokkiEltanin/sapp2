@@ -196,7 +196,7 @@ export default function ImportSappScreen() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
 
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3], marginBottom: spacing[3] },

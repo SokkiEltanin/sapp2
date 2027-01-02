@@ -676,7 +676,7 @@ export default function NoteScreen() {
 const makeS = themedStyles((c) => StyleSheet.create({
   exportMsg: { position: 'absolute', left: 16, right: 16, bottom: 90, alignItems: 'center' },
   exportMsgTxt: { backgroundColor: c.ui.in2, color: c.text.bright, fontSize: 13, fontFamily: 'Inter_700Bold', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, overflow: 'hidden' },
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], paddingHorizontal: spacing[2], paddingVertical: spacing[2] },
   headBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
   menu: { gap: 6 },

@@ -906,7 +906,7 @@ export default function WorkScreen() {
 const DEFAULT_EMPLOYER_NAME = /^Pracodawca( \d+)?$/;
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
 
   empRow: { paddingHorizontal: spacing[4], gap: spacing[2], paddingBottom: spacing[2] },
   // Stała wysokość + tekst bez dopełnienia fontu (Android) = równe pigułki (2026-11-14).

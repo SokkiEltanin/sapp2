@@ -227,7 +227,7 @@ export default function SearchScreen() {
 const FIRST = 4;
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 6, paddingRight: spacing[4], paddingVertical: spacing[2] },
   headBtn: { width: 44, height: 46, alignItems: 'center', justifyContent: 'center' },
   field: { flex: 1, minWidth: 0, height: 46, flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderRadius: radius.lg, backgroundColor: c.bg.card, paddingHorizontal: spacing[3] },

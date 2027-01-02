@@ -4,7 +4,10 @@ import { Appearance, Platform } from 'react-native';
 // (`colors`, `C`, `T`, `themedStyles` cache), więc wybór musi być znany SYNCHRONICZNIE zanim załadują się moduły
 // z kolorami: zapis w małym pliku (native, expo-file-system `File.textSync`) albo localStorage (web). Zmiana motywu
 // = zapis + restart appki (Ustawienia → Aplikacja → Motyw). „Systemowy” wymaga APK z userInterfaceStyle=automatic.
-export type ThemePref = 'dark' | 'light' | 'system';
+/** Dodatkowe motywy na bazie ciemnego (theme/skins.ts). */
+export type Skin = 'galaxy';
+export const SKINS: readonly Skin[] = ['galaxy'];
+export type ThemePref = 'dark' | 'light' | 'system' | Skin;
 export type ThemeMode = 'dark' | 'light';
 
 const KEY = 'theme-pref';
@@ -25,7 +28,7 @@ export function readThemePref(): ThemePref {
     let v: string | null = null;
     if (Platform.OS === 'web') v = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null;
     else { const f = fileHandle(); if (f?.exists) v = f.textSync().trim(); }
-    return v === 'light' || v === 'system' ? v : 'dark';
+    return v === 'light' || v === 'system' || SKINS.includes(v as Skin) ? (v as ThemePref) : 'dark';
   } catch {
     return 'dark';
   }
@@ -44,10 +47,11 @@ export function writeThemePref(p: ThemePref): void {
 
 export function resolveMode(p: ThemePref): ThemeMode {
   if (p === 'system') return Appearance.getColorScheme() === 'light' ? 'light' : 'dark';
-  return p;
+  return p === 'light' ? 'light' : 'dark';
 }
 
 /** Motyw tej sesji appki — ustalony raz przy starcie. */
 export const THEME_PREF: ThemePref = readThemePref();
+export const SKIN: Skin | null = SKINS.find((x) => x === THEME_PREF) ?? null;
 export const MODE: ThemeMode = resolveMode(THEME_PREF);
 export const isLight = MODE === 'light';

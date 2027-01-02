@@ -112,7 +112,7 @@ function RailButton({ Icon, label, onPress, boxed }: { Icon: LucideIcon; label: 
 }
 
 const st = StyleSheet.create({
-  root: { flex: 1, flexDirection: 'row', backgroundColor: C.bg },
+  root: { flex: 1, flexDirection: 'row', backgroundColor: C.screen },
   rail: { width: DESKTOP_RAIL_W, flexDirection: 'column', justifyContent: 'flex-start', paddingVertical: 12, paddingHorizontal: 6, gap: 6, alignItems: 'stretch' },
   tab: { backgroundColor: C.tile, borderRadius: 13 },
   tabFirst: { marginTop: 6 },
@@ -122,7 +122,7 @@ const st = StyleSheet.create({
   btnOn: { backgroundColor: C.txt },
   btnLabel: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
   cols: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: DESKTOP_GAP, paddingRight: DESKTOP_RAIL_W / 2 },
-  col: { height: '100%', backgroundColor: C.bg, overflow: 'hidden' },
+  col: { height: '100%', backgroundColor: C.screen, overflow: 'hidden' },
   help: { position: 'absolute', left: DESKTOP_RAIL_W + 8, bottom: 12, zIndex: 10, width: 300, padding: 14, gap: 8, borderRadius: R.tile, backgroundColor: C.tile, borderWidth: 1, borderColor: C.tilePressed },
   helpTitle: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: C.txt, marginBottom: 2 },
   helpRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },

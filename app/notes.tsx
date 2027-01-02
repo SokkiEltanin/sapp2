@@ -108,7 +108,7 @@ export default function NotesScreen() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   dock: { flexDirection: 'row', gap: spacing[2], paddingHorizontal: spacing[4], paddingTop: spacing[2] },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[2], height: 52, paddingHorizontal: spacing[4], borderRadius: 26, backgroundColor: c.bg.card },
   plus: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: c.text.bright },

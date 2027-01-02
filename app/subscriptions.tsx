@@ -575,7 +575,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   manageRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   manageBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: radius.md, backgroundColor: c.ui.in },
   manageTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
 
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
 
@@ -619,7 +619,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   dismissed: { marginTop: spacing[4] },
   dismissedChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, maxWidth: '100%', paddingHorizontal: spacing[3], borderRadius: radius.full, backgroundColor: c.bg.card },
   dismissedTxt: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary },
-  footer: { paddingHorizontal: spacing[4], paddingTop: spacing[2], backgroundColor: c.bg.primary },
+  footer: { paddingHorizontal: spacing[4], paddingTop: spacing[2], backgroundColor: c.bg.screen },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46, borderRadius: radius.md, backgroundColor: c.text.bright },
   addTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
 

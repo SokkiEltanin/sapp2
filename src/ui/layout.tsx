@@ -67,7 +67,7 @@ export function Screen({ title, right, children }: { title?: string; right?: Rea
       {/* Niskie ekrany (2026-12-13, JAKOŚĆ pkt 13 — zrzuty 320×640): rzędy z `flex` dzielą wysokość okna, więc na
           małym telefonie kafle się zgniatały (tekst poza kaflem, auto na numerach). Poniżej MIN_SCREEN_H ekran
           zachowuje proporcje „normalnego” telefonu i przewija się w pionie. */}
-      <View style={{ flex: 1, backgroundColor: C.bg }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+      <View style={{ flex: 1, backgroundColor: C.screen }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
         {short ? (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ height: MIN_SCREEN_H + insets.top }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
             {body}
@@ -407,7 +407,7 @@ export function splitTag(s: string): { tag?: string; title: string } {
 }
 
 const st = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg, paddingHorizontal: S.x, paddingTop: 2, paddingBottom: S.gap, gap: S.gap },
+  screen: { flex: 1, backgroundColor: C.screen, paddingHorizontal: S.x, paddingTop: 2, paddingBottom: S.gap, gap: S.gap },
   head: { height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   row: { flexDirection: 'row', gap: S.gap, alignItems: 'stretch' },
   tile: { backgroundColor: C.tile, borderRadius: R.tile, padding: S.pad, overflow: 'hidden' },

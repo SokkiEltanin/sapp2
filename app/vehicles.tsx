@@ -852,7 +852,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   odo: { flexDirection: 'row', gap: 3, padding: 4, borderRadius: 10, borderWidth: 1, borderColor: c.text.muted + '66' },
   odoCell: { width: 17, height: 25, borderRadius: 4, backgroundColor: c.ui.in2, alignItems: 'center', justifyContent: 'center' },
   odoDig: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  footer: { paddingHorizontal: spacing[4], paddingTop: spacing[2], backgroundColor: c.bg.primary },
+  footer: { paddingHorizontal: spacing[4], paddingTop: spacing[2], backgroundColor: c.bg.screen },
   bikeStage: { height: 150, marginTop: spacing[2], marginHorizontal: -spacing[2] },
   dlRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   dlCell: { flex: 1, padding: spacing[2], paddingTop: 10, borderRadius: radius.md, backgroundColor: c.ui.in, borderWidth: 1, borderColor: c.border.default, gap: 3 },
@@ -894,7 +894,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   attachLabel: { fontSize: 12, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   detachBtn: { marginLeft: spacing[2], width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
   moreLink: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.text.secondary, textDecorationLine: 'underline' },
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
 
   chipScroll: { flexGrow: 0, flexShrink: 0 }, // web: bez flexShrink pasek ściska się przy długiej treści
   chipRow: { paddingHorizontal: spacing[4], gap: spacing[2], paddingBottom: spacing[2] },

@@ -54,6 +54,7 @@ import {
 } from '@expo-google-fonts/inter';
 import { colors } from '@/theme/colors';
 import { isLight } from '@/theme/mode';
+import SkinBackdrop from '@/components/design/SkinBackdrop';
 import { useAuthUser } from '@/hooks/useAuthUser';
 import { useNotifeeAlertLaunch } from '@/hooks/useNotifeeAlertLaunch';
 import { useBillReminderSync } from '@/hooks/useBillReminderSync';
@@ -408,6 +409,7 @@ export default function RootLayout() {
             <ThemeProvider value={NAV_THEME}>
               <Stack
                 key={dimensionKey}
+                screenLayout={({ children }) => <SkinBackdrop>{children}</SkinBackdrop>}
                 screenOptions={({ route }) => {
                   // Komputer w układzie kolumn (2026-11-14): zakładki na całą szerokość,
                   // pozostałe ekrany (ustawienia, notatki…) jako panel z prawej — kolumny

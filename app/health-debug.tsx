@@ -102,7 +102,7 @@ export default function HealthDebug() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
   intro: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text.secondary, lineHeight: 19 },
   runBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.md, paddingVertical: spacing[4], marginTop: spacing[3] },

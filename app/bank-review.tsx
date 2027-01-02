@@ -382,7 +382,7 @@ export default function BankReview() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   bulkBar: { paddingHorizontal: spacing[4], paddingTop: spacing[2], gap: spacing[2] },
   bulkBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14, borderRadius: radius.lg, backgroundColor: c.text.bright },
   bulkHint: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted, textAlign: 'center' },

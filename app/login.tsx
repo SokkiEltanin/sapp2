@@ -74,7 +74,7 @@ export default function LoginScreen() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], paddingHorizontal: spacing[6] },
   logoWrap: {
     width: 104, height: 104, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',

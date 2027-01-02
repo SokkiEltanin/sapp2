@@ -103,7 +103,7 @@ export default function GuideScreen() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   body: { padding: spacing[4], paddingBottom: spacing[8], gap: spacing[2] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   gapTop: { marginTop: spacing[4] },

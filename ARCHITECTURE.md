@@ -578,6 +578,7 @@ lista w NEXT_STEPS.md "Faza 3.12".
 
 ## MOTYW CIEMNY / JASNY (2026-12-13)
 - `src/theme/mode.ts` — wybór czytany SYNCHRONICZNIE przy starcie (web: localStorage `theme-pref`, native:
+- **Motywy dodatkowe (2027-01-02, „Galaktyka”)**: `SKINS` w `theme/mode.ts`, odcienie w `theme/skins.ts`, nałożone na ciemny motyw przez `tinted` (`theme/colors.ts`, `ui/theme.ts`). Tło = obrazek z `scripts/space/space.py` rysowany przez `SkinBackdrop` (`screenLayout` stosu w `app/_layout.tsx`). Nowy ekran: korzeń i dolny pasek mają `bg.screen` (w motywie z obrazkiem przezroczyste), nie `bg.primary` (pilnuje `themeSkins.test.ts`). Nowy motyw: wpis w `SKINS`, `SKIN_TONES`, `ART` i opcja w Ustawieniach.
   plik `theme-pref.txt` przez `expo-file-system` `File.textSync`) → `THEME_PREF`, `MODE`, `isLight`.
 - Palety: `colors.ts` (`DARK` / `LIGHT`, eksport `colors`) i `ui/theme.ts` (`C_DARK` / `C_LIGHT`, eksport `C`).
   Wszystkie style (`themedStyles`, `StyleSheet` z `C`) liczą się raz, więc zmiana = `writeThemePref` + restart

@@ -263,6 +263,19 @@ def back_pinned_note():
     note('OK' if done and on_daily else 'BŁĄD', 'cofanie z notatek: jedno wstecz = Daily', f'przypięto={done} {t[:12]}')
 
 
+def galaxy():
+    """Motyw „Galaktyka”: wybór leży w pliku, tło to obrazek pod przezroczystymi ekranami."""
+    f = f'/data/data/{PKG}/files/theme-pref.txt'
+    sh(f'am force-stop {PKG}')
+    sh(f"echo -n galaxy > {f}; chown $(stat -c %u:%g /data/data/{PKG}/files) {f}; chmod 600 {f}; restorecon {f}")
+    start(6)
+    for p in ['', 'daily', 'settings', 'work', 'notes']:
+        link(p, 2)
+        check(f'galaktyka-{p or "dashboard"}')
+    sh(f'am force-stop {PKG}')
+    sh(f'rm {f}')
+
+
 def post(tag, title, text):
     # Jako „shell”: adb po `adb root` jest rootem, a paczka „root” nie istnieje i Android odrzuca powiadomienie.
     sh(f"su shell cmd notification post -S bigtext -t '{title}' {tag} '{text}'")
@@ -387,7 +400,7 @@ adb('logcat', '-c')
 for k in ('window_animation_scale', 'transition_animation_scale'):
     sh(f'settings put global {k} 0')
 sh('locale; setprop persist.sys.timezone Europe/Warsaw; svc power stayon true; wm dismiss-keyguard')
-for f in (install, with_data, crawl, scroll_tabs, back_pinned_note, bank, reminder, background, alive, signout_memory, monkey):
+for f in (install, with_data, crawl, scroll_tabs, galaxy, back_pinned_note, bank, reminder, background, alive, signout_memory, monkey):
     step(f)
 
 # Dziennik błędów samej appki.

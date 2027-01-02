@@ -225,7 +225,7 @@ function DrillSheet({ drill, onClose, expenses, onEdit }: { onEdit: (e: Expense)
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   periodRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: spacing[3], paddingBottom: spacing[2] },
   periods: { flex: 1, maxWidth: 420, flexDirection: 'row', padding: 3, borderRadius: radius.md, backgroundColor: c.bg.card },
   period: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },

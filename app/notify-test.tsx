@@ -107,7 +107,7 @@ export default function NotifyTestScreen() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   scroll: { paddingHorizontal: spacing[4], paddingBottom: spacing[8] },
   label: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary, marginTop: spacing[4], marginBottom: spacing[2] },
   card: { backgroundColor: c.bg.card, borderRadius: radius.lg, padding: spacing[3], gap: spacing[3] },

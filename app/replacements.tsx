@@ -237,7 +237,7 @@ export default function ReplacementsScreen() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   scroll: { padding: spacing[4], paddingTop: spacing[2], gap: spacing[2] },
 
   stats: { flexDirection: 'row', gap: spacing[2] },
@@ -258,7 +258,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   name: { flexShrink: 1, fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary },
   sub: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.text.muted },
   due: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', marginTop: 1 },
-  footer: { paddingHorizontal: spacing[4], paddingTop: spacing[2], backgroundColor: c.bg.primary },
+  footer: { paddingHorizontal: spacing[4], paddingTop: spacing[2], backgroundColor: c.bg.screen },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46, borderRadius: radius.md, backgroundColor: c.text.bright },
   addTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.bg.primary },
   check: { minHeight: 36, flexDirection: 'row', gap: 5, paddingHorizontal: spacing[3], borderRadius: 18, backgroundColor: c.ui.in, alignItems: 'center', justifyContent: 'center' },

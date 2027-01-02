@@ -57,7 +57,7 @@ export default function AlertTestScreen() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], paddingHorizontal: spacing[6] },
   iconWrap: { width: 112, height: 112, borderRadius: radius.full, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginBottom: spacing[2] },
   kicker: { fontSize: 11, fontFamily: 'Inter_800ExtraBold', color: c.text.muted, letterSpacing: 1.2 },

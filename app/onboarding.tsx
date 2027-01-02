@@ -235,7 +235,7 @@ export default function OnboardingScreen() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: spacing[4] },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.ui.dim },
   dotOn: { width: 18, backgroundColor: c.text.primary },

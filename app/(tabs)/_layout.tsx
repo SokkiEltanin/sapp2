@@ -27,7 +27,7 @@ export default function TabsLayout() {
         // (np. nowy wydatek) nie przelicza Dashboardu/Daily/Zadań w tle; zakładka
         // renderuje się raz, z aktualnym stanem, dopiero gdy na nią wejdziesz.
         freezeOnBlur: true,
-        sceneStyle: { backgroundColor: colors.bg.primary },
+        sceneStyle: { backgroundColor: colors.bg.screen },
       }}
     >
       {/* Kolejność jawna (bez tego expo-router rejestruje trasy w kolejności

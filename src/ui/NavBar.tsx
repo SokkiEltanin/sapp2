@@ -88,7 +88,7 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
 }
 
 const st = StyleSheet.create({
-  wrap: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 6, backgroundColor: C.bg },
+  wrap: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 6, backgroundColor: C.screen },
   side: { height: 62, flexDirection: 'row', gap: 2, padding: 5, borderRadius: R.tile, backgroundColor: C.tile },
   sideBtn: { width: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 14, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: C.txt },

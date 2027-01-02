@@ -210,7 +210,7 @@ export default function BankHistory() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   scroll: { padding: spacing[4], paddingTop: spacing[2] },
 
   filterBox: { gap: spacing[2], marginBottom: spacing[1] },

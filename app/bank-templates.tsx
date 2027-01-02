@@ -166,7 +166,7 @@ export default function BankTemplates() {
 }
 
 const makeS = themedStyles((c) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   scroll: { padding: spacing[4], paddingTop: spacing[2], gap: spacing[3] },
   lead: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.text.muted },
   newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: c.text.bright, borderRadius: radius.lg, minHeight: 50 },

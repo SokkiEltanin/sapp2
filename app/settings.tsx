@@ -1088,7 +1088,7 @@ const makeS = themedStyles((c) => StyleSheet.create({
   restoreCancelLabel: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text.primary },
   restoreConfirm: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.text.bright },
   restoreConfirmLabel: { fontSize: 13, fontFamily: 'Inter_900Black', color: c.bg.primary },
-  safe: { flex: 1, backgroundColor: c.bg.primary },
+  safe: { flex: 1, backgroundColor: c.bg.screen },
   // `fontSize`/`fontFamily`/`color` wyrównane do `.h1` ze spec (2026-11-02, patrz
   // komentarz przy renderze sekcji) — ten sam nagłówkowy styl co Dashboard/Daily/
   // Finanse/Zadania. Zostaje wyśrodkowany + z `ChevronLeft` (nie lewo wyrównany jak
