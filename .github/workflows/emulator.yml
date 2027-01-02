@@ -75,19 +75,25 @@ jobs:
           run-id: ${{ inputs.apk_run || github.run_id }}
           github-token: ${{ github.token }}
       - name: KVM i emulator
+        timeout-minutes: 15
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          BIN="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-34;google_apis;x86_64"
-          (yes || true) | "$BIN/sdkmanager" --install emulator platform-tools "$IMG" > /dev/null
+          BIN="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-34;google_apis;x86_64"; ADB="$ANDROID_HOME/platform-tools/adb"
+          # avdmanager i emulator szukają urządzeń w różnych folderach, jeśli im tego nie powiedzieć
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"; echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          yes | timeout 400 "$BIN/sdkmanager" --install emulator platform-tools "$IMG" > sdk.log 2>&1 || tail -5 sdk.log
           echo no | "$BIN/avdmanager" create avd -n t -k "$IMG" -d pixel_6 --force
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/emulator/emulator" -accel-check || true
           nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
-          "$ANDROID_HOME/platform-tools/adb" wait-for-device
-          for i in $(seq 1 90); do [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
-          "$ANDROID_HOME/platform-tools/adb" shell getprop ro.build.version.release
+          timeout 120 "$ADB" wait-for-device || { tail -40 emulator.log; exit 1; }
+          for i in $(seq 1 100); do [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+          [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { tail -40 emulator.log; exit 1; }
+          "$ADB" shell getprop ro.build.version.release
       - run: pip install --quiet uiautomator2
       - name: Test
+        timeout-minutes: 50
         run: python3 .github/e2e/e2e.py apk/app-release.apk
       - if: always()
         uses: actions/upload-artifact@v4
