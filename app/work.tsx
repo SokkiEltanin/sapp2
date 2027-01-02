@@ -180,7 +180,8 @@ export default function WorkScreen() {
     if (!viewing) return;
     haptic.tap();
     const all = { ...(viewing.shiftEdits ?? {}) };
-    if (next && (next.off || next.hours != null || next.on)) all[id] = next; else delete all[id];
+    // `id@data` = jeden dzień urlopu (2027-01-02: „Nie licz” w środę kasowało cały tydzień).
+    if (next && (next.off || next.hours != null || next.on)) all[id] = next; else { delete all[id]; delete all[id.split('@')[0]]; }
     updateEmployer(viewing.id, { shiftEdits: all });
   };
   // Lista zmian miesiąca z poprawkami (2026-12-17, user: „kliknąć zmiany i zobaczyć je z poprzednich miesięcy i też
@@ -230,16 +231,16 @@ export default function WorkScreen() {
                                     <View style={s.msBtns}>
                                       {!sh.off && (
                                         <>
-                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { ...(sh.added ? { on: true } : {}), hours: Math.max(0.5, h - 0.5) })}><Text style={s.msBtnTxt}>−½ h</Text></TouchableOpacity>
-                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { ...(sh.added ? { on: true } : {}), hours: Math.min(24, h + 0.5) })}><Text style={s.msBtnTxt}>+½ h</Text></TouchableOpacity>
+                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(key, { ...(sh.added ? { on: true } : {}), hours: Math.max(0.5, h - 0.5) })}><Text style={s.msBtnTxt}>−½ h</Text></TouchableOpacity>
+                                          <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(key, { ...(sh.added ? { on: true } : {}), hours: Math.min(24, h + 0.5) })}><Text style={s.msBtnTxt}>+½ h</Text></TouchableOpacity>
                                         </>
                                       )}
-                                      <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, sh.off || sh.added ? null : { off: true })}><Text style={s.msBtnTxt}>{sh.off ? 'Licz' : 'Nie licz'}</Text></TouchableOpacity>
+                                      <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(key, sh.off || sh.added ? null : { off: true })}><Text style={s.msBtnTxt}>{sh.off ? 'Licz' : 'Nie licz'}</Text></TouchableOpacity>
                                       {sh.leave && sh.timed && !sh.off && (
                                         <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, { on: true })}><Text style={s.msBtnTxt}>To zmiana</Text></TouchableOpacity>
                                       )}
                                       {sh.edited && !sh.off && (
-                                        <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(sh.id, sh.added ? { on: true } : null)}><Text style={s.msBtnTxt}>Jak w kalendarzu</Text></TouchableOpacity>
+                                        <TouchableOpacity style={s.msBtn} onPress={() => setShiftEdit(key, sh.added ? { on: true } : null)}><Text style={s.msBtnTxt}>Jak w kalendarzu</Text></TouchableOpacity>
                                       )}
                                     </View>
                                   </View>
@@ -253,7 +254,7 @@ export default function WorkScreen() {
   const dayKey = isoOf(now); // nowy dzień (i rok) przy otwartym ekranie: „w 2027 roku” z sumą za 2026 (2026-12-29)
   // Urlop z kalendarza (2027-01-01): karta dopiero, gdy jest co pokazać.
   const leave = useMemo(() => (viewing && !viewing.leaveOff ? leaveYear(allEvents, viewing, dayKey) : null), [viewing, allEvents, dayKey]);
-  const addLeave = () => { if (viewing?.workPrefix?.trim()) openNewAllDay(isoOf(new Date()), leaveExamples(viewing.workPrefix)[1]); };
+  const addLeave = () => { if (viewing?.workPrefix?.trim()) openNewAllDay(isoOf(new Date()), leaveExamples(viewing.workPrefix)[1]); else { haptic.tap(); setEditOpen(true); } }; // bez znaku w kalendarzu najpierw trzeba go wpisać
   const shifts = useMemo(() => (viewing && isCalendar ? upcomingShifts(viewing, allEvents, new Date(), 10) : []), [viewing, allEvents, isCalendar, dayKey]);
   const ahead = useMemo(() => (viewing && isCalendar ? workMonthsAhead(viewing, allEvents, progress?.rate ?? null, new Date(), WORK_MONTHS_AHEAD, fixedSalary(viewing, expenses)) : []), [viewing, allEvents, isCalendar, dayKey, progress?.rate, expenses]);
   // Miesiąc bez złapanych zmian, ale z innymi wydarzeniami z godzinami, też się otwiera (2026-12-20) — inaczej

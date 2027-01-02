@@ -46,6 +46,9 @@ export interface WorkMonthProgress {
   live?: { doneH: number; hours: number; end: Date } | null;
 }
 
+/** Koniec zmiany na zegarze: nocka 22–6 w noc zmiany czasu też kończy się o 6 (2027-01-02). */
+const wallEnd = (start: Date, hours: number) => { const d = new Date(start); d.setMinutes(d.getMinutes() + Math.round(hours * 60)); return d; };
+
 export function workMonthProgress(emp: Employer, events: CalendarEvent[], expenses: Expense[], now: Date = new Date()): WorkMonthProgress {
   if (isEtat(emp)) {
     const m = etatMonth(emp, expenses, now);
@@ -89,7 +92,8 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     }
     const elapsed = (now.getTime() - start.getTime()) / 3_600_000;
     hoursDone += Math.min(sh.hours, Math.max(0, elapsed));
-    if (elapsed > 0 && elapsed < sh.hours) live = { doneH: elapsed, hours: sh.hours, end: new Date(start.getTime() + sh.hours * 3_600_000) };
+    const end = wallEnd(start, sh.hours);
+    if (elapsed > 0 && now < end) live = { doneH: Math.min(elapsed, sh.hours), hours: sh.hours, end };
   }
 
   // Nocka z ostatniego dnia miesiąca: po północy 1. trwa dalej, a jest w poprzednim miesiącu (2026-12-26).
@@ -98,7 +102,8 @@ export function workMonthProgress(emp: Employer, events: CalendarEvent[], expens
     for (const sh of shiftsForEmployerInMonth(events, emp, y)) {
       const start = sh.startTime ? at(sh.date, sh.startTime) : null;
       const el = start ? (now.getTime() - start.getTime()) / 3_600_000 : -1;
-      if (start && el > 0 && el < sh.hours) live = { doneH: el, hours: sh.hours, end: new Date(start.getTime() + sh.hours * 3_600_000) };
+      const end = start && wallEnd(start, sh.hours);
+      if (end && el > 0 && now < end) live = { doneH: Math.min(el, sh.hours), hours: sh.hours, end };
     }
   }
 

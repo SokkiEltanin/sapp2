@@ -196,13 +196,14 @@ export const googleCalendarService = {
   async saveSeries(before: CalendarEvent, input: EventInput): Promise<boolean> {
     const id = before.seriesId;
     if (!id) return false;
-    let start: string | undefined;
+    let start: string | undefined, rules: string[] | undefined;
     if (seriesTimeMoved(before, input)) {
       const m = await this.call(id, 'GET');
-      start = m?.ok ? ((await m.json()) as GCalEvent).start?.dateTime : undefined;
+      const g = m?.ok ? ((await m.json()) as GMaster) : null;
+      start = g?.start?.dateTime; rules = g?.recurrence;
       if (!start) return false;
     }
-    const body = seriesPatch(before, input, start);
+    const body = seriesPatch(before, input, start, undefined, rules);
     return !Object.keys(body).length || !!(await this.call(id, 'PATCH', body))?.ok;
   },
 

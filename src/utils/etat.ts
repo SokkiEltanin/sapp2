@@ -205,6 +205,12 @@ export function etatMonth(emp: Employer, expenses: Expense[], now: Date = new Da
       nextPay = { date: `${ymOf(n)}-${pad(Math.min(payDay, dim(n.getFullYear(), n.getMonth())))}`, month: ymOf(new Date(now.getFullYear(), now.getMonth() + ahead, 1)), amount: sal.amount, late: false };
     }
   }
+  // Wolny dzień = przelew w roboczy wcześniej, jak w pracy godzinowej (2027-01-02). Gdy ten już minął, a wypłaty nie ma, zostaje data z umowy.
+  if (nextPay && !nextPay.late) {
+    let d = nextPay.date;
+    for (let i = 0; i < 6 && ([0, 6].includes(new Date(`${d}T12:00:00`).getDay()) || plHolidays(+d.slice(0, 4)).has(d)); i++) d = addDaysISO(d, -1);
+    if (d >= today) nextPay = { ...nextPay, date: d };
+  }
   // Wypłata za miesiąc przepracowany w części — proporcjonalna.
   if (nextPay) { const f = fullHours(emp, nextPay.month), n = normHours(emp, nextPay.month); if (f > 0 && n > 0 && n < f) nextPay = { ...nextPay, amount: Math.round((nextPay.amount * n / f) * 100) / 100 }; }
   return {

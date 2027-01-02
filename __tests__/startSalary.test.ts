@@ -12,9 +12,9 @@ test('etat: pensja, stawka i najbliższa wypłata bez historii; żadnej „spó�
   const late = etatMonth(emp(), [], at('2026-12-30'));
   expect(late).toMatchObject({ salary: 5000, salarySource: 'umowa' });
   expect(late.earned).toBeGreaterThan(4000);
-  expect(late.nextPay).toMatchObject({ date: '2027-01-10', month: '2026-12', amount: 5000, late: false });
-  expect(etatMonth(emp(), [], at('2027-01-05')).nextPay).toMatchObject({ date: '2027-01-10', month: '2026-12', late: false });
-  expect(etatMonth(emp({ payTiming: 'same' }), [], at('2026-12-30')).nextPay).toMatchObject({ date: '2027-01-10', late: false });
+  expect(late.nextPay).toMatchObject({ date: '2027-01-08', month: '2026-12', amount: 5000, late: false });
+  expect(etatMonth(emp(), [], at('2027-01-05')).nextPay).toMatchObject({ date: '2027-01-08', month: '2026-12', late: false });
+  expect(etatMonth(emp({ payTiming: 'same' }), [], at('2026-12-30')).nextPay).toMatchObject({ date: '2027-01-08', late: false });
 });
 
 test('po pierwszym wpływie liczy się wpływ, nie wpisana kwota', () => {

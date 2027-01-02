@@ -7,7 +7,7 @@ import { editedShiftHours, hasShiftTimes, isLeaveEvent, isWorkEvent, uniqueShift
 // Urlop płatny wchodzi do godzin i wypłaty jak zmiana, bezpłatny nie. Cały dzień urlopu zastępuje zmianę wpisaną tego dnia
 // (grafik z Google często zostaje), pół dnia dokłada się najwyżej do pełnego dnia.
 
-export type JobMatch = Pick<Employer, 'workPrefix' | 'workColor'> & Partial<Pick<Employer, 'shiftEdits' | 'leavePaid' | 'leaveOff' | 'payKind' | 'etatFraction'>>;
+export type JobMatch = Pick<Employer, 'workPrefix' | 'workColor'> & Partial<Pick<Employer, 'shiftEdits' | 'leavePaid' | 'leaveOff' | 'payKind' | 'etatFraction' | 'startDate' | 'endDate'>>;
 export interface LeaveDay {
   id: string; title: string; date: string;
   hours: number;      // tyle urlopu schodzi tego dnia
@@ -52,7 +52,9 @@ function daysOf(ev: CalendarEvent, hasShift: (d: string) => boolean): string[] {
 
 function build(events: CalendarEvent[], emp: JobMatch): { work: JobEvent[]; leave: LeaveDay[] } {
   const edits = emp.shiftEdits;
-  const shifts = uniqueShifts(events.filter((e) => isWorkEvent(e, emp)), edits);
+  // Dwie umowy z tym samym znakiem w kalendarzu (2027-01-02): każda liczy tylko swój okres, oprócz zmian dołączonych ręcznie.
+  const mine = (d: string) => !(emp.startDate && d < emp.startDate) && !(emp.endDate && d > emp.endDate);
+  const shifts = uniqueShifts(events.filter((e) => isWorkEvent(e, emp) && (mine((e.date ?? '').slice(0, 10)) || edits?.[e.id]?.on)), edits);
   const found = emp.leaveOff ? [] : uniqueShifts(events.filter((e) => isLeaveEvent(e, emp)), edits);
   if (!found.length) return { work: shifts, leave: [] };
 
@@ -67,12 +69,13 @@ function build(events: CalendarEvent[], emp: JobMatch): { work: JobEvent[]; leav
 
   const leave: LeaveDay[] = [], used = new Map<string, number>(); // ułamek dnia już zajęty urlopem
   for (const ev of found) {
-    const ed = edits?.[ev.id];
     const span = (ev.endDate ?? ev.date).slice(0, 10) === ev.date.slice(0, 10);
     const own = span && !ev.allDay && ev.startTime && ev.endTime ? ((min(ev.endTime) - min(ev.startTime) + 1440) % 1440) / 60 : 0;
     const said = titleLeaveHours(ev.title) ?? (own >= 2 ? own : null); // domyślna godzina z Google to nie pół dnia urlopu
     const paid = /bezp[łl]atn|unpaid/i.test(ev.title) ? false : /p[łl]atn|\bpaid/i.test(ev.title) ? true : emp.leavePaid !== false;
     for (const date of daysOf(ev, (d) => byDay.has(d))) {
+      if (!mine(date)) continue;
+      const ed = edits?.[`${ev.id}@${date}`] ?? edits?.[ev.id]; // poprawka jednego dnia urlopu, starsze są pod całym wydarzeniem
       const shift = byDay.get(date) ?? 0, day = shift || usual(date), base = said ?? day;
       const hours = ed?.hours ?? base, off = !!ed?.off, full = hours >= day - 0.01;
       if (!off && (used.get(date) ?? 0) >= 1) continue; // ten sam dzień wpisany drugi raz

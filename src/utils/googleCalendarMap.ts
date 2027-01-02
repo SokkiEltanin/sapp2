@@ -136,11 +136,23 @@ export const seriesDayMoved = (before: CalendarEvent, e: EventInput): boolean =>
 export const seriesTimeMoved = (before: CalendarEvent, e: EventInput): boolean =>
   !e.allDay && (e.startTime !== before.startTime || e.endTime !== (before.endTime ?? before.startTime) || (e.endDate ?? e.date) !== (before.endDate ?? before.date.slice(0, 10)));
 
+const localHm = (iso: string) => localIso(iso).slice(11, 16);
+/**
+ * Dzień ostatniego wydarzenia serii z „UNTIL=…Z” (2027-01-02). Koniec wcześniej w ciągu dnia niż godzina serii = ten dzień już
+ * do niej nie należy (tak ucina „to i następne”), więc przy zmianie godziny nie może wrócić.
+ */
+export function untilDay(until: string, seriesStart: string): string {
+  const iso = until.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/, '$1-$2-$3T$4:$5:$6Z'), day = localIso(iso).slice(0, 10);
+  return localHm(iso) < localHm(seriesStart) ? addDay(day, -1) : day;
+}
+/** Koniec dnia w zapisie UNTIL. */
+export const untilEnd = (day: string) => new Date(`${day}T23:59:59`).toISOString().replace(/[-:]|\.\d+/g, '');
+
 /**
  * Zmiana całej serii (2026-12-28): tylko pola ruszone w formularzu, bo reszta serii może mieć inne. `masterStart` = początek
  * pierwszego wydarzenia serii (dateTime), potrzebny przy zmianie godziny: dzień zostaje jego, godzina z formularza.
  */
-export function seriesPatch(before: CalendarEvent, e: EventInput, masterStart?: string, tz = localTz()): Record<string, unknown> {
+export function seriesPatch(before: CalendarEvent, e: EventInput, masterStart?: string, tz = localTz(), rules?: string[]): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   if (e.title.trim() !== before.title) body.summary = e.title.trim();
   if ((e.description ?? '') !== (before.description ?? '')) body.description = e.description ?? '';
@@ -152,6 +164,8 @@ export function seriesPatch(before: CalendarEvent, e: EventInput, masterStart?: 
     const day = localIso(masterStart).slice(0, 10), days = e.endDate && e.endDate > e.date ? dayDiff(e.date, e.endDate) : 0;
     body.start = { dateTime: `${day}T${e.startTime}:00`, timeZone: tz };
     body.end = { dateTime: `${addDay(day, days)}T${e.endTime || e.startTime}:00`, timeZone: tz };
+    // Koniec serii jest co do sekundy: po zmianie godziny dochodził albo znikał ostatni termin (2027-01-02).
+    if (rules?.some((l) => /UNTIL=\d{8}T\d{6}Z/.test(l))) body.recurrence = rules.map((l) => (l.startsWith('RRULE:') ? l.replace(/UNTIL=(\d{8}T\d{6}Z)/, (_, u: string) => `UNTIL=${untilEnd(untilDay(u, masterStart))}`) : l));
   }
   return body;
 }
@@ -178,7 +192,8 @@ export function moveStart(f: Span, startTime: string): Partial<EventInput> {
 export function moveEnd(f: Span, endTime: string): Partial<EventInput> {
   if (!f.startTime) return { endTime };
   const days = f.endDate ? dayDiff(f.date, f.endDate) : 0;
-  if (days > 1) return { endTime };
+  // Dzień później niż początek, a to nie nocka = data wybrana ręcznie, zostaje (2027-01-02: cofała się na pierwszy dzień).
+  if (days > 1 || (days === 1 && f.endTime && mins(f.endTime) > mins(f.startTime))) return { endTime };
   return { endTime, endDate: endOf(f.date, mins(endTime) <= mins(f.startTime) ? 1 : 0) };
 }
 /** Domyślne godziny nowego wydarzenia: najbliższa pełna godzina, 1 h; wieczorem przechodzi na kolejny dzień. */

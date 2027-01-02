@@ -1,5 +1,5 @@
 import type { CalendarEvent } from '@/types/calendar';
-import { buildEventBody, dayDiff as diff, localTz, seriesPatch, seriesTimeMoved, type EventInput, type GCalEvent } from '@/utils/googleCalendarMap';
+import { buildEventBody, dayDiff as diff, localTz, seriesPatch, seriesTimeMoved, untilDay, untilEnd, type EventInput, type GCalEvent } from '@/utils/googleCalendarMap';
 import { ymd } from '@/utils/date';
 
 // „To i następne” w serii Google (2026-12-28). Google nie ma na to jednego zapytania: stara seria kończy się przed tym dniem,
@@ -16,7 +16,6 @@ const COPY = ['summary', 'description', 'location', 'colorId', 'attendees', 'rem
 const WD = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const noon = (d: string) => new Date(`${d}T12:00:00`);
 const shift = (d: string, n: number) => { const x = noon(d); x.setDate(x.getDate() + n); return ymd(x); };
-const utc = (d: Date) => d.toISOString().replace(/[-:]|\.\d+/g, '');
 const isRule = (l: string) => l.startsWith('RRULE:');
 const parts = (l: string) => l.slice(6).split(';').map((p) => p.split('=') as [string, string]);
 const get = (p: [string, string][], k: string) => p.find((x) => x[0] === k)?.[1];
@@ -34,9 +33,9 @@ export const canSplit = (m: GMaster): boolean =>
 /** Seria „N razy”: nowa dostaje tyle, ile zostało, więc trzeba policzyć minione. */
 export const hasCount = (m: GMaster): boolean => (m.recurrence ?? []).some((l) => isRule(l) && !!get(parts(l), 'COUNT'));
 
-/** Reguła starej serii: koniec tuż przed `original`. */
+/** Reguła starej serii: koniec poprzedniego dnia. Nie „minus sekunda” (2027-01-02): przy następnej zmianie godziny wracał ucięty dzień. */
 export function endBefore(m: GMaster, original: When): string[] {
-  const until = original.date ? shift(original.date, -1).replace(/-/g, '') : utc(new Date(new Date(original.dateTime!).getTime() - 1000));
+  const until = original.date ? shift(original.date, -1).replace(/-/g, '') : untilEnd(shift(whenDay(original), -1));
   return (m.recurrence ?? []).map((l) => (isRule(l) ? join([...parts(l).filter(([k]) => k !== 'COUNT' && k !== 'UNTIL'), ['UNTIL', until]]) : l));
 }
 
@@ -89,8 +88,7 @@ export function followingBody(before: CalendarEvent, e: EventInput, m: GMaster, 
       if (k === 'COUNT') return [k, String(Math.max(1, Number(v) - past))];
       // Koniec serii o starej godzinie uciąłby ostatnie wydarzenie przesunięte na później → koniec tego dnia.
       if (k === 'UNTIL' && moved && /T\d{6}Z$/.test(v)) {
-        const last = shift(ymd(new Date(v.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/, '$1-$2-$3T$4:$5:$6Z'))), Math.max(0, diff(from, to)));
-        return [k, utc(new Date(`${last}T23:59:59`))];
+        return [k, untilEnd(shift(original.dateTime ? untilDay(v, original.dateTime) : untilDay(v, `${from}T00:00:00`), Math.max(0, diff(from, to))))];
       }
       if (k === 'UNTIL' && moved && /^\d{8}$/.test(v)) return [k, shift(`${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6)}`, Math.max(0, diff(from, to))).replace(/-/g, '')];
       return [k, v];

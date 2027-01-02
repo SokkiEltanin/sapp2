@@ -163,13 +163,13 @@ export default function EventEditSheet() {
         const res = await googleCalendarService.saveFollowing(editing, f).catch(() => 'fail' as const);
         if (res !== 'ok') { st.setGcalEvents(prev); throw new Error(SPLIT_ERR[res]); }
       } else if (editing) {
-        const before = editing;
+        const prev = st.gcalEvents; // cała lista: `updateEvent(stare)` zostawiało pola, których stare wydarzenie nie miało
         st.updateEvent(editing.id, local);
         const res = await googleCalendarService.saveEvent({
           ...f, color: f.color === editing.color ? undefined : f.color,
           description: (f.description ?? '') === (editing.description ?? '') ? undefined : f.description ?? '',
         }, editing.id);
-        if (!res) { st.updateEvent(editing.id, before); throw new Error('Nie udało się zapisać w Kalendarzu Google (sieć albo logowanie). Zmiana cofnięta.'); }
+        if (!res) { st.setGcalEvents(prev); throw new Error('Nie udało się zapisać w Kalendarzu Google (sieć albo logowanie). Zmiana cofnięta.'); }
       } else if (Platform.OS !== 'web') {
         const gid = await googleCalendarService.saveEvent(f);
         if (!gid) throw new Error('Nie udało się dodać do Kalendarza Google (sieć albo logowanie).');

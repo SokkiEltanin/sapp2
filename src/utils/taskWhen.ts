@@ -107,8 +107,9 @@ function takeTime(s: string, bare = false): { time: { h: number; m: number }; re
   if (!prefix && !sep && !(bare && h >= 6)) return null;                    // gołe „18” to raczej liczba
   if (sep === '.' && prefix?.toLowerCase() !== 'o' && validDayMonth(h, m)) return null;   // „18.12” = data
   if (h > 23 || m > 59) return null;
+  // „stolik na 4” to osoby, nie czwarta w nocy (2027-01-02). „jutro na 4” dalej działa.
   // „3.50” bez „o” i bez dnia może być kwotą — taka godzina liczy się tylko obok dnia („jutro 18.30”).
-  return { time: { h, m }, rest: s.slice(0, tm.index).replace(/\s+$/, ''), weak: !prefix && sep === '.' };
+  return { time: { h, m }, rest: s.slice(0, tm.index).replace(/\s+$/, ''), weak: (!prefix && sep === '.') || (prefix?.toLowerCase() === 'na' && !sep && h < 6) };
 }
 
 /** Pierwszy dzień powtarzania: dziś, jeśli pasuje i godzina jeszcze nie minęła. */

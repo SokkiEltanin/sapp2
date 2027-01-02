@@ -12,8 +12,8 @@ const ev = (o: Partial<CalendarEvent> = {}): CalendarEvent => ({ id: 'gcal-s_1',
 const form = (o = {}) => ({ title: 'Angielski', description: '', date: '2026-07-14', startTime: '17:00', endTime: '18:00', allDay: false, color: '#039BE5', ...o });
 const at = { dateTime: '2026-07-14T17:00:00+02:00', timeZone: TZ };
 
-test('stara seria kończy się sekundę przed tym wydarzeniem', () => {
-  expect(endBefore(master('RRULE:FREQ=WEEKLY;COUNT=40;BYDAY=TU'), at)).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20260714T145959Z']);
+test('stara seria kończy się dzień przed tym wydarzeniem', () => {
+  expect(endBefore(master('RRULE:FREQ=WEEKLY;COUNT=40;BYDAY=TU'), at)).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20260713T215959Z']);
   expect(endBefore(master('RRULE:FREQ=DAILY;UNTIL=20261231'), { date: '2026-03-01' })).toEqual(['RRULE:FREQ=DAILY;UNTIL=20260228']);
 });
 test('sam tytuł: reszta z serii, zostaje tyle razy, ile było', () => {
