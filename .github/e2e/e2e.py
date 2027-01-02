@@ -185,6 +185,8 @@ def install():
     apk = sys.argv[1]
     o = adb('install', '-r', '-g', apk, t=300, ok=False)
     note('OK' if 'Success' in o else 'BŁĄD', 'instalacja', o[-200:])
+    # Zgoda „Alarmy i przypomnienia”, jak po przejściu przewodnika; bez niej Android może opóźnić przypomnienie o kilka minut.
+    sh(f'appops set {PKG} SCHEDULE_EXACT_ALARM allow')
     first = start(15)
     shot('pierwszy-start')
     note('OK' if pid() else 'BŁĄD', 'pierwsze uruchomienie bez danych', f'{first} ms')
@@ -323,6 +325,7 @@ def reminder():
     got = 'Zadanie z emulatora' in dump
     note('OK' if got else 'BŁĄD', 'przypomnienie przyszło przy zabitej appce')
     if not got:
+        open(f'{OUT}/alarmy.txt', 'w').write('\n'.join(l for l in sh('dumpsys alarm').split('\n') if PKG in l) + '\n\n' + sh(f'dumpsys jobscheduler {PKG}'))
         return
     sh('cmd statusbar expand-notifications')
     time.sleep(2)
