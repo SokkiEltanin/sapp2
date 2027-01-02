@@ -51,5 +51,7 @@ const AlertEn = {
 } as typeof RNAlert;
 
 export const Text = (isEn ? TextEn : TextPl) as unknown as typeof RNText;
-export const TextInput = (isEn ? TextInputEn : TextInputPl) as unknown as typeof RNTextInput;
+// `State` (które pole ma kursor) musi przejść z oryginału: bez niego Płatności z banku i formularz wydatku wysypywały się
+// przy otwartej klawiaturze (2027-01-02, emulator). Rzutowanie typów ukrywało brak.
+export const TextInput = Object.assign(isEn ? TextInputEn : TextInputPl, { State: RNTextInput.State }) as unknown as typeof RNTextInput;
 export const Alert = isEn ? AlertEn : RNAlert;
