@@ -20,12 +20,12 @@ import { plural } from '@/utils/plural';
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' });
 export const paydayDays = (n: number) => `${n} ${plural(n, 'dzień', 'dni', 'dni')}`;
 
-/** Duża liczba: dziennie, a gdy wypłata jest dziś, spóźniona albo brakuje, to cała kwota. */
-export function paydayHead(v: PaydayView): { big: string; unit: string; sub: string; bad: boolean } {
+/** Duża liczba (`short` = podpis na przycisku w kaflu salda): dziennie, a gdy wypłata jest dziś, spóźniona albo brakuje, to cała kwota. */
+export function paydayHead(v: PaydayView): { big: string; unit: string; short: string; sub: string; bad: boolean } {
   const end = v.payday.source === 'month' ? 'do końca miesiąca' : 'do wypłaty';
-  if (v.left < 0) return { big: `−${money(-v.left)}`, unit: 'zł', sub: `brakuje ${end}`, bad: true };
-  if (v.days <= 1) return { big: money(v.left), unit: 'zł', sub: v.payday.source === 'month' ? 'do końca miesiąca' : v.days === 1 ? 'wypłata jutro' : v.payday.late ? 'wypłata się spóźnia' : 'wypłata dziś', bad: false };
-  return { big: money(v.perDay), unit: 'zł dziennie', sub: `${money(v.left)} na ${paydayDays(v.days)}`, bad: false };
+  if (v.left < 0) return { big: `−${money(-v.left)}`, unit: 'zł', short: 'brakuje', sub: `brakuje ${end}`, bad: true };
+  if (v.days <= 1) return { big: money(v.left), unit: 'zł', short: 'zostało', sub: v.payday.source === 'month' ? 'do końca miesiąca' : v.days === 1 ? 'wypłata jutro' : v.payday.late ? 'wypłata się spóźnia' : 'wypłata dziś', bad: false };
+  return { big: money(v.perDay), unit: 'zł dziennie', short: 'zł/dzień', sub: `${money(v.left)} na ${paydayDays(v.days)}`, bad: false };
 }
 
 type Edit = { row?: PaydayRow; own?: boolean };

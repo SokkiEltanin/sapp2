@@ -385,7 +385,7 @@ export const SETTINGS: Dict = {
   'Brak wagi w nazwie. Wpisz ją niżej, w Cenach.': 'No weight in the name. Enter it below, in Prices.',
   // do wypłaty
   'do wypłaty': 'to payday', 'Do wypłaty': 'To payday', 'saldo': 'balance', 'na kaflu salda: ile dziennie możesz wydać': 'on the balance tile: how much you can spend a day', 'Do wypłaty (co się liczy)': 'To payday (what counts)',
-  'do końca miesiąca': 'to month end', 'brakuje do wypłaty': 'short until payday', 'brakuje do końca miesiąca': 'short until month end', 'brakuje {0}': 'short {0}', 'zł dziennie': 'zł a day', 'wypłata się spóźnia': 'pay is late', 'wypłata dziś': 'payday today', 'wypłata jutro': 'payday tomorrow',
+  'do końca miesiąca': 'to month end', 'brakuje do wypłaty': 'short until payday', 'brakuje': 'short', 'zł/dzień': 'zł/day', 'brakuje do końca miesiąca': 'short until month end', 'brakuje {0}': 'short {0}', 'zł dziennie': 'zł a day', 'wypłata się spóźnia': 'pay is late', 'wypłata dziś': 'payday today', 'wypłata jutro': 'payday tomorrow',
   '{0} na {1}': '{0} for {1}', 'wypłata {0}': 'payday {0}', 'do {0}': 'to {0}', 'Dzień wypłaty': 'Payday', 'Koniec okresu': 'End of period', 'ustawiony ręcznie': 'set by hand', 'z poprzednich wypłat': 'from past paydays',
   'brak wypłat w Pracy, liczę do końca miesiąca': 'no pay in Work, counting to the end of the month', 'Licz dzień z Pracy': 'Take the day from Work', 'teraz na koncie': 'in the account now', 'Co się liczy': 'What counts',
   'średnio na {0}': 'average for {0}', 'jeszcze niezatwierdzone': 'not approved yet', 'tego nie ruszasz': 'you don’t touch it', 'tylko do tej wypłaty': 'only until this payday', 'przy każdej wypłacie': 'every pay period',
@@ -393,7 +393,7 @@ export const SETTINGS: Dict = {
   'Ta kwota zostaje na koncie i nie wchodzi do wydania.': 'This amount stays in the account and isn’t counted as spendable.', 'Zmiana dotyczy tylko tego terminu. Sama opłata zostaje bez zmian.': 'The change applies to this due date only. The bill itself stays the same.',
   'Wpisz tyle, ile appka ma odjąć.': 'Enter how much the app should take off.', 'Nazwa, np. jedzenie': 'Name, e.g. food', 'odejmij': 'take off', 'dolicz': 'add', 'każda wypłata': 'every payday', 'tylko ta': 'just this one',
   'Usuń pozycję': 'Delete item', 'Przywróć {0}': 'Restore {0}', '{0}, zmień kwotę': '{0}, change amount',
-  'Stuknij i wpisz, ile masz. Potem liczy się samo. „Do wypłaty” pokaże, ile dziennie możesz wydać.': 'Tap and enter how much you have. Then it counts by itself. “To payday” shows how much you can spend a day.',
+  'Stuknij i wpisz, ile masz. Potem liczy się samo. Kwota w rogu mówi, ile dziennie możesz wydać do wypłaty.': 'Tap and enter how much you have. Then it counts by itself. The amount in the corner is what you can spend a day until payday.',
   // urlop
   'Urlop w {0}': 'Leave in {0}', 'Dodaj urlop': 'Add leave', 'Terminy urlopu': 'Leave dates', ' z {0}': ' of {0}', 'zaplanowane {0}': '{0} planned', 'zostaje {0}': '{0} left', '{0} ponad limit': '{0} over',
   'bezpłatny': 'unpaid', 'urlop {0} h': 'leave {0} h', 'bezpłatny {0} h': 'unpaid {0} h', 'To zmiana': 'It’s a shift', '3 · Urlop': '3 · Leave', '4 · Okres pracy': '4 · Employment period', '5 · Potrącenia z wypłaty': '5 · Deductions from pay',
@@ -442,6 +442,7 @@ export const SETTINGS: Dict = {
   'królik': 'bunny',
   'kotek': 'kitten',
   'chmurka': 'little cloud',
+  'Wariant motywu': 'Theme variant', 'jasny albo ciemny': 'light or dark',
   'Animacja startu': 'Opening animation', 'stuknij, żeby zobaczyć': 'tap to see it',
   'z motywem': 'match theme', 'pasy': 'bars', 'gwiazdy': 'stars', 'lot': 'flight', 'piksele': 'pixels', 'bez': 'none',
 };

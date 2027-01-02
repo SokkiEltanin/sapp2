@@ -50,7 +50,6 @@ import AmountCol, { TxAmount } from '@/components/finances/AmountCol';
 import NumPadSheet from '@/components/design/NumPadSheet';
 import PaydaySheet, { paydayHead } from '@/components/finances/PaydaySheet';
 import { usePaydayPlan } from '@/hooks/usePaydayPlan';
-import { usePaydayStore } from '@/store/paydayStore';
 import { usePopupStore } from '@/store/popupStore';
 import { haptic } from '@/utils/haptics';
 import { useToday } from '@/hooks/useMinuteClock';
@@ -209,12 +208,10 @@ export default function FinancesScreen() {
 
   const balance = useMemo(() => accountBalance(expenses, offset), [expenses, offset]);
   const moneyReact = useMoneyReaction(balance);
-  // „Do wypłaty” (2027-01-01): drugie oblicze kafla salda, liczone tylko, gdy je widać.
+  // „Do wypłaty” (2027-01-01): przycisk z kwotą w rogu kafla salda (2027-01-02, wcześniej przełącznik), stuknięcie otwiera rozliczenie.
   const paydayOn = usePopupStore((st) => st.payday);
-  const paydayView = usePaydayStore((st) => st.view) === 'payday' && paydayOn;
-  const setPaydayView = usePaydayStore((st) => st.setView);
   const [paydayOpen, setPaydayOpen] = useState(false);
-  const plan = usePaydayPlan(paydayView, expenses, balance, upcoming, now, dismissedBills);
+  const plan = usePaydayPlan(paydayOn, expenses, balance, upcoming, now, dismissedBills);
   const monthKey = today.slice(0, 7);
   const monthIncome = useMemo(
     // Potrącenia z wypłaty (`payroll`) nie przeszły przez konto, więc nie ma ich też tutaj (2026-12-27).
@@ -316,39 +313,27 @@ export default function FinancesScreen() {
   // 2026-12-25 (user: „mniejsze, bo to tylko buttony”): kolumna ma stałe 48, resztę szerokości bierze Saldo.
   const balanceRow = () => (
       <Row>
-        <Tile spot="fin-balance" style={s.balanceTile} onPress={plan ? () => { haptic.tap(); setPaydayOpen(true); } : openEditBalance}>
-          {paydayOn && (
-            <View style={s.modeSwitch}>
-              {(['balance', 'payday'] as const).map((m) => (
-                <Pressable key={m} hitSlop={{ top: 10, bottom: 10 }} onPress={() => { haptic.select(); setPaydayView(m); }} style={[s.modeBtn, paydayView === (m === 'payday') && s.modeBtnOn]}
-                  accessibilityRole="button" accessibilityState={{ selected: paydayView === (m === 'payday') }}>
-                  <Text style={[s.modeTxt, paydayView === (m === 'payday') && s.modeTxtOn]}>{m === 'payday' ? 'do wypłaty' : 'saldo'}</Text>
+        <Tile spot="fin-balance" style={s.balanceTile} onPress={openEditBalance}>
+          <View style={s.balHead}>
+            <Text style={T.cap}>Saldo</Text>
+            {plan ? (() => {
+              const h = paydayHead(plan);
+              return (
+                <Pressable onPress={() => { haptic.tap(); setPaydayOpen(true); }} hitSlop={{ top: 12, bottom: 8, left: 12, right: 12 }} style={({ pressed }) => [s.dayBtn, pressed && { opacity: 0.6 }]}
+                  accessibilityRole="button" accessibilityLabel={`Do wypłaty: ${h.big} ${h.unit}`}>
+                  <Text style={[s.dayNum, h.bad && { color: C.warnInk }]} numberOfLines={1}>{h.big} <Text style={s.dayUnit}>{h.short}</Text></Text>
                 </Pressable>
-              ))}
-            </View>
-          )}
-          {plan ? (() => {
-            const h = paydayHead(plan);
-            return (
-              <>
-                <FitText style={[T.numXl, h.bad && { color: C.warnInk }]} numberOfLines={1} minimumFontScale={0.6}>{h.big} <Text style={[s.balanceCur, { letterSpacing: 0 }]}>{h.unit}</Text></FitText>
-                <View style={[s.cornerLine, { marginTop: spacing[2], marginBottom: 0 }]}>
-                  <Text style={s.paydaySub} numberOfLines={1}>{h.sub}</Text>
-                  {plan.days > 1 && <Text style={s.paydaySub} numberOfLines={1}>{`${plan.payday.source === 'month' ? 'do' : 'wypłata'} ${plan.payday.date.slice(8, 10)}.${plan.payday.date.slice(5, 7)}`}</Text>}
-                </View>
-              </>
-            );
-          })() : <>
+              );
+            })() : !moneyReact.ev && <Text style={T.capR}>stuknij, by ustawić</Text>}
+          </View>
           {/* Stosiki monet (2026-11-24) — za kwotą, w prawym dolnym rogu kafla. */}
           <MoneyScene react={moneyReact} textRight={sumRight} />
-          {!paydayOn && <Cap l="Saldo" r={moneyReact.ev ? undefined : 'stuknij, by ustawić'} />}
           <BalanceNumber react={moneyReact} balance={balance} curStyle={s.balanceCur} />
           <View style={s.balanceSumRow} onLayout={(e) => { const { x, width } = e.nativeEvent.layout; setSumRight(Math.round(x + width)); }}>
             {/* Zero bez koloru (2026-12-20): kolor tylko, gdy coś znaczy — „−0,00” na czerwono przy pustym miesiącu mylił. */}
             <Text style={[s.balanceIn, !monthIncome && s.balanceZero]}>+{fmtAmount(monthIncome)}</Text>
             <Text style={[s.balanceOut, !monthExpense && s.balanceZero]}>−{fmtAmount(monthExpense)}</Text>
           </View>
-          </>}
         </Tile>
         <View style={s.sideCol} ref={spot('fin-side')} collapsable={false}>
           <Tile span={1} center style={s.sideBtn} onPress={() => setProductsOpen(true)} accessibilityLabel="Produkty">
@@ -671,12 +656,10 @@ const makeS = themedStyles((c) => StyleSheet.create({
   fxBadgeText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.warnInk },
 
   // Ten sam przełącznik co „ciekawostka / notatka” w Daily.
-  modeSwitch: { flexDirection: 'row', alignSelf: 'flex-start', gap: 2, padding: 2, borderRadius: R.chip, backgroundColor: C.in2, marginBottom: 6 },
-  modeBtn: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: R.chip },
-  modeBtnOn: { backgroundColor: C.tile },
-  modeTxt: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
-  modeTxtOn: { color: C.hi },
-  paydaySub: { flexShrink: 1, fontSize: 12, fontFamily: 'Inter_700Bold', color: C.mut },
+  balHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 28, marginBottom: 4 },
+  dayBtn: { flexShrink: 1, paddingHorizontal: 10, paddingVertical: 5, borderRadius: R.chip, backgroundColor: C.in2 },
+  dayNum: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: C.txt, fontVariant: ['tabular-nums'] },
+  dayUnit: { fontSize: 11, fontFamily: 'Inter_700Bold', color: C.mut },
   balanceCur: { fontSize: 13, fontFamily: 'Inter_700Bold', color: C.mut },
   balanceSumRow: { flexDirection: 'row', alignSelf: 'flex-start', gap: spacing[4], marginTop: spacing[2] },
   balanceIn: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.ok },

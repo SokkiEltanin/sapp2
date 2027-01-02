@@ -4,11 +4,9 @@ import { safeStorage } from '@/services/safeStorage';
 import { cleanPayday, EMPTY_PAYDAY, type OwnRow, type PaydayCfg } from '@/utils/payday';
 import { ymdLocal } from '@/utils/dateMath';
 
-// Co się liczy w „do wypłaty” (2027-01-01, utils/payday.ts). Synchronizowane w dokumencie `prefs`; `view` (co pokazuje kafel
-// salda) zostaje na tym urządzeniu. Wyłącznik całości: popupStore.payday (Ustawienia → Finanse).
+// Co się liczy w „do wypłaty” (2027-01-01, utils/payday.ts). Synchronizowane w dokumencie `prefs`.
+// Wyłącznik całości: popupStore.payday (Ustawienia → Finanse).
 interface PaydayState extends PaydayCfg {
-  view: 'balance' | 'payday';
-  setView: (v: 'balance' | 'payday') => void;
   toggle: (key: string) => void;
   setAmount: (key: string, v: number | null) => void; // null = znowu kwota z appki
   setKeep: (v: number) => void;
@@ -26,8 +24,6 @@ export const usePaydayStore = create<PaydayState>()(
   persist(
     (set) => ({
       ...EMPTY_PAYDAY,
-      view: 'balance',
-      setView: (view) => set({ view }),
       toggle: (key) => set((s) => ({ off: s.off.includes(key) ? s.off.filter((k) => k !== key) : [...s.off, key] })),
       setAmount: (key, v) => set((s) => { const { [key]: _, ...rest } = tidy(s.amounts); return { amounts: v == null ? rest : { ...rest, [key]: v } }; }),
       setKeep: (keep) => set((s) => ({ keep, off: s.off.filter((k) => k !== 'keep') })),
@@ -41,8 +37,8 @@ export const usePaydayStore = create<PaydayState>()(
     }),
     {
       name: 'payday-v1', storage: createJSONStorage(() => safeStorage),
-      partialize: (s) => ({ ...paydayCfg(s), view: s.view }),
-      merge: (p: any, cur) => ({ ...cur, ...cleanPayday(p), view: p?.view === 'payday' ? 'payday' : 'balance' }),
+      partialize: (s) => paydayCfg(s),
+      merge: (p: any, cur) => ({ ...cur, ...cleanPayday(p) }),
     },
   ),
 );
