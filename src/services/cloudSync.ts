@@ -36,7 +36,7 @@ import { useProductMemoryStore } from '@/store/productMemoryStore';
 import { todayISO } from '@/utils/date';
 import { useBalanceStore } from '@/store/balanceStore';
 import { paydayCfg, usePaydayStore } from '@/store/paydayStore';
-import { cleanPayday } from '@/utils/payday';
+import { cleanPayday, flatPayday, unflatPayday } from '@/utils/payday';
 import { useBudgetsStore } from '@/store/budgetsStore';
 import { useCategoryRulesStore } from '@/store/categoryRulesStore';
 import { useThresholdsStore } from '@/store/thresholdsStore';
@@ -187,7 +187,7 @@ interface DocBinding {
   // (2026-11-22: telefon po reinstalacji nie nadpisze już dłuższej historii w chmurze).
   mergeFirst?: boolean;
   both?: FieldMerge; // pola do zsumowania, gdy zmieniły je oba urządzenia
-  rows?: Record<string, ((x: any) => string) | true>; // pola łączone wpis po wpisie: lista po id albo mapa (true)
+  rows?: Record<string, ((x: any) => string) | true | { flat: (v: any) => Record<string, any>; back: (m: Record<string, any>) => any }>; // pola łączone wpis po wpisie: lista po id, mapa (true) albo własny rozkład
   deep?: boolean;    // mapy w środku łączone klucz po kluczu (utils/syncMerge.ts mergeDeep)
 }
 const unionBy = (a: any, b: any, id: (x: any) => unknown): any[] => {
@@ -271,11 +271,11 @@ const docBindings: DocBinding[] = [
       && !(v.payday?.off ?? []).length && !(v.payday?.own ?? []).length && !Object.keys(v.payday?.amounts ?? {}).length && !v.payday?.keep && !v.payday?.date,
     stamp: () => 0,
     // Osoba i własna kategoria dodane na obu urządzeniach: zostają obie (2026-12-27).
-    rows: { people: (p) => p.id, painKinds: String, dismissedBills: String, profile: true, thresholds: true, payday: true },
+    rows: { people: (p) => p.id, painKinds: String, dismissedBills: String, profile: true, thresholds: true, payday: { flat: flatPayday, back: unflatPayday } },
     both: {
       people: (a, b) => unionBy(a, b, (p) => p?.id),
       painKinds: (a, b) => unionBy(a, b, (k) => k?.id ?? k),
-      payday: (a, b) => ({ ...b, ...a }),
+      payday: (a, b) => unflatPayday({ ...flatPayday(b), ...flatPayday(a) }),
       dismissedBills: (a, b) => unionBy(a, b, (k) => k?.id ?? JSON.stringify(k)),
       categories: (a, b) => ({
         ...b, ...a,
@@ -444,6 +444,18 @@ const writing = new Set<Promise<unknown>>();
 const track = <P extends Promise<unknown>>(p: P): P => { const done = () => { writing.delete(p); }; writing.add(p); p.then(done, done); return p; };
 const settled = () => waitAll([...writing].map((p) => p.catch(() => {})));
 const colSaves = new Map<string, Promise<void>>(); // trwające zapisy stanu kolekcji na dysk
+/**
+ * Wydatki zmienione, zanim synchronizacja ruszyła (2027-01-02): płatność z banku wchodzi chwilę po otwarciu appki, a wydatki nie mają
+ * wspólnej wersji na dysku (`lazyBase`), więc wygrywał cały wydatek z telefonu i kasował kategorię wpisaną na komputerze.
+ */
+const early = new Map<string, SyncItem>();
+export function watchEarlyExpenses(): () => void {
+  return useExpensesStore.subscribe((st, prev) => {
+    if (st.expenses === prev.expenses || !prev.expenses.length) return;
+    const here = new Set(st.expenses), changed = prev.expenses.filter((e) => !here.has(e));
+    if (changed.length <= 200) for (const e of changed) if (!early.has(e.id)) early.set(e.id, e);
+  });
+}
 class CollectionSync<T extends SyncItem> {
   private known = new Map<string, string>();     // skrót: wysłane lub w kolejce
   private committed = new Map<string, string>(); // skrót: potwierdzone w chmurze (zapisywane)
@@ -583,9 +595,10 @@ class CollectionSync<T extends SyncItem> {
     const { upserts, deletes } = diffByHash(this.b.get().filter((x) => validId(x.id)), this.known, this.refs);
     // Wersja sprzed tej zmiany = ostatnia zgodna z chmurą: baza do łączenia, na dysk od razu (appka może zniknąć bez sieci).
     if (before) for (const { item: { id } } of upserts) {
-      const old = before.get(id);
+      const old = before.get(id) ?? (early.get(id) as T | undefined);
       if (old && !this.subs.has(id) && itemHash(old) === this.committed.get(id)) { this.subs.set(id, subBaseOf(old, this.b.sub!)); this.saveSoon(); }
     }
+    if (before) early.clear();
     for (const u of upserts) { this.queue.set(u.item.id, { item: u.item, hash: u.hash }); this.known.set(u.item.id, u.hash); }
     for (const id of deletes) { this.queue.set(id, { item: null, hash: null, at: Date.now() }); this.known.delete(id); this.refs.delete(id); }
     markPending(this.b.name, this.queue.size);
@@ -858,7 +871,8 @@ function checked<R>(fn: (tx: Transaction) => Promise<R>): Promise<R> {
 const OFFLINE = Object.assign(new Error('brak sieci'), { code: 'unavailable' });
 const isOffline = (e: unknown) => ['unavailable', 'deadline-exceeded', 'aborted'].includes((e as any)?.code) || /offline/i.test(String((e as any)?.message ?? ''));
 // Limit dokumentu Firestore to 1 MiB; tekst bez polskich liter ≈ tyle bajtów, ile znaków.
-const tooBig = (item: unknown) => JSON.stringify(item).length > 1_000_000;
+/** Element nie mieści się w dokumencie chmury: zostaje tylko w telefonie i w kopii. */
+export const tooBig = (item: unknown) => JSON.stringify(item).length > 1_000_000;
 // Błąd samego elementu (za duży, niedozwolona treść), nie sieci ani uprawnień — ponawianie nic nie da.
 const isItemError = (e: unknown) => (e as any)?.code === 'invalid-argument' || (e as any)?.code === 'out-of-range';
 
@@ -970,7 +984,7 @@ class DocSync {
   }
 
   private asRows(doc: Record<string, any>) {
-    return Object.fromEntries(Object.entries(this.b.rows ?? {}).map(([f, id]) => [f, id === true ? doc[f] ?? {} : Object.fromEntries((doc[f] ?? []).map((x: any) => [id(x), x]))]));
+    return Object.fromEntries(Object.entries(this.b.rows ?? {}).map(([f, id]) => [f, typeof id === 'object' ? id.flat(doc[f]) : id === true ? doc[f] ?? {} : Object.fromEntries((doc[f] ?? []).map((x: any) => [id(x), x]))]));
   }
   private fields(doc: Record<string, any>) { return this.b.deep ? deepHashes(doc) : this.b.rows ? { ...fieldHashes(doc), ...deepHashes(this.asRows(doc)) } : fieldHashes(doc); }
 
@@ -993,7 +1007,7 @@ class DocSync {
       for (const [f, id] of Object.entries(this.b.rows)) {
         const lh = itemHash(local[f]), rh = itemHash(remote[f]);
         if (!(f in local) || !(f in remote) || lh === rh || lh === base[f] || rh === base[f] || base[f] == null) continue; // zmienione po obu stronach
-        merged[f] = id === true ? m[f] : Object.values(m[f]);
+        merged[f] = typeof id === 'object' ? id.back(m[f]) : id === true ? m[f] : Object.values(m[f]);
       }
     }
     const remoteHash = itemHash(remote);

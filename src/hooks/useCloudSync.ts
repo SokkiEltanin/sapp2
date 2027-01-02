@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { AppState, InteractionManager, Platform } from 'react-native';
-import { startCloudSync, stopCloudSync, pauseCloudSync, pushPendingNow, reloadSyncedStores } from '@/services/cloudSync';
+import { startCloudSync, stopCloudSync, pauseCloudSync, pushPendingNow, reloadSyncedStores, watchEarlyExpenses } from '@/services/cloudSync';
 import { bgLog } from '@/services/bgActivity';
-import { ensureDataOwner, restartApp } from '@/services/dataOwner';
+import { freezeStores } from '@/services/safeStorage';
+import { logError } from '@/services/errorLog';
+import { ensureDataOwner, ownerChangedElsewhere, restartApp } from '@/services/dataOwner';
 import { resumeAfterSignIn } from '@/services/signedOut';
 
 // Synchronizacja włączona, dopóki ktoś jest zalogowany (2026-11-13) — patrz
@@ -19,6 +21,7 @@ const START_DELAY_MS = 2500;
 const MAX_WAIT_MS = 3000;
 
 export function useCloudSync(uid: string | null | undefined): void {
+  useEffect(() => watchEarlyExpenses(), []);
   // Web, dwie karty: każda miała w pamięci swoją wersję danych, a pamięć przeglądarki jest wspólna — karta otwarta
   // wcześniej uznawała nowe wpisy z drugiej za usunięte i kasowała je w chmurze (2026-12-26).
   useEffect(() => {
@@ -26,6 +29,7 @@ export function useCloudSync(uid: string | null | undefined): void {
     const waiting = new Map<string, ReturnType<typeof setTimeout>>();
     const onStorage = (e: StorageEvent) => {
       if (!e.key) return;
+      if (ownerChangedElsewhere(e.key, e.newValue)) { freezeStores(true); window.location.reload(); return; }
       const key = e.key.replace(/__c\d+$/, '');
       clearTimeout(waiting.get(key));
       waiting.set(key, setTimeout(() => { waiting.delete(key); reloadSyncedStores(key).catch(() => {}); }, 300));
@@ -46,7 +50,7 @@ export function useCloudSync(uid: string | null | undefined): void {
       // Plan wieczorny liczony na ekranie logowania nie widział jeszcze właściciela danych (2026-12-27).
       resumeAfterSignIn().then(() => import('@/services/moodReminders')).then((m) => m.syncMoodReminders()).catch(() => {});
       return true;
-    }).catch(() => true);
+    }).catch((e) => { logError('zmiana konta: czyszczenie danych', e); return false; }); // bez pewności, czyje to dane, nic nie wysyłamy (2027-01-02)
     const start = (delay: number) => {
       if (running || startT) return;
       startT = setTimeout(() => {

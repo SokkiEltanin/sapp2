@@ -64,7 +64,7 @@ jest.mock('firebase/firestore', () => ({
   },
 }));
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { blockCloudSync, startCloudSync, stopCloudSync, pushPendingNow, reloadSyncedStores, useSyncStatus } from '@/services/cloudSync';
+import { blockCloudSync, startCloudSync, stopCloudSync, pushPendingNow, reloadSyncedStores, useSyncStatus, watchEarlyExpenses } from '@/services/cloudSync';
 import { useCalendarStore } from '@/store/calendarStore';
 import { useExpensesStore } from '@/store/expensesStore';
 import { useHealthStore } from '@/store/healthStore';
@@ -412,4 +412,16 @@ test('moduł włączony z powrotem bez zasięgu zostaje włączony, a cudzy powr
   await startCloudSync('u1'); await wait(300);
   expect(useModulesStore.getState().on.vehicles).toBe(true);
   expect(mockDb.get(U).modules.vehicles).toBe(true);
+});
+
+// 2027-01-02 — przegląd danych.
+test('płatność z banku dopisana, zanim ruszy synchronizacja, nie kasuje kategorii wpisanej na komputerze', async () => {
+  useExpensesStore.setState({ expenses: [e('e1', 92.4)] as any });
+  await startCloudSync('u1'); await until(() => mockDb.has(`${E}/e1`)); await wait(300); stopCloudSync(); await wait(50);
+  const off = watchEarlyExpenses();
+  mockDb.set(`${E}/e1`, srv({ ...e('e1', 92.4, '2026-11-14T10:00:00Z'), expenseCategory: 'zdrowie' }));
+  useExpensesStore.getState().updateExpense('e1', { bankMatched: true } as any);
+  await startCloudSync('u1'); await until(() => mockDb.get(`${E}/e1`).bankMatched === true); await wait(300); off();
+  expect(mockDb.get(`${E}/e1`)).toMatchObject({ bankMatched: true, expenseCategory: 'zdrowie' });
+  expect(useExpensesStore.getState().expenses[0]).toMatchObject({ bankMatched: true, expenseCategory: 'zdrowie' });
 });

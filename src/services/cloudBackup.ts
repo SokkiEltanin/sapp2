@@ -4,9 +4,11 @@ import { readLogical, writeLogical, freezeStores } from '@/services/safeStorage'
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { withTimeout, auth } from '@/firebase';
-import { isCloudBlocked, resetSyncState, startCloudSync, stopCloudSync, syncedStoreKeys } from '@/services/cloudSync';
+import { isCloudBlocked, resetSyncState, startCloudSync, stopCloudSync, syncedStoreKeys, tooBig } from '@/services/cloudSync';
 import { userDoc } from '@/utils/userData';
 import { ALL_PERSISTED_STORES } from '@/store/allStores';
+import { useNotesStore } from '@/store/notesStore';
+import type { Note } from '@/types/notes';
 import { useHealthStore } from '@/store/healthStore';
 import { useModulesStore } from '@/store/modulesStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
@@ -216,6 +218,11 @@ export async function restoreToNewPhone(meta: BackupMeta): Promise<void> {
   const keys = new Set(pairs.map(([k]) => k));
   await Promise.all(ALL_PERSISTED_STORES.map((s) => s as unknown as { persist: { getOptions: () => { name?: string }; rehydrate: () => Promise<void> | void } })
     .filter((s) => keys.has(s.persist.getOptions().name ?? '')).map((s) => s.persist.rehydrate()));
+  // Notatka z dużym rysunkiem nie mieści się w chmurze synchronizacji, jest tylko w kopii (2027-01-02).
+  try {
+    const big = ((JSON.parse(entries['notes-v1'] ?? 'null')?.state?.notes ?? []) as Note[]).filter((n) => n?.id && tooBig(n));
+    if (big.length) useNotesStore.setState((st) => ({ notes: [...st.notes, ...big.filter((n) => !st.notes.some((x) => x.id === n.id))] }));
+  } catch (e) { logError('duże notatki z kopii', e); }
   resetPaycheckSendersCache();
   import('@/utils/haptics').then((h) => Promise.all([h.loadHapticsEnabled(), h.loadHapticStrength()])).catch(() => {});
   // Dwa wybory siedzą w synchronizowanych store'ach, ale same się nie synchronizują.

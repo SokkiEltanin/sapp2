@@ -1,6 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { pickReceiptPhoto, receiptPhotoAvailable } from './receiptPhoto';
+
+const ORPHANS = 'cache-warranty-orphans';
 
 // Zdjęcie paragonu do gwarancji (2027-01-01): TYLKO w tym telefonie, poza chmurą i kopią. Plik „<id wpisu>.<czas>.jpg”,
 // bez zapisu w storze, więc drugi telefon nie udaje, że ma zdjęcie. Inne konto na telefonie: katalog kasuje dataOwner.
@@ -41,12 +44,17 @@ export async function saveWarrantyPhoto(id: string, uri: string | null): Promise
   await Promise.all(old.map((n) => drop(`${dir()}${n}`)));
 }
 
-/** Zdjęcia po wpisach usuniętych ponad miesiąc temu. Pusta lista może znaczyć „jeszcze niewczytana”, więc wtedy nic nie ruszamy. */
+/** Zdjęcia po wpisach usuniętych ponad miesiąc temu: liczy się chwila, gdy zdjęcie pierwszy raz zostało bez wpisu, nie wiek pliku
+ *  (2027-01-02: starsze ginęło od razu i „Cofnij” oddawało gwarancję bez zdjęcia). Pusta lista może znaczyć „jeszcze niewczytana”, więc wtedy nic nie ruszamy. */
 export async function tidyWarrantyPhotos(ids: string[]): Promise<void> {
   if (!warrantyPhotosAvailable || !ids.length) return;
+  let since: Record<string, number> = {};
+  try { since = JSON.parse((await AsyncStorage.getItem(ORPHANS)) ?? '{}') ?? {}; } catch { /* od nowa */ }
+  const next: Record<string, number> = {};
   for (const n of await files()) {
     if (ids.some((id) => n.startsWith(`${id}.`))) continue;
-    const info = await FileSystem.getInfoAsync(`${dir()}${n}`).catch(() => null);
-    if (info?.exists && info.modificationTime && Date.now() / 1000 - info.modificationTime > 30 * 86400) await drop(`${dir()}${n}`);
+    const at = since[n] ?? Date.now();
+    if (Date.now() - at > 30 * 86400000) await drop(`${dir()}${n}`); else next[n] = at;
   }
+  if (Object.keys(next).length || Object.keys(since).length) await AsyncStorage.setItem(ORPHANS, JSON.stringify(next)).catch(() => {});
 }

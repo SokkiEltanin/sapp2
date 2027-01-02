@@ -30,16 +30,26 @@ export async function wipeLocalFiles(): Promise<void> {
 
 export type OwnerCheck = 'ok' | 'wiped';
 
+// Dla kogo TA karta przeglądarki (ten start appki) ma dane w pamięci (2027-01-02). Druga karta po zmianie konta widziała już
+// nowego właściciela na dysku, a w pamięci trzymała dane poprzedniej osoby i wysyłała je na nowe konto.
+let session: string | null = null;
+/** Inna karta zmieniła właściciela danych → ta ma się przeładować. */
+export const ownerChangedElsewhere = (key: string, value: string | null): boolean => key === KEY && !!value && !!session && value !== session;
+
 export async function ensureDataOwner(uid: string): Promise<OwnerCheck> {
   const prev = await AsyncStorage.getItem(KEY);
-  if (prev === uid) return 'ok';
-  if (prev == null) { await AsyncStorage.setItem(KEY, uid); return 'ok'; }
+  if (prev === uid) {
+    if (session && session !== uid) { freezeStores(true); return 'wiped'; }
+    session = uid; return 'ok';
+  }
+  if (prev == null && (!session || session === uid)) { await AsyncStorage.setItem(KEY, uid); session = uid; return 'ok'; }
   freezeStores(true); // store'y mają w pamięci dane poprzedniej osoby — do restartu nic nie zapisują
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => !KEEP.has(k) && !k.startsWith('firebase:')); // sesja właśnie zalogowanego konta zostaje
   await AsyncStorage.multiRemove(keys);
   await bigClear().catch(() => {});
   await wipeLocalFiles();
   await AsyncStorage.setItem(KEY, uid);
+  session = uid; // gdyby restart się nie udał (restartApp czyści wtedy pamięć)
   return 'wiped';
 }
 

@@ -25,6 +25,9 @@ interface ExpensesState {
   setLoading: (loading: boolean) => void;
 }
 
+/** Czas zmiany, zawsze późniejszy niż poprzedni (2027-01-02): zegar komputera 5 minut do tyłu i poprawka sama się cofała. */
+const stampAfter = (prev?: string) => new Date(Math.max(Date.now(), (Date.parse(prev ?? '') || 0) + 1)).toISOString();
+
 function withRules(e: Expense): Expense {
   const rules = useCategoryRulesStore.getState().rules;
   return (rules.length && applyCategoryRules(e, rules)) || e;
@@ -52,13 +55,12 @@ export const useExpensesStore = create<ExpensesState>()(
       updateExpense: (id, updates) =>
         set((state) => ({
           // updatedAt — synchronizacja (wygrywa nowsza zmiana) musi wiedzieć, kiedy.
-          expenses: state.expenses.map((e) => (e.id === id ? { ...e, ...updates, updatedAt: new Date().toISOString() } : e)),
+          expenses: state.expenses.map((e) => (e.id === id ? { ...e, ...updates, updatedAt: stampAfter(e.updatedAt) } : e)),
         })),
       updateExpenses: (patches, remove = []) => {
         if (!patches.length && !remove.length) return;
         const by = new Map(patches.map((p) => [p.id, p.patch])), gone = new Set(remove);
-        const updatedAt = new Date().toISOString();
-        set((state) => ({ expenses: state.expenses.filter((e) => !gone.has(e.id)).map((e) => (by.has(e.id) ? { ...e, ...by.get(e.id), updatedAt } : e)) }));
+        set((state) => ({ expenses: state.expenses.filter((e) => !gone.has(e.id)).map((e) => (by.has(e.id) ? { ...e, ...by.get(e.id), updatedAt: stampAfter(e.updatedAt) } : e)) }));
       },
       deleteExpense: (id) =>
         set((state) => ({ expenses: state.expenses.filter((e) => e.id !== id) })),

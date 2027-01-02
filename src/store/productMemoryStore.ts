@@ -33,6 +33,12 @@ interface ProductMemoryState extends Maps {
 const EMPTY: Maps = { aliases: {}, foodSubcat: {}, nonFood: {}, price: {}, weight: {}, receipts: {} };
 const isObj = (v: unknown): v is MemMap => !!v && typeof v === 'object' && !Array.isArray(v);
 
+// Nazwa z samych znaków („***”) dawała pusty klucz, którego Firestore nie przyjmuje, i pamięć produktów przestawała się
+// synchronizować (2027-01-02).
+const noEmptyKey = (m: MemMap): MemMap => { if (!isObj(m) || !('' in m)) return m; const { '': _, ...rest } = m; return rest as MemMap; };
+// Limit pamięci wyrzuca wpisy z początku mapy jako najstarsze, a chmura nie trzyma kolejności: znane zostają na swoich miejscach.
+const keepOrder = (old: MemMap, v: MemMap): MemMap => noEmptyKey({ ...Object.fromEntries(Object.keys(old ?? {}).filter((k) => k in v).map((k) => [k, v[k]])), ...v } as MemMap);
+
 // Przed create(): przy synchronicznym magazynie (web) wczytanie odpala się już w create().
 let migration: Promise<void> = Promise.resolve();
 
@@ -41,13 +47,14 @@ export const useProductMemoryStore = create<ProductMemoryState>()(
     (set) => ({
       ...EMPTY,
       t: 0,
-      patch: (p) => set({ ...p, t: Date.now() }),
-      replace: (v) => set(Object.fromEntries(PRODUCT_MEM_FIELDS.filter((f) => isObj(v[f])).map((f) => [f, v[f]]))),
+      patch: (p) => set({ ...Object.fromEntries(Object.entries(p).map(([f, m]) => [f, noEmptyKey(m as MemMap)])), t: Date.now() }),
+      replace: (v) => set((st) => Object.fromEntries(PRODUCT_MEM_FIELDS.filter((f) => isObj(v[f])).map((f) => [f, keepOrder(st[f] as MemMap, v[f] as MemMap)]))),
     }),
     {
       name: 'product-memory-v1',
       storage: createJSONStorage(() => safeStorage),
       partialize: (s) => ({ aliases: s.aliases, foodSubcat: s.foodSubcat, nonFood: s.nonFood, price: s.price, weight: s.weight, receipts: s.receipts, t: s.t }),
+      merge: (p: any, cur) => ({ ...cur, ...p, ...Object.fromEntries(PRODUCT_MEM_FIELDS.filter((f) => isObj(p?.[f])).map((f) => [f, noEmptyKey(p[f])])) }),
       onRehydrateStorage: () => () => { migration = migrateLegacy().catch(() => {}); },
     },
   ),

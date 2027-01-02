@@ -169,6 +169,7 @@ export function isBackupDue(lastAtIso: string | null, now: Date, everyHours: num
   if (!lastAtIso) return true;
   const last = Date.parse(lastAtIso);
   if (Number.isNaN(last)) return true;
+  if (last - now.getTime() > 3600_000) return true; // data telefonu była przestawiona do przodu: kopie stałyby do tamtego dnia
   return now.getTime() - last >= everyHours * 3600_000;
 }
 

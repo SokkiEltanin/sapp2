@@ -71,6 +71,18 @@ export function cleanPayday(v: any): PaydayCfg {
   };
 }
 
+// Synchronizacja łączy wiersz po wierszu (2027-01-02): własna pozycja dodana w telefonie i druga na komputerze zostają obie.
+export const flatPayday = (v: any): Record<string, any> => {
+  const p = cleanPayday(v);
+  return { keep: p.keep, ...(p.date ? { date: p.date } : {}), ...Object.fromEntries([
+    ...p.off.map((k) => [`off:${k}`, true]), ...Object.entries(p.amounts).map(([k, x]) => [`amt:${k}`, x]), ...p.own.map((o) => [`own:${o.id}`, o]),
+  ]) };
+};
+export const unflatPayday = (m: Record<string, any>): PaydayCfg => {
+  const of = (pre: string) => Object.entries(m).filter(([k]) => k.startsWith(pre)).map(([k, v]) => [k.slice(pre.length), v] as const);
+  return cleanPayday({ keep: m.keep, date: m.date, off: of('off:').map(([k]) => k), amounts: Object.fromEntries(of('amt:')), own: of('own:').map(([, v]) => v) });
+};
+
 export type PaydayKind = 'bill' | 'fuel' | 'bank' | 'own' | 'keep';
 export interface PaydayRow { key: string; amountKey: string; kind: PaydayKind; name: string; due?: string; times?: number; auto: number; amount: number; plus?: boolean; on: boolean; once?: boolean }
 export interface PaydayPlan { rows: PaydayRow[]; left: number; days: number; perDay: number }

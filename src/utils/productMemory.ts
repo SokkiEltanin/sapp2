@@ -243,9 +243,9 @@ export async function saveNameAliases(products: { name: string }[], editedNames:
         // następnego paragonu wracałaby do starej poprawki.
         const oldKey = normalizeProductName(aliases[normalizeProductName(original)] ?? original);
         for (const k of Object.keys(aliases)) if (normalizeProductName(aliases[k]) === oldKey) aliases[k] = canonical;
-        aliases[normalizeProductName(original)] = canonical;
+        if (normalizeProductName(original)) aliases[normalizeProductName(original)] = canonical;
       }
-      aliases[normalizeProductName(canonical)] = canonical;
+      if (normalizeProductName(canonical)) aliases[normalizeProductName(canonical)] = canonical;
     }
     const all = Object.entries(aliases);
     const trimmed = all.length > MAX_ENTRIES ? Object.fromEntries(all.slice(-MAX_ENTRIES)) : aliases;
@@ -412,6 +412,13 @@ export async function savePackSize(names: string[], size: PackSize, since?: { da
     else { mem[key] = size.kg; if (size.ml) mem[`${key}|ml`] = 1; }
   }
   setMaps({ [WEIGHT_KEY]: trimWeights(mem) });
+}
+
+/** Cofa „nie porównuj” (zero sztuk) przy wszystkich nazwach produktu. */
+export async function unskipPack(names: string[]): Promise<void> {
+  const mem = { ...(await loadWeightMemory()) };
+  for (const n of names) { const k = `${normalize(n)}|szt`; if (mem[k] === 0) delete mem[k]; }
+  setMaps({ [WEIGHT_KEY]: mem });
 }
 
 function unitToKg(n: number, unit: string): number | undefined {
