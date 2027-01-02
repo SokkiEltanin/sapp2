@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import {
   Activity, Bell, Briefcase, CalendarDays, Car, CloudSun, CloudUpload, Compass, CreditCard, Hourglass, Landmark, LayoutGrid, PersonStanding, ReceiptText, RefreshCw, Repeat, Smile, StickyNote, Table2, Target,
-  type LucideIcon, ShieldCheck,
+  type LucideIcon, ChartColumn, ShieldCheck,
 } from 'lucide-react-native';
 import { openTab } from '@/services/nav';
 import { useHistoryOpen } from '@/store/historyStore';
@@ -32,6 +32,7 @@ export interface Want { icon: LucideIcon; label: string; kw: string; go: () => v
 export const WANTS: Want[] = [
   { icon: ReceiptText, label: 'Dodać wydatek albo paragon', kw: 'dodaj skan zdjęcie przychód zakupy add expense receipt', go: () => openTab('/finances', { add: '1' }) },
   { icon: Target, label: 'Ustawić limit wydatków', kw: 'budżet budżety limity oszczędzanie budget', go: () => openTab('/finances', { budget: '1' }) },
+  { icon: ChartColumn, label: 'Porównać prąd z zeszłym rokiem', kw: 'prąd gaz woda rachunek opłaty rok do roku wykres electricity bill year chart', go: () => router.push('/subscriptions?year=1' as any) },
   { icon: ShieldCheck, label: 'Pilnować gwarancji albo zwrotu', kw: 'gwarancja zwrot reklamacja paragon produkty warranty return', go: () => openTab('/finances', { warranty: 'list' }) },
   { icon: Repeat, label: 'Zapisać stałą opłatę', kw: 'subskrypcja rachunek abonament bill', go: () => router.push('/subscriptions') },
   { icon: Briefcase, label: 'Zobaczyć, ile zarobię', kw: 'wypłata pensja stawka zarobki pay salary', go: () => router.push('/work'), module: 'work' },

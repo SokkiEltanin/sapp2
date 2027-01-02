@@ -10,8 +10,10 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platfo
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { openPicker } from '@/services/picker';
-import { Repeat, Plus, Trash2, BellOff, Check, CalendarDays, X, RotateCcw } from 'lucide-react-native';
-import ScreenHeader from '@/components/design/ScreenHeader';
+import { Repeat, Plus, Trash2, BellOff, Check, CalendarDays, X, RotateCcw, ChartColumn } from 'lucide-react-native';
+import ScreenHeader, { HeaderButton } from '@/components/design/ScreenHeader';
+import LazyMount from '@/components/design/LazyMount';
+import BillYearSheet from '@/components/finances/BillYear';
 import { colors } from '@/theme/colors';
 import { spot } from '@/services/spots';
 import { tr } from '@/i18n';
@@ -175,6 +177,9 @@ export default function SubscriptionsScreen() {
   }, [subscriptions]);
 
   const [formOpen, setFormOpen] = useState(false);
+  // Wykres rok do roku: '' = od pierwszej z listy, id = ta opłata (z edycji: dopiero po zamknięciu formularza).
+  const [yearOf, setYearOf] = useState<string | null>(null);
+  const thenYear = useRef<string | null>(null);
   const [editing, setEditing] = useState<Subscription | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const setF = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -187,7 +192,8 @@ export default function SubscriptionsScreen() {
   const openAdd = () => { haptic.tap(); setEditing(null); setForm(emptyForm()); setMoreOpen(false); setFormOpen(true); };
   const openEdit = (sub: Subscription) => { haptic.tap(); setEditing(sub); setForm(subToForm(sub)); setMoreOpen(false); setFormOpen(true); };
   // Wynik z „Szukaj” (`?id=`) otwiera od razu tę pozycję, nie samą listę (2026-12-26).
-  const { id: idParam } = useLocalSearchParams<{ id?: string }>();
+  const { id: idParam, year: yearParam } = useLocalSearchParams<{ id?: string; year?: string }>();
+  useEffect(() => { if (yearParam) { setYearOf(''); clearParams('year'); } }, [yearParam]);
   useEffect(() => {
     if (!idParam) return;
     const x = useSubscriptionsStore.getState().subscriptions.find((i) => i.id === idParam);
@@ -294,7 +300,11 @@ export default function SubscriptionsScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <ScreenHeader title="Stałe opłaty" onBack={goBack} />
+      <ScreenHeader title="Stałe opłaty" onBack={goBack}>
+        {(subscriptions.length > 0 || detected.length > 0) && (
+          <View ref={spot('subs-year')} collapsable={false}><HeaderButton onPress={() => { haptic.tap(); setYearOf(''); }} label="Opłaty rok do roku"><ChartColumn size={20} color={colors.text.primary} /></HeaderButton></View>
+        )}
+      </ScreenHeader>
 
       <ScrollView ref={scrollRef} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {(subscriptions.length > 0 || detected.length > 0) && (
@@ -384,6 +394,7 @@ export default function SubscriptionsScreen() {
         </View>
       )}
       <AppBottomSheet visible={formOpen} onClose={() => setFormOpen(false)} maxHeightRatio={0.92} guard={form}
+        onClosed={() => { if (thenYear.current) { setYearOf(thenYear.current); thenYear.current = null; } }}
         header={<Text style={s.sheetTitle}>{editing ? 'Edytuj opłatę' : 'Nowa stała opłata'}</Text>}
         footer={(
             <FormFooter onCancel={() => setFormOpen(false)} onSave={() => { haptic.tap(); save(); }} ok={canSave} miss={miss}
@@ -472,6 +483,12 @@ export default function SubscriptionsScreen() {
             </>)}
 
             {editing && (
+              <TouchableOpacity style={[s.manageBtn, s.yearBtn]} onPress={() => { haptic.tap(); thenYear.current = editing.id; setFormOpen(false); }} activeOpacity={0.8}>
+                <ChartColumn size={15} color={colors.text.secondary} />
+                <Text style={s.manageTxt}>Rok do roku</Text>
+              </TouchableOpacity>
+            )}
+            {editing && (
               <View style={s.manageRow}>
                 <TouchableOpacity style={s.manageBtn} onPress={() => { haptic.tap(); updateSubscription(editing.id, { active: !editing.active }); setFormOpen(false); }} activeOpacity={0.8}>
                   {editing.active ? <BellOff size={15} color={colors.text.secondary} /> : <Check size={15} color={colors.accent.green} />}
@@ -485,6 +502,9 @@ export default function SubscriptionsScreen() {
             )}
 
       </AppBottomSheet>
+      <LazyMount visible={yearOf != null}>
+        <BillYearSheet open={yearOf} onClose={() => setYearOf(null)} expenses={expenses} subs={subscriptions} />
+      </LazyMount>
     </SafeAreaView>
   );
 }
@@ -551,7 +571,8 @@ function SubRow({ sub, s, paid, noBadge, onEdit }: { noBadge?: boolean; sub: Sub
 const makeS = themedStyles((c) => StyleSheet.create({
   dateBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], marginTop: spacing[2], paddingHorizontal: spacing[3], paddingVertical: 11, borderRadius: radius.md, backgroundColor: c.ui.in },
   dateBtnTxt: { fontSize: 14, fontFamily: 'Inter_800ExtraBold', color: c.text.primary, fontVariant: ['tabular-nums'] },
-  manageRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[4] },
+  yearBtn: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minHeight: 42, marginTop: spacing[4] },
+  manageRow: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
   manageBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: radius.md, backgroundColor: c.ui.in },
   manageTxt: { fontSize: 13, fontFamily: 'Inter_800ExtraBold', color: c.text.secondary },
   safe: { flex: 1, backgroundColor: c.bg.primary },

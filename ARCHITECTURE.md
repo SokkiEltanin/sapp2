@@ -3907,6 +3907,11 @@ Kafle obu ekranów zostały jak ustalone z userem; zmieniły się okna, które s
   dodane za późno: dzień przed), plan przy zmianie listy i raz dziennie w `dueReminders.ts`. Wejście z dzwoneczka, Startu i szukania:
   `/finances?warranty=<id|list>`. Zdjęcie paragonu tylko w pliku `warranty/<id>.<czas>.jpg` (`services/warrantyPhotos.ts`), poza chmurą i
   kopią; inne konto na telefonie kasuje katalog (`dataOwner.ts`). Wyłącznik `popupStore.warranties`.
+- **Opłaty rok do roku (2027-01-02):** `utils/billHistory.ts` (czyste): `billHistories` dzieli wydatki na opłaty tymi samymi
+  regułami co „opłacone” (rodzaj rachunku → usługa → słowo z nazwy i zbliżona kwota; dwie pasujące opłaty: imię, potem bliższa
+  kwota), `tagHistory` = cały rodzaj (prąd w Daily, kafel i arkusz), `yearOverYear` = 12 par miesięcy + sumy lat. Porównanie całości
+  pomija miesiące sprzed pierwszego rachunku i bieżący przed płatnością. Widok `components/finances/BillYear.tsx`, wejścia:
+  `app/subscriptions.tsx` (nagłówek, edycja, `?year=1` z Przewodnika i Szukaj), `MonthPace.tsx`. Celowo bez alertów i kolorów.
 - **Ceny produktów (2027-01-01):** `utils/productPrices.ts` (czyste liczenie) + `components/finances/ProductPrices.tsx` (zakładka „ceny” i
   warianty w rozwiniętym produkcie). Porównanie tylko za 100 g / 100 ml / sztukę. Wariant = nazwa bez rozmiaru (`productName`), więc 200 g i
   170 g tego samego masła to jedna historia, a grupa („Masło”) tylko zestawia. Rozmiar: wpisany > w nazwie > ważony; z podobnej nazwy NIE

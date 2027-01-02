@@ -6,7 +6,9 @@ import FitText from '@/ui/FitText';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import { SheetCard } from '@/components/design/SheetCard';
 import Segmented from '@/components/design/Segmented';
-import { monthPace, yearPace, monthlySeries, seasonCompare, PACE_LABEL, type PaceKey, type MonthPace } from '@/utils/monthPace';
+import { monthPace, yearPace, seasonCompare, PACE_LABEL, type PaceKey, type MonthPace } from '@/utils/monthPace';
+import { BillYearChart, BillYears } from '@/components/finances/BillYear';
+import { flat24, tagHistory } from '@/utils/billHistory';
 import { zl, money } from '@/utils/money';
 import type { Expense } from '@/types/finances';
 import { haptic } from '@/utils/haptics';
@@ -37,11 +39,12 @@ export function deltaView(delta: number | null, current = 1): { text: string; co
 export function MonthPaceRows({ expenses, now, compact }: { expenses: Expense[]; now: Date; compact?: boolean }) {
   const s = makeS();
   const paces = useMemo(() => TILE_KEYS.map((k) => monthPace(expenses, k, now)), [expenses, now]);
-  const power = useMemo(() => monthlySeries(expenses, 'fixed:prąd', 12, now), [expenses, now]);
+  const power24 = useMemo(() => flat24(tagHistory(expenses, 'prąd', now)), [expenses, now]);
+  const power = power24.slice(12);
   const powerMax = Math.max(1, ...power.map((x) => x.value));
   const hasPower = power.some((x) => x.value > 0);
   // Dwa lata, jak w podsumowaniu — inaczej kafel mówił „zima +5%”, a arkusz „tyle samo”
-  const season = useMemo(() => seasonCompare(monthlySeries(expenses, 'fixed:prąd', 24, now)), [expenses, now]);
+  const season = seasonCompare(power24);
   // Wąski kafel (2026-12-21, user: „skondensowane, bez pasków, tylko procentowe”) — obok wysoki kafel Ciało.
   if (compact) {
     return (
@@ -111,11 +114,8 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
   // Metryki bez żadnych kwot (np. brak przekąsek) chowamy.
   const paces = useMemo(() => (visible ? SHEET_KEYS.map((k) => monthPace(expenses, k, now, 6)).filter((p) => p.current > 0 || p.months.some((m) => m.value > 0)) : []), [visible, expenses, now]);
   const years = useMemo(() => (visible ? SHEET_KEYS.map((k) => ({ key: k, ...yearPace(expenses, k, now) })).filter((y) => y.current > 0 || (y.last ?? 0) > 0) : []), [visible, expenses, now]);
-  const power = useMemo(() => (visible ? monthlySeries(expenses, 'fixed:prąd', 12, now) : []), [visible, expenses, now]);
-  const power24 = useMemo(() => (visible ? monthlySeries(expenses, 'fixed:prąd', 24, now) : []), [visible, expenses, now]);
-  const season = seasonCompare(power24);
-  const powerMax = Math.max(1, ...power.map((x) => x.value));
-  const lastYearSame = power24.length === 24 ? power24[11].value : 0;
+  const power = useMemo(() => (visible ? tagHistory(expenses, 'prąd', now) : null), [visible, expenses, now]);
+  const season = seasonCompare(power ? flat24(power) : []);
 
   return (
     <AppBottomSheet fixedHeight visible={visible} onClose={onClose} maxHeightRatio={0.9} header={<Text style={s.title}>Podsumowanie</Text>}>
@@ -173,27 +173,17 @@ export default function MonthPaceSheet({ visible, onClose, expenses, onOpenCards
         </SheetCard>
       )}
 
-      {/* Prąd: kiedy i ile płacisz, czy zimą więcej. */}
-      <SheetCard title="Prąd · 12 miesięcy">
-        {power.some((x) => x.value > 0) ? (
+      {/* Prąd: kiedy i ile płacisz, obok tego samego miesiąca rok wcześniej; inne opłaty tak samo w Stałych opłatach. */}
+      <SheetCard title="Prąd rok do roku">
+        {power && power.years.length > 0 ? (
           <>
-            <View style={[s.cols, { height: 110, gap: 3 }]}>
-              {power.map((x, i) => (
-                <View key={x.key} style={s.col}>
-                  <FitText style={s.colVal} minimumFontScale={0.6}>{x.value > 0 ? String(Math.round(x.value)) : ''}</FitText>
-                  <View style={s.colBox}>
-                    <View style={[s.colBar, { height: `${x.value > 0 ? Math.max(4, (x.value / powerMax) * 100) : 0}%`, backgroundColor: i === power.length - 1 ? colors.text.bright : colors.text.muted }]} />
-                  </View>
-                  <Text style={[s.colLbl, [11, 12, 1, 2].includes(Number(x.key.slice(5, 7))) && { color: colors.accent.blue }]}>{x.label}</Text>
-                </View>
-              ))}
-            </View>
-            <Text style={s.powerLine}>
-              {season.delta != null
-                ? `Zimą (lis–lut) średnio ${zl(season.winter!)}, latem (maj–sie) ${zl(season.summer!)} — zimą ${season.delta > 0 ? `o ${season.delta}% więcej` : season.delta < 0 ? `o ${-season.delta}% mniej` : 'tyle samo'}.`
-                : 'Porównanie zima / lato pojawi się, gdy będą rachunki z obu pór roku.'}
-            </Text>
-            {lastYearSame > 0 && <Text style={s.note}>Ten miesiąc rok temu: {zl(lastYearSame)}. Niebieskie miesiące = zima.</Text>}
+            <BillYearChart h={power} />
+            {season.delta != null && (
+              <Text style={s.powerLine}>
+                {`Zimą (lis–lut) średnio ${zl(season.winter!)}, latem (maj–sie) ${zl(season.summer!)} — zimą ${season.delta > 0 ? `o ${season.delta}% więcej` : season.delta < 0 ? `o ${-season.delta}% mniej` : 'tyle samo'}.`}
+              </Text>
+            )}
+            <BillYears h={power} />
           </>
         ) : <Text style={s.note}>Brak rachunków za prąd. Appka rozpoznaje je po nazwie (PGE, Tauron, Energa, Enea, „prąd”).</Text>}
       </SheetCard>

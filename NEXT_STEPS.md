@@ -99,9 +99,11 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
 ## Do zrobienia / sprawdzenia
 
 - **Plan od 2027-01-01 (zatwierdzony kierunek):** ceny produktów (jest), „ile mogę wydać do wypłaty” (jest), urlop w Pracy (jest),
-  gwarancje i zwroty (jest), potem: prąd rok do roku, „rok temu” jako trzecia zakładka kafelka ciekawostki, stacja i
+  gwarancje i zwroty (jest), prąd rok do roku (jest), potem: „rok temu” jako trzecia zakładka kafelka ciekawostki, stacja i
   rabat przy tankowaniu. Mapa Google odpada (regulamin zabrania zapisywać nazwy i adresy), ewentualnie OpenStreetMap. Później: skan kodu
   kreskowego z Open Food Facts do wag (wymaga aparatu i nowego APK).
+- **2027-01-02 — opłaty rok do roku:** wykres w Stałych opłatach (ikona u góry i „Rok do roku” w edycji opłaty) i w Daily → Miesiąc.
+  Płatność liczy się w miesiącu, w którym wyszły pieniądze, więc rachunek zapłacony 31. zamiast 2. przeskakuje na sąsiedni słupek.
 - **2027-01-01 — audyt po czarnym ekranie w Produktach:** przyczyną była data zakupu z banku (ma godzinę). Test sprawdza teraz każdą
   funkcję liczącą z wydatków na datach z godziną i na dziwnych wpisach; poprawione „Invalid Date” w Jedzenie → rodzaj. Błąd psuje
   najwyżej jeden ekran albo okno (ARCHITECTURE, „Awaria nie zamyka appki”). Ścieżka natywna (wyjątek poza rysowaniem na

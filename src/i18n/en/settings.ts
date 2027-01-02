@@ -417,4 +417,14 @@ export const SETTINGS: Dict = {
   'Gwarancja kończy się za {0} dni ({1}).': 'The warranty ends in {0} days ({1}).',
   // awarie
   'To okno się wywaliło': 'This window crashed', 'Coś poszło nie tak. Szczegóły w dzienniku błędów.': 'Something went wrong. Details are in the error log.',
+  // opłaty rok do roku
+  'Rok do roku': 'Year over year', 'rok do roku': 'year over year', 'Opłaty rok do roku': 'Bills year over year', 'Prąd rok do roku': 'Electricity year over year',
+  'O {0}% więcej niż rok wcześniej.': '{0}% more than a year earlier.', 'O {0}% mniej niż rok wcześniej.': '{0}% less than a year earlier.', 'Tyle samo co rok wcześniej.': 'The same as a year earlier.',
+  'Brak płatności z tego miesiąca rok wcześniej.': 'No payment in this month a year earlier.', 'Brak płatności w tym miesiącu.': 'No payment this month.',
+  'rok wcześniej': 'a year earlier', 'brak płatności': 'no payment',
+  '{0} {1} do porównania: {2}, rok wcześniej {3}, czyli {4}.': '{0} {1} to compare: {2}, a year earlier {3}, so {4}.',
+  'Porównanie całości pojawi się, gdy appka będzie miała rachunki sprzed roku.': 'The overall comparison appears once the app has bills from a year ago.',
+  '{0} {1}, średnio {2}': '{0} {1}, {2} on average',
+  'Za mało płatności. Wykres pojawi się, gdy appka złapie co najmniej dwie w ostatnich dwóch latach.': 'Too few payments. The chart appears once the app catches at least two in the last two years.',
+  'Prąd, gaz i każda opłata obok tego samego miesiąca rok wcześniej.': 'Electricity, gas and every bill next to the same month a year earlier.', 'Porównać prąd z zeszłym rokiem': 'Compare electricity with last year',
 };

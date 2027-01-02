@@ -46,6 +46,7 @@ export const TOURS: Record<TourKey, TourStep[]> = {
   subscriptions: [
     { spot: 'subs-sum', title: 'Ile zostało', text: 'Tyle jeszcze zapłacisz w tym miesiącu. Obok koszt na miesiąc i na rok.' },
     { spot: 'subs-list', title: 'Twoje opłaty', text: 'Gdy wpadnie pasujący wydatek, opłata sama przejdzie do „Opłacone”. Stuknij, żeby ją zmienić.' },
+    { spot: 'subs-year', title: 'Rok do roku', text: 'Prąd, gaz i każda opłata obok tego samego miesiąca rok wcześniej.' },
     { spot: 'subs-add', title: 'Nowa opłata', text: 'Kwota, nazwa i termin. Appka przypomni przed płatnością.' },
   ],
   notes: [
