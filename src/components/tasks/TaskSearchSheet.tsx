@@ -19,13 +19,14 @@ const STATUS: [TaskStatusFilter, string][] = [['pending', 'Do zrobienia'], ['don
 const DUE: [TaskDueFilter, string][] = [['any', 'Każdy termin'], ['overdue', 'Zaległe'], ['today', 'Dziś'], ['week', '7 dni'], ['none', 'Bez terminu']];
 const LIMIT = 60;
 
-export default function TaskSearchSheet({ visible, onClose, onEdit, knownTags }: {
+export default function TaskSearchSheet({ visible, onClose, onEdit, knownTags, keep }: {
+  keep?: boolean; // powrót ze szczegółów zadania: fraza i filtry zostają
   visible: boolean; onClose: () => void; onEdit: (t: Task) => void; knownTags: string[];
 }) {
   const s = makeS();
   const tasks = useCalendarStore((st) => st.tasks);
   const [f, setF] = useState<TaskFilter>(EMPTY_TASK_FILTER);
-  useEffect(() => { if (visible) setF(EMPTY_TASK_FILTER); }, [visible]);
+  useEffect(() => { if (visible && !keep) setF(EMPTY_TASK_FILTER); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const today = todayISO();
   const searchRef = useRef<TextInput>(null); // szukanie = od razu pisz (2026-12-20, audyt UX)

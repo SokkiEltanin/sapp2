@@ -1,6 +1,6 @@
+import { openScreen } from '@/services/nav';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { grayRamp } from '@/utils/txGroup';
-import { router } from 'expo-router';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { X, ChevronLeft, ChevronRight, Table2 } from 'lucide-react-native';
 import TrendCard from '@/components/finances/TrendCard';
@@ -172,7 +172,7 @@ export default function WydatkiModal({
   return (
     <>
       <AppBottomSheet visible={visible} onClose={onClose} header={header} fixedHeight maxHeightRatio={0.88}
-        onClosed={() => { if (openTable.current) { openTable.current = false; router.push('/expense-table' as any); } }}>
+        onClosed={() => { if (openTable.current) { openTable.current = false; openScreen('/expense-table'); } }}>
         {tab === 'fixed' && (
           <FixedBreakdownCard
             total={data.fixed.total}

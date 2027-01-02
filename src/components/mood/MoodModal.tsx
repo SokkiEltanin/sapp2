@@ -59,7 +59,9 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
   const setGoodFor = useGoodThingsStore((st) => st.setForDate);
   const [good, setGood] = useState('');
 
-  const todayStr = date ?? todayISO();
+  // Dzień z chwili otwarcia: zapis o 00:01 należy do wieczoru, w którym zaczęto (2027-01-02).
+  const openedOn = useMemo(() => todayISO(), [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const todayStr = date ?? openedOn;
   const sleepDate = (editingId ? entries.find((e) => e.id === editingId)?.date : null) ?? todayStr;
   const sleepQ = useWellbeingStore((st) => st.days.find((d) => d.id === wellDayId(sleepDate))?.sleepQ ?? null);
   const sleepMin = useHealthStore((st) => st.history[sleepDate]?.sleepMinutes ?? null);
@@ -130,12 +132,15 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
     if (!canSave) { if (goodChanged || (sleepTouched && sleepQ != null)) handleClose(); return; }
     haptic.success();
     const now = new Date().toISOString();
+    // Własny tag bez Entera też się liczy (2027-01-02: znikał bez słowa).
+    const extra = customTag.trim().toLowerCase();
+    const allTagged = extra && !tags.includes(extra) ? [...tags, extra] : tags;
     const goodDate = editingEntry?.date ?? todayStr;
     if (good.trim() || goodItems.some((g) => g.date === goodDate)) setGoodFor(goodDate, good);
     if (editingEntry) {
-      updateEntry(editingEntry.id, { mood, energy, note: note.trim() || undefined, tags, updatedAt: now });
+      updateEntry(editingEntry.id, { mood, energy, note: note.trim() || undefined, tags: allTagged, updatedAt: now });
     } else {
-      addEntry({ id: genId(), date: todayStr, mood: mood!, energy: energy!, note: note.trim() || undefined, tags, createdAt: now, updatedAt: now });
+      addEntry({ id: genId(), date: todayStr, mood: mood!, energy: energy!, note: note.trim() || undefined, tags: allTagged, createdAt: now, updatedAt: now });
     }
     resetForm();
     onClose();
@@ -237,6 +242,10 @@ export default function MoodModal({ visible, onClose, date }: { visible: boolean
       // treści nad siatką (tagi + notatka) niż inne popupy, domyślne 78%
       // wysokości ekranu je ucinało. Reszta appki zostaje przy domyślnym.
       maxHeightRatio={0.92}
+      // Zaczęty wpis nie znika od stuknięcia obok; „wstecz” w pamiętniku wraca do wpisu (2027-01-02).
+      guard={[mood, energy, note, tags, customTag]}
+      guardKey={editingId ?? 'new'}
+      onBack={() => { if (view !== 'diary') return false; setView('checkin'); return true; }}
     >
       {view === 'checkin' ? (
         <View style={s.checkinBody}>

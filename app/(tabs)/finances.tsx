@@ -5,8 +5,8 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions, Pressable } from 'react-native';
 import GlassAddButton from '@/ui/GlassAddButton';
-import { router, useLocalSearchParams } from 'expo-router';
-import { clearParams } from '@/services/nav';
+import { useLocalSearchParams } from 'expo-router';
+import { clearParams, openScreen } from '@/services/nav';
 import { spot } from '@/services/spots';
 import { Package, Car, ChevronRight, RefreshCw, Target, Check, X, SlidersHorizontal } from 'lucide-react-native';
 import { useBankQueue, type PendingBankTx } from '@/store/bankQueueStore';
@@ -355,13 +355,13 @@ export default function FinancesScreen() {
             <Package size={18} color={C.txt} />
           </Tile>
           {carOn && (
-            <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/vehicles')} accessibilityLabel="Pojazdy">
+            <Tile span={1} center style={s.sideBtn} onPress={() => openScreen('/vehicles')} accessibilityLabel="Pojazdy">
               <Car size={18} color={C.txt} />
             </Tile>
           )}
           {/* Wymiany domowe (2026-11-13): filtry, końcówki szczoteczki… — zakupy z
               paragonów podpowiadają wymianę, stąd przy Finansach (jak Pojazdy). */}
-          <Tile span={1} center style={s.sideBtn} onPress={() => router.push('/replacements' as any)} accessibilityLabel="Wymiany">
+          <Tile span={1} center style={s.sideBtn} onPress={() => openScreen('/replacements')} accessibilityLabel="Wymiany">
             <RefreshCw size={18} color={C.txt} />
           </Tile>
         </View>
@@ -410,7 +410,7 @@ export default function FinancesScreen() {
         {/* Praca z danymi w rogach jak auto w Pojazdach, opłata wąska (2026-12-25, user: „w lewym górnym kwota, trochę
             mniejsza, później czas pracy, progres na dole… a następna płatność mniejsza, bo to w większości pusty kafelek”). */}
         {workOn && (
-        <Tile span={2.5} onPress={() => { haptic.tap(); router.push('/work'); }}>
+        <Tile span={2.5} onPress={() => { haptic.tap(); openScreen('/work'); }}>
           {!work ? (
             <><Cap l="Praca" /><Text style={[T.small, s.workEmpty]}>Dodaj pracodawcę</Text></>
           ) : (
@@ -450,7 +450,7 @@ export default function FinancesScreen() {
           )}
         </Tile>
         )}
-        <Tile span={workOn ? 1.5 : 4} onPress={() => { haptic.tap(); router.push('/subscriptions'); }}>
+        <Tile span={workOn ? 1.5 : 4} onPress={() => { haptic.tap(); openScreen('/subscriptions'); }}>
           {!nextDue ? (
             <><Cap l="Stałe opłaty" /><Text style={[T.small, s.workEmpty]}>Dodaj pierwszą</Text></>
           ) : (
@@ -516,7 +516,7 @@ export default function FinancesScreen() {
             <View key={p.id} style={s.pendRow}>
               <AmountCol text={`${money(p.amount)}${p.currency && p.currency !== 'PLN' ? ` ${p.currency}` : ''}`}
                 flow={p.direction === 'in' ? 'in' : 'out'} />
-              <TouchableOpacity style={s.txTextCol} activeOpacity={0.6} onPress={() => { haptic.tap(); router.push('/bank-review' as any); }}>
+              <TouchableOpacity style={s.txTextCol} activeOpacity={0.6} onPress={() => { haptic.tap(); openScreen('/bank-review'); }}>
                 <Text style={T.row} numberOfLines={1}>{p.store || (p.direction === 'in' ? 'Przychód' : 'Płatność')}</Text>
                 {/* Wpływ: „wypłata?” w podpisie (2026-12-25) — obok ✕ ✓ zabierała miejsce nazwie. */}
                 <View style={s.txSubRow}>
@@ -537,7 +537,7 @@ export default function FinancesScreen() {
               </TouchableOpacity>
               {/* Coś nietypowego (kwota, przelew na własne konto) = najpierw przegląd, nie zatwierdzenie z rozpędu. */}
               {p.flagReason || twins.get(p.id) ? (
-                <TouchableOpacity style={s.pendNo} hitSlop={4} onPress={() => { haptic.tap(); router.push('/bank-review' as any); }} accessibilityLabel={`Sprawdź ${p.store}`}>
+                <TouchableOpacity style={s.pendNo} hitSlop={4} onPress={() => { haptic.tap(); openScreen('/bank-review'); }} accessibilityLabel={`Sprawdź ${p.store}`}>
                   <ChevronRight size={16} color={C.hi} />
                 </TouchableOpacity>
               ) : <TouchableOpacity style={[s.pendYes, acceptingId === p.id && { opacity: 0.5 }]} hitSlop={4} disabled={!!acceptingId} onPress={() => acceptPending(p)} accessibilityLabel={`Zatwierdź ${p.store}`}>
@@ -546,7 +546,7 @@ export default function FinancesScreen() {
             </View>
           ))}
           {bankPending.length > PENDING_SHOWN && (
-            <TouchableOpacity onPress={() => { haptic.tap(); router.push('/bank-review' as any); }} activeOpacity={0.6} style={s.pendMore}>
+            <TouchableOpacity onPress={() => { haptic.tap(); openScreen('/bank-review'); }} activeOpacity={0.6} style={s.pendMore}>
               <Text style={T.capR}>jeszcze {bankPending.length - PENDING_SHOWN} do zatwierdzenia ›</Text>
             </TouchableOpacity>
           )}

@@ -1,9 +1,10 @@
+import LazyMount from '@/components/design/LazyMount';
+import AddExpenseModal from '@/components/finances/AddExpenseModal';
 import { useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Table2 } from 'lucide-react-native';
-import { openTab } from '@/services/nav';
+import { goBack, openTab } from '@/services/nav';
 import ScreenHeader from '@/components/design/ScreenHeader';
 import EmptyState from '@/components/design/EmptyState';
 import FitText from '@/ui/FitText';
@@ -46,6 +47,8 @@ export default function ExpenseTableScreen() {
   const [n, setN] = useState<(typeof PERIODS)[number]>(12);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [drill, setDrill] = useState<{ key: string; label: string; month: string; monthLabel: string } | null>(null);
+  const [edit, setEdit] = useState<Expense | null>(null);
+  const from = useRef<typeof drill>(null);
   const hScroll = useRef<ScrollView>(null);
   const viewW = useRef(0);
   const [help, setHelp] = useState(false);
@@ -98,7 +101,7 @@ export default function ExpenseTableScreen() {
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <ScreenHeader title="Tabela wydatków" onBack={() => { haptic.tap(); router.back(); }} />
+      <ScreenHeader title="Tabela wydatków" onBack={goBack} />
       {/* Okres pod nagłówkiem (2026-12-15, przegląd UI): nagłówek jak na innych ekranach — jedna linia, tytuł na środku. */}
       {empty ? (
         <EmptyState icon={Table2} title="Tabela czeka na wydatki" text="Po pierwszym wydatku zobaczysz tu kategorie i miesiące obok siebie." action={{ label: 'Dodaj wydatek', onPress: () => openTab('/finances', { add: '1' }) }} />
@@ -175,7 +178,11 @@ export default function ExpenseTableScreen() {
 
       </>)}
 
-      <DrillSheet drill={drill} onClose={() => setDrill(null)} expenses={expenses} />
+      <DrillSheet drill={drill} onClose={() => setDrill(null)} expenses={expenses} onEdit={(e) => { from.current = drill; setEdit(e); }} />
+      {/* Wydatek na miejscu: po zamknięciu wraca lista z tej samej komórki (2027-01-02). */}
+      <LazyMount visible={!!edit}>
+        <AddExpenseModal visible={!!edit} onClose={() => { setEdit(null); const d = from.current; setTimeout(() => setDrill(d), 260); }} editingExpense={edit} />
+      </LazyMount>
     </SafeAreaView>
   );
 }
@@ -185,7 +192,7 @@ function amountFor(e: Expense, key: string): number {
   return metricAmount(e, key as PaceKey);
 }
 
-function DrillSheet({ drill, onClose, expenses }: { drill: { key: string; label: string; month: string; monthLabel: string } | null; onClose: () => void; expenses: Expense[] }) {
+function DrillSheet({ drill, onClose, expenses, onEdit }: { onEdit: (e: Expense) => void; drill: { key: string; label: string; month: string; monthLabel: string } | null; onClose: () => void; expenses: Expense[] }) {
   const s = makeS();
   const rows = useMemo(() => {
     if (!drill) return [];
@@ -205,7 +212,7 @@ function DrillSheet({ drill, onClose, expenses }: { drill: { key: string; label:
     }>
       {rows.map(({ e, amt }) => (
         <TouchableOpacity key={e.id} style={s.drillRow} activeOpacity={0.7} accessibilityRole="button"
-          onPress={() => { haptic.tap(); onClose(); openTab('/finances', { expense: e.id }); }}>
+          onPress={() => { haptic.tap(); onClose(); setTimeout(() => onEdit(e), 260); }}>
           <Text style={s.drillDate}>{e.date.slice(8, 10)}.{e.date.slice(5, 7)}</Text>
           <Text style={s.drillName} numberOfLines={2}>{labelFor(e)}</Text>
           <Text style={s.drillAmt}>{zl(amt)}</Text>

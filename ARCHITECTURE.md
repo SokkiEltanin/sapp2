@@ -3957,3 +3957,23 @@ Test: `tours` (każde miejsce istnieje w kodzie, dymek mieści się w oknie).
 - **Opłaty**: `rollOverdueSubscription` przesuwa tylko do okna `OVERDUE_GRACE_DAYS`; dzień wykrytego rachunku 1–31 (`dayOfBill`, `dueIn`).
 - **Auto**: `wasMain` (było główne) → `SoldSheet` oddaje dawne paliwo. **Dobre rzeczy**: `isGoodEntry` dla „Pamiętasz?” i „Twojego roku”.
 
+## Przegląd całości z agentami i test na emulatorze (2027-01-02)
+
+- **Nawigacja** (`services/nav.ts`): `openScreen(ekran, parametry)` dla ekranów spoza zakładek zamiast `router.push` (na wierzchu →
+  same parametry, niżej na stosie → powrót do niego, inaczej nowy). `openTab` przy zakładkach na wierzchu używa `navigate`. Stos zna
+  `rootNav` (ustawiany w `app/_layout.tsx`). Notatki mają swoje reguły: `services/notesNav.ts` (po przypięciu jedno „wstecz” = Daily).
+  Wydatek z Szukaj i z tabeli otwiera się na miejscu (`AddExpenseModal` w `LazyMount`), szczegóły zadania wracają do dnia lub szukania.
+- **Arkusze:** `AppBottomSheet` przy `visible=false` nie przyjmuje dotyku, więc drugie „Zapisz” nic nie robi. Dzień wpisu (humor, ciało,
+  dobra rzecz) to dzień otwarcia okna.
+- **Pieniądze:** `utils/storeWords.ts` porównuje nazwy sklepów dla banku i duplikatów; `utils/payday.ts` `withPendingBank` liczy
+  płatności czekające w kolejce; `flatPayday/unflatPayday` = wiersze do synchronizacji (dokument `prefs`, pole `payday`).
+- **Opłaty:** wstrzymana lub zakończona zasłania „Wykryte” do następnej płatności (`recurringBills.ts` `blocks`).
+- **Praca:** `JobMatch` ma `startDate/endDate`, więc dwie umowy z tym samym znakiem liczą swoje okresy. Poprawka dnia urlopu leży w
+  `shiftEdits` pod `id@RRRR-MM-DD`. Koniec serii Google to zawsze koniec dnia (`googleCalendarMap.ts` `untilDay/untilEnd`).
+- **Powiadomienia:** `alarmTrigger.ts` `pruneTriggers` zastępuje pętlę kasowania w każdym planie: spóźnione do 6 h pokazuje od razu.
+  Odświeżanie w tle opróżnia plik nasłuchu banku do kolejki (bez zapisywania wydatków).
+- **Dane:** `dataOwner.ts` pamięta, czyje dane ma ta karta przeglądarki; błąd czyszczenia = brak synchronizacji. `cloudSync.ts`
+  `watchEarlyExpenses` trzyma wersję wydatku sprzed zmian zrobionych, zanim synchronizacja ruszyła. `updatedAt` wydatku zawsze rośnie.
+- **Emulator:** `.github/workflows/emulator.yml` (ręcznie, `workflow_dispatch`) buduje osobną wersję z wymyślonymi danymi
+  (`.github/e2e/prepare.mjs`, `seed.json`) i klika ją skryptem `.github/e2e/e2e.py`; wynik w artefakcie `e2e-wynik`. `apk_run` = numer
+  przebiegu, z którego wziąć gotowy APK. Appka użytkownika i fingerprint się nie zmieniają.

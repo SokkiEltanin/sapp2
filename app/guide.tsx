@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import { Check, ChevronRight } from 'lucide-react-native';
 import { SCREENS, WANTS, settings } from '@/components/guide/places';
 import ScreenHeader from '@/components/design/ScreenHeader';
 import { useTour } from '@/components/TourOverlay';
 import { radius, spacing, themedStyles } from '@/theme';
 import { colors } from '@/theme/colors';
-import { goBack, openTab } from '@/services/nav';
+import { goBack, openTab, openScreen } from '@/services/nav';
 import { getLastBackupAt } from '@/services/cloudBackup';
 import { refreshCalendarLink, useCalendarLink } from '@/hooks/useCalendarLink';
 import { useBalanceStore } from '@/store/balanceStore';
@@ -80,7 +79,7 @@ export default function GuideScreen() {
         <Text style={[s.cap, s.gapTop]} accessibilityRole="header">Pokaż mi ekran</Text>
         <View style={s.grid}>
           {SCREENS.filter((x) => !x.module || mods[x.module] !== false).map((x) => (
-            <TouchableOpacity key={x.tab} style={s.tile} onPress={() => { haptic.tap(); useTour.setState({ ask: x.tab }); if (tabFromPath(x.path)) openTab(x.path as '/'); else router.push(x.path as any); }} activeOpacity={0.7} accessibilityRole="button">
+            <TouchableOpacity key={x.tab} style={s.tile} onPress={() => { haptic.tap(); useTour.setState({ ask: x.tab }); if (tabFromPath(x.path)) openTab(x.path as '/'); else openScreen(x.path); }} activeOpacity={0.7} accessibilityRole="button">
               <x.icon size={20} color={colors.text.primary} />
               <Text style={s.name}>{x.name}</Text>
               <Text style={s.sub}>{x.path === '/daily' ? dailyWhat : x.what}</Text>

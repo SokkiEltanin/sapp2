@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
-import { router } from 'expo-router';
-import { goBack, openTab } from '@/services/nav';
+import { goBack, openTab, openScreen } from '@/services/nav';
 import { shortcutFor } from '@/utils/desktopShortcuts';
 import { tabFromPath } from '@/utils/desktopColumns';
 import { requestQuickAdd } from '@/services/quickAdd';
@@ -33,7 +32,7 @@ export function useDesktopShortcuts(enabled: boolean): void {
         return;
       }
       if (a.href === '/' || a.href === '/finances' || a.href === '/tasks' || a.href === '/daily') openTab(a.href);
-      else if (window.location.pathname.replace(/^\/sapp2/, '') !== a.href) router.push(a.href as any); // drugi raz ten sam skrót nie dokłada kopii
+      else if (window.location.pathname.replace(/^\/sapp2/, '') !== a.href) openScreen(a.href); // drugi raz ten sam skrót nie dokłada kopii
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

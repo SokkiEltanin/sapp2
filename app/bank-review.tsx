@@ -1,10 +1,10 @@
 import Segmented from '@/components/design/Segmented';
 import { EXPENSE_CATEGORIES } from '@/utils/expenseCategory';
-import { goBack } from '@/services/nav';
+import { goBack, openScreen } from '@/services/nav';
 import { useMemo, useRef, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { Check, X, Landmark, Zap, AlertTriangle, BookmarkPlus, ChevronDown, ChevronRight, ChevronUp, History, Wand2 } from 'lucide-react-native';
 import { isLight } from '@/theme/mode';
 import { spot } from '@/services/spots';
@@ -146,7 +146,7 @@ export default function BankReview() {
     <SafeAreaView style={s.safe} edges={['top']}>
       <ScreenHeader title="Płatności z banku" onBack={goBack}>
         <View ref={spot('bank-hist')} collapsable={false}>
-          <HeaderButton onPress={() => { haptic.tap(); router.push('/bank-history' as any); }} label="Historia">
+          <HeaderButton onPress={() => { haptic.tap(); openScreen('/bank-history'); }} label="Historia">
             <History size={20} color={colors.text.primary} />
           </HeaderButton>
         </View>
@@ -158,7 +158,7 @@ export default function BankReview() {
             <EmptyState compact icon={Landmark} title="Nic do zatwierdzenia" text="Gdy zapłacisz kartą albo wpłynie przelew, płatność pojawi się tu sama." />
           ) : (
             <EmptyState compact icon={Landmark} title="Bank jest wyłączony" text="Appka może czytać powiadomienia z aplikacji banku i sama dopisywać wydatki."
-              secondary={{ label: 'Włącz w Ustawieniach ›', onPress: () => router.push({ pathname: '/settings', params: { section: 'finanse' } } as any) }} />
+              secondary={{ label: 'Włącz w Ustawieniach ›', onPress: () => openScreen({ pathname: '/settings', params: { section: 'finanse' } }) }} />
           )
         )}
 
@@ -352,7 +352,7 @@ export default function BankReview() {
         })}
 
         {autoCount > 0 && (
-          <TouchableOpacity style={s.autoRow} onPress={() => { haptic.tap(); router.push('/bank-templates' as any); }} activeOpacity={0.7} accessibilityRole="button">
+          <TouchableOpacity style={s.autoRow} onPress={() => { haptic.tap(); openScreen('/bank-templates'); }} activeOpacity={0.7} accessibilityRole="button">
             <Zap size={16} color={colors.accent.green} />
             <Text style={s.autoTxt} numberOfLines={1}>{`Sklepy, które zapisują się same: ${autoCount}`}</Text>
             <ChevronRight size={16} color={colors.text.muted} />

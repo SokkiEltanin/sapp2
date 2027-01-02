@@ -1,7 +1,8 @@
+import { openScreen } from '@/services/nav';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet, Text } from 'react-native';
 import { Tabs, TabList, TabTrigger, TabSlot } from 'expo-router/ui';
-import { router, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { Bell, BellDot, Settings, LayoutGrid, Activity, CreditCard, CalendarDays, Search, StickyNote, Keyboard, type LucideIcon } from 'lucide-react-native';
 import { useBell } from '@/hooks/useBell';
 import { SHORTCUT_HELP } from '@/utils/desktopShortcuts';
@@ -44,7 +45,7 @@ export function DesktopTabs({ layout }: { layout: DesktopLayout }) {
       {/* Pasek = sam TabList: expo-router/ui szuka TabTriggerów tylko jako
           bezpośrednich dzieci TabList (bezpośredniego dziecka Tabs). */}
       <TabList style={st.rail}>
-        <RailButton Icon={Settings} label="Ustawienia" onPress={() => router.push('/settings' as any)} boxed />
+        <RailButton Icon={Settings} label="Ustawienia" onPress={() => openScreen('/settings')} boxed />
         <BellButton />
         {TABS.map(({ name, href, Icon, label }, i) => {
           const on = shown.includes(name);
@@ -61,8 +62,8 @@ export function DesktopTabs({ layout }: { layout: DesktopLayout }) {
             </TabTrigger>
           );
         })}
-        <RailButton Icon={StickyNote} label="Notatki" onPress={() => router.push('/notes' as any)} />
-        <RailButton Icon={Search} label="Szukaj" onPress={() => router.push('/search' as any)} />
+        <RailButton Icon={StickyNote} label="Notatki" onPress={() => openScreen('/notes')} />
+        <RailButton Icon={Search} label="Szukaj" onPress={() => openScreen('/search')} />
         <View style={{ flex: 1 }} />
         <RailButton Icon={Keyboard} label="Skróty" onPress={() => setHelp((h) => !h)} />
       </TabList>

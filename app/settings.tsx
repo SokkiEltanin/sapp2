@@ -1,4 +1,4 @@
-import { goBack, clearParams } from '@/services/nav';
+import { goBack, clearParams, openScreen } from '@/services/nav';
 import { storageUsage } from '@/services/safeStorage';
 import { usePwaInstall, pwaInstallLabel, promptPwaInstall } from '@/services/pwaInstall';
 import { useCalendarStore } from '@/store/calendarStore';
@@ -40,7 +40,7 @@ import { exactAlarmsAllowed } from '@/services/alarmTrigger';
 import type { HolidayMode } from '@/utils/holidays';
 import { refreshGoogleCalendarNow } from '@/hooks/useGoogleCalendarSync';
 import { useCalendarLink, refreshCalendarLink, linkGoogleCalendar, unlinkGoogleCalendar } from '@/hooks/useCalendarLink';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
@@ -55,7 +55,7 @@ import {
   AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { groupItems } from '@/utils/settingsGroups';
 import { TOUR_TABS } from '@/utils/tours';
@@ -222,6 +222,12 @@ export default function SettingsScreen() {
   useEffect(() => { if (qParam) { qFromSearch.current = true; setQuery(qParam); clearParams('q'); } }, [qParam]);
   useEffect(() => { if (healthParam === '1') { setHealthOpen(true); clearParams('health'); } }, [healthParam]);
   useEffect(() => { if (sectionParam) { setOpenSectionId(sectionParam); clearParams('section'); } }, [sectionParam]);
+  // Ustawienia otwarte od razu na jednym oknie („Włącz w Ustawieniach”, powiadomienie): zamknięcie wraca tam, skąd się przyszło.
+  const entry = useRef(!!sectionParam || healthParam === '1');
+  const closeEntry = (close: () => void) => {
+    close();
+    if (entry.current && router.canGoBack()) { entry.current = false; setTimeout(goBack, 260); }
+  };
   const [storage, setStorage] = useState<{ total: number; biggest: { key: string; size: number }[] } | undefined>(undefined);
   useEffect(() => { if (healthOpen) storageUsage().then(setStorage).catch(() => {}); }, [healthOpen]);
   const bankHistory = useBankQueue((st) => st.history);
@@ -679,11 +685,20 @@ export default function SettingsScreen() {
     return () => clearTimeout(t);
   }, [subOpen]);
   const leave = (go: () => void) => () => {
-    if (!openSectionId) { go(); return; }
+    entry.current = false;
+    if (!openSectionId) { backTo.current = null; go(); return; }
     pendingNav.current = go;
     backTo.current = openSectionId;
     setOpenSectionId(null);
   };
+  // Powrót z ekranu otwartego z sekcji (Historia banku, Szablony…) też wraca do tej sekcji (2027-01-02).
+  useFocusEffect(useCallback(() => {
+    const id = backTo.current;
+    if (!id) return;
+    backTo.current = null;
+    const t = setTimeout(() => setOpenSectionId(id), 80);
+    return () => clearTimeout(t);
+  }, []));
   const runPendingNav = () => {
     const go = pendingNav.current;
     pendingNav.current = null;
@@ -712,7 +727,7 @@ export default function SettingsScreen() {
     firestore: testFirestore,
     calendar: testCalendar,
     'calendar-sync': testCalendarSync,
-    'notify-test': leave(() => router.push('/notify-test' as any)),
+    'notify-test': leave(() => openScreen('/notify-test')),
     'bank-enabled': toggleBankEnabled,
     'bank-notif-access': openNotificationAccess,
     'usage-access': () => { if (screenTimeAvailable()) openScreenAccess(); },
@@ -720,13 +735,13 @@ export default function SettingsScreen() {
     'bank-atm-own': () => { const v = !useBankQueue.getState().atmOwn; haptic.toggle(v); useBankQueue.getState().setAtmOwn(v); },
     'bank-test': testBankCapture,
     'bank-missed': () => setMissedOpen(true),
-    'bank-review': leave(() => router.push('/bank-review' as any)),
-    'bank-history': leave(() => router.push('/bank-history' as any)),
-    'bank-templates': leave(() => router.push('/bank-templates' as any)),
-    'import-sapp': leave(() => router.push('/import-sapp' as any)),
+    'bank-review': leave(() => openScreen('/bank-review')),
+    'bank-history': leave(() => openScreen('/bank-history')),
+    'bank-templates': leave(() => openScreen('/bank-templates')),
+    'import-sapp': leave(() => openScreen('/import-sapp')),
     'haptics-enabled': toggleHaptics,
     'fuel-from-receipt': () => { haptic.toggle(!fuelPopup); usePopupStore.getState().setFuel(!fuelPopup); },
-    'guide': leave(() => router.push('/guide' as any)),
+    'guide': leave(() => openScreen('/guide')),
     'nav-labels': () => { haptic.toggle(!navLabels); usePopupStore.getState().setNavLabels(!navLabels); },
     'tours': () => { haptic.toggle(!toursOn); useOnboardingStore.getState().setTours(toursOn ? [] : [...TOUR_TABS]); },
     'history': () => { haptic.toggle(!bellOn); if (bellOn) clearHistory(); usePopupStore.getState().setHistory(!bellOn); },
@@ -802,7 +817,7 @@ export default function SettingsScreen() {
     'pwa-install': () => { if (pwaState.canInstall) promptPwaInstall().catch(() => {}); },
     'error-log': leave(() => setErrorsOpen(true)),
     'error-reports-all': leave(() => setRemoteOpen(true)),
-    'health-diag': leave(() => router.push('/health-debug' as any)),
+    'health-diag': leave(() => openScreen('/health-debug')),
   };
 
   const q = query.trim().toLowerCase();
@@ -827,14 +842,15 @@ export default function SettingsScreen() {
   // (app/settings.tsx, `closeSection`/`BackHandler`). Gałąź "wróć z rozwiniętej
   // kategorii" ODPADŁA (2026-11-02, patrz niżej) — sekcje są teraz WSZYSTKIE naraz
   // widoczne, nie ma już stanu "w środku kategorii" do zamykania.
-  useEffect(() => {
+  // Tylko gdy Ustawienia są na wierzchu (2027-01-02): leżąc pod Historią banku, łapały pierwsze „wstecz” i czyściły frazę.
+  useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'android' || !query || qFromSearch.current) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setQuery('');
       return true;
     });
     return () => sub.remove();
-  }, [query]);
+  }, [query]));
 
   const headerTitle = query ? 'Szukaj' : 'Ustawienia';
   const openSection = sections.find((sec) => sec.id === openSectionId) ?? null;
@@ -940,7 +956,7 @@ export default function SettingsScreen() {
                     <TouchableOpacity
                       key={sec.id}
                       style={[s.item, i < arr.length - 1 && s.itemDivider]}
-                      onPress={() => { haptic.tap(); if (sec.route) router.push(sec.route as any); else setOpenSectionId(sec.id); }}
+                      onPress={() => { haptic.tap(); if (sec.route) openScreen(sec.route); else setOpenSectionId(sec.id); }}
                       activeOpacity={0.7}
                     >
                       <View style={s.itemIcon}><SecIcon size={16} color={colors.text.secondary} /></View>
@@ -962,7 +978,7 @@ export default function SettingsScreen() {
         {searchResults && renderLog()}
       </ScrollView>
 
-      <AppBottomSheet visible={!!openSection} onClose={() => setOpenSectionId(null)} onClosed={runPendingNav} header={openSection ? <Text style={s.sheetTitle}>{openSection.title}</Text> : undefined}>
+      <AppBottomSheet visible={!!openSection} onClose={() => closeEntry(() => setOpenSectionId(null))} onClosed={runPendingNav} header={openSection ? <Text style={s.sheetTitle}>{openSection.title}</Text> : undefined}>
         {openSection && (
           <>
             {groupItems(openSection.id, openSection.items).map((g, gi) => (
@@ -1027,11 +1043,11 @@ export default function SettingsScreen() {
       <CategoryRulesSheet visible={rulesOpen} onClose={() => setRulesOpen(false)} />
       <BankMissedSheet visible={missedOpen} onClose={() => setMissedOpen(false)} />
       <DeleteAccountSheet visible={deleteOpen} onClose={() => setDeleteOpen(false)} onExport={() => fileExport(false)} />
-      <AppHealthSheet visible={healthOpen} onClose={() => setHealthOpen(false)} rows={healthRows}
+      <AppHealthSheet visible={healthOpen} onClose={() => closeEntry(() => setHealthOpen(false))} rows={healthRows}
         onFix={(r) => {
           backTo.current = null;
           setHealthOpen(false);
-          setTimeout(() => { if (r.route) router.push(r.route as any); else if (r.section) setOpenSectionId(r.section); }, 280);
+          setTimeout(() => { if (r.route) openScreen(r.route); else if (r.section) setOpenSectionId(r.section); }, 280);
         }} />
       <LazyMount visible={hlTagsOpen}>
         <HighlightTagsSheet visible={hlTagsOpen} onClose={() => setHlTagsOpen(false)} />

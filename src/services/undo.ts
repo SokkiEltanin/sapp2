@@ -72,9 +72,12 @@ export function removeWithUndo<T extends { id: string; updatedAt?: string | numb
   offerUndo(label, () => {
     const cur = (store.getState()[key] ?? []) as T[];
     if (cur.some((x) => x.id === item.id)) return;
-    const back = opts.touch === false ? item
+    const back = opts.touch === false ? { ...item }
       : { ...item, updatedAt: typeof item.updatedAt === 'number' ? Date.now() : new Date().toISOString() };
     const next = [...cur];
+    // Przypięta jest najwyżej jedna notatka: gdy w międzyczasie przypięto inną, wraca bez pinezki (2027-01-02).
+    const b = back as { pinned?: boolean };
+    if (b.pinned && cur.some((x) => (x as { pinned?: boolean }).pinned)) b.pinned = false;
     next.splice(at < 0 ? next.length : Math.min(at, next.length), 0, back);
     store.setState({ [key]: next });
     opts.after?.();

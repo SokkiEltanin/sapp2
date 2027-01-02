@@ -1,8 +1,10 @@
-import { goBack, openTab } from '@/services/nav';
+import LazyMount from '@/components/design/LazyMount';
+import AddExpenseModal from '@/components/finances/AddExpenseModal';
+import type { Expense } from '@/types/finances';
+import { goBack, openTab, openScreen } from '@/services/nav';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import { ChevronLeft, ChevronRight, Search, X, Receipt, StickyNote, CheckSquare, CalendarDays, Repeat, RefreshCw, Car, Sparkles, Settings, PersonStanding, ShieldCheck, Smile } from 'lucide-react-native';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -43,17 +45,17 @@ const GROUPS: { kind: HitKind; label: string; Icon: typeof Receipt }[] = [
 ];
 const dateLabel = (d?: string) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` : '');
 
-function openHit(h: SearchHit) {
+function openHit(h: SearchHit, edit: (id: string) => void) {
   haptic.tap();
   switch (h.kind) {
-    case 'expense': openTab('/finances', { expense: h.id }); break;
+    case 'expense': edit(h.id); break; // na miejscu, żeby „wstecz” wróciło do wyników (2027-01-02)
     case 'note': openNote(h.id); break;
     case 'task': openTab('/tasks', { task: h.id }); break;
     case 'event': openTab('/tasks', { day: h.date! }); break; // dzień z wydarzeniami (DayDetailModal)
-    case 'subscription': router.push({ pathname: '/subscriptions', params: { id: h.id } } as any); break;
-    case 'replacement': router.push({ pathname: '/replacements', params: { id: h.id } } as any); break;
+    case 'subscription': openScreen({ pathname: '/subscriptions', params: { id: h.id } }); break;
+    case 'replacement': openScreen({ pathname: '/replacements', params: { id: h.id } }); break;
     case 'warranty': openTab('/finances', { warranty: h.id }); break;
-    case 'vehicle': router.push({ pathname: '/vehicles', params: { id: h.id } } as any); break;
+    case 'vehicle': openScreen({ pathname: '/vehicles', params: { id: h.id } }); break;
     case 'body': openTab('/daily', { body: h.date! }); break;   // historia ciała na tym dniu
     case 'mood': openTab('/daily', { moodDay: h.date! }); break; // statystyki z tym dniem
     case 'good': openTab('/daily', { good: h.id }); break;
@@ -67,6 +69,7 @@ const remember = (q: string) => { const t = q.trim(); if (t.length >= 2) recentQ
 export default function SearchScreen() {
   const s = makeS();
   const [q, setQ] = useState('');
+  const [edit, setEdit] = useState<Expense | null>(null);
   const recent = q ? [] : recentQ;
   const dq = useDeferredValue(q);
   const expenses = useExpensesStore((st) => st.expenses);
@@ -187,7 +190,7 @@ export default function SearchScreen() {
               </View>
               <View style={s.card}>
                 {hits.map((h, i) => (
-                  <TouchableOpacity key={h.id} style={[s.row, i > 0 && s.line]} onPress={() => { remember(dq); openHit(h); }} activeOpacity={0.7}>
+                  <TouchableOpacity key={h.id} style={[s.row, i > 0 && s.line]} onPress={() => { remember(dq); openHit(h, (id) => setEdit(useExpensesStore.getState().expenses.find((e) => e.id === id) ?? null)); }} activeOpacity={0.7}>
                     {h.amount != null && <AmountCol text={zl(Math.abs(h.amount))} flow={h.amount > 0 ? 'in' : 'out'} />}
                     <View style={s.main}>
                       <Text style={s.title} numberOfLines={2}>{h.title.replace(/^\[([^\]]+)\]\s*/, '$1 · ')}</Text>
@@ -206,7 +209,7 @@ export default function SearchScreen() {
         })}
         {/* Ustawienia mają własne szukanie (2026-12-20, audyt UX: „bank”, „kopia” tu nic nie dawały) — jeden stuk dalej. */}
         {!active && (
-          <TouchableOpacity style={s.setRow} onPress={() => { haptic.tap(); router.push({ pathname: '/settings', params: { q: dq.trim() } } as any); }} activeOpacity={0.7}>
+          <TouchableOpacity style={s.setRow} onPress={() => { haptic.tap(); openScreen({ pathname: '/settings', params: { q: dq.trim() } }); }} activeOpacity={0.7}>
             <Settings size={16} color={colors.text.muted} />
             <Text style={s.setTxt} numberOfLines={1}>{`Szukaj „${dq.trim()}” w Ustawieniach`}</Text>
             <ChevronRight size={16} color={colors.text.muted} />
@@ -214,6 +217,9 @@ export default function SearchScreen() {
         )}
         </>)}
       </ScrollView>
+      <LazyMount visible={!!edit}>
+        <AddExpenseModal visible={!!edit} onClose={() => setEdit(null)} editingExpense={edit} />
+      </LazyMount>
     </SafeAreaView>
   );
 }

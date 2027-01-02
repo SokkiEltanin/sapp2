@@ -26,7 +26,7 @@ export default function GoodThingSheet({ visible, onClose, date: initial }: { vi
   const s = makeS();
   const items = useGoodThingsStore((st) => st.items);
   const setForDate = useGoodThingsStore((st) => st.setForDate);
-  const today = todayISO();
+  const today = useMemo(() => todayISO(), [visible]); // eslint-disable-line react-hooks/exhaustive-deps -- dzień z otwarcia, nie z 00:01
   const [date, setDate] = useState(initial || today);
   const [text, setText] = useState('');
   // Klawiatura od razu tylko przy nowym wpisie dnia (2026-12-20, audyt UX; `initialFocusRef`, nie goły `autoFocus`).
@@ -46,10 +46,12 @@ export default function GoodThingSheet({ visible, onClose, date: initial }: { vi
     setForDate(date, text);
     onClose();
   };
-  const pick = (d: string) => { haptic.tap(); setDate(d); setText(items.find((g) => g.date === d)?.text ?? ''); };
+  // Wpisany tekst zostaje pod swoim dniem przy przejściu na inny wpis i przy zamknięciu obok (2027-01-02), jak w formularzu humoru.
+  const keep = () => { const t = text.trim(); if (t && t !== (items.find((g) => g.date === date)?.text ?? '')) setForDate(date, text); };
+  const pick = (d: string) => { haptic.tap(); keep(); setDate(d); setText(items.find((g) => g.date === d)?.text ?? ''); };
 
   return (
-    <AppBottomSheet visible={visible} onClose={onClose} maxHeightRatio={0.88} initialFocusRef={fresh ? inputRef : undefined}
+    <AppBottomSheet visible={visible} onClose={() => { keep(); onClose(); }} maxHeightRatio={0.88} initialFocusRef={fresh ? inputRef : undefined}
       header={
         <View style={s.head}>
           <Sparkles size={18} color={colors.accent.orange} />

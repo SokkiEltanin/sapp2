@@ -33,7 +33,8 @@ import '@/services/pwaInstall';
 import { installWebStyles } from '@/ui/webStyles';
 
 installWebStyles();
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useNavigationContainerRef, useRouter, useSegments } from 'expo-router';
+import { rootNav } from '@/services/nav';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -176,7 +177,8 @@ function useAuthGate(user: User | null, initializing: boolean) {
     if (initializing) return;
     const onLoginScreen = segments[0] === 'login';
     const onOnboarding = segments[0] === 'onboarding';
-    if (!user && !onLoginScreen) { router.replace('/login'); return; }
+    // Najpierw zakładki spod spodu: samo `replace` zostawiało je pod logowaniem i po powrocie były dwa komplety (2027-01-02).
+    if (!user && !onLoginScreen) { if (router.canDismiss()) router.dismissAll(); router.replace('/login'); return; }
     if (!user) return;
     // Pierwsze uruchomienie (store/onboardingStore.ts): czekamy na odczyt stanów z dysku. Istniejąca
     // instalacja (są wydatki albo imię) = przewodnik uznany za zrobiony, bez pokazywania.
@@ -228,6 +230,8 @@ export default function RootLayout() {
 
   const { user, initializing } = useAuthUser();
   const [introOn, setIntroOn] = useState(true);
+  const navRef = useNavigationContainerRef();
+  rootNav.ref = navRef as unknown as typeof rootNav.ref;
   useAuthGate(user, initializing);
   const dimensionKey = useRemountOnDimensionChange();
   const { width: winW } = useWindowDimensions();

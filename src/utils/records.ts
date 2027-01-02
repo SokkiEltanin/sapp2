@@ -5,7 +5,7 @@ import { fvSplitOf, isOwnTransfer } from './fixedVariable';
 import { foodSplitOf } from './foodStats';
 import { round2 } from './money';
 import { countsAsIncome } from './refund';
-import type { HealthLog, MonthCard } from './monthCards';
+import { partialFirstMonth, type HealthLog, type MonthCard } from './monthCards';
 
 // Rekordy (2026-11-17, user: "rekordy z danych, które się zapisują — ale żeby można było
 // je potwierdzić / edytować, bo niektórych nie ma w danych, a pamiętam 43k kroków w jeden
@@ -91,9 +91,10 @@ export function computeRecords(expenses: Expense[], log: HealthLog, tasks: Task[
     }
   }
 
+  const startedIn = partialFirstMonth(expenses);
   for (const c of cards) {
     const detail = `wydatki ${c.spent.toFixed(2).replace('.', ',')} zł · wpływy ${c.income.toFixed(2).replace('.', ',')} zł`;
-    if (c.spent > 0) better('cheapMonth', c.spent, c.key, undefined, { detail });
+    if (c.spent > 0 && c.key !== startedIn) better('cheapMonth', c.spent, c.key, undefined, { detail });
     if (c.income > 0) better('saveMonth', c.balance, c.key, undefined, { detail });
   }
 

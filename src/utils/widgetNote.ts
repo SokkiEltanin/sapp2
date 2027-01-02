@@ -120,7 +120,7 @@ export const signedOutNote = (): NoteWidgetSnapshot => ({ id: '', title: tr('WYL
 export function buildNoteWidgetSnapshot(note: Note | null | undefined): NoteWidgetSnapshot {
   if (!note) return { id: '', // nie null: Android czyta go jako napis "null" i otwierał nieistniejącą notatkę
      title: tr('NOTATKA'), kind: 'none', text: tr('Przypnij notatkę pinezką w appce — pojawi się tutaj.'), rows: [], more: 0 };
-  const title = noteTitle(note).toUpperCase();
+  const own = noteTitle(note), title = (['Lista', 'Rysunek', 'Notatka'].includes(own) ? tr(own) : own).toUpperCase();
   if (onlyList(note)) {
     const items = note.items.filter((i) => i.text.trim());
     const sorted = [...items.filter((i) => !i.done), ...items.filter((i) => i.done)];
@@ -145,6 +145,6 @@ export function buildNoteWidgetSnapshot(note: Note | null | undefined): NoteWidg
   }
   const { text, spans } = widgetText(body, runs);
   const sp = spans.length ? { spans } : {};
-  if (note.kind === 'drawing') return { id: note.id, title, kind: 'drawing', text: drawing ? text : text || 'Pusty rysunek', ...(text ? sp : {}), rows: [], more: 0, drawing };
-  return { id: note.id, title, kind: 'text', text: text || (drawing ? '' : 'Pusta notatka'), ...(text ? sp : {}), rows: [], more: 0, drawing };
+  if (note.kind === 'drawing') return { id: note.id, title, kind: 'drawing', text: drawing ? text : text || tr('Pusty rysunek'), ...(text ? sp : {}), rows: [], more: 0, drawing };
+  return { id: note.id, title, kind: 'text', text: text || (drawing ? '' : tr('Pusta notatka')), ...(text ? sp : {}), rows: [], more: 0, drawing };
 }

@@ -1,5 +1,5 @@
 import { byDayStart } from '@/utils/calChip';
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { clearParams } from '@/services/nav';
 import { spot } from '@/services/spots';
 import { offerUndo } from '@/services/undo';
@@ -113,6 +113,8 @@ export default function TasksScreen() {
   // Edycja i usuwanie z okna szczegółów otwierają się DOPIERO po jego zamknięciu
   // (dwa sheety naraz = puste okno, ten sam bug co 2026-11-11).
   const [detailId, setDetailId] = useState<string | null>(null);
+  const cameFrom = useRef<string | null>(null); // 'search' albo dzień, z którego otwarto szczegóły zadania
+  useFocusEffect(useCallback(() => () => { cameFrom.current = null; }, []));
   const afterDetail = useRef<{ kind: 'edit' | 'delete'; task: Task } | null>(null);
   const today = useToday();
   const stats = useMemo(() => doneStats(tasks), [tasks, today]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -339,8 +341,8 @@ export default function TasksScreen() {
       </LazyMount>
 
       <LazyMount visible={searchOpen}>
-        <TaskSearchSheet visible={searchOpen} onClose={() => setSearchOpen(false)} knownTags={knownTags}
-          onEdit={(t) => { setSearchOpen(false); setDetailId(t.id); }} />
+        <TaskSearchSheet visible={searchOpen} onClose={() => { cameFrom.current = null; setSearchOpen(false); }} knownTags={knownTags}
+          keep={cameFrom.current === 'search'} onEdit={(t) => { cameFrom.current = 'search'; setSearchOpen(false); setDetailId(t.id); }} />
       </LazyMount>
 
       <AppBottomSheet visible={composerOpen || !!editingTask} onClose={closeComposer} initialFocusRef={titleRef} maxHeightRatio={0.9}
@@ -372,7 +374,7 @@ export default function TasksScreen() {
           <View style={s.confirmBody}>
             <Text style={s.confirmTitle}>Usunąć zadanie?</Text>
             <Text style={s.confirmText} numberOfLines={2}>{deletingTask.title}</Text>
-            {!!deletingTask.repeat && <Text style={s.confirmText}>Nie pojawi się też następnym razem.</Text>}
+            {!!deletingTask.repeat && deletingTask.status !== 'done' && <Text style={s.confirmText}>Nie pojawi się też następnym razem.</Text>}
             <View style={s.confirmActions}>
               <TouchableOpacity style={s.confirmCancel} onPress={() => { haptic.tap(); setDeletingTask(null); }} activeOpacity={0.7}>
                 <Text style={s.confirmCancelLabel}>Anuluj</Text>
@@ -405,6 +407,10 @@ export default function TasksScreen() {
           afterDetail.current = null;
           if (a?.kind === 'edit') setEditingTask(a.task);
           else if (a?.kind === 'delete') setDeletingTask(a.task);
+          // Zwykłe zamknięcie wraca tam, skąd otwarto: do dnia albo do szukania z tą samą frazą (2027-01-02).
+          const back = cameFrom.current;
+          if (a || !back) { cameFrom.current = null; return; }
+          if (back === 'search') setSearchOpen(true); else { cameFrom.current = null; setDetailDate(back); }
         }}
         onEdit={(t) => { afterDetail.current = { kind: 'edit', task: t }; setDetailId(null); }}
         onDelete={(t) => { afterDetail.current = { kind: 'delete', task: t }; setDetailId(null); }}
@@ -421,7 +427,7 @@ export default function TasksScreen() {
           tasks={detailDateTasks}
           repeats={detailDateRepeats}
           tagColors={tagColors}
-          onTask={(t) => { setDetailDate(null); setTimeout(() => setDetailId(t.id), 250); }}
+          onTask={(t) => { cameFrom.current = detailDate; setDetailDate(null); setTimeout(() => setDetailId(t.id), 250); }}
           onTaskDone={(id) => {
             const t = tasks.find((x) => x.id === id);
             updateTask(id, { status: 'done', updatedAt: new Date().toISOString() });

@@ -338,7 +338,9 @@ export default function AppBottomSheet({
             własnym (zawodnym na Androidzie przy dynamicznej wysokości
             dziecka) przeliczaniu. */}
         <Animated.View style={[s.sheetOuter, dialog && { justifyContent: 'center' }, { paddingBottom: Animated.add(spacing[2], keyboardOffset) }]} pointerEvents="box-none">
-          <Animated.View style={[s.sheet, { maxHeight: sheetH }, fixedHeight && { height: sheetH }, { transform: [{ translateY: sheetY }] }]}>
+          <Animated.View style={[s.sheet, { maxHeight: sheetH }, fixedHeight && { height: sheetH }, { transform: [{ translateY: sheetY }] }]}
+            // Zamykający się arkusz nie przyjmuje stuknięć (2027-01-02): drugie „Zapisz” dodawało drugie tankowanie albo gwarancję.
+            pointerEvents={visible ? 'auto' : 'none'}>
             {dialog ? <View style={{ height: spacing[3] }} /> : <View style={s.handleWrap}><View style={s.handle} /></View>}
             {/* Arkusz otwarty z ekranu z kaflami nie dziedziczy jego ciaśniejszej granicy czcionki. */}
             <TextScaleCtx.Provider value={SHEET_TEXT_SCALE}>

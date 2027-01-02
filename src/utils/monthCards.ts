@@ -39,6 +39,11 @@ export function healthAvg(log: HealthLog, key: string): { steps: number | null; 
   return { steps: sn ? Math.round(ss / sn) : null, sleep: ln ? Math.round(ls / ln) : null };
 }
 
+/** Miesiąc, w którym appka dopiero ruszyła (pierwszy wydatek po 3. dniu): ma parę wydatków i nie jest „najtańszy” (2027-01-02). */
+export const partialMonth = (firstDay: string): string | null => (Number(firstDay.slice(8, 10)) > 3 ? firstDay.slice(0, 7) : null);
+export const partialFirstMonth = (expenses: Expense[]): string | null =>
+  partialMonth(expenses.reduce((m, e) => (e.date && e.date.slice(0, 10) < m ? e.date.slice(0, 10) : m), '9999-99-00'));
+
 export function buildMonthCards(expenses: Expense[], log: HealthLog, now: Date = new Date(), withRunning = false): MonthCard[] {
   const firstKey = expenses.reduce<string | null>((m, e) => { const k = (e.date ?? '').slice(0, 7); return k && (!m || k < m) ? k : m; }, null);
   if (!firstKey) return [];
@@ -82,7 +87,7 @@ export function buildMonthCards(expenses: Expense[], log: HealthLog, now: Date =
   }
 
   // Odznaki względem całej kolekcji (min. 3 karty, żeby miały sens).
-  const done = cards.filter((c) => !c.running);
+  const done = cards.filter((c) => !c.running), startedIn = partialFirstMonth(expenses);
   if (done.length >= 3) {
     const pick = (f: (c: MonthCard) => number, best: 'min' | 'max', label: string, ok: (c: MonthCard) => boolean = () => true) => {
       const pool = done.filter(ok);
@@ -90,7 +95,7 @@ export function buildMonthCards(expenses: Expense[], log: HealthLog, now: Date =
       const c = pool.reduce((a, b) => (best === 'min' ? (f(b) < f(a) ? b : a) : (f(b) > f(a) ? b : a)));
       c.badges.push(label);
     };
-    pick((c) => c.spent, 'min', 'Najtańszy miesiąc', (c) => c.spent > 0);
+    pick((c) => c.spent, 'min', 'Najtańszy miesiąc', (c) => c.spent > 0 && c.key !== startedIn);
     pick((c) => c.spent, 'max', 'Najdroższy miesiąc');
     pick((c) => c.balance, 'max', 'Najwięcej odłożone', (c) => c.income > 0);
     pick((c) => c.sweets, 'min', 'Najmniej słodyczy', (c) => c.food > 0);

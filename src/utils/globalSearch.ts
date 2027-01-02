@@ -84,7 +84,7 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
 
   out.note = d.notes.filter((n) => matches(`${n.title} ${n.text} ${n.items.map((i) => i.text).join(' ')}`, ws))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, perKind)
-    .map((n) => ({ kind: 'note', id: n.id, title: noteTitle(n), sub: onlyList(n) ? 'lista' : !n.text.trim() ? 'rysunek' : n.text.trim().replace(/\s+/g, ' ').slice(0, 80) }));
+    .map((n) => ({ kind: 'note', id: n.id, title: noteTitle(n), sub: onlyList(n) ? 'lista' : !n.text.trim() ? (n.strokes?.length ? 'rysunek' : '') : n.text.trim().replace(/\s+/g, ' ').slice(0, 80) }));
 
   out.task = d.tasks.filter((t) => t.status !== 'deleted' && matches(`${t.title} ${t.description ?? ''} ${t.tags.join(' ')} ${(t.subtasks ?? []).map((x) => x.title).join(' ')}`, ws))
     .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || b.updatedAt.localeCompare(a.updatedAt)).slice(0, perKind)
@@ -141,6 +141,6 @@ export function globalSearch(d: SearchData, q: string, perKind = 30): Record<Hit
       return { kind: 'mood', id: m.id, date: m.date, title: m.note?.trim() || lab, sub: [m.note?.trim() ? `humor: ${lab.toLowerCase()}` : '', tags].filter(Boolean).join(' · ') };
     });
 
-  out.total = out.body.length + out.mood.length + out.expense.length + out.note.length + out.task.length + out.event.length + out.subscription.length + out.replacement.length + out.vehicle.length + out.good.length;
+  out.total = out.body.length + out.mood.length + out.expense.length + out.note.length + out.task.length + out.event.length + out.subscription.length + out.replacement.length + out.vehicle.length + out.good.length + out.warranty.length;
   return out;
 }

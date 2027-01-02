@@ -1,3 +1,4 @@
+import { openScreen } from '@/services/nav';
 import { Tabs, router } from 'expo-router';
 import { NavBar } from '@/ui/NavBar';
 import { colors } from '@/theme/colors';
@@ -17,7 +18,7 @@ export default function TabsLayout() {
   if (desk) return <DesktopTabs layout={desk} />;
   return (
     <Tabs
-      tabBar={(p) => <NavBar {...p} onSettingsPress={() => router.push('/settings' as any)} />}
+      tabBar={(p) => <NavBar {...p} onSettingsPress={() => openScreen('/settings')} />}
       screenOptions={{
         headerShown: false,
         animation: 'none',

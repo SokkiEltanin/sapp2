@@ -1,7 +1,7 @@
+import { openScreen } from '@/services/nav';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Moon } from 'lucide-react-native';
-import { router } from 'expo-router';
 import EmptyState from '@/components/design/EmptyState';
 import { colors } from '@/theme/colors';
 import { spacing, radius, themedStyles } from '@/theme';
@@ -88,7 +88,7 @@ export default function SleepSheet({ visible, onClose }: { visible: boolean; onC
         {connected
           ? <EmptyState compact icon={Moon} title="Brak danych o śnie" text="Zegarek jeszcze nie zsynchronizował nocy — otwórz jego aplikację, a sen pojawi się tu po chwili." />
           : <EmptyState compact icon={Moon} title="Zegarek niepołączony" text="Połącz zegarek przez Health Connect — zobaczysz fazy snu, średnie i rytm zasypiania."
-              action={{ label: 'Połącz zegarek', onPress: () => { onClose(); router.push({ pathname: '/settings', params: { section: 'polaczenia' } } as any); } }} />}
+              action={{ label: 'Połącz zegarek', onPress: () => { onClose(); openScreen({ pathname: '/settings', params: { section: 'polaczenia' } }); } }} />}
       </AppBottomSheet>
     );
   }

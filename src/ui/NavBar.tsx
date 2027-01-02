@@ -1,9 +1,9 @@
+import { openScreen } from '@/services/nav';
 import React from 'react';
 import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Settings, LayoutGrid, Activity, CreditCard, CalendarDays, Search, Bell, LucideIcon } from 'lucide-react-native';
-import { router } from 'expo-router';
 import { haptic } from '@/utils/haptics';
 import { C, R } from './theme';
 import FitText from './FitText';
@@ -60,7 +60,7 @@ export function NavBar({ state, navigation, onSettingsPress }: BottomTabBarProps
           <Settings size={19} strokeWidth={2} color={C.mut} />
         </Pressable>
         {/* Szukaj w całej appce (2026-11-14) — akcja, nie zakładka. */}
-        <Pressable onPress={() => { haptic.tap(); router.push('/search' as any); }} style={side} accessibilityLabel="Szukaj w appce">
+        <Pressable onPress={() => { haptic.tap(); openScreen('/search'); }} style={side} accessibilityLabel="Szukaj w appce">
           <Search size={18} strokeWidth={2.2} color={C.mut} />
         </Pressable>
         {bell.on && (

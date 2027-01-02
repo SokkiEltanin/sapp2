@@ -1,9 +1,9 @@
 import FitText from '@/ui/FitText';
 import EmptyState from '@/components/design/EmptyState';
 import { spot } from '@/services/spots';
-import { goBack } from '@/services/nav';
+import { goBack, clearParams } from '@/services/nav';
 import { removeWithUndo } from '@/services/undo';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
@@ -106,6 +106,8 @@ export default function VehiclesScreen() {
     return [...vehicles].sort((a, b) => rank(a) - rank(b));
   }, [vehicles, mainId]);
   const [viewingId, setViewingId] = useState<string | null>((paramId && vehicles.some((v) => v.id === paramId) ? paramId : null) ?? ordered[0]?.id ?? null);
+  // Powiadomienie o innym aucie, gdy Pojazdy są już otwarte (2027-01-02).
+  useEffect(() => { if (paramId) { if (vehicles.some((v) => v.id === paramId)) setViewingId(paramId); clearParams('id'); } }, [paramId]); // eslint-disable-line react-hooks/exhaustive-deps
   const viewing = vehicles.find((v) => v.id === viewingId) ?? null;
 
   const [editOpen, setEditOpen] = useState(false);

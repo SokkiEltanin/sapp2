@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
-import { openTab } from '@/services/nav';
+import { openTab, openScreen } from '@/services/nav';
 import { useReplacementsStore } from '@/store/replacementsStore';
 import { REPLACED_ACTION, replaceSettled } from '@/utils/replaceReminders';
 import { TASK_DONE_ACTION } from '@/utils/taskReminders';
@@ -73,7 +73,7 @@ export function useNotifeeAlertLaunch() {
           if (!st.persist.hasHydrated()) await st.persist.rehydrate();
           const item = st.getState().items.find((x) => x.id === itemId);
           if (n.id) notifee.cancelNotification(n.id).catch(() => {});
-          router.push('/replacements' as any);
+          openScreen('/replacements');
           if (!item || item.lastDate === todayISO() || (typeof n.data.due === 'string' && replaceSettled([item], itemId, n.data.due))) return true; // już zaznaczone (np. drugie zdarzenie)
           st.getState().replaced(itemId, todayISO());
           offerUndo(`Wymienione: ${item.name}`, () => st.getState().undo(itemId));

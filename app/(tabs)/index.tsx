@@ -1,11 +1,11 @@
-import { nLat } from '@/utils/plural';
+import { nLat, plural } from '@/utils/plural';
 import { useEffect, useMemo, useState } from 'react';
 import { pickDailyInsight, markSeen, dayNumber } from '@/utils/insightRotation';
 import { useInsightSeenStore } from '@/store/insightSeenStore';
 import LazyMount from '@/components/design/LazyMount';
 import { Text, View, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { clearParams, openTab } from '@/services/nav';
+import { clearParams, openTab, openScreen } from '@/services/nav';
 import { usePopupStore } from '@/store/popupStore';
 import { useWarrantyStore } from '@/store/warrantyStore';
 import { warrantyEvents } from '@/utils/warranty';
@@ -206,7 +206,7 @@ export default function Dashboard() {
       .map((e) => ({ e, start: countdownEventStart(e) }))
       .filter((x) => x.start.getTime() > nowMs)
       .sort((a, b) => a.start.getTime() - b.start.getTime())
-      .slice(0, 40);
+      .slice(0, 1000);
   }, [allEvents, now]);
   // Powtarzalne (zmiany w pracy, siłownia) zajmowały całą listę (2026-12-26): z każdego tytułu najbliższe,
   // reszta po stuknięciu „jeszcze N”.
@@ -216,7 +216,9 @@ export default function Dashboard() {
     for (const { e } of upcomingCountdownEvents) { const k = (e.title ?? '').trim().toLowerCase(); m.set(k, (m.get(k) ?? 0) + 1); }
     return m;
   }, [upcomingCountdownEvents]);
-  const countdownChoices = useMemo(() => {
+  // Limit po zwinięciu powtórek (2027-01-02): przed nim wakacje za 3 miesiące ginęły za zmianami i siłownią.
+  const [cdLimit, setCdLimit] = useState(40);
+  const cdAll = useMemo(() => {
     const seenT = new Set<string>();
     return upcomingCountdownEvents.filter(({ e }) => {
       const k = (e.title ?? '').trim().toLowerCase();
@@ -225,6 +227,7 @@ export default function Dashboard() {
       seenT.add(k); return true;
     });
   }, [upcomingCountdownEvents, cdRepeats, cdOpenTitles, selectedCountdownId]);
+  const countdownChoices = useMemo(() => cdAll.slice(0, cdLimit), [cdAll, cdLimit]);
   const selectedCountdownEvent = useMemo(
     () => allEvents.find((e) => e.id === selectedCountdownId) ?? null,
     [allEvents, selectedCountdownId],
@@ -366,7 +369,7 @@ export default function Dashboard() {
         ? [{ v: s.odometer != null ? int(dashOf(v)!) : '—', u: 'km', l: 'przebieg' }, { v: int(month), u: 'zł', l: 'ten miesiąc' },
           { v: s.kmThisMonth != null ? `+${int(s.kmThisMonth)}` : '—', u: 'km', l: 'w tym miesiącu' }, { v: int(c.yearCost), u: 'zł', l: 'części w tym roku' }]
         : [{ v: c.chainDays != null ? int(c.chainDays) : '—', u: 'dni', l: 'od łańcucha' }, { v: int(month), u: 'zł', l: 'ten miesiąc' },
-          { v: int(c.yearCost), u: 'zł', l: 'części w tym roku' }, { v: String(c.count), u: c.count === 1 ? 'wpis' : 'wpisów', l: 'serwis w tym roku' }];
+          { v: int(c.yearCost), u: 'zł', l: 'części w tym roku' }, { v: String(c.count), u: plural(c.count, 'wpis', 'wpisy', 'wpisów'), l: 'serwis w tym roku' }];
     }
     return { id: v.id, name: v.name, paint: v.paint, gloss: v.gloss, alt, look: { rims: v.rims, rimColor: v.rimColor, lights: v.lights, blinker: v.blinker, body: bodyOf(v) ?? undefined, urgent: dl.some((x) => x.tone === 'late') }, hasFuel: vehicleUsesFuel(v), odometer: dashOf(v), cons: s.consumption, consMonth: s.consumptionThisMonth, kmMonth: s.kmThisMonth, lamps, lampsText };
   }, [vehicles, expenses, today]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -449,18 +452,18 @@ export default function Dashboard() {
       else if (what === 'screen') setScreenOpen(true);
       else if (what === 'add-task') router.push({ pathname: '/tasks', params: { add: '1' } } as any);
       else if (what === 'insights') setInsOpen(true);
-      else if (what === 'guide') router.push('/guide' as any);
+      else if (what === 'guide') openScreen('/guide');
       else if (what === 'foodMonth') { setWydatkiTab('food'); setWydatkiOpen(true); }
       else if (what === 'note' && id) openNote(id);
       else if (what === 'noteNew') openNewNote(true);
-      else if (what === 'notes') router.push('/notes' as any);
-      else if (what === 'car') router.push('/vehicles' as any);
+      else if (what === 'notes') openScreen('/notes');
+      else if (what === 'car') openScreen('/vehicles');
       else if (what === 'fuel') { const v = useVehiclesStore.getState().vehicles.find((x) => x.id === car?.id); if (v) setFuelVehicle(v); }
       else if (what === 'countdown') { if (selectedCountdownEvent) setDetailId(selectedCountdownEvent.id); else setCountdownPickerOpen(true); }
       else if (what === 'calLink') linkGoogleCalendar();
       else if (what === 'next') { if (upcomingEvent) setDetailId(upcomingEvent.e.id); else router.push('/tasks'); }
-      else if (what === 'replacements') router.push('/replacements' as any);
-      else if (what === 'bill') router.push('/subscriptions');
+      else if (what === 'replacements') openScreen('/replacements');
+      else if (what === 'bill') openScreen('/subscriptions');
       else if (what === 'weather') setWeatherOpen(true);
       // Wydarzenie z "Najbliższe eventy" → formularz (edycja, 2026-11-15).
       else if (what === 'event' && id) {
@@ -571,6 +574,11 @@ export default function Dashboard() {
             </View>
           </View>
         ))}
+        {cdAll.length > cdLimit && (
+          <TouchableOpacity onPress={() => { haptic.tap(); setCdLimit((n) => n + 60); }} style={[ns.cdMore, { alignSelf: 'center', marginTop: 12, paddingVertical: 10, paddingHorizontal: 14 }]}>
+            <Text style={ns.cdMoreTxt}>Pokaż więcej</Text>
+          </TouchableOpacity>
+        )}
       </AppBottomSheet>
     </>
   );

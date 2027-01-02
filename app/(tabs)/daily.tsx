@@ -4,8 +4,8 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import LazyMount from '@/components/design/LazyMount';
 import { View, Text, StyleSheet, Platform, TouchableOpacity, Pressable } from 'react-native';
 import { Screen, Row, Tile, Cap, StackBar } from '@/ui/layout';
-import { router, useLocalSearchParams } from 'expo-router';
-import { clearParams } from '@/services/nav';
+import { useLocalSearchParams } from 'expo-router';
+import { clearParams, openScreen } from '@/services/nav';
 import MonthPaceSheet, { MonthPaceRows, windowDays, windowLabel } from '@/components/daily/MonthPace';
 import { useExpensesStore } from '@/store/expensesStore';
 import { FACT_BY_ID, CAT_LABEL } from '@/utils/facts';
@@ -171,7 +171,7 @@ export default function DailyScreen() {
     haptic.tap();
     if (tileMode === 'fact') setFactOpen(true);
     else if (pinnedNote) openNote(pinnedNote.id);
-    else if (notesCount > 0) router.push('/notes' as any); // nic nieprzypięte: lista, nie kolejna pusta notatka
+    else if (notesCount > 0) openScreen('/notes'); // nic nieprzypięte: lista, nie kolejna pusta notatka
     else openNewNote(true);
   };
   const expenses = useExpensesStore((st) => st.expenses);
@@ -300,7 +300,7 @@ export default function DailyScreen() {
             </Text>
             {/* Lista notatek jako małe kółko w nagłówku (2026-12-29, user: „małym kółkiem, żeby nie zajmował miejsca i nie zasłaniał notatki”). */}
             {tileMode === 'note' && (
-              <Pressable style={st.notesBtn} hitSlop={8} onPress={() => { haptic.tap(); router.push('/notes' as any); }} accessibilityRole="button" accessibilityLabel={`Wszystkie notatki (${notesCount})`}>
+              <Pressable style={st.notesBtn} hitSlop={8} onPress={() => { haptic.tap(); openScreen('/notes'); }} accessibilityRole="button" accessibilityLabel={`Wszystkie notatki (${notesCount})`}>
                 <StickyNote size={15} color={C.hi} />
               </Pressable>
             )}

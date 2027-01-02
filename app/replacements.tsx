@@ -1,8 +1,8 @@
-import { goBack, clearParams } from '@/services/nav';
+import { goBack, clearParams, openScreen } from '@/services/nav';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ChevronDown, ChevronUp, Plus, Check, ShoppingBag, X, Car, RefreshCw } from 'lucide-react-native';
 import ScreenHeader from '@/components/design/ScreenHeader';
 import { colors } from '@/theme/colors';
@@ -145,7 +145,7 @@ export default function ReplacementsScreen() {
           const every = isCar ? shortEvery(r.car.every, 'm') : shortEvery(r.item.every, r.item.unit);
           const onPress = () => {
             haptic.tap();
-            if (r.kind === 'car') router.push({ pathname: '/vehicles', params: { id: r.car.vehicleId } } as any);
+            if (r.kind === 'car') openScreen({ pathname: '/vehicles', params: { id: r.car.vehicleId } });
             else open({ editing: r.item });
           };
           const onDone = () => {

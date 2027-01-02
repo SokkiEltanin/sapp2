@@ -11,7 +11,7 @@ import { dailyMood } from './moodStats';
 import { completedDay } from './taskProgress';
 import { placeStats } from './bodyHistory';
 import { mainCarId, vehicleStats } from './vehicleMatch';
-import { healthAvg, type HealthLog, type MonthCard } from './monthCards';
+import { healthAvg, partialMonth, type HealthLog, type MonthCard } from './monthCards';
 
 // Karta miesiąca otwarta z albumu (2026-12-27, user: „buduj karty tak jak na obrazku”): rozwinięcie MonthCard o jednorazowy
 // duży wydatek („bez tego…”), dzień po dniu, „Ty w listopadzie” i co się zmieniło. Liczone tylko dla oglądanego miesiąca,
@@ -84,7 +84,7 @@ export function buildMonthDetail(key: string, cards: MonthCard[], d: MonthDetail
   const of = (k: string) => by.get(k) ?? [];
   const near = (k: string) => [-3, -2, -1, 1, 2, 3].flatMap((i) => of(shiftMonth(k, i)));
   // Miesiąc, w którym appka dopiero ruszyła (od 10. dnia), zaniżałby porównania.
-  const partial = (k: string) => k === first.slice(0, 7) && Number(first.slice(8, 10)) > 3;
+  const started = partialMonth(first), partial = (k: string) => k === started;
 
   const oneoff = oneoffOf(of(key), near(key), card.spent);
   const usual = round2(card.spent - (oneoff?.amount ?? 0));

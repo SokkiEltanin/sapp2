@@ -7,7 +7,7 @@ const NOW = new Date(2026, 10, 17);
 
 describe('karty miesięcy', () => {
   const ex = [
-    E('2026-08-05', 1000), E('2026-09-05', 800), E('2026-10-05', 600), E('2026-10-20', 2000, { storeName: 'PGE', note: 'prąd' } as any),
+    E('2026-08-02', 1000), E('2026-09-05', 800), E('2026-10-05', 600), E('2026-10-20', 2000, { storeName: 'PGE', note: 'prąd' } as any),
     E('2026-10-01', 5000, { type: 'income' } as any), E('2026-11-03', 99),
     E('2026-10-15', 500, { fvOverride: 'transfer' } as any),
   ];

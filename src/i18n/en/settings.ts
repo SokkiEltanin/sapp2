@@ -427,4 +427,5 @@ export const SETTINGS: Dict = {
   '{0} {1}, średnio {2}': '{0} {1}, {2} on average',
   'Za mało płatności. Wykres pojawi się, gdy appka złapie co najmniej dwie w ostatnich dwóch latach.': 'Too few payments. The chart appears once the app catches at least two in the last two years.',
   'Prąd, gaz i każda opłata obok tego samego miesiąca rok wcześniej.': 'Electricity, gas and every bill next to the same month a year earlier.', 'Porównać prąd z zeszłym rokiem': 'Compare electricity with last year',
+  'pomiary': 'measurements',
 };

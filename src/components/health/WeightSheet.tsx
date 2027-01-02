@@ -1,5 +1,5 @@
-import { nLat } from '@/utils/plural';
-import { router } from 'expo-router';
+import { openScreen } from '@/services/nav';
+import { nLat, plural } from '@/utils/plural';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Svg, { Polyline, Circle, Line, Rect } from 'react-native-svg';
@@ -168,7 +168,7 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
         {r.points.length > 0 && (
           <View style={s.minmax}>
             <Text style={s.mmTxt}>min {pl(r.min!)} kg</Text>
-            <Text style={s.mmTxt}>{r.points.length} {r.points.length === 1 ? 'pomiar' : 'pomiarów'}</Text>
+            <Text style={s.mmTxt}>{r.points.length} {plural(r.points.length, 'pomiar', 'pomiary', 'pomiarów')}</Text>
             <Text style={s.mmTxt}>max {pl(r.max!)} kg</Text>
           </View>
         )}
@@ -194,7 +194,7 @@ export default function WeightSheet({ visible, onClose }: { visible: boolean; on
         {(!heightCm || !sex || age == null) && (
           <View style={{ gap: spacing[2] }}>
             <Text style={s.note}>Brakuje w profilu: {[!heightCm && 'wzrost (BMI)', !sex && 'płeć', age == null && 'datę urodzenia'].filter(Boolean).join(', ')}{!sex || age == null ? ' — wtedy policzę też zapotrzebowanie kcal' : ''}.</Text>
-            <TouchableOpacity style={s.profBtn} activeOpacity={0.8} onPress={() => { haptic.tap(); onClose(); router.push('/settings?section=konto' as any); }}>
+            <TouchableOpacity style={s.profBtn} activeOpacity={0.8} onPress={() => { haptic.tap(); onClose(); openScreen('/settings?section=konto'); }}>
               <Text style={s.profTxt}>Uzupełnij profil</Text>
             </TouchableOpacity>
           </View>

@@ -1,9 +1,8 @@
-import { goBack } from '@/services/nav';
+import { goBack, openScreen } from '@/services/nav';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from 'react-native';
 import { filterBankHistory, BANK_HIST_STATUSES, type BankHistStatus } from '@/utils/bankHistoryFilter';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 import { Undo2, BookmarkPlus, Trash2, Landmark, AlertTriangle, Zap, ChevronDown, ChevronRight, ChevronUp, Search, Copy } from 'lucide-react-native';
 import * as Clipboard from 'expo-clipboard';
 import EmptyState from '@/components/design/EmptyState';
@@ -127,7 +126,7 @@ export default function BankHistory() {
           <EmptyState compact icon={Landmark} title="Historia jest pusta" text="Kolejne płatności z banku pojawią się tutaj." />
         ) : (
           <EmptyState compact icon={Landmark} title="Nic jeszcze nie złapano" text="Appka czyta powiadomienia z aplikacji banku. Włącz „Powiadomienia z banku” w Ustawieniach → Finanse, a każda płatność kartą i przelew trafią tutaj."
-            secondary={{ label: 'Otwórz ustawienia banku ›', onPress: () => router.push({ pathname: '/settings', params: { section: 'finanse' } } as any) }} />
+            secondary={{ label: 'Otwórz ustawienia banku ›', onPress: () => openScreen({ pathname: '/settings', params: { section: 'finanse' } }) }} />
         ))}
 
         {days.map((g) => (
@@ -195,7 +194,7 @@ export default function BankHistory() {
             </View>
           </View>
         ))}
-        <TouchableOpacity style={s.tplLink} onPress={() => { haptic.tap(); router.push('/bank-templates' as any); }} activeOpacity={0.7} accessibilityRole="button">
+        <TouchableOpacity style={s.tplLink} onPress={() => { haptic.tap(); openScreen('/bank-templates'); }} activeOpacity={0.7} accessibilityRole="button">
           <Zap size={16} color={autoCount ? colors.accent.green : colors.text.muted} />
           <View style={{ flex: 1 }}>
             <Text style={s.tplTitle}>Szablony płatności</Text>

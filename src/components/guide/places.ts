@@ -1,9 +1,8 @@
-import { router } from 'expo-router';
 import {
   Activity, Bell, Briefcase, CalendarDays, Car, CloudSun, CloudUpload, Compass, CreditCard, Hourglass, Landmark, LayoutGrid, PersonStanding, ReceiptText, RefreshCw, Repeat, Smile, StickyNote, Table2, Target,
   type LucideIcon, ChartColumn, ShieldCheck,
 } from 'lucide-react-native';
-import { openTab } from '@/services/nav';
+import { openTab, openScreen } from '@/services/nav';
 import { useHistoryOpen } from '@/store/historyStore';
 import type { ModuleKey } from '@/store/modulesStore';
 import type { TourKey } from '@/utils/tours';
@@ -11,7 +10,7 @@ import { tabFromPath } from '@/utils/desktopColumns';
 
 // Ekrany i czynności z nazwy (2026-12-29): jedna lista dla Przewodnika i Szukaj. `kw` = słowa, którymi ktoś o to
 // zapyta („budżet”, „paliwo”), polskie i angielskie; dopasowanie w utils/placeSearch.ts.
-export const settings = (section: string) => router.push({ pathname: '/settings', params: { section } } as any);
+export const settings = (section: string) => openScreen({ pathname: '/settings', params: { section } });
 const now = () => `${Date.now()}_`;
 
 export interface Screen { tab: TourKey; path: string; icon: LucideIcon; name: string; what: string; kw: string; module?: ModuleKey }
@@ -32,15 +31,15 @@ export interface Want { icon: LucideIcon; label: string; kw: string; go: () => v
 export const WANTS: Want[] = [
   { icon: ReceiptText, label: 'Dodać wydatek albo paragon', kw: 'dodaj skan zdjęcie przychód zakupy add expense receipt', go: () => openTab('/finances', { add: '1' }) },
   { icon: Target, label: 'Ustawić limit wydatków', kw: 'budżet budżety limity oszczędzanie budget', go: () => openTab('/finances', { budget: '1' }) },
-  { icon: ChartColumn, label: 'Porównać prąd z zeszłym rokiem', kw: 'prąd gaz woda rachunek opłaty rok do roku wykres electricity bill year chart', go: () => router.push('/subscriptions?year=1' as any) },
+  { icon: ChartColumn, label: 'Porównać prąd z zeszłym rokiem', kw: 'prąd gaz woda rachunek opłaty rok do roku wykres electricity bill year chart', go: () => openScreen('/subscriptions?year=1') },
   { icon: ShieldCheck, label: 'Pilnować gwarancji albo zwrotu', kw: 'gwarancja zwrot reklamacja paragon produkty warranty return', go: () => openTab('/finances', { warranty: 'list' }) },
-  { icon: Repeat, label: 'Zapisać stałą opłatę', kw: 'subskrypcja rachunek abonament bill', go: () => router.push('/subscriptions') },
-  { icon: Briefcase, label: 'Zobaczyć, ile zarobię', kw: 'wypłata pensja stawka zarobki pay salary', go: () => router.push('/work'), module: 'work' },
-  { icon: Car, label: 'Zapisać tankowanie albo serwis', kw: 'zatankuj paliwo olej naprawa fuel service', go: () => router.push('/vehicles'), module: 'vehicles' },
+  { icon: Repeat, label: 'Zapisać stałą opłatę', kw: 'subskrypcja rachunek abonament bill', go: () => openScreen('/subscriptions') },
+  { icon: Briefcase, label: 'Zobaczyć, ile zarobię', kw: 'wypłata pensja stawka zarobki pay salary', go: () => openScreen('/work'), module: 'work' },
+  { icon: Car, label: 'Zapisać tankowanie albo serwis', kw: 'zatankuj paliwo olej naprawa fuel service', go: () => openScreen('/vehicles'), module: 'vehicles' },
   { icon: Smile, label: 'Zapisać humor', kw: 'nastrój samopoczucie dziennik mood', go: () => openTab('/daily', { mood: now() }), module: 'mood' },
   { icon: PersonStanding, label: 'Zaznaczyć, że coś boli', kw: 'ból ciało objawy pain body', go: () => openTab('/daily', { wellbeing: now() }), module: 'body' },
   { icon: Hourglass, label: 'Odliczać do wydarzenia', kw: 'odliczanie ile dni zostało wakacje countdown', go: () => openTab('/', { countdown: '1' }) },
-  { icon: StickyNote, label: 'Napisać notatkę', kw: 'lista rysunek note', go: () => router.push('/notes' as any) },
+  { icon: StickyNote, label: 'Napisać notatkę', kw: 'lista rysunek note', go: () => openScreen('/notes') },
   { icon: Bell, label: 'Cofnąć pomyłkę', kw: 'cofnij przywróć usunięte dzwonek powiadomienia undo', go: () => useHistoryOpen.setState({ open: true }), bell: true },
   { icon: LayoutGrid, label: 'Zmienić układ albo ukryć, czego nie używam', kw: 'kafle kafelki ekrany moduły layout hide', go: () => settings('ekrany') },
   { icon: CloudUpload, label: 'Zrobić kopię albo zmienić telefon', kw: 'kopia zapasowa backup przenieść dane', go: () => settings('dane') },
@@ -48,16 +47,16 @@ export const WANTS: Want[] = [
 
 // Miejsca bez własnego ekranu w Przewodniku.
 const MORE: { icon: LucideIcon; name: string; what: string; kw: string; go: () => void }[] = [
-  { icon: Compass, name: 'Przewodnik', what: 'pierwsze kroki i co gdzie jest', kw: 'pomoc instrukcja jak help guide', go: () => router.push('/guide' as any) },
+  { icon: Compass, name: 'Przewodnik', what: 'pierwsze kroki i co gdzie jest', kw: 'pomoc instrukcja jak help guide', go: () => openScreen('/guide') },
   { icon: CloudSun, name: 'Pogoda', what: 'prognoza i jakość powietrza', kw: 'deszcz temperatura smog radar weather', go: () => openTab('/', { weather: '1' }) },
-  { icon: Table2, name: 'Tabela wydatków', what: 'kategorie i miesiące', kw: 'wydatki kategorie excel arkusz zestawienie table', go: () => router.push('/expense-table' as any) },
+  { icon: Table2, name: 'Tabela wydatków', what: 'kategorie i miesiące', kw: 'wydatki kategorie excel arkusz zestawienie table', go: () => openScreen('/expense-table') },
 ];
 
 export interface Place { id: string; icon: LucideIcon; name: string; what?: string; kw: string; go: () => void; module?: ModuleKey; bell?: boolean; tab?: boolean }
 /** Wszystko, dokąd da się przejść: ekrany (`tab` = zakładka z dolnego paska) i czynności z Przewodnika. */
 export const PLACES: Place[] = [
   ...SCREENS.map((x) => ({ id: x.path, icon: x.icon, name: x.name, what: x.what, kw: x.kw, module: x.module, tab: !!tabFromPath(x.path),
-    go: () => (tabFromPath(x.path) ? openTab(x.path as '/') : router.push(x.path as any)) })),
+    go: () => (tabFromPath(x.path) ? openTab(x.path as '/') : openScreen(x.path)) })),
   ...MORE.map((x) => ({ id: x.name, ...x })),
   ...WANTS.map((x) => ({ id: x.label, name: x.label, icon: x.icon, kw: x.kw, module: x.module, bell: x.bell, go: x.go })),
 ];

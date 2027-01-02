@@ -102,6 +102,10 @@ aktywne pomodoro do zadania → roślinka rośnie szybciej.
   gwarancje i zwroty (jest), prąd rok do roku (jest), potem: „rok temu” jako trzecia zakładka kafelka ciekawostki, stacja i
   rabat przy tankowaniu. Mapa Google odpada (regulamin zabrania zapisywać nazwy i adresy), ewentualnie OpenStreetMap. Później: skan kodu
   kreskowego z Open Food Facts do wag (wymaga aparatu i nowego APK).
+- **2027-01-02 — przegląd całości (7 obszarów), zostało:** wpis usunięty bez zasięgu wygrywa z późniejszą poprawką na drugim urządzeniu;
+  znak pracy będący początkiem drugiego („LIDL” i „LIDL2”) łapie też jej zmiany; nocka w noc zmiany czasu liczy 8 h (nie 7 ani 9, zależy
+  od pracodawcy); szkic tankowania i opłaty znika po wejściu w powiadomienie; budżet, zegarek, wymiany i stan appki wycisza tylko Android
+  (Ustawienia → Powiadomienia → Wycisz wybrane). Poprawki zmian w Pracy są pod id wydarzenia, po podziale serii Google mogą przepaść.
 - **2027-01-02 — opłaty rok do roku:** wykres w Stałych opłatach (ikona u góry i „Rok do roku” w edycji opłaty) i w Daily → Miesiąc.
   Płatność liczy się w miesiącu, w którym wyszły pieniądze, więc rachunek zapłacony 31. zamiast 2. przeskakuje na sąsiedni słupek.
 - **2027-01-01 — audyt po czarnym ekranie w Produktach:** przyczyną była data zakupu z banku (ma godzinę). Test sprawdza teraz każdą

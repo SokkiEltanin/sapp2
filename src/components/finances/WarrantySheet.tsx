@@ -95,14 +95,17 @@ export default function WarrantySheet({ visible, onClose, editing: given, picks 
     haptic.tap(); setError('');
     try { const p = await pickWarrantyPhoto(src); if (p) { setPhoto(p); setPhotoNew(true); } } catch (e) { logError('zdjęcie gwarancji', e); setError('Nie udało się dodać zdjęcia.'); }
   };
+  const busy = useRef(false); // zapis zdjęcia trwa chwilę, drugie stuknięcie dodawało drugą gwarancję
   const save = async () => {
-    if (miss) return;
+    if (miss || busy.current) return;
+    busy.current = true;
     haptic.success();
     const data = { name: name.trim(), bought, until: end, returnUntil: backEnd };
     const st = useWarrantyStore.getState();
     const id = editing ? editing.id : st.add({ ...data, price: pick?.price, store: pick?.store, expenseId: pick?.expenseId }).id;
     if (editing) st.update(id, data);
     if (photoNew) { try { await saveWarrantyPhoto(id, photo); } catch (e) { logError('zdjęcie gwarancji', e); } }
+    busy.current = false;
     onClose();
   };
 

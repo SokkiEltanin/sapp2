@@ -34,10 +34,11 @@ const ROOT: Level = { view: 'body' };
 
 export default function PainSheet({ visible, onClose, date: dateProp }: { visible: boolean; onClose: () => void; date?: string | null }) {
   const s = makeS();
-  const date = dateProp ?? todayISO();
-  const isToday = date === todayISO();
-  // Okno otwarte o 23:58 i zamknięte po północy nie kończy bólu sprzed dwóch minut (2026-12-27).
+  // Okno otwarte o 23:58 i zamknięte po północy nie kończy bólu sprzed dwóch minut (2026-12-27) i zostaje przy swoim dniu:
+  // po północy pole notatki robiło się puste w trakcie pisania (2027-01-02).
   const openedOn = useMemo(() => todayISO(), [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const date = dateProp ?? openedOn;
+  const isToday = date === openedOn;
   const day = useWellbeingStore((st) => st.days.find((d) => d.id === wellDayId(date)) ?? null);
   const pains = useWellbeingStore((st) => st.pains);
   const setDay = useWellbeingStore((st) => st.setDay);
