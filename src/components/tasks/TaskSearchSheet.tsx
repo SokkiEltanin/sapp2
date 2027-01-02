@@ -19,13 +19,17 @@ const STATUS: [TaskStatusFilter, string][] = [['pending', 'Do zrobienia'], ['don
 const DUE: [TaskDueFilter, string][] = [['any', 'Każdy termin'], ['overdue', 'Zaległe'], ['today', 'Dziś'], ['week', '7 dni'], ['none', 'Bez terminu']];
 const LIMIT = 60;
 
+// Okno znika z ekranu po zamknięciu (LazyMount), więc filtr na powrót ze szczegółów leży tutaj.
+let lastFilter: TaskFilter = EMPTY_TASK_FILTER;
+
 export default function TaskSearchSheet({ visible, onClose, onEdit, knownTags, keep }: {
   keep?: boolean; // powrót ze szczegółów zadania: fraza i filtry zostają
   visible: boolean; onClose: () => void; onEdit: (t: Task) => void; knownTags: string[];
 }) {
   const s = makeS();
   const tasks = useCalendarStore((st) => st.tasks);
-  const [f, setF] = useState<TaskFilter>(EMPTY_TASK_FILTER);
+  const [f, setF] = useState<TaskFilter>(keep ? lastFilter : EMPTY_TASK_FILTER);
+  useEffect(() => { lastFilter = f; }, [f]);
   useEffect(() => { if (visible && !keep) setF(EMPTY_TASK_FILTER); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const today = todayISO();
