@@ -365,7 +365,7 @@ def alive():
     start(6)
     check('po-zabiciu-w-tle')
     sh('settings put system font_scale 1.3')
-    time.sleep(2)
+    time.sleep(8)  # appka startuje od nowa
     for p in ('', 'daily', 'finances'):
         link(p, 2.5)
         check(f'duza-czcionka-{p or "dashboard"}')
@@ -373,7 +373,7 @@ def alive():
     start(6)
     check('duza-czcionka-po-starcie')
     sh('settings put system font_scale 1.0')
-    time.sleep(2)
+    time.sleep(8)
     check('po-zmianie-czcionki')
 
 
@@ -402,7 +402,9 @@ adb('logcat', '-G', '16M')
 adb('logcat', '-c')
 for k in ('window_animation_scale', 'transition_animation_scale'):
     sh(f'settings put global {k} 0')
-sh('locale; setprop persist.sys.timezone Europe/Warsaw; svc power stayon true; wm dismiss-keyguard')
+# Strefa przez AlarmManager: samo `setprop` zmienia tylko powłokę, a appka zostaje w UTC (przypomnienie „spóźniało się” o godzinę).
+sh('settings put global auto_time_zone 0; cmd alarm set-timezone Europe/Warsaw')
+sh('locale; svc power stayon true; wm dismiss-keyguard')
 for f in (install, with_data, crawl, scroll_tabs, galaxy, back_pinned_note, bank, reminder, background, alive, signout_memory, monkey):
     step(f)
 

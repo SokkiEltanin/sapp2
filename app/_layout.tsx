@@ -139,7 +139,8 @@ export { ErrorBoundary } from '@/components/ScreenError'; // crash renderu: komu
 // (każde wejście na pierwszy plan) ŚWIADOMIE pominięty — remontowałby cały stack
 // nawigacji (gubiąc scroll/stan ekranów) przy KAŻDYM zwykłym przełączeniu appek,
 // nie tylko przy realnej zmianie rozmiaru.
-// Od 2027-01-02 także po zmianie wielkości czcionki w systemie: napisy zostawały z polem zmierzonym starą wielkością („100” zamiast „100%”).
+// Zmiana wielkości czcionki w systemie (2027-01-02, emulator): okno powstaje od nowa, ale pamięć zmierzonych tekstów zostaje ze
+// starą skalą i napisy się ucinają („100” zamiast „100%”). Remont drzewa nie pomaga, dopiero start od nowa, jak przy motywie.
 function useRemountOnDimensionChange(): number {
   const [key, setKey] = useState(0);
   const last = useRef(Dimensions.get('window'));
@@ -147,7 +148,12 @@ function useRemountOnDimensionChange(): number {
     // Przeglądarka: klawiatura telefonu i zmiana okna też są „zmianą wymiarów” — remont kasował wpisywany formularz (2026-12-26).
     if (Platform.OS === 'web') return;
     const sub = Dimensions.addEventListener('change', ({ window }) => {
-      if (window.width !== last.current.width || window.height !== last.current.height || window.fontScale !== last.current.fontScale) {
+      if (window.fontScale !== last.current.fontScale) {
+        last.current = window;
+        import('@/services/appUpdate').then((m) => m.applyOtaUpdate()).catch(() => {});
+        return;
+      }
+      if (window.width !== last.current.width || window.height !== last.current.height) {
         last.current = window;
         setKey((k) => k + 1);
       }
