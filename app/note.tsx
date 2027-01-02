@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Keyboard, View, Text, StyleSheet, TouchableOpacity, TextInput, Platform, Pressable, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { CommonActions } from '@react-navigation/native';
+import { stackAfterPin } from '@/services/notesNav';
 import { ChevronLeft, Pin, PinOff, Trash2, Plus, Share2, Folder, PenLine, Type, NotebookText, Eye, PaintBucket, EllipsisVertical, ListChecks, ListPlus, ListEnd, ListX } from 'lucide-react-native';
 import AppBottomSheet from '@/components/design/AppBottomSheet';
 import ColorCreator from '@/components/notes/ColorCreator';
@@ -58,6 +60,7 @@ export default function NoteScreen() {
   const kb = useKeyboardHeight();
   const s = makeS();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const navigation = useNavigation();
   const note = useNotesStore((st) => st.notes.find((n) => n.id === id));
   const update = useNotesStore((st) => st.update);
   const setPinned = useNotesStore((st) => st.setPinned);
@@ -431,6 +434,13 @@ export default function NoteScreen() {
     update(note.id, { page: Object.keys(next).length ? next : undefined });
   };
 
+  const togglePin = () => {
+    haptic.tap();
+    setPinned(note.id, !note.pinned);
+    const st = note.pinned ? null : navigation.getState(), routes = st && stackAfterPin(st.routes);
+    if (st && routes) navigation.dispatch(CommonActions.reset({ ...st, routes, index: routes.length - 1 } as any));
+  };
+
   /** Do listy; pusta, dopiero co otwarta notatka nie zostaje po drodze. */
   const allNotes = () => {
     tidyRef.current();
@@ -452,7 +462,7 @@ export default function NoteScreen() {
           placeholderTextColor={colors.text.muted}
           style={s.titleInput}
         />
-        <TouchableOpacity onPress={() => { haptic.tap(); setPinned(note.id, !note.pinned); }} style={s.headBtn} hitSlop={8} accessibilityLabel={note.pinned ? 'Odepnij z Daily' : 'Przypnij w Daily'}>
+        <TouchableOpacity onPress={togglePin} style={s.headBtn} hitSlop={8} accessibilityLabel={note.pinned ? 'Odepnij z Daily' : 'Przypnij w Daily'}>
           {note.pinned ? <Pin size={18} color={colors.accent.orange} /> : <PinOff size={18} color={colors.text.muted} />}
         </TouchableOpacity>
         {/* Rzadsze rzeczy pod „…” (2026-12-26) — pięć ikon zostawiało na tytuł ~90 px. */}
